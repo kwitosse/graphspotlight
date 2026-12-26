@@ -147,18 +147,22 @@ bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
 Each step restores the exact before and after records of the items it touched.
 If something else changed those items in the meantime, undo refuses the step
 instead of overwriting the newer data. Wrap a node drag in
-`history.begin('Move node')` and `end()` to record it as one step. Start and
-end it in `onDragLifecycle`, which reports the end of every drag. A step that
-stays open blocks undo and every other edit:
+`history.begin('Move node', { nodeIds })` and `end()` to record it as one step.
+With `nodeIds` and `edgeIds`, the step holds only these items. Without them, it
+also holds data updates that arrive during the drag, and undo takes them back.
+Start and end it in `onDragLifecycle`, which reports the end of every drag. A
+step that stays open blocks undo and every other edit:
 
 ```ts
 import { attachGraphInput } from '@graphspotlight/interactions'
 
 let drag: EditTransaction | undefined
 attachGraphInput(host, engine, renderer, {
-  onDragLifecycle({ phase }) {
-    if (phase === 'started') drag = history.begin('Move node')
-    else drag?.end()
+  onDragLifecycle({ phase, nodeId, group }) {
+    if (phase === 'started') {
+      const nodeIds = group?.members.map(({ id }) => id) ?? [nodeId]
+      drag = history.begin('Move node', { nodeIds })
+    } else drag?.end()
   }
 })
 ```

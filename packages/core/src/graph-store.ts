@@ -297,6 +297,47 @@ function validatePoint(
   }
 }
 
+function validateLabel(
+  label: unknown,
+  itemType: 'node' | 'edge',
+  itemId: GraphId | undefined
+): void {
+  if (label !== undefined && typeof label !== 'string')
+    throwGraphError({
+      code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
+      message: `${itemType === 'node' ? 'Node' : 'Edge'} label must be a string or undefined.`,
+      itemType,
+      itemId,
+      field: 'label'
+    })
+}
+
+function validateDirected(
+  directed: unknown,
+  itemId: GraphId | undefined
+): void {
+  if (directed !== undefined && typeof directed !== 'boolean')
+    throwGraphError({
+      code: 'INVALID_EDGE',
+      message: 'Edge directed flag must be a boolean.',
+      itemType: 'edge',
+      itemId,
+      field: 'directed'
+    })
+}
+
+/** The values of an added item that `createGraphNode` and `createGraphEdge` copy. */
+function validateNodeValues(node: RawNode<unknown>): void {
+  validateLabel(node.label, 'node', node.id)
+  if (node.attributes !== undefined) validateAttributes(node.attributes, 'node')
+}
+
+function validateEdgeValues(edge: RawEdge<unknown>): void {
+  validateLabel(edge.label, 'edge', edge.id)
+  validateDirected(edge.directed, edge.id)
+  if (edge.attributes !== undefined) validateAttributes(edge.attributes, 'edge')
+}
+
 function validateAttributes(
   attributes: GraphAttributes,
   itemType: 'node' | 'edge'
@@ -460,6 +501,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     if (node.position !== undefined) {
       validatePoint(node.position, node.id)
     }
+    validateNodeValues(node)
 
     const key = normalizeGraphId(node.id)
 
@@ -530,6 +572,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         field: 'target'
       })
     }
+    validateEdgeValues(edge)
 
     const sourceKey = normalizeGraphId(edge.source)
     const targetKey = normalizeGraphId(edge.target)
@@ -1001,6 +1044,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           }
           if (rawNode.position !== undefined)
             validatePoint(rawNode.position, rawNode.id)
+          validateNodeValues(rawNode)
           const key = normalizeGraphId(rawNode.id)
           if (draftNodes.has(key)) {
             throwGraphError({
@@ -1057,6 +1101,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
               field: 'target'
             })
           }
+          validateEdgeValues(rawEdge)
           const sourceKey = normalizeGraphId(rawEdge.source)
           const targetKey = normalizeGraphId(rawEdge.target)
           if (!draftNodes.has(sourceKey)) {
@@ -1157,17 +1202,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         }
         case 'update-node-label': {
           const node = requiredNode(operation.id)
-          if (
-            operation.label !== undefined &&
-            typeof operation.label !== 'string'
-          )
-            throwGraphError({
-              code: 'INVALID_NODE',
-              message: 'Node label must be a string or undefined.',
-              itemType: 'node',
-              itemId: node.id,
-              field: 'label'
-            })
+          validateLabel(operation.label, 'node', node.id)
           draftNodes.set(
             node.key,
             Object.freeze({ ...node, label: operation.label })
@@ -1178,17 +1213,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         }
         case 'update-edge-label': {
           const edge = requiredEdge(operation.id)
-          if (
-            operation.label !== undefined &&
-            typeof operation.label !== 'string'
-          )
-            throwGraphError({
-              code: 'INVALID_EDGE',
-              message: 'Edge label must be a string or undefined.',
-              itemType: 'edge',
-              itemId: edge.id,
-              field: 'label'
-            })
+          validateLabel(operation.label, 'edge', edge.id)
           draftEdges.set(
             edge.key,
             Object.freeze({ ...edge, label: operation.label })
@@ -1201,17 +1226,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           const edge = requiredEdge(operation.id)
           const source = requiredNode(operation.source),
             target = requiredNode(operation.target)
-          if (
-            operation.directed !== undefined &&
-            typeof operation.directed !== 'boolean'
-          )
-            throwGraphError({
-              code: 'INVALID_EDGE',
-              message: 'Edge directed flag must be a boolean.',
-              itemType: 'edge',
-              itemId: edge.id,
-              field: 'directed'
-            })
+          validateDirected(operation.directed, edge.id)
           const next = Object.freeze({
             ...edge,
             source: source.id,

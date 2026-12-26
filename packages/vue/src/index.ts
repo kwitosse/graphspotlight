@@ -4,11 +4,6 @@
  * @packageDocumentation
  * @experimental
  */
-import { corePackageName, type PackageInfo } from '@graphspotlight/core'
-import { enginePackageName } from '@graphspotlight/engine'
-import { interactionsPackageName } from '@graphspotlight/interactions'
-import { layoutsPackageName } from '@graphspotlight/layouts/runtime'
-import { rendererPackageName } from '@graphspotlight/renderer'
 
 export {
   Graph,
@@ -69,6 +64,21 @@ export {
   GraphTimeline
 } from './controls.js'
 export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
+export {
+  GraphContextMenu,
+  GraphDetails,
+  GraphFilter,
+  GraphSearch
+} from './explore.js'
+export type { GraphFilterExpose, GraphSearchExpose } from './explore.js'
+export type {
+  GraphFilterFacet,
+  GraphFilterHidden,
+  GraphItem,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuTarget
+} from '@graphspotlight/engine'
 export type {
   GraphItemTime,
   GraphLegendItem,
@@ -78,30 +88,3 @@ export type {
   GraphTimeSpan
 } from '@graphspotlight/engine'
 export { useGraphView } from './view.js'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const vuePackageName = '@graphspotlight/vue'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const vuePackageInfo: PackageInfo = {
-  name: vuePackageName,
-  area: 'vue'
-}
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const vuePackageDependencies = [
-  corePackageName,
-  enginePackageName,
-  rendererPackageName,
-  layoutsPackageName,
-  interactionsPackageName
-] as const

@@ -34,6 +34,12 @@
   snippets expect from the reader's app are in `doc-examples/context.mjs`.
   `tests/doc-examples.test.ts` runs the same check.
 
+- `doc-examples.mjs`: `pnpm docs:examples:check` type-checks the code in our
+  Markdown files against the built packages, and checks that commands and package
+  names exist. `--installed <app>` uses packages from npm instead. Names that
+  snippets expect from the reader's app are in `doc-examples/context.mjs`.
+  `tests/doc-examples.test.ts` runs the same check.
+
 - `assemble-site.mjs`: assemble `dist/site` from the landing page, runnable
   examples, VitePress docs, generated TypeDoc reference, the
   [blog](../blog/README.md) and legacy Markdown.

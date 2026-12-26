@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:1b0eb60fa4e79297aeb041ebda8ce77bc74c8d1623ef0397166f4cddceb4cf94",
+    "revision": "sha256:747f5665017f28c9190d33811e4e8ab00b93e1d0b88d56c5f70f82ccad3cac40",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -17,6 +17,14 @@
       "description": "GraphSpotlight: CSV and TSV graph data import",
       "manifestPath": "packages/adapter-csv/package.json",
       "manifestSha256": "8501f4a9dd6b6e1c310b83e61054a9023444e7faf92794303e78a7da6147f800"
+    },
+    {
+      "name": "@graphspotlight/adapter-diagram",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Mermaid flowchart and Graphviz DOT import",
+      "manifestPath": "packages/adapter-diagram/package.json",
+      "manifestSha256": "d51dae58ea966be6ca963f1c629b3f95a1af9638bcf3527a54b421cc1d540a6c"
     },
     {
       "name": "@graphspotlight/adapter-gexf",
@@ -210,6 +218,13 @@
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/adapter-csv/package.json"
+    },
+    {
+      "source": "@graphspotlight/adapter-diagram",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/adapter-diagram/package.json"
     },
     {
       "source": "@graphspotlight/adapter-gexf",

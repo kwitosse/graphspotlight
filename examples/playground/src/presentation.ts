@@ -7,13 +7,15 @@ import {
   createHierarchicalLayout,
   createRadialLayout
 } from '@graphspotlight/layouts'
-import type { DataEdge, DataNode, Fields, Parsed } from './parse'
+import type { DataEdge, DataNode, Fields, Look, Parsed } from './parse'
 import {
   CONNECTIONS,
   fieldOf,
   MAX_COLORS,
+  OWN,
   type Field,
-  type Resolved
+  type Resolved,
+  type Shape
 } from './settings'
 
 // Two sets with the same order of hues, each checked for color blindness
@@ -69,7 +71,7 @@ export interface Presentation {
       stroke: string
       strokeWidth: number
       radius: number
-      shape: Resolved['shape']
+      shape: Shape | 'square'
     }
     edge: {
       stroke: string
@@ -125,7 +127,13 @@ export function present(
         stroke: dark ? '#0d1426' : '#ffffff',
         strokeWidth: 2,
         radius: RADIUS,
-        shape: settings.shape
+        // What a node without a shape of its own looks like in the original.
+        shape:
+          settings.shape !== OWN
+            ? settings.shape
+            : parsed.format === 'mermaid'
+              ? 'square'
+              : 'circle'
       },
       edge: {
         stroke: dark ? '#64738f' : '#a3aec3',
@@ -134,7 +142,7 @@ export function present(
           ? 'line'
           : settings.layout !== 'layers'
             ? 'curve'
-            : settings.direction === 'LR'
+            : isAcross(settings.direction)
               ? 'curve-horizontal'
               : 'curve-vertical',
         // Hundreds of arrowheads would hide the nodes.
@@ -177,6 +185,9 @@ export function present(
   }
 }
 
+const isAcross = (direction: Resolved['direction']) =>
+  direction === 'LR' || direction === 'RL'
+
 const isLarge = ({ nodes }: Parsed) => nodes.length > 250
 
 function layoutFor(parsed: Parsed, settings: Resolved): Presentation['layout'] {
@@ -186,7 +197,7 @@ function layoutFor(parsed: Parsed, settings: Resolved): Presentation['layout'] {
   const extra = settings.sizeBy ? 34 : 0
   switch (settings.layout) {
     case 'layers': {
-      const across = settings.direction === 'LR'
+      const across = isAcross(settings.direction)
       return {
         factory: 'createHierarchicalLayout',
         options: {
@@ -309,19 +320,58 @@ function mostConnected({ nodes, edges }: Parsed): string {
 /** The graph as the library takes it, without empty fields. */
 export function toGraph(
   { nodes, edges }: { nodes: readonly DataNode[]; edges: readonly DataEdge[] },
-  edgeLabels: boolean
+  settings: Pick<Resolved, 'edgeLabels' | 'shape' | 'colorBy' | 'sizeBy'>
 ): Graph {
+  const styled = (look: Look | undefined) =>
+    look && Object.keys(look).length
+      ? {
+          attributes: {
+            'graphora:style': look,
+            // Without a width of their own, these two would be circles.
+            ...((look.shape === 'pill' || look.shape === 'ellipse') &&
+            !settings.sizeBy
+              ? { 'graphora:nodeSize': { width: 46, height: 28 } }
+              : {})
+          }
+        }
+      : {}
   const filled = (data: Fields) => (Object.keys(data).length ? { data } : {})
   return {
-    nodes: nodes.map(({ id, label, data }) => ({ id, label, ...filled(data) })),
-    edges: edges.map(({ id, source, target, directed, label, data }) => ({
+    nodes: nodes.map(({ id, label, data, look }) => ({
+      id,
+      label,
+      ...filled(data),
+      ...styled(look && chosenLook(look, settings))
+    })),
+    edges: edges.map(({ id, source, target, directed, label, data, look }) => ({
       id,
       source,
       target,
       directed,
-      ...(label && edgeLabels ? { label } : {}),
-      ...filled(data)
+      ...(label && settings.edgeLabels ? { label } : {}),
+      ...filled(data),
+      ...styled(look)
     }))
+  }
+}
+
+/** A choice under "Look" replaces what the file says. */
+function chosenLook(
+  { shape, fill, stroke, ...rest }: Look,
+  settings: Pick<Resolved, 'shape' | 'colorBy'>
+): Look {
+  return {
+    ...rest,
+    ...(shape !== undefined && settings.shape === OWN ? { shape } : {}),
+    ...(settings.colorBy === OWN
+      ? {
+          ...(fill === undefined ? {} : { fill }),
+          // An outline keeps a white node visible on a white page.
+          ...(stroke !== undefined || fill !== undefined
+            ? { stroke: stroke ?? '#8a94a8' }
+            : {})
+        }
+      : {})
   }
 }
 

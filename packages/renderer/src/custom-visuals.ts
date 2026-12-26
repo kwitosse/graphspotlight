@@ -56,6 +56,18 @@ export interface CanvasEdgeVisualContext<
   invalidate(): void
 }
 
+/** The clock of moving visuals. It stands still while nothing may move. */
+export interface CanvasVisualFrame {
+  /** Milliseconds of motion so far. 0 before motion starts and when it is off. */
+  readonly timeMs: number
+}
+
+/** Colors for the built-in body below a drawing. Omitted: the node's style. */
+export interface CanvasNodeBodyPaint {
+  readonly fill?: string
+  readonly stroke?: string
+}
+
 export const imageVisualSvgLayers = Symbol('image visual SVG layers')
 export type ImageVisualSvgLayers = readonly [
   background: GraphSvgPrimitive,
@@ -75,9 +87,22 @@ function imageVisualLayersFor<N, E>(definition?: CanvasNodeVisual<N, E>) {
 export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
   /** Replace a measured node's body painting and point picking, keeping its geometry. */
   readonly measuredBody?: 'replace'
+  /**
+   * Paint the built-in body below this drawing: its shape, outline and glow, in
+   * these colors. The body then also defines picking, as on measured nodes.
+   */
+  body?(
+    visual: Pick<
+      CanvasNodeVisualContext<NodeData, EdgeData>,
+      'node' | 'snapshot'
+    >
+  ): CanvasNodeBodyPaint
+  /** Repaint continuously while a node with this visual is in view. */
+  readonly animated?: boolean
   /** Pure safe primitives in the same local coordinates as draw. */
   svg?(
-    visual: CanvasNodeVisualContext<NodeData, EdgeData>
+    visual: CanvasNodeVisualContext<NodeData, EdgeData>,
+    frame?: CanvasVisualFrame
   ): readonly GraphSvgPrimitive[]
   /** Pure status for resources actually used by this visual's draw fallback. */
   exportStatus?(): CanvasVisualExportStatus
@@ -87,7 +112,8 @@ export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
   /** Context origin is the node center; coordinates and bounds are world units. */
   draw(
     context: CanvasRenderingContext2D,
-    visual: CanvasNodeVisualContext<NodeData, EdgeData>
+    visual: CanvasNodeVisualContext<NodeData, EdgeData>,
+    frame?: CanvasVisualFrame
   ): void
   hitTest(
     point: WorldPoint,
@@ -98,8 +124,11 @@ export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
 }
 
 export interface CanvasEdgeVisual<NodeData = unknown, EdgeData = unknown> {
+  /** Repaint continuously while an edge with this visual is in view. */
+  readonly animated?: boolean
   svg?(
-    visual: CanvasEdgeVisualContext<NodeData, EdgeData>
+    visual: CanvasEdgeVisualContext<NodeData, EdgeData>,
+    frame?: CanvasVisualFrame
   ): readonly GraphSvgPrimitive[]
   exportStatus?(): CanvasVisualExportStatus
   bounds(
@@ -108,7 +137,8 @@ export interface CanvasEdgeVisual<NodeData = unknown, EdgeData = unknown> {
   /** Drawing replaces the complete edge (including any direction markers). */
   draw(
     context: CanvasRenderingContext2D,
-    visual: CanvasEdgeVisualContext<NodeData, EdgeData>
+    visual: CanvasEdgeVisualContext<NodeData, EdgeData>,
+    frame?: CanvasVisualFrame
   ): void
   /**
    * Return false for a miss or a finite, non-negative distance in CSS pixels
@@ -141,9 +171,9 @@ export function createCanvasEdgeStrokeVisual<
   const hitRadius = Math.max(6, strokeWidth / 2)
   return {
     bounds: ({ geometry }) => edgePathBounds(geometry, hitRadius + 1),
-    draw(context, visual) {
+    draw(context, visual, frame) {
       context.lineWidth = strokeWidth
-      return draw(context, visual)
+      return draw(context, visual, frame)
     },
     hitTest: (point, { geometry }) =>
       distanceToEdgePath(point, geometry) <= hitRadius
@@ -176,6 +206,7 @@ interface NodeEntry<N, E> {
   readonly replacesBody: boolean
   /** Decorates a measured body and reaches past it, for example with a badge. */
   readonly exceedsBody: boolean
+  readonly bodyPaint?: CanvasNodeBodyPaint
 }
 interface EdgeEntry<N, E> {
   readonly definition: CanvasEdgeVisual<N, E>
@@ -185,12 +216,18 @@ interface EdgeEntry<N, E> {
 export interface ResolvedCanvasVisuals<N, E> {
   readonly nodes: ReadonlyMap<string, NodeEntry<N, E>>
   readonly edges: ReadonlyMap<string, EdgeEntry<N, E>>
+  /** Screen bounds of everything that moves. */
+  readonly moving: readonly ScreenBounds[]
 }
+
+/** The clock before motion starts. */
+export const STILL: CanvasVisualFrame = Object.freeze({ timeMs: 0 })
 
 /** Internal per-renderer registry/cache. No listeners, resources or global state. */
 export class CanvasVisualRuntime<N, E> {
   private options: CanvasVisualsOptions<N, E> = Object.freeze({})
   private callbackActive = false
+  private frame: CanvasVisualFrame = STILL
   private cached: {
     readonly snapshot: RenderSnapshot<N, E>
     readonly visuals: ResolvedCanvasVisuals<N, E>
@@ -217,6 +254,11 @@ export class CanvasVisualRuntime<N, E> {
     return this.options.node !== undefined || this.options.edge !== undefined
   }
 
+  /** Continue the motion by some time. */
+  advance(elapsedMs: number): void {
+    this.frame = { timeMs: this.frame.timeMs + elapsedMs }
+  }
+
   clearCache(): void {
     this.cached = null
   }
@@ -226,7 +268,7 @@ export class CanvasVisualRuntime<N, E> {
     this.call(() => {
       const svgLayers = entry.imageSvgLayers
       if (!svgLayers) {
-        writer.primitives(entry.definition.svg!(entry.context))
+        writer.primitives(entry.definition.svg!(entry.context, this.frame))
         return
       }
       const opacity = entry.context.node.style.opacity
@@ -242,7 +284,9 @@ export class CanvasVisualRuntime<N, E> {
   }
   svgEdge(entry: EdgeEntry<N, E>, writer: SvgWriter): boolean {
     if (!entry.definition.svg) return false
-    this.call(() => writer.primitives(entry.definition.svg!(entry.context)))
+    this.call(() =>
+      writer.primitives(entry.definition.svg!(entry.context, this.frame))
+    )
     return true
   }
 
@@ -299,6 +343,7 @@ export class CanvasVisualRuntime<N, E> {
     if (this.cached?.snapshot === snapshot) return this.cached.visuals
     const nodes = new Map<string, NodeEntry<N, E>>()
     const edges = new Map<string, EdgeEntry<N, E>>()
+    const moving: ScreenBounds[] = []
     const invalidate = () => this.invalidate()
     for (const node of snapshot.nodes) {
       if (!node.style.visible || node.style.opacity <= 0 || !this.options.node)
@@ -312,20 +357,25 @@ export class CanvasVisualRuntime<N, E> {
       const bounds = checkedBounds(this.call(() => definition.bounds(node)))
       const center = worldToScreen(snapshot.viewport, node.position)
       const zoom = snapshot.viewport.zoom
+      const screenBounds = Object.freeze({
+        minX: center.x + bounds.minX * zoom,
+        minY: center.y + bounds.minY * zoom,
+        maxX: center.x + bounds.maxX * zoom,
+        maxY: center.y + bounds.maxY * zoom
+      })
+      if (chosen.animated) moving.push(screenBounds)
+      const bodyPaint = this.call(() => chosen.body?.({ node, snapshot }))
       const replacesBody =
-        node.boundary !== 'rectangle' || chosen.measuredBody === 'replace'
+        !bodyPaint &&
+        (node.boundary !== 'rectangle' || chosen.measuredBody === 'replace')
       nodes.set(node.key, {
         definition,
         imageSvgLayers: imageVisualLayersFor(chosen),
         context: Object.freeze({ node, snapshot, bounds, invalidate }),
         replacesBody,
         exceedsBody: !replacesBody && exceedsBody(node, bounds),
-        screenBounds: Object.freeze({
-          minX: center.x + bounds.minX * zoom,
-          minY: center.y + bounds.minY * zoom,
-          maxX: center.x + bounds.maxX * zoom,
-          maxY: center.y + bounds.maxY * zoom
-        })
+        ...(bodyPaint && { bodyPaint }),
+        screenBounds
       })
     }
     for (const edge of snapshot.edges) {
@@ -341,9 +391,10 @@ export class CanvasVisualRuntime<N, E> {
       if (!geometry) continue
       const context = Object.freeze({ edge, snapshot, geometry, invalidate })
       const bounds = checkedBounds(this.call(() => definition.bounds(context)))
+      if (chosen.animated) moving.push(bounds)
       edges.set(edge.key, { definition, context, bounds })
     }
-    const visuals = { nodes, edges }
+    const visuals = { nodes, edges, moving }
     if (isPreparedRenderSnapshot(snapshot)) this.cached = { snapshot, visuals }
     return visuals
   }
@@ -367,7 +418,9 @@ export class CanvasVisualRuntime<N, E> {
       context.strokeStyle = node.style.stroke
       context.lineWidth = node.style.strokeWidth / snapshot.viewport.zoom
       checkedDraw(
-        this.call(() => entry.definition.draw(context, entry.context))
+        this.call(() =>
+          entry.definition.draw(context, entry.context, this.frame)
+        )
       )
     } finally {
       context.restore()
@@ -383,7 +436,9 @@ export class CanvasVisualRuntime<N, E> {
       context.fillStyle = entry.context.edge.style.stroke
       context.lineWidth = entry.context.edge.style.strokeWidth
       checkedDraw(
-        this.call(() => entry.definition.draw(context, entry.context))
+        this.call(() =>
+          entry.definition.draw(context, entry.context, this.frame)
+        )
       )
     } finally {
       context.restore()
@@ -511,10 +566,13 @@ function captureDefinition<
     exportStatus?: unknown
     svg?: unknown
     selectionBounds?: unknown
+    body?: unknown
   }
 >(definition: T): T {
   if (definition.svg !== undefined && typeof definition.svg !== 'function')
     throw new TypeError('Custom visual svg must be a function.')
+  if (definition.body !== undefined && typeof definition.body !== 'function')
+    throw new TypeError('Custom visual body must be a function.')
   const { bounds, draw, hitTest } = definition
   if (
     definition.exportStatus !== undefined &&

@@ -218,9 +218,6 @@ const elkLayoutSupport: Readonly<{
     unsupported: readonly string[];
 }>;
 
-// layoutElkPackageName @internal @deprecated
-const layoutElkPackageName = "@graphspotlight/layout-elk";
-
 // preflightElkLayout
 function preflightElkLayout<NodeData, EdgeData>(snapshot: LayoutInput<NodeData, EdgeData>, requirements?: ElkLayoutRequirements): ElkLayoutPreflight;
 

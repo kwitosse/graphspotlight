@@ -6,6 +6,7 @@ import {
   type CanvasNodeVisual,
   type CanvasNodeVisualContext,
   type CanvasVisualBounds,
+  type CanvasVisualFrame,
   type ImageVisualSvgLayers
 } from './custom-visuals.js'
 
@@ -285,8 +286,8 @@ export function withCanvasNodeBadge<N = unknown, E = unknown>(
         maxY: Math.max(bounds.maxY, y + radius)
       }
     },
-    draw(context, visual) {
-      baseDraw(context, { ...visual, bounds: baseBounds(visual.node) })
+    draw(context, visual, frame) {
+      baseDraw(context, { ...visual, bounds: baseBounds(visual.node) }, frame)
       context.save()
       try {
         context.fillStyle = fill
@@ -313,8 +314,11 @@ export function withCanvasNodeBadge<N = unknown, E = unknown>(
     },
     ...(base.svg
       ? {
-          svg: (visual: CanvasNodeVisualContext<N, E>) => [
-            ...base.svg!({ ...visual, bounds: baseBounds(visual.node) }),
+          svg: (
+            visual: CanvasNodeVisualContext<N, E>,
+            frame?: CanvasVisualFrame
+          ) => [
+            ...base.svg!({ ...visual, bounds: baseBounds(visual.node) }, frame),
             {
               type: 'circle' as const,
               cx: x,
@@ -342,6 +346,8 @@ export function withCanvasNodeBadge<N = unknown, E = unknown>(
           ]
         }
       : {}),
+    ...(base.body ? { body: base.body.bind(base) } : {}),
+    ...(base.animated ? { animated: true } : {}),
     ...(base.measuredBody ? { measuredBody: base.measuredBody } : {}),
     ...(base.simplified ? { simplified: base.simplified } : {}),
     ...(base.exportStatus ? { exportStatus: () => base.exportStatus!() } : {})

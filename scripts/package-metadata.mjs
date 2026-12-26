@@ -34,6 +34,7 @@ const descriptions = {
   'adapter-neo4j': 'Neo4j and Cypher query results to graph data',
   'adapter-graphology': 'Structural Graphology graph adapter',
   'adapter-graphml': 'GraphML graph data import and export',
+  'adapter-diagram': 'Mermaid flowchart and Graphviz DOT import',
   'adapter-gexf': 'GEXF graph data import and export',
   'adapter-maplibre':
     'Geographic graph anchors and scoped MapLibre presentation',
@@ -54,6 +55,10 @@ const descriptions = {
  * not published, and the build state is only useful here.
  */
 export const unpublishedFiles = ['!dist/**/*.map', '!dist/*.tsbuildinfo']
+// Words people search for that the package name does not contain.
+const searchTerms = {
+  'adapter-diagram': ['mermaid', 'flowchart', 'graphviz', 'dot']
+}
 
 export const repositoryMetadataFields = ['repository', 'homepage', 'bugs']
 
@@ -103,7 +108,8 @@ export function packageMetadata(folder) {
         'node-link-diagram',
         'canvas',
         'typescript',
-        ...folder.split('-')
+        ...folder.split('-'),
+        ...(searchTerms[folder] ?? [])
       ])
     ]
   }

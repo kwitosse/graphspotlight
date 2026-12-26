@@ -410,7 +410,6 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
   await expect(page.getByRole('status')).toContainText('webgl-unavailable')
   await page.getByText('Backend report and capability matrix').click()
   const backendReport = page.getByLabel('Backend report')
-  await expect(backendReport).toContainText('@graphspotlight/renderer-webgl')
   await expect(backendReport).toContainText('dashed edges')
   await page.getByLabel('Renderer preference').selectOption('canvas')
   await expect(page.getByRole('status')).toHaveText('canvas')
@@ -611,25 +610,25 @@ test('CSV import diagnostics preserve row, table and failed column', async ({
   await expect(result).toContainText('"columnIndex": 2')
 })
 
-test('exchange configuration uses public package constants and CSV table options', async ({
+test('exchange configuration lists the import functions and uses CSV table options', async ({
   page
 }) => {
   await page.goto(
     '/storybook/iframe.html?id=exchange-package-metadata--compare-exports&viewMode=story'
   )
-  const table = page.getByRole('table', { name: 'Adapter metadata exports' })
+  const table = page.getByRole('table', { name: 'Import and export functions' })
   await expect(
     table.getByRole('row', { name: /@graphspotlight\/adapter-csv/ })
-  ).toContainText('@graphspotlight/core')
+  ).toContainText('parseCsvGraph')
   await expect(
     table.getByRole('row', { name: /@graphspotlight\/adapter-gexf/ })
-  ).toContainText('@federicocarboni/saxe')
+  ).toContainText('serializeGexf')
   await expect(
     table.getByRole('row', { name: /@graphspotlight\/adapter-graphml/ })
-  ).toContainText('@federicocarboni/saxe')
+  ).toContainText('parseGraphMl')
   await expect(
     table.getByRole('row', { name: /@graphspotlight\/adapter-graphology/ })
-  ).toContainText('adapter')
+  ).toContainText('graphologyToRawGraph')
 
   await page.goto(
     '/storybook/iframe.html?id=csv-diagnostics--table-options&viewMode=story'

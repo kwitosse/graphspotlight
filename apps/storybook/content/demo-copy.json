@@ -99,6 +99,10 @@
     "prompt": "Drag the slider, then choose one of the biggest changes.",
     "aliases": "npm time machine package history dependencies over time timeline slider webpack gulp karma eslint mocha express"
   },
+  "react-fraud-investigation": {
+    "prompt": "Choose Walk me through the case, or double-click an account to open its neighbors.",
+    "aliases": "fraud investigation money laundering AML anti money laundering mule accounts payments transactions link analysis shared device follow the money bank case"
+  },
   "vanilla-investigations": {
     "prompt": "Choose Weighted path and compare the graph with the result list.",
     "aliases": "Find the cheapest route through a graph Exact Dependency Investigations"

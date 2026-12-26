@@ -11,15 +11,15 @@ import {
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 import { recordChanges } from '@graphspotlight/renderer/internal'
-import {
-  createColorResolver,
-  NODE_INSTANCE_FLOATS
-} from '@graphspotlight/renderer-webgl'
+import { createColorResolver } from '../packages/renderer-webgl/src/color.js'
+import { NODE_INSTANCE_FLOATS } from '../packages/renderer-webgl/src/scene.js'
 
 import {
   EDGE_INSTANCE_BYTES,
+  mergeRanges,
   WorldScene
 } from '../packages/renderer-webgl/src/world-scene.js'
+import { ActiveItems } from '../packages/renderer-webgl/src/active-items.js'
 
 function randomizer(seed: number) {
   let state = seed
@@ -206,6 +206,52 @@ function drawnEdges(scene: WorldScene): number[][] {
   return result
 }
 
+/** What the GPU holds when only the reported ranges are sent to it. */
+function createUploads(scene: WorldScene) {
+  const nodeBytes = NODE_INSTANCE_FLOATS * 4
+  const nodes = () => bytesOf(scene.nodes)
+  const edges = () => bytesOf(scene.edges)
+  const sent = { nodes: nodes().slice(), edges: edges().slice() }
+  const send = (
+    name: 'nodes' | 'edges',
+    data: Uint8Array,
+    size: number,
+    ranges: readonly (readonly [number, number])[]
+  ) => {
+    // A larger buffer is sent as a whole.
+    if (data.length > sent[name].length) sent[name] = data.slice()
+    for (const [from, to] of ranges)
+      sent[name].set(data.subarray(from * size, to * size), from * size)
+  }
+  const stale = (
+    sentBytes: Uint8Array,
+    data: Uint8Array,
+    size: number,
+    runs: readonly (readonly [number, number])[]
+  ) =>
+    runs.flatMap(([from, to]) => {
+      const places: number[] = []
+      for (let at = from * size; at < to * size; at++)
+        if (sentBytes[at] !== data[at]) places.push(Math.floor(at / size))
+      return places
+    })
+  return {
+    send(update: NonNullable<ReturnType<WorldScene['update']>>) {
+      send('nodes', nodes(), nodeBytes, update.nodes)
+      send('edges', edges(), EDGE_INSTANCE_BYTES, update.edges)
+    },
+    /** Drawn instances whose latest values were never sent. */
+    stale: () => ({
+      nodes: stale(sent.nodes, nodes(), nodeBytes, scene.nodeRuns),
+      edges: stale(sent.edges, edges(), EDGE_INSTANCE_BYTES, scene.edgeRuns)
+    })
+  }
+}
+
+function bytesOf(data: Float32Array | Uint8Array): Uint8Array {
+  return new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+}
+
 function expectClose(actual: number[][], expected: number[][]): void {
   expect(actual.length).toBe(expected.length)
   let worst = 0
@@ -233,6 +279,7 @@ describe('updates of a few items', () => {
       const { engine, frame } = createRecorder(graph, raise)
       const colors = createColorResolver(undefined)
       let scene: WorldScene | undefined
+      let uploads: ReturnType<typeof createUploads> | undefined
       let kept = 0,
         reused = 0,
         glowing = 0
@@ -253,10 +300,15 @@ describe('updates of a few items', () => {
         expect(updated.edges).toEqual(expected.edges)
         expect(updated.labels).toEqual(expected.labels)
 
-        if (scene?.accepts(updated) && scene.update(updated)) reused++
-        else {
+        const changes = scene?.accepts(updated) ? scene.update(updated) : null
+        if (scene && uploads && changes) {
+          reused++
+          uploads.send(changes)
+          expect(uploads.stale()).toEqual({ nodes: [], edges: [] })
+        } else {
           scene = new WorldScene(updated, colors)
           scene.update(updated)
+          uploads = createUploads(scene)
         }
         // A glow needs an instance that the scene had no room for.
         if (scene.nodeRuns.length > 1) glowing++
@@ -268,6 +320,67 @@ describe('updates of a few items', () => {
       expect(kept).toBeGreaterThan(10)
       expect(reused).toBeGreaterThan(10)
       if (!raise) expect(glowing).toBeGreaterThan(5)
+      engine.destroy()
+    }
+  )
+
+  it.each(cases)(
+    'know which items an earlier image does not show ($bent, $raise)',
+    ({ bent, raise, seed }) => {
+      const random = randomizer(seed + 20)
+      const graph = randomGraph(random, 80, bent)
+      const { engine, frame } = createRecorder(graph, raise)
+      const colors = createColorResolver(undefined)
+      const active = new ActiveItems()
+      const looks = (scene: WorldScene, updated: RenderSnapshot) =>
+        (['nodes', 'edges'] as const).map((kind) =>
+          updated[kind].map((_, place) => [
+            ...new Uint32Array(scene.look(kind, place).buffer)
+          ])
+        )
+      let scene: WorldScene | undefined
+      let image: number[][][] = []
+      let compared = 0
+      for (let step = 0; step < 60; step++) {
+        randomStep(random, engine, graph)
+        const updated = frame()
+        const changes = scene?.accepts(updated)
+          ? scene.update(updated, true)?.changes
+          : undefined
+        if (!scene || !changes) {
+          scene = new WorldScene(updated, colors)
+          scene.update(updated)
+          active.clear()
+          image = looks(scene, updated)
+          continue
+        }
+        active.add(changes)
+        const now = looks(scene, updated)
+        const different = now.map((all, kind) =>
+          all.flatMap((look, place) =>
+            JSON.stringify(look) === JSON.stringify(image[kind][place])
+              ? []
+              : [place]
+          )
+        )
+        const { nodes, edges } = active.instances(scene)!
+        const length = (kind: number) =>
+          different[kind].reduce((sum, p) => sum + now[kind][p].length, 0)
+        expect(nodes.length).toBe(length(0))
+        expect(edges.length).toBe(length(1))
+        expect(active.count).toBe(different.flat().length)
+        // Everything else is what an image without these items shows.
+        const count = (runs: readonly (readonly [number, number])[]) =>
+          runs.reduce((sum, [from, to]) => sum + to - from, 0)
+        expect(count(scene.runsWithout('nodes', different[0]))).toBe(
+          count(scene.nodeRuns) - nodes.length / NODE_INSTANCE_FLOATS
+        )
+        expect(count(scene.runsWithout('edges', different[1]))).toBe(
+          count(scene.edgeRuns) - edges.length / (EDGE_INSTANCE_BYTES / 4)
+        )
+        if (different.flat().length > 0) compared++
+      }
+      expect(compared).toBeGreaterThan(10)
       engine.destroy()
     }
   )
@@ -330,6 +443,21 @@ describe('updates of a few items', () => {
       engine.destroy()
     }
   )
+
+  it('upload everything that several updates changed', () => {
+    // The second update lies inside of the first one.
+    expect(
+      mergeRanges([
+        [0, 10],
+        [2, 5]
+      ])
+    ).toEqual([[0, 10]])
+    const many = Array.from({ length: 100 }, (_, i): [number, number] => [
+      i * 3 + 1,
+      i * 3 + 2
+    ])
+    expect(mergeRanges([[0, 900], ...many])).toEqual([[0, 900]])
+  })
 
   it('keep records whose rules return an equal appearance again', () => {
     let shown = 2

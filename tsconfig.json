@@ -66,6 +66,9 @@
     },
     {
       "path": "./packages/adapter-neo4j"
+    },
+    {
+      "path": "./packages/adapter-diagram"
     }
   ]
 }

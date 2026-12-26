@@ -773,9 +773,9 @@ function mergeNodeStyle<TBase extends NodeStyleInput>(
       result.shape = isBuiltInNodeShape(input.shape) ? input.shape : 'circle'
     assignString(result, input, 'fill')
     assignString(result, input, 'stroke')
-    assignNumber(result, input, 'strokeWidth')
-    assignNumber(result, input, 'radius')
-    assignNumber(result, input, 'haloWidth')
+    assignSize(result, input, 'strokeWidth')
+    assignSize(result, input, 'radius')
+    assignSize(result, input, 'haloWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')
     assignString(result, input, 'icon')
@@ -812,16 +812,16 @@ function mergeEdgeStyle<TBase extends EdgeStyleInput>(
   const arrow: Mutable<NonNullable<EdgeStyleInput['arrow']>> = { ...base.arrow }
   if (input !== undefined) {
     assignString(result, input, 'stroke')
-    assignNumber(result, input, 'haloWidth')
-    assignNumber(result, input, 'cornerRadius')
-    assignNumber(result, input, 'strokeWidth')
+    assignSize(result, input, 'haloWidth')
+    assignSize(result, input, 'cornerRadius')
+    assignSize(result, input, 'strokeWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')
     if (input.shape !== undefined || typeof input.curved === 'boolean')
       Object.assign(result, edgeShapeProps(input))
     if (input.arrow) {
       assignBoolean(arrow, input.arrow, 'end')
-      assignNumber(arrow, input.arrow, 'size')
+      assignSize(arrow, input.arrow, 'size')
     }
   }
   result.arrow = arrow
@@ -1162,6 +1162,15 @@ function assignString<T extends object, K extends keyof T>(
   key: K
 ): void {
   if (typeof input[key] === 'string') target[key] = input[key]
+}
+
+/** A negative size is no more usable than NaN: Canvas throws on such a circle. */
+function assignSize<T extends object, K extends keyof T>(
+  target: Mutable<T>,
+  source: T,
+  key: K
+): void {
+  if (Number(source[key]) >= 0) assignNumber(target, source, key)
 }
 
 function assignNumber<T extends object, K extends keyof T>(

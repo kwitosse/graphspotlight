@@ -1,7 +1,5 @@
 import { createGraphStore } from '@graphspotlight/core'
 import {
-  packageArea,
-  packageName,
   resolveGeoAnchors,
   type GeoAnchorBinding
 } from '@graphspotlight/adapter-maplibre'
@@ -42,9 +40,7 @@ export function inspectGeoPreflight(testFailure: boolean) {
     isCurrent: () => true
   })
   const manifest = {
-    packageName,
-    packageArea,
-    entry: packageName + '/maplibre'
+    entry: '@graphspotlight/adapter-maplibre/maplibre'
   }
   const presentation = {
     bindingId: anchors.bindingId,

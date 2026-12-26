@@ -1,0 +1,168 @@
+import {
+  attachGraphContextMenu,
+  attachGraphDetails,
+  attachGraphFilter,
+  attachGraphSearch,
+  createGraphEngine,
+  startInitialLayout,
+  type GraphContextMenuHandle,
+  type GraphContextMenuOptions,
+  type GraphDetailsHandle,
+  type GraphDetailsOptions,
+  type GraphDetailsPosition,
+  type GraphFilterHandle,
+  type GraphFilterOptions,
+  type GraphFilterValue,
+  type GraphItem,
+  type GraphItemControlOptions,
+  type GraphItemSelection,
+  type GraphSearchControlOptions,
+  type GraphSearchHandle
+} from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+
+interface Stop {
+  stops: number
+}
+interface Track {
+  line: string
+}
+
+// An invented tram network. The edges carry the name of the line.
+const stops = ['Harbor', 'Market', 'Museum', 'Station', 'Park', 'Airport']
+const lines: Record<string, string[]> = {
+  'Line 1': ['Harbor', 'Market', 'Station', 'Airport'],
+  'Line 2': ['Museum', 'Market', 'Park']
+}
+
+/** The controls behind the React components, for an app without React. */
+export function mountTrams(
+  surface: HTMLElement,
+  elements: {
+    search: HTMLElement
+    filter: HTMLElement
+    details: HTMLElement
+  },
+  report: (text: string) => void
+) {
+  const renderer = new CanvasGraphRenderer<Stop, Track>()
+  const engine = createGraphEngine<Stop, Track>({
+    graph: {
+      nodes: stops.map((id) => ({
+        id,
+        label: id,
+        data: {
+          stops: Object.values(lines).filter((line) => line.includes(id)).length
+        }
+      })),
+      edges: Object.entries(lines).flatMap(([line, names]) =>
+        names.slice(1).map((target, index) => ({
+          id: `${line}-${target}`,
+          source: names[index]!,
+          target,
+          data: { line }
+        }))
+      )
+    },
+    renderer,
+    viewport: createViewport({
+      width: surface.clientWidth,
+      height: surface.clientHeight
+    })
+  })
+  engine.mount(surface)
+  startInitialLayout(engine)
+  const input = attachGraphInput(surface, engine, renderer)
+
+  // Your app can hear about each selection and move of the camera.
+  const reports: GraphItemControlOptions = {
+    onSelectionChange(selection: GraphItemSelection) {
+      const { selectedNodeIds, selectedEdgeIds } = selection
+      engine.setInteractionState({
+        ...engine.getInteractionState(),
+        selectedNodeIds,
+        selectedEdgeIds
+      })
+    },
+    onViewportChange: ({ zoom }) => {
+      surface.dataset.zoom = zoom.toFixed(1)
+    }
+  }
+  const search: GraphSearchControlOptions<Stop, Track> = {
+    ...reports,
+    onResult: (item) => report(`Found ${describe(item)}`)
+  }
+  const lineOf = (line?: string): GraphFilterValue => line
+  const filter: GraphFilterOptions<Stop, Track> = {
+    facets: [{ label: 'Line', edgeValue: ({ data }) => lineOf(data?.line) }],
+    defaultOpen: false,
+    onError: (error) => report(String(error))
+  }
+  const position: GraphDetailsPosition = 'top-right'
+  const details: GraphDetailsOptions<Stop, Track> = {
+    ...reports,
+    position,
+    fields: true,
+    connections: true
+  }
+  const menu: GraphContextMenuOptions<Stop, Track> = {
+    items: (target) =>
+      target.type === 'canvas'
+        ? []
+        : [
+            {
+              label: 'Travel from here',
+              disabled: target.type === 'edge',
+              onSelect: () => report(`From ${describe(target)}`)
+            }
+          ]
+  }
+
+  const searchField: GraphSearchHandle<Stop, Track> = attachGraphSearch(
+    elements.search,
+    engine,
+    search
+  )
+  const lineFilter: GraphFilterHandle<Stop, Track> = attachGraphFilter(
+    elements.filter,
+    engine,
+    filter
+  )
+  const panel: GraphDetailsHandle<Stop, Track> = attachGraphDetails(
+    elements.details,
+    engine,
+    details
+  )
+  const contextMenu: GraphContextMenuHandle<Stop, Track> =
+    attachGraphContextMenu(engine, menu)
+
+  return {
+    find: () => searchField.focus(),
+    toggleLine() {
+      const isHidden = lineFilter.getHidden().Line !== undefined
+      lineFilter.setHidden(isHidden ? {} : { Line: ['Line 2'] })
+    },
+    translate() {
+      searchField.update({ ...search, labels: { search: 'Suchen' } })
+      lineFilter.update({ ...filter, labels: { filter: 'Filtern' } })
+      panel.update({ ...details, labels: { connections: 'Verbindungen' } })
+      contextMenu.close()
+      contextMenu.update({ ...menu, labels: { canvas: 'Netz' } })
+    },
+    destroy() {
+      // Each part can also be removed on its own.
+      searchField()
+      lineFilter()
+      panel()
+      contextMenu()
+      input()
+      engine.destroy()
+    }
+  }
+}
+
+function describe(item: GraphItem<Stop, Track>): string {
+  if (item.type === 'node') return `${item.type} ${item.node.label}`
+  return `${item.type} from ${item.source?.label} to ${item.target?.label}`
+}

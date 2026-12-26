@@ -22,9 +22,9 @@ import {
 } from '@graphspotlight/renderer'
 import {
   buildWebGLScene,
-  createColorResolver,
   NODE_INSTANCE_FLOATS
-} from '@graphspotlight/renderer-webgl'
+} from '../packages/renderer-webgl/src/scene.js'
+import { createColorResolver } from '../packages/renderer-webgl/src/color.js'
 
 function luminance(color: string): number {
   const [r, g, b] = [1, 3, 5].map((index) => {

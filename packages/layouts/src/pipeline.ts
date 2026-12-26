@@ -212,6 +212,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
           geometry,
           ...(context.groups && { groups: context.groups }),
           ...(context.labelSizes && { labelSizes: context.labelSizes }),
+          ...(context.closedGroups && { closedGroups: context.closedGroups }),
           signal: context.signal,
           output,
           candidateRevision: revision,

@@ -47,8 +47,20 @@ function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
+// isArranging
+function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): boolean;
+
+// keepFitsClearOf @internal
+function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, getElement: () => HTMLElement | null): () => void;
+
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
+
+// onLayoutFit
+function onLayoutFit<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, listener: (viewport: ViewportState) => void): void;
+
+// reportFailedDataFilters @internal
+function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
 
 // runGraphLayout
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;

@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { LIMITS, parse } from '../examples/playground/src/parse'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { LIMITS, loadReader, parse } from '../examples/playground/src/parse'
+
+beforeAll(async () => {
+  await loadReader('mermaid')
+  await loadReader('xml')
+})
 
 const edges = (text: string, choice = {}) =>
   parse(text, choice).edges.map(
@@ -235,16 +240,97 @@ describe('playground: Mermaid', () => {
       issues: [
         {
           level: 'error',
-          message: 'Of the Mermaid diagrams, only flowcharts can be read here.'
+          message: expect.stringContaining('Only flowcharts can be read.')
         }
       ]
     })
+  })
+  it('leaves out a line with a mistake and names differences', () => {
+    const parsed = parse(
+      'flowchart BT\nA[(Orders)] --> B\nB -> C\nB:::hot --> C\nclassDef hot fill:#f96'
+    )
+    expect(parsed.direction).toBe('BT')
+    expect(parsed.edges).toHaveLength(2)
+    expect(parsed.nodes[1]!.look).toEqual({ fill: '#f96' })
+    expect(parsed.issues).toEqual([
+      {
+        level: 'note',
+        message: 'The shape "cyl" is drawn as pill.',
+        line: 2,
+        isDetail: true
+      },
+      { level: 'note', message: expect.stringContaining('Left out'), line: 3 }
+    ])
+  })
+  it('finds a flowchart in Markdown and keeps its line numbers', () => {
+    const fence = '```'
+    const parsed = parse(
+      `# Notes\n\n${fence}mermaid\npie title Pets\n"Dogs": 3\n${fence}\n\n${fence}mermaid\nflowchart LR\n  A --> B\n${fence}\nThe end -> here`
+    )
+    expect(parsed.edgeLines.get('A-B')).toBe(10)
+    expect(parsed.nodes).toHaveLength(2)
+    expect(parsed.issues[0]!.message).toContain('One more diagram')
   })
   it('keeps everyday words as names', () => {
     expect(edges('timeline\ntimeline -> release')).toEqual([
       'timeline > release'
     ])
     expect(edges('journey -> map')).toEqual(['journey > map'])
+  })
+})
+
+describe('playground: Graphviz, GraphML and GEXF', () => {
+  it('recognizes a file behind many comments without a long search', () => {
+    const comments = '/**/'.repeat(4000)
+    expect(parse(`${comments} digraph { a -> b }`).format).toBe('dot')
+    const start = performance.now()
+    parse(`${comments} a`)
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
+  it('reads a DOT file with its clusters, colors and own values', () => {
+    const parsed = parse(`// from a build
+digraph {
+  rankdir=RL
+  subgraph cluster_a { label="Web"; a [shape=box, style=filled, fillcolor=red, load=3] }
+  a -> b [style=dotted]
+}`)
+    expect(parsed).toMatchObject({ format: 'dot', direction: 'RL', issues: [] })
+    expect(parsed.nodes[0]).toEqual({
+      id: 'a',
+      label: 'a',
+      data: { group: 'Web', load: 3 },
+      look: { shape: 'square', fill: 'red' }
+    })
+    expect(parsed.edges[0]!.look).toEqual({ strokeDash: [2, 4] })
+    expect(parsed.edgeLines.get('a-b')).toBe(5)
+    expect(parse('digraph { a -> ').issues[0]).toMatchObject({ level: 'error' })
+  })
+  it('names the columns of GraphML files', () => {
+    const parsed = parse(
+      '<?xml version="1.0"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns"><key id="d0" for="node" attr.name="name" attr.type="string"/><key id="d1" for="node" attr.name="load" attr.type="int"/><graph edgedefault="undirected"><node id="a"><data key="d0">Ada</data><data key="d1">3</data></node><node id="b"/><edge source="a" target="b"/></graph></graphml>'
+    )
+    expect(parsed.format).toBe('xml')
+    expect(parsed.nodes).toEqual([
+      { id: 'a', label: 'Ada', data: { load: 3 } },
+      { id: 'b', label: 'b', data: {} }
+    ])
+    expect(parsed.edges[0]!.directed).toBe(false)
+  })
+  it('reads GEXF with colors and weights, without the sizes of Gephi', () => {
+    const parsed = parse(
+      '<gexf xmlns="http://gexf.net/1.3" xmlns:viz="http://gexf.net/1.3/viz" version="1.3"><graph defaultedgetype="directed"><nodes><node id="0" label="Ada"><viz:color r="255" g="0" b="0"/><viz:size value="40"/></node><node id="1" label="Ben"/></nodes><edges><edge id="0" source="0" target="1" weight="2"/></edges></graph></gexf>'
+    )
+    expect(parsed.nodes[0]!.label).toBe('Ada')
+    expect(Object.keys(parsed.nodes[0]!.look!)).toEqual(['fill'])
+    expect(parsed.edges[0]!.data).toEqual({ weight: 2 })
+  })
+  it('keeps the first part of a diagram that is too large', () => {
+    const parsed = parse(
+      `graph {${Array.from({ length: 3000 }, (_, i) => `n${i} -- m${i};`).join(' ')}}`
+    )
+    expect(parsed.nodes).toHaveLength(LIMITS.nodes)
+    expect(parsed.edges).toHaveLength(1000)
   })
 })
 

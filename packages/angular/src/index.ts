@@ -51,7 +51,10 @@ import {
   awaitsFirstLayout,
   centerGraphOnNode,
   finishLayout,
+  isArranging,
+  onLayoutFit,
   getGraphLayers,
+  reportFailedDataFilters,
   updateGraphPresentation,
   updateGraphViewport,
   type GraphPresentation
@@ -133,6 +136,20 @@ export { GraphLegendComponent } from './legend.js'
 export { GraphMinimapComponent } from './minimap.js'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
+export {
+  GraphContextMenuComponent,
+  GraphDetailsComponent,
+  GraphFilterComponent,
+  GraphSearchComponent
+} from './explore.js'
+export type {
+  GraphFilterFacet,
+  GraphFilterHidden,
+  GraphItem,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuTarget
+} from '@graphspotlight/engine'
 export type {
   GraphItemTime,
   GraphLegendItem,
@@ -527,7 +544,7 @@ export class GraphComponent {
       const changed =
         appliedNeighbors !== undefined && next !== appliedNeighbors
       appliedNeighbors = next
-      if (changed) untracked(() => this.engine()?.render())
+      if (changed) untracked(() => this.engine()?.invalidateRender())
     })
 
     effect(() => {
@@ -770,7 +787,9 @@ export class GraphComponent {
       engine = createGraphEngine({
         graph:
           this.preserves() && !this.awaitsLayout(graph)
-            ? this.positionMemory.prepare(graph)
+            ? this.positionMemory.prepare(graph, {
+                groups: this.applied.viewGroups
+              })
             : graph,
         renderer,
         viewport:
@@ -797,6 +816,7 @@ export class GraphComponent {
     }
     this.keptSelection = undefined
     this.appliedGraph = graph
+    reportFailedDataFilters(engine, (error) => this.report(error))
     const follower = (this.follower = createNewNodeFollower(engine))
     const { interactive, cursorFeedback, tooltip } = this
     const { highlightNeighbors, highlightNeighborsOn } = this
@@ -823,7 +843,10 @@ export class GraphComponent {
         this.positionMemory.capture(live, engine.getNodeMeasurements())
         return this.awaitsLayout(graph)
           ? graph
-          : this.positionMemory.prepare(graph)
+          : this.positionMemory.prepare(graph, {
+              groups: this.presentation().viewGroups,
+              view: engine.viewSnapshot()
+            })
       },
       onDeferredGraphUpdateError: (error) => this.report(error),
       ...createGraphInputEvents(engine, {
@@ -840,6 +863,7 @@ export class GraphComponent {
       onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
       onViewportChange: (viewport) => this.reportUserMove(viewport)
     })
+    onLayoutFit(engine, (viewport) => this.viewportChange.emit(viewport))
     const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
@@ -868,6 +892,8 @@ export class GraphComponent {
       graphHosts.set(engine, {
         layers,
         onViewportChange: (viewport) => this.reportUserMove(viewport),
+        onSelectionChange: (selection) =>
+          this.select(engine, createSelectionState(selection)),
         onError: (error) => this.report(error)
       })
       unmountStructure = this.structure.mount(engine, layers)
@@ -943,6 +969,8 @@ export class GraphComponent {
       this.handledLayoutRequest = request
       this.restored = false
       if (!needsLayout) return
+      // A layout that the app started on `ready` replaces the `layout` input.
+      if (first && isArranging(engine)) return
       this.stopLayout()
       const change = this.collapse
       this.collapse = undefined

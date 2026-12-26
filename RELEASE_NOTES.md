@@ -5,6 +5,127 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## 0.1.0-alpha.7 (not published yet)
+
+**Default pictures change**
+
+Saved positions stay as they are. Everything else can look different after the update:
+
+- The hierarchical, tree, radial, concentric, circular, grid, constrained DAG and
+  circle pack layouts know the size of your nodes without `measureNodes`, so cards no
+  longer overlap.
+- The hierarchical layout keeps siblings in the order of your data, crosses fewer
+  edges, makes room for edge labels and node names, and arranges unconnected parts in
+  rows. `packComponents: false` puts them side by side as before.
+- Bends of routed edges are rounded. The edge style `cornerRadius: 0` keeps them sharp.
+- Above 150 edges, edges without a style of their own become translucent and their
+  arrows smaller. The theme option `denseEdge: false` turns that off.
+- After a layout, the view frames whole nodes and their names. It stops at zoom 1.25,
+  or at zoom 2 when you pass fit options. `maxZoom` sets another limit.
+- The ELK adapter draws its own routes by default instead of straight edges.
+- `<Graph>` in React and Vue fills a parent that has a height. Before, it was 1 px
+  tall without a style or class of its own.
+- Group boxes are rounded, names appear on hover only where there is room, and edge
+  labels stay clear of nodes.
+
+**New**
+
+- **Nodes:** the styles `icon`, `iconColor`, `image`, `imageFit` and `badges`, and
+  labels inside a node with `placement: 'inside'`. They work in Canvas, WebGL, PNG and
+  SVG.
+- **Legend:** `GraphLegend` explains colors, sizes and lines in all four frameworks.
+  A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
+- **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
+  results into a graph.
+- **Layouts:** `edgeRouting: 'orthogonal'` for the hierarchical layout. The ELK adapter
+  accepts `ports`, open groups and ELK's own options. `createObstacleRouter()` works
+  directly as `layout`.
+- `exportSvg` in all four frameworks, `runLayout()` without a `layout`, and CSV export
+  of the fields in `data`.
+- **Your own layouts** can ask for node sizes and label sizes with the capabilities
+  `measuresNodes` and `labelRoom`.
+
+**Fixed**
+
+- A badge or other drawing that reaches past its node no longer blanks the graph.
+- `setTheme` with another theme of the same light or dark scheme restyles what is
+  already drawn.
+- Labels that start with a Hebrew or Arabic letter run from right to left.
+
+## 0.1.0-alpha.6 (not published yet)
+
+**Breaking changes before the beta**
+
+- The exports that alpha.5 marked as `@deprecated` are gone. TypeScript reports each
+  of them as a missing export:
+
+  | Removed                                                                                                                                                                                             | Use instead                                                                                         |
+  | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+  | Helpers that the GraphSpotlight packages share, such as `updateGraphPresentation`                                                                                                                   | The `/internal` entry point of `engine`, `interactions` or `renderer`. It can change in any release |
+  | Package metadata, such as `reactPackageName`                                                                                                                                                        | `package.json`                                                                                      |
+  | `buildWebGLScene`, `createColorResolver`, `parseSerializedColor`, `NODE_INSTANCE_FLOATS`, `EDGE_VERTEX_FLOATS`, `packForceInput` and the types `WebGLSceneBuffers`, `ColorResolver` and `RgbaColor` | No replacement                                                                                      |
+
+**Changed behavior**
+
+- `onViewportChange` and its events in Vue, Svelte and Angular are also called when a
+  layout fits the graph into the view. The source is `'layout'`. Code that takes
+  every call as a move by a person now checks for `source === 'user'`. Angular
+  outputs carry no source.
+- `addNode`, `addEdge` and `applyBatch` refuse a label that is not a string,
+  attributes that are not an object and a `directed` that is not a boolean, as
+  `loadGraph` already did.
+- `onError` also reports a filter that fails on new graph data. Without `onError`,
+  the message goes to the console.
+- A layout or simulation that you start in `onReady` replaces the first run of the
+  `layout` prop. Before, the prop ended it right away.
+- A fitted graph keeps its nodes out from under the minimap. New nodes stay out of
+  the boxes of open groups they do not belong to.
+
+**New**
+
+- **Search, filter, details and menu:** `GraphSearch`, `GraphFilter`, `GraphDetails`
+  and `GraphContextMenu` for React, Vue and Svelte, the same as
+  `graphspotlight-…` components in Angular, and `attach…` functions without a
+  framework.
+- **Mermaid and Graphviz:** the new optional package
+  `@graphspotlight/adapter-diagram` opens Mermaid flowcharts and Graphviz files as
+  a graph.
+- **Layouts:** 19 more, such as swimlanes, timeline, mind map, treemap, fishbone
+  and clusters. `createRegionLayer` draws the lanes and areas behind the graph.
+- **Looks:** 15 node styles and 11 edge styles, such as metric cards, pie charts,
+  avatars and flowing edges, and five color themes in light and dark.
+- **Labels in React:** the `labels` prop of `Graph` chooses which labels are drawn,
+  for example every one with `mode: 'all'`. The Canvas renderer has `setLabels()`.
+- **Next.js:** a page can render `Graph` directly from a server component. There are
+  guides for Next.js, Nuxt, SvelteKit and Astro.
+- **Your own layouts** can recognize closed groups with `context.closedGroups`.
+- `history.begin(label, { nodeIds, edgeIds })` keeps data updates that arrive during
+  a drag out of the undo step.
+
+**Large graphs**
+
+- Above 100,000 painted shapes, the WebGL renderer paints only the affected items
+  over the last image during hover, selection and dragging. On a Mac with an M5
+  chip and 100,000 nodes, hovering went from 53 to 117 and moving a node from 26 to
+  118 frames per second.
+
+**Fixed**
+
+- Coming back to a page that Next.js kept in the background no longer fails with
+  "GraphEngine has been destroyed". `0.1.0-alpha.5` and older have this problem.
+- A new theme also changes nodes and edges that are already drawn. In
+  `0.1.0-alpha.5` and older, it did so only when it switched between light and dark.
+- A filter that fails no longer makes React remove the page or the next animation
+  frame throw.
+- The WebGL renderer no longer leaves old nodes or edges on screen next to a hidden
+  one.
+- Undo and redo restore an ID that changed between a number and the same text.
+- A layout also finishes when the graph element is smaller than the padding of the
+  fit. The camera follows as soon as there is room.
+- Fitting whole nodes and labels no longer cuts off loops, or edges that a layout
+  leads around the outer nodes.
+- SVG export places plain labels at the same height as Canvas.
+
 ## 0.1.0-alpha.5
 
 Published on December 25, 2026. All 23 packages carry an npm provenance
@@ -118,6 +239,14 @@ attestation.
 - A click on the middle of a small closed group selects it instead of opening it.
 - In every framework, rejected data that arrives together with new filters no
   longer shows the previous graph without its filters.
+
+**Known limitations**, fixed in the source for `0.1.0-alpha.6`:
+
+- A new theme changes nodes and edges that are already drawn only when it switches
+  between light and dark. Until then, give `Graph` a new `key` together with the
+  theme.
+- In Next.js, coming back to a page that was kept in the background fails with
+  "GraphEngine has been destroyed" if the graph contains `GraphControls`.
 
 ## 0.1.0-alpha.4
 

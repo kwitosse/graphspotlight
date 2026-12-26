@@ -63,6 +63,8 @@ export type GraphSvgPrimitive = GraphSvgPaint &
         readonly text: string
         readonly fontSize?: number
         readonly fontFamily?: string
+        /** 1 to 1000. */
+        readonly fontWeight?: number
         readonly textAnchor?: 'start' | 'middle' | 'end'
         readonly direction?: 'ltr' | 'rtl'
       }
@@ -85,7 +87,16 @@ const vectorCoordinates = {
   polygon: [],
   polyline: [],
   path: [],
-  text: ['x', 'y', 'text', 'fontSize', 'fontFamily', 'textAnchor', 'direction']
+  text: [
+    'x',
+    'y',
+    'text',
+    'fontSize',
+    'fontFamily',
+    'fontWeight',
+    'textAnchor',
+    'direction'
+  ]
 } satisfies Record<SvgVectorPrimitive['type'], readonly string[]>
 const vectorPaint = [
   'fill',
@@ -365,6 +376,11 @@ export class SvgWriter {
             throw new TypeError('Invalid SVG font family.')
           attributes += ` font-family="${escapeSvg(p.fontFamily)}"`
           this.fontFamilies.add(p.fontFamily)
+        }
+        if (p.fontWeight !== undefined) {
+          if (!(p.fontWeight >= 1 && p.fontWeight <= 1000))
+            throw new RangeError('SVG font weight must be from 1 to 1000.')
+          attributes += attr('font-weight', p.fontWeight)
         }
         content = escapeSvg(p.text)
         break

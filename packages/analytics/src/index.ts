@@ -5,12 +5,6 @@ import type {
   GraphSnapshot
 } from '@graphspotlight/core'
 
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const analyticsPackageName = '@graphspotlight/analytics'
-
 export { minimumSpanningForest } from './spanning-forest.js'
 export type {
   MinimumSpanningForestOptions,
@@ -34,18 +28,6 @@ export type {
   DependencyCycleEvidenceOptions,
   DependencyCycleRoute
 } from './cycle-evidence.js'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const analyticsPackageArea = 'analytics'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const analyticsPackageDependencies = ['@graphspotlight/core'] as const
 
 export type TraversalDirection = 'out' | 'in' | 'both'
 

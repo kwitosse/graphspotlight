@@ -1209,8 +1209,8 @@ function App(): React.ReactElement {
               onNodeDrag={() => {
                 dragged.current = true
               }}
-              onViewportChange={(viewport) => {
-                autoFit.current = false
+              onViewportChange={(viewport, source) => {
+                if (source !== 'layout') autoFit.current = false
                 setZoom(viewport.zoom)
               }}
               onError={(cause) =>

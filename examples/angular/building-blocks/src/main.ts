@@ -1,16 +1,21 @@
 import '@angular/compiler'
 import {
   Component,
+  computed,
   provideZonelessChangeDetection,
   signal
 } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   GraphComponent,
+  GraphContextMenuComponent,
   GraphControlsComponent,
   GraphLegendComponent,
+  GraphDetailsComponent,
+  GraphFilterComponent,
   GraphMinimapComponent,
   GraphPanelComponent,
+  GraphSearchComponent,
   GraphTimelineComponent,
   injectGraphEngine,
   type GraphContextMenuEvent,
@@ -20,7 +25,13 @@ import {
   type GraphPanelPosition
 } from '@graphspotlight/angular'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
-import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
+import type {
+  GraphEngine,
+  GraphFilterFacet,
+  GraphItem,
+  GraphMenuTarget,
+  GraphStyleRules
+} from '@graphspotlight/engine'
 import type { HoverTarget } from '@graphspotlight/interactions'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
@@ -38,6 +49,23 @@ const services: RawGraph = {
     { id: 'orders-payments', source: 'orders', target: 'payments' },
     { id: 'orders-data', source: 'orders', target: 'orders-db' },
     { id: 'payments-data', source: 'payments', target: 'payments-db' }
+  ]
+}
+
+interface Owned {
+  team: string
+}
+const owned: RawGraph<Owned> = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { team: 'Shop' } },
+    { id: 'orders', label: 'Orders', data: { team: 'Shop' } },
+    { id: 'payments', label: 'Payments', data: { team: 'Finance' } },
+    { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' },
+    { id: 'payments-ledger', source: 'payments', target: 'ledger' }
   ]
 }
 
@@ -190,10 +218,14 @@ class CenterButton {
   imports: [
     CenterButton,
     GraphComponent,
+    GraphContextMenuComponent,
     GraphControlsComponent,
     GraphLegendComponent,
+    GraphDetailsComponent,
+    GraphFilterComponent,
     GraphMinimapComponent,
     GraphPanelComponent,
+    GraphSearchComponent,
     GraphTimelineComponent
   ],
   template: `
@@ -291,6 +323,29 @@ class CenterButton {
         <graphspotlight-legend [sections]="legendSections" />
       </graphspotlight-graph>
     </div>
+    <h2>Find, filter and inspect</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="owned"
+        ariaLabel="Services and their teams"
+      >
+        <graphspotlight-search #search />
+        <graphspotlight-filter #filter [facets]="facets" />
+        <graphspotlight-details
+          [fields]="false"
+          (itemChange)="shown.set($event)"
+        >
+          {{ advice() }}
+        </graphspotlight-details>
+        <graphspotlight-context-menu [items]="menu" />
+      </graphspotlight-graph>
+    </div>
+    <!-- Your own buttons can use the controls too. -->
+    <button type="button" (click)="search.focus()">Find a service</button>
+    <button type="button" (click)="filter.setHidden({ Team: ['Shop'] })">
+      Only finance
+    </button>
+    <output aria-label="Chosen entry">{{ chosen() }}</output>
 
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
@@ -332,6 +387,24 @@ class CenterButton {
   ]
 })
 class Example {
+  readonly owned = owned
+  readonly facets: GraphFilterFacet<Owned>[] = [
+    { label: 'Team', nodeValue: ({ data }) => data?.team }
+  ]
+  readonly shown = signal<GraphItem<Owned> | null>(null)
+  readonly chosen = signal('None')
+  readonly advice = computed(() => {
+    const item = this.shown()
+    return item?.type === 'node'
+      ? `Ask the ${item.node.data?.team} team`
+      : 'A call between two services'
+  })
+  readonly menu = (target: GraphMenuTarget<Owned>) => [
+    target.type === 'node' && {
+      label: 'Open runbook',
+      onSelect: () => this.chosen.set(`Runbook of ${target.node.label}`)
+    }
+  ]
   readonly services = services
   readonly history = history
   readonly year = signal(2024)

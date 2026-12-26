@@ -496,8 +496,8 @@ export function RunGraph({
               ).slice(0, 160)
             : null
         }
-        onViewportChange={() => {
-          if (!isMoving.current) setFollowing(false)
+        onViewportChange={(_, source) => {
+          if (source !== 'layout' && !isMoving.current) setFollowing(false)
         }}
         onSelectionChange={({ selectedNodeIds: [id] }) =>
           onSelect(id === undefined ? null : String(id))

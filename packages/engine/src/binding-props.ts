@@ -45,6 +45,25 @@ export async function finishLayout<NodeData, EdgeData>(
   }
 }
 
+/** Calls the listener after a layout has moved the camera to fit the graph. */
+export function onLayoutFit<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  listener: (viewport: ViewportState) => void
+): void {
+  engine['state'].onLayoutFit = listener
+}
+
+/**
+ * True while a layout or simulation runs. Right after the app got the engine,
+ * it is the app's own, and the component's layout must not replace it.
+ */
+export function isArranging<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>
+): boolean {
+  const { activeLayouts, simulation } = engine.getDiagnostics().runtime
+  return activeLayouts > 0 || simulation !== null
+}
+
 /**
  * Runs the layout again because the app asked for it. Without a layout of the
  * app, that is the automatic one, which then may move every node. `null` means

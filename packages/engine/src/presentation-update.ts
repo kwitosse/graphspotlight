@@ -1,5 +1,4 @@
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
-import { showItemsForLayout } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import { groupViewNodeId, type GraphViewGrouping } from './grouped-view.js'
 import type { GraphStyleRules } from './style-rules.js'
@@ -59,8 +58,9 @@ export function updateGraphPresentation<NodeData, EdgeData>(
   )
     return { needsLayout: false, errors }
 
-  // Items of another time must count too when looking for unplaced ones.
-  if (filtersChanged || groupsChanged) showItemsForLayout(engine['state'])
+  // Items that a control hides must count too when looking for unplaced ones.
+  if (filtersChanged || groupsChanged)
+    for (const suspend of engine['state'].suspendFilters.values()) suspend()
   const wasRunning = activeLayouts() > 0
   let revealed = false
   const refresh = (
@@ -106,4 +106,25 @@ export function updateGraphPresentation<NodeData, EdgeData>(
     needsLayout: revealed || (wasRunning && activeLayouts() === 0),
     errors
   }
+}
+
+/**
+ * Reports a filter that fails on new graph data. The engine then keeps the last
+ * frame, so without a report the graph would look frozen for no reason. Further
+ * changes on top of the same frame do not report again.
+ *
+ * @internal
+ */
+export function reportFailedDataFilters<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  report: (error: unknown) => void
+): void {
+  let reportedVersion: number | undefined
+  engine.onLifecycle('view:error', (event) => {
+    const { reason, lastCommittedSourceVersion } = event
+    if (reason !== 'source' || reportedVersion === lastCommittedSourceVersion)
+      return
+    reportedVersion = lastCommittedSourceVersion
+    report(event.error)
+  })
 }

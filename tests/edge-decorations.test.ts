@@ -5,8 +5,6 @@ import {
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   freezeRenderSnapshot,
-  normalizeStrokeDash,
-  normalizeEdgeMarker,
   resolveEdgeDash,
   resolveEdgeMarkerGeometries,
   edgeMarkerContains,
@@ -18,6 +16,10 @@ import {
   type RenderEdge,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import {
+  normalizeStrokeDash,
+  normalizeEdgeMarker
+} from '@graphspotlight/renderer/internal'
 import { createSpatialScene } from '../packages/renderer/src/spatial-scene.js'
 
 const line: EdgePathGeometry = {

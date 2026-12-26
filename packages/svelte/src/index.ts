@@ -7,21 +7,39 @@
 export { default as Graph } from './Graph.svelte'
 export { default as GraphControls } from './GraphControls.svelte'
 export { default as GraphLegend } from './GraphLegend.svelte'
+export { default as GraphContextMenu } from './GraphContextMenu.svelte'
+export { default as GraphDetails } from './GraphDetails.svelte'
+export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
+export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
+  GraphContextMenuProps,
   GraphControlsProps,
+  GraphDetailsProps,
+  GraphFilterExports,
+  GraphFilterProps,
   GraphHandle,
   GraphLegendProps,
   GraphMinimapProps,
   GraphPanelPosition,
   GraphPanelProps,
   GraphProps,
+  GraphSearchExports,
+  GraphSearchProps,
   GraphTimelineExports,
   GraphTimelineProps
 } from './props.js'
+export type {
+  GraphFilterFacet,
+  GraphFilterHidden,
+  GraphItem,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuTarget
+} from '@graphspotlight/engine'
 export type {
   GraphItemTime,
   GraphLegendItem,
