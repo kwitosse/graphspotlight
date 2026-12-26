@@ -39,6 +39,8 @@ Without React, pass `new SlimCanvasGraphRenderer()` from
 
 ## What loads later
 
+[PDF export](pdf-export.md) is only part of apps that import it.
+
 The automatic first layout and the
 [route and label repair](../local-artifact-repair.md) load when they first run.
 This works in bundlers that split code, such as Vite, webpack, the Angular CLI

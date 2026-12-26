@@ -17,6 +17,8 @@ Playwright 1.61.1 and matching Chromium/host libraries are explicit operator
 prerequisites. Existing browser caches or a trusted `executablePath` may be used.
 No browser download, launch, port or DOM access occurs at package import/SSR.
 
+To make a PDF in the browser instead, see [PDF export](../concepts/pdf-export.md).
+
 ## Install
 
 ```sh

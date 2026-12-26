@@ -24,7 +24,7 @@ THE SOFTWARE.
 const descriptions = {
   core: 'Graph model, snapshots, mutations and serialization',
   engine: 'Framework-independent graph orchestration and lifecycle',
-  renderer: 'Canvas graph rendering, picking and SVG/image export',
+  renderer: 'Canvas graph rendering, picking and PDF/SVG/image export',
   layouts: 'CPU graph layouts and browser worker adapters',
   interactions: 'Graph pointer, keyboard and exploration interactions',
   react: 'Thin React bindings for the GraphSpotlight engine',

@@ -56,6 +56,10 @@ async function bundle(code: string) {
             replacement: path.join(root, 'packages/renderer/dist/internal.js')
           },
           {
+            find: '@graphspotlight/renderer/pdf',
+            replacement: path.join(root, 'packages/renderer/dist/pdf.js')
+          },
+          {
             find: '@graphspotlight/layouts/runtime',
             replacement: path.join(root, 'packages/layouts/dist/runtime.js')
           },
@@ -182,6 +186,26 @@ describe('slim renderer', () => {
     }
     expect(await used('CanvasGraphRenderer')).toEqual(optional)
     expect(await used('SlimCanvasGraphRenderer')).toEqual([])
+  }, 30_000)
+})
+
+describe('PDF export', () => {
+  it('is only in the bundle of an app that imports it', async () => {
+    const parts = async (code: string) =>
+      (await bundle(code))
+        .filter((item) => item.type === 'chunk')
+        .flatMap((chunk) => Object.keys(chunk.modules))
+        .filter((id) => /\/renderer\/dist\/pdf/.test(id))
+    expect(
+      await parts(
+        "import * as renderer from '@graphspotlight/renderer'\nglobalThis.all = renderer"
+      )
+    ).toEqual([])
+    expect(
+      await parts(
+        "import { exportGraphPdf } from '@graphspotlight/renderer/pdf'\nglobalThis.pdf = exportGraphPdf"
+      )
+    ).not.toEqual([])
   }, 30_000)
 })
 

@@ -72,7 +72,7 @@ using yFiles when the term ends.
 | `updateGraph()`                                        | [`reconcileGraph()`](../concepts/data-reconciliation.md) or `loadGraph()`. Changed labels and data are applied too.                                                              |
 | `GraphOverviewComponent`                               | [Minimap](../concepts/minimap.md)                                                                                                                                                |
 | `fitGraphBounds()`                                     | `engine.fitToView({ padding: 24, extent: 'rendered' })`                                                                                                                          |
-| `SvgExport`                                            | [`renderer.exportSvg()`](../concepts/svg-export.md), `renderer.exportImage()` for PNG. PDF only [in Node.js](../guides/headless-export.md).                                      |
+| `SvgExport`                                            | [`renderer.exportSvg()`](../concepts/svg-export.md), `renderer.exportImage()` for PNG. [`exportGraphPdf()`](../concepts/pdf-export.md) for PDF.                                  |
 | `cleanUp()`                                            | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                                                                        |
 
 ## Convert your data

@@ -57,6 +57,8 @@ Start here when learning how the current GraphSpotlight packages fit together.
   images, higher resolution, layer omissions and managed resource policies.
 - [Standalone SVG](svg-export.md): safe vector primitives, shared measured labels,
   explicit per-visual raster fallback, fonts and standalone document limits.
+- [PDF export](pdf-export.md): vector pages made in the browser, embedded fonts
+  and pictures for text that no font can write.
 - `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
   current limits.
 

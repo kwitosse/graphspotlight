@@ -503,6 +503,10 @@ AST; unsupported custom visuals can be omitted, rejected or explicitly embedded
 as bounded per-visual PNGs. HTML stays omitted with metadata. See
 [SVG export](../../docs/concepts/svg-export.md) for safety, fonts and limits.
 
+`exportGraphPdf()` from `@graphspotlight/renderer/pdf` turns the same drawing into
+a PDF in the browser. It is a separate entry point, so only apps that import it
+load it. See [PDF export](../../docs/concepts/pdf-export.md) for fonts.
+
 ## App-owned annotations
 
 `createGraphAnnotations` owns a validated immutable note document separately from

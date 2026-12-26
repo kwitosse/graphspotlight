@@ -420,6 +420,7 @@ export default defineConfig({
           { text: 'GEXF', link: '/guides/gexf-exchange.html' },
           { text: 'PNG export', link: '/concepts/bitmap-export.html' },
           { text: 'SVG export', link: '/concepts/svg-export.html' },
+          { text: 'PDF export', link: '/concepts/pdf-export.html' },
           { text: 'Export from Node.js', link: '/guides/headless-export.html' }
         ]
       },

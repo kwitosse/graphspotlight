@@ -57,6 +57,10 @@ Saved positions stay as they are. Everything else can look different after the u
   SVG.
 - **Legend:** `GraphLegend` explains colors, sizes and lines in all four frameworks.
   A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
+- **PDF in the browser:** `exportGraphPdf()` from `@graphspotlight/renderer/pdf` saves the
+  graph as a vector PDF with searchable text, without a server. Apps that do not import
+  it do not grow. Text outside Western European alphabets needs a font file, otherwise
+  it becomes a picture. HTML on top of the graph, such as `renderNode`, is left out.
 - **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
   results into a graph.
 - **Layouts:** `edgeRouting: 'orthogonal'` for the hierarchical layout. The ELK adapter
