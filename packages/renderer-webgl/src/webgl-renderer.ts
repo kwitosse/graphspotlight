@@ -1,4 +1,5 @@
 import {
+  createCanvasImageCache,
   CanvasGraphRenderer,
   fitCanvasPixelRatio,
   resolveEdgeGeometries,
@@ -25,7 +26,7 @@ import {
 } from '@graphspotlight/renderer'
 import {
   NodeDecorations,
-  createNodeImageCache,
+  NODE_IMAGE_LIMITS,
   createWorldStrokeScaler,
   hasNodeDecorations,
   itemLabels,
@@ -202,7 +203,9 @@ export class WebGLGraphRenderer<
           'for them, or the icon, image and badges of the node style.'
       )
     // Shared with the Canvas renderer, so that an export has the same images.
-    this.ownImages = options.images ? null : createNodeImageCache()
+    this.ownImages = options.images
+      ? null
+      : createCanvasImageCache(NODE_IMAGE_LIMITS)
     const images = options.images ?? this.ownImages!
     this.decorations = new NodeDecorations(() => this.invalidate(), images)
     this.canvasRenderer = new CanvasGraphRenderer<NodeData, EdgeData>({

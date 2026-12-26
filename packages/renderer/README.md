@@ -110,8 +110,9 @@ Edge, arrow, and label behavior:
 Drawing, labels, arrow direction, and picking share the same derived route.
 Derivation never modifies graph records or the renderer snapshot.
 
-By default, labels that would cover each other are left out, and labels disappear
-when the view is zoomed far out. Pass `labels: { mode: 'all' }` to draw every
+By default, labels that would cover each other are left out. Larger nodes keep
+their name first, or nodes with a higher `label.priority` in their style. When
+the view is zoomed far out, only a few names stay. Pass `labels: { mode: 'all' }` to draw every
 label. You can also tune the default:
 
 ```ts
@@ -416,6 +417,11 @@ dash gaps remain part of the same selectable relationship. Legacy end arrows
 remain the fallback. See [styling](../../docs/concepts/styling.md) and the
 PNG/SVG example (`examples/vanilla/image-export/`)
 for limits, precedence and the opt-in control.
+
+`OnDemandCanvasGraphRenderer` is `CanvasGraphRenderer` for a smaller first
+download. It loads the code for crossing jumps, style transitions and edge flow
+when options for one of them are first set. The framework components use it. See
+[bundle size](../../docs/concepts/bundle-size.md).
 
 `CanvasGraphRenderer({ crossings: { enabled: true } })` adds bounded crossing
 jumps to built-in paths. `setEdgeCrossings` replaces the policy, while

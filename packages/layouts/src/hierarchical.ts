@@ -21,6 +21,7 @@ import {
   validateFiniteNumber,
   validatePoint
 } from './utils.js'
+import { MAX_LABELED_NODES } from './edge-label-room.js'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import {
   createGroupTree,
@@ -70,6 +71,12 @@ export const DEFAULT_HIERARCHICAL_LAYOUT_EDGE_SPACING = 20
 /** Free space between two node names, and between an edge label and a node. */
 const NAME_GAP = 12
 const EDGE_LABEL_GAP = 12
+/** Between a node and the name below it. */
+const NAME_DISTANCE = 9
+/** How far from a node its edges may have to run before labels fit. */
+const MAX_FAN_SHARE = 0.5
+/** How many times as wide as its label a fan has to be at the other end. */
+const FAN_SPREAD = 2.2
 /** One very long text must not stretch the whole picture. */
 const MAX_LABEL_WIDTH = 320
 
@@ -222,6 +229,11 @@ export class HierarchicalLayout<
     // Dagre places nodes that nobody measured as points. Boxes around them need
     // a size that is close to the drawn one.
     const pointSize = groups === undefined ? 1 : 2 * UNMEASURED_NODE_RADIUS
+    const spreadsFans =
+      !horizontal && snapshot.nodes.length <= MAX_LABELED_NODES
+    const fanRoom = spreadsFans
+      ? roomInFans(snapshot.edges, labels.edges)
+      : new Map<string, number>()
     const boxes = new Map<string, NodeBox>()
     for (const { key } of snapshot.nodes) {
       const measured = geometry.get(key)
@@ -229,7 +241,7 @@ export class HierarchicalLayout<
       const padding = measured?.padding ?? NO_PADDING
       // The gap to the next node already has room for a part of a long name.
       const name =
-        ((labels.names.get(key) ?? 0) +
+        (Math.max(labels.names.get(key) ?? 0, fanRoom.get(key) ?? 0) +
           NAME_GAP -
           (horizontal ? this.options.rankSpacing : this.options.nodeSpacing)) /
         2
@@ -269,6 +281,7 @@ export class HierarchicalLayout<
         part,
         boxes,
         labels.edges,
+        spreadsFans ? labels.nameHeights : undefined,
         groups,
         previous,
         rules,
@@ -368,6 +381,8 @@ export class HierarchicalLayout<
     part: Part,
     nodeBoxes: ReadonlyMap<string, NodeBox>,
     labels: ReadonlyMap<string, LayoutSize>,
+    /** Only for a small graph from top to bottom or back. */
+    nameHeights: ReadonlyMap<string, number> | undefined,
     allGroups: GroupBranch | undefined,
     allPrevious: PreviousPicture | undefined,
     rules: NodeRules | undefined,
@@ -473,6 +488,38 @@ export class HierarchicalLayout<
         ]
       })
     )
+    const fans = countLabeledEdges(edges, labels)
+    /**
+     * How much the gap between two rows has to grow for a label that must stay
+     * clear of the name below the upper node. Edges that meet at a node only
+     * have room side by side at some distance from it.
+     */
+    const roomBesideNames = (
+      edge: (typeof edges)[number],
+      { width, height }: LayoutSize
+    ): number => {
+      if (!nameHeights) return 0
+      const ends = [edge.sourceKey, edge.targetKey]
+      if (leadsBack?.has(edge)) ends.reverse()
+      if (forward === -1) ends.reverse()
+      const [upper, lower] = ends.map((key) => boxes.get(key)!)
+      const name = nameHeights.get(ends[0]) ?? 0
+      const above = upper.height / 2 + name + (height + EDGE_LABEL_GAP) / 2
+      const below = lower.height / 2 + (height + EDGE_LABEL_GAP) / 2
+      const shareOf = (hub: string, other: NodeBox) =>
+        (fans.get(hub) ?? 0) < 2
+          ? 0
+          : Math.min(
+              MAX_FAN_SHARE,
+              (width + EDGE_LABEL_GAP / 2) / (other.width + nodeSpacing)
+            )
+      const distance = Math.max(
+        above + below,
+        below / (1 - shareOf(ends[0], lower)),
+        above / (1 - shareOf(ends[1], upper))
+      )
+      return distance - rankSpacing - (upper.height + lower.height) / 2
+    }
     for (const edge of edges) {
       // Dagre only knows edges between two layers.
       if (isLevel(edge)) continue
@@ -498,7 +545,8 @@ export class HierarchicalLayout<
       )
       label.height = Math.max(
         label.height ?? 0,
-        horizontal ? size.height : size.height - free
+        horizontal ? size.height : size.height - free,
+        roomBesideNames(edge, size)
       )
     }
 
@@ -846,12 +894,53 @@ function connectedParts(
   return parts
 }
 
-/** Widths of node names and sizes of edge labels, by the key of their owner. */
+/** For every node, how many of its edges have a label. */
+function countLabeledEdges(
+  edges: readonly Pick<
+    Part['edges'][number],
+    'key' | 'sourceKey' | 'targetKey'
+  >[],
+  labels: ReadonlyMap<string, LayoutSize>
+): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>()
+  if (labels.size === 0) return counts
+  for (const { key, sourceKey, targetKey } of edges)
+    if (labels.has(key))
+      for (const end of [sourceKey, targetKey])
+        counts.set(end, (counts.get(end) ?? 0) + 1)
+  return counts
+}
+
+/**
+ * Edges that meet at a node spread out from there. For their labels to lie side
+ * by side about halfway, the nodes at the other ends need more room.
+ */
+function roomInFans(
+  edges: LayoutInput['edges'],
+  labels: ReadonlyMap<string, LayoutSize>
+): ReadonlyMap<string, number> {
+  const fans = countLabeledEdges(edges, labels)
+  const room = new Map<string, number>()
+  for (const { key, sourceKey, targetKey } of edges) {
+    const width = (labels.get(key)?.width ?? 0) * FAN_SPREAD
+    for (const [hub, end] of [
+      [sourceKey, targetKey],
+      [targetKey, sourceKey]
+    ])
+      if (fans.get(hub)! > 1) room.set(end, Math.max(width, room.get(end) ?? 0))
+  }
+  return room
+}
+
+/** Sizes of node names and edge labels, by the key of their owner. */
 function labelRoom(sizes: readonly LayoutLabelGeometry[] = []): {
   readonly names: ReadonlyMap<string, number>
+  /** With the distance to the node. */
+  readonly nameHeights: ReadonlyMap<string, number>
   readonly edges: ReadonlyMap<string, LayoutSize>
 } {
   const names = new Map<string, number>()
+  const nameHeights = new Map<string, number>()
   const edges = new Map<string, LayoutSize>()
   for (const { ownerType, ownerKey, size, padding } of sizes) {
     const width = Math.min(
@@ -859,9 +948,13 @@ function labelRoom(sizes: readonly LayoutLabelGeometry[] = []): {
       size.width + padding.left + padding.right
     )
     const height = size.height + padding.top + padding.bottom
-    if (ownerType === 'node')
+    if (ownerType === 'node') {
       names.set(ownerKey, Math.max(width, names.get(ownerKey) ?? 0))
-    else {
+      nameHeights.set(
+        ownerKey,
+        Math.max(height + NAME_DISTANCE, nameHeights.get(ownerKey) ?? 0)
+      )
+    } else {
       const before = edges.get(ownerKey) ?? { width: 0, height: 0 }
       edges.set(ownerKey, {
         width: Math.max(width, before.width),
@@ -869,7 +962,7 @@ function labelRoom(sizes: readonly LayoutLabelGeometry[] = []): {
       })
     }
   }
-  return { names, edges }
+  return { names, nameHeights, edges }
 }
 
 /** World units from a node to its loop, and from one loop to the next. */

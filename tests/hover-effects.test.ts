@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
@@ -11,6 +11,10 @@ import {
   type GraphRenderer,
   type PickResult
 } from '@graphspotlight/renderer'
+import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+
+// Tooltips and highlights load on demand. See on-demand-features.test.ts.
+beforeAll(loadGraphHoverDetails)
 
 let surface: HTMLDivElement
 beforeEach(() => {

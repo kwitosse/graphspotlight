@@ -18,7 +18,10 @@ import {
   createHierarchicalLayout
 } from '@graphspotlight/layouts'
 import { Graph, GraphNeighborhood, type GraphRef } from '@graphspotlight/react'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  OnDemandCanvasGraphRenderer
+} from '@graphspotlight/renderer'
 
 interface Service {
   readonly team: string
@@ -61,7 +64,7 @@ const camera = (engine: GraphEngine<Service>) => {
 }
 /** The interaction state that the renderer gets. */
 const drawn = (engine: GraphEngine<Service>) => {
-  const render = vi.spyOn(CanvasGraphRenderer.prototype, 'render')
+  const render = vi.spyOn(OnDemandCanvasGraphRenderer.prototype, 'render')
   engine.render()
   const { interaction } = render.mock.lastCall![0]
   render.mockRestore()

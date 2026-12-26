@@ -9,7 +9,7 @@ Entry point: @internal
 ```ts
 // GraphHoverEffectHooks
 interface GraphHoverEffectHooks<N = unknown, E = unknown> {
-    readonly onTooltip?: (item: GraphTooltipItem<N, E> | null, place?: GraphTooltipPlace) => void;
+    readonly onTooltip?: (item: GraphTooltipItem<N, E> | null, place?: GraphTooltipPlace, look?: GraphTooltipLook) => void;
     readonly showsDefaultText?: () => boolean;
 }
 
@@ -71,11 +71,66 @@ interface GraphSourceUpdates<N = unknown, E = unknown> {
     dispose(): void;
 }
 
+// GraphTooltipLook
+interface GraphTooltipLook {
+    text<N, E>(item: GraphTooltipItem<N, E>, graph?: GraphSnapshot<N, E>): string;
+    style(element: HTMLElement): void;
+    place(element: HTMLElement, item: GraphTooltipItem, place?: GraphTooltipPlace): void;
+}
+
+// attachGraphCompanion
+function attachGraphCompanion(container: HTMLElement, controller: GraphExploration, options?: {
+    readonly compact?: boolean;
+    readonly label?: string;
+    readonly pageSize?: number;
+    readonly searchLabel?: string;
+}): () => void;
+
+// attachGraphInput
+function attachGraphInput<N, E>(surface: HTMLElement, host: GraphInputHost<N, E>, renderer: Pick<GraphRenderer<N, E>, 'getItemAnchor' | 'getItemAnchorResult' | 'pick'>, options?: GraphDomInputOptions<N, E>): GraphDomInputHandle<N, E>;
+
+// attachGraphItemList
+function attachGraphItemList<NodeData, EdgeData>(surface: HTMLElement, host: GraphItemListHost<NodeData, EdgeData>, bindings: GraphItemListBindings, options?: GraphItemListOptions<NodeData, EdgeData> | boolean): GraphItemListHandle<NodeData, EdgeData>;
+
+// attachGraphResultList
+function attachGraphResultList(container: HTMLElement, options?: GraphResultListOptions): GraphResultListHandle;
+
+// clearSelection
+function clearSelection(state: SelectionState): SelectionStateUpdate;
+
+// clickEventFromPick
+function clickEventFromPick<NodeData = unknown, EdgeData = unknown>(pick: PickResult<NodeData, EdgeData> | null | undefined, viewport: ViewportState): GraphClickEvent<NodeData, EdgeData> | null;
+
+// contextMenuEventFromPick
+function contextMenuEventFromPick<NodeData = unknown, EdgeData = unknown>(pick: PickResult<NodeData, EdgeData> | null | undefined, viewport: ViewportState, options?: ContextMenuOptions): GraphContextMenuEvent<NodeData, EdgeData> | null;
+
+// createGraphExploration
+function createGraphExploration<NodeData, EdgeData>(host: ExplorationHost<NodeData, EdgeData>, options?: GraphExplorationOptions<NodeData, EdgeData>): GraphExploration;
+
 // createGraphHoverEffects
 function createGraphHoverEffects<N, E>(surface: HTMLElement, host: GraphHoverEffectHost<N, E>, options: () => GraphHoverEffectOptions<N, E>, hooks?: GraphHoverEffectHooks<N, E>): GraphHoverEffects<N, E>;
 
+// createGraphInputController
+function createGraphInputController<N, E>(host: GraphInputHost<N, E>, renderer: {
+    pick(point: Readonly<Point>): PickResult<N, E> | null;
+}, options?: GraphInputControllerOptions<N, E>): GraphInputController;
+
+// createGraphInputEvents
+function createGraphInputEvents<N, E>(host: {
+    getViewport(): ViewportState;
+}, listeners: GraphInputEventListeners<N, E>): Required<Pick<GraphInputControllerOptions<N, E>, 'onClick' | 'onDrag' | 'onDragEnd' | 'onDragStart' | 'onHoverChange'>>;
+
 // createGraphSourceUpdates @internal
 function createGraphSourceUpdates<N, E>(host: GraphSourceUpdateHost<N, E>, input: Pick<GraphInputController, 'deferGraphUpdate' | 'pointerCancel'>, options?: GraphSourceUpdateOptions<N, E>): GraphSourceUpdates<N, E>;
+
+// createHighlightState
+function createHighlightState(input?: HighlightStateInput): HighlightState;
+
+// createHoverState
+function createHoverState(target?: HoverTarget): HoverState;
+
+// createSelectionState
+function createSelectionState(input?: SelectionStateInput): SelectionState;
 
 // handleGraphPointerDown @internal
 function handleGraphPointerDown(surface: HTMLElement, controller: Pick<GraphInputController, 'pointerDown'>, input: GraphPointerInput, preventDefault: () => void, focusOnPointerDown?: boolean): void;
@@ -83,12 +138,36 @@ function handleGraphPointerDown(surface: HTMLElement, controller: Pick<GraphInpu
 // handleGraphWheel
 function handleGraphWheel(surface: HTMLElement, controller: Pick<GraphInputController, 'wheel'>, event: WheelEvent): void;
 
+// highlightToInteractionRenderState
+function highlightToInteractionRenderState(highlight: HighlightState, interaction?: InteractionRenderState): InteractionRenderState;
+
+// hoverTargetFromPick
+function hoverTargetFromPick(pick: PickResult | null | undefined): HoverTarget;
+
+// isGraphGestureEscape
+function isGraphGestureEscape(event: KeyboardEvent): boolean;
+
+// isGraphInputTarget
+function isGraphInputTarget(surface: HTMLElement, target: EventTarget | null): boolean;
+
 // isGraphKeyTarget @internal
 function isGraphKeyTarget(surface: HTMLElement, target: EventTarget | null): boolean;
+
+// loadGraphHoverDetails
+function loadGraphHoverDetails(): Promise<void>;
+
+// resolveGraphInputPolicy
+function resolveGraphInputPolicy(interactive: GraphInputPolicy | boolean | undefined): GraphInputPolicy;
 
 // sameLabelHit @internal
 function sameLabelHit(a: LabelHit | undefined, b: LabelHit | undefined): boolean;
 
+// selectionToInteractionRenderState
+function selectionToInteractionRenderState(selection: SelectionState, interaction?: InteractionRenderState): InteractionRenderState;
+
 // updateHover @internal
 function updateHover(state: HoverState, target: HoverTarget): HoverStateUpdate;
+
+// updateHoverFromPick
+function updateHoverFromPick(state: HoverState, pick: PickResult | null | undefined): HoverStateUpdate;
 ```

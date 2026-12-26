@@ -4,13 +4,15 @@ import {
   type GraphSnapshot,
   type NodePositionUpdate
 } from '@graphspotlight/core'
+import type {
+  GraphAnnotations,
+  GraphAnnotationsDocument
+} from '@graphspotlight/renderer'
 import {
   parseGraphAnnotations,
-  type GraphAnnotations,
-  type GraphAnnotationsDocument,
   createViewport,
   constrainViewportToBounds
-} from '@graphspotlight/renderer'
+} from '@graphspotlight/renderer/internal'
 import type { GraphEngine } from './index.js'
 import {
   GraphViewRuntime,

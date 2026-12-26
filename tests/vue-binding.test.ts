@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   createApp,
   defineComponent,
@@ -27,6 +27,10 @@ import {
   type GraphNodeClickEvent,
   type GraphSelectionState
 } from '@graphspotlight/vue'
+import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+
+// Tooltips and highlights load on demand. See on-demand-features.test.ts.
+beforeAll(loadGraphHoverDetails)
 
 interface TestNodeData {
   readonly label: string

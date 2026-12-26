@@ -1,8 +1,6 @@
 import type { GraphId } from '@graphspotlight/core'
-import {
-  DEFAULT_INTERACTION_RENDER_STATE,
-  type InteractionRenderState
-} from '@graphspotlight/renderer'
+import type { InteractionRenderState } from '@graphspotlight/renderer'
+import { DEFAULT_INTERACTION_RENDER_STATE } from '@graphspotlight/renderer/internal'
 
 /** Logical graph focus, independent of DOM focus and selection. */
 export type FocusTarget =

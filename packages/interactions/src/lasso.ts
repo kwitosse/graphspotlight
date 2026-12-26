@@ -1,14 +1,6 @@
-import {
-  type GraphBounds,
-  type GraphId,
-  type Point
-} from '@graphspotlight/core'
-import {
-  type ScreenPoint,
-  screenToWorld,
-  worldToScreen,
-  type ViewportState
-} from '@graphspotlight/renderer'
+import type { GraphBounds, GraphId, Point } from '@graphspotlight/core'
+import type { ScreenPoint, ViewportState } from '@graphspotlight/renderer'
+import { screenToWorld, worldToScreen } from '@graphspotlight/renderer/internal'
 import {
   replaceSelection,
   type SelectionState,

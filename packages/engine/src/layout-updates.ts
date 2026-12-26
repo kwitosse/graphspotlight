@@ -4,7 +4,7 @@ import {
   createLocalInsertionLayout,
   LocalInsertionFailure
 } from '@graphspotlight/layouts/runtime'
-import { worldToScreen } from '@graphspotlight/renderer'
+import { worldToScreen } from '@graphspotlight/renderer/internal'
 import {
   installGraphExtension,
   type GraphExtensionHandle

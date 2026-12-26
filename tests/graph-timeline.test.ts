@@ -20,6 +20,7 @@ import {
 } from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
+  OnDemandCanvasGraphRenderer,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
@@ -299,13 +300,14 @@ describe('attachGraphTimeline', () => {
 
   it('blends steps of the playback only', () => {
     const drawn: RenderSnapshot[] = []
-    const render = CanvasGraphRenderer.prototype.render
-    vi.spyOn(CanvasGraphRenderer.prototype, 'render').mockImplementation(
-      function (this: CanvasGraphRenderer, snapshot, frame) {
-        drawn.push(snapshot)
-        render.call(this, snapshot, frame)
-      }
-    )
+    const render = OnDemandCanvasGraphRenderer.prototype.render
+    vi.spyOn(
+      OnDemandCanvasGraphRenderer.prototype,
+      'render'
+    ).mockImplementation(function (this: CanvasGraphRenderer, snapshot, frame) {
+      drawn.push(snapshot)
+      render.call(this, snapshot, frame)
+    })
     attach()
     timeline.setTime(2001)
     engine.render()

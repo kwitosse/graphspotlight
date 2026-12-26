@@ -4,11 +4,13 @@ import type {
   RenderNode,
   RenderSnapshot
 } from './contract.js'
-import { flattenEdgePath, isTransparentEdgePaint } from './edge-crossings.js'
+import { flattenEdgePath, isTransparentEdgePaint } from './edge-paths.js'
 import { createEdgeShaper, type EdgePathGeometry } from './edge-geometry.js'
 import {
   NODE_SHAPE_OUTLINES,
   nodeExtent,
+  nodeOutlineWidth,
+  nodeZoom,
   paintedNodeShape
 } from './node-shapes.js'
 import {
@@ -166,11 +168,12 @@ export function visibleNodeAnchor(
 ): GraphItemAnchor | null | undefined {
   const center = worldToScreen(view, node.position)
   const extent = nodeExtent(node)
-  const width = extent.x * view.zoom
-  const height = extent.y * view.zoom
+  const scale = nodeZoom(node, view.zoom)
+  const width = extent.x * scale
+  const height = extent.y * scale
   const stroke = isTransparentEdgePaint(paint?.stroke ?? node.style.stroke)
     ? 0
-    : Math.max(0, node.style.strokeWidth / 2)
+    : Math.max(0, nodeOutlineWidth(node, view.zoom) / 2)
   const hasFill = !isTransparentEdgePaint(paint?.fill ?? node.style.fill)
   if (
     width <= 0 ||

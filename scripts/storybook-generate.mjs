@@ -1687,6 +1687,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/overview-names.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'overview-names--important-first',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Show important names in an overview',
+    description:
+      'Choose which names show when a large graph is zoomed out, and how small its nodes get.',
+    search:
+      'label priority importance zoom out overview large graph minSize smallest node size names hide disappear',
+    test: 'overview-names.spec.ts#important-first'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-presentation.ts',
   verifyTypeEvidence: true,
   story: claim({

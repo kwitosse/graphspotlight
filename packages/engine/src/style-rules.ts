@@ -4,6 +4,15 @@ import type {
   GraphNode,
   GraphSnapshot
 } from '@graphspotlight/core'
+import type {
+  ResolvedEdgeMarkerStyle,
+  ResolvedLabelStyle,
+  InteractionStyleInput,
+  EdgeStyleInput,
+  LabelStyleInput,
+  NodeStyleInput,
+  ResolvedTheme
+} from '@graphspotlight/renderer'
 import {
   isBuiltInEdgeShape,
   isBuiltInNodeShape,
@@ -11,15 +20,6 @@ import {
   resolveLabelStyle,
   resolveNodeStyle,
   MAX_STROKE_DASH_ENTRIES,
-  type ResolvedEdgeMarkerStyle,
-  type ResolvedLabelStyle,
-  type InteractionStyleInput,
-  type EdgeStyleInput,
-  type LabelStyleInput,
-  type NodeStyleInput,
-  type ResolvedTheme
-} from '@graphspotlight/renderer'
-import {
   normalizeEdgeMarker,
   normalizeNodeBadges,
   normalizeStrokeDash,
@@ -112,6 +112,7 @@ const fields = {
     'strokeWidth',
     'haloWidth',
     'radius',
+    'minSize',
     'opacity',
     'visible',
     'icon',
@@ -137,6 +138,7 @@ const fields = {
   ],
   label: [
     'fill',
+    'priority',
     'fontFamily',
     'fontSize',
     'fontWeight',
@@ -224,6 +226,7 @@ function tokens(
     if (
       key === 'direction' ||
       key === 'ellipsis' ||
+      key === 'priority' ||
       [
         'maxWidth',
         'maxLines',
@@ -241,7 +244,7 @@ function tokens(
               Number.isFinite(value) &&
               (key === 'backgroundPadding' || key === 'backgroundStrokeWidth'
                 ? value >= 0
-                : value > 0) &&
+                : value > 0 || key === 'priority') &&
               (key !== 'maxLines' ||
                 (Number.isSafeInteger(value) && value <= 256))
       if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)
@@ -257,6 +260,7 @@ function tokens(
           ? typeof value === 'boolean'
           : [
                 'radius',
+                'minSize',
                 'strokeWidth',
                 'haloWidth',
                 'cornerRadius',

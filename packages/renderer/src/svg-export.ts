@@ -12,16 +12,15 @@ import type {
   ResolvedCanvasVisuals
 } from './custom-visuals.js'
 import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
-import { groupEdgeFlowDots, type EdgeFlowReport } from './edge-flow.js'
-import {
-  scopedStyleTransitionReport,
-  type StylePaintSample,
-  type StyleTransitionReport
+import { groupEdgeFlowDots, traceEdgeCrossingDisplay } from './edge-paths.js'
+import type { EdgeFlowReport } from './edge-flow.js'
+import type {
+  StylePaintSample,
+  StyleTransitionReport
 } from './style-transitions.js'
-import {
-  traceEdgeCrossingDisplay,
-  type EdgeCrossingDisplay,
-  type EdgeCrossingReport
+import type {
+  EdgeCrossingDisplay,
+  EdgeCrossingReport
 } from './edge-crossings.js'
 import {
   resolveEdgeDash,
@@ -50,7 +49,12 @@ import {
   type ScreenBounds
 } from './spatial-scene.js'
 import { HALO_OPACITY } from './item-painter.js'
-import { nodeExtent, traceNodeShape } from './node-shapes.js'
+import {
+  nodeExtent,
+  nodeOutlineWidth,
+  nodeZoom,
+  traceNodeShape
+} from './node-shapes.js'
 import { createViewport, worldToScreen, type ScreenPoint } from './viewport.js'
 import {
   SvgWriter,
@@ -187,6 +191,8 @@ export function paintSvgSnapshot<N, E>(input: {
   edgeCrossings?: EdgeCrossingReport
   edgeFlow?: EdgeFlowReport | null
   styleSample?: StylePaintSample | null
+  /** The part of the sample's report that is in this export. */
+  styleTransitions?: StyleTransitionReport | null
   visuals: ResolvedCanvasVisuals<N, E> | null
   runtime: CanvasVisualRuntime<N, E>
   images: NodeImages
@@ -472,14 +478,14 @@ export function paintSvgSnapshot<N, E>(input: {
         path as unknown as CanvasRenderingContext2D,
         node,
         center,
-        view.zoom
+        nodeZoom(node, view.zoom)
       )
       const base = {
         type: 'path',
         commands: path.commands,
         fill: paint?.fill ?? node.style.fill,
         stroke: paint?.stroke ?? node.style.stroke,
-        strokeWidth: input.nativeNodes[index].style.strokeWidth,
+        strokeWidth: nodeOutlineWidth(input.nativeNodes[index], view.zoom),
         opacity: Math.min(1, node.style.opacity)
       } as const
       if (node.style.haloWidth! > 0)
@@ -627,13 +633,8 @@ export function paintSvgSnapshot<N, E>(input: {
     rasterVisualIds: Object.freeze(raster),
     containsRasterImages: writer.rasterCount > 0,
     ...(input.edgeFlow ? { edgeFlow: input.edgeFlow } : {}),
-    ...(input.styleSample
-      ? {
-          styleTransitions: scopedStyleTransitionReport(
-            snapshot,
-            input.styleSample
-          )
-        }
+    ...(input.styleTransitions
+      ? { styleTransitions: input.styleTransitions }
       : {}),
     ...(input.edgeCrossings && input.edgeCrossings.status !== 'disabled'
       ? { edgeCrossings: input.edgeCrossings }
@@ -676,7 +677,7 @@ class SvgNodeDecorations implements DecorationTarget {
       this,
       node,
       center,
-      viewport.zoom,
+      nodeZoom(node, viewport.zoom),
       theme.backgroundColor,
       withBody && !image
     )
@@ -692,7 +693,7 @@ class SvgNodeDecorations implements DecorationTarget {
       this.report(node.id, false)
       return false
     }
-    const { zoom } = this.snapshot.viewport
+    const zoom = nodeZoom(node, this.snapshot.viewport.zoom)
     const extent = nodeExtent(node)
     if (!(extent.x > 0 && extent.y > 0)) return true
     const longest = 2 * Math.max(extent.x, extent.y)

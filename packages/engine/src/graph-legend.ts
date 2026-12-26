@@ -1,5 +1,6 @@
 import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
-import { renderColorScheme, type ResolvedTheme } from '@graphspotlight/renderer'
+import type { ResolvedTheme } from '@graphspotlight/renderer'
+import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'

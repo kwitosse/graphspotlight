@@ -1,13 +1,13 @@
 import type { GraphId, RawGraphInput } from '@graphspotlight/core'
+import type {
+  GraphRenderer,
+  PickResult,
+  ScreenPoint
+} from '@graphspotlight/renderer'
 import {
   graphScreenPoint,
   resolveGraphItemAnchor,
   screenToWorld,
-  type GraphRenderer,
-  type PickResult,
-  type ScreenPoint
-} from '@graphspotlight/renderer'
-import {
   CARD_ATTRIBUTE,
   focusFromPointer,
   isCardTarget

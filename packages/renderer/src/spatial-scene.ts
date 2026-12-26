@@ -5,12 +5,17 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 import { badgeBounds } from './node-decorations.js'
-import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
-import { createScreenProjector, type ScreenPoint } from './viewport.js'
 import {
-  type EdgeCrossingContext,
-  type EdgeCrossingReport,
-  type EdgeCrossingDisplay
+  nodeExtent,
+  nodeOutlineWidth,
+  nodeStrokeReach,
+  nodeZoom
+} from './node-shapes.js'
+import { createScreenProjector, type ScreenPoint } from './viewport.js'
+import type {
+  EdgeCrossingContext,
+  EdgeCrossingReport,
+  EdgeCrossingDisplay
 } from './edge-crossings.js'
 import type { LabelPlacementContext } from './label-placement.js'
 import {
@@ -124,10 +129,13 @@ export interface SpatialScene {
   readonly labelContext: LabelPlacementContext
   readonly nodeBounds: readonly ScreenBounds[]
   readonly edgeBounds: readonly ScreenBounds[]
+  /** Finds every node that a pointer can hit, and some that are only close. */
   readonly nodes: ScreenIndex
   readonly edges: ScreenIndex
 }
 
+/** Width of the area in CSS pixels in which even the smallest node is hit. */
+export const MIN_NODE_HIT_SIZE = 12
 const MIN_EDGE_BOUNDS_PADDING = 6
 const EDGE_BOUNDS_PADDING_PER_STROKE = 5
 
@@ -231,7 +239,15 @@ export function createSpatialScene<NodeData, EdgeData>(
     nodeBounds,
     edgeBounds,
     get nodes() {
-      return (nodes ??= new ScreenIndex(nodeBounds))
+      // A small node can be hit from a little farther away.
+      return (nodes ??= new ScreenIndex(
+        nodeBounds.map((box) => ({
+          minX: box.minX - MIN_NODE_HIT_SIZE / 2,
+          minY: box.minY - MIN_NODE_HIT_SIZE / 2,
+          maxX: box.maxX + MIN_NODE_HIT_SIZE / 2,
+          maxY: box.maxY + MIN_NODE_HIT_SIZE / 2
+        }))
+      ))
     },
     get edges() {
       return (edges ??= new ScreenIndex(edgeBounds))
@@ -245,21 +261,23 @@ export function nodeScreenBounds(
   center: ScreenPoint,
   zoom: number
 ): ScreenBounds {
+  const scale = nodeZoom(node, zoom)
   const extent = nodeExtent(node)
+  const stroke = Math.max(0, nodeOutlineWidth(node, zoom) / 2)
   const padding =
     Math.max(
-      Math.max(0, node.style.strokeWidth / 2) * nodeStrokeReach(node),
-      Math.max(0, node.style.strokeWidth / 2) + (node.style.haloWidth ?? 0)
+      stroke * nodeStrokeReach(node),
+      stroke + (node.style.haloWidth ?? 0)
     ) + 1
   const bounds = {
-    minX: center.x - extent.x * zoom - padding,
-    maxX: center.x + extent.x * zoom + padding,
-    minY: center.y - extent.y * zoom - padding,
-    maxY: center.y + extent.y * zoom + padding
+    minX: center.x - extent.x * scale - padding,
+    maxX: center.x + extent.x * scale + padding,
+    minY: center.y - extent.y * scale - padding,
+    maxY: center.y + extent.y * scale + padding
   }
   return node.style.badges === undefined
     ? bounds
-    : withBadgeBounds(node, center, zoom, bounds)
+    : withBadgeBounds(node, center, scale, bounds)
 }
 
 /** Widen the screen bounds of a node so that its badges fit. */

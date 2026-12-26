@@ -9,7 +9,7 @@ import {
   type RawGraphInput,
   type RawNode
 } from '@graphspotlight/core'
-import { DEFAULT_RENDER_THEME } from '@graphspotlight/renderer'
+import { DEFAULT_RENDER_THEME } from '@graphspotlight/renderer/internal'
 
 import { GRAPHORA_COLLAPSE_ATTRIBUTE } from './collapse.js'
 import { estimateNodeLabelBlock } from './node-label-block.js'
