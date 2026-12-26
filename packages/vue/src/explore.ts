@@ -12,10 +12,12 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphHiddenNote,
   attachGraphLoading,
   attachGraphNeighborhood,
   attachGraphPopover,
   attachGraphSearch,
+  attachGraphStylePicker,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDetailsOptions,
@@ -25,7 +27,11 @@ import {
   type GraphFilterHandle,
   type GraphFilterHidden,
   type GraphFilterOptions,
+  type GraphFilterRanges,
   type GraphFilterTexts,
+  type GraphHiddenItems,
+  type GraphHiddenNoteOptions,
+  type GraphHiddenNoteTexts,
   type GraphItem,
   type GraphLoadingOptions,
   type GraphLoadingTexts,
@@ -36,7 +42,11 @@ import {
   type GraphPopoverTexts,
   type GraphSearchControlOptions,
   type GraphSearchHandle,
-  type GraphSearchTexts
+  type GraphSearchTexts,
+  type GraphStyleChoice,
+  type GraphStylePickerHandle,
+  type GraphStylePickerOptions,
+  type GraphStylePickerTexts
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -49,6 +59,7 @@ type Engine = GraphEngine<any, any>
 type Item = GraphItem<any, any>
 type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
+type PickerOptions = GraphStylePickerOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
@@ -126,13 +137,14 @@ type Placement = GraphPanelPosition | 'static'
 function placed(
   host: ShallowRef<HTMLElement | null>,
   position: Placement,
-  view: unknown
+  view: unknown,
+  style = 'z-index:102'
 ) {
   const content = () => h('div', { ref: host })
   return position === 'static' || view !== undefined
     ? h('div', content())
     : // An open list covers the details.
-      h(GraphPanel, { position, style: 'z-index:102' }, content)
+      h(GraphPanel, { position, style }, content)
 }
 
 /**
@@ -203,6 +215,8 @@ export const GraphSearch = /* @__PURE__ */ defineComponent({
 export interface GraphFilterExpose {
   getHidden(): GraphFilterHidden
   setHidden(hidden: GraphFilterHidden): void
+  getRanges(): GraphFilterRanges
+  setRanges(ranges: GraphFilterRanges): void
 }
 
 /**
@@ -225,6 +239,15 @@ export const GraphFilter = /* @__PURE__ */ defineComponent({
     },
     /** Values that start switched off. */
     defaultHidden: { type: Object as PropType<GraphFilterHidden> },
+    /** Ranges that start limited, such as `{ Amount: [100, null] }`. */
+    defaultRanges: { type: Object as PropType<GraphFilterRanges> },
+    /** What happens to filtered items. */
+    others: { type: String as PropType<'hide' | 'fade'>, default: 'hide' },
+    /**
+     * Also filters nodes that lose all of their edges through the filter. Nodes
+     * that had none before stay.
+     */
+    hideUnconnected: { type: Boolean, default: false },
     /** Shows the lists from the start. */
     defaultOpen: { type: Boolean, default: false },
     /** Translate the texts. */
@@ -232,7 +255,10 @@ export const GraphFilter = /* @__PURE__ */ defineComponent({
   },
   emits: {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    hiddenChange: (_hidden: GraphFilterHidden) => true
+    hiddenChange: (_hidden: GraphFilterHidden) => true,
+    /** The limited ranges. Save them to restore them. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    rangesChange: (_ranges: GraphFilterRanges) => true
   },
   setup(props, { emit, expose }) {
     const { host, current } = useControl<FilterOptions, GraphFilterHandle>(
@@ -240,17 +266,156 @@ export const GraphFilter = /* @__PURE__ */ defineComponent({
       () => ({
         facets: props.facets,
         defaultHidden: props.defaultHidden,
+        defaultRanges: props.defaultRanges,
+        others: props.others,
+        hideUnconnected: props.hideUnconnected,
         defaultOpen: props.defaultOpen,
         labels: props.labels,
-        onHiddenChange: (hidden) => emit('hiddenChange', hidden)
+        onHiddenChange: (hidden) => emit('hiddenChange', hidden),
+        onRangesChange: (ranges) => emit('rangesChange', ranges)
       }),
       (engine, options, element) => attachGraphFilter(element, engine, options)
     )
     expose({
       getHidden: () => current()?.getHidden() ?? {},
-      setHidden: (hidden) => current()?.setHidden(hidden)
+      setHidden: (hidden) => current()?.setHidden(hidden),
+      getRanges: () => current()?.getRanges() ?? {},
+      setRanges: (ranges) => current()?.setRanges(ranges)
     } satisfies GraphFilterExpose)
     return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphStylePickerExpose {
+  getChoice(): GraphStyleChoice
+  setChoice(choice: Partial<GraphStyleChoice>): void
+}
+
+/**
+ * Two menus with which people choose what the colors and sizes in the graph
+ * show, each with its legend. Put it in the slot of `Graph`. Works with every
+ * renderer.
+ *
+ * @experimental
+ */
+export const GraphStylePicker = /* @__PURE__ */ defineComponent({
+  name: 'GraphStylePicker',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-right' },
+    /** What people can choose. Keep the list outside the template. */
+    fields: {
+      type: Array as unknown as PropType<PickerOptions['fields']>,
+      required: true
+    },
+    /** Also offers the number of edges at a node, with the ID `connections`. */
+    connections: { type: Boolean, default: false },
+    /** ID of the field that colors show at first. */
+    defaultColorBy: { type: String as PropType<string | null> },
+    /** ID of the field that sizes show at first. */
+    defaultSizeBy: { type: String as PropType<string | null> },
+    /**
+     * Colors for the most common values. All other values share a gray.
+     * Defaults to six colors that fit the theme.
+     */
+    colors: { type: Array as unknown as PropType<PickerOptions['colors']> },
+    /** Colors of the lowest and the highest number, as `#rrggbb`. */
+    gradient: { type: Array as unknown as PropType<PickerOptions['gradient']> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphStylePickerTexts> }
+  },
+  emits: {
+    /** Someone chose another field. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    choiceChange: (_choice: GraphStyleChoice) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<PickerOptions, GraphStylePickerHandle>(
+      props,
+      () => ({
+        fields: props.fields,
+        connections: props.connections,
+        defaultColorBy: props.defaultColorBy,
+        defaultSizeBy: props.defaultSizeBy,
+        colors: props.colors,
+        gradient: props.gradient,
+        labels: props.labels,
+        onChoiceChange: (choice) => emit('choiceChange', choice)
+      }),
+      (engine, options, element) =>
+        attachGraphStylePicker(element, engine, options)
+    )
+    expose({
+      getChoice: () =>
+        current()?.getChoice() ?? { colorBy: null, sizeBy: null },
+      setChoice: (choice) => current()?.setChoice(choice)
+    } satisfies GraphStylePickerExpose)
+    // A long legend scrolls inside the graph.
+    return () =>
+      placed(
+        host,
+        props.position,
+        props.view,
+        'display:flex;max-height:calc(100% - 24px)'
+      )
+  }
+})
+
+/**
+ * Tells how many items `hideItems` and `showOnlyItems` have hidden, with buttons
+ * to undo and to show all. Without hidden items, it is not visible. Put it in
+ * the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphHiddenNote = /* @__PURE__ */ defineComponent({
+  name: 'GraphHiddenNote',
+  props: {
+    ...viewProp,
+    /**
+     * `bottom` is the middle of the lower edge. `static` leaves it where you put
+     * it, for example in a `GraphPanel`.
+     */
+    position: {
+      type: String as PropType<Placement | 'bottom'>,
+      default: 'bottom'
+    },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphHiddenNoteTexts> }
+  },
+  emits: {
+    /** What is hidden after each change, for example to store it. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    hiddenItemsChange: (_items: GraphHiddenItems) => true
+  },
+  setup(props, { emit }) {
+    const { host } = useControl<
+      GraphHiddenNoteOptions,
+      Handle<GraphHiddenNoteOptions>
+    >(
+      props,
+      () => ({
+        labels: props.labels,
+        onHiddenItemsChange: (items) => emit('hiddenItemsChange', items)
+      }),
+      (engine, options, element) =>
+        attachGraphHiddenNote(element, engine, options)
+    )
+    return () =>
+      props.position === 'bottom'
+        ? placed(
+            host,
+            'bottom-left',
+            props.view,
+            'right:12px;width:fit-content;margin:0 auto'
+          )
+        : placed(host, props.position, props.view)
   }
 })
 

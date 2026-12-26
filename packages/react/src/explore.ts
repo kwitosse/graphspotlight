@@ -3,20 +3,24 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphHiddenNote,
   attachGraphLoading,
   attachGraphNeighborhood,
   attachGraphPopover,
   attachGraphSearch,
+  attachGraphStylePicker,
   type GraphContextMenuOptions,
   type GraphDetailsOptions,
   type GraphEngine,
   type GraphFilterOptions,
+  type GraphHiddenNoteOptions,
   type GraphItem,
   type GraphItemControlOptions,
   type GraphLoadingOptions,
   type GraphNeighborhoodOptions,
   type GraphPopoverOptions,
-  type GraphSearchControlOptions
+  type GraphSearchControlOptions,
+  type GraphStylePickerOptions
 } from '@graphspotlight/engine'
 
 import { selectionProposals } from './companion.js'
@@ -188,6 +192,108 @@ export function GraphFilter<NodeData = unknown, EdgeData = unknown>({
       attachGraphFilter(element.current!, engine, connected)
   )
   return placed(element, { position, view, className, style })
+}
+
+export interface GraphStylePickerProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphStylePickerOptions<NodeData, EdgeData>, 'onError'> {
+  /**
+   * Corner of the graph. Defaults to `top-right`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * Two menus with which people choose what the colors and sizes in the graph
+ * show, each with its legend. Keep `fields` outside the component. Put it inside
+ * `Graph`. Works with every renderer.
+ */
+export function GraphStylePicker<NodeData = unknown, EdgeData = unknown>({
+  position = 'top-right',
+  view,
+  className,
+  style,
+  ...options
+}: GraphStylePickerProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphStylePickerOptions<NodeData, EdgeData>>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphStylePicker(element.current!, engine, connected)
+  )
+  // A long legend scrolls inside the graph.
+  const inside = position !== 'static' && view === undefined
+  return placed(element, {
+    position,
+    view,
+    className,
+    style: inside
+      ? {
+          zIndex: 100,
+          display: 'flex',
+          maxHeight: 'calc(100% - 24px)',
+          ...style
+        }
+      : style
+  })
+}
+
+export interface GraphHiddenNoteProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphHiddenNoteOptions {
+  /**
+   * Defaults to `bottom`, the middle of the lower edge. `static` leaves it where
+   * you put it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'bottom' | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * Tells how many items `hideItems` and `showOnlyItems` have hidden, with buttons
+ * to undo and to show all. Without hidden items, it is not visible. Put it
+ * inside `Graph`. Works with every renderer.
+ */
+export function GraphHiddenNote<NodeData = unknown, EdgeData = unknown>({
+  position = 'bottom',
+  view,
+  className,
+  style,
+  ...options
+}: GraphHiddenNoteProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphHiddenNoteOptions>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphHiddenNote(element.current!, engine, connected)
+  )
+  const isCentered = position === 'bottom' && view === undefined
+  return placed(element, {
+    position: position === 'bottom' ? 'bottom-left' : position,
+    view,
+    className,
+    style: isCentered
+      ? { right: 12, width: 'fit-content', margin: '0 auto', ...style }
+      : style
+  })
 }
 
 export interface GraphDetailsProps<

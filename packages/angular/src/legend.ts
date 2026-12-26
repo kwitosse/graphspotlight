@@ -12,7 +12,8 @@ import {
   attachGraphLegend,
   type GraphEngine,
   type GraphLegendHandle,
-  type GraphLegendOptions
+  type GraphLegendOptions,
+  type GraphLegendTexts
 } from '@graphspotlight/engine'
 
 import { graphHosts, injectGraphEngine } from './host.js'
@@ -59,6 +60,8 @@ export class GraphLegendComponent {
   readonly sections = input.required<LegendOptions['sections']>()
   /** Name that screen readers announce. Defaults to `Legend`. */
   readonly label = input<string>()
+  /** Translate the names of the handles at a range of colors. */
+  readonly labels = input<GraphLegendTexts>()
 
   private readonly element =
     viewChild.required<ElementRef<HTMLElement>>('legend')
@@ -95,6 +98,7 @@ export class GraphLegendComponent {
     return {
       sections: this.sections(),
       label: this.label(),
+      labels: this.labels(),
       onError: (error) => graphHosts.get(engine)?.onError(error)
     }
   }

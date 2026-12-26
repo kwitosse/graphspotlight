@@ -219,9 +219,13 @@ script:
 - `menu` is a function that gets the node, the edge or the background and returns
   entries such as `{ label: 'Open', onSelect: () => {} }`.
 - Without a slot, `GraphDetails` lists the texts and numbers in `data`.
-- `@result`, `@hidden-change` and `@item-change` report what people do. A template
-  ref gives `focus()` for the search, and `getHidden()` and `setHidden()` for the
-  filter.
+- `@result`, `@hidden-change`, `@ranges-change` and `@item-change` report what people
+  do. A template ref gives `focus()` for the search, and `getHidden()`, `setHidden()`,
+  `getRanges()` and `setRanges()` for the filter.
+- `<GraphHiddenNote />` tells how many items people have hidden and undoes it. Add the
+  entries of `getHideMenuItems` to the context menu.
+- `<GraphStylePicker :fields="fields" />` lets people choose what colors and sizes
+  show. `@choice-change` reports it.
 - `<GraphNeighborhood :node-id="nodeId" :steps="2" direction="out" />` shows only
   what is within two steps of a node. `null` shows the whole graph again.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or

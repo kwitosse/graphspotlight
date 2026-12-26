@@ -183,6 +183,43 @@ for (const framework of ['vue', 'svelte', 'angular'])
   })
 
 for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} range, hidden nodes and colors by data`, async ({
+    page
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Machines', { exact: true })
+    const list = graph.getByRole('listbox', { name: 'Nodes and edges' })
+    const items = list.getByRole('option')
+    const change = page.getByLabel('Last change')
+    await expect(items).toHaveCount(7)
+
+    // The saw loses both of its edges, and the drill keeps one.
+    await page.getByRole('button', { name: 'Busy machines only' }).click()
+    await expect(change).toHaveText('Load from 50')
+    await expect(items).toHaveCount(3)
+    await page.getByRole('button', { name: 'Busy machines only' }).click()
+    await expect(change).toHaveText('Every load')
+
+    await page.getByRole('button', { name: 'Color by hall or load' }).click()
+    await expect(change).toHaveText('Color: Hall')
+    await expect(
+      page.getByRole('button', { name: 'A', exact: true })
+    ).toBeVisible()
+
+    await list.focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Shift+F10')
+    await page.getByRole('menuitem', { name: 'Show only this' }).press('Enter')
+    await expect(change).toHaveText('Hidden: saw, drill, oven')
+    await expect(items).toHaveCount(1)
+    await page.getByRole('button', { name: 'Show all' }).click()
+    await expect(items).toHaveCount(7)
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} popover`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
