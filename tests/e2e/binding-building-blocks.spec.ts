@@ -189,13 +189,13 @@ for (const framework of ['vue', 'svelte', 'angular'])
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`/${framework}/building-blocks/`)
-    const graph = page.getByRole('group', { name: 'Machines', exact: true })
+    const graph = page.getByLabel('Machines', { exact: true })
     const list = graph.getByRole('listbox', { name: 'Nodes and edges' })
     const items = list.getByRole('option')
     const change = page.getByLabel('Last change')
     await expect(items).toHaveCount(7)
 
-    // The other nodes of a cut edge stay, because each keeps one of its own.
+    // The saw loses both of its edges, and the drill keeps one.
     await page.getByRole('button', { name: 'Busy machines only' }).click()
     await expect(change).toHaveText('Load from 50')
     await expect(items).toHaveCount(3)
@@ -204,7 +204,9 @@ for (const framework of ['vue', 'svelte', 'angular'])
 
     await page.getByRole('button', { name: 'Color by hall or load' }).click()
     await expect(change).toHaveText('Color: Hall')
-    await expect(graph.getByRole('button', { name: 'A' })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'A', exact: true })
+    ).toBeVisible()
 
     await list.focus()
     await page.keyboard.press('Home')
@@ -212,7 +214,7 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await page.getByRole('menuitem', { name: 'Show only this' }).press('Enter')
     await expect(change).toHaveText('Hidden: saw, drill, oven')
     await expect(items).toHaveCount(1)
-    await graph.getByRole('button', { name: 'Show all' }).click()
+    await page.getByRole('button', { name: 'Show all' }).click()
     await expect(items).toHaveCount(7)
     expect(errors).toEqual([])
   })

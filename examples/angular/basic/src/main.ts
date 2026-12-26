@@ -463,7 +463,7 @@ class Example {
     ])
     filter.setInput('defaultHidden', {})
     filter.setInput('defaultRanges', {})
-    filter.setInput('others', 'fade')
+    filter.setInput('others', 'hide')
     filter.setInput('hideUnconnected', true)
     filter.setInput('labels', { filter: 'Filter services' })
     const details = outlet.createComponent(GraphDetailsComponent)
