@@ -82,6 +82,9 @@ Saved positions stay as they are. Everything else can look different after the u
   results into a graph.
 - **Stable hierarchies:** `keepOrder: true` in the hierarchical layout keeps the order
   that people know when data changes. The picture can have more crossings than a new one.
+- **Rules for hierarchies:** `firstLayer`, `lastLayer`, `sameLayer` and `nodeOrder` say
+  where nodes go. `mainPath` keeps the main way on one straight line. `maxLayersPerRow`
+  folds a long chain into rows, and `maxLeavesPerLayer` turns many leaves into a block.
 - **Layouts:** `edgeRouting: 'orthogonal'` for the hierarchical layout. The ELK adapter
   accepts `ports`, open groups and ELK's own options. `createObstacleRouter()` works
   directly as `layout`.

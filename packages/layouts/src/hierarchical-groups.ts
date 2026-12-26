@@ -1,3 +1,5 @@
+import { groupedPairs } from './hierarchical-order.js'
+import { keepPairs, type RulePair } from './hierarchical-rules.js'
 import { validateFiniteNumber } from './utils.js'
 import type { LayoutGroup, LayoutPadding } from './types.js'
 
@@ -80,8 +82,17 @@ export function createGroupTree(
   }
 }
 
-/** A node or a whole group, which moves across the ranks as one piece. */
+/** A node, a whole group, or the place where the main path passes a rank. */
+type UnitId = string | GroupBranch | PathPlace
+
+interface PathPlace {
+  readonly rank: number
+  readonly across: number
+}
+
+/** Something that moves across the ranks as one piece. */
 interface Unit {
+  readonly id: UnitId
   readonly nodes: readonly PlacedNode[]
   /** The ranks that it touches. */
   readonly first: number
@@ -91,6 +102,8 @@ interface Unit {
   high: number
   /** Distance to keep on both sides. */
   readonly margin: number
+  /** Where the main path runs through it. */
+  line?: number
 }
 
 interface PlacedNode {
@@ -112,9 +125,21 @@ export function separateGroups(
     readonly horizontal: boolean
     readonly rankSpacing: number
     readonly nodeSpacing: number
+    /** Leaves the distances between the ranks as they are. */
+    readonly keepRanks?: boolean
+    /** Nodes that keep this order wherever they share a rank. */
+    readonly order?: readonly (readonly string[])[]
+    /** Nodes whose centers go on one straight line along the ranks. */
+    readonly path?: {
+      readonly keys: readonly string[]
+      /** Distance from the center of a box to the center of its node. */
+      readonly offset: (key: string) => number
+      /** Room on both sides of the line where it passes a rank. */
+      readonly room: number
+    }
   }
 ): void {
-  const { horizontal, rankSpacing, nodeSpacing } = options
+  const { horizontal, rankSpacing, nodeSpacing, order = [], path } = options
   const [along, across] = horizontal
     ? (['x', 'y'] as const)
     : (['y', 'x'] as const)
@@ -137,11 +162,31 @@ export function separateGroups(
   }
 
   const orders = new Map<GroupBranch, readonly number[]>()
+  const parents = new Map<UnitId, GroupBranch>()
+  const collectParents = (branch: GroupBranch): void => {
+    for (const key of branch.nodeKeys)
+      if (branch !== tree) parents.set(key, branch)
+    for (const group of branch.groups) {
+      if (branch !== tree) parents.set(group, branch)
+      collectParents(group)
+    }
+  }
+  if (order.length > 0 || path !== undefined) collectParents(tree)
+  const pairs: readonly RulePair<UnitId>[] = groupedPairs<UnitId>(
+    order,
+    (id) => parents.get(id),
+    (id) => rankOf.get(boxes.get(id as string)!)!
+  )
+  const onPath = new Set<string>()
+  /** Places between the nodes of the path, by the group that they are in. */
+  const passed = new Map<GroupBranch, PathPlace[]>()
+  if (path !== undefined) choosePath(path.keys)
   arrange(tree)
   straighten()
 
   // Boxes that end in one rank and start in the next one need room for both.
   let position = 0
+  if (options.keepRanks) return
   ranks.forEach(({ boxes, before }, index) => {
     const half = Math.max(...boxes.map((box) => box[length])) / 2
     if (index > 0) {
@@ -158,17 +203,32 @@ export function separateGroups(
       const box = boxes.get(key)!
       const rank = rankOf.get(box)!
       units.push({
+        id: key,
         nodes: [{ box, rank }],
         first: rank,
         last: rank,
         low: box[across] - box[breadth] / 2,
         high: box[across] + box[breadth] / 2,
-        margin: nodeSpacing / 2
+        margin: nodeSpacing / 2,
+        ...(onPath.has(key) && { line: box[across] + path!.offset(key) })
       })
     }
+    for (const place of passed.get(branch) ?? [])
+      units.push({
+        id: place,
+        nodes: [],
+        first: place.rank,
+        last: place.rank,
+        low: place.across,
+        high: place.across,
+        margin: path!.room,
+        line: place.across
+      })
     const order = orders.get(branch) ?? inOrder(units)
     orders.set(branch, order)
-    spread(order.map((index) => units[index]))
+    const sorted = order.map((index) => units[index])
+    spread(sorted)
+    const line = alignPath(sorted)
     const nodes = units.flatMap((unit) => unit.nodes)
     const first = Math.min(...units.map((unit) => unit.first))
     const last = Math.max(...units.map((unit) => unit.last))
@@ -186,7 +246,134 @@ export function separateGroups(
       from = Math.min(from, box[across] - box[breadth] / 2 - padding[low])
       to = Math.max(to, box[across] + box[breadth] / 2 + padding[high])
     }
-    return { nodes, first, last, low: from, high: to, margin: BOX_GAP / 2 }
+    return {
+      id: branch,
+      nodes,
+      first,
+      last,
+      low: from,
+      high: to,
+      margin: BOX_GAP / 2,
+      ...(line !== undefined && { line })
+    }
+  }
+
+  /** Finds the nodes of the path and the places where it passes other ranks. */
+  function choosePath(keys: readonly string[]): void {
+    const nodeAt = new Map<number, string>()
+    for (const key of keys) {
+      const rank = rankOf.get(boxes.get(key)!)!
+      // Of two nodes in one rank, only one can be on the line.
+      if (nodeAt.has(rank)) continue
+      nodeAt.set(rank, key)
+      onPath.add(key)
+    }
+    const used = [...nodeAt.keys()].sort((a, b) => a - b)
+    const groupsAround = (key: string): GroupBranch[] => {
+      const around: GroupBranch[] = []
+      for (let id: UnitId | undefined = key; id !== undefined;) {
+        id = parents.get(id)
+        around.push((id as GroupBranch | undefined) ?? tree)
+      }
+      return around
+    }
+    used.slice(1).forEach((next, index) => {
+      const last = used[index]
+      if (next - last < 2) return
+      const [from, to] = [last, next].map((rank) => nodeAt.get(rank)!)
+      const inside = new Set(groupsAround(to))
+      const branch = groupsAround(from).find((group) => inside.has(group))!
+      const start = boxes.get(from)![across]
+      const step = (boxes.get(to)![across] - start) / (next - last)
+      const places = passed.get(branch) ?? []
+      passed.set(branch, places)
+      for (let rank = last + 1; rank < next; rank++)
+        places.push({ rank, across: start + step * (rank - last) })
+    })
+  }
+
+  /**
+   * Puts everything on the path on one line and moves the rest out of the way,
+   * without a change to the order. Returns the place of the line.
+   */
+  function alignPath(units: readonly Unit[]): number | undefined {
+    const onLine = unitsOnLine(units)
+    if (onLine.size === 0) return undefined
+    const lines = [...onLine]
+      .flatMap((unit) => (unit.nodes.length > 0 ? unit.line! : []))
+      .sort((a, b) => a - b)
+    const line = (lines[(lines.length - 1) >> 1] + lines[lines.length >> 1]) / 2
+    for (const unit of onLine) moveUnit(unit, line - unit.line!)
+    const middle = units.findIndex((unit) => onLine.has(unit))
+    for (const direction of [-1, 1] as const) {
+      const rest =
+        direction > 0 ? units.slice(middle) : units.slice(0, middle).reverse()
+      const taken = ranks.map(() => -Infinity)
+      const edgeOf = (unit: Unit) =>
+        (direction > 0 ? unit.high : -unit.low) + unit.margin
+      const take = (unit: Unit, to: number) => {
+        for (let rank = unit.first; rank <= unit.last; rank++) taken[rank] = to
+      }
+      for (const unit of onLine) take(unit, edgeOf(unit))
+      for (const unit of rest) {
+        if (onLine.has(unit)) continue
+        const near = direction > 0 ? unit.low : -unit.high
+        let from = near
+        for (let rank = unit.first; rank <= unit.last; rank++)
+          from = Math.max(from, taken[rank] + unit.margin)
+        moveUnit(unit, (from - near) * direction)
+        take(unit, edgeOf(unit))
+      }
+    }
+    return line
+  }
+
+  /** Units on the path that do not share a rank, those with nodes first. */
+  function unitsOnLine(units: readonly Unit[]): Set<Unit> {
+    const taken = new Set<number>()
+    const chosen = new Set<Unit>()
+    const open = units.filter((unit) => unit.line !== undefined)
+    open.sort((a, b) => Number(b.nodes.length > 0) - Number(a.nodes.length > 0))
+    for (const unit of open) {
+      let isFree = true
+      for (let rank = unit.first; rank <= unit.last; rank++)
+        if (taken.has(rank)) isFree = false
+      if (!isFree) continue
+      for (let rank = unit.first; rank <= unit.last; rank++) taken.add(rank)
+      chosen.add(unit)
+    }
+    return chosen
+  }
+
+  function moveUnit(unit: Unit, by: number): void {
+    if (by === 0) return
+    unit.low += by
+    unit.high += by
+    if (unit.line !== undefined) unit.line += by
+    for (const { box } of unit.nodes) box[across] += by
+  }
+
+  /**
+   * Moves everything that is on the path between what stays on its left and
+   * what stays on its right, which includes whole groups.
+   */
+  function splitAtPath(units: readonly Unit[]): Unit[] {
+    const onLine = unitsOnLine(units)
+    if (onLine.size === 0) return [...units]
+    const places = new Map(units.map((unit, at) => [unit, at]))
+    const middles = [...onLine].map((unit) => places.get(unit)!)
+    middles.sort((a, b) => a - b)
+    const middle = middles[middles.length >> 1]
+    const isBefore = (unit: Unit): boolean => {
+      let votes = 0
+      for (const other of onLine)
+        if (other.first <= unit.last && unit.first <= other.last)
+          votes += places.get(unit)! < places.get(other)! ? 1 : -1
+      return votes === 0 ? places.get(unit)! < middle : votes > 0
+    }
+    const rest = units.filter((unit) => !onLine.has(unit))
+    const before = new Set(rest.filter(isBefore))
+    return [...before, ...onLine, ...rest.filter((unit) => !before.has(unit))]
   }
 
   /**
@@ -205,6 +392,7 @@ export function separateGroups(
       links.get(source)!.push(target)
       links.get(target)!.push(source)
     }
+    const line = new Set([...onPath].map((key) => boxes.get(key)!))
     const lengthOfEdges = () =>
       pairs.reduce((sum, [a, b]) => sum + Math.abs(a[across] - b[across]), 0)
     let shortest = lengthOfEdges()
@@ -213,9 +401,14 @@ export function separateGroups(
       const down = sweep % 2 === 0
       for (const rank of down ? ranks : [...ranks].reverse())
         for (const box of rank.boxes) {
+          if (line.has(box)) continue
           const near = links
             .get(box)!
-            .filter((other) => rankOf.get(other)! < rankOf.get(box)! === down)
+            .filter((other) =>
+              down
+                ? rankOf.get(other)! < rankOf.get(box)!
+                : rankOf.get(other)! > rankOf.get(box)!
+            )
             .map((other) => other[across])
             .sort((a, b) => a - b)
           if (near.length > 0)
@@ -239,8 +432,10 @@ export function separateGroups(
     const middle = new Map(
       units.map((unit) => [
         unit,
-        unit.nodes.reduce((sum, { box }) => sum + box[across], 0) /
-          unit.nodes.length
+        unit.nodes.length === 0
+          ? unit.low
+          : unit.nodes.reduce((sum, { box }) => sum + box[across], 0) /
+            unit.nodes.length
       ])
     )
     const rows = new Map<number, { unit: Unit; at: number }[]>()
@@ -250,6 +445,9 @@ export function separateGroups(
         row.push({ unit, at: box[across] })
         rows.set(rank, row)
       }
+    for (const unit of units)
+      if (unit.nodes.length === 0 && rows.has(unit.first))
+        rows.get(unit.first)!.push({ unit, at: unit.low })
     const before = new Map(units.map((unit) => [unit, new Set<Unit>()]))
     for (const row of rows.values()) {
       row.sort((a, b) => a.at - b.at)
@@ -275,7 +473,14 @@ export function separateGroups(
       }
     }
     const indexes = new Map(units.map((unit, index) => [unit, index]))
-    return [...order].map((unit) => indexes.get(unit)!)
+    const byId = new Map(units.map((unit) => [unit.id, unit]))
+    const wanted = pairs.flatMap(([a, b]): RulePair<Unit>[] => {
+      const [first, second] = [byId.get(a), byId.get(b)]
+      return first && second ? [[first, second]] : []
+    })
+    return splitAtPath(keepPairs([...order], wanted)).map((unit) =>
+      indexes.get(unit)!
+    )
   }
 
   /**
@@ -286,11 +491,7 @@ export function separateGroups(
     const down = push(units, 1)
     const up = push([...units].reverse(), -1)
     units.forEach((unit) => {
-      const by = (down.get(unit)! + up.get(unit)!) / 2
-      if (by === 0) return
-      unit.low += by
-      unit.high += by
-      for (const { box } of unit.nodes) box[across] += by
+      moveUnit(unit, (down.get(unit)! + up.get(unit)!) / 2)
     })
   }
 

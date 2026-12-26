@@ -1,4 +1,4 @@
-import type { Point } from '@graphspotlight/core'
+import type { GraphId, Point } from '@graphspotlight/core'
 import { graphlib, layout as runDagreLayout } from '@dagrejs/dagre'
 
 import type {
@@ -27,7 +27,18 @@ import {
   separateGroups,
   type GroupBranch
 } from './hierarchical-groups.js'
-import { orderGroupedRanks, orderRanks } from './hierarchical-order.js'
+import {
+  createLeafBlocks,
+  enterBlock,
+  foldGroups,
+  foldLeaves,
+  foldPrevious
+} from './hierarchical-leaves.js'
+import {
+  keepGroupedRules,
+  orderGroupedRanks,
+  orderRanks
+} from './hierarchical-order.js'
 import { routeOrthogonalEdges } from './hierarchical-orthogonal.js'
 import { packParts, type PackablePart } from './hierarchical-packing.js'
 import {
@@ -37,7 +48,19 @@ import {
   type PreviousPicture
 } from './hierarchical-previous.js'
 import { rankNodes } from './hierarchical-ranks.js'
-import { routeRankedEdges, type RankedBox } from './hierarchical-routes.js'
+import {
+  routeRankedEdges,
+  type RankedBox,
+  type RankedEdge
+} from './hierarchical-routes.js'
+import { wrapRows } from './hierarchical-rows.js'
+import {
+  directEdges,
+  normalizeRules,
+  resolveRules,
+  type HierarchicalRuleOptions,
+  type NodeRules
+} from './hierarchical-rules.js'
 
 export const DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION = 'TB'
 export const DEFAULT_HIERARCHICAL_LAYOUT_RANK_SPACING = 80
@@ -49,6 +72,9 @@ const NAME_GAP = 12
 const EDGE_LABEL_GAP = 12
 /** One very long text must not stretch the whole picture. */
 const MAX_LABEL_WIDTH = 320
+
+/** How much more an edge of the main path counts than another one. */
+const MAIN_PATH_WEIGHT = 8
 
 const NO_PADDING: LayoutPadding = { top: 0, right: 0, bottom: 0, left: 0 }
 
@@ -85,10 +111,52 @@ export interface HierarchicalLayoutOptions {
    * same picture. `center` then only applies to the first one.
    */
   readonly keepOrder?: boolean
+  /**
+   * Nodes that go into the first layer. Other nodes can be there as well. An
+   * edge that leads to one of them runs backward.
+   */
+  readonly firstLayer?: readonly GraphId[]
+  /** Nodes that go into the last layer. Their own edges run backward. */
+  readonly lastLayer?: readonly GraphId[]
+  /**
+   * Lists of nodes that share a layer. An edge between two of them runs inside
+   * the layer.
+   */
+  readonly sameLayer?: readonly (readonly GraphId[])[]
+  /**
+   * Lists of nodes that keep this order wherever they share a layer, from left
+   * to right or from top to bottom. Wins over `keepOrder` and over fewer
+   * crossings. With open groups, a group stays together even so.
+   */
+  readonly nodeOrder?: readonly (readonly GraphId[])[]
+  /**
+   * Nodes whose centers go on one straight line, for example the usual way
+   * through a process. The rest of the graph makes room for them.
+   */
+  readonly mainPath?: readonly GraphId[]
+  /**
+   * When a node has more leaves than this, they form a block of several rows
+   * with up to this many leaves each. A leaf has one edge. Leaves with an edge
+   * label and leaves that a rule names stay outside. Off by default.
+   */
+  readonly maxLeavesPerLayer?: number
+  /**
+   * A graph with more layers than this continues in the next row, or in the
+   * next column with `TB` and `BT`. Has no effect in a graph with open groups.
+   * Off by default.
+   */
+  readonly maxLayersPerRow?: number
   readonly center?: Point
 }
 
 export interface ResolvedHierarchicalLayoutOptions {
+  readonly firstLayer: readonly GraphId[]
+  readonly lastLayer: readonly GraphId[]
+  readonly sameLayer: readonly (readonly GraphId[])[]
+  readonly nodeOrder: readonly (readonly GraphId[])[]
+  readonly mainPath: readonly GraphId[]
+  readonly maxLeavesPerLayer?: number
+  readonly maxLayersPerRow?: number
   readonly direction: HierarchicalLayoutDirection
   readonly rankSpacing: number
   readonly nodeSpacing: number
@@ -189,10 +257,12 @@ export class HierarchicalLayout<
         )
       : undefined
 
+    const rules = resolveRules(this.options, snapshot.nodes)
+
     // Edges only connect nodes of one part, so each part gets its own picture.
     const parts =
       groups === undefined && this.options.packComponents
-        ? connectedParts(snapshot)
+        ? connectedParts(snapshot, rules?.together)
         : [snapshot]
     const arranged = parts.map((part) =>
       this.arrange(
@@ -201,6 +271,7 @@ export class HierarchicalLayout<
         labels.edges,
         groups,
         previous,
+        rules,
         geometrySnapshot === undefined,
         routeRequest !== 'ignore'
       )
@@ -294,16 +365,74 @@ export class HierarchicalLayout<
 
   /** Places connected nodes with Dagre and routes the edges between them. */
   private arrange(
-    { nodes, edges }: Part,
-    boxes: ReadonlyMap<string, NodeBox>,
+    part: Part,
+    nodeBoxes: ReadonlyMap<string, NodeBox>,
     labels: ReadonlyMap<string, LayoutSize>,
-    groups: GroupBranch | undefined,
-    previous: PreviousPicture | undefined,
+    allGroups: GroupBranch | undefined,
+    allPrevious: PreviousPicture | undefined,
+    rules: NodeRules | undefined,
     isUnmeasured: boolean,
     wantsRoutes: boolean
   ): ArrangedPart {
     const { direction, rankSpacing, nodeSpacing, edgeSpacing } = this.options
+    const { maxLeavesPerLayer, maxLayersPerRow } = this.options
     const horizontal = direction === 'LR' || direction === 'RL'
+    const forward = direction === 'LR' || direction === 'TB' ? 1 : -1
+
+    const bound = new Set(rules?.together.flat())
+    const blocks =
+      maxLeavesPerLayer === undefined
+        ? []
+        : createLeafBlocks(part.nodes, part.edges, nodeBoxes, {
+            perLayer: maxLeavesPerLayer,
+            horizontal,
+            forward,
+            nodeSpacing,
+            groups: allGroups,
+            previous: allPrevious,
+            isBound: (key) => bound.has(key),
+            hasLabel: (key) => labels.has(key)
+          })
+    const hasBlocks = blocks.length > 0
+    const { nodes, edges } = hasBlocks
+      ? foldLeaves(part.nodes, part.edges, blocks)
+      : part
+    const groups =
+      hasBlocks && allGroups ? foldGroups(allGroups, blocks) : allGroups
+    const previous =
+      hasBlocks && allPrevious ? foldPrevious(allPrevious, blocks) : allPrevious
+    const boxes = hasBlocks
+      ? new Map([
+          ...nodeBoxes,
+          ...blocks.map(({ key, width, height }): [string, NodeBox] => {
+            const body = { width, height }
+            return [
+              key,
+              { body, padding: NO_PADDING, ...body, aside: 0, down: 0 }
+            ]
+          })
+        ])
+      : nodeBoxes
+    // By the keys that Dagre knows, for the nodes of this part only.
+    const nodeOf = new Map(nodes.map(({ key }) => [dagreKey(key), key]))
+    const inPart = (key: string | undefined) =>
+      key !== undefined && nodeOf.has(dagreKey(key)) ? dagreKey(key) : undefined
+    const rankRules = rules && {
+      isNode: (key: string) => nodeOf.has(key),
+      layerOf: (key: string) => dagreKey(rules.layerOf(nodeOf.get(key)!)),
+      first: inPart(rules.first),
+      last: inPart(rules.last)
+    }
+    // The places in rows do not tell which way a cycle ran.
+    const cycles =
+      maxLayersPerRow === undefined || groups !== undefined
+        ? previous
+        : undefined
+    const directed = rules && directEdges(nodes, edges, rules, cycles)
+    const leadsBack =
+      directed?.back ?? (cycles && edgesLeadingBack(nodes, edges, cycles))
+    const isLevel = (edge: (typeof edges)[number]) =>
+      directed?.level.has(edge) ?? false
     const graph = new graphlib.Graph({
       multigraph: true,
       compound: groups !== undefined
@@ -311,7 +440,8 @@ export class HierarchicalLayout<
     graph.setGraph({
       rankdir: direction,
       // Dagre also takes a function here, which its types leave out.
-      ranker: rankNodes as unknown as string,
+      ranker: ((ranked: graphlib.Graph) =>
+        rankNodes(ranked, rankRules)) as unknown as string,
       ranksep: rankSpacing,
       nodesep: nodeSpacing,
       edgesep: edgeSpacing
@@ -334,12 +464,22 @@ export class HierarchicalLayout<
         points?: readonly Point[]
       }
     >()
-    const leadsBack = previous && edgesLeadingBack(nodes, edges, previous)
+    const mainSteps = new Set(
+      rules?.mainPath.slice(1).flatMap((targetKey, index) => {
+        const sourceKey = rules.mainPath[index]
+        return [
+          directedPair({ sourceKey, targetKey }),
+          directedPair({ sourceKey: targetKey, targetKey: sourceKey })
+        ]
+      })
+    )
     for (const edge of edges) {
+      // Dagre only knows edges between two layers.
+      if (isLevel(edge)) continue
       const pair = directedPair(edge)
       let label = dagreEdges.get(pair)
       if (label === undefined) {
-        label = { weight: 1 }
+        label = { weight: mainSteps.has(pair) ? MAIN_PATH_WEIGHT : 1 }
         dagreEdges.set(pair, label)
         const ends = [dagreKey(edge.sourceKey), dagreKey(edge.targetKey)]
         if (leadsBack?.has(edge)) ends.reverse()
@@ -373,21 +513,41 @@ export class HierarchicalLayout<
       new Map(nodes.map(({ key }) => [dagreKey(key), previous.across(key)]))
     const previousPlace =
       previousPlaces && ((key: string) => previousPlaces.get(key))
+    const orderRules = rules && {
+      order: rules.order
+        .map((list) => list.flatMap((key) => inPart(key) ?? []))
+        .filter((list) => list.length > 1),
+      level: edges
+        .filter(isLevel)
+        .map(
+          ({ sourceKey, targetKey }) =>
+            [dagreKey(sourceKey), dagreKey(targetKey)] as const
+        )
+    }
     if (nodes.length > 1 || groups !== undefined)
       runDagreLayout(graph, {
         // Groups restrict the order, and Dagre keeps to that.
         ...(groups === undefined
           ? {
               customOrder: (ranked: unknown) =>
-                orderRanks(ranked as graphlib.Graph, inputIndex, previousPlace)
-            }
-          : previousPlace && {
-              customOrder: (ranked: unknown) =>
-                orderGroupedRanks(
+                orderRanks(
                   ranked as graphlib.Graph,
                   inputIndex,
-                  previousPlace
+                  previousPlace,
+                  orderRules
                 )
+            }
+          : (previousPlace || orderRules) && {
+              customOrder: (
+                ranked: unknown,
+                orderLikeDagre: (graph: never) => void
+              ) => {
+                const graph = ranked as graphlib.Graph
+                if (previousPlace)
+                  orderGroupedRanks(graph, inputIndex, previousPlace)
+                else orderLikeDagre(graph as never)
+                if (orderRules) keepGroupedRules(graph, orderRules.order)
+              }
             })
       })
     else {
@@ -396,25 +556,47 @@ export class HierarchicalLayout<
       only.y = only.height / 2
     }
 
-    if (groups !== undefined)
+    const mainPath =
+      rules?.mainPath.filter((key) => inPart(key) !== undefined) ?? []
+    const isMoved = groups !== undefined || mainPath.length > 1
+    if (isMoved)
       separateGroups(
-        groups,
+        groups ?? {
+          padding: NO_PADDING,
+          groups: [],
+          nodeKeys: nodes.map(({ key }) => key)
+        },
         new Map(nodes.map(({ key }) => [key, graph.node(dagreKey(key))])),
         edges,
-        { horizontal, rankSpacing, nodeSpacing }
+        {
+          horizontal,
+          rankSpacing,
+          nodeSpacing,
+          keepRanks: groups === undefined,
+          order: rules?.order.map((list) =>
+            list.filter((key) => inPart(key) !== undefined)
+          ),
+          path:
+            mainPath.length > 1
+              ? {
+                  keys: mainPath,
+                  offset: (key) =>
+                    boxes.get(key)![horizontal ? 'down' : 'aside'] / 2,
+                  room: edgeSpacing / 2
+                }
+              : undefined
+        }
       )
 
     const centers = new Map(
-      nodes.map(({ id, key }) => {
+      nodes.map(({ key }) => {
         const position = graph.node(dagreKey(key))
         if (
           !position ||
           !Number.isFinite(position.x) ||
           !Number.isFinite(position.y)
         ) {
-          throw new Error(
-            `Hierarchical layout did not position node ${String(id)}.`
-          )
+          throw new Error(`Hierarchical layout did not position node ${key}.`)
         }
         const { aside, down } = boxes.get(key)!
         return [
@@ -427,49 +609,101 @@ export class HierarchicalLayout<
     const diameter =
       2 * Math.min(UNMEASURED_NODE_RADIUS, nodeSpacing / 3, rankSpacing / 5)
     const unmeasured = { width: diameter, height: diameter }
+    const blockKeys = new Set(blocks.map(({ key }) => key))
     const rankedBoxes = nodes.map(({ key }): RankedBox => {
       const { x, y, width, height } = graph.node(dagreKey(key))
+      const isPoint = isUnmeasured && !blockKeys.has(key)
       return {
         key,
         box: { x, y },
-        boxSize: isUnmeasured ? unmeasured : { width, height },
+        boxSize: isPoint ? unmeasured : { width, height },
         center: centers.get(key)!,
-        bodySize: isUnmeasured ? unmeasured : boxes.get(key)!.body
+        bodySize: isPoint ? unmeasured : boxes.get(key)!.body
       }
     })
+    const wrap =
+      maxLayersPerRow !== undefined && groups === undefined && nodes.length > 1
     let routes: ReadonlyMap<string, readonly Point[]> = new Map()
-    if (wantsRoutes) {
+    if (wantsRoutes || wrap) {
       const pointsOf = (edge: (typeof edges)[number]) => {
+        if (isLevel(edge)) return []
         const points = dagreEdges.get(directedPair(edge))?.points
         return points && leadsBack?.has(edge) ? [...points].reverse() : points
       }
-      const rankedEdges = edges.map((edge) => ({
+      const rankedEdges = edges.map((edge): RankedEdge => ({
         key: edge.key,
         sourceKey: edge.sourceKey,
         targetKey: edge.targetKey,
-        points: pointsOf(edge)
+        points: pointsOf(edge),
+        isMain: mainSteps.has(directedPair(edge))
       }))
+      for (const { key, outward, channels } of blocks) {
+        // One edge to each channel instead of the one that Dagre knows.
+        const at = rankedEdges.findIndex((edge) => edge.key === key)
+        const across = centers.get(key)![horizontal ? 'y' : 'x']
+        rankedEdges.splice(
+          at,
+          1,
+          ...[...new Set(channels.values())].map((channel): RankedEdge => ({
+            ...rankedEdges[at],
+            key: channelKey(key, channel),
+            [outward ? 'targetPort' : 'sourcePort']: across + channel
+          }))
+        )
+      }
+      const isOrthogonal = this.options.edgeRouting === 'orthogonal'
       const routeOptions = {
         horizontal,
         rankSpacing,
         edgeSpacing,
-        moved: groups !== undefined
+        moved: isMoved
       }
-      if (this.options.edgeRouting === 'orthogonal') {
-        const orthogonal = routeOrthogonalEdges(
-          rankedBoxes,
-          rankedEdges,
-          routeOptions
-        )
-        routes = orthogonal.routes
+      const route = (
+        ranked: readonly RankedBox[],
+        between: readonly RankedEdge[],
+        moved = isMoved
+      ) =>
+        isOrthogonal
+          ? routeOrthogonalEdges(ranked, between, { ...routeOptions, moved })
+          : {
+              routes: routeRankedEdges(ranked, between, {
+                ...routeOptions,
+                moved
+              }),
+              shift: () => 0
+            }
+      const rows = wrap
+        ? wrapRows(
+            rankedBoxes,
+            rankedEdges,
+            (ranked, between) => route(ranked, between, true),
+            {
+              horizontal,
+              forward,
+              maxLayers: maxLayersPerRow,
+              rankSpacing,
+              nodeSpacing,
+              edgeSpacing
+            }
+          )
+        : undefined
+      if (rows !== undefined) {
+        routes = rows.routes
         for (const [key, { x, y }] of centers) {
-          const shift = orthogonal.shift(key)
+          const by = rows.moved(key)
+          centers.set(key, { x: x + by.x, y: y + by.y })
+        }
+      } else if (wantsRoutes) {
+        const routed = route(rankedBoxes, rankedEdges)
+        routes = routed.routes
+        for (const [key, { x, y }] of centers) {
+          const shift = routed.shift(key)
           centers.set(
             key,
             horizontal ? { x: x + shift, y } : { x, y: y + shift }
           )
         }
-      } else routes = routeRankedEdges(rankedBoxes, rankedEdges, routeOptions)
+      }
       // Edges arrive at the top, where a renderer draws its own loops.
       if (!horizontal)
         routes = new Map([
@@ -485,6 +719,42 @@ export class HierarchicalLayout<
           ),
           ...routes
         ])
+    }
+
+    if (hasBlocks) {
+      const allRoutes = new Map(routes)
+      for (const block of blocks) {
+        const { key, parentKey, outward, leafKeys, edgeKeys } = block
+        const center = centers.get(key)!
+        const parent = centers.get(parentKey)!
+        leafKeys.forEach((leafKey, index) => {
+          const { aside, down } = boxes.get(leafKey)!
+          const place = block.places.get(leafKey)!
+          const leaf = {
+            x: center.x + place.x + aside / 2,
+            y: center.y + place.y + down / 2
+          }
+          centers.set(leafKey, leaf)
+          const channel = block.channels.get(leafKey)!
+          const found = routes.get(channelKey(key, channel))
+          const points = enterBlock(
+            found === undefined
+              ? [parent, center]
+              : outward
+                ? found
+                : [...found].reverse(),
+            { center, width: block.width, height: block.height },
+            channel,
+            leaf,
+            { horizontal, rankSpacing }
+          )
+          allRoutes.set(edgeKeys[index], outward ? points : points.reverse())
+        })
+        for (const channel of block.channels.values())
+          allRoutes.delete(channelKey(key, channel))
+      }
+      for (const { key } of blocks) centers.delete(key)
+      routes = allRoutes
     }
 
     let left = Infinity
@@ -529,14 +799,29 @@ interface ArrangedPart extends PackablePart {
   readonly routes: ReadonlyMap<string, readonly Point[]>
 }
 
-/** Splits a graph into parts without an edge between them, in input order. */
-function connectedParts({ nodes, edges }: Part): Part[] {
+function channelKey(blockKey: string, channel: number): string {
+  return `${blockKey}${channel}`
+}
+
+/**
+ * Splits a graph into parts without an edge between them, in input order. Nodes
+ * in one of the lists stay together as well.
+ */
+function connectedParts(
+  { nodes, edges }: Part,
+  together: readonly (readonly string[])[] = []
+): Part[] {
   const partOf = new Map<string, number>()
   const near = new Map(nodes.map(({ key }) => [key, [] as string[]]))
   for (const { sourceKey, targetKey } of edges) {
     near.get(sourceKey)!.push(targetKey)
     near.get(targetKey)!.push(sourceKey)
   }
+  for (const list of together)
+    list.slice(1).forEach((key, index) => {
+      near.get(list[index])!.push(key)
+      near.get(key)!.push(list[index])
+    })
   let count = 0
   for (const { key: first } of nodes) {
     if (partOf.has(first)) continue
@@ -594,7 +879,11 @@ const LOOP_HALF_HEIGHT = 16
 
 /** Loops beside their node: the first one right, the second one left. */
 function routeLoopsBeside(
-  edges: LayoutInput['edges'],
+  edges: readonly {
+    readonly key: string
+    readonly sourceKey: string
+    readonly targetKey: string
+  }[],
   nodes: ReadonlyMap<
     string,
     { readonly center: Point; readonly size: { width: number; height: number } }
@@ -769,6 +1058,11 @@ function normalizeHierarchicalLayoutOptions(
     throw new TypeError('Hierarchical layout keepOrder must be a boolean.')
   }
 
+  const { maxLeavesPerLayer, maxLayersPerRow } = options
+  const rules: HierarchicalRuleOptions = normalizeRules(options)
+
+  validateCount(maxLeavesPerLayer, 1, 'maxLeavesPerLayer')
+  validateCount(maxLayersPerRow, 2, 'maxLayersPerRow')
   validatePositiveSpacing(rankSpacing, 'rank spacing')
   validatePositiveSpacing(nodeSpacing, 'node spacing')
   validatePositiveSpacing(edgeSpacing, 'edge spacing')
@@ -782,8 +1076,22 @@ function normalizeHierarchicalLayoutOptions(
     edgeRouting,
     packComponents,
     keepOrder,
+    ...rules,
+    ...(maxLeavesPerLayer !== undefined && { maxLeavesPerLayer }),
+    ...(maxLayersPerRow !== undefined && { maxLayersPerRow }),
     center: Object.freeze({ x: center.x, y: center.y })
   })
+}
+
+function validateCount(
+  value: number | undefined,
+  least: number,
+  name: string
+): void {
+  if (value !== undefined && !(Number.isInteger(value) && value >= least))
+    throw new RangeError(
+      `Hierarchical layout ${name} must be a whole number of at least ${least}.`
+    )
 }
 
 function validatePositiveSpacing(value: number, name: string): void {

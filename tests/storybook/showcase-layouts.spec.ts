@@ -128,6 +128,36 @@ test('tasks keep their order while a renovation plan grows', async ({
   await expect(status).toContainText('changed places')
 })
 
+test('rules change where the steps of an order stand', async ({ page }) => {
+  const { pixels, status } = await open(page, 'layer-rules--set-rules')
+  await expect(status).toContainText('one straight line')
+  const seen = new Set([await pixels()])
+  for (const [name, text] of [
+    ['Refunded first', 'Every order ends in the last layer.'],
+    ['Endings in the last layer', 'Endings come right after'],
+    ['Usual way straight', 'The usual way bends.']
+  ] as const) {
+    await page.getByRole('checkbox', { name }).uncheck()
+    await expect(status).toContainText(text)
+    await expect.poll(async () => seen.has(await pixels())).toBe(false)
+    seen.add(await pixels())
+  }
+})
+
+test('a long recipe folds into rows and its tools into a block', async ({
+  page
+}) => {
+  const { pixels, status } = await open(page, 'fold-layers--fit-long-shapes')
+  await expect(status).toHaveText('The recipe wraps like a text.')
+  const folded = await pixels()
+  await page.getByRole('checkbox', { name: 'Tools as a block' }).uncheck()
+  await expect.poll(pixels).not.toBe(folded)
+  const long = await pixels()
+  await page.getByRole('checkbox', { name: 'next row' }).uncheck()
+  await expect(status).toContainText('one long line')
+  await expect.poll(pixels).not.toBe(long)
+})
+
 test('shops follow a warehouse that was dragged', async ({ page }) => {
   const { pixels } = await open(page, 'fixed-nodes--arrange-around-fixed')
   const from = await at(page, 0.721, 0.379)
