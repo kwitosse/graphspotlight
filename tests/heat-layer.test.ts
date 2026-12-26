@@ -139,4 +139,19 @@ describe('heat layer', () => {
     const { layer, context } = setup({ value: () => -1 })
     expect(() => layer.svg!(context())).toThrow(/"busy"/)
   })
+
+  it('keeps its areas while the camera moves', () => {
+    const { engine, layer, context } = setup({ radius: 100 })
+    const drawn = () => {
+      const [band] = layer.svg!(context())
+      if (band?.type !== 'path') throw new Error('Expected a path.')
+      return band.commands
+    }
+    const before = drawn()
+    engine.setViewport({ zoom: 0.5 })
+    expect(drawn()).toBe(before)
+    engine.store.updateNodePositions([{ id: 'idle', position: { x: 9, y: 9 } }])
+    expect(drawn()).not.toBe(before)
+    engine.destroy()
+  })
 })

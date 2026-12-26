@@ -199,4 +199,27 @@ describe('outline around a set of nodes', () => {
       /padding/
     )
   })
+
+  it('keeps its line while the camera moves and fades with its members', () => {
+    const { engine, layer, context } = setup(
+      { a: [0, 0], b: [200, 0] },
+      { outlines: [{ id: 'pair', nodeIds: ['a', 'b'] }] }
+    )
+    const drawn = () => {
+      const [path] = layer.svg!(context())
+      if (path?.type !== 'path') throw new Error('Expected a path.')
+      return path
+    }
+    const before = drawn()
+    engine.setViewport({ zoom: 0.5 })
+    expect(drawn().commands).toBe(before.commands)
+    engine.setStyleRules({
+      nodes: [{ id: 'dim', appearance: { node: { opacity: 0.3 } } }]
+    })
+    expect(drawn().commands).toBe(before.commands)
+    expect(drawn().opacity).toBe(0.3)
+    engine.store.updateNodePositions([{ id: 'a', position: { x: -90, y: 0 } }])
+    expect(drawn().commands).not.toBe(before.commands)
+    engine.destroy()
+  })
 })

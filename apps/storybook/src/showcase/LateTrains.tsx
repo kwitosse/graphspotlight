@@ -10,9 +10,9 @@ interface Delay {
 type Time = 'morning' | 'evening'
 /** Place on the map, then the average delay in the morning and evening. */
 const stations: Record<string, [number, number, number, number]> = {
-  Harbor: [-330, 110, 1, 2],
-  Fishmarket: [-240, 40, 2, 3],
-  'Old Town': [-150, 50, 3, 9],
+  Harbor: [-370, 100, 1, 2],
+  Fishmarket: [-270, 30, 2, 3],
+  'Old Town': [-160, 50, 3, 9],
   Theater: [-60, -10, 2, 14],
   Central: [40, -10, 5, 12],
   Museum: [130, 30, 3, 5],

@@ -56,6 +56,7 @@ export { rememberLabelTokens } from './styles.js'
 export { fitSceneExtents, type SceneExtentItem } from './viewport.js'
 export { createWorldStrokeScaler } from './world-strokes.js'
 export {
+  sameNumbers,
   smoothRings,
   traceContours,
   traceSmoothRings,

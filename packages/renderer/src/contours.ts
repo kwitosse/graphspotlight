@@ -116,3 +116,11 @@ export function traceSmoothRings(
       context.quadraticCurveTo(command[1], command[2], command[3], command[4])
     else if (command[0] === 'Z') context.closePath()
 }
+
+/** Whether two lists of numbers are equal, to tell if a contour is still right. */
+export function sameNumbers(
+  a: readonly number[],
+  b: readonly number[]
+): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index])
+}

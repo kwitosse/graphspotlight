@@ -44,10 +44,11 @@ const COLOR = '#5078c8'
 const LABEL_ROOM = 4
 const LABEL_PADDING = 6
 
-interface OutlineShape {
+interface OutlinePath {
+  /** The members, also hidden ones. */
+  readonly keys: ReadonlySet<string>
   readonly outline: GraphOutline
   readonly path: readonly GraphSvgPathCommand[]
-  readonly opacity: number
   /** The highest point, where the name stands. */
   readonly peak: { readonly x: number; readonly y: number }
   readonly bounds: {
@@ -56,6 +57,10 @@ interface OutlineShape {
     readonly width: number
     readonly height: number
   }
+}
+
+interface OutlineShape extends OutlinePath {
+  readonly opacity: number
 }
 
 /**
@@ -73,23 +78,43 @@ export function createOutlineLayer<N = unknown, E = unknown>(
   const read = typeof given === 'function' ? given : () => given
   let cache:
     | {
-        readonly nodes: unknown
+        readonly boxes: ReadonlyMap<string, OutlineBox>
         readonly outlines: unknown
-        readonly shapes: readonly OutlineShape[]
+        readonly shapes: readonly OutlinePath[]
       }
     | undefined
   const shapesOf = ({
-    snapshot
-  }: Pick<GraphLayerContext<N, E>, 'snapshot'>) => {
+    snapshot: { nodes }
+  }: Pick<GraphLayerContext<N, E>, 'snapshot'>): readonly OutlineShape[] => {
     const outlines = read()
-    const { nodes } = snapshot
-    if (cache?.nodes !== nodes || cache.outlines !== outlines)
-      cache = {
-        nodes,
-        outlines,
-        shapes: createShapes(snapshot, outlines, padding)
-      }
-    return cache.shapes
+    const shown = nodes.filter(
+      ({ style, needsLayout }) =>
+        style.visible && style.opacity > 0 && !needsLayout
+    )
+    const boxes = new Map(
+      shown.map(({ key, position, size }): [string, OutlineBox] => [
+        key,
+        {
+          ...position,
+          halfWidth: size.width / 2,
+          halfHeight: size.height / 2
+        }
+      ])
+    )
+    // Every camera move and highlight brings new nodes in the same places.
+    if (cache?.outlines !== outlines || !sameBoxes(cache.boxes, boxes))
+      cache = { boxes, outlines, shapes: createPaths(boxes, outlines, padding) }
+    // A line fades with its most visible member.
+    return cache.shapes.map((shape) => ({
+      ...shape,
+      opacity: shown.reduce(
+        (most, { key, style }) =>
+          shape.keys.has(key)
+            ? Math.max(most, Math.min(1, style.opacity))
+            : most,
+        0
+      )
+    }))
   }
   return {
     id: options.id ?? 'node-outlines',
@@ -215,34 +240,36 @@ function look(style: GraphGroupStyle = {}) {
   }
 }
 
-function createShapes<N, E>(
-  { nodes }: GraphLayerContext<N, E>['snapshot'],
+function sameBoxes(
+  a: ReadonlyMap<string, OutlineBox>,
+  b: ReadonlyMap<string, OutlineBox>
+): boolean {
+  if (a.size !== b.size) return false
+  for (const [key, box] of b) {
+    const old = a.get(key)
+    if (
+      old?.x !== box.x ||
+      old.y !== box.y ||
+      old.halfWidth !== box.halfWidth ||
+      old.halfHeight !== box.halfHeight
+    )
+      return false
+  }
+  return true
+}
+
+function createPaths(
+  boxes: ReadonlyMap<string, OutlineBox>,
   outlines: readonly GraphOutline[],
   padding: number
-): readonly OutlineShape[] {
-  const boxes = new Map<string, { box: OutlineBox; opacity: number }>()
-  for (const { key, position, size, style, needsLayout } of nodes)
-    if (style.visible && style.opacity > 0 && !needsLayout)
-      boxes.set(key, {
-        box: {
-          ...position,
-          halfWidth: size.width / 2,
-          halfHeight: size.height / 2
-        },
-        opacity: Math.min(1, style.opacity)
-      })
-  return outlines.flatMap((outline): OutlineShape[] => {
+): readonly OutlinePath[] {
+  return outlines.flatMap((outline): OutlinePath[] => {
     const { style } = outline
     if (style) normalizeGroupStyle(style)
     const keys = new Set(outline.nodeIds.map(String))
     const members: OutlineBox[] = []
     const others: OutlineBox[] = []
-    let opacity = 0
-    for (const [key, node] of boxes)
-      if (keys.has(key)) {
-        members.push(node.box)
-        opacity = Math.max(opacity, node.opacity)
-      } else others.push(node.box)
+    for (const [key, box] of boxes) (keys.has(key) ? members : others).push(box)
     const rings = outlineRings(members, others, padding)
     if (rings.length === 0) return []
     let [left, right, bottom] = [Infinity, -Infinity, -Infinity]
@@ -263,8 +290,8 @@ function createShapes<N, E>(
     return [
       {
         outline,
+        keys,
         path: smoothRings(rings),
-        opacity,
         peak,
         bounds: {
           x: left,

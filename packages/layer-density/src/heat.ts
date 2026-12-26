@@ -9,6 +9,7 @@ import {
   interpolateOpaqueColor,
   parseOpaqueColor,
   rgbPaint,
+  sameNumbers,
   smoothRings,
   traceContours,
   traceSmoothRings,
@@ -75,7 +76,8 @@ export function createHeatLayer<NodeData = unknown, EdgeData = unknown>(
   const paints = createPaints(options.colors ?? COLORS, levels, opacity)
   let cache:
     | {
-        readonly nodes: unknown
+        /** Place and value of every warm node, one after the other. */
+        readonly sources: readonly number[]
         readonly bands: readonly HeatBand[]
         readonly grid: ContourGrid | null
       }
@@ -83,8 +85,10 @@ export function createHeatLayer<NodeData = unknown, EdgeData = unknown>(
   const heatOf = ({
     snapshot
   }: Pick<GraphLayerContext<NodeData, EdgeData>, 'snapshot'>) => {
-    if (cache?.nodes === snapshot.nodes) return cache
-    const grid = createHeatGrid(snapshot, radius, options.value)
+    // Every camera move brings new nodes, mostly with the same heat.
+    const sources = heatSources(snapshot, options.value)
+    if (cache && sameNumbers(cache.sources, sources)) return cache
+    const grid = createHeatGrid(sources, radius)
     const top = max ?? grid?.values.reduce((a, b) => Math.max(a, b), 0) ?? 0
     const bands: HeatBand[] = []
     if (grid && top > 0)
@@ -94,7 +98,7 @@ export function createHeatLayer<NodeData = unknown, EdgeData = unknown>(
         if (rings.length > 0)
           bands.push({ ...paint, commands: smoothRings(rings) })
       })
-    cache = { nodes: snapshot.nodes, grid, bands }
+    cache = { sources, grid, bands }
     return cache
   }
   return {
@@ -137,14 +141,11 @@ export function createHeatLayer<NodeData = unknown, EdgeData = unknown>(
   }
 }
 
-/** The sum of all nodes, each one fading out toward its radius. */
-function createHeatGrid<NodeData, EdgeData>(
+function heatSources<NodeData, EdgeData>(
   { nodes }: RenderSnapshot<NodeData, EdgeData>,
-  radius: number,
   valueOf: HeatLayerOptions<NodeData>['value']
-): ContourGrid | null {
-  const sources: { x: number; y: number; value: number }[] = []
-  let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity]
+): readonly number[] {
+  const sources: number[] = []
   for (const node of nodes) {
     if (!node.style.visible || node.style.opacity <= 0 || node.needsLayout)
       continue
@@ -153,9 +154,19 @@ function createHeatGrid<NodeData, EdgeData>(
       throw new RangeError(
         `The heat of node ${JSON.stringify(node.id)} must be finite and nonnegative.`
       )
-    if (value === 0) continue
-    const { x, y } = node.position
-    sources.push({ x, y, value })
+    if (value > 0) sources.push(node.position.x, node.position.y, value)
+  }
+  return sources
+}
+
+/** The sum of all nodes, each one fading out toward its radius. */
+function createHeatGrid(
+  sources: readonly number[],
+  radius: number
+): ContourGrid | null {
+  let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity]
+  for (let index = 0; index < sources.length; index += 3) {
+    const [x, y] = [sources[index]!, sources[index + 1]!]
     minX = Math.min(minX, x)
     maxX = Math.max(maxX, x)
     minY = Math.min(minY, y)
@@ -174,7 +185,9 @@ function createHeatGrid<NodeData, EdgeData>(
   const columns = Math.ceil(width / step) + 3
   const rows = Math.ceil(height / step) + 3
   const values = new Float32Array(columns * rows)
-  for (const { x, y, value } of sources) {
+  for (let index = 0; index < sources.length; index += 3) {
+    const [x, y] = [sources[index]!, sources[index + 1]!]
+    const value = sources[index + 2]!
     const lastRow = Math.floor((y + radius - top) / step)
     const lastColumn = Math.floor((x + radius - left) / step)
     for (

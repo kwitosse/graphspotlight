@@ -178,6 +178,9 @@ function rgbPaint(color: OpaqueRgb): string;
 // sameNodeBody @hidden
 function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
 
+// sameNumbers
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean;
+
 // selfLoopExtents @hidden
 function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number): SceneExtentItem[];
 
