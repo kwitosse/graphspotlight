@@ -59,9 +59,9 @@ test('label spacing changes the force layout', async ({ page }) => {
 
 test('both components draw the recipe', async ({ page }) => {
   const { status } = await open(page, 'smaller-download--ship-smaller-graph')
-  await expect(status).toContainText('170 KB')
+  await expect(status).toContainText('172 KB')
   await page.getByRole('radio', { name: 'Graph', exact: true }).check()
-  await expect(status).toContainText('182 KB')
+  await expect(status).toContainText('184 KB')
   await expect(page.locator('.example-stage canvas').first()).toBeVisible()
 })
 

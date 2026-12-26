@@ -153,6 +153,16 @@ function colorOver(background: string, areas: readonly FilledArea[], point: {
 // constrainViewportToBounds
 function constrainViewportToBounds(viewport: ViewportState, rectangle: WorldRectangle): ViewportState;
 
+// createCategoricalStyleScale
+function createCategoricalStyleScale(options: {
+    readonly categories: readonly string[];
+    readonly colors: readonly string[];
+    readonly missing: string;
+}): StyleScale<string, string>;
+
+// createColorStyleScale
+function createColorStyleScale(options: ColorScaleOptions): StyleScale<number, string>;
+
 // createEdgeAutoPan @hidden
 function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
     stop(): void;
@@ -170,8 +180,19 @@ function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData,
     shapeAt(place: number): EdgePathGeometry;
 };
 
+// createFjordTheme
+function createFjordTheme(mode: RenderColorScheme): GraphColorTheme;
+
 // createHtmlNodeLayer
 function createHtmlNodeLayer<N = unknown, E = unknown>(options: HtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
+
+// createNumericStyleScale
+function createNumericStyleScale(options: NumericScaleOptions): StyleScale<number, number>;
+
+// createRadiusStyleScale
+function createRadiusStyleScale(options: NumericScaleOptions & {
+    readonly encoding?: 'area' | 'radius';
+}): StyleScale<number, number>;
 
 // createViewport
 function createViewport(partial?: ViewportPartial): ViewportState;

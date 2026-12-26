@@ -116,3 +116,10 @@ export { placeRenderLabels } from './label-placement.js'
 export { MAX_STROKE_DASH_ENTRIES } from './edge-decorations.js'
 export { resolveDisplayDetail } from './display-detail.js'
 export { parseGraphAnnotations } from './annotations.js'
+export {
+  createCategoricalStyleScale,
+  createColorStyleScale,
+  createNumericStyleScale,
+  createRadiusStyleScale
+} from './scales.js'
+export { createFjordTheme } from './color-themes.js'

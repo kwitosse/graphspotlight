@@ -61,7 +61,7 @@ Later versions have more features and are larger. Measured the same way:
 | ----------------------------- | ------: | ----------: |
 | `0.1.0-alpha.2`               |   140.5 |       119.7 |
 | `0.1.0-alpha.6`               |   172.1 |       150.8 |
-| Source after `0.1.0-alpha.6`  |   186.4 |       174.3 |
+| Source after `0.1.0-alpha.6`  |   188.1 |       176.0 |
 
 So both are now larger than Cytoscape.js. `pnpm bundle:size` in the repository
 root measures the current source.
