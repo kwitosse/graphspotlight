@@ -141,8 +141,13 @@ confirms the last command with two-factor authentication.
      --repo kwitosse/graphspotlight --allow-publish
    ```
 
-4. Reject the staged `0.0.0` with `npm stage reject <stage-id>`, then dispatch the
-   workflow as described above.
+4. Dispatch the workflow as described above.
+5. When the new version is on npm, reject the staged `0.0.0` with
+   `npm stage reject <stage-id>`. Never do this earlier: while `0.0.0-stage` is the
+   only version, npm also removed the package after the rejection.
+
+If npm refuses one package, the run publishes all others that do not depend on it
+and then fails. Fix the cause and re-run only the failed job.
 
 ## Recorded release policy
 
