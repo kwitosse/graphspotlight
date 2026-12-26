@@ -7,6 +7,7 @@ import {
   type GraphAnimationScheduler,
   type GraphEngineRenderer
 } from '@graphspotlight/engine'
+import { onLayoutFit } from '@graphspotlight/engine/internal'
 import {
   createGraphInputController,
   startNodeDrag,
@@ -1141,6 +1142,27 @@ describe('a layout run that animates', () => {
     expect(engine.getViewport().zoom).toBeGreaterThan(zoom)
     expect(engine.store.getNode('b')?.position).toEqual({ x: 300, y: 100 })
     engine.destroy()
+  })
+
+  it('reports the fitted camera at the end, but not one that a person moved', async () => {
+    for (const isMoved of [false, true]) {
+      const { engine } = setup()
+      const time = clock()
+      const fits: number[] = []
+      onLayoutFit(engine, ({ center }) => fits.push(center.x))
+      engine.setLayout(layout)
+      await engine.runLayout({
+        animate: { durationMs: 100, scheduler: time.scheduler },
+        fitToView: true
+      })
+      expect(fits).toEqual([])
+      time.advance(50)
+      if (isMoved) engine.setViewport({ center: { x: 7, y: 7 } })
+      time.advance(50)
+      await Promise.resolve()
+      expect(fits).toEqual(isMoved ? [] : [200])
+      engine.destroy()
+    }
   })
 
   it('jumps for reduced motion, without animate and for a first layout', async () => {

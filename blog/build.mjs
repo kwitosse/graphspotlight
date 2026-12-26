@@ -215,8 +215,7 @@ async function createRenderer(source, images) {
     if (!language) env.fail('every code block needs a language')
     const pre = highlightFence(tokens, index, options, env, self)
       .match(/<pre[\s\S]*<\/pre>/)[0]
-      // Two GitHub colors are too faint on this site's code surface.
-      .replace(/--shiki-light:#E36209/gi, '--shiki-light:#a64200')
+      // This GitHub color is too faint on the ink of the code panels.
       .replace(/--shiki-dark:#6A737D/gi, '--shiki-dark:#a1adbf')
       .replace(' v-pre=""', '')
     return (
@@ -326,11 +325,14 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC'
 })
 
+function longDate(date) {
+  return `<time datetime="${date}">${dateFormat.format(new Date(date + 'T00:00:00Z'))}</time>`
+}
+
 function byline({ date, topic, minutes }) {
   return (
     `<p class="post-meta"><span>${escapeHtml(topic)}</span> ` +
-    `<time datetime="${date}">${dateFormat.format(new Date(date + 'T00:00:00Z'))}</time> ` +
-    `<span>${minutes} min read</span></p>`
+    `${longDate(date)} <span>${minutes} min read</span></p>`
   )
 }
 
@@ -339,12 +341,12 @@ function coverImage({ cover, coverSize }, alt, loading) {
 }
 
 // The title link covers the whole entry, so the picture stays decorative here.
-function renderEntry(post, featured) {
+function renderEntry(post, lead) {
   return (
-    `<li class="blog-entry${featured ? ' blog-featured' : ''}">` +
-    `<div class="blog-cover">${coverImage(post, '', featured ? 'fetchpriority="high"' : 'loading="lazy"')}</div>` +
-    `<div class="blog-summary">${byline(post)}<h2><a href="${post.path}">${escapeHtml(post.title)}</a></h2>` +
-    `<p>${escapeHtml(post.description)}</p></div></li>`
+    `<li class="blog-entry${lead ? ' blog-lead' : ''}">` +
+    `<div class="blog-cover">${coverImage(post, '', lead ? 'fetchpriority="high"' : 'loading="lazy"')}</div>` +
+    `<div class="blog-summary"><h2><a href="${post.path}">${escapeHtml(post.title)}</a></h2>` +
+    `<p>${escapeHtml(post.description)}</p>${byline(post)}</div></li>`
   )
 }
 
@@ -360,31 +362,65 @@ function renderIndex(shell, posts) {
   })
 }
 
+/** The sections of a rendered post, for the list next to it. */
+function renderContents(content) {
+  const sections = [
+    ...content.matchAll(
+      /<h2 id="([^"]+)"[^>]*>([\s\S]*?)<a class="header-anchor"/g
+    )
+  ]
+  if (sections.length < 2) return ''
+  const items = sections.map(
+    ([, id, title]) => `<li><a href="#${id}">${title.trim()}</a></li>`
+  )
+  return `<nav class="post-contents" aria-labelledby="contents"><h2 id="contents">On this page</h2><ol>${items.join('')}</ol></nav>`
+}
+
+// The neighbors come first. Recent posts fill the row, so a reader who starts
+// at either end still gets three.
+function renderMore(posts, index) {
+  const picks = [
+    [posts[index - 1], ' rel="next"', 'Next post'],
+    [posts[index + 1], ' rel="prev"', 'Previous post']
+  ].filter(([post]) => post)
+  for (const post of posts)
+    if (
+      picks.length < 3 &&
+      post !== posts[index] &&
+      !picks.some(([pick]) => pick === post)
+    )
+      picks.push([post, '', ''])
+  if (!picks.length) return ''
+  const items = picks.map(
+    ([post, rel, label]) =>
+      `<li><div class="blog-cover">${coverImage(post, '', 'loading="lazy"')}</div>` +
+      `<p class="post-meta">${label || escapeHtml(post.topic)}</p>` +
+      `<h3><a href="${post.path}"${rel}>${escapeHtml(post.title)}</a></h3></li>`
+  )
+  return `<nav aria-label="More posts"><ul>${items.join('')}</ul></nav>`
+}
+
 function renderPost(shell, posts, index, content) {
   const post = posts[index]
-  const neighbor = (entry, rel, label) =>
-    entry
-      ? `<a href="${entry.path}" rel="${rel}"><span>${label}</span>${escapeHtml(entry.title)}</a>`
-      : ''
-  const newer = neighbor(posts[index - 1], 'next', 'Next post')
-  const older = neighbor(posts[index + 1], 'prev', 'Previous post')
   return page(shell, {
     title: post.title,
     description: post.description,
     current: 'location',
     main: `<main id="content" class="post" tabindex="-1">
 <article>
-<header class="post-header"><a class="post-back" href="/blog/"><span aria-hidden="true">←</span> All posts</a>
+<header class="post-header"><a class="post-back" href="/blog/">All posts</a>
 <h1>${escapeHtml(post.title)}</h1>
 <p class="post-lede">${escapeHtml(post.description)}</p>
 ${byline(post)}</header>
 <div class="post-cover">${coverImage(post, post.coverAlt, 'fetchpriority="high"')}</div>
+<div class="post-aside">${renderContents(content)}</div>
 <div class="post-body">
 ${content}</div>
 </article>
-<aside class="post-end" aria-label="Keep reading">
-<p>New to GraphSpotlight? Start with the <a href="/docs/getting-started/">quickstart</a> or browse the <a href="/docs/">developer guides</a>.</p>
-${older || newer ? `<nav aria-label="More posts">${older}${newer}</nav>` : ''}
+<aside class="post-end" aria-labelledby="keep-reading">
+<header><h2 id="keep-reading">Keep reading</h2>
+<p>New to GraphSpotlight? Start with the <a href="/docs/getting-started/">quickstart</a> or browse the <a href="/docs/">developer guides</a>.</p></header>
+${renderMore(posts, index)}
 </aside>
 </main>`
   })
@@ -434,7 +470,6 @@ ${root} { color-scheme: light dark; }
 ${root} {${dark}}
 ${root} .brand-signature.light { display: none; }
 ${root} .brand-signature.dark { display: block; }
-${root} .post-code span { color: var(--shiki-dark); }
 }
 `
   )

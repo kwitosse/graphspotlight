@@ -3,37 +3,43 @@ import { readExchangePackages } from './recipes/exchange-package-metadata'
 import source from './recipes/exchange-package-metadata?raw'
 
 export default {
-  title: 'API reference/Package metadata',
+  title: 'API reference/Import and export packages',
   id: 'exchange-package-metadata',
   // A detailed API check: open by direct link, not listed in the sidebar.
   tags: ['!dev']
 }
 
 export const CompareExports = {
-  name: 'Read adapter package details',
+  name: 'Compare import and export packages',
   render: function ExchangePackageMetadata() {
     const packages = readExchangePackages()
     return (
       <Chrome>
-        <h1>Read adapter package details</h1>
-        <p>These values come from the adapters' public module exports.</p>
+        <h1>Compare import and export packages</h1>
+        <p>
+          Each package has one function to read a graph and one to write it.
+        </p>
         <table>
-          <caption>Adapter metadata exports</caption>
+          <caption>Import and export functions</caption>
           <thead>
             <tr>
               <th scope="col">Name</th>
-              <th scope="col">Area</th>
-              <th scope="col">Declared dependencies</th>
+              <th scope="col">Read</th>
+              <th scope="col">Write</th>
             </tr>
           </thead>
           <tbody>
-            {packages.map(({ name, area, declaredDependencies }) => (
+            {packages.map(({ name, read, write }) => (
               <tr key={name}>
                 <th scope="row">
                   <code>{name}</code>
                 </th>
-                <td>{area ?? '—'}</td>
-                <td>{declaredDependencies.join(', ')}</td>
+                <td>
+                  <code>{read}</code>
+                </td>
+                <td>
+                  <code>{write}</code>
+                </td>
               </tr>
             ))}
           </tbody>

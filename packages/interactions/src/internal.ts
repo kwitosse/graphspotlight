@@ -6,11 +6,7 @@
  * @internal
  */
 
-export {
-  CARD_ATTRIBUTE,
-  handleGraphPointerDown,
-  handleGraphWheel
-} from './dom.js'
+export { handleGraphPointerDown, handleGraphWheel } from './dom.js'
 export {
   createGraphSourceUpdates,
   type GraphSourceUpdateHost,

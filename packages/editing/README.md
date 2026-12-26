@@ -9,6 +9,10 @@ Depends on `@graphspotlight/core`, `@graphspotlight/renderer` and `@graphspotlig
 
 ```ts
 import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
+import {
   createEdgeEditing,
   createPortAnchorResolver,
   createPortModel
@@ -100,13 +104,18 @@ cancellation. The React host editor demonstrates this in `/?demo=keyboard`.
 ## Undo/redo
 
 ```ts
+import { createEditHistory, bindHistoryKeys } from '@graphspotlight/editing'
+import { attachGraphInput } from '@graphspotlight/interactions'
+
 const history = createEditHistory(engine.store)
 createEdgeEditing({ renderer, container: host, ports, history })
 attachGraphInput(host, engine, renderer, {
   // Escape and a lost pointer cancel a drag without calling onDragEnd.
-  onDragLifecycle: ({ phase }) => {
-    if (phase === 'started') drag = history.begin('Move node')
-    else drag?.end()
+  onDragLifecycle: ({ phase, nodeId, group }) => {
+    if (phase === 'started') {
+      const nodeIds = group?.members.map(({ id }) => id) ?? [nodeId]
+      drag = history.begin('Move node', { nodeIds })
+    } else drag?.end()
   }
 })
 bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
@@ -115,7 +124,9 @@ bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
 `apply(label, operations)` records the batch itself. A separate store mutation
 from a synchronous observer remains outside that history step. Use
 `begin(label)` and `end()` to group every store change in an explicit
-transaction.
+transaction. Pass the changed items as `begin(label, { nodeIds, edgeIds })` when
+your app can load data in the meantime. Changes to other items then stay out of
+the step, and undo leaves them alone.
 
 Undo and redo restore item data and preserve edge ID provenance in one batch.
 Edges that survive a rewire keep their order. Deleted items that are restored
@@ -162,6 +173,8 @@ links to the copyable Canvas and keyboard recipe.
 ## Resize, bend points, labels and palette
 
 ```ts
+import { createDiagramTools, attachNodePalette } from '@graphspotlight/editing'
+
 const tools = createDiagramTools({ renderer, container: host, ports, history })
 attachNodePalette(paletteElement, {
   engine,

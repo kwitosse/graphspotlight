@@ -3,34 +3,39 @@ body {
   font:
     15px/1.5 system-ui,
     sans-serif;
-  color: light-dark(#17243b, var(--product-text));
-  background: light-dark(#eef2f7, var(--product-page));
+  color: var(--product-text);
+  background: var(--product-page);
 }
 main {
-  max-width: 1200px;
-  margin: 24px auto;
+  max-width: calc(1220px + 32px);
+  margin: 16px auto;
   padding: 0 16px;
 }
 h1 {
-  font-size: 28px;
+  font-size: clamp(27px, 2.6vw, 38px);
   margin-bottom: 8px;
 }
 button {
-  padding: 6px 12px;
-  border: 1px solid light-dark(#a9b6c9, var(--product-line));
-  border-radius: 6px;
-  background: light-dark(white, var(--product-surface));
-  color: light-dark(#17243b, var(--product-text));
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--product-control);
+  border-radius: 9px;
+  color: var(--product-text);
+  background: var(--product-surface);
+  font: 600 14px/1.3 var(--product-font);
   cursor: pointer;
-  font: inherit;
+}
+button:hover:enabled {
+  border-color: var(--product-text);
 }
 button[aria-pressed='true'] {
-  background: light-dark(#dbeafe, var(--product-active));
-  border-color: #2563eb;
+  border-color: var(--product-accent);
+  color: var(--product-on-accent);
+  background: var(--product-accent);
 }
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 .scope-breadcrumb ol {
   display: flex;
@@ -71,7 +76,9 @@ button:disabled {
 }
 .scope-graph {
   height: 520px;
-  border: 1px solid light-dark(#cbd5e1, var(--product-line));
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--product-line);
   background: light-dark(#f8fafc, var(--product-subtle));
   position: relative;
 }

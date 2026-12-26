@@ -70,7 +70,7 @@ graph holds all of them, from every month. One line inside `Graph` adds the slid
 the play button and the filter:
 
 ```tsx
-<GraphTimeline nodeTime={(node) => node.data?.spans} />
+<GraphTimeline<Installed> nodeTime={(node) => node.data?.spans} />
 ```
 
 The example also sets the times of the dependencies, the range and the text for a

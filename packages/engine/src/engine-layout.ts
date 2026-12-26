@@ -12,9 +12,13 @@ import {
   createLayoutPreviewGate,
   type LayoutPreviewGate
 } from './layout-preview.js'
-import { awaitsHostSize, validateFitOptions } from './engine-camera.js'
+import {
+  hasRoomFor,
+  reportLayoutFit,
+  validateFitOptions
+} from './engine-camera.js'
 import type { GraphSnapshot } from '@graphspotlight/core'
-import { fitBounds } from '@graphspotlight/renderer'
+import { fitBounds, type ViewportState } from '@graphspotlight/renderer'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   hasCompleteNodeGeometry,
@@ -37,7 +41,7 @@ import {
   validateGeometryAwareBounds
 } from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
-import { describeOpenGroups } from './layout-groups.js'
+import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphViewIdentity, GraphViewState } from './view.js'
@@ -92,8 +96,9 @@ export function startScopedLayout<NodeData, EdgeData>(
   )
     throw new TypeError('fitToView must be boolean or fit options.')
   if (fit && fit !== true) validateFitOptions(fit)
-  if (fit && !awaitsHostSize(runtime))
-    fitBounds(runtime.viewport, null, fit === true ? {} : fit)
+  // Without room for the padding, the fit waits until the host is larger.
+  if (fit && fit !== true && hasRoomFor(runtime.viewport, fit))
+    fitBounds(runtime.viewport, null, fit)
   options = {
     ...options,
     output: normalizeLayoutOutputRequest(options.output, layout.capabilities)
@@ -226,7 +231,7 @@ export async function executeLayout<NodeData, EdgeData>(
       options.expectedPositionRevision,
       runtime.positionOwnerSequence
     )
-  if (layout) runtime.suspendTimeline?.()
+  if (layout) for (const suspend of runtime.suspendFilters.values()) suspend()
   const owner = ++runtime.positionOwnerSequence
   runtime.simulation?.cancel('layout-started')
   runtime.animation?.cancel()
@@ -283,6 +288,7 @@ export async function executeLayout<NodeData, EdgeData>(
       )
   }
   const groups = describeOpenGroups(snapshot.groups)
+  const closedGroups = describeClosedGroups(snapshot)
   if (
     (runtime.nodeMeasurements.size || (groups && capabilities?.groups)) &&
     runtime.layoutGeometry === null &&
@@ -319,6 +325,7 @@ export async function executeLayout<NodeData, EdgeData>(
   const context: LayoutRunContext = Object.freeze({
     ...(geometry === undefined || geometry === null ? {} : { geometry }),
     ...(groups && { groups }),
+    ...(closedGroups && { closedGroups }),
     output: Object.freeze(output),
     ...(abortController && { signal: abortController.signal })
   })
@@ -504,6 +511,7 @@ export async function executeLayout<NodeData, EdgeData>(
     runtime.publishingLayoutRun = run
     run.applyingResult = result
     let application: GraphEngineLayoutApplication
+    const camera = runtime.viewport
     try {
       application = runtime.engine.applyLayoutResult(
         result,
@@ -556,7 +564,8 @@ export async function executeLayout<NodeData, EdgeData>(
       false
     )
     runtime.lifecycleEvents.finishPendingDestroy()
-    if (glides) glideFrom(runtime, run, snapshot, result, options)
+    if (glides) glideFrom(runtime, run, snapshot, result, options, camera)
+    if (!runtime.destroyed) reportLayoutFit(runtime, camera)
 
     return Object.freeze({
       ...application,
@@ -941,7 +950,8 @@ function glideFrom<NodeData, EdgeData>(
   run: ActiveLayoutRun,
   before: GraphSnapshot<NodeData, EdgeData>,
   result: LayoutResult,
-  { animate, fitToView }: GraphEngineLayoutOptions
+  { animate, fitToView }: GraphEngineLayoutOptions,
+  camera: ViewportState
 ): void {
   if (
     runtime.destroyed ||
@@ -964,7 +974,7 @@ function glideFrom<NodeData, EdgeData>(
   const provenance = runtime.layoutGeometry?.provenance
   const target =
     result.provenance && provenance ? { ...result, provenance } : result
-  runtime.engine.animateLayoutResult(target, {
+  const glide = runtime.engine.animateLayoutResult(target, {
     durationMs: 400,
     easing: 'ease-in-out',
     cameraUpdates: 'continue-layout',
@@ -972,4 +982,19 @@ function glideFrom<NodeData, EdgeData>(
     fromPositions,
     fitToView
   })
+  // A person can take over the camera on the way. That move is not a fit.
+  const fitted = fitToView ? runtime.lastFit?.viewport : undefined
+  void glide.finished.then(
+    () => {
+      const { center, zoom } = runtime.viewport
+      if (
+        !runtime.destroyed &&
+        fitted?.zoom === zoom &&
+        fitted.center.x === center.x &&
+        fitted.center.y === center.y
+      )
+        reportLayoutFit(runtime, camera)
+    },
+    () => undefined
+  )
 }

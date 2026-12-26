@@ -1,5 +1,6 @@
 import type { Point } from '@graphspotlight/core'
 import type { GraphExtension, GraphEngine } from '@graphspotlight/engine'
+import { keepFitsClearOf } from '@graphspotlight/engine/internal'
 import type {
   GraphLayer,
   GraphLayerHandle,
@@ -131,6 +132,7 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
     },
     invalidate,
     activate(scope) {
+      let panel: HTMLElement | null = null
       const layer = createLayer(
         scope.engine,
         id,
@@ -142,10 +144,14 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
         () => appearance,
         mounted,
         options.compact === true,
-        options.onViewportChange
+        options.onViewportChange,
+        (element) => {
+          panel = element
+        }
       )
       const handle = renderer.addLayer(layer)
       scope.onCleanup(() => handle.dispose())
+      scope.onCleanup(keepFitsClearOf(scope.engine, () => panel))
     }
   }
 }
@@ -161,7 +167,8 @@ function createLayer<N, E>(
   getAppearance: () => MinimapAppearance<N, E>,
   mounted: Set<() => void>,
   compact: boolean,
-  onViewportChange: ((viewport: ViewportState) => void) | undefined
+  onViewportChange: ((viewport: ViewportState) => void) | undefined,
+  onPanel: (panel: HTMLElement | null) => void
 ): HtmlGraphLayer<N, E> {
   // The zoom buttons and the status text sit below the overview.
   const footer = compact ? 0 : 36
@@ -203,7 +210,11 @@ function createLayer<N, E>(
       controls.style.cssText = 'display:flex;gap:4px;align-items:center;'
       panel.append(canvas, help, ...(compact ? [] : [controls]), status)
       ;(container ?? root).append(panel)
-      scope.onCleanup(() => panel.remove())
+      onPanel(panel)
+      scope.onCleanup(() => {
+        panel.remove()
+        onPanel(null)
+      })
       const context = canvas.getContext('2d')
       if (context === null)
         throw new Error('Minimap requires a Canvas 2D context.')

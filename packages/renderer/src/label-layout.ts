@@ -66,6 +66,32 @@ export interface LabelTextLayout {
   readonly truncated: boolean
 }
 
+/**
+ * Where Canvas anchors the em box of an unformatted single line. Other labels
+ * return null and draw their lines at the measured baselines.
+ */
+export function emBoxAnchor(
+  label: Pick<RenderLabel, 'ownerType' | 'layoutCenter' | 'style'> & {
+    readonly textLayout: Pick<LabelTextLayout, 'lines' | 'truncated'>
+  }
+): 'top' | 'middle' | null {
+  const { style, textLayout } = label
+  if (
+    textLayout.truncated ||
+    textLayout.lines.length !== 1 ||
+    style.maxWidth !== undefined ||
+    style.maxLines !== undefined ||
+    style.lineHeight !== undefined ||
+    style.backgroundFill !== undefined ||
+    style.backgroundPadding !== undefined ||
+    style.backgroundInsets !== undefined
+  )
+    return null
+  return label.ownerType === 'node' && label.layoutCenter === undefined
+    ? 'top'
+    : 'middle'
+}
+
 /** Checked box dimensions of a label style, before any text is measured. */
 export function labelStyleBox(style: ResolvedLabelStyle) {
   const maxWidth = style.maxWidth ?? Number.POSITIVE_INFINITY

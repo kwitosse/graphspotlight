@@ -10,6 +10,8 @@ Automatic label placement moves node and edge labels to other positions to reduc
 Opt into alternative positions around visible nodes and connections:
 
 ```ts
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+
 const renderer = new CanvasGraphRenderer({
   labels: {
     mode: 'placement',
@@ -162,6 +164,8 @@ keeps its screen size while large and small nodes get proportionate labels;
 by default and changes only node labels.
 
 ```ts
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+
 new CanvasGraphRenderer({
   labels: {
     mode: 'automatic',
@@ -178,6 +182,8 @@ diagram. A floor keeps the overview legible and a font ceiling limits how
 much space a label takes when zoomed in.
 
 ```ts
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+
 const renderer = new CanvasGraphRenderer({
   labels: {
     worldSize: { minPixels: 8, maxPixels: 44, minBackgroundStrokePixels: 0.75 }

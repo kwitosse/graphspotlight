@@ -119,7 +119,8 @@ async function ownership(page: Page, kind: 'explorer' | 'playground' | 'home') {
   const expected = {
     explorer: { wheel: 1, pointerdown: 0, appearance: 1, resize: 1 },
     playground: { wheel: 0, pointerdown: 0, appearance: 1, resize: 2 },
-    home: { wheel: 1, pointerdown: 1, appearance: 1, resize: 1 }
+    // The hero has no camera, so nothing may listen for the wheel or a drag.
+    home: { wheel: 0, pointerdown: 0, appearance: 1, resize: 1 }
   }[kind]
   const sample = await page.evaluate(() => {
     document.dispatchEvent(new Event('web157:sample'))

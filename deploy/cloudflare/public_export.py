@@ -37,8 +37,13 @@ JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
 TEXT_SUFFIXES = (".js", ".html", ".txt", ".xml", ".svg", ".css", ".json", ".csv")
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
-SOCIAL_TAGS = 3320
+SOCIAL_TAGS = 3752
 SAMPLE_PDF = "eaba030d58ed91907cc5d7a26afd93be7188e4a7b098d4206911fd0b3b94356b"
+
+
+MAP_PICTURE = re.compile(r"[.-][\w-]{8}(?=\.webp$)")
+MAP_PICTURES = ["docs/assets/react-geographic-infrastructure.webp",
+                "gallery/assets/react-geographic-infrastructure.webp"]
 
 
 NAME = r"[\w$]+"
@@ -109,11 +114,13 @@ def correct(original, origin, profile=None):
     for sub in ("", "sb-common-assets/"):
         for icon in ("favicon.svg", "favicon-wrapper.svg"):
             files["storybook/" + sub + icon] = files["favicon.svg"]
-    images = [n for n in files if n.endswith(".webp") and "geographic-infrastructure" in n]
-    require(len(images) == 2 and files[images[0]] == files[images[1]], "Unexpected map previews")
-    for name in images:
+    # The map pictures show third-party map data, so none of them is shipped.
+    images = sorted(MAP_PICTURE.sub("", n) for n in files if n.endswith(".webp") and "geographic-infrastructure" in n)
+    require(images == MAP_PICTURES, "Unexpected map previews")
+    maps = {n: data for n, data in files.items() if n.endswith(".webp") and "geographic-infrastructure" in n}
+    for name in maps:
         files[name] = (HERE / "service-graph.webp").read_bytes()
-    require(original[images[0]] not in files.values(), "Uncleared map preview")
+    require(not set(maps.values()) & set(files.values()), "Uncleared map preview")
 
     # The filtered manifest pins these compiled chunks. Build hashes and minified
     # names change with every release, so locate each edit by its exact structure.
@@ -185,7 +192,7 @@ def scan_markers(name, data, alpha=False):
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
-    require(len(inventory) == 222 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
+    require(len(inventory) == 234 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
             "Missing or modified license, notice or module list")
     entries = 0
     for name, data in inventory.items():
@@ -198,11 +205,11 @@ def audit(tree, pins):
     if pins.get("profile") == compact.PROFILE:
         compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
                                      tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
-        require(entries == 226, "Unexpected compact module count")
+        require(entries == 263, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
     # The site uses the reader's system fonts, so any font file is unreviewed.
-    require(not any(name.endswith((".woff2", ".woff", ".ttf", ".otf")) for name in tree), "Unexpected fonts")
+    require(not any(name.lower().endswith((".woff2", ".woff", ".ttf", ".otf")) for name in tree), "Unexpected fonts")
     for name, sha in json.loads((HERE / "synthetic-demo-assets.json").read_bytes()).items():
         require(digest(tree["public/" + name]) == sha, f"Unreviewed sample {name}")
     is_compact = pins.get("profile") == compact.PROFILE

@@ -200,7 +200,7 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
           `name="twitter:image" content="${SITE_ORIGIN}/social/gallery.png"`
         )
       )
-      assert.match(html, /og:image:alt" content="[^"]+Checkout"/)
+      assert.match(html, /og:image:alt" content="[^"]+checkout calls"/)
     }
     for (const [dimension, offset] of [
       ['width', 16],

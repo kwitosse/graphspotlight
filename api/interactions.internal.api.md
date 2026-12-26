@@ -7,9 +7,6 @@ Entry point: @internal
 ## Exports
 
 ```ts
-// CARD_ATTRIBUTE
-const CARD_ATTRIBUTE = "data-graphspotlight-card";
-
 // GraphHoverEffectHooks
 interface GraphHoverEffectHooks<N = unknown, E = unknown> {
     readonly onTooltip?: (item: GraphTooltipItem<N, E> | null) => void;

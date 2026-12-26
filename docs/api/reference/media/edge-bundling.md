@@ -8,6 +8,12 @@ description: Route long connections through shared corridors to reduce clutter w
 Edge bundling routes long connections through shared corridors to reduce clutter while each edge stays inspectable. It is optional and does not merge edges or change source data or the filtered/grouped view.
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  CanvasGraphRenderer,
+  createEdgeBundlingRenderer
+} from '@graphspotlight/renderer'
+
 const canvas = new CanvasGraphRenderer()
 const renderer = createEdgeBundlingRenderer(canvas, { enabled: true })
 const engine = createGraphEngine({ graph, renderer })

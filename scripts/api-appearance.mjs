@@ -19,22 +19,23 @@ export const readerHead =
   '<link rel="stylesheet" href="/api-appearance.css">' +
   '<script defer src="/api-appearance.js"></script>'
 
+// The header of Home, the blog and Docs. Without JavaScript the menu button
+// stays hidden and the links wrap.
 export function readerNavigation(api = false, root = '/') {
-  return `<nav class="reader-nav" aria-label="Primary">
+  return `<div class="reader-nav">
     <a class="reader-brand" href="${root}" aria-label="GraphSpotlight home">
       <img width="431" height="64" src="${root}docs/brand/lockup-light.svg" alt="" />
       <img width="431" height="64" src="${root}docs/brand/lockup-dark.svg" alt="" />
     </a>
-    <div class="site-rail">
-      <div class="site-links">
-        ${siteLinks.map(({ label, path }) => `<a href="${root}${path}"${api && label === 'API' ? ' aria-current="location"' : ''}>${label}</a>`).join('')}
-      </div>
-      <span class="site-swipe" aria-hidden="true">↔︎</span>
-    </div>
-    <div class="reader-mode" title="Appearance"><select aria-label="Appearance" class="reader-appearance" hidden>
+    <button class="reader-menu" type="button" aria-expanded="false" aria-controls="site-menu" hidden><span class="menu-icon" aria-hidden="true"></span>Menu</button>
+    <nav id="site-menu" class="reader-links" aria-label="Primary">
+      ${siteLinks.map(({ label, path }) => `<a href="${path.startsWith('https:') ? path : root + path}"${api && label === 'API' ? ' aria-current="location"' : ''}>${label}</a>`).join('')}
+    </nav>
+    <a class="reader-start" href="${root}docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
+    <div class="reader-mode" title="Appearance"><span aria-hidden="true">Appearance</span><select aria-label="Appearance" class="reader-appearance" hidden>
       <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
     </select></div>
-  </nav>`
+  </div>`
 }
 
 const intro = `<p class="api-intro">Look up a symbol, check its parameters or follow a return type. Start with
@@ -63,7 +64,7 @@ export function styleApiPage(html, index, root = '/') {
     // and keep the original sidebar, including its generated symbol tree.
     .replace(
       /<a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu">([\s\S]*?)<\/a>/,
-      '<button class="tsd-widget menu" id="tsd-toolbar-menu-trigger" aria-controls="api-menu" aria-expanded="false" aria-label="Menu">$1</button>'
+      '<button class="tsd-widget menu" id="tsd-toolbar-menu-trigger" aria-controls="api-menu" aria-expanded="false">$1API menu</button>'
     )
     .replace(
       '<div class="col-sidebar">',
@@ -73,6 +74,7 @@ export function styleApiPage(html, index, root = '/') {
       '<div class="col-content">',
       '<div class="col-content" id="api-content" role="main" tabindex="-1">'
     )
+    .replace('<h3>On This Page</h3>', '<h3>On this page</h3>')
     .replace(
       'placeholder="Search the docs"',
       'placeholder="Search API symbols"'
@@ -89,10 +91,12 @@ export function styleApiPage(html, index, root = '/') {
     )
   }
   return index
-    ? result.replace(
-        '<h1>GraphSpotlight API</h1>',
-        '<h1>GraphSpotlight API</h1>' + intro
-      )
+    ? result
+        .replace('<body>', '<body class="api-index">')
+        .replace(
+          '<h1>GraphSpotlight API</h1>',
+          '<h1>GraphSpotlight API</h1>' + intro
+        )
     : result
 }
 
@@ -114,7 +118,7 @@ export async function applyApiAppearance(siteRoot) {
   await writeFile(
     path.join(siteRoot, 'api-appearance.css'),
     (await readFile(
-      new URL('../examples/shared/site-links.css', import.meta.url),
+      new URL('../examples/shared/product.css', import.meta.url),
       'utf8'
     )) +
       (await readFile(new URL('./api-appearance.css', import.meta.url), 'utf8'))

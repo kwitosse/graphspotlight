@@ -64,11 +64,6 @@
 <button data-embed-hide onclick={actions.showApi}>Go to API</button>
 <button data-embed-hide onclick={actions.showAll}>Show all</button>
 <button data-embed-hide onclick={() => (imageSize = actions.imageSize())}>Measure image</button>
-<output data-embed-hide aria-label="Image size">{imageSize}</output>
-<output data-embed-hide aria-label="Selection">{selected}</output>
-<output data-embed-hide aria-label="Opened node">{opened}</output>
-<output data-embed-hide aria-label="Graph event">{graphEvent}</output>
-<output data-embed-hide aria-label="Viewport zoom">{viewportZoom}</output>
 {#if error}<p role="alert">{error}</p>{/if}
 <div class="graph">
   {#if mounted}
@@ -85,3 +80,9 @@
     />
   {/if}
 </div>
+<!-- These texts change in use. Above the graph they would move it. -->
+<output data-embed-hide aria-label="Image size">{imageSize}</output>
+<output data-embed-hide aria-label="Selection">{selected}</output>
+<output data-embed-hide aria-label="Opened node">{opened}</output>
+<output data-embed-hide aria-label="Graph event">{graphEvent}</output>
+<output data-embed-hide aria-label="Viewport zoom">{viewportZoom}</output>

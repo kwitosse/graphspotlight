@@ -190,6 +190,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
         Object.freeze({
           geometry,
           ...(context.groups && { groups: context.groups }),
+          ...(context.closedGroups && { closedGroups: context.closedGroups }),
           signal: context.signal,
           output,
           candidateRevision: revision,

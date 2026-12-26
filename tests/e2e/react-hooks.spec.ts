@@ -22,6 +22,11 @@ test('React selectors skip unrelated records and StrictMode owns one active exte
       disposals: number
       graphEvents: number
     }
+  // The extension reports its first state after the graph is mounted.
+  await expect(page.locator('#react-extension-status')).toHaveAttribute(
+    'data-state',
+    /active/
+  )
   await expect.poll(async () => (await state()).active).toBe(1)
   const initial = await state()
   expect(initial.factories).toBeGreaterThanOrEqual(1)

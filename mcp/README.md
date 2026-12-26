@@ -92,7 +92,10 @@ that support views do not offer them to the model.
 - 2,000 nodes and 6,000 edges per graph, and 4 MB per file.
 - Graphs are kept in memory. After a restart of the assistant, old graphs in a chat
   cannot be changed. Ask for the graph again.
-- VS Code shows the view only inside the chat, not in full screen.
+- In a narrow chat, a graph from left to right runs from top to bottom instead, so
+  that its names stay readable.
+- In VS Code, a question about a node appears in the input box. You send it
+  yourself.
 
 ## Privacy
 

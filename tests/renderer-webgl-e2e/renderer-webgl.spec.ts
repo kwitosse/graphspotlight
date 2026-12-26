@@ -417,6 +417,129 @@ test.describe('optional WebGL renderer', () => {
     expect(result.moving).toBeLessThan(result.elsewhere / 2)
   })
 
+  test('hovers and drags in a very large graph without painting all of it', async ({
+    page
+  }) => {
+    const result = await page.evaluate(async () => {
+      const { engine, renderer } = window.__graphoraRendererComparison!
+      const surface = Array.from(
+        document.querySelectorAll<HTMLCanvasElement>('#graph canvas')
+      ).find((canvas) => canvas.getContext('webgl2') !== null)!
+      const gl = surface.getContext('webgl2')!
+      const side = 150
+      const at = (index: number) => ({
+        x: (index % side) * 40,
+        y: Math.floor(index / side) * 40
+      })
+      engine.loadGraph({
+        nodes: Array.from({ length: side * side }, (_, index) => ({
+          id: `n${index}`,
+          position: at(index)
+        })),
+        edges: Array.from({ length: side * side * 4 }, (_, index) => ({
+          id: `e${index}`,
+          source: `n${index % (side * side)}`,
+          target: `n${(index + 1 + 37 * Math.floor(index / (side * side))) % (side * side)}`
+        }))
+      } as never)
+      const pixels = () => {
+        const copy = new OffscreenCanvas(surface.width, surface.height)
+        const context = copy.getContext('2d')!
+        context.drawImage(surface, 0, 0)
+        return context.getImageData(0, 0, copy.width, copy.height).data
+      }
+      const differing = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
+        let count = 0
+        for (let index = 0; index < a.length; index += 4)
+          if (
+            Math.abs(a[index] - b[index]) > 32 ||
+            Math.abs(a[index + 1] - b[index + 1]) > 32 ||
+            Math.abs(a[index + 2] - b[index + 2]) > 32
+          )
+            count++
+        return count
+      }
+      let drawn = 0
+      const draw = gl.drawArraysInstanced.bind(gl)
+      gl.drawArraysInstanced = (mode, first, count, instances) => {
+        drawn += instances
+        draw(mode, first, count, instances)
+      }
+      let last = new Uint8ClampedArray()
+      let frames = 0
+      const render = renderer.render.bind(renderer)
+      renderer.render = (snapshot) => {
+        drawn = 0
+        render(snapshot)
+        last = pixels()
+        frames++
+      }
+      const node = 75 * side + 75
+      engine.setViewport({
+        ...engine.getViewport(),
+        center: at(node),
+        zoom: 1
+      })
+      engine.render()
+      const complete = drawn
+      const frame = async () => {
+        const before = frames
+        while (frames === before)
+          await new Promise((resolve) => setTimeout(resolve, 5))
+      }
+      const drag = (step: number) =>
+        engine.updateNodePosition(`n${node}`, {
+          x: at(node).x + step * 9,
+          y: at(node).y + step * 6
+        })
+      const steps: (() => void)[] = [
+        () => engine.setInteractionState({ hoveredNodeId: `n${node + 2}` }),
+        () => engine.setInteractionState({ hoveredNodeId: `n${node + 4}` }),
+        () => engine.setInteractionState({ hoveredEdgeId: `e${node}` }),
+        () => engine.setInteractionState({ hoveredNodeId: null }),
+        () => engine.setInteractionState({ selectedNodeIds: [`n${node}`] }),
+        () => drag(1),
+        () => drag(2),
+        () => drag(3),
+        () => engine.setInteractionState({ selectedNodeIds: [] })
+      ]
+      const drawnPerStep: number[] = []
+      const images: Uint8ClampedArray[] = [last]
+      for (const step of steps) {
+        step()
+        await frame()
+        drawnPerStep.push(drawn)
+        images.push(last)
+      }
+      // Without further changes the complete scene follows on its own.
+      await frame()
+      const rested = last
+      const restedDraw = drawn
+      engine.render()
+      const rebuilt = last
+      return {
+        complete,
+        drawnPerStep,
+        restedDraw,
+        changed: images.slice(1).map((image, i) => differing(image, images[i])),
+        backToStart: differing(images[4], images[0]),
+        beforeRest: differing(images.at(-1)!, rebuilt),
+        rested: differing(rested, rebuilt),
+        dragged: differing(rebuilt, images[0])
+      }
+    })
+    expect(result.complete).toBeGreaterThan(100_000)
+    // Only the first step of the drag paints the scene without the node.
+    expect(
+      result.drawnPerStep.map((drawn) => drawn > result.complete / 100)
+    ).toEqual([false, false, false, false, false, true, false, false, false])
+    expect(result.changed.every((count) => count > 20)).toBe(true)
+    expect(result.backToStart).toBe(0)
+    expect(result.restedDraw).toBe(result.complete)
+    expect(result.rested).toBe(0)
+    expect(result.beforeRest).toBeLessThan(result.dragged / 4)
+  })
+
   test('releases its WebGL contexts on unmount and destroy', async ({
     page
   }) => {

@@ -12,7 +12,7 @@ import {
 import type { ViewportState } from '@graphspotlight/renderer'
 
 import type { GraphRef } from './index.js'
-import { graphViewInternals, useGraphView } from './view.js'
+import { graphViewInternals, isEngineDestroyed, useGraphView } from './view.js'
 
 export type GraphPanelPosition =
   'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
@@ -122,7 +122,10 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
   const view = viewProp ?? contextView
   const engine = view?.getEngine() ?? null
   const subscribe = React.useCallback(
-    (notify: () => void) => engine?.onLifecycle('render:after', notify) ?? noop,
+    (notify: () => void) =>
+      engine && !isEngineDestroyed(engine)
+        ? engine.onLifecycle('render:after', notify)
+        : noop,
     [engine]
   )
   const read = <Value>(select: () => Value) => {

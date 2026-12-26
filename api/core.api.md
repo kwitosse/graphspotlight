@@ -512,12 +512,6 @@ interface NodeUpdatedEvent<NodeData = unknown> extends GraphEventBase {
     readonly change: 'attributes' | 'data';
 }
 
-// PackageInfo @internal @deprecated
-interface PackageInfo {
-    readonly name: string;
-    readonly area: 'core' | 'engine' | 'interactions' | 'layouts' | 'react' | 'renderer' | 'vue';
-}
-
 // Point
 interface Point {
     x: number;
@@ -600,12 +594,6 @@ function compareGraphSnapshots<N = unknown, E = unknown>(before: GraphSnapshot<N
 
 // compareGraphSourceContents
 function compareGraphSourceContents<N, E>(previous: GraphSnapshot<N, E>, incoming: GraphSnapshot<N, E>): GraphSnapshotChanges;
-
-// corePackageInfo @internal @deprecated
-const corePackageInfo: PackageInfo;
-
-// corePackageName @internal @deprecated
-const corePackageName = "@graphspotlight/core";
 
 // createGraphStore
 function createGraphStore<NodeData = unknown, EdgeData = unknown>(graph?: RawGraphInput<NodeData, EdgeData>): GraphStore<NodeData, EdgeData>;

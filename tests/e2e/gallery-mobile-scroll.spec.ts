@@ -1,4 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import {
+  chooseService,
+  expectService,
+  openHome,
+  servicePoint
+} from './support/hero'
 
 test.use({
   hasTouch: true,
@@ -67,9 +73,11 @@ for (const width of [390, 320]) {
       page,
       browserName
     }) => {
-      await page.goto('/')
-      const graph = page.locator('#hero-graph[data-ready="true"]')
+      await openHome(page)
+      const graph = page.locator('#hero-graph')
       const canvas = graph.locator('canvas')
+      const { x, y } = await servicePoint(page, 'payments')
+      await chooseService(page, 'orders')
       await canvas.scrollIntoViewIfNeeded()
       await expect(graph).toHaveCSS('touch-action', 'pan-y')
 
@@ -83,7 +91,12 @@ for (const width of [390, 320]) {
           { x: 0, y: -144 }
         )
         await expect.poll(() => scrollY(page)).toBeGreaterThan(before + 80)
+        await expectSettledScroll(page)
+        // Scrolling over the graph is not a choice.
+        await expectService(page, 'orders')
       }
+      await canvas.tap({ position: { x, y } })
+      await expectService(page, 'payments')
     })
 
     test('categories pan sideways and filter without taking over touch scrolling', async ({
@@ -91,15 +104,18 @@ for (const width of [390, 320]) {
       browserName
     }) => {
       await page.goto('/gallery/', { waitUntil: 'domcontentloaded' })
-      const rail = page.locator('.site-nav .site-links')
-      const last = rail.getByRole('link', { name: 'Storybook' })
-      const beforeHorizontal = await scrollY(page)
-      await last.focus()
-      await expect(last).toBeFocused()
-      await expect
-        .poll(() => rail.evaluate((node) => node.scrollLeft))
-        .toBeGreaterThan(20)
-      expect(await scrollY(page)).toBe(beforeHorizontal)
+      const menu = page.getByRole('button', { name: 'Menu' })
+      const last = page
+        .getByRole('navigation', { name: 'Primary', exact: true })
+        .getByRole('link', { name: 'Storybook' })
+      const beforeMenu = await scrollY(page)
+      await expect(last).toBeHidden()
+      await menu.tap()
+      await expect(last).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Escape')
+      await expect(last).toBeHidden()
+      await expect(menu).toBeFocused()
+      expect(await scrollY(page)).toBe(beforeMenu)
 
       const gallery = '/gallery/?section=vanilla#examples'
       await page.goto(gallery)
@@ -111,6 +127,8 @@ for (const width of [390, 320]) {
       const basicCard = page.locator('[data-example-id="vanilla-basic"]')
       const basicLink = basicCard.getByRole('link', { name: /^Open example:/ })
 
+      // The fragment scrolls the page once its fonts and layout are ready.
+      await expectSettledScroll(page)
       const start = await scrollY(page)
       await frameworks.focus()
       await expect(frameworks).toBeInViewport({ ratio: 0.98 })
@@ -126,14 +144,12 @@ for (const width of [390, 320]) {
 
       const cardHeading = basicCard.getByRole('heading')
       await cardHeading.scrollIntoViewIfNeeded()
-      const idleBorder = await basicCard.evaluate(
-        (node) => getComputedStyle(node).borderTopColor
-      )
-      await cardHeading.tap()
-      await expect(basicCard).toHaveCSS('border-top-color', idleBorder)
-      await basicLink.focus()
+      await expect(basicCard).toHaveCSS('outline-style', 'none')
+      // A keyboard user sees the whole card marked.
+      await basicCard.getByRole('link', { name: /^View source:/ }).focus()
+      await page.keyboard.press('Shift+Tab')
       await expect(basicLink).toBeFocused()
-      await expect(basicCard).not.toHaveCSS('border-top-color', idleBorder)
+      await expect(basicCard).toHaveCSS('outline-style', 'solid')
 
       if (browserName === 'chromium') {
         const beforeVertical = await scrollY(page)
@@ -157,6 +173,7 @@ for (const width of [390, 320]) {
     }) => {
       test.setTimeout(60_000)
       await page.goto('/gallery/', { waitUntil: 'domcontentloaded' })
+      await page.getByRole('button', { name: 'Menu' }).tap()
       await page
         .getByRole('navigation', { name: 'Primary', exact: true })
         .getByRole('link', { name: 'Examples', exact: true })
@@ -198,13 +215,7 @@ for (const width of [390, 320]) {
         const exampleUrl = await link.evaluate(
           (element: HTMLAnchorElement) => element.href
         )
-        const features = card.locator('.card-features')
-        const summary = features.locator('summary')
-        await summary.tap()
-        await expect(features).toHaveAttribute('open', '')
         await expectPageScroll(page)
-        await summary.press('Enter')
-        await expect(features).not.toHaveAttribute('open')
         await link.evaluate((node) => {
           node.scrollIntoView({ block: 'center', behavior: 'instant' })
         })
@@ -260,11 +271,12 @@ test.describe('desktop gallery', () => {
       page.getByRole('group', { name: 'Categories' })
     ).toBeInViewport({ ratio: 0.98 })
     const card = chapter.locator('[data-example-id="vanilla-basic"]')
-    const idleBorder = await card.evaluate(
+    const preview = card.locator('.example-preview')
+    const idleBorder = await preview.evaluate(
       (node) => getComputedStyle(node).borderTopColor
     )
     await card.hover()
-    await expect(card).not.toHaveCSS('border-top-color', idleBorder)
+    await expect(preview).not.toHaveCSS('border-top-color', idleBorder)
     await card.getByRole('link', { name: /^Open example:/ }).click()
     await expect(page.locator('body')).toHaveAttribute(
       'data-example-id',

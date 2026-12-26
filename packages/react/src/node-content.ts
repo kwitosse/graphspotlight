@@ -13,7 +13,7 @@ import type {
   GraphLayerContext,
   RenderNode
 } from '@graphspotlight/renderer'
-import { CARD_ATTRIBUTE } from '@graphspotlight/interactions/internal'
+import { CARD_ATTRIBUTE } from '@graphspotlight/renderer/internal'
 
 /** What `renderNode` knows about the node it draws. */
 export interface GraphNodeContent<NodeData = unknown> {

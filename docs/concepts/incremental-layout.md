@@ -5,6 +5,9 @@ of an existing view. Positioned nodes remain hard anchors by default; missing
 positions are seeded near visible neighbors and refined with a local force pass.
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createIncrementalLayout } from '@graphspotlight/layouts'
+
 const layout = createIncrementalLayout({
   movableNodeKeys: ['new-service', 'related-service'],
   controlledNodeKeys: ['gateway'],

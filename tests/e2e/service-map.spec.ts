@@ -129,3 +129,54 @@ test('time windows keep their labels and bars inside at every width', async ({
     expect(outside, `at ${width}px`).toEqual([])
   }
 })
+
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true }
+// The ninth row on the left is payment.
+const payment = { x: 140, y: 8 + 8.4 * 48 }
+
+test('a phone shows the map at a readable size', async ({ browser }) => {
+  const context = await browser.newContext(phone)
+  const page = await context.newPage()
+  await page.goto('/react/service-map/')
+  const box = (await page.locator('.map').boundingBox())!
+  // 13 rows of 48 pixels. A smaller map would shrink the names again.
+  expect(box.height).toBe(13 * 48 + 16)
+  await firstPaint(page)
+  await page.touchscreen.tap(box.x + payment.x, box.y + payment.y)
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Details' })
+      .getByRole('heading', { level: 2 })
+  ).toHaveText('payment')
+  await context.close()
+})
+
+test('on a phone a swipe scrolls the page and a long press opens the menu', async ({
+  browser,
+  browserName
+}) => {
+  test.skip(browserName !== 'chromium', 'Real touches need a CDP session.')
+  const context = await browser.newContext(phone)
+  const page = await context.newPage()
+  await page.goto('/react/service-map/')
+  await firstPaint(page)
+  const session = await context.newCDPSession(page)
+  const touch = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    ...touchPoints: { x: number; y: number }[]
+  ) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const menu = page.getByRole('menu', { name: 'payment' })
+
+  await touch('touchStart', { x: 200, y: 750 })
+  for (let y = 735; y >= 450; y -= 15) await touch('touchMove', { x: 200, y })
+  await touch('touchEnd')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+
+  const box = (await page.locator('.map').boundingBox())!
+  await touch('touchStart', { x: box.x + payment.x, y: box.y + payment.y })
+  await expect(menu).toBeVisible()
+  await touch('touchEnd')
+  await expect(menu).toBeVisible()
+  await context.close()
+})

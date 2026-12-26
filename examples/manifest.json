@@ -688,7 +688,7 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/service-map.html",
-      "prompt": "Choose Load, then drag Traffic to the right to see which connection fills up first.",
+      "prompt": "Choose Inspect cards.example to see why checkout fails, then pick an earlier time to see when it started.",
       "dataContext": {
         "kind": "sample-or-local-input",
         "description": "Starts with generated traces of a fictional shop. Your own trace files stay in this browser. Connection capacities are assumed, because traces do not contain them."
@@ -863,6 +863,47 @@
         {
           "label": "React API",
           "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        }
+      ]
+    },
+    {
+      "id": "react-fraud-investigation",
+      "title": "Follow the money in a fraud case",
+      "section": "react",
+      "task": "explore",
+      "description": "Open an invented fraud case step by step: accounts, shared devices and payments. Follow the money, play it over time and find the groups behind it.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "composable-filters",
+        "selection",
+        "style-rules",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/fraud-investigation",
+      "sourcePath": "examples/react/fraud-investigation/src/graph-view.tsx",
+      "previewPath": "../react/fraud-investigation/index.html",
+      "buildScript": "examples:build:react-fraud-investigation",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/fraud-investigation.html",
+      "prompt": "Choose Walk me through the case, or double-click an account to open its neighbors.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "An invented case. No person, company, bank or payment in it is real."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Graph analysis",
+          "path": "/docs/api/reference/modules/_graphspotlight_analytics.html"
         }
       ]
     },
@@ -2109,11 +2150,12 @@
       "title": "Turn your own data into a graph",
       "section": "react",
       "task": "edit",
-      "description": "Type or paste text, CSV, JSON or Mermaid and see the graph grow.",
+      "description": "Type or paste text, CSV, JSON, Mermaid or Graphviz and see the graph grow.",
       "features": [
         "react-wrapper",
         "canvas-renderer",
         "csv-import",
+        "diagram-import",
         "style-rules",
         "force-layout",
         "hierarchical-layout",

@@ -52,15 +52,16 @@ async function snapshot() {
       url: globalThis.location.href,
       documentId: root.dataset.nativeCacheDocument,
       persisted: root.dataset.nativeCachePersisted,
-      canvasCount: globalThis.document.querySelectorAll('canvas').length,
+      canvasCount:
+        globalThis.document.querySelectorAll('#hero-graph canvas').length,
       canvasId: canvas?.dataset.nativeCacheCanvas,
       ready: globalThis.document.querySelector('#hero-graph')?.dataset.ready,
       theme: root.dataset.graphoraTheme,
       appearance: globalThis.document.querySelector('#appearance')?.value,
-      background: globalThis.getComputedStyle(root).backgroundColor,
-      canvasBackground: canvas
-        ? Array.from(canvas.getContext('2d').getImageData(0, 0, 1, 1).data)
-        : null
+      stage: globalThis.getComputedStyle(
+        globalThis.document.querySelector('#hero-graph')
+      ).backgroundColor,
+      selected: globalThis.document.querySelector('#hero-name')?.textContent
     }
   })
 }
@@ -74,57 +75,19 @@ async function setAppearance(mode) {
     mode
   )
   await expect
-    .poll(async () => (await snapshot()).canvasBackground)
-    .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [244, 244, 241, 255])
+    .poll(async () => (await snapshot()).stage)
+    .toBe(mode === 'dark' ? 'rgb(16, 24, 43)' : 'rgb(248, 250, 255)')
 }
 
-async function heroSelection() {
+// The ring moves only when a live engine draws the new selection.
+async function heroSelection(name) {
   const canvas = page.locator('#hero-graph canvas')
-  await canvas.click({ position: { x: 5, y: 5 } })
-  await page.mouse.move(0, 0)
-  const orangePixels = () =>
-    canvas.evaluate((element) => {
-      const data = element
-        .getContext('2d')
-        .getImageData(0, 0, element.width, element.height).data
-      let count = 0
-      for (let index = 0; index < data.length; index += 4)
-        if (
-          data[index] === 217 &&
-          data[index + 1] === 119 &&
-          data[index + 2] === 6
-        )
-          count++
-      return count
-    })
-  const point = await canvas.evaluate((element) => {
-    const data = element
-      .getContext('2d')
-      .getImageData(0, 0, element.width, element.height).data
-    const fill = (offset) =>
-      data[offset] === 49 && data[offset + 1] === 44 && data[offset + 2] === 133
-    for (let index = 0; index < data.length; index += 4)
-      if (
-        fill(index) &&
-        [-4, 0, 4].every((dy) =>
-          [-4, 0, 4].every((dx) => fill(index + (dy * element.width + dx) * 4))
-        )
-      )
-        return {
-          x:
-            (((index / 4) % element.width) * element.clientWidth) /
-            element.width,
-          y:
-            (Math.floor(index / 4 / element.width) * element.clientHeight) /
-            element.height
-        }
-    throw new Error('Actual purple hero node is absent.')
-  })
-  const before = await orangePixels()
-  await canvas.click({ position: point })
-  await page.mouse.move(0, 0)
-  await expect.poll(orangePixels).toBeGreaterThan(before + 100)
-  return { point, before, after: await orangePixels() }
+  const picture = () => canvas.evaluate((element) => element.toDataURL())
+  const before = await picture()
+  await page.locator('#hero-service').selectOption(name.toLowerCase())
+  await expect(page.locator('#hero-name')).toHaveText(name)
+  await expect.poll(async () => (await picture()) !== before).toBe(true)
+  return name
 }
 
 try {
@@ -165,7 +128,7 @@ try {
     if (message.text().startsWith(eventPrefix))
       result.events.push(JSON.parse(message.text().slice(eventPrefix.length)))
   })
-  await page.goto(new URL('/gallery/', baseUrl).href)
+  await page.goto(new URL('/', baseUrl).href)
   await expect(
     page.locator('#hero-graph[data-ready="true"] canvas')
   ).toBeVisible()
@@ -183,7 +146,8 @@ try {
             documentId: root.dataset.nativeCacheDocument,
             persisted: event.persisted,
             trusted: event.isTrusted,
-            canvasCount: globalThis.document.querySelectorAll('canvas').length
+            canvasCount:
+              globalThis.document.querySelectorAll('#hero-graph canvas').length
           })
       )
     })
@@ -191,14 +155,14 @@ try {
   await setAppearance('light')
   const original = await snapshot()
   result.before = original
-  result.initialSelection = await heroSelection()
+  result.initialSelection = await heroSelection('Orders')
   assert.equal(original.canvasCount, 1)
   for (const mode of ['dark', 'light']) {
     await page
-      .locator('[data-example-id="react-explorer"]')
-      .getByRole('link', { name: /^Open example:/ })
+      .locator('[data-showcase="react-service-map"]')
+      .getByRole('link')
       .click()
-    await expect(page.locator('canvas')).toBeVisible()
+    await expect(page.locator('canvas').first()).toBeVisible()
     await page.goBack({ waitUntil: 'commit' })
     // Cached documents have no new load event. Observe their native receipt.
     await expect
@@ -208,7 +172,7 @@ try {
         )
       )
       .toBe('true')
-    assert.equal(new URL(page.url()).pathname, '/gallery/')
+    assert.equal(new URL(page.url()).pathname, '/')
     const returned = await snapshot()
     const visit = { returned }
     result.visits.push(visit)
@@ -217,7 +181,9 @@ try {
     assert.equal(returned.canvasCount, 1)
     await setAppearance(mode)
     visit.afterAppearance = await snapshot()
-    visit.selection = await heroSelection()
+    visit.selection = await heroSelection(
+      mode === 'dark' ? 'Payments' : 'Notify'
+    )
     await page.screenshot({
       path: path.join(output, `cached-return-${mode}.png`),
       fullPage: false

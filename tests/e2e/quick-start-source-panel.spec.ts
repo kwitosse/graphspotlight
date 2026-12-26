@@ -84,7 +84,7 @@ for (const [framework, width, touch] of [
       await expect(code).toHaveValue(sourceText(framework))
       expect(requestedSources).toEqual([sourceHref(revision, framework)])
       await expect(
-        page.getByRole('link', { name: 'View source' })
+        page.getByRole('link', { name: 'View source', includeHidden: true })
       ).toHaveAttribute('href', `${sourceHref(revision, framework)}.html`)
 
       await selector.selectOption({

@@ -6,7 +6,12 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GraphLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
-import { Graph, type GraphProps, type GraphRef } from '@graphspotlight/react'
+import {
+  Graph,
+  GraphContextMenu,
+  type GraphProps,
+  type GraphRef
+} from '@graphspotlight/react'
 
 const graph = {
   nodes: [
@@ -175,6 +180,34 @@ describe('renderNode', () => {
     expect(cards()).toHaveLength(3)
     await render()
     expect(cards()).toHaveLength(0)
+  })
+
+  it('opens the context menu on a card, but not on its button', async () => {
+    await render({
+      renderNode: ({ label }) =>
+        React.createElement(
+          'div',
+          null,
+          React.createElement('b', null, label),
+          React.createElement('button', null, 'More')
+        ),
+      children: React.createElement(GraphContextMenu, {
+        items: () => [{ label: 'Hide', onSelect: () => undefined }]
+      })
+    })
+    const rightClick = async (selector: string) => {
+      const event = new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true
+      })
+      await act(async () => {
+        card('Orders').querySelector(selector)!.dispatchEvent(event)
+      })
+      return event.defaultPrevented
+    }
+    expect(await rightClick('button')).toBe(false)
+    expect(await rightClick('b')).toBe(true)
+    expect(document.querySelector('[role="menu"]')?.textContent).toBe('Hide')
   })
 
   it('renders on a server', () => {

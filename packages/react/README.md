@@ -151,6 +151,38 @@ boxes and buttons need the default Canvas renderer. See
 The graph measures the content and keeps the cards apart. Cards can be dragged, and
 their buttons and links keep working.
 
+## Search, filter and inspect
+
+```tsx
+import {
+  Graph,
+  GraphDetails,
+  GraphFilter,
+  GraphSearch
+} from '@graphspotlight/react'
+
+const facets = [
+  {
+    label: 'Team',
+    nodeValue: (node: { data?: { team: string } }) => node.data?.team
+  }
+]
+
+export function TeamGraph() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphSearch />
+      <GraphFilter facets={facets} />
+      <GraphDetails />
+    </Graph>
+  )
+}
+```
+
+People jump to a node by name, switch teams off and read the data of the selected
+node. `GraphContextMenu` adds a right-click menu. See
+[search, filter and inspect](../../docs/guides/explore.md).
+
 ## Show changes over time
 
 ```tsx
@@ -292,6 +324,8 @@ object selections. Unrelated source updates do not rerender the component when
 its selected value stays equal. This first hook selects source state only.
 
 ```tsx
+import { useGraphSelector, useGraphExtension } from '@graphspotlight/react'
+
 const count = useGraphSelector(
   engine,
   (snapshot) => snapshot?.nodes.length ?? 0
@@ -330,6 +364,7 @@ demonstrates both hooks under StrictMode.
   tooltip
   highlightNeighbors
   interactive={{ wheelAction: 'page' }}
+  style={{ height: 400 }}
 />
 ```
 

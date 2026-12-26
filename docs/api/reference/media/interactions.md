@@ -17,6 +17,8 @@ touch ownership between gestures. The controller reads the policy on input and
 the browser needs the matching CSS before the next touch begins.
 
 ```ts
+import { attachGraphInput } from '@graphspotlight/interactions'
+
 const input = attachGraphInput(surface, engine, renderer, {
   policy: () => ({
     touchOwnership: scrollPage.checked ? 'page' : 'graph'
@@ -34,6 +36,8 @@ Try **Scroll the page with touch** in the [Vanilla interaction example](../../va
 ## Moving a selected group
 
 ```ts
+import { attachGraphInput } from '@graphspotlight/interactions'
+
 attachGraphInput(surface, engine, renderer, {
   policy: { dragSelectedNodes: true },
   onDragEnd(event) {
@@ -289,6 +293,7 @@ renderer geometry in context menu events. It defaults to false. For tooltips,
 read the same geometry and pass it to the existing event helper.
 
 ```ts
+import { tooltipEventFromPick } from '@graphspotlight/interactions'
 import { resolveGraphItemAnchor } from '@graphspotlight/renderer'
 
 const viewport = engine.getViewport()

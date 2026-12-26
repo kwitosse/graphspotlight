@@ -15,6 +15,7 @@ import {
   type GraphLayout,
   type HierarchicalLayoutDirection,
   type LayoutCapabilities,
+  type LayoutClosedGroup,
   type LayoutGroup,
   type LayoutRunContext
 } from '@graphspotlight/layouts'
@@ -330,14 +331,17 @@ describe('open groups in the context of a layout', () => {
 
   /** A layout from before groups were passed on. */
   function custom(run = vi.fn()) {
-    const layout: CustomGraphLayout = {
+    const layout: GraphLayout = {
       name: 'custom',
       capabilities: { nodeGeometry: 'optional' },
       run(snapshot, context) {
         run(context)
+        const width = snapshot.nodes.length - 1
         return {
-          positions: snapshot.nodes.map(({ id }, x) => ({
+          bounds: { minX: 0, minY: 0, maxX: width, maxY: 0, width, height: 0 },
+          positions: snapshot.nodes.map(({ id, key }, x) => ({
             id,
+            key,
             position: { x, y: 0 }
           }))
         }
@@ -375,6 +379,39 @@ describe('open groups in the context of a layout', () => {
     engine.destroy()
   })
 
+  it('describes closed groups with their node and their members', async () => {
+    const { layout, context } = custom()
+    const engine = await arrange(chain, nested, layout, ['closed', 'inner'])
+    const closed: readonly LayoutClosedGroup[] = context().closedGroups!
+    const [inner, other] = closed
+    expect(closed).toHaveLength(2)
+    expect(inner!.id).toBe('inner')
+    expect(inner!.parentId).toBe('outer')
+    expect(inner!.memberKeys).toEqual(['b'])
+    expect(other).not.toHaveProperty('parentId')
+    expect(other!.memberKeys).toEqual(['c', 'd'])
+    // Without a name, a group is called by its id.
+    expect(other!.label).toBe('closed')
+    const { nodes } = engine.viewSnapshot()
+    for (const { nodeKey, label } of closed)
+      expect(nodes.find(({ key }) => key === nodeKey)?.label).toBe(label)
+    expect(Object.isFrozen(closed)).toBe(true)
+    engine.destroy()
+  })
+
+  it('leaves out closed groups that are not on screen', async () => {
+    const { layout, context } = custom()
+    // The closed outer group hides the closed group inside it.
+    let engine = await arrange(chain, nested, layout, ['outer', 'inner'])
+    expect(context().closedGroups?.map(({ id }) => id)).toEqual(['outer'])
+    engine.destroy()
+
+    const open = custom()
+    engine = await arrange(chain, nested, open.layout)
+    expect(open.context()).not.toHaveProperty('closedGroups')
+    engine.destroy()
+  })
+
   it('tells which layouts keep group boxes apart', () => {
     const hierarchical = createHierarchicalLayout()
     const asked: LayoutCapabilities = hierarchical.capabilities
@@ -397,6 +434,16 @@ describe('open groups in the context of a layout', () => {
     expect(problems(engine)).toEqual([])
     engine.destroy()
 
+    const { layout, context } = custom()
+    const closing = await arrange(
+      chain,
+      nested,
+      createLayoutPipeline({ positions: { layout } }),
+      ['closed']
+    )
+    expect(context().closedGroups?.map(({ id }) => id)).toEqual(['closed'])
+    closing.destroy()
+
     const groups: readonly LayoutGroup[] = Object.freeze([
       {
         id: 'one',
@@ -406,6 +453,14 @@ describe('open groups in the context of a layout', () => {
     ])
     const snapshot = createGraphStore(chain).snapshot()
     expect(createLayoutWorkerInput(snapshot, { groups }).groups).toEqual(groups)
-    expect(createLayoutWorkerInput(snapshot, {})).not.toHaveProperty('groups')
+    const closedGroups: readonly LayoutClosedGroup[] = Object.freeze([
+      { id: 'two', label: 'Two', nodeKey: 'c', memberKeys: ['x', 'y'] }
+    ])
+    const input = createLayoutWorkerInput(snapshot, { closedGroups })
+    expect(input.closedGroups).toEqual(closedGroups)
+    expect(structuredClone(input).closedGroups).toEqual(closedGroups)
+    const empty = createLayoutWorkerInput(snapshot, {})
+    expect(empty).not.toHaveProperty('groups')
+    expect(empty).not.toHaveProperty('closedGroups')
   })
 })

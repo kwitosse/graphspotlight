@@ -35,7 +35,7 @@ for (const type of [chromium, webkit]) {
         'true'
       )
       await expect(
-        page.getByRole('link', { name: 'Install the npm alpha' })
+        page.getByRole('link', { name: 'MIT license · npm alpha' })
       ).toBeVisible()
       await expect(
         page.getByRole('link', { name: /Browse examples/i }).first()

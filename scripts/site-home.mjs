@@ -24,7 +24,23 @@ function markCurrent(html, href, label) {
   )
 }
 
-export async function writeHome(output) {
+function escapeHtml(value) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+}
+
+/** The newest posts, with the same pictures as the blog. */
+function renderPosts(posts) {
+  const cards = posts
+    .slice(0, 3)
+    .map(
+      (post) =>
+        `<article class="showcase-card"><div class="shot"><img src="./blog/media/${post.cover.slice('/blog/media/'.length)}" width="${post.coverSize.width}" height="${post.coverSize.height}" alt="" loading="lazy" decoding="async"></div><h3><a href=".${post.path}">${escapeHtml(post.title)}</a></h3></article>`
+    )
+    .join('')
+  return `<section class="home-posts" aria-labelledby="posts-title"><header class="section-head"><h2 id="posts-title">From the blog</h2><a href="./blog/">All posts</a></header><div class="showcase-grid">${cards}</div></section>`
+}
+
+export async function writeHome(output, posts) {
   const file = path.join(output, 'gallery/index.html')
   const shell = await readFile(file, 'utf8')
   // The public preview can exclude comparison guides. Use the rendered
@@ -43,6 +59,7 @@ export async function writeHome(output) {
     .replaceAll('href="#examples"', 'href="../gallery/#examples"')
     .replaceAll('href="../', 'href="./')
     .replaceAll('"./assets/', '"./gallery/assets/')
+    .replace('<!-- home-posts -->', () => renderPosts(posts))
     .replace('</footer>', () => compare + '</footer>')
   await writeFile(path.join(output, 'index.html'), home)
 

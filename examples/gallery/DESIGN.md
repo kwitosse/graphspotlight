@@ -1,37 +1,59 @@
-# GraphSpotlight launch page
+# GraphSpotlight start page and gallery
 
-The commerce map is the first demonstration. Render its seven fictional services
-with the GraphSpotlight engine. The example owns the descriptions and the service
-picker. Draw edges from caller to callee. Derive the highlighted neighborhood and
-the inspector from the same selected ID.
+Home, the examples page and the blog share one header, footer and set of tokens
+(`examples/shared/product.css`, `src/shell.css`). `src/home.css` styles Home,
+`src/catalog.css` the examples page.
 
-## Type, color and spacing
+## One system on every page
 
-Use system sans for headings, body copy, controls and graph labels. Reserve
-monospace for code and short annotations. The gallery overrides the shared
-product colors locally. Use ink on white and cobalt for calls to action. In
-dark mode, lighten paths and text while preserving service colors. Aim for
-4.5:1 for text and 3:1 for large type and control indicators.
-Checkout starts selected. The halo, paths, picker and written relationships
-show the same selection.
+Pages are white, or `--product-page` in dark mode, with ink text. Cobalt
+(`--product-accent`) is the only accent. It marks links, the main action and what
+is selected. There are no colored fields and no second accent, except the colors
+that carry meaning inside a graph.
 
-Keep primary controls at least 44 px tall. Put the inspector below the graph
-and wrap its relationships onto another row on narrow screens. Let the graph
-use the full panel width. Keep the text companion in a keyboard-accessible
-disclosure. At 430 px of graph width, switch between the compact and wide
-service layouts and preserve dragged positions across the change.
+All text uses the system font, code uses the monospace font. The site serves no
+web font. Titles are bold with tight spacing. The titles of Home and the docs
+start page end in cobalt, with a small monospace label above.
 
-## Drawing and movement
+| Part                                  | Rule                                                        |
+| ------------------------------------- | ----------------------------------------------------------- |
+| Buttons, fields, selects              | `--product-radius` (9 px), at least 44 px tall              |
+| Main action                           | Cobalt. At most one per area                                |
+| Get started in the header             | Ink, white in dark mode                                     |
+| Other actions                         | White with a hairline                                       |
+| Panels, pictures, code, framed graphs | `--product-panel` (14 px) with a hairline                   |
+| Shadow                                | `--product-shadow`, only for the graph of a start page      |
+| Tint                                  | `--product-active` for the current item, notes and the tour |
 
-The reference map uses 1.5 px directed edges, 2.5 px highlighted paths, a 4 px
-hover stroke and a 3 px selection rim. Node size indicates the branching
-service. The seven original symbols distinguish its supporting services.
-Keep labels at a readable screen size during zoom and omit symbols once the node
-radius falls below 8 screen pixels. Fit the rendered extent, including labels.
-In dense examples, use the existing placement policy and suppress low-priority
-edge labels at overview zoom. Waterpipe keeps its direction markers and its
-19 px dashed selection contour. Its 11 px utilization channel sits inside a
-14 px casing. Fill thickness expresses utilization throughout the routed length.
+Code sits on a light panel with line numbers, on a dark one in dark mode. Header
+and footer are part of the page and end in a hairline. Text contrast is at least
+4.5:1, large type and control outlines at least 3:1, in both appearances.
 
-The map is stationary until input. Respect reduced motion for scrolling.
-Use actual Canvas, native controls and the text companion for the same graph.
+## The hero
+
+The hero draws, in a framed panel, the service map of an online shop with the
+GraphSpotlight engine. `src/commerce-map.ts` holds its ten services and calls. The
+services are few and large on purpose: the symbols and names must be readable at a
+glance, on a phone as well. Wide and narrow panels each have their own arrangement,
+so the circles never shrink to fit.
+
+Every service has its own color. The chosen one gets a cobalt ring, and the way to it
+from the storefront, its callers and its calls are cobalt lines with moving dots. The
+rest steps back but stays readable.
+
+The graph has no camera, so the wheel and touch always scroll the page. Pointing or
+tapping selects a service. The list does the same for the keyboard, and the text next
+to it says what the service does, who calls it and what it calls. A tour moves the
+selection until someone points, taps, chooses or pauses it. It does not start under
+reduced motion, which also stops the dots. Tour and dots wait while the hero is out of
+view, and the tour is not announced to screen readers.
+
+## Below the hero
+
+The showcase shows pictures of real apps from `showcase.json`, one per
+appearance. The layout switch draws one small dataset in five layouts and loads
+when it comes near the screen. After the code, the fit and the feature sections
+come the three newest blog posts.
+
+On screens up to 1160 px a Menu button opens the site links. Nothing scrolls
+sideways except code.

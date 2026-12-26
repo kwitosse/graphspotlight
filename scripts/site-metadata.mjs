@@ -33,7 +33,7 @@ function socialCard(name, alt) {
 
 const galleryCard = socialCard(
   'gallery',
-  'GraphSpotlight highlights the services connected to Checkout'
+  'GraphSpotlight shows which services of an online shop checkout calls'
 )
 const workspaceCard = socialCard(
   'dependency-explorer',

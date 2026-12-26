@@ -196,6 +196,26 @@ export class CanvasLabelMetricsCache {
     return prefix
   }
 
+  /**
+   * How far below the drawing point Canvas puts the baseline of a label with
+   * this `textBaseline`, in CSS pixels. Undefined if the browser does not tell.
+   */
+  baselineBelow(
+    label: Pick<RenderLabel, 'style'> & { readonly authoredFontSize?: number },
+    anchor: 'top' | 'middle'
+  ): number | undefined {
+    const { context } = this
+    const { fontWeight, fontFamily, fontSize } = label.style
+    const authored = label.authoredFontSize ?? fontSize
+    context.font = `${fontWeight} ${authored}px ${fontFamily}`
+    context.textBaseline = anchor
+    const { alphabeticBaseline } = context.measureText('x')
+    context.textBaseline = 'alphabetic'
+    return alphabeticBaseline === undefined
+      ? undefined
+      : (-alphabeticBaseline * fontSize) / authored
+  }
+
   private readMetrics(text: string): LabelTextMetrics {
     const metrics = this.context.measureText(text)
     const result: {

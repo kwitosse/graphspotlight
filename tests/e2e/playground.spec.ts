@@ -67,7 +67,7 @@ test('every example and arrangement works', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(path)
-  for (const name of ['CSV', 'JSON', 'Mermaid', 'Text']) {
+  for (const name of ['CSV', 'JSON', 'Mermaid', 'Graphviz', 'Text']) {
     await page.getByRole('button', { name, exact: true }).click()
     await expect(
       page.getByRole('button', { name, exact: true })
@@ -203,4 +203,15 @@ test('it fits a phone in both directions and follows dark mode', async ({
       )
       .toBeGreaterThan(box.width * box.height)
   }
+})
+
+test('own data does not keep the name of the sample', async ({ page }) => {
+  await page.goto(path)
+  const title = page.getByRole('textbox', { name: 'Title of the graph' })
+  await expect(title).toHaveValue('Online shop')
+  await editor(page).fill('just a sentence')
+  await expect(title).toHaveValue('')
+  await expect(page.getByText('No connections yet.')).toBeVisible()
+  await editor(page).fill('Web -> Orders')
+  await expect(page.getByText('No connections yet.')).toHaveCount(0)
 })

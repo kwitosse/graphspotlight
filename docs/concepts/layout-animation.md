@@ -20,6 +20,8 @@ The components take the same option in `layoutOptions`. Pass an object such as
 Animate a calculated layout result:
 
 ```ts
+import { createCircularLayout } from '@graphspotlight/layouts'
+
 const result = createCircularLayout({ radius: 160 }).run(engine.viewSnapshot())
 const animation = engine.animateLayoutResult(result, {
   durationMs: 300,

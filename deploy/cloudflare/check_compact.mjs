@@ -4,7 +4,11 @@ import { log } from 'node:console'
 
 async function checkStarter(page, name) {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Install the npm alpha' }).click()
+  await page.getByRole('link', { name: 'Build your first graph' }).click()
+  await page
+    .locator('main')
+    .getByRole('link', { name: 'installation guide', exact: true })
+    .click()
   await expect(
     page.getByRole('heading', { name: 'Run the starter in a new project' })
   ).toBeVisible()
@@ -155,29 +159,22 @@ for (const [type, width] of [
       'data-ready',
       'true'
     )
-    await expect(page.locator('.scenes article')).toHaveCount(3)
+    const cards = page.locator('[data-showcase]')
+    await expect(cards).toHaveCount(5)
     await expect(
       page.locator('#examples-list, #gallery-catalog-controller')
     ).toHaveCount(0)
-    await page.locator('#service-picker').selectOption({ index: 2 })
-    await expect(page.locator('#service-detail')).not.toContainText(
-      'Commerce network'
-    )
+    await page.locator('#hero-service').selectOption('orders')
+    await expect(page.locator('#hero-name')).toHaveText('Orders')
     assert.ok(
       (await page.locator('html').evaluate((el) => el.scrollWidth)) <= width
     )
-    const cards = page.locator('.scenes article')
-    await expect(cards.getByText('View source', { exact: true })).toHaveCount(3)
-    for (let i = 0; i < 3; i++) {
-      await expect(
-        cards.getByText('View source', { exact: true }).nth(i)
-      ).toBeVisible()
-      const guide = cards.getByText('Build this', { exact: true }).nth(i)
-      await guide.click()
-      await expect(page.locator('main h1').first()).toBeVisible()
-      await page.goto('/')
-    }
-    await page.locator('.preview-note').click()
+    await expect(page.locator('.home-posts article')).toHaveCount(3)
+    await page.goto('/gallery/')
+    await expect(cards).toHaveCount(10)
+    await page.goto('/')
+    await page.getByRole('link', { name: 'MIT license · npm alpha' }).click()
+    await expect(page.locator('main h1')).toHaveText(/Project status/)
     const alpha = (await page.locator('main').textContent()).includes(
       'GraphSpotlight is in public alpha.'
     )
@@ -192,8 +189,12 @@ for (const [type, width] of [
     }
     await checkPlayground(page)
     await checkBlog(page)
-    await page.goto('/')
-    await page.getByRole('link', { name: 'How it works' }).click()
+    await page.goto('/docs/')
+    await page
+      .locator('main')
+      .getByRole('link', { name: 'How it works' })
+      .first()
+      .click()
     await expect(page.locator('.graph-flow li')).toHaveCount(5)
     for (const route of ['/', '/docs/']) {
       for (const name of ['yFiles for HTML', 'Ogma.js']) {
@@ -222,18 +223,24 @@ for (const [type, width] of [
           ).toContainText('Traced service call')
       }
     }
-    await page.goto('/')
+    await page.goto('/gallery/')
     await cards
-      .getByRole('link', { name: 'Reroute a trip', exact: true })
+      .getByRole('link', {
+        name: 'Close a road and find the next route',
+        exact: true
+      })
       .click()
     await expect(page.getByTestId('minutes')).toHaveText('2 min')
     await page.getByRole('radio', { name: /Disable S → A/ }).check()
     await expect(page.getByTestId('minutes')).toHaveText('5 min')
     await page.getByRole('button', { name: 'Reset scenario' }).click()
     await expect(page.getByTestId('route')).toHaveText('S → A → T')
-    await page.goto('/')
+    await page.goto('/gallery/')
     await cards
-      .getByRole('link', { name: 'Explore dependencies', exact: true })
+      .getByRole('link', {
+        name: 'Trace a request from shop to payment',
+        exact: true
+      })
       .click()
     await page.getByLabel('Find a component').fill('Orders')
     await page.getByRole('button', { name: /^Orders/ }).click()
@@ -243,10 +250,7 @@ for (const [type, width] of [
       'Payments'
     ])
     if (desktop && type === chromium) {
-      await page.goto('/')
-      await cards
-        .getByRole('link', { name: 'Map infrastructure', exact: true })
-        .click()
+      await page.goto('/geo-maplibre/vanilla/index.html')
       await expect(page.locator('#status')).toContainText('Map ready', {
         timeout: 25000
       })

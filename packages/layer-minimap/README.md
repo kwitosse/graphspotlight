@@ -97,6 +97,8 @@ axis in CSS pixels after scaling. `nodeStyle` can override fill and shape based
 on the current rendered node. `nodeFill` in the palette applies to points mode.
 
 ```ts
+import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
+
 const shapes = {
   nodeMode: 'graph',
   minNodeSize: 3,
@@ -115,6 +117,8 @@ Below `minCustomNodeSize` on the shorter measured side, graph shapes remain
 visible. The minimum fallback body size never triggers a custom draw.
 
 ```ts
+import { createCanvasImageVisual } from '@graphspotlight/renderer'
+
 const image = imageCache.acquire('/icons/service.png')
 const visual = createCanvasImageVisual<Service>(image, {
   width: 40,

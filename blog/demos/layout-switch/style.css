@@ -1,5 +1,5 @@
 :root {
-  --demo-paper: #fafbfe;
+  --demo-paper: #f8faff;
   --demo-source: #ffe3bd;
   --demo-source-stroke: #9a5200;
   --demo-table: #d8e6ff;
@@ -11,7 +11,7 @@
 }
 
 :root[data-graphora-theme='dark'] {
-  --demo-paper: #101924;
+  --demo-paper: #10182b;
   --demo-source: #5a3a12;
   --demo-source-stroke: #ffbd62;
   --demo-table: #1c3357;
@@ -57,15 +57,16 @@ main {
 
 fieldset {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--product-control);
-  border-radius: var(--product-radius);
+  border: 0;
 }
 
 fieldset label {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
 }
 
 fieldset input {
@@ -81,13 +82,15 @@ fieldset input {
 fieldset span {
   display: grid;
   place-items: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--product-control);
+  border-radius: 9px;
   font-weight: 600;
 }
 
 input:checked + span {
+  border-color: var(--product-accent);
   color: var(--product-on-accent);
   background: var(--product-accent);
 }
@@ -131,8 +134,7 @@ p {
   min-height: 0;
   overflow: hidden;
   background: var(--demo-paper);
-  border: 1px solid var(--product-line);
-  border-radius: var(--product-radius);
+  border-radius: 9px;
 }
 
 .key {
@@ -195,10 +197,10 @@ p {
 
 @media (max-width: 599px) {
   fieldset {
-    width: 100%;
+    gap: 6px;
   }
 
   fieldset span {
-    padding: 0 6px;
+    padding: 0 13px;
   }
 }

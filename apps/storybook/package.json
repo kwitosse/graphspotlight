@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@graphspotlight/adapter-csv": "workspace:*",
+    "@graphspotlight/adapter-diagram": "workspace:*",
     "@graphspotlight/adapter-gexf": "workspace:*",
     "@graphspotlight/adapter-graphml": "workspace:*",
     "@graphspotlight/adapter-graphology": "workspace:*",

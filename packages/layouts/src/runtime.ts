@@ -20,6 +20,5 @@ export {
   LocalInsertionFailure
 } from './local-insertion.js'
 export { resolveObstacleRouterOptions } from './obstacle-router-options.js'
-export { layoutsPackageName } from './package-info.js'
 export { validateSimulationFrame } from './simulation.js'
 export { isSameLayoutConfiguration } from './types.js'

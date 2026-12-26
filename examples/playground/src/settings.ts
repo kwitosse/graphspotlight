@@ -1,17 +1,19 @@
 import type { Parsed } from './parse'
 
 export type LayoutName = 'free' | 'layers' | 'rings' | 'circle' | 'grid'
-export type Direction = 'LR' | 'TB'
+export type Direction = 'LR' | 'TB' | 'RL' | 'BT'
 export type Shape = 'circle' | 'rounded-rect' | 'diamond'
+/** Shapes or colors as the diagram or file has them. */
+export const OWN = '#own'
 
 /** Choices of the reader. A missing entry means "decide from the data". */
 export interface Settings {
   layout?: LayoutName
   direction?: Direction
   spacing?: number
-  shape?: Shape
+  shape?: Shape | typeof OWN
   color?: string
-  /** A field name, GROUPS, or an empty string for one color. */
+  /** A field name, GROUPS, OWN, or an empty string for one color. */
   colorBy?: string
   /** A field name, CONNECTIONS, ROUTES, or an empty string for one size. */
   sizeBy?: string
@@ -110,20 +112,31 @@ export function resolveSettings(
     name !== undefined &&
     (name === '' || list.some((field) => field.name === name))
   const layout = settings.layout ?? suggestLayout(parsed)
+  const ownShapes = hasOwn(parsed, 'shape')
+  const ownColors = hasOwn(parsed, 'fill')
   return {
     layout,
     direction:
       settings.direction ?? parsed.direction ?? (portrait ? 'TB' : 'LR'),
     spacing: settings.spacing ?? 1,
-    shape: settings.shape ?? 'circle',
+    shape:
+      settings.shape && (settings.shape !== OWN || ownShapes)
+        ? settings.shape
+        : ownShapes
+          ? OWN
+          : 'circle',
     color: settings.color ?? COLORS[0]!,
     colorBy:
-      settings.colorBy === GROUPS || has(colorFields, settings.colorBy)
+      settings.colorBy === GROUPS ||
+      (settings.colorBy === OWN && ownColors) ||
+      has(colorFields, settings.colorBy)
         ? settings.colorBy!
-        : (colorFields.find(
-            ({ name, values }) =>
-              GROUP_NAMES.test(name) && values.length <= MAX_COLORS
-          )?.name ?? ''),
+        : ownColors
+          ? OWN
+          : (colorFields.find(
+              ({ name, values }) =>
+                GROUP_NAMES.test(name) && values.length <= MAX_COLORS
+            )?.name ?? ''),
     sizeBy:
       settings.sizeBy === CONNECTIONS ||
       settings.sizeBy === ROUTES ||
@@ -135,9 +148,13 @@ export function resolveSettings(
   }
 }
 
+/** Whether the file itself gives at least one node this property. */
+export const hasOwn = ({ nodes }: Parsed, name: 'shape' | 'fill') =>
+  nodes.some(({ look }) => look?.[name] !== undefined)
+
 /** Layers suit small directed graphs without cycles, such as flows and trees. */
 function suggestLayout({ nodes, edges, format }: Parsed): LayoutName {
-  if (format === 'mermaid') return 'layers'
+  if (format === 'mermaid' && edges.length > 0) return 'layers'
   if (
     edges.length === 0 ||
     nodes.length > 80 ||
@@ -176,9 +193,9 @@ export function readSettings(value: unknown): Settings {
     'grid'
   ])
   if (layout) out.layout = layout
-  const direction = pick(input.direction, ['LR', 'TB'])
+  const direction = pick(input.direction, ['LR', 'TB', 'RL', 'BT'])
   if (direction) out.direction = direction
-  const shape = pick(input.shape, ['circle', 'rounded-rect', 'diamond'])
+  const shape = pick(input.shape, ['circle', 'rounded-rect', 'diamond', OWN])
   if (shape) out.shape = shape
   if (typeof input.color === 'string' && /^#[0-9a-f]{6}$/i.test(input.color))
     out.color = input.color

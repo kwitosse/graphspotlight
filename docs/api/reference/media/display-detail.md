@@ -5,6 +5,9 @@ Display detail hides labels in dense or zoomed-out views without changing graph 
 Choose a detail mode:
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+
 const engine = createGraphEngine({
   graph,
   renderer: new CanvasGraphRenderer(),

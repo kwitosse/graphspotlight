@@ -101,6 +101,11 @@ class PublicExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "one compiled chunk"):
             export.only_chunk({**files, "x/index-BBBBBBBB.js": b""}, "x/index-")
 
+    def test_every_map_picture_is_recognized_whatever_its_hash(self):
+        names = ["docs/assets/react-geographic-infrastructure.COED8x8G.webp",
+                 "gallery/assets/react-geographic-infrastructure-CO-D8x8G.webp"]
+        self.assertEqual([export.MAP_PICTURE.sub("", name) for name in names], export.MAP_PICTURES)
+
     def test_reviewed_substitutes(self):
         self.assertEqual(prepare.digest((prepare.HERE / "service-graph.webp").read_bytes()),
                          "abf787648355d624af9a58c987a56bf4a4c7652bc8d8cbe6f753e12531697ae7")

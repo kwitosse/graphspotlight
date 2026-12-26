@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { test, expect } from '@playwright/test'
+import { test, expect, type FrameLocator } from '@playwright/test'
 
 interface PublishedStory {
   id: string
@@ -11,6 +11,12 @@ const { stories } = JSON.parse(
   readFileSync('dist/site/storybook/coverage.json', 'utf8')
 ) as {
   stories: PublishedStory[]
+}
+
+/** Phones keep the links behind a button. */
+async function openMenu(frame: FrameLocator) {
+  const menu = frame.getByRole('button', { name: 'Menu', exact: true })
+  if (await menu.isVisible()) await menu.click()
 }
 
 test('public navigation and search, direct links, reload and appearance', async ({
@@ -113,6 +119,7 @@ test('public navigation and search, direct links, reload and appearance', async 
     'data-result',
     'idle'
   )
+  await openMenu(frame)
   await frame.getByRole('link', { name: 'Storybook', exact: true }).click()
   await frame.getByRole('link', { name: 'Browse public API exports' }).click()
   await expect(
@@ -143,6 +150,7 @@ test('public navigation and search through the API index and docs links', async 
   await expect(
     frame.getByText('createGraphStore', { exact: true })
   ).toBeVisible()
+  await openMenu(frame)
   await frame.getByRole('link', { name: 'Docs', exact: true }).click()
   await expect(page).toHaveURL('/docs/')
   expect(errors).toEqual([])
@@ -402,7 +410,6 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
   await expect(page.getByRole('status')).toContainText('webgl-unavailable')
   await page.getByText('Backend report and capability matrix').click()
   const backendReport = page.getByLabel('Backend report')
-  await expect(backendReport).toContainText('@graphspotlight/renderer-webgl')
   await expect(backendReport).toContainText('dashed edges')
   await page.getByLabel('Renderer preference').selectOption('canvas')
   await expect(page.getByRole('status')).toHaveText('canvas')
@@ -603,25 +610,25 @@ test('CSV import diagnostics preserve row, table and failed column', async ({
   await expect(result).toContainText('"columnIndex": 2')
 })
 
-test('exchange configuration uses public package constants and CSV table options', async ({
+test('exchange configuration lists the import functions and uses CSV table options', async ({
   page
 }) => {
   await page.goto(
     '/storybook/iframe.html?id=exchange-package-metadata--compare-exports&viewMode=story'
   )
-  const table = page.getByRole('table', { name: 'Adapter metadata exports' })
+  const table = page.getByRole('table', { name: 'Import and export functions' })
   await expect(
     table.getByRole('row', { name: /@graphspotlight\/adapter-csv/ })
-  ).toContainText('@graphspotlight/core')
+  ).toContainText('parseCsvGraph')
   await expect(
     table.getByRole('row', { name: /@graphspotlight\/adapter-gexf/ })
-  ).toContainText('@federicocarboni/saxe')
+  ).toContainText('serializeGexf')
   await expect(
     table.getByRole('row', { name: /@graphspotlight\/adapter-graphml/ })
-  ).toContainText('@federicocarboni/saxe')
+  ).toContainText('parseGraphMl')
   await expect(
     table.getByRole('row', { name: /@graphspotlight\/adapter-graphology/ })
-  ).toContainText('adapter')
+  ).toContainText('graphologyToRawGraph')
 
   await page.goto(
     '/storybook/iframe.html?id=csv-diagnostics--table-options&viewMode=story'

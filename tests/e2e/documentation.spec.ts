@@ -12,12 +12,15 @@ test.describe('documentation adoption journey', () => {
     page
   }) => {
     await page.goto('/')
-    await page.getByRole('link', { name: 'Read the docs' }).click()
+    await page
+      .getByRole('navigation', { name: 'Primary' })
+      .getByRole('link', { name: 'Docs', exact: true })
+      .click()
     await expect(page).toHaveURL('/docs/')
     await expect(
       page
-        .locator('.overview-body')
-        .getByRole('link', { name: 'Browse examples' })
+        .locator('.docs-index')
+        .getByRole('link', { name: 'Examples', exact: true })
     ).toBeVisible()
     await page
       .getByRole('link', { name: 'Read the development changelog' })
@@ -358,7 +361,7 @@ test.describe('documentation adoption journey', () => {
         () => document.documentElement.scrollWidth <= window.innerWidth + 1
       )
     ).toBe(true)
-    const menu = page.getByRole('button', { name: /menu/i }).first()
+    const menu = page.getByRole('button', { name: 'Docs menu', exact: true })
     await expect(menu).toBeVisible()
     await menu.click()
     await expect(menu).toHaveAttribute('aria-expanded', 'true')

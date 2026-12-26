@@ -105,17 +105,6 @@ type CsvTableResult = CsvFailure | {
 // CsvValues
 type CsvValues = Readonly<Record<string, string>>;
 
-// csvAdapterPackageArea @internal @deprecated
-const csvAdapterPackageArea = "adapter";
-
-// csvAdapterPackageDependencies @internal @deprecated
-const csvAdapterPackageDependencies: readonly [
-    "@graphspotlight/core"
-];
-
-// csvAdapterPackageName @internal @deprecated
-const csvAdapterPackageName = "@graphspotlight/adapter-csv";
-
 // parseCsvGraph
 function parseCsvGraph(input: CsvGraphInput, options?: CsvParseOptions): CsvGraphResult;
 

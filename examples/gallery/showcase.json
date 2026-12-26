@@ -1,0 +1,57 @@
+[
+  {
+    "id": "react-service-map",
+    "title": "Find the service that breaks checkout",
+    "text": "A service map from OpenTelemetry traces. It follows the errors back to the service that causes them."
+  },
+  {
+    "id": "react-npm-explorer",
+    "title": "See what an npm package brings along",
+    "text": "Type a package name and get its whole dependency tree, live from the npm registry."
+  },
+  {
+    "id": "react-repo-map",
+    "title": "See how a repository hangs together",
+    "text": "Name a GitHub repository. Every circle is a file. Select one to see what a change to it could reach."
+  },
+  {
+    "id": "react-agent-replay",
+    "title": "Watch a coding agent at work",
+    "text": "Play back a run step by step, with every tool call, subagent and file it touched."
+  },
+  {
+    "id": "playground",
+    "title": "Draw your own data",
+    "text": "Paste text, CSV, JSON or Mermaid. Copy the code when it looks right."
+  },
+  {
+    "id": "react-knowledge-graph",
+    "title": "Walk through a knowledge graph",
+    "text": "Start with one node and load its neighbors step by step.",
+    "home": false
+  },
+  {
+    "id": "vanilla-spatial",
+    "title": "Look around a server room in 3D",
+    "text": "Every device stands where it was measured. Select one to see what depends on it.",
+    "home": false
+  },
+  {
+    "id": "vanilla-what-if",
+    "title": "Close a road and find the next route",
+    "text": "Disable a link in a depot network. The fastest route and the maximum flow update at once.",
+    "home": false
+  },
+  {
+    "id": "react-explorer",
+    "title": "Trace a request from shop to payment",
+    "text": "Pick two services and highlight the path between them, or search and filter the whole map.",
+    "home": false
+  },
+  {
+    "id": "vanilla-waterpipe",
+    "title": "Read the load of every link",
+    "text": "Links drawn as pipes that fill up with their traffic. Change one and watch it.",
+    "home": false
+  }
+]

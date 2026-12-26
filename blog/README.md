@@ -19,6 +19,7 @@ adds it to the index and the Atom feed, and links it to its neighbors by date.
 ## Write in Markdown
 
 - Start with the first paragraph. The title is the only H1; use `##` below it.
+  Two or more of these sections also appear as a list next to the post.
 - Name the language of each code block. Add a file name with `tsx [App.tsx]`.
 - A picture on its own line is a figure. Its title becomes the caption:
   `![What it shows](/blog/media/<slug>/x.webp "Caption")`.

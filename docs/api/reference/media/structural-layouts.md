@@ -14,6 +14,8 @@ optimization. The existing Dagre-backed `createHierarchicalLayout` remains
 available for unconstrained hierarchical placement.
 
 ```ts
+import { createConstrainedDagLayout } from '@graphspotlight/layouts'
+
 const layout = createConstrainedDagLayout({
   direction: 'LR',
   constraints: {
@@ -77,6 +79,9 @@ Workers and do not implement route or label placement. Existing layouts retain
 their behavior.
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createRadialLayout } from '@graphspotlight/layouts'
+
 const layout = createRadialLayout({ rootId: 'service', traversal: 'outgoing' })
 const engine = createGraphEngine({ graph, renderer, layout })
 engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 8 }))
@@ -120,6 +125,8 @@ parents. The edges of a tree can then cross. Set `placement: 'subtree'` to keep
 everything below a node together in one wedge of the circle:
 
 ```ts
+import { createRadialLayout } from '@graphspotlight/layouts'
+
 const layout = createRadialLayout({
   rootId: 'Management',
   placement: 'subtree'
@@ -167,6 +174,8 @@ deep chains. It does not move label centers. Only [stacked leaves](#stacked-leav
 come with edge routes.
 
 ```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
 const layout = createTreeLayout({
   mode: 'strict',
   traversal: 'outgoing',
@@ -213,6 +222,8 @@ Compact packing compares padded card extents at each shared depth, so a branch
 can use space beside a wider part of another branch at a different depth.
 
 ```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
 const layout = createTreeLayout({
   subtreePacking: 'compact',
   nodeGap: 24,
@@ -266,6 +277,8 @@ stand in one row. `leafPlacement: 'stacked'` places the childless nodes of a
 parent below each other, as in an organization chart:
 
 ```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
 const layout = createTreeLayout({ leafPlacement: 'stacked' })
 
 await engine.startLayout(layout, {
@@ -314,6 +327,8 @@ A layout can move nodes but not resize them. The parents get their radius from
 `getDiagnostics().circles`, which you put into a style rule:
 
 ```ts
+import { createCirclePackLayout } from '@graphspotlight/layouts'
+
 const layout = createCirclePackLayout<Entry>({
   parentId: ({ data }) => data!.folder,
   radius: ({ data }) => Math.sqrt(data!.lines) * 2
@@ -346,6 +361,10 @@ and `depth`, outer circles first. This suits React, where you pass the positions
 with the graph:
 
 ```tsx
+import { packCircles } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+
 const circles = packCircles([
   { id: 'src' },
   { id: 'main.ts', parentId: 'src', radius: 20 },
@@ -360,7 +379,7 @@ const graph = {
   edges: []
 }
 
-return <Graph graph={graph} layout={null} />
+return <Graph graph={graph} layout={null} style={{ height: 400 }} />
 ```
 
 The [repository map](../guides/repo-map.md) uses it to draw folders in a layer

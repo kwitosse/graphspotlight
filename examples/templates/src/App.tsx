@@ -1,4 +1,10 @@
-import { Suspense, useEffect, useState, useSyncExternalStore } from 'react'
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import { useCopy, useDarkMode } from '../../playground/src/hooks'
 import { templates, type Template } from './templates'
 
@@ -21,6 +27,14 @@ export function App() {
   const template = useTemplate()
   const theme = useDarkMode() ? 'dark' : 'light'
   const { id, title, description, Demo } = template
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    // On phones the templates are a rail. Bring the active one into view.
+    const link = nav.current?.querySelector<HTMLElement>('[aria-current]')
+    if (nav.current && link)
+      nav.current.scrollLeft =
+        link.offsetLeft - (nav.current.clientWidth - link.offsetWidth) / 2
+  }, [id])
   return (
     <div className="app">
       <header className="intro">
@@ -30,7 +44,7 @@ export function App() {
           whatever you like. The code is yours.
         </p>
       </header>
-      <nav aria-label="Templates">
+      <nav ref={nav} aria-label="Templates">
         <ul>
           {templates.map((item) => (
             <li key={item.id}>

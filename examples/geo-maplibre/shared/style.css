@@ -65,10 +65,8 @@ header p {
 }
 .eyebrow {
   color: light-dark(#35677b, #a6cad9);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  font-size: 0.75rem;
-  text-transform: uppercase;
+  font-weight: 500;
+  font-size: 14px;
 }
 .toolbar {
   display: flex;

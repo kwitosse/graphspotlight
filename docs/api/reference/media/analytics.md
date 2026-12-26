@@ -105,6 +105,8 @@ lists each color with its nodes. For paths and cycles, pass the IDs to
 `highlight` instead:
 
 ```tsx
+import { analyzeDependencies } from '@graphspotlight/analytics'
+
 const { cyclicComponents, cyclicEdgeIds } = analyzeDependencies(snapshot)
 const highlight = {
   highlightedNodeIds: cyclicComponents.flat(),

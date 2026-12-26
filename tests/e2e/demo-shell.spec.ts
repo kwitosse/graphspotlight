@@ -116,7 +116,7 @@ test('dark mode keeps selection and camera; buttons show every state', async ({
   }
   await expect(button).toBeFocused()
   await expect(button).toHaveCSS('outline-style', 'solid')
-  await expect(button).toHaveCSS('outline-color', 'rgb(173, 73, 12)')
+  await expect(button).toHaveCSS('outline-color', 'rgb(50, 79, 229)')
 })
 
 test('diagnostics stay reachable and collapse without losing focus', async ({
@@ -268,5 +268,5 @@ test('a themed HTML card keeps its draft and keyboard focus', async ({
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(note).toBeFocused()
   await expect(note).toHaveValue('Keep this draft')
-  await expect(note).toHaveCSS('outline-color', 'rgb(255, 189, 98)')
+  await expect(note).toHaveCSS('outline-color', 'rgb(155, 178, 255)')
 })

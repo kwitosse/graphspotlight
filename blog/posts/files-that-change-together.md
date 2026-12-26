@@ -22,9 +22,9 @@ You need Node 22 or later, git, and a repository with some history. No accounts.
 ```sh
 npm create vite@latest cochange -- --template vanilla-ts
 cd cochange
-npm install --save-exact @graphspotlight/analytics@0.1.0-alpha.3 \
-  @graphspotlight/engine@0.1.0-alpha.3 @graphspotlight/interactions@0.1.0-alpha.3 \
-  @graphspotlight/layouts@0.1.0-alpha.3 @graphspotlight/renderer@0.1.0-alpha.3
+npm install --save-exact @graphspotlight/analytics@0.1.0-alpha.5 \
+  @graphspotlight/engine@0.1.0-alpha.5 @graphspotlight/interactions@0.1.0-alpha.5 \
+  @graphspotlight/layouts@0.1.0-alpha.5 @graphspotlight/renderer@0.1.0-alpha.5
 rm -r src/*
 mkdir scripts
 git clone https://github.com/fastify/fastify.git ../fastify

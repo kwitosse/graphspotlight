@@ -32,6 +32,8 @@ the same `createGraphInputController`. Configure independent hover, click,
 selection, drag, pan and zoom through `options.policy`.
 
 ```ts
+import { attachGraphInput } from '@graphspotlight/interactions'
+
 const detach = attachGraphInput(surface, engine, renderer, {
   policy: { touchOwnership: 'graph', longPressMs: 500 },
   onLongPress: (pick) => showApplicationMenu(pick)
@@ -375,6 +377,11 @@ The framework components attach it for you. In plain TypeScript, call it after
 mounting and give the surface a name and `role="group"`:
 
 ```ts
+import {
+  attachGraphItemList,
+  selectionToInteractionRenderState
+} from '@graphspotlight/interactions'
+
 const detachList = attachGraphItemList(container, engine, {
   onSelectionChange: (selection) =>
     engine.setInteractionState(
@@ -395,6 +402,14 @@ visible order; `reconcileFocus` clears removed/filtered targets. IDs compare by
 visible data, even when the next key has not arrived yet.
 
 ```ts
+import {
+  createFocusState,
+  moveFocus,
+  focusToInteractionRenderState,
+  matchKeyboardShortcut,
+  DEFAULT_GRAPH_SHORTCUTS
+} from '@graphspotlight/interactions'
+
 let focus = createFocusState()
 focus = moveFocus(focus, [{ type: 'node', nodeId: 'a' }])
 engine.setInteractionState(
@@ -476,6 +491,8 @@ a context action. Set `focusOnPointerDown: false` when the host manages focus.
 Use the callable DOM input handle for application-owned graph refreshes:
 
 ```ts
+import { attachGraphInput } from '@graphspotlight/interactions'
+
 const input = attachGraphInput(surface, engine, renderer, { initialGraph })
 input.updateGraph(nextGraph)
 input.updateGraph(replacementGraph, 'replace')

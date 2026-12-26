@@ -20,6 +20,11 @@ The example uses `createCanvasImageCache` and `createCanvasImageVisual` from
 All switch nodes share one loaded asset; routers share the other.
 
 ```ts
+import {
+  createCanvasImageCache,
+  createCanvasImageVisual
+} from '@graphspotlight/renderer'
+
 const cache = createCanvasImageCache({ maxEntries: 2 })
 const asset = cache.acquire(
   new URL('./icons/router.svg', document.baseURI).href
@@ -30,6 +35,8 @@ const routerVisual = createCanvasImageVisual(asset, {
   fit: 'contain',
   background: '#f8fafc'
 })
+// The nodes must be at least as large as the image, or drawing it fails.
+engine.setTheme({ node: { shape: 'square', radius: 36 } })
 renderer.setVisuals({ node: () => routerVisual })
 const unsubscribe = asset.subscribe(() => renderer.invalidateVisuals())
 ```

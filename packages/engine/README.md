@@ -382,6 +382,8 @@ the current runtime snapshot before loading a newly derived graph, then prepare
 that graph before passing it to the engine:
 
 ```ts
+import { createGraphPositionMemory } from '@graphspotlight/engine'
+
 const positions = createGraphPositionMemory()
 
 positions.capture(engine.snapshot())
@@ -479,6 +481,13 @@ keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
 `attachGraphTimeline(element, engine, { nodeTime, edgeTime })` turns an element
 into a slider with a play button. The graph shows what existed at the chosen
 moment, and nothing else moves. See [the timeline guide](../../docs/guides/timeline.md).
+
+## Search, filter, details and menu
+
+`attachGraphSearch`, `attachGraphFilter` and `attachGraphDetails` turn an element
+into a search field, a filter and a panel for the selected item.
+`attachGraphContextMenu` opens your entries on a right click or a long press. See
+[search, filter and inspect](../../docs/guides/explore.md#without-a-framework).
 
 ## Resource-owning extensions
 

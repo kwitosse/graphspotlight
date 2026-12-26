@@ -38,6 +38,42 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('stays mounted when highlightNeighbors changes while a filter fails', async () => {
+    const onError = vi.fn()
+    const viewFilters = [
+      {
+        id: 'broken',
+        kind: 'node-filter' as const,
+        predicate: ({ id }: { readonly id: unknown }) => {
+          if (id === 'b') throw new Error('No such field')
+          return true
+        }
+      }
+    ]
+    const mounted = await mountGraph({ onError, viewFilters })
+    const a = { id: 'a', position: { x: 0, y: 0 } }
+    const graph = { nodes: [a, { id: 'b', position: { x: 50, y: 0 } }] }
+    const update = (props: Partial<GraphProps<TestNodeData>>) =>
+      act(async () =>
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            graph,
+            graphUpdatePolicy: 'preserve',
+            rendererFactory: mounted.rendererFactory,
+            viewFilters,
+            onError,
+            ...props
+          })
+        )
+      )
+    await update({})
+    expect(onError).toHaveBeenCalledOnce()
+    await update({ highlightNeighbors: false })
+    expect(onError).toHaveBeenCalledOnce()
+    expect(mounted.root.toJSON()).not.toBeNull()
+    await act(async () => mounted.root.unmount())
+  })
+
   it.each([
     { label: 'accepted graph input', options: {}, expectedFocus: true },
     {
@@ -516,8 +552,10 @@ describe('Graph React wrapper', () => {
     })
     expect(ready().getEngine()!.snapshot().nodes[1]!.position).toBeNull()
 
+    const run = vi.fn()
     const hosted = await mountGraph({
       graph: { nodes: [{ id: 'a' }, { id: 'b' }] } as never,
+      layout: { name: 'unused', run },
       onReady: (api) =>
         void api.getEngine()!.startLayout(createGridLayout(), {
           fitToView: false
@@ -528,6 +566,20 @@ describe('Graph React wrapper', () => {
     expect(Math.abs(a!.position!.x - b!.position!.x)).toBe(
       DEFAULT_GRID_LAYOUT_CELL_WIDTH
     )
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('reports the camera after a layout fits the graph', async () => {
+    const onViewportChange = vi.fn()
+    const { ready } = await mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] } as never,
+      layout: createGridLayout(),
+      fitToViewOnLayout: true,
+      onViewportChange
+    })
+    await act(() => vi.waitFor(() => expect(onViewportChange).toBeCalled()))
+    const viewport = ready().getEngine()!.getViewport()
+    expect(onViewportChange.mock.calls).toEqual([[viewport, 'layout']])
   })
 
   it('reports a pending layout failure to the current error callback', async () => {

@@ -20,7 +20,6 @@
   border: 1px solid var(--product-line);
   border-radius: var(--demo-radius);
   background: var(--product-surface);
-  box-shadow: var(--demo-raised);
 }
 
 .status-panel code {

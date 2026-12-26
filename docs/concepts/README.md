@@ -10,6 +10,9 @@ Start here when learning how the current GraphSpotlight packages fit together.
 - [Measured structural layouts](structural-layouts.md): BFS/metric rings,
   strict/spanning forests, measured bodies and exact component pins.
 
+- [Diagram layouts](diagram-layouts.md): swimlanes, timeline, mind map, treemap,
+  clusters and fourteen more well-known diagrams.
+
 - `layout-animation.md`: layout/camera interpolation, reduced motion, picking and interruption semantics.
 
 - `incremental-layout.md`: local refinement, hard and controlled pins, soft positional stability and group bounds.
@@ -42,6 +45,8 @@ Start here when learning how the current GraphSpotlight packages fit together.
   overlays, and current styling limits.
 - [Style scales and legends](style-scales.md): numeric, logarithmic, color,
   category and radius mappings with app-owned legend models.
+- [Ready-made styles](ready-made-styles.md): metric cards, rings, pies, portraits
+  and moving, gradient or road-like edges from one function call.
 - [Custom Canvas visuals](custom-canvas-visuals.md): bounded node/edge drawings,
   matching hit tests, LOD fallbacks and explicit visual-cache invalidation.
 - [Managed visual assets](managed-visual-assets.md): shared image loading,

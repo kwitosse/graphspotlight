@@ -13,9 +13,11 @@ export { normalizeEdgeMarker, normalizeStrokeDash } from './edge-decorations.js'
 export {
   createEdgeShaper,
   isZoomDependentEdge,
+  selfLoopExtents,
   zoomDependentEdges
 } from './edge-geometry.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
+export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
 export { sameNodeBody } from './node-shapes.js'
 export {
   addIncidentEdges,

@@ -251,7 +251,14 @@ function placeNames(
   })
 }
 
-export function createView(container: HTMLElement) {
+/** Colors of a page that shows the graph on its own ground. */
+export interface ViewColors {
+  readonly paper: string
+  readonly accent: string
+  readonly onAccent: string
+}
+
+export function createView(container: HTMLElement, colors?: ViewColors) {
   const atlas = createAtlasTheme(colorMode(root))
   const engine = createGraphEngine({
     graph: toGraph(),
@@ -260,10 +267,24 @@ export function createView(container: HTMLElement) {
     }),
     theme: {
       ...atlas.theme,
+      ...(colors && { backgroundColor: colors.paper }),
       node: { ...atlas.theme.node, radius: nodeRadius },
       label: { ...atlas.theme.label, backgroundFill: 'transparent' }
     },
-    interactionStyles: atlas.interactionStyles
+    interactionStyles: colors
+      ? {
+          ...atlas.interactionStyles,
+          selection: {
+            node: { stroke: colors.accent, strokeWidth: 3.25 },
+            edge: { stroke: colors.accent, strokeWidth: 3.25 },
+            label: {
+              ...atlas.interactionStyles.selection.label,
+              fill: colors.onAccent,
+              backgroundFill: colors.accent
+            }
+          }
+        }
+      : atlas.interactionStyles
   })
   // Without positions, so that the force layout does not start from the view
   // that happens to be on screen.

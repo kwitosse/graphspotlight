@@ -10,6 +10,8 @@ View filters hide nodes and edges from the view while the engine's source graph 
 Filters run in order and synchronously.
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+
 const engine = createGraphEngine({
   graph,
   renderer,

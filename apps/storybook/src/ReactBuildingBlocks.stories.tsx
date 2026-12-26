@@ -10,12 +10,20 @@ import { CityMap } from './recipes/custom-controls'
 import customSource from './recipes/custom-controls?raw'
 import { ProjectTeam } from './recipes/custom-timeline'
 import customTimelineSource from './recipes/custom-timeline?raw'
+import { GardenNeighbors, GardenSidebar } from './recipes/custom-explore'
+import customExploreSource from './recipes/custom-explore?raw'
+import { mountTrams } from './recipes/engine-explore'
+import engineExploreSource from './recipes/engine-explore?raw'
 import { mountUpgrade } from './recipes/engine-timeline'
 import engineTimelineSource from './recipes/engine-timeline?raw'
 import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
+import { ExploreServices } from './recipes/graph-explore'
+import exploreSource from './recipes/graph-explore?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
+import { GrowingShop } from './recipes/growing-group'
+import growingSource from './recipes/growing-group?raw'
 import { TeamProcess } from './recipes/layered-groups'
 import layeredSource from './recipes/layered-groups?raw'
 import { EuropeanUnion } from './recipes/graph-timeline'
@@ -43,6 +51,98 @@ export const ControlsAndMinimap = {
   )
 }
 
+export const Explore = {
+  name: 'Search, filter and inspect',
+  render: () => (
+    <Chrome>
+      <h1>Search, filter and inspect</h1>
+      <p>
+        Type a name and press Enter to go there. Switch a team off with the
+        filter. Select a service to read its details, and right-click it or
+        press it for a while to open its menu. The shop is invented.
+      </p>
+      <ExploreServices />
+      <Source source={exploreSource} />
+    </Chrome>
+  )
+}
+
+export const CustomizeExplore = {
+  name: 'Adapt search, filter and details',
+  render: () => (
+    <Chrome>
+      <h1>Adapt search, filter and details</h1>
+      <p>
+        A German garden planner. It translates every text, shares one corner,
+        shows its own details and starts with bad neighbors switched off.
+      </p>
+      <GardenNeighbors />
+      <h2>Next to the graph</h2>
+      <GardenSidebar />
+      <Source source={customExploreSource} />
+    </Chrome>
+  )
+}
+
+export const ExploreWithoutReact = {
+  name: 'Search and inspect without React',
+  render: function ExploreWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const search = useRef<HTMLDivElement>(null)
+    const filter = useRef<HTMLDivElement>(null)
+    const details = useRef<HTMLDivElement>(null)
+    const trams = useRef<ReturnType<typeof mountTrams>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountTrams(
+        surface.current!,
+        {
+          search: search.current!,
+          filter: filter.current!,
+          details: details.current!
+        },
+        setState
+      )
+      trams.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Search and inspect without React</h1>
+        <p>
+          Give the engine an empty element for each part. They can stand next to
+          the graph.
+        </p>
+        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+          <div style={{ width: 240 }}>
+            <div ref={search} />
+          </div>
+          <div ref={filter} />
+        </div>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Tram network"
+          tabIndex={0}
+          style={{ position: 'relative', height: 360 }}
+        />
+        <div ref={details} />
+        <button type="button" onClick={() => trams.current?.find()}>
+          Find a stop
+        </button>{' '}
+        <button type="button" onClick={() => trams.current?.toggleLine()}>
+          Line 2 on or off
+        </button>{' '}
+        <button type="button" onClick={() => trams.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Trip">{state}</output>
+        <Source source={engineExploreSource} />
+      </Chrome>
+    )
+  }
+}
+
 export const Groups = {
   name: 'Group nodes in React',
   render: () => (
@@ -54,6 +154,21 @@ export const Groups = {
       </p>
       <GroupedServices />
       <Source source={groupsSource} />
+    </Chrome>
+  )
+}
+
+export const GrowingGroup = {
+  name: 'Add nodes beside a group',
+  render: () => (
+    <Chrome>
+      <h1>Add nodes beside a group</h1>
+      <p>
+        New services of the shop appear inside its box, all others outside.
+        Everything that is already there stays in place.
+      </p>
+      <GrowingShop />
+      <Source source={growingSource} />
     </Chrome>
   )
 }

@@ -16,6 +16,26 @@ if (select) {
 }
 
 const doc = globalThis.document
+const header = doc.querySelector('.reader-nav')
+const siteMenu = header?.querySelector('.reader-menu')
+if (siteMenu) {
+  const show = (open) => {
+    siteMenu.setAttribute('aria-expanded', String(open))
+    header.dataset.menu = open ? 'open' : 'closed'
+  }
+  siteMenu.hidden = false
+  show(false)
+  siteMenu.addEventListener('click', () => show(header.dataset.menu !== 'open'))
+  header.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || header.dataset.menu !== 'open') return
+    show(false)
+    siteMenu.focus()
+  })
+  doc.addEventListener('click', (event) => {
+    if (!header.contains(event.target)) show(false)
+  })
+}
+
 const menu = doc.querySelector('#tsd-toolbar-menu-trigger')
 if (menu) {
   const sidebar = doc.querySelector('#api-menu')

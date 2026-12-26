@@ -14,9 +14,13 @@ import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
 import {
   GraphComponent,
+  GraphContextMenuComponent,
   GraphControlsComponent,
+  GraphDetailsComponent,
+  GraphFilterComponent,
   GraphMinimapComponent,
   GraphPanelComponent,
+  GraphSearchComponent,
   GraphTimelineComponent,
   type GraphCenterOptions
 } from '@graphspotlight/angular'
@@ -94,6 +98,23 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     <button data-embed-hide (click)="toggleParts()">
       Show or hide building blocks
     </button>
+    <button data-embed-hide (click)="showApi()">Go to API</button>
+    <button data-embed-hide (click)="showAll()">Show all</button>
+    <button data-embed-hide (click)="measureImage()">Measure image</button>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <div class="graph">
+      <ng-container #surface></ng-container>
+    </div>
+    <!-- Building blocks outside the graph position themselves in here. -->
+    <div
+      [style]="{ position: 'relative', height: partSummary() ? '10rem' : 0 }"
+    >
+      <ng-container #outside></ng-container>
+    </div>
+    <ng-container #below></ng-container>
+    <!-- These texts change in use. Above the graph they would move it. -->
     <output data-embed-hide aria-label="Building blocks">{{
       partSummary()
     }}</output>
@@ -123,27 +144,17 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     <output data-embed-hide aria-label="Disposed layout count">{{
       disposedLayouts()
     }}</output>
-    <button data-embed-hide (click)="showApi()">Go to API</button>
-    <button data-embed-hide (click)="showAll()">Show all</button>
-    <button data-embed-hide (click)="measureImage()">Measure image</button>
     <output data-embed-hide aria-label="Image size">{{ imageSize() }}</output>
     <output data-embed-hide aria-label="Selection">{{ selected() }}</output>
-    @if (error()) {
-      <p role="alert">{{ error() }}</p>
-    }
-    <div class="graph">
-      <ng-container #surface></ng-container>
-    </div>
-    <!-- Building blocks outside the graph position themselves in here. -->
-    <div
-      [style]="{ position: 'relative', height: partSummary() ? '10rem' : 0 }"
-    >
-      <ng-container #outside></ng-container>
-    </div>
-    <ng-container #below></ng-container>
     @if (partSummary()) {
       <button data-embed-hide (click)="stepBack()">Two years back</button>
       <button data-embed-hide (click)="togglePlaying()">Play or pause</button>
+      <button data-embed-hide (click)="find()">Find a node</button>
+      <button data-embed-hide (click)="toggleMail()">Mail on or off</button>
+      <output data-embed-hide aria-label="Explored">{{ explored() }}</output>
+      <output data-embed-hide aria-label="Explore parts">{{
+        exploreSummary()
+      }}</output>
       <output data-embed-hide aria-label="Timeline state">{{
         timelineState()
       }}</output>
@@ -174,6 +185,10 @@ class Example {
   readonly imageSize = signal('None')
   readonly timelineState = signal('')
   private timeline?: GraphTimelineComponent
+  readonly explored = signal('')
+  readonly exploreSummary = signal('')
+  private search?: GraphSearchComponent
+  private filter?: GraphFilterComponent
   readonly closedGroups = signal('None')
   readonly closedNodes = signal('None')
   readonly disposedLayouts = signal(0)
@@ -352,6 +367,7 @@ class Example {
       )
     )
     this.timeline = time
+    this.explore(engine, this.below)
 
     const { instance: buttons } = controls
     const { instance: overview } = minimap
@@ -389,6 +405,76 @@ class Example {
     )
   }
 
+  /** Adds search, filter, details and a menu next to the graph. */
+  private explore(engine: GraphEngine, outlet: ViewContainerRef): void {
+    const search = outlet.createComponent(GraphSearchComponent)
+    search.setInput('engine', engine)
+    search.setInput('edges', true)
+    search.setInput('maxResults', 5)
+    search.setInput('zoom', 1.2)
+    search.setInput('searchText', () => 'service')
+    search.setInput('labels', { search: 'Search services' })
+    const filter = outlet.createComponent(GraphFilterComponent)
+    filter.setInput('engine', engine)
+    filter.setInput('facets', [
+      { label: 'Name', nodeValue: ({ id }: { id: string }) => id }
+    ])
+    filter.setInput('defaultHidden', {})
+    filter.setInput('labels', { filter: 'Filter services' })
+    const details = outlet.createComponent(GraphDetailsComponent)
+    details.setInput('engine', engine)
+    details.setInput('labels', { connections: 'Calls' })
+    const menu = outlet.createComponent(GraphContextMenuComponent)
+    menu.setInput('engine', engine)
+    menu.setInput('items', () => [{ label: 'Restart', onSelect() {} }])
+    menu.setInput('labels', { canvas: 'Services' })
+
+    const { instance: field } = search
+    const { instance: list } = filter
+    const { instance: panel } = details
+    const { instance: actions } = menu
+    field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
+    list.hiddenChange.subscribe((hidden) =>
+      this.explored.set(`Hidden: ${JSON.stringify(hidden)}`)
+    )
+    panel.itemChange.subscribe((item) => {
+      if (!item) this.explored.set('Details closed')
+    })
+    this.search = field
+    this.filter = list
+    this.exploreSummary.set(
+      [
+        field.engine() === engine &&
+          list.engine() === engine &&
+          panel.engine() === engine &&
+          actions.engine() === engine &&
+          'same graph',
+        `${field.labels()?.search} at ${field.position()}`,
+        `${field.maxResults()} results, zoom ${field.zoom()}`,
+        field.edges() && field.searchText() && 'edges and own text',
+        `${list.labels()?.filter} at ${list.position()}`,
+        `${list.facets().length} list`,
+        list.defaultHidden() && !list.defaultOpen() && 'closed',
+        `${panel.labels()?.connections} at ${panel.position()}`,
+        panel.fields() && panel.connections() && 'fields and neighbors',
+        `menu for ${actions.labels()?.canvas}: ${
+          actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }).length
+        } entry`
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    )
+  }
+
+  find(): void {
+    this.search?.focus()
+  }
+
+  toggleMail(): void {
+    const isHidden = this.filter?.getHidden()['Name'] !== undefined
+    this.filter?.setHidden(isHidden ? {} : { Name: ['mail'] })
+  }
+
   stepBack(): void {
     this.timeline?.setTime((this.timeline.getTime() ?? 2024) - 2)
   }
@@ -409,7 +495,11 @@ class Example {
       () => new GraphComponent(),
       () => new GraphControlsComponent(),
       () => new GraphMinimapComponent(),
-      () => new GraphTimelineComponent()
+      () => new GraphTimelineComponent(),
+      () => new GraphSearchComponent(),
+      () => new GraphFilterComponent(),
+      () => new GraphDetailsComponent(),
+      () => new GraphContextMenuComponent()
     ])
       try {
         construct()
@@ -426,7 +516,15 @@ class Example {
       'ɵcmp' in GraphPanelComponent && GraphPanelComponent.ɵcmp,
       'ɵfac' in GraphPanelComponent && GraphPanelComponent.ɵfac,
       'ɵcmp' in GraphTimelineComponent && GraphTimelineComponent.ɵcmp,
-      'ɵfac' in GraphTimelineComponent && GraphTimelineComponent.ɵfac
+      'ɵfac' in GraphTimelineComponent && GraphTimelineComponent.ɵfac,
+      'ɵcmp' in GraphSearchComponent && GraphSearchComponent.ɵcmp,
+      'ɵfac' in GraphSearchComponent && GraphSearchComponent.ɵfac,
+      'ɵcmp' in GraphFilterComponent && GraphFilterComponent.ɵcmp,
+      'ɵfac' in GraphFilterComponent && GraphFilterComponent.ɵfac,
+      'ɵcmp' in GraphDetailsComponent && GraphDetailsComponent.ɵcmp,
+      'ɵfac' in GraphDetailsComponent && GraphDetailsComponent.ɵfac,
+      'ɵcmp' in GraphContextMenuComponent && GraphContextMenuComponent.ɵcmp,
+      'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [

@@ -14,13 +14,17 @@ export {
 export {
   awaitsFirstLayout,
   finishLayout,
+  isArranging,
+  onLayoutFit,
   updateGraphViewport
 } from './binding-props.js'
 export {
+  reportFailedDataFilters,
   updateGraphPresentation,
   type GraphPresentation,
   type GraphPresentationUpdate
 } from './presentation-update.js'
+export { keepFitsClearOf } from './covered-areas.js'
 export { centerGraphOnNode } from './center-on-node.js'
 export { groupBoxAt } from './group-layer.js'
 export { isGroupViewNode } from './grouped-view.js'

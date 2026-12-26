@@ -15,6 +15,7 @@ import {
 import {
   createScreenProjector,
   worldToScreen,
+  type SceneExtentItem,
   type ScreenPoint,
   type WorldPoint
 } from './viewport.js'
@@ -363,9 +364,12 @@ function edgePath<NodeData, EdgeData>(
     const extent = node === undefined ? { x: 12, y: 12 } : nodeExtent(node)
     const nodeRadius = extent.y * zoom
     const radius =
-      Math.max(18, Math.min(extent.x, extent.y) * zoom * 1.15) +
+      Math.max(LOOP_RADIUS, Math.min(extent.x, extent.y) * zoom * LOOP_SCALE) +
       index * LOOP_SPACING
-    const center = { x: source.x, y: source.y - radius - nodeRadius * 0.55 }
+    const center = {
+      x: source.x,
+      y: source.y - radius - nodeRadius * LOOP_LIFT
+    }
     let low = 0,
       high = Math.PI / 2
     for (let i = 0; i < 40; i += 1) {
@@ -464,6 +468,39 @@ function edgePath<NodeData, EdgeData>(
 }
 
 const LOOP_SPACING = 10
+/** Smallest loop radius in CSS pixels. */
+const LOOP_RADIUS = 18
+/** Loop radius of a larger node, as a share of its smaller half size. */
+const LOOP_SCALE = 1.15
+/** Where a loop starts above the node center, as a share of its half height. */
+const LOOP_LIFT = 0.55
+
+/**
+ * The room that `count` loops take above their node, for
+ * {@link fitSceneExtents}. The first item is the loop that grows with zoom, the
+ * second one is the smallest loop, which keeps its size.
+ *
+ * @hidden
+ */
+export function selfLoopExtents(
+  node: RenderNode,
+  position: WorldPoint,
+  count: number
+): SceneExtentItem[] {
+  const extent = nodeExtent(node)
+  const radius = Math.min(extent.x, extent.y) * LOOP_SCALE
+  const spread = (count - 1) * LOOP_SPACING + 1
+  const above = (radius: number, pixels: number): SceneExtentItem => {
+    const height = extent.y * LOOP_LIFT + 2 * radius
+    return {
+      center: { x: position.x, y: position.y - height / 2 },
+      halfWidth: radius,
+      halfHeight: height / 2,
+      margin: { top: 2 * pixels, right: pixels, left: pixels }
+    }
+  }
+  return [above(radius, spread), above(0, LOOP_RADIUS + spread)]
+}
 /** Slot of the middle edge in an odd fan, unless it is drawn straight. */
 const MIDDLE_SLOT = 0.65
 

@@ -1,6 +1,6 @@
 ---
-title: 'Graph Playground: Paste CSV, JSON or Mermaid'
-description: Paste text, CSV, JSON or a Mermaid flowchart and get a graph you can explore, restyle, share as a link and copy as code. No account needed.
+title: 'Graph Playground: Paste CSV, JSON, Mermaid or DOT'
+description: Paste text, CSV, JSON, a Mermaid flowchart or a Graphviz file and get a graph you can explore, restyle, share as a link and copy as code. No account needed.
 ---
 
 # Try your data in the playground
@@ -15,12 +15,14 @@ code. You need no account and no installation.
 The playground recognizes the format while you type. **Open file** and drag and
 drop work too.
 
-| Format  | Example                              | Good for                    |
-| ------- | ------------------------------------ | --------------------------- |
-| Text    | `Web -> Orders: calls`               | Sketching a graph by hand   |
-| Table   | `from,to,type`                       | CSV files and spreadsheets  |
-| JSON    | `{ "nodes": [...], "edges": [...] }` | Data from an app or an API  |
-| Mermaid | `flowchart LR`                       | Diagrams from your Markdown |
+| Format        | Example                              | Good for                           |
+| ------------- | ------------------------------------ | ---------------------------------- |
+| Text          | `Web -> Orders: calls`               | Sketching a graph by hand          |
+| Table         | `from,to,type`                       | CSV files and spreadsheets         |
+| JSON          | `{ "nodes": [...], "edges": [...] }` | Data from an app or an API         |
+| Mermaid       | `flowchart LR`                       | Diagrams from your Markdown        |
+| Graphviz      | `digraph { a -> b }`                 | DOT files from other tools         |
+| GraphML, GEXF | `<graphml>`, `<gexf>`                | Files from Gephi, yEd and NetworkX |
 
 **Text.** Write one connection per line. `A -> B` has a direction, `A -- B` has
 none, and `A -> B -> C` is a chain. Text after a colon is the label. A line
@@ -37,8 +39,14 @@ once. A table with an `id` and a `manager` or `parent` column becomes a tree.
 Flow, Cytoscape, vis-network and Graphology, lists of connections, and nested
 `children`. Positions and styles from other libraries are not taken over.
 
-**Mermaid.** Nodes, links, link labels and subgraphs of flowcharts are read.
-Styles and other diagram types are not.
+**Mermaid and Graphviz.** Nodes, edges, labels, groups, shapes and colors are
+read. You can paste a Markdown text with a Mermaid flowchart in it: the first one
+is drawn. Parts that look different here are listed below the text. The
+[diagram guide](./diagram-import.md) says what is read. Other Mermaid diagrams,
+such as sequence diagrams, are not.
+
+**GraphML and GEXF.** Labels, data, colors and shapes are read. The playground
+arranges the nodes itself, so positions and sizes from the file are not used.
 
 The playground draws up to 2,000 nodes and 6,000 edges and reads up to one
 million characters. These limits belong to the playground, not to the library.
@@ -46,7 +54,8 @@ million characters. These limits belong to the playground, not to the library.
 ## Find a line in the graph
 
 Click a node or an edge to mark its line in the text. Put the cursor in a line to
-mark its item in the graph. This works for text, tables and Mermaid.
+mark its item in the graph. This works for text, tables, Mermaid and
+Graphviz.
 
 ## Find groups and key nodes
 

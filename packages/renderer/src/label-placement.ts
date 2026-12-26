@@ -777,8 +777,8 @@ function pathAnchorOffsets(
   if (anchor.position === 'center') {
     const limit = total * 0.1
     offsets.push(total / 2)
-    // No division: minifiers can name the constant `of`, and Vite 5 then reads
-    // `of/2` as the start of a regular expression and stops the build.
+    // No division here: a minifier can call the constant `of`, and Vite 5 then
+    // reads `of / 2` as the start of a regular expression and stops the build.
     for (let k = 1; k * 2 <= PATH_ANCHOR_SLIDES; k++) {
       const delta = k * PATH_ANCHOR_STEP
       if (delta > limit) break

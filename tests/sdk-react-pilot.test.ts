@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createGraphInputController,
-  createGraphSourceUpdates,
   type GraphInputPolicy
 } from '@graphspotlight/interactions'
+import { createGraphSourceUpdates } from '@graphspotlight/interactions/internal'
 import {
   createViewport,
   screenToWorld,

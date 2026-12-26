@@ -74,6 +74,9 @@ Open the URL Vite prints and click a service. To use your own data, edit
 
 ## Next.js client recipe
 
+The [Next.js guide](./nextjs.md) shows a first graph. This recipe also arranges
+the nodes in a worker.
+
 Copy this component into your client code. Keep the `'use client'` directive
 above the imports, and pass your own theme or leave `theme` out:
 

@@ -157,6 +157,11 @@ To filter, read the state before the predicate, inside `$derived.by`, and pass t
 result as `{viewFilters}`:
 
 ```ts
+import type { GraphViewFilter } from '@graphspotlight/svelte'
+import type { Service } from './service-graph'
+
+let statuses = $state<Service['status'][]>(['ok', 'down'])
+
 const viewFilters = $derived.by((): GraphViewFilter<Service>[] => {
   const shown = [...statuses]
   return [
@@ -222,14 +227,21 @@ To filter, read the signal before the predicate, inside `computed`, and pass the
 result as `[viewFilters]="viewFilters()"`:
 
 ```ts
-readonly viewFilters = computed((): GraphViewFilter<Service>[] => {
-  const shown = this.statuses()
-  return [
-    {
-      id: 'status',
-      kind: 'node-filter',
-      predicate: (node) => shown.includes(node.data!.status)
-    }
-  ]
-})
+import { computed, signal } from '@angular/core'
+import type { GraphViewFilter } from '@graphspotlight/angular'
+import type { Service } from './service-graph'
+
+export class ServiceGraphComponent {
+  readonly statuses = signal<Service['status'][]>(['ok', 'down'])
+  readonly viewFilters = computed((): GraphViewFilter<Service>[] => {
+    const shown = this.statuses()
+    return [
+      {
+        id: 'status',
+        kind: 'node-filter',
+        predicate: (node) => shown.includes(node.data!.status)
+      }
+    ]
+  })
+}
 ```

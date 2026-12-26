@@ -152,3 +152,29 @@ test('pipes find a new way around the pond', async ({ page }) => {
   await drag([47.7, 47], [38, 47])
   await expect.poll(picture).not.toBe(before)
 })
+
+// Clicking a sample names its function.
+for (const [id, name, x, y] of [
+  ['node-styles--pick-node-style', 'createProgressRingVisual', 42.6, 36],
+  ['line-styles--pick-line-style', 'createCometEdgeVisual', 30, 25]
+] as const)
+  test(id + ' names ' + name, async ({ page }) => {
+    const { status, point } = await open(page, id)
+    const spot = await point(x, y)
+    await page.mouse.click(spot.x, spot.y)
+    await expect(status).toContainText(name)
+  })
+
+test('key figures stand still with reduced motion', async ({ page }) => {
+  const { picture } = await open(page, 'metric-cards--follow-shoppers')
+  const before = await picture()
+  await page.waitForTimeout(300)
+  expect(await picture()).toBe(before)
+})
+
+test('a dragged table takes its lines along', async ({ page }) => {
+  const { picture, drag } = await open(page, 'table-cards--read-library')
+  const before = await picture()
+  await drag([50, 50], [50, 70])
+  await expect.poll(picture).not.toBe(before)
+})

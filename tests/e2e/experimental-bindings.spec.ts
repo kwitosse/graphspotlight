@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import type { GraphEngine } from '@graphspotlight/engine'
 
 interface Probes {
@@ -12,6 +12,19 @@ declare global {
     graphspotlightExample?: GraphEngine
     bindingProbes?: Probes
   }
+}
+
+/** Where the first node is drawn, in pixels of the Canvas. */
+function firstNode(page: Page): Promise<{ x: number; y: number }> {
+  return page.evaluate(() => {
+    const engine = window.graphspotlightExample!
+    const viewport = engine.getViewport()
+    const position = engine.snapshot().nodes[0].position!
+    return {
+      x: viewport.width / 2 + (position.x - viewport.center.x) * viewport.zoom,
+      y: viewport.height / 2 + (position.y - viewport.center.y) * viewport.zoom
+    }
+  })
 }
 
 for (const framework of ['svelte', 'angular']) {
@@ -77,17 +90,7 @@ for (const framework of ['svelte', 'angular']) {
         )
       )
       .not.toBeNull()
-    const point = await page.evaluate(() => {
-      const engine = window.graphspotlightExample!
-      const viewport = engine.getViewport()
-      const position = engine.snapshot().nodes[0].position!
-      return {
-        x:
-          viewport.width / 2 + (position.x - viewport.center.x) * viewport.zoom,
-        y:
-          viewport.height / 2 + (position.y - viewport.center.y) * viewport.zoom
-      }
-    })
+    const point = await firstNode(page)
     await expect
       .poll(() =>
         page.evaluate(
@@ -140,6 +143,34 @@ for (const framework of ['svelte', 'angular']) {
   })
 }
 
+// A status text above the graph once wrapped to a new line under the pointer
+// and moved the node away before the click. Where it wraps depends on the font.
+test('angular graph stays in place under the pointer', async ({ page }) => {
+  await page.goto('/angular/basic/')
+  const canvas = page.getByRole('region', { name: 'Graph' }).locator('canvas')
+  const lastInput = page.getByLabel('Last input')
+  // The heading scrolls along, so the distance to it only shows a move.
+  const top = () =>
+    canvas.evaluate(
+      (element) =>
+        element.getBoundingClientRect().top -
+        document.querySelector('h1')!.getBoundingClientRect().top
+    )
+  for (let width = 800; width >= 360; width -= 40) {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.getByRole('heading', { name: 'Angular graph' }).hover()
+    await expect(lastInput).not.toContainText('pointer on graph')
+    const before = await top()
+    await expect(async () => {
+      await canvas.hover({ position: await firstNode(page) })
+      await expect(lastInput).toContainText('pointer on graph', {
+        timeout: 500
+      })
+    }).toPass()
+    expect(await top(), `${width} px`).toBe(before)
+  }
+})
+
 test('angular building blocks work outside the graph with its engine', async ({
   page
 }) => {
@@ -181,6 +212,15 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect.poll(visibleEdges).toBe(3)
   await page.getByRole('button', { name: 'Play or pause' }).click()
   await expect(page.getByLabel('Timeline state')).toHaveText('paused at 2024')
+  await expect(page.getByLabel('Explore parts')).toHaveText(
+    'same graph · Search services at top-left · 5 results, zoom 1.2 · edges and own text · Filter services at top-right · 1 list · closed · Calls at top-right · fields and neighbors · menu for Services: 1 entry'
+  )
+  await page.getByRole('button', { name: 'Find a node' }).click()
+  await page.keyboard.type('mail')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Explored')).toHaveText('Found a node')
+  await page.getByRole('button', { name: 'Mail on or off' }).click()
+  await expect(page.getByLabel('Explored')).toHaveText('Details closed')
 
   await page.getByRole('button', { name: 'API', exact: true }).click()
   await expect(page.getByLabel('Closed branch')).toHaveText('api')
@@ -194,7 +234,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect(overview).toHaveCount(0)
   await page.getByRole('button', { name: 'Inspect Angular ownership' }).click()
   await expect(page.getByLabel('Angular ownership')).toHaveText(
-    'graphspotlight-graph · standalone · compiled graph mounted · 4 compiled building blocks · direct construction requires Angular injection'
+    'graphspotlight-graph · standalone · compiled graph mounted · 8 compiled building blocks · direct construction requires Angular injection'
   )
   expect(errors).toEqual([])
 })

@@ -7,6 +7,9 @@ Entry point: @hidden
 ## Exports
 
 ```ts
+// CARD_ATTRIBUTE
+const CARD_ATTRIBUTE = "data-graphspotlight-card";
+
 // RecordChanges @hidden
 interface RecordChanges<T> {
     readonly base: readonly T[];
@@ -64,6 +67,9 @@ function edgeEndPlaces(edges: RecordChanges<RenderEdge>, nodes: RecordChanges<Re
 // fitSceneExtents @hidden
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
 
+// isCardTarget
+function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
+
 // isZoomDependentEdge @hidden
 function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;
 
@@ -105,6 +111,9 @@ function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegio
 
 // sameNodeBody @hidden
 function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
+
+// selfLoopExtents @hidden
+function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number): SceneExtentItem[];
 
 // zoomDependentEdges @hidden
 function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;

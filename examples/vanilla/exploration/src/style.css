@@ -49,10 +49,8 @@
   display: grid;
   gap: 6px;
   color: var(--product-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .graphora-companion input[type='search'] {
@@ -69,10 +67,8 @@
 .graphora-companion h2 {
   margin: 6px 0 0;
   color: var(--product-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .graphora-companion ul {
