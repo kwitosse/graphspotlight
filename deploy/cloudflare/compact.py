@@ -13,6 +13,7 @@ APPS = (
     ("react-repo-map", "react/repo-map/", "guides/repo-map.html"),
     ("react-agent-replay", "react/agent-replay/", "guides/agent-replay.html"),
     ("playground", "playground/", "guides/playground.html"),
+    ("react-fraud-investigation", "react/fraud-investigation/", "guides/fraud-investigation.html"),
     ("react-knowledge-graph", "react/knowledge-graph/", "concepts/data-reconciliation.html"),
     ("vanilla-spatial", "vanilla/spatial/", "concepts/spatial-graphs.html"),
     ("vanilla-what-if", "vanilla/what-if/", "concepts/graph-investigations.html"),
@@ -38,13 +39,13 @@ GETTING_STARTED = "docs/getting-started/index.html"
 INSTALL = "docs/getting-started/isolated-consumers.html"
 INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
 INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
-ALPHA_VERSION = b"0.1.0-alpha.5"
-ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at"
-ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available on npm as <code>" + ALPHA_VERSION
+ALPHA_VERSION = b"0.1.0-alpha.6"
+ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 24 SDK packages are available on npm at"
+ALPHA_GETTING_STARTED = (b"All 24 SDK packages are available on npm as <code>" + ALPHA_VERSION
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "f7c038cd3f95ff54d7e55a8f691dbf5184d0307dc3680d4e6cd001377f95eea9"
+ALPHA_STATUS_DIGEST = "68e7c3068061218209fd83239ec4fd1db8e89396e2c976ad7ab071b472828e20"
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
 HOME_STATUS = re.compile(rb'<a\b[^>]*\bhref="\./docs/project-status\.html"[^>]*>\s*MIT license \xc2\xb7 npm alpha\s*</a\s*>')
 INSTALL_WORDS = re.compile(rb"\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\b", re.I)
@@ -177,6 +178,7 @@ EXTERNAL = {
             "/blob/main/CONTRIBUTING.md", "/issues/new/choose", "/security/policy")),
     },
     ROADMAP: {IDEAS, REPOSITORY + "/issues/384"},
+    "docs/migrations/gojs.html": {"https://gojs.net/latest/pricing"},
     MIGRATIONS: {REPOSITORY + "/tree/main/examples/migrations"},
     GETTING_STARTED: STARTERS,
     INSTALL: STARTERS | {
@@ -207,8 +209,8 @@ CHUNK_PAGES = {name.removeprefix("docs/").removesuffix(".html").replace("/", "_"
 # The repository map opens with a saved map of this repository and names it once per bundle.
 REPO_MAP_SAMPLE = re.compile(r"(?:react/repo-map|blog/demos)/assets/index-[\w-]{8}\.js")
 PUBLISHED = (
-    "adapter-csv", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre", "adapter-neo4j",
-    "analytics", "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
+    "adapter-csv", "adapter-diagram", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre",
+    "adapter-neo4j", "analytics", "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
     "layout-elk", "layout-webgl", "layouts", "react", "renderer", "renderer-webgl", "spatial", "svelte", "vue",
 )
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"

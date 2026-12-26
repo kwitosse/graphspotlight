@@ -1,3 +1,4 @@
+import { warnIgnoredFields } from './setup-warnings.js'
 import type {
   GraphEngineOptions,
   GraphEngineFitOptions,
@@ -293,6 +294,7 @@ export class GraphEngine<
     if (options.store && options.graph) {
       this.store.loadGraph(options.graph)
     }
+    if (options.graph) warnIgnoredFields(options.graph)
 
     this.state.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,
@@ -444,6 +446,7 @@ export class GraphEngine<
       ...(view.status === 'current' ? view.snapshot.nodes : [])
     ])
     const result = this.store.loadGraph(graph)
+    warnIgnoredFields(graph)
     if (this.store.snapshot().nodes.some(({ position }) => position !== null))
       arrangedTogether.forgetPrevious()
     return result
@@ -981,7 +984,7 @@ export class GraphEngine<
 
   applyLayoutResult(
     result: CustomLayoutResult,
-    options: Omit<GraphEngineLayoutOptions, 'measureNodes'> = {}
+    options: Omit<GraphEngineLayoutOptions, 'measureNodes' | 'animate'> = {}
   ): GraphEngineLayoutApplication {
     return applyLayoutResult(
       this.state,

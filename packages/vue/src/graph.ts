@@ -710,7 +710,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
             () =>
               current.engine.runLayout(
                 keepCamera
-                  ? { ...layoutOptions(), fitToView: false }
+                  ? { ...layoutOptions(), fitToView: false, animate: false }
                   : layoutOptions()
               ),
             () => current.active && current.layoutRun === run
@@ -1495,9 +1495,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
               viewFilters: undefined
             }
           }
-          // A new layout starts from the source graph, like a new graph does.
+          // A new layout starts from the source graph, like a new graph does. One
+          // that animates starts from what is on the screen.
           const updated =
-            graphChanged || (layoutChanged && !preserve)
+            graphChanged ||
+            (layoutChanged && !preserve && !props.layoutOptions?.animate)
               ? current.sourceUpdates?.updateGraph(
                   graph,
                   preserve ? 'preserve' : 'replace'

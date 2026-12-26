@@ -7,6 +7,9 @@ Entry point: @hidden
 ## Exports
 
 ```ts
+// CARD_ATTRIBUTE
+const CARD_ATTRIBUTE = "data-graphspotlight-card";
+
 // FilledArea
 interface FilledArea {
     readonly x: number;
@@ -100,6 +103,9 @@ function focusFromPointer(element: HTMLElement): void;
 
 // hasNodeDecorations
 function hasNodeDecorations(style: ResolvedNodeStyle): boolean;
+
+// isCardTarget
+function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
 
 // isZoomDependentEdge @hidden
 function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;

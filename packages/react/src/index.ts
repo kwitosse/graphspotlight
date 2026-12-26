@@ -27,8 +27,10 @@ export {
 } from './edge-overlays.js'
 
 import {
+  toggleClicked,
   useGraphStructure,
   useStructureLayers,
+  type GraphStructure,
   type GraphStructureProps
 } from './structure.js'
 export type { GraphGroupBackground, GraphStructureProps } from './structure.js'
@@ -112,6 +114,7 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  centerGraphOnNode,
   fillParent,
   isArranging,
   onLayoutFit,
@@ -203,7 +206,15 @@ import {
   type GraphTooltipRender,
   type TooltipStore
 } from './tooltip.js'
+import {
+  createNodeContentStore,
+  NodeContent,
+  useNodeContentLook,
+  type GraphNodeRender,
+  type NodeContentStore
+} from './node-content.js'
 export type { GraphTooltipRender } from './tooltip.js'
+export type { GraphNodeContent, GraphNodeRender } from './node-content.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
 
 export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
@@ -320,6 +331,21 @@ export interface GraphProps<
    * goes in `data`. Keep the reference stable: a new object loads the data again.
    */
   readonly graph: RawGraphInput<NodeData, EdgeData>
+  /**
+   * Draws every node as your own React content, for example a card with a
+   * button. The graph measures the content, keeps the cards apart in the layout
+   * and ends the edges at their border. Drag, click and hover work on the whole
+   * card except on its buttons, links and fields. Content that changes updates
+   * in place and moves nothing.
+   *
+   * It runs inside your component, so state and context work as usual. Closed
+   * groups stay drawn nodes. An exported image shows the edges without the
+   * cards. Needs the Canvas renderer.
+   *
+   * The camera frames the cards at the start and after a layout, unless you
+   * pass `viewport`, `defaultViewport` or `fitToViewOnLayout={false}`.
+   */
+  readonly renderNode?: GraphNodeRender<NodeData>
   /**
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known
@@ -554,6 +580,12 @@ export interface GraphProps<
 export interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
   /** Defaults to the current zoom. */
   readonly zoom?: number
+  /**
+   * Opens the closed groups and branches around the node first. With
+   * `collapsedGroupIds` or `collapsedNodeIds`, the graph asks for the change
+   * through `onCollapsedGroupsChange` or `onCollapsedNodesChange`.
+   */
+  readonly reveal?: boolean
 }
 
 export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
@@ -562,6 +594,10 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
    * the graph is not mounted.
    */
   getEngine(): GraphEngine<NodeData, EdgeData> | null
+  /** The renderer, for example to add layers or edge editing. */
+  getRenderer(): CanvasGraphRenderer<NodeData, EdgeData> | null
+  /** The element of the graph, which receives pointer and key events. */
+  getElement(): HTMLElement | null
   /** The current camera. Null while the graph is not mounted. */
   getViewport(): ViewportState | null
   /** Moves the camera at once. Values that you leave out stay as they are. */
@@ -651,6 +687,18 @@ interface Runtime<NodeData, EdgeData> {
   ) => void
   sourceUpdates?: GraphSourceUpdates<NodeData, EdgeData>
   readonly follower: GraphNewNodeFollower
+  readonly structure: {
+    readonly current: GraphStructure<NodeData, EdgeData>
+  }
+  /** The layout work started for the props. Never rejects. */
+  work: Promise<void>
+  /** A node to center on once its group or branch is open. */
+  pendingCenter?: {
+    readonly nodeId: GraphId
+    readonly options: GraphCenterOptions
+  }
+  /** Continues with the first layout once the cards have their sizes. */
+  awaitCards?: () => void
   /** Set when the graph's own positions decide the first camera. */
   framing?: { readonly pending: boolean }
   /** The camera before and after framing, to frame again with group boxes. */
@@ -704,14 +752,20 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   DefaultRenderer: typeof SlimCanvasGraphRenderer
 ): React.ReactElement {
   const structure = useGraphStructure(ownProps)
+  const hasCards = ownProps.renderNode !== undefined
   const props: ResolvedProps<NodeData, EdgeData> = {
     ...ownProps,
+    ...useNodeContentLook(hasCards, ownProps.visuals, ownProps.styleRules),
     viewFilters: structure.viewFilters,
     viewGroups: structure.viewGroups
   }
   const containerRef = React.useRef<HTMLDivElement | null>(null)
   const runtimeRef = React.useRef<Runtime<NodeData, EdgeData> | null>(null)
   const latestPropsRef = React.useRef(props)
+  const structureRef = React.useRef(structure)
+  const cardsRef = React.useRef<NodeContentStore<NodeData> | null>(null)
+  cardsRef.current ??= createNodeContentStore<NodeData>()
+  const cards = cardsRef.current
   const lastGraphRef = React.useRef<RawGraphInput<NodeData, EdgeData> | null>(
     null
   )
@@ -738,6 +792,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
   useCommittedEffect(() => {
     latestPropsRef.current = props
+    structureRef.current = structure
     const runtime = runtimeRef.current
 
     if (runtime !== null) {
@@ -889,6 +944,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       interactionStyleMode: props.interactionStyleMode,
       layoutRun: null,
       follower: createNewNodeFollower(engine),
+      structure: structureRef,
+      work: Promise.resolve(),
       onLayoutSettled: (layout) => {
         settledLayoutRef.current = { layout }
       }
@@ -1014,7 +1071,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           settled === null ||
           !isSameLayoutConfiguration(settled.layout, props.layout)
         ) {
-          void runLayoutForProps(runtime, latestPropsRef.current)
+          const start = () =>
+            void runLayoutForProps(runtime, latestPropsRef.current)
+          // The first layout needs to know how large the cards are.
+          if (hasCards && layersOf(renderer)) runtime.awaitCards = start
+          else start()
         }
       }
     } catch (error) {
@@ -1129,9 +1190,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           viewFilters: undefined
         }
       }
-      // A new layout starts from the source graph, like a new graph does.
+      // A new layout starts from the source graph, like a new graph does. One
+      // that animates starts from what is on the screen.
       const updated =
-        graphChanged || (layoutChanged && !preserve)
+        graphChanged ||
+        (layoutChanged && !preserve && !props.layoutOptions?.animate)
           ? runtime.sourceUpdates?.updateGraph(
               props.graph,
               preserve ? 'preserve' : 'replace'
@@ -1161,14 +1224,24 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     appliedCollapseRef.current = collapsedNodeIds
     if (runtime === null) return
     // A tree that got smaller or larger is arranged again by its own layout.
-    const rearranges = previous !== collapsedNodeIds && props.layout != null
+    const rearranges =
+      previous !== collapsedNodeIds &&
+      props.layout != null &&
+      props.rearrangeOnCollapse !== false
     const anchor =
       rearranges && !awaitsFirstPlacement(runtime)
         ? changedNode(previous ?? [], collapsedNodeIds ?? [])
         : undefined
     updatePresentation(runtime, latestPropsRef.current, !rearranges)
     if (rearranges)
-      void rearrangeAround(runtime, latestPropsRef.current, anchor)
+      runtime.work = rearrangeAround(runtime, latestPropsRef.current, anchor)
+    const pending = runtime.pendingCenter
+    delete runtime.pendingCenter
+    if (pending)
+      void runtime.work.then(() => {
+        if (runtime.active)
+          centerRuntime(runtime, latestPropsRef.current, pending)
+      })
   }, [
     props.styleRules,
     props.edgeAnchors,
@@ -1313,6 +1386,47 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     engineKey
   )
 
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (!hasCards || !runtime) return
+    const { engine } = runtime
+    const start = () => {
+      const begin = runtime.awaitCards
+      delete runtime.awaitCards
+      begin?.()
+    }
+    const layers = layersOf(runtime.renderer)
+    if (!layers) {
+      reportMissingLayers('renderNode', latestPropsRef.current.onError)
+      return start()
+    }
+    const framed = runtime.framed
+    return cards.connect(
+      engine as unknown as GraphEngine<NodeData, unknown>,
+      layers as MinimapLayerRegistrar<NodeData, unknown>,
+      (first) => {
+        if (!runtime.active) return
+        const props = latestPropsRef.current
+        if (!first) {
+          // The layout of new data did not know how large its cards are.
+          if (props.graphUpdatePolicy !== 'preserve')
+            void runLayoutForProps(runtime, props, true)
+          return
+        }
+        // Nodes with positions of their own were framed without their cards.
+        if (framed && engine.getViewport() === framed.after) {
+          engine.setViewport(framed.before)
+          runtime.framing = frameInitialGraph(
+            engine,
+            layoutOptionsForProps(props)
+          )
+          if (runtime.framing.pending) engine.setViewport(framed.after)
+        }
+        start()
+      }
+    )
+  }, [...engineKey, hasCards])
+
   // The first frame came before the boxes around groups, so make room for them.
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -1321,6 +1435,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     delete runtime.framed
     const { engine } = runtime
     if (
+      // Cards frame the graph again themselves, once they have their sizes.
+      hasCards ||
       structure.viewGroups === undefined ||
       props.groupBackground === false ||
       engine.getViewport() !== framed.after
@@ -1335,10 +1451,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   }, engineKey)
 
   const hasChildren = React.Children.count(props.children) > 0
+  const isPlacedParent = hasChildren || hasCards
   const [view, setView] = React.useState<GraphRef | null>(null)
   React.useEffect(() => {
-    if (!hasChildren) return
-    // The panels are placed relative to the graph.
+    if (!isPlacedParent) return
+    // Panels and cards are placed relative to the graph.
     const container = containerRef.current
     const style =
       container?.ownerDocument?.defaultView?.getComputedStyle(container)
@@ -1347,7 +1464,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     setView(
       createGraphRef(runtimeRef, latestPropsRef, containerRef) as GraphRef
     )
-  }, [...engineKey, hasChildren])
+  }, [...engineKey, isPlacedParent])
 
   React.useEffect(() => {
     if (runtimeRef.current) itemListRef.current?.update(props.itemList)
@@ -1397,7 +1514,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
   // An image cannot contain controls.
   const hasControls =
-    hasChildren ||
+    isPlacedParent ||
     ((Boolean(props.collapsible) || props.groups !== undefined) &&
       props.collapseControls !== false)
   const surface = {
@@ -1487,6 +1604,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   return React.createElement(
     'div',
     surface,
+    ownProps.renderNode &&
+      React.createElement(NodeContent<NodeData>, {
+        store: cards,
+        render: ownProps.renderNode
+      }),
     props.tooltip
       ? React.createElement(GraphTooltip<NodeData, EdgeData>, {
           store: tooltipStore,
@@ -1537,6 +1659,16 @@ function reportUserMove<NodeData, EdgeData>(
   latestProps(runtime).onViewportChange?.(viewport, 'user')
 }
 
+function centerRuntime<NodeData, EdgeData>(
+  { engine }: Runtime<NodeData, EdgeData>,
+  props: GraphProps<NodeData, EdgeData>,
+  target: NonNullable<Runtime<NodeData, EdgeData>['pendingCenter']>
+): boolean {
+  return centerGraphOnNode(engine, target.nodeId, target.options, (viewport) =>
+    props.onViewportChange?.(viewport, 'app')
+  )
+}
+
 /** Runs the layout again and keeps one node where it is on the screen. */
 async function rearrangeAround<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
@@ -1553,7 +1685,12 @@ async function rearrangeAround<NodeData, EdgeData>(
   const camera = runtime.engine.getViewport()
   cancelLayoutForProps(runtime)
   if (!before) return runLayoutForProps(runtime, props)
-  await runLayoutForProps(runtime, { ...props, fitToViewOnLayout: false })
+  // The camera follows the node at once, so nothing may glide.
+  await runLayoutForProps(runtime, {
+    ...props,
+    fitToViewOnLayout: false,
+    layoutOptions: { ...props.layoutOptions, animate: false }
+  })
   const after = place()
   if (!after || (after.x === before.x && after.y === before.y)) return
   const { center, zoom } = runtime.engine.getViewport()
@@ -1642,6 +1779,15 @@ function createGraphRef<NodeData, EdgeData>(
     getEngine() {
       return runtimeRef.current?.engine ?? null
     },
+    getRenderer() {
+      const renderer = runtimeRef.current?.renderer
+      return renderer && layersOf(renderer)
+        ? (renderer as CanvasGraphRenderer<NodeData, EdgeData>)
+        : null
+    },
+    getElement() {
+      return runtimeRef.current && containerRef.current
+    },
     getViewport() {
       return runtimeRef.current?.engine.getViewport() ?? null
     },
@@ -1686,26 +1832,16 @@ function createGraphRef<NodeData, EdgeData>(
     centerOnNode(nodeId, options = {}) {
       const runtime = runtimeRef.current
       if (runtime === null) return false
-      const node = runtime.engine
-        .viewSnapshot()
-        .nodes.find(({ key }) => key === String(nodeId))
-      if (!node?.position) return false
-      const { zoom = runtime.engine.getViewport().zoom, ...animation } = options
-      const target = { center: node.position, zoom }
-      if (!animation.durationMs) {
-        const viewport = runtime.engine.setViewport(target)
-        latestPropsRef.current.onViewportChange?.(viewport, 'app')
-      } else
-        void runtime.engine
-          .animateViewport(target, animation)
-          .finished.then(({ status }) => {
-            if (status === 'completed' && runtime.active)
-              latestPropsRef.current.onViewportChange?.(
-                runtime.engine.getViewport(),
-                'app'
-              )
-          })
-      return true
+      delete runtime.pendingCenter
+      const props = latestPropsRef.current
+      if (centerRuntime(runtime, props, { nodeId, options })) return true
+      const { engine } = runtime
+      if (!options.reveal || !engine.store.getNode(nodeId)) return false
+      runtime.pendingCenter = { nodeId, options }
+      if (runtime.structure.current.reveal(nodeId, engine.snapshot().edges))
+        return true
+      delete runtime.pendingCenter
+      return false
     },
     exportImage(options) {
       const runtime = runtimeRef.current
@@ -1808,11 +1944,21 @@ function awaitsFirstLayout(
   )
 }
 
-async function runLayoutForProps<NodeData, EdgeData>(
+function runLayoutForProps<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   props: GraphProps<NodeData, EdgeData>,
   revealed = false
 ): Promise<void> {
+  return (runtime.work = arrangeForProps(runtime, props, revealed))
+}
+
+async function arrangeForProps<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>,
+  props: GraphProps<NodeData, EdgeData>,
+  revealed: boolean
+): Promise<void> {
+  // This run takes over from one that still waits for the cards.
+  delete runtime.awaitCards
   if (props.layout === null) {
     runtime.onLayoutSettled(null)
     return
@@ -1937,13 +2083,21 @@ function automaticOptions<NodeData, EdgeData>(
 function layoutOptionsForProps<NodeData, EdgeData>(
   props: GraphProps<NodeData, EdgeData>
 ): GraphEngineLayoutOptions | undefined {
-  if (props.fitToViewOnLayout === undefined) {
-    return props.layoutOptions
-  }
-
+  const { layoutOptions, fitToViewOnLayout: fitToView, renderNode } = props
+  if (fitToView === undefined && !renderNode) return layoutOptions
+  const appOwnsCamera =
+    props.viewport !== undefined || props.defaultViewport !== undefined
   return {
-    ...props.layoutOptions,
-    fitToView: props.fitToViewOnLayout
+    // Cards are large: a layout has to know their size, and few of them fit
+    // into the first view.
+    ...(renderNode && {
+      measureNodes: { padding: 16 },
+      ...(!appOwnsCamera && {
+        fitToView: { padding: 24, extent: 'rendered', maxZoom: 1.25 } as const
+      })
+    }),
+    ...layoutOptions,
+    ...(fitToView !== undefined && { fitToView })
   }
 }
 
@@ -2096,6 +2250,16 @@ function handleRuntimeClick<NodeData, EdgeData>(
   if (click === null) {
     return
   }
+
+  const props = latestProps(runtime)
+  if (props.collapseOnClick && click.type !== 'edge:clicked')
+    toggleClicked(runtime.structure.current, props, runtime.engine, {
+      worldPoint: click.worldPoint,
+      ...(click.type === 'node:clicked' && {
+        nodeId: click.nodeId,
+        ...groupOf(pick)
+      })
+    })
 
   runtime.contextMenuAnchor =
     pick.type === 'node' || pick.type === 'edge'

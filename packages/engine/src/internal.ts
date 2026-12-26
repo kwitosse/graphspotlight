@@ -27,4 +27,6 @@ export {
 } from './presentation-update.js'
 export { keepFitsClearOf } from './covered-areas.js'
 export { centerGraphOnNode } from './center-on-node.js'
+export { groupBoxAt } from './group-layer.js'
+export { isGroupViewNode } from './grouped-view.js'
 export { fillParent, type ParentFill } from './fill-parent.js'

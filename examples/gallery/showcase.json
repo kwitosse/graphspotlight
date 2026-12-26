@@ -25,6 +25,12 @@
     "text": "Paste text, CSV, JSON or Mermaid. Copy the code when it looks right."
   },
   {
+    "id": "react-fraud-investigation",
+    "title": "Follow the money in a fraud case",
+    "text": "Open an invented case account by account, trace payments through time and find who shares a device.",
+    "home": false
+  },
+  {
     "id": "react-knowledge-graph",
     "title": "Walk through a knowledge graph",
     "text": "Start with one node and load its neighbors step by step.",

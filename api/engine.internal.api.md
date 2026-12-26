@@ -47,8 +47,17 @@ function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
+// groupBoxAt
+function groupBoxAt<N, E>(engine: GraphEngine<N, E>, point: {
+    readonly x: number;
+    readonly y: number;
+}, padding?: number, nestedPadding?: number): GraphViewGroupSnapshot | undefined;
+
 // isArranging
 function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): boolean;
+
+// isGroupViewNode
+const isGroupViewNode: (key: string) => boolean;
 
 // keepFitsClearOf @internal
 function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, getElement: () => HTMLElement | null): () => void;

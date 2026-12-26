@@ -7,7 +7,11 @@ import {
   type PickResult,
   type ScreenPoint
 } from '@graphspotlight/renderer'
-import { focusFromPointer } from '@graphspotlight/renderer/internal'
+import {
+  CARD_ATTRIBUTE,
+  focusFromPointer,
+  isCardTarget
+} from '@graphspotlight/renderer/internal'
 import { isGraphKeyTarget } from './item-list.js'
 import {
   createGraphHoverEffects,
@@ -37,7 +41,7 @@ import {
 } from './graph-source-updates.js'
 export type { GraphInputHost } from './pointer-controller.js'
 
-/** Only the surface or its primary renderer Canvas may start graph gestures. */
+/** Only the surface, its primary renderer Canvas or a node card may start graph gestures. */
 export function isGraphInputTarget(
   surface: HTMLElement,
   target: EventTarget | null
@@ -45,6 +49,7 @@ export function isGraphInputTarget(
   if (target === surface) return true
   // An adopted canvas can retain its original window's prototype.
   const element = target as Element | null
+  if (isCardTarget(surface, element)) return true
   if (
     element?.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
     element.localName !== 'canvas'
@@ -64,7 +69,14 @@ export function isGraphWheelTarget(
   target: EventTarget | null
 ): boolean {
   if (isGraphInputTarget(surface, target)) return true
-  const layer = (target as Element | null)?.closest?.('[data-graphora-layer]')
+  const element = target as Element | null
+  // The wheel over a button inside a card still zooms the graph.
+  if (
+    element?.closest?.(`[${CARD_ATTRIBUTE}]`) &&
+    !element.closest('textarea,select')
+  )
+    return surface.contains(element)
+  const layer = element?.closest?.('[data-graphora-layer]')
   return (
     layer?.parentElement === surface &&
     layer.getAttribute('data-graphora-wheel') === 'graph'

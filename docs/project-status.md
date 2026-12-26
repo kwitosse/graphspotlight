@@ -5,8 +5,8 @@ description: 'What to expect from the GraphSpotlight alpha: stability, MIT licen
 
 # Project status
 
-GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at
-`0.1.0-alpha.5`.
+GraphSpotlight is in public alpha. All 24 SDK packages are available on npm at
+`0.1.0-alpha.6`.
 [Install the alpha](./getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
 or [build from source](./getting-started/#build-from-a-source-checkout).
 
@@ -19,12 +19,18 @@ or [build from source](./getting-started/#build-from-a-source-checkout).
   carry the main API. The others are optional.
 - **Experimental:** Vue, Svelte and Angular bindings, graph editing, GPU
   rendering and layout, and the 3D view.
-- **Browsers:** Most automated checks run in Chromium, with a smaller set in
-  Firefox and WebKit. Test the browsers and phones your users have.
+- **Browsers:** Chrome and Edge 99, Firefox 125, Safari 16.4, or newer.
+  [How we know](./guides/company-questions.md#browsers). Test the browsers and
+  phones your users have.
+- **Accessibility:** Usable with a keyboard, with
+  [known gaps against WCAG 2.2 AA](./concepts/wcag.md).
 - **Graph size:** There is no guaranteed size. [Large graphs](./guides/large-graphs.md)
   lists the limits and settings that matter.
 - **Support:** There is no support contract. The packages are published with npm
   provenance, so you can trace each one to its source.
+
+Do you need answers for a security, legal or architecture review? Read
+[Questions companies ask](./guides/company-questions.md).
 
 [Browse the examples](./examples/), open the
 [API reference](./api/reference/index.html) or

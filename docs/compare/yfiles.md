@@ -110,7 +110,7 @@ GraphSpotlight itself has zero SDK license fees, requires no license key and
 has no mandatory vendor SaaS. Integration, maintenance, infrastructure,
 third-party services or add-ons, and any purchased support carry their own costs.
 The SDK is in [Alpha](../project-status.md) and has no published support SLA.
-GraphSpotlight `0.1.0-alpha.5` is available from npm.
+GraphSpotlight `0.1.0-alpha.6` is available from npm.
 [Install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 
 **yFiles for HTML.** The commercial SDK uses
@@ -129,5 +129,8 @@ license and support terms for the proposed application.
 Use the same data, interactions and deployment requirements in both evaluations.
 The examples demonstrate workflows. This comparison provides no cross-SDK
 performance benchmark.
+
+Moving an existing app? The [migration guide](../migrations/yfiles.md) maps the
+concepts and says what is missing.
 
 [Compare other graph visualization libraries](./index.md)
