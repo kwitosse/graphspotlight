@@ -1,5 +1,12 @@
 import type { graphlib } from '@dagrejs/dagre'
 
+import {
+  keepPairs,
+  neighbors,
+  withoutContradictions,
+  type RulePair
+} from './hierarchical-rules.js'
+
 /** Edge visits that the search may take. This bounds its time on any device. */
 const MAX_WORK = 300_000
 /** Different starts, apart from the order of the input. */
@@ -7,6 +14,14 @@ const MAX_STARTS = 8
 /** Passes over all ranks without a better order before a start gives up. */
 const PATIENCE = 4
 const MAX_SWEEPS = 24
+
+/** What the order of a rank depends on besides crossings. */
+export interface OrderRules {
+  /** Nodes that keep this order wherever they share a rank. */
+  readonly order: readonly (readonly string[])[]
+  /** Edges inside a rank. Their ends stay close to each other. */
+  readonly level: readonly RulePair<string>[]
+}
 
 type Link = readonly [other: number, weight: number]
 
@@ -26,11 +41,14 @@ interface Candidate {
  *
  * `previousPlace` tells where a node was in the last picture. Such nodes keep
  * their order in a rank, even when another order has fewer crossings.
+ *
+ * An order in `rules` wins over both.
  */
 export function orderRanks(
   graph: graphlib.Graph,
   inputIndex: (key: string) => number | undefined,
-  previousPlace?: (key: string) => number | undefined
+  previousPlace?: (key: string) => number | undefined,
+  rules?: OrderRules
 ): void {
   const keys: readonly string[] = graph.nodes()
   const indexes = new Map(keys.map((key, index) => [key, index]))
@@ -63,6 +81,28 @@ export function orderRanks(
     edgeCount++
   }
 
+  /** Neighbors on the same rank. */
+  const beside: number[][] | undefined =
+    rules && rules.level.length > 0 ? keys.map(() => []) : undefined
+  for (const [from, to] of rules?.level ?? []) {
+    beside![indexes.get(from)!].push(indexes.get(to)!)
+    beside![indexes.get(to)!].push(indexes.get(from)!)
+  }
+  /** Pairs that must keep their order, by rank. */
+  const pairs = Array.from({ length: rankCount }, (): RulePair<number>[] => [])
+  for (const list of rules?.order ?? []) {
+    const byRank = new Map<number, number[]>()
+    for (const key of list) {
+      const node = indexes.get(key)
+      if (node === undefined) continue
+      const nodes = byRank.get(rankOf[node]) ?? []
+      byRank.set(rankOf[node], nodes)
+      nodes.push(node)
+    }
+    for (const [rank, nodes] of byRank) pairs[rank].push(...neighbors(nodes))
+  }
+  const fixed = new Set(pairs.flat().map(([a, b]) => a * count + b))
+
   const place = new Int32Array(count)
   const inputOrder = Array.from({ length: count }, (_, index) => index).sort(
     (a, b) => wanted[a] - wanted[b] || a - b
@@ -78,8 +118,13 @@ export function orderRanks(
     })
     const ranks = Array.from({ length: rankCount }, (): number[] => [])
     for (const node of inputOrder) ranks[rankOf[node]].push(node)
-    for (const rank of ranks)
+    ranks.forEach((rank, at) => {
       rank.sort((a, b) => byPlace(places.get(keys[a])!, places.get(keys[b])!))
+      if (pairs[at].length === 0) return
+      keepRules(rank)
+      // From now on, the rules also have to respect the known order.
+      pairs[at].push(...neighbors(rank.filter((node) => kept[node])))
+    })
     write(settle(improve(ranks, false)))
     return
   }
@@ -94,9 +139,16 @@ export function orderRanks(
   }
   const mirrored = {
     ...best!,
-    ranks: best!.ranks.map((rank) => [...rank].reverse())
+    ranks: best!.ranks.map((rank) => {
+      const turned = [...rank].reverse()
+      keepRules(turned)
+      return turned
+    })
   }
-  const chosen = [best!, mirrored]
+  const candidates = [best!]
+  if (fixed.size === 0 || countCrossings(mirrored.ranks) <= best!.crossings)
+    candidates.push(mirrored)
+  const chosen = candidates
     .map(settle)
     .map((ranks) => ({ ranks, turned: countTurned(ranks) }))
     .reduce((a, b) => (b.turned < a.turned ? b : a))
@@ -107,6 +159,13 @@ export function orderRanks(
       rank.forEach((node, at) => {
         graph.node(keys[node]).order = at
       })
+  }
+
+  /** Puts the nodes of one rank into an order that the rules allow. */
+  function keepRules(rank: number[]): void {
+    if (rank.length < 2) return
+    const own = pairs[rankOf[rank[0]]]
+    if (own.length > 0) rank.splice(0, rank.length, ...keepPairs(rank, own))
   }
 
   /** Follows the edges down from each node, so that families stay together. */
@@ -126,9 +185,10 @@ export function orderRanks(
         ranks[rankOf[node]].push(node)
         const next = below[node].map(([other]) => other)
         next.sort((a, b) => position[b] - position[a])
-        stack.push(...next)
+        stack.push(...next, ...(beside?.[node] ?? []))
       }
     }
+    ranks.forEach(keepRules)
     return ranks
   }
 
@@ -169,6 +229,17 @@ export function orderRanks(
     links: readonly (readonly Link[])[],
     reverseTies: boolean
   ): void {
+    sortByMiddle(rank, links, reverseTies)
+    if (fixed.size === 0) return
+    keepRules(rank)
+    rank.forEach((node, at) => (place[node] = at))
+  }
+
+  function sortByMiddle(
+    rank: number[],
+    links: readonly (readonly Link[])[],
+    reverseTies: boolean
+  ): void {
     const middle = new Map<number, number>()
     for (const node of rank) {
       if (links[node].length === 0) continue
@@ -181,6 +252,15 @@ export function orderRanks(
       work += links[node].length
       middle.set(node, sum / total)
     }
+    // A node that only has neighbors in its rank goes where they go.
+    if (beside !== undefined)
+      for (const node of rank) {
+        if (middle.has(node)) continue
+        const known = beside[node].flatMap((other) =>
+          links[other].length > 0 ? (middle.get(other) ?? []) : []
+        )
+        if (known.length > 0) middle.set(node, mean(known))
+      }
     if (previousPlace !== undefined) {
       sortAroundKept(rank, middle)
       return
@@ -247,7 +327,8 @@ export function orderRanks(
       for (let at = 1; at < rank.length; at++) {
         const left = rank[at - 1]
         const right = rank[at]
-        if (kept[left] && kept[right]) continue
+        if ((kept[left] && kept[right]) || fixed.has(left * count + right))
+          continue
         let gain = 0
         for (const side of [0, 1]) {
           const a = sides.get(left)![side]
@@ -255,17 +336,36 @@ export function orderRanks(
           if (a.length > 0 && b.length > 0) gain += swapGain(a, b)
           work += a.length + b.length
         }
+        const closer = beside && gain === 0 ? besideGain(left, right) : 0
         if (
           gain > 0 ||
-          (tieByInput && gain === 0 && wanted[left] > wanted[right])
+          closer > 0 ||
+          (tieByInput &&
+            gain === 0 &&
+            closer === 0 &&
+            wanted[left] > wanted[right])
         ) {
           rank[at - 1] = right
           rank[at] = left
+          if (beside !== undefined) {
+            place[right] = at - 1
+            place[left] = at
+          }
           improved = true
         }
       }
     }
     rank.forEach((node, at) => (place[node] = at))
+  }
+
+  /** How much shorter the edges inside the rank get when two nodes swap. */
+  function besideGain(left: number, right: number): number {
+    let gain = 0
+    for (const other of beside![left])
+      if (other !== right) gain += place[other] > place[left] ? 1 : -1
+    for (const other of beside![right])
+      if (other !== left) gain += place[other] < place[right] ? 1 : -1
+    return gain
   }
 
   function inOrder(links: readonly Link[]): Link[] {
@@ -421,6 +521,76 @@ export function orderGroupedRanks(
     }
     visit(undefined)
   }
+}
+
+/**
+ * Changes the order of the ranks of a graph with groups until it follows the
+ * rules. Two nodes in different groups move together with their groups, so a
+ * rule that would tear a group apart has no effect.
+ */
+export function keepGroupedRules(
+  graph: graphlib.Graph,
+  order: OrderRules['order']
+): void {
+  const parentOf = (key: string) => graph.parent(key) as string | undefined
+  const rankOf = (key: string): number => graph.node(key).rank
+  const pairs = groupedPairs(order, parentOf, rankOf)
+  if (pairs.length === 0) return
+  const ranks: string[][] = []
+  for (const key of graph.nodes())
+    if (graph.children(key).length === 0 && rankOf(key) !== undefined)
+      (ranks[rankOf(key)] ??= []).push(key)
+  for (const rank of ranks) {
+    if (rank === undefined) continue
+    rank.sort((a, b) => graph.node(a).order - graph.node(b).order)
+    // Groups are in the order of their first node.
+    const units = new Map<string | undefined, Set<string>>()
+    for (const key of rank)
+      for (let unit = key; ;) {
+        const parent = parentOf(unit)
+        const siblings = units.get(parent) ?? new Set()
+        units.set(parent, siblings.add(unit))
+        if (parent === undefined) break
+        unit = parent
+      }
+    let place = 0
+    const visit = (parent: string | undefined): void => {
+      for (const key of keepPairs([...units.get(parent)!], pairs))
+        if (units.has(key)) visit(key)
+        else graph.node(key).order = place++
+    }
+    visit(undefined)
+  }
+}
+
+/** Pairs of nodes or whole groups with the same parent that follow the rules. */
+export function groupedPairs<T>(
+  order: readonly (readonly T[])[],
+  parentOf: (item: T) => T | undefined,
+  rankOf: (item: T) => number
+): RulePair<T>[] {
+  const pairs: RulePair<T>[] = []
+  for (const list of order) {
+    // One sequence for each rank and parent, in which a group counts as one.
+    const sequences = new Map<number, Map<T | undefined, T[]>>()
+    for (const item of list) {
+      const rank = rankOf(item)
+      const byParent = sequences.get(rank) ?? new Map<T | undefined, T[]>()
+      sequences.set(rank, byParent)
+      for (let at = item; ;) {
+        const parent = parentOf(at)
+        const sequence = byParent.get(parent)
+        if (sequence === undefined) byParent.set(parent, [at])
+        else if (sequence[sequence.length - 1] !== at) sequence.push(at)
+        if (parent === undefined) break
+        at = parent
+      }
+    }
+    for (const byParent of sequences.values())
+      for (const sequence of byParent.values())
+        pairs.push(...neighbors(sequence))
+  }
+  return withoutContradictions(pairs)
 }
 
 function sideOf(border: string | undefined): number {

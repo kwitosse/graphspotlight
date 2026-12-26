@@ -10,8 +10,9 @@ graph structure should determine node positions.
 
 `createConstrainedDagLayout` places a directed acyclic workflow into exact
 business stages. It uses measured row packing and performs no crossing
-optimization. The existing Dagre-backed `createHierarchicalLayout` remains
-available for unconstrained hierarchical placement.
+optimization. To put only some nodes into the first, last or same layer, with
+cycles, few crossings and routed edges, use the
+[rules of the hierarchical layout](../guides/layouts.md#rules-for-layers-and-order).
 
 ```ts
 import { createConstrainedDagLayout } from '@graphspotlight/layouts'

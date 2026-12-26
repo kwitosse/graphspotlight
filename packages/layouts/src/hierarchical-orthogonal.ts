@@ -2,6 +2,7 @@ import type { Point } from '@graphspotlight/core'
 import {
   collectRanks,
   freeGaps,
+  isClear,
   MAX_CLEARANCE,
   MAX_LANE_SPACING,
   passages,
@@ -86,8 +87,16 @@ export function routeOrthogonalEdges(
   const spacing = Math.min(MAX_LANE_SPACING, edgeSpacing)
 
   const siblings = new Map<string, string[]>()
-  const pairOf = ({ sourceKey, targetKey }: RankedEdge) =>
-    JSON.stringify([sourceKey, targetKey].sort())
+  const pairOf = ({
+    sourceKey,
+    targetKey,
+    sourcePort,
+    targetPort
+  }: RankedEdge) =>
+    JSON.stringify([
+      ...[sourceKey, targetKey].sort(),
+      sourcePort ?? targetPort ?? ''
+    ])
   for (const edge of edges) {
     const pair = pairOf(edge)
     const keys = siblings.get(pair)
@@ -101,9 +110,10 @@ export function routeOrthogonalEdges(
       degree.set(key, (degree.get(key) ?? 0) + 1)
 
   const jobs = edges.flatMap((edge) => {
-    const source = nodes.get(edge.sourceKey)
-    const target = nodes.get(edge.targetKey)
-    if (!source || !target || source === target) return []
+    if (edge.sourceKey === edge.targetKey) return []
+    const source = atPort(nodes.get(edge.sourceKey), edge.sourcePort)
+    const target = atPort(nodes.get(edge.targetKey), edge.targetPort)
+    if (!source || !target) return []
     const first = rankAt(ranks, source.center.along)
     const last = rankAt(ranks, target.center.along)
     if (first < 0 || last < 0) return []
@@ -114,10 +124,23 @@ export function routeOrthogonalEdges(
         MAX_LANE_SPACING,
         (1.2 * Math.min(source.half, target.half)) / keys.length
       )
-    return [{ edge, source, target, first, last, lane, alone: keys.length < 2 }]
+    const alone = keys.length < 2
+    // A straight line inside a rank has right angles, too.
+    if (
+      alone &&
+      first === last &&
+      Math.abs(source.center.along - target.center.along) < 1e-6 &&
+      isClear(ranks[first], source, target)
+    )
+      return []
+    return [{ edge, source, target, first, last, lane, alone }]
   })
   // Short routes have the fewest ways to go, so they choose first.
-  jobs.sort((a, b) => Math.abs(a.last - a.first) - Math.abs(b.last - b.first))
+  jobs.sort(
+    (a, b) =>
+      Number(b.edge.isMain ?? false) - Number(a.edge.isMain ?? false) ||
+      Math.abs(a.last - a.first) - Math.abs(b.last - b.first)
+  )
 
   /** Where routes pass each rank, in order. */
   const used = ranks.map((): number[] => [])
@@ -347,6 +370,15 @@ export function routeOrthogonalEdges(
   }
 }
 
+/** The same node with its edge at another place across the ranks. */
+function atPort<T extends Obstacle & { readonly half: number }>(
+  node: T | undefined,
+  port: number | undefined
+): T | undefined {
+  if (node === undefined || port === undefined) return node
+  return { ...node, center: { ...node.center, across: port }, half: 0 }
+}
+
 interface Way {
   readonly across: number
   readonly cost: number
@@ -435,7 +467,7 @@ function orderCost(first: Trunk, second: Trunk): number {
   return cost
 }
 
-function withoutStraightPoints(spots: readonly Spot[]): Spot[] {
+export function withoutStraightPoints(spots: readonly Spot[]): Spot[] {
   const same = (a: number, b: number) => Math.abs(a - b) < 1e-6
   const route: Spot[] = []
   for (const spot of spots) {

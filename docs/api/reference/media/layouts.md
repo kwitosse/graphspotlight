@@ -268,6 +268,65 @@ To leave all known nodes exactly where they are, use
 [`graphUpdatePolicy="preserve"`](common-tasks.md#load-more-data-without-moving-the-graph)
 instead.
 
+### Rules for layers and order
+
+Name the nodes that matter, and the layout arranges the rest around them:
+
+```ts
+const layout = createHierarchicalLayout({
+  firstLayer: ['web', 'app'],
+  lastLayer: ['database', 'archive'],
+  sameLayer: [['primary', 'replica']],
+  nodeOrder: [['database', 'archive']],
+  mainPath: ['web', 'api', 'orders', 'database']
+})
+```
+
+- `firstLayer` and `lastLayer` put nodes at the start or the end. Other nodes can
+  be there as well.
+- `sameLayer` takes lists of nodes that stand side by side. An edge between them
+  runs inside the layer.
+- `nodeOrder` takes lists of nodes that keep this order wherever they share a
+  layer, from left to right or from top to bottom.
+- `mainPath` puts nodes on one straight line, such as the usual way through a
+  process.
+
+A rule wins over the direction of an edge, so an edge into the first layer runs
+backward. Cycles, bent edges and right angles work as before. Nodes that a rule
+names end up in one picture, even when no edge connects them. Ids that are not in
+the graph have no effect. Rules that contradict each other throw an error when
+you create the layout.
+
+With open groups, a group stays in one piece. A rule for the order or the main
+path that would tear a group apart has no effect. The picture can have more
+crossings than one without rules. An edge label inside a layer gets no extra room.
+<a href="/storybook/?path=/story/layer-rules--set-rules" target="_self">Try the rules in Storybook</a>.
+
+### Long chains and many leaves
+
+```ts
+const layout = createHierarchicalLayout({
+  direction: 'LR',
+  maxLayersPerRow: 8,
+  maxLeavesPerLayer: 6
+})
+```
+
+With `maxLayersPerRow`, a graph with more layers continues in the next row, like a
+text. With `TB` and `BT`, it continues in the next column. The layout cuts where
+the fewest edges pass, and those edges run around the end of the row. This suits
+long chains. In a dense graph, many edges have to go around. The option has no
+effect in a graph with open groups.
+
+With `maxLeavesPerLayer`, a node with more leaves than this gets them as a block
+of several rows instead of one long layer. A leaf is a node with a single edge.
+Leaves with an edge label and leaves that a rule names stay outside the block.
+<a href="/storybook/?path=/story/fold-layers--fit-long-shapes" target="_self">Compare both in Storybook</a>.
+
+Together with `keepOrder`, nodes keep their order in their layer. With
+`maxLayersPerRow`, a cycle can change its direction when data changes, and a new
+node can move the cut between two rows.
+
 ### Right-angled edges
 
 ```ts

@@ -569,6 +569,13 @@ interface HierarchicalLayoutOptions {
     readonly edgeRouting?: HierarchicalLayoutEdgeRouting;
     readonly packComponents?: boolean;
     readonly keepOrder?: boolean;
+    readonly firstLayer?: readonly GraphId[];
+    readonly lastLayer?: readonly GraphId[];
+    readonly sameLayer?: readonly (readonly GraphId[])[];
+    readonly nodeOrder?: readonly (readonly GraphId[])[];
+    readonly mainPath?: readonly GraphId[];
+    readonly maxLeavesPerLayer?: number;
+    readonly maxLayersPerRow?: number;
     readonly center?: Point;
 }
 
@@ -1396,6 +1403,13 @@ interface ResolvedGridLayoutOptions {
 
 // ResolvedHierarchicalLayoutOptions
 interface ResolvedHierarchicalLayoutOptions {
+    readonly firstLayer: readonly GraphId[];
+    readonly lastLayer: readonly GraphId[];
+    readonly sameLayer: readonly (readonly GraphId[])[];
+    readonly nodeOrder: readonly (readonly GraphId[])[];
+    readonly mainPath: readonly GraphId[];
+    readonly maxLeavesPerLayer?: number;
+    readonly maxLayersPerRow?: number;
     readonly direction: HierarchicalLayoutDirection;
     readonly rankSpacing: number;
     readonly nodeSpacing: number;
