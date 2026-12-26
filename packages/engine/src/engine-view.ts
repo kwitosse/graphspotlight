@@ -133,12 +133,20 @@ export function getDiagnostics<NodeData, EdgeData>(
   return Object.freeze({ ...state, renderer })
 }
 
+/** A camera on its way can go on when only the visible items change. */
+function cancelMotionForView<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  if (!runtime.cameraAnimationContinuesOnGraphUpdates)
+    runtime.animation?.cancel()
+}
+
 export function setViewFilters<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   filters: readonly GraphViewFilter<NodeData, EdgeData>[]
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
-  runtime.animation?.cancel()
+  cancelMotionForView(runtime)
   const previousView = currentViewIdentity(runtime.viewRuntime.getState())
   const result = runtime.viewRuntime.setFilters(
     runtime.engine.store.snapshot(),
@@ -160,7 +168,7 @@ export function setControlFilters<NodeData, EdgeData>(
   blend = false
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
-  runtime.animation?.cancel()
+  cancelMotionForView(runtime)
   const previousView = currentViewIdentity(runtime.viewRuntime.getState())
   const result = runtime.viewRuntime.setControlFilters(
     runtime.engine.store.snapshot(),
@@ -268,8 +276,7 @@ export function setViewGroups<NodeData, EdgeData>(
     runtime.viewRuntime.getConfiguration().grouping === undefined
   )
     return { ok: true, snapshot: previous.snapshot }
-  if (!runtime.cameraAnimationContinuesOnGraphUpdates)
-    runtime.animation?.cancel()
+  cancelMotionForView(runtime)
   const snapshot =
     previous.status === 'current'
       ? previous.snapshot
@@ -296,7 +303,7 @@ export function updateViewFilter<NodeData, EdgeData>(
   replacement: GraphViewFilter<NodeData, EdgeData>
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
-  runtime.animation?.cancel()
+  cancelMotionForView(runtime)
   const previousView = currentViewIdentity(runtime.viewRuntime.getState())
   const result = runtime.viewRuntime.updateFilter(
     runtime.engine.store.snapshot(),
@@ -317,7 +324,7 @@ export function setViewFilterEnabled<NodeData, EdgeData>(
   enabled: boolean
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
-  runtime.animation?.cancel()
+  cancelMotionForView(runtime)
   const previousView = currentViewIdentity(runtime.viewRuntime.getState())
   const result = runtime.viewRuntime.setFilterEnabled(
     runtime.engine.store.snapshot(),
@@ -336,7 +343,7 @@ export function refreshView<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
-  runtime.animation?.cancel()
+  cancelMotionForView(runtime)
   const previousView = currentViewIdentity(runtime.viewRuntime.getState())
   const result = runtime.viewRuntime.refresh(runtime.engine.store.snapshot())
   if (result.ok) {

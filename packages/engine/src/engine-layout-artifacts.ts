@@ -351,21 +351,27 @@ function releaseLayoutArtifacts<NodeData, EdgeData>(
   })
 }
 
-/** Artifacts for the current view. Moved or hidden ends drop a kept route. */
+/**
+ * Artifacts for the current view, without the routes of moved or hidden ends.
+ * The routes come back when their ends do.
+ */
 export function currentLayoutArtifacts<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): GraphLayoutArtifacts {
   if (!runtime.keepsUnmovedRoutes) return runtime.layoutArtifacts
   const state = runtime.viewRuntime.getState()
   if (state.status === 'stale') return EMPTY_LAYOUT_ARTIFACTS
-  if (runtime.routesCheckedFor !== state.snapshot) {
+  const { layoutArtifacts: placed } = runtime
+  if (
+    runtime.shownArtifacts === null ||
+    runtime.routesCheckedFor !== state.snapshot ||
+    runtime.routesCheckedIn !== placed
+  ) {
     runtime.routesCheckedFor = state.snapshot
-    runtime.layoutArtifacts = keepUnmovedRoutes(
-      runtime.layoutArtifacts,
-      state.snapshot
-    )
+    runtime.routesCheckedIn = placed
+    runtime.shownArtifacts = keepUnmovedRoutes(placed, state.snapshot)
   }
-  return runtime.layoutArtifacts
+  return runtime.shownArtifacts
 }
 
 export function invalidateLayoutGeometry<NodeData, EdgeData>(

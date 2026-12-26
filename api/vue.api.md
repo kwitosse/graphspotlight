@@ -696,6 +696,65 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
     width: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
+// GraphNeighborhood @experimental
+const GraphNeighborhood: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    direction: {
+        default: string;
+        type: PropType<GraphNeighborhoodDirection>;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    nodeId: {
+        type: PropType<GraphId | null>;
+    };
+    others: {
+        default: string;
+        type: PropType<"fade" | "hide">;
+    };
+    steps: {
+        default: number;
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    direction: {
+        default: string;
+        type: PropType<GraphNeighborhoodDirection>;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    nodeId: {
+        type: PropType<GraphId | null>;
+    };
+    others: {
+        default: string;
+        type: PropType<"fade" | "hide">;
+    };
+    steps: {
+        default: number;
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{}>, {
+    direction: GraphNeighborhoodDirection;
+    fitToView: boolean;
+    others: "fade" | "hide";
+    steps: number;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphNeighborhoodDirection
+type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
+
 // GraphNodeClickEvent @experimental
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly nodeId: GraphId;

@@ -843,6 +843,25 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly type: 'canvas';
 };
 
+// GraphNeighborhoodDirection
+type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
+
+// GraphNeighborhoodHandle
+interface GraphNeighborhoodHandle {
+    (): void;
+    update(options: GraphNeighborhoodOptions): void;
+}
+
+// GraphNeighborhoodOptions
+interface GraphNeighborhoodOptions extends Pick<GraphItemControlOptions, 'onViewportChange'> {
+    readonly nodeId: GraphId | null | undefined;
+    readonly steps?: number;
+    readonly direction?: GraphNeighborhoodDirection;
+    readonly others?: 'fade' | 'hide';
+    readonly fitToView?: boolean;
+    readonly onError?: (error: unknown) => void;
+}
+
 // GraphNewNodeFollower
 interface GraphNewNodeFollower {
     update(options: GraphFollowNewNodesOptions | boolean | undefined): void;
@@ -1779,6 +1798,9 @@ function attachGraphDetails<NodeData, EdgeData>(element: HTMLElement, engine: Gr
 
 // attachGraphFilter
 function attachGraphFilter<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphFilterOptions<NodeData, EdgeData>): GraphFilterHandle<NodeData, EdgeData>;
+
+// attachGraphNeighborhood
+function attachGraphNeighborhood<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphNeighborhoodOptions): GraphNeighborhoodHandle;
 
 // attachGraphSearch
 function attachGraphSearch<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphSearchControlOptions<NodeData, EdgeData>): GraphSearchHandle<NodeData, EdgeData>;

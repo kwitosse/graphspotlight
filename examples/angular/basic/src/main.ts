@@ -19,6 +19,7 @@ import {
   GraphDetailsComponent,
   GraphFilterComponent,
   GraphMinimapComponent,
+  GraphNeighborhoodComponent,
   GraphPanelComponent,
   GraphSearchComponent,
   GraphTimelineComponent,
@@ -428,11 +429,19 @@ class Example {
     menu.setInput('engine', engine)
     menu.setInput('items', () => [{ label: 'Restart', onSelect() {} }])
     menu.setInput('labels', { canvas: 'Services' })
+    const around = outlet.createComponent(GraphNeighborhoodComponent)
+    around.setInput('engine', engine)
+    around.setInput('nodeId', null)
+    around.setInput('steps', 2)
+    around.setInput('direction', 'both')
+    around.setInput('others', 'fade')
+    around.setInput('fitToView', false)
 
     const { instance: field } = search
     const { instance: list } = filter
     const { instance: panel } = details
     const { instance: actions } = menu
+    const { instance: focus } = around
     field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
     list.hiddenChange.subscribe((hidden) =>
       this.explored.set(`Hidden: ${JSON.stringify(hidden)}`)
@@ -448,6 +457,7 @@ class Example {
           list.engine() === engine &&
           panel.engine() === engine &&
           actions.engine() === engine &&
+          focus.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -459,7 +469,9 @@ class Example {
         panel.fields() && panel.connections() && 'fields and neighbors',
         `menu for ${actions.labels()?.canvas}: ${
           actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }).length
-        } entry`
+        } entry`,
+        `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
+        focus.nodeId() === null && !focus.fitToView() && 'no focus yet'
       ]
         .filter(Boolean)
         .join(' · ')
@@ -499,7 +511,8 @@ class Example {
       () => new GraphSearchComponent(),
       () => new GraphFilterComponent(),
       () => new GraphDetailsComponent(),
-      () => new GraphContextMenuComponent()
+      () => new GraphContextMenuComponent(),
+      () => new GraphNeighborhoodComponent()
     ])
       try {
         construct()
@@ -524,7 +537,9 @@ class Example {
       'ɵcmp' in GraphDetailsComponent && GraphDetailsComponent.ɵcmp,
       'ɵfac' in GraphDetailsComponent && GraphDetailsComponent.ɵfac,
       'ɵcmp' in GraphContextMenuComponent && GraphContextMenuComponent.ɵcmp,
-      'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac
+      'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac,
+      'ɵcmp' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵcmp,
+      'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [

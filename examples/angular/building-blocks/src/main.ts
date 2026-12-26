@@ -13,6 +13,7 @@ import {
   GraphDetailsComponent,
   GraphFilterComponent,
   GraphMinimapComponent,
+  GraphNeighborhoodComponent,
   GraphPanelComponent,
   GraphSearchComponent,
   GraphTimelineComponent,
@@ -58,9 +59,19 @@ const owned: RawGraph<Owned> = {
     { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
   ],
   edges: [
-    { id: 'web-orders', source: 'web', target: 'orders' },
-    { id: 'orders-payments', source: 'orders', target: 'payments' },
-    { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+    { id: 'web-orders', source: 'web', target: 'orders', directed: true },
+    {
+      id: 'orders-payments',
+      source: 'orders',
+      target: 'payments',
+      directed: true
+    },
+    {
+      id: 'payments-ledger',
+      source: 'payments',
+      target: 'ledger',
+      directed: true
+    }
   ]
 }
 
@@ -154,6 +165,7 @@ class CenterButton {
     GraphDetailsComponent,
     GraphFilterComponent,
     GraphMinimapComponent,
+    GraphNeighborhoodComponent,
     GraphPanelComponent,
     GraphSearchComponent,
     GraphTimelineComponent
@@ -258,12 +270,20 @@ class CenterButton {
           {{ advice() }}
         </graphspotlight-details>
         <graphspotlight-context-menu [items]="menu" />
+        <graphspotlight-neighborhood
+          [nodeId]="onlyPayments() ? 'payments' : null"
+          [steps]="2"
+          direction="in"
+        />
       </graphspotlight-graph>
     </div>
     <!-- Your own buttons can use the controls too. -->
     <button type="button" (click)="search.focus()">Find a service</button>
     <button type="button" (click)="filter.setHidden({ Team: ['Shop'] })">
       Only finance
+    </button>
+    <button type="button" (click)="onlyPayments.set(!onlyPayments())">
+      Only what leads to payments
     </button>
     <output aria-label="Chosen entry">{{ chosen() }}</output>
 
@@ -313,6 +333,7 @@ class Example {
   ]
   readonly shown = signal<GraphItem<Owned> | null>(null)
   readonly chosen = signal('None')
+  readonly onlyPayments = signal(false)
   readonly advice = computed(() => {
     const item = this.shown()
     return item?.type === 'node'

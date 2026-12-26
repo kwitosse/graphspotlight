@@ -12,6 +12,7 @@ import {
   GraphControls,
   GraphDetails,
   GraphFilter,
+  GraphNeighborhood,
   GraphMinimap,
   GraphPanel,
   GraphSearch,
@@ -260,9 +261,19 @@ const owned = {
     { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
   ],
   edges: [
-    { id: 'web-orders', source: 'web', target: 'orders' },
-    { id: 'orders-payments', source: 'orders', target: 'payments' },
-    { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+    { id: 'web-orders', source: 'web', target: 'orders', directed: true },
+    {
+      id: 'orders-payments',
+      source: 'orders',
+      target: 'payments',
+      directed: true
+    },
+    {
+      id: 'payments-ledger',
+      source: 'payments',
+      target: 'ledger',
+      directed: true
+    }
   ]
 }
 const facets: GraphFilterFacet<Owned>[] = [
@@ -273,6 +284,7 @@ const ExploreGraph = defineComponent(() => {
   const chosen = shallowRef('None')
   const search = shallowRef<GraphSearchExpose | null>(null)
   const filter = shallowRef<GraphFilterExpose | null>(null)
+  const focused = shallowRef<string | null>(null)
   const menu = (target: GraphMenuTarget<Owned>) => [
     target.type === 'node' && {
       label: 'Open runbook',
@@ -298,7 +310,14 @@ const ExploreGraph = defineComponent(() => {
               ? `Ask the ${item.node.data?.team} team`
               : 'A call between two services'
         }),
-        h(GraphContextMenu, { items: menu })
+        h(GraphContextMenu, { items: menu }),
+        h(GraphNeighborhood, {
+          nodeId: focused.value,
+          steps: 2,
+          direction: 'in',
+          others: 'hide',
+          fitToView: true
+        })
       ]
     ),
     // Your own buttons can use the controls too.
@@ -317,6 +336,14 @@ const ExploreGraph = defineComponent(() => {
         }
       },
       'Only finance'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => (focused.value = focused.value ? null : 'payments')
+      },
+      'Only what leads to payments'
     ),
     h('output', { 'aria-label': 'Chosen entry' }, chosen.value)
   ]

@@ -124,7 +124,8 @@ See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular
 
 `graphspotlight-search`, `graphspotlight-filter`, `graphspotlight-details` and
 `graphspotlight-context-menu` let people find nodes, hide some, read their data and
-open a menu. See [search, filter and inspect](../../docs/guides/explore.md).
+open a menu. `graphspotlight-neighborhood` shows only what is within a few steps of
+a node. See [search, filter and inspect](../../docs/guides/explore.md).
 
 `ready` supplies the mounted engine. `graphEvent` forwards engine events.
 `selectionChange` supplies the binding's selection, and `viewportChange`

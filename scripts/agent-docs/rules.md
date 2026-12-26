@@ -28,6 +28,10 @@
   `GraphDetails` or `GraphContextMenu items={(target) => [{ label, onSelect }]}`
   inside `Graph`. Do not build them yourself. Angular has
   `graphspotlight-search`, `-filter`, `-details` and `-context-menu`.
+- To show only what is within some steps of a node, upstream or downstream, put
+  `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
+  `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.
+  Angular has `graphspotlight-neighborhood`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not

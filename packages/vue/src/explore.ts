@@ -12,6 +12,7 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphNeighborhood,
   attachGraphSearch,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
@@ -24,10 +25,13 @@ import {
   type GraphFilterOptions,
   type GraphFilterTexts,
   type GraphItem,
+  type GraphNeighborhoodDirection,
+  type GraphNeighborhoodOptions,
   type GraphSearchControlOptions,
   type GraphSearchHandle,
   type GraphSearchTexts
 } from '@graphspotlight/engine'
+import type { GraphId } from '@graphspotlight/core'
 
 import { GraphPanel, type GraphPanelPosition } from './controls.js'
 import type { GraphExpose } from './graph.js'
@@ -334,6 +338,56 @@ export const GraphContextMenu = /* @__PURE__ */ defineComponent({
       props,
       () => ({ items: props.items, labels: props.labels }),
       (engine, options) => attachGraphContextMenu(engine, options)
+    )
+    return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * Shows only what is within a number of steps of a node, and hides or fades the
+ * rest. Nodes keep their places, and the camera returns when it ends.
+ * Put it in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphNeighborhood = /* @__PURE__ */ defineComponent({
+  name: 'GraphNeighborhood',
+  props: {
+    ...viewProp,
+    /**
+     * The node in the middle, or a group, which stands for all of its members.
+     * `null` shows the whole graph again.
+     */
+    nodeId: { type: [String, Number, null] as PropType<GraphId | null> },
+    /**
+     * How many edges away from the node the neighborhood reaches. `Infinity`
+     * follows them to the end.
+     */
+    steps: { type: Number, default: 1 },
+    /** `out` finds what the node leads to, `in` what leads to it. */
+    direction: {
+      type: String as PropType<GraphNeighborhoodDirection>,
+      default: 'both'
+    },
+    /** What happens to everything else. */
+    others: { type: String as PropType<'hide' | 'fade'>, default: 'hide' },
+    /** Moves the camera to the neighborhood, and back when it ends. */
+    fitToView: { type: Boolean, default: true }
+  },
+  setup(props) {
+    const { host } = useControl<
+      GraphNeighborhoodOptions,
+      Handle<GraphNeighborhoodOptions>
+    >(
+      props,
+      () => ({
+        nodeId: props.nodeId,
+        steps: props.steps,
+        direction: props.direction,
+        others: props.others,
+        fitToView: props.fitToView
+      }),
+      (engine, options) => attachGraphNeighborhood(engine, options)
     )
     return () => h('div', { ref: host, hidden: true })
   }

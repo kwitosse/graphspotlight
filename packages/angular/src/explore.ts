@@ -16,6 +16,7 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphNeighborhood,
   attachGraphSearch,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
@@ -29,10 +30,14 @@ import {
   type GraphFilterTexts,
   type GraphItem,
   type GraphItemControlOptions,
+  type GraphNeighborhoodDirection,
+  type GraphNeighborhoodHandle,
+  type GraphNeighborhoodOptions,
   type GraphSearchControlOptions,
   type GraphSearchHandle,
   type GraphSearchTexts
 } from '@graphspotlight/engine'
+import type { GraphId } from '@graphspotlight/core'
 
 import { graphHosts, injectGraphEngine } from './host.js'
 import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
@@ -331,6 +336,54 @@ export class GraphContextMenuComponent {
         }
       },
       attachGraphContextMenu
+    )
+  }
+}
+
+/**
+ * Shows only what is within a number of steps of a node, and hides or fades the
+ * rest. Nodes keep their places, and the camera returns when it ends.
+ * Put it inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-neighborhood',
+  standalone: true,
+  template: '',
+  styles: [':host { display: none; }']
+})
+export class GraphNeighborhoodComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * The node in the middle, or a group, which stands for all of its members.
+   * `null` shows the whole graph again.
+   */
+  readonly nodeId = input.required<GraphId | null | undefined>()
+  /**
+   * How many edges away from the node the neighborhood reaches. `Infinity`
+   * follows them to the end.
+   */
+  readonly steps = input(1)
+  /** `out` finds what the node leads to, `in` what leads to it. */
+  readonly direction = input<GraphNeighborhoodDirection>('both')
+  /** What happens to everything else. */
+  readonly others = input<'hide' | 'fade'>('hide')
+  /** Moves the camera to the neighborhood, and back when it ends. */
+  readonly fitToView = input(true)
+
+  constructor() {
+    useControl<GraphNeighborhoodOptions, GraphNeighborhoodHandle>(
+      this.engine,
+      () => ({
+        nodeId: this.nodeId(),
+        steps: this.steps(),
+        direction: this.direction(),
+        others: this.others(),
+        fitToView: this.fitToView()
+      }),
+      attachGraphNeighborhood
     )
   }
 }

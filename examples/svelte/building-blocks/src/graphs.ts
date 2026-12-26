@@ -11,6 +11,7 @@ import {
   GraphDetails,
   GraphFilter,
   GraphMinimap,
+  GraphNeighborhood,
   GraphPanel,
   GraphSearch,
   GraphTimeline,
@@ -23,6 +24,7 @@ import {
   type GraphItem,
   type GraphMenuTarget,
   type GraphMinimapProps,
+  type GraphNeighborhoodProps,
   type GraphPanelPosition,
   type GraphPanelProps,
   type GraphSearchExports,
@@ -39,6 +41,7 @@ export const parts = {
   GraphDetails,
   GraphFilter,
   GraphMinimap,
+  GraphNeighborhood,
   GraphPanel,
   GraphSearch,
   GraphTimeline
@@ -320,9 +323,19 @@ export const ownedGraph: GraphProps = {
       { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
     ],
     edges: [
-      { id: 'web-orders', source: 'web', target: 'orders' },
-      { id: 'orders-payments', source: 'orders', target: 'payments' },
-      { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+      { id: 'web-orders', source: 'web', target: 'orders', directed: true },
+      {
+        id: 'orders-payments',
+        source: 'orders',
+        target: 'payments',
+        directed: true
+      },
+      {
+        id: 'payments-ledger',
+        source: 'payments',
+        target: 'ledger',
+        directed: true
+      }
     ]
   }
 }
@@ -387,4 +400,18 @@ export const sideMenu = (
 ): GraphContextMenuProps => ({
   engine,
   items: () => [{ label: 'Nothing to do', disabled: true, onSelect() {} }]
+})
+export const aroundPayments: GraphNeighborhoodProps = {
+  nodeId: 'payments',
+  steps: 2,
+  direction: 'in'
+}
+export const sideNeighborhood = (
+  engine: GraphEngine | null,
+  isOpen: boolean
+): GraphNeighborhoodProps => ({
+  engine,
+  nodeId: isOpen ? 'orders' : null,
+  others: 'fade',
+  fitToView: false
 })

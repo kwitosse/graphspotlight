@@ -1,23 +1,24 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add a search field, a filter, a details panel and a right-click menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a filter, a details panel, a right-click menu and a focus on nearby nodes to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
 
-Four parts let people explore a graph without code of your own. Take only those
+Five parts let people explore a graph without code of your own. Take only those
 you need:
 
-| Part               | What people do with it                                      |
-| ------------------ | ----------------------------------------------------------- |
-| `GraphSearch`      | Type a name and jump to the node                            |
-| `GraphFilter`      | Switch teams, types or other values in your data off and on |
-| `GraphDetails`     | Read the data and the neighbors of the selected node        |
-| `GraphContextMenu` | Open your entries with a right click or a long press        |
+| Part                | What people do with it                                      |
+| ------------------- | ----------------------------------------------------------- |
+| `GraphSearch`       | Type a name and jump to the node                            |
+| `GraphNeighborhood` | See only what is within a few steps of a node               |
+| `GraphFilter`       | Switch teams, types or other values in your data off and on |
+| `GraphDetails`      | Read the data and the neighbors of the selected node        |
+| `GraphContextMenu`  | Open your entries with a right click or a long press        |
 
 They work with mouse, touch and keyboard, follow the theme and run with every
 renderer. <a href="../../storybook/?path=/story/react-building-blocks--explore" target="_self">Try
-all four in Storybook</a>.
+them in Storybook</a>.
 
 ## Add them
 
@@ -75,8 +76,8 @@ export function Services() {
 In [Vue](../concepts/vue.md#search-filter-details-and-a-menu) and
 [Svelte](../concepts/svelte-angular.md#search-filter-details-and-a-menu) the
 components have the same names. In Angular they are `graphspotlight-search`,
-`graphspotlight-filter`, `graphspotlight-details` and
-`graphspotlight-context-menu`.
+`graphspotlight-filter`, `graphspotlight-details`,
+`graphspotlight-context-menu` and `graphspotlight-neighborhood`.
 
 ## Search
 
@@ -114,6 +115,64 @@ Hidden nodes keep their place and come back there. The filter works together wit
 | `labels`         | Translates the texts                                         |
 
 A ref has `getHidden()` and `setHidden()`. A graph can have one filter.
+
+## Focus on a neighborhood
+
+`GraphNeighborhood` shows what is within a number of steps of a node and hides the
+rest. This graph focuses on the node that a person clicks:
+
+```tsx
+import { Graph, GraphNeighborhood, type GraphId } from '@graphspotlight/react'
+import { useState } from 'react'
+
+const graph = {
+  nodes: [
+    { id: 'orders', label: 'Orders' },
+    { id: 'revenue', label: 'Revenue' },
+    { id: 'report', label: 'Sales report' }
+  ],
+  edges: [
+    { id: 'a', source: 'orders', target: 'revenue', directed: true },
+    { id: 'b', source: 'revenue', target: 'report', directed: true }
+  ]
+}
+
+export function Lineage() {
+  const [nodeId, setNodeId] = useState<GraphId | null>(null)
+  return (
+    <Graph
+      graph={graph}
+      style={{ height: 480 }}
+      onNodeClick={(event) => setNodeId(event.nodeId)}
+      onCanvasClick={() => setNodeId(null)}
+    >
+      <GraphNeighborhood nodeId={nodeId} steps={2} direction="out" />
+    </Graph>
+  )
+}
+```
+
+| Option      | What it does                                                                        |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `nodeId`    | The node in the middle. `null` shows the whole graph again.                         |
+| `steps`     | How many edges to follow. Defaults to 1. `Infinity` follows them to the end.        |
+| `direction` | `out` finds what the node leads to, `in` what leads to it. Defaults to `both`.      |
+| `others`    | `hide` removes everything else from view, `fade` keeps it pale. Defaults to `hide`. |
+| `fitToView` | Moves the camera to the neighborhood, and back at the end. Defaults to true.        |
+
+Edges without `directed: true` count in both directions. Nodes keep their places,
+and at the end the camera returns to where it was.
+
+Steps follow only what the filter, `viewFilters` and the
+[timeline](./timeline.md) leave visible. If one of them hides the node itself, the
+graph is empty until the node is back. While the data has no such node, the whole
+graph shows. A closed group shows when one of its members is near enough. Its ID
+as `nodeId` stands for all of its members.
+
+A graph can have one neighborhood. With `fade`, a highlight from
+`highlightNeighbors` or `highlight` comes first.
+<a href="../../storybook/?path=/story/react-building-blocks--neighborhood" target="_self">Try
+the steps and directions in Storybook</a>.
 
 ## Details
 
@@ -166,6 +225,7 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphNeighborhood,
   attachGraphSearch
 } from '@graphspotlight/engine'
 
@@ -180,6 +240,7 @@ attachGraphFilter(filterElement, engine, {
 })
 attachGraphDetails(detailsElement, engine)
 attachGraphContextMenu(engine, { items: () => [] })
+attachGraphNeighborhood(engine, { nodeId: 'orders', steps: 2 })
 
 // Later: remove the search field again.
 removeSearch()

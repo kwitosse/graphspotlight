@@ -244,6 +244,17 @@ interface GraphMinimapProps<NodeData = unknown, EdgeData = unknown> extends Omit
     readonly appearance?: MinimapAppearance<NodeData, EdgeData>;
 }
 
+// GraphNeighborhood
+function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphNeighborhoodProps<NodeData, EdgeData>): null;
+
+// GraphNeighborhoodDirection
+type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
+
+// GraphNeighborhoodProps
+interface GraphNeighborhoodProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphNeighborhoodOptions, 'onError' | 'onViewportChange'> {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
 // GraphNodeClickEvent
 interface GraphNodeClickEvent<NodeData = unknown> extends GraphPointerEventBase {
     readonly nodeId: GraphId;

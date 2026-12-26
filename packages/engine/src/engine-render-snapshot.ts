@@ -145,7 +145,13 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     }
     return runtime.renderSnapshotCache.snapshot
   }
-  const interaction = projectInteraction(runtime.interaction, snapshot)
+  const clear = hasHighlight(runtime.interaction)
+    ? null
+    : runtime.clearItems?.(snapshot)
+  const interaction = projectInteraction(
+    clear ? { ...runtime.interaction, ...clear } : runtime.interaction,
+    snapshot
+  )
   const patched = patchRenderSnapshot(runtime, snapshot, interaction)
   if (patched) return cacheRenderSnapshot(runtime, snapshot, patched)
   const styles = getEvaluatedStyles(runtime, snapshot)
@@ -233,7 +239,7 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
     viewport: runtime.viewport,
     interaction: runtime.interaction,
     interactionStyles: runtime.interactionStyles,
-    layoutArtifacts: runtime.layoutArtifacts,
+    layoutArtifacts: currentLayoutArtifacts(runtime),
     atRest: isAtRest(runtime),
     snapshot,
     ...(presentation && { presentation })
@@ -488,7 +494,7 @@ function patchRenderSnapshot<NodeData, EdgeData>(
   if (
     cached === null ||
     cached.interactionStyles !== runtime.interactionStyles ||
-    cached.layoutArtifacts !== runtime.layoutArtifacts ||
+    cached.layoutArtifacts !== currentLayoutArtifacts(runtime) ||
     runtime.edgeAnchors !== null ||
     runtime.additionalLabels.length > 0
   )

@@ -123,6 +123,18 @@ for (const framework of ['vue', 'svelte', 'angular'])
 
     await details.getByRole('button', { name: 'Close' }).click()
     await expect(details).toBeHidden()
+
+    // A hidden node stays in the search, with a note.
+    const ledger = page.getByRole('search').getByRole('option')
+    const focus = page.getByRole('button', {
+      name: 'Only what leads to payments'
+    })
+    await focus.click()
+    await search.fill('ledger')
+    await expect(ledger).toHaveText('Ledgerhidden')
+    await focus.click()
+    await search.fill('ledg')
+    await expect(ledger).toHaveText('Ledger')
     expect(errors).toEqual([])
   })
 

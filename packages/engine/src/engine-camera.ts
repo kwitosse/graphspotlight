@@ -218,7 +218,9 @@ function showHiddenItems<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
   for (const [control, suspend] of runtime.suspendFilters)
-    if (runtime.viewRuntime.hasFiltersOf(control)) suspend()
+    // A neighborhood also takes the camera back when it only fades the rest.
+    if (control === 'neighborhood' || runtime.viewRuntime.hasFiltersOf(control))
+      suspend()
 }
 
 /** Reserves space at the bottom, and moves a graph that was fitted before. */

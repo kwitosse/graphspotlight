@@ -291,6 +291,9 @@ In Angular:
 - `onresult`, `onhiddenChange` and `onitemChange` in Svelte, and `(result)`,
   `(hiddenChange)` and `(itemChange)` in Angular, report what people do.
 - The search has `focus()`. The filter has `getHidden()` and `setHidden()`.
+- `<GraphNeighborhood {nodeId} steps={2} />` in Svelte and
+  `<graphspotlight-neighborhood [nodeId]="nodeId" [steps]="2" />` in Angular show
+  only what is within two steps of a node. `null` shows the whole graph again.
 
 All options are in [search, filter and inspect](../guides/explore.md).
 

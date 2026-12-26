@@ -589,6 +589,53 @@ class GraphMinimapComponent {
     }, {}, never, never, true, never>;
 }
 
+// GraphNeighborhoodComponent @experimental
+class GraphNeighborhoodComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly nodeId: import("@angular/core").InputSignal<GraphId | null | undefined>;
+    readonly steps: import("@angular/core").InputSignal<number>;
+    readonly direction: import("@angular/core").InputSignal<GraphNeighborhoodDirection>;
+    readonly others: import("@angular/core").InputSignal<"fade" | "hide">;
+    readonly fitToView: import("@angular/core").InputSignal<boolean>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphNeighborhoodComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphNeighborhoodComponent, "graphspotlight-neighborhood", never, {
+        "direction": {
+            "alias": "direction";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fitToView": {
+            "alias": "fitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "nodeId": {
+            "alias": "nodeId";
+            "isSignal": true;
+            "required": true;
+        };
+        "others": {
+            "alias": "others";
+            "isSignal": true;
+            "required": false;
+        };
+        "steps": {
+            "alias": "steps";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
+// GraphNeighborhoodDirection
+type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
+
 // GraphNodeClickEvent
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly nodeId: GraphId;
