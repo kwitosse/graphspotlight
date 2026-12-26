@@ -51,6 +51,10 @@ export default defineConfig({
         /index\.js$/,
         'internal.js'
       ),
+      '@graphspotlight/renderer/pdf': packageEntry('renderer').replace(
+        /index\.js$/,
+        'pdf.js'
+      ),
       '@graphspotlight/adapter-gexf': packageEntry('adapter-gexf'),
       '@graphspotlight/adapter-graphml': packageEntry('adapter-graphml'),
       '@graphspotlight/layer-minimap': packageEntry('layer-minimap'),

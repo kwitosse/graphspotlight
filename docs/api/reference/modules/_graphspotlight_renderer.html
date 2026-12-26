@@ -372,6 +372,9 @@ geometry/label layout. Custom visual/layer <code>svg</code> hooks return a safe 
 AST; unsupported custom visuals can be omitted, rejected or explicitly embedded
 as bounded per-visual PNGs. HTML stays omitted with metadata. See
 <a href="../media/svg-export.md">SVG export</a> for safety, fonts and limits.</p>
+<p><code>exportGraphPdf()</code> from <code>@graphspotlight/renderer/pdf</code> turns the same drawing into
+a PDF in the browser. It is a separate entry point, so only apps that import it
+load it. See <a href="../media/pdf-export.md">PDF export</a> for fonts.</p>
 <h2 id="app-owned-annotations" class="tsd-anchor-link">App-owned annotations<a href="#app-owned-annotations" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>createGraphAnnotations</code> owns a validated immutable note document separately from
 graph records, labels and SavedView v1. Node/edge anchors follow original-source

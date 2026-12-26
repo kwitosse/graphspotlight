@@ -8,6 +8,8 @@ description: Export the current graph as a standalone SVG file when you need vec
 Export the current graph as a standalone SVG file. Use it when you need vector
 output; exporting does not change the live view.
 
+For a PDF from the same drawing, see [PDF export](pdf-export.md).
+
 `CanvasGraphRenderer.exportSvg()` exports vector geometry from the current
 snapshot without changing the live camera, Canvas bitmap, picking, label report
 or source positions. In React, Vue, Svelte and Angular, call `exportSvg()` on the
