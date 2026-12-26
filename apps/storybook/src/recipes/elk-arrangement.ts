@@ -14,7 +14,6 @@ import {
   ElkLayoutUnsupportedError,
   createElkWorkerEngine,
   elkLayoutSupport,
-  layoutElkPackageName,
   preflightElkLayout,
   type ElkJsonEdge,
   type ElkJsonEdgeSection,
@@ -227,7 +226,6 @@ export async function runElkArrangement(
   return {
     ...result,
     preflight: preflight.status,
-    packageName: layoutElkPackageName,
     support: {
       algorithm: elkLayoutSupport.algorithm,
       supported: elkLayoutSupport.supported,

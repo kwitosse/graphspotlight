@@ -1,20 +1,31 @@
 import { createApp, defineComponent, h, shallowRef } from 'vue'
 import type { GraphId, GraphNode } from '@graphspotlight/core'
-import type { GraphStyleRules } from '@graphspotlight/engine'
+import type {
+  GraphFilterFacet,
+  GraphItem,
+  GraphMenuTarget,
+  GraphStyleRules
+} from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
   Graph,
+  GraphContextMenu,
   GraphControls,
   GraphLegend,
+  GraphDetails,
+  GraphFilter,
   GraphMinimap,
   GraphPanel,
+  GraphSearch,
   GraphTimeline,
   useGraphView,
   type GraphExpose,
+  type GraphFilterExpose,
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
+  type GraphSearchExpose,
   type GraphTimelineExpose
 } from '@graphspotlight/vue'
 
@@ -320,6 +331,78 @@ const LegendGraph = defineComponent(() => () => [
     () => h(GraphLegend, { sections: legendSections })
   )
 ])
+interface Owned {
+  team: string
+}
+const owned = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { team: 'Shop' } },
+    { id: 'orders', label: 'Orders', data: { team: 'Shop' } },
+    { id: 'payments', label: 'Payments', data: { team: 'Finance' } },
+    { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' },
+    { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+  ]
+}
+const facets: GraphFilterFacet<Owned>[] = [
+  { label: 'Team', nodeValue: ({ data }) => data?.team }
+]
+
+const ExploreGraph = defineComponent(() => {
+  const chosen = shallowRef('None')
+  const search = shallowRef<GraphSearchExpose | null>(null)
+  const filter = shallowRef<GraphFilterExpose | null>(null)
+  const menu = (target: GraphMenuTarget<Owned>) => [
+    target.type === 'node' && {
+      label: 'Open runbook',
+      onSelect: () => (chosen.value = `Runbook of ${target.node.label}`)
+    }
+  ]
+  return () => [
+    h('h2', 'Find, filter and inspect'),
+    h(
+      Graph,
+      {
+        graph: owned,
+        ariaLabel: 'Services and their teams',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphSearch, { ref: search }),
+        h(GraphFilter, { ref: filter, facets }),
+        h(GraphDetails, null, {
+          default: ({ item }: { item: GraphItem<Owned> }) =>
+            item.type === 'node'
+              ? `Ask the ${item.node.data?.team} team`
+              : 'A call between two services'
+        }),
+        h(GraphContextMenu, { items: menu })
+      ]
+    ),
+    // Your own buttons can use the controls too.
+    h(
+      'button',
+      { type: 'button', onClick: () => search.value?.focus() },
+      'Find a service'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          const isHidden = filter.value?.getHidden().Team !== undefined
+          filter.value?.setHidden(isHidden ? {} : { Team: ['Shop'] })
+        }
+      },
+      'Only finance'
+    ),
+    h('output', { 'aria-label': 'Chosen entry' }, chosen.value)
+  ]
+})
 
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
@@ -327,5 +410,6 @@ createApp(() => [
   h(OrgChart),
   h(FixedChart),
   h(TimelineGraph),
-  h(LegendGraph)
+  h(LegendGraph),
+  h(ExploreGraph)
 ]).mount('#app')

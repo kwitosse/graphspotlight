@@ -1,3 +1,5 @@
+// Lets a React Server Component, for example a Next.js page, render these
+// components. Without it the server evaluates client-only React APIs and fails.
 'use client'
 
 import * as React from 'react'
@@ -41,6 +43,26 @@ export { useGraphView } from './view.js'
 export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
 export { GraphLegend } from './legend.js'
 export type { GraphLegendProps } from './legend.js'
+export {
+  GraphContextMenu,
+  GraphDetails,
+  GraphFilter,
+  GraphSearch
+} from './explore.js'
+export type {
+  GraphContextMenuProps,
+  GraphDetailsProps,
+  GraphFilterProps,
+  GraphSearchProps
+} from './explore.js'
+export type {
+  GraphFilterFacet,
+  GraphFilterHidden,
+  GraphItem,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuTarget
+} from '@graphspotlight/engine'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
 export type {
@@ -60,10 +82,8 @@ export type {
 } from './controls.js'
 
 import {
-  corePackageName,
   type GraphEvent,
   type GraphId,
-  type PackageInfo,
   type Point,
   type RawGraph,
   type RawGraphInput,
@@ -74,7 +94,6 @@ import {
   type GraphNewNodeFollower,
   createGraphEngine,
   createGraphPositionMemory,
-  enginePackageName,
   frameInitialGraph,
   startInitialLayout,
   type GraphEdgeAnchorResolver,
@@ -94,6 +113,9 @@ import {
 } from '@graphspotlight/engine'
 import {
   fillParent,
+  isArranging,
+  onLayoutFit,
+  reportFailedDataFilters,
   runGraphLayout,
   updateGraphPresentation,
   type GraphPresentation,
@@ -114,7 +136,6 @@ import {
   createSelectionState,
   hoverTargetFromPick,
   highlightToInteractionRenderState,
-  interactionsPackageName,
   selectionToInteractionRenderState,
   updateHoverFromPick,
   type HighlightNeighborsTrigger,
@@ -147,10 +168,7 @@ import {
   type GraphHoverEffects
 } from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
-import {
-  isSameLayoutConfiguration,
-  layoutsPackageName
-} from '@graphspotlight/layouts/runtime'
+import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
   SlimCanvasGraphRenderer,
@@ -158,9 +176,9 @@ import {
   exportGraphImage,
   exportGraphSvg,
   fitBounds,
-  rendererPackageName,
   screenToWorld,
   worldToScreen,
+  type AutomaticLabelOptions,
   type CanvasVisualsOptions,
   type GraphImageExport,
   type GraphImageExportOptions,
@@ -187,33 +205,6 @@ import {
 } from './tooltip.js'
 export type { GraphTooltipRender } from './tooltip.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageName = '@graphspotlight/react'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageInfo: PackageInfo = {
-  name: reactPackageName,
-  area: 'react'
-}
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageDependencies = [
-  corePackageName,
-  enginePackageName,
-  rendererPackageName,
-  layoutsPackageName,
-  interactionsPackageName
-] as const
 
 export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
   NodeData,
@@ -433,6 +424,14 @@ export interface GraphProps<
   readonly tooltip?: boolean | GraphTooltipRender<NodeData, EdgeData>
   /** Focus the graph without scrolling when it accepts a pointer down. Defaults to true. */
   readonly focusOnPointerDown?: boolean
+  /**
+   * When and how the default Canvas renderer draws labels. By default, labels
+   * that would cover each other are hidden until you zoom in.
+   * `{ mode: 'all' }` always draws all of them. With a `rendererFactory`, pass
+   * these options to that renderer instead. To draw no labels at all, set
+   * `theme={{ label: { visible: false } }}`.
+   */
+  readonly labels?: AutomaticLabelOptions
   /** Custom visuals for the default Canvas renderer. */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   /**
@@ -625,6 +624,7 @@ interface Runtime<NodeData, EdgeData> {
   readonly engine: GraphEngine<NodeData, EdgeData>
   readonly renderer: GraphRenderer<NodeData, EdgeData>
   visuals?: CanvasVisualsOptions<NodeData, EdgeData>
+  labels?: AutomaticLabelOptions
   readonly positionMemory: GraphPositionMemory
   selection: SelectionState
   hover: HoverState
@@ -807,16 +807,16 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     try {
       renderer =
         props.rendererFactory?.() ??
-        new DefaultRenderer({ visuals: props.visuals })
-      if (props.rendererFactory && props.visuals)
+        new DefaultRenderer({ visuals: props.visuals, labels: props.labels })
+      if (props.rendererFactory && (props.visuals || props.labels))
         warnOnce(
-          'ignores the `visuals` prop next to `rendererFactory`. Pass the ' +
-            'visuals to the Canvas renderer that the factory creates.'
+          `ignores the \`${props.visuals ? 'visuals' : 'labels'}\` prop next to ` +
+            '`rendererFactory`. Pass it to the renderer that the factory creates.'
         )
       firstLayout = awaitsFirstLayout(positionMemory, props.graph, props.layout)
       initialGraph =
         preserveUpdates && !firstLayout
-          ? positionMemory.prepare(props.graph)
+          ? positionMemory.prepare(props.graph, { groups: props.viewGroups })
           : props.graph
       const preservedViewport = preserveUpdates
         ? preservedViewportRef.current
@@ -857,6 +857,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       engine,
       renderer,
       visuals: props.visuals,
+      labels: props.labels,
       positionMemory,
       selection: initialSelection,
       hover: createHoverState(),
@@ -917,7 +918,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           latestProps(runtime).layout
         )
           ? graph
-          : positionMemory.prepare(graph)
+          : positionMemory.prepare(graph, {
+              groups: latestPropsRef.current.viewGroups,
+              view: runtime.engine.viewSnapshot()
+            })
       },
       onPublished: (graph) => {
         lastGraphRef.current = graph
@@ -925,6 +929,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       onDeferredError: (error) => handleError(error, latestProps(runtime))
     })
     lastGraphRef.current = props.graph
+    onLayoutFit(engine, (viewport) => {
+      if (runtime.active)
+        latestPropsRef.current.onViewportChange?.(viewport, 'layout')
+    })
     const removeWheel = listenRuntimeWheel(runtime.input, container)
 
     function retireRuntime(hostDestroyed: boolean) {
@@ -977,6 +985,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const offDestroy = engine.onLifecycle('engine:destroyed', () =>
       retireRuntime(true)
     )
+    reportFailedDataFilters(engine, (error) =>
+      handleError(error, latestPropsRef.current)
+    )
 
     try {
       engine.mount(container)
@@ -994,7 +1005,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           createGraphRef(runtimeRef, latestPropsRef, containerRef)
         )
       }
-      if (runtime.active) {
+      // A layout that the app started in onReady replaces the `layout` prop.
+      if (runtime.active && !isArranging(engine)) {
         const settled = settledLayoutRef.current
         if (
           !preserveUpdates ||
@@ -1063,6 +1075,24 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       handleError(error, latestPropsRef.current)
     }
   }, [props.rendererFactory, props.visuals])
+
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (
+      runtime === null ||
+      props.rendererFactory !== undefined ||
+      !(runtime.renderer instanceof DefaultRenderer) ||
+      // Plain values, so an object written inline does not draw again each time.
+      JSON.stringify(runtime.labels) === JSON.stringify(props.labels)
+    )
+      return
+    try {
+      runtime.renderer.setLabels(props.labels)
+      runtime.labels = props.labels
+    } catch (error) {
+      handleError(error, latestPropsRef.current)
+    }
+  }, [props.rendererFactory, props.labels])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -1179,7 +1209,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   React.useEffect(() => {
     if (appliedNeighborsRef.current === neighborsFollow) return
     appliedNeighborsRef.current = neighborsFollow
-    runtimeRef.current?.engine.render()
+    runtimeRef.current?.engine.invalidateRender()
   }, [neighborsFollow])
 
   // Nothing else ends the hover of an item that disappears under the pointer.

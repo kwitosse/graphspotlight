@@ -219,6 +219,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
           ...(context.previousPositions && {
             previousPositions: context.previousPositions
           }),
+          ...(context.closedGroups && { closedGroups: context.closedGroups }),
           signal: context.signal,
           output,
           candidateRevision: revision,

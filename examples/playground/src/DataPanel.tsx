@@ -8,14 +8,16 @@ import {
   type RefObject
 } from 'react'
 import { Icon } from './Icon'
-import type { ColumnChoice, Fields, Parsed } from './parse'
+import type { ColumnChoice, Fields, Issue, Parsed } from './parse'
 import { samples, type Sample } from './samples'
 
 const FORMATS = {
   list: 'Text',
   table: 'Table',
   json: 'JSON',
-  mermaid: 'Mermaid'
+  mermaid: 'Mermaid',
+  dot: 'Graphviz',
+  xml: 'GraphML or GEXF'
 }
 
 const HINTS = {
@@ -23,7 +25,9 @@ const HINTS = {
   table:
     'Copy from a spreadsheet or paste CSV. A second table after a blank line can describe the nodes.',
   json: 'Also reads data from D3, React Flow, Cytoscape and vis-network.',
-  mermaid: 'Reads nodes, links and subgraphs of flowcharts.'
+  mermaid: 'Reads flowcharts, also inside Markdown.',
+  dot: 'Reads DOT files with their colors, shapes and clusters.',
+  xml: 'Reads files from Gephi, yEd and NetworkX.'
 }
 
 export function DataPanel({
@@ -53,6 +57,7 @@ export function DataPanel({
   const area = useRef<HTMLTextAreaElement>(null)
   const table = parsed.columns
   const [showList, setShowList] = useState(false)
+  const details = parsed.issues.filter(({ isDetail }) => isDetail)
 
   return (
     <div className="data-panel">
@@ -76,7 +81,7 @@ export function DataPanel({
           <input
             type="file"
             multiple
-            accept=".csv,.tsv,.txt,.json,.mmd,.md,text/*,application/json"
+            accept=".csv,.tsv,.txt,.json,.mmd,.mermaid,.md,.dot,.gv,.graphml,.gexf,.xml,text/*,application/json"
             onChange={(event) => {
               onFiles([...(event.target.files ?? [])])
               event.target.value = ''
@@ -89,7 +94,9 @@ export function DataPanel({
         area={area}
         text={text}
         focusLines={focusLines}
-        errorLines={parsed.issues.flatMap(({ line }) => (line ? [line] : []))}
+        errorLines={parsed.issues.flatMap(({ line, isDetail }) =>
+          line && !isDetail ? [line] : []
+        )}
         onText={onText}
         onLine={onLine}
       />
@@ -101,22 +108,22 @@ export function DataPanel({
         {parsed.nodes.length > 0 && parsed.edges.length === 0 && (
           <p>No connections yet. The graph shows only single nodes.</p>
         )}
-        {parsed.issues.length > 0 && (
-          <ul className="issues">
-            {parsed.issues.map(({ level, message, line }, index) => (
-              <li key={index} data-level={level}>
-                {line !== undefined && (
-                  <button
-                    type="button"
-                    onClick={() => goToLine(area.current, line)}
-                  >
-                    Line {line}
-                  </button>
-                )}{' '}
-                {message}
-              </li>
-            ))}
-          </ul>
+        <Issues
+          issues={parsed.issues.filter(({ isDetail }) => !isDetail)}
+          onLine={(line) => goToLine(area.current, line)}
+        />
+        {details.length > 0 && (
+          <details>
+            <summary>
+              {details.length === 1
+                ? 'One part looks different here'
+                : `${details.length} parts look different here`}
+            </summary>
+            <Issues
+              issues={details}
+              onLine={(line) => goToLine(area.current, line)}
+            />
+          </details>
         )}
       </div>
 
@@ -161,6 +168,30 @@ export function DataPanel({
         )}
       </details>
     </div>
+  )
+}
+
+function Issues({
+  issues,
+  onLine
+}: {
+  issues: readonly Issue[]
+  onLine(line: number): void
+}) {
+  if (issues.length === 0) return null
+  return (
+    <ul className="issues">
+      {issues.map(({ level, message, line }, index) => (
+        <li key={index} data-level={level}>
+          {line !== undefined && (
+            <button type="button" onClick={() => onLine(line)}>
+              Line {line}
+            </button>
+          )}{' '}
+          {message}
+        </li>
+      ))}
+    </ul>
   )
 }
 

@@ -1,5 +1,7 @@
 import type { Point } from '@graphspotlight/core'
 
+import type { OpenGroup } from './group-members.js'
+
 export interface NodeSize {
   readonly width: number
   readonly height: number
@@ -11,6 +13,10 @@ export interface NodeRoom {
   readonly size?: NodeSize
   /** The block of the label, centered right below the node. */
   readonly label?: NodeSize
+  /** The open groups around the node, from the inside out. */
+  readonly groups?: readonly OpenGroup[]
+  /** Set for a member of a closed group. No box is drawn around it. */
+  readonly unseen?: boolean
 }
 
 export interface Place extends Point {
@@ -21,8 +27,30 @@ export interface OccupiedPlaces {
   add(point: Point, room: NodeRoom): void
   /** A node that one at this point would touch, if there is one. */
   blocker(point: Point, room: NodeRoom): Place | undefined
+  /**
+   * How many other nodes the boxes of its groups would newly reach over if a node
+   * came here. That can happen although the place itself is free.
+   */
+  countSwallowed(point: Point, room: NodeRoom): number
+  /** The middle of the innermost of these groups that has a box. */
+  middleOf(groups: readonly OpenGroup[] | undefined): GroupMiddle | undefined
   /** How far apart two nodes are on one axis when `after` just clears `before`. */
   apart(before: NodeRoom, after: NodeRoom, axis: 'x' | 'y'): number
+}
+
+export interface GroupMiddle {
+  readonly group: OpenGroup
+  /** The same object until the group grows. */
+  readonly extent: Extent
+  readonly point: Point
+}
+
+/** The nodes of an open group, without the room around them. */
+export interface Extent {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
 }
 
 /** Room between two nodes when one of them has its own size. */
@@ -50,7 +78,40 @@ export function createOccupiedPlaces(
   const cells = new Map<number, Place[]>()
   const all: Place[] = []
   const large: Place[] = []
+  const extents = new Map<OpenGroup, Extent>()
+  const boxes = new Map<OpenGroup, Place>()
 
+  /** The box around a group once this node is in it. */
+  const boxWith = (
+    group: OpenGroup,
+    { x, y, room: { size = DEFAULT_SIZE } }: Place
+  ): { readonly extent: Extent; readonly box: Place } => {
+    const old = extents.get(group)
+    const extent = {
+      left: Math.min(old?.left ?? Infinity, x - size.width / 2),
+      right: Math.max(old?.right ?? -Infinity, x + size.width / 2),
+      top: Math.min(old?.top ?? Infinity, y - size.height / 2),
+      bottom: Math.max(old?.bottom ?? -Infinity, y + size.height / 2)
+    }
+    const { left, right, top, bottom } = extent
+    const { padding } = group
+    return {
+      extent,
+      box: {
+        x: (left + right) / 2,
+        y: (top - padding.top + bottom + padding.bottom) / 2,
+        room: {
+          size: {
+            width: right - left + padding.left + padding.right,
+            height: bottom - top + padding.top + padding.bottom
+          },
+          groups: group.parents
+        }
+      }
+    }
+  }
+  const isIn = (group: OpenGroup, { room }: Place) =>
+    room.groups?.includes(group) === true
   const touches = (a: Place, b: Place): boolean => {
     const x = Math.abs(a.x - b.x)
     const y = Math.abs(a.y - b.y)
@@ -86,11 +147,67 @@ export function createOccupiedPlaces(
     return keys
   }
 
+  /** Compares only with places near this one, and with all large ones. */
+  const findNear = (
+    place: Place,
+    matches: (other: Place) => boolean
+  ): Place | undefined => {
+    const keys = cellsUnder(place)
+    if (!keys) return all.find(matches)
+    let found = large.find(matches)
+    for (const key of keys) found ??= cells.get(key)?.find(matches)
+    return found
+  }
+  const findBox = (
+    matches: (box: Place, group: OpenGroup) => boolean
+  ): Place | undefined => {
+    for (const [group, box] of boxes) if (matches(box, group)) return box
+    return undefined
+  }
+  /** Something else that the box of a group would touch around this node. */
+  const besideGroup = (place: Place, group: OpenGroup): Place | undefined => {
+    const { size = DEFAULT_SIZE } = place.room
+    const { padding } = group
+    // The same room on both sides, so that `apart` can step over it.
+    const width = 2 * Math.max(padding.left, padding.right)
+    const height = 2 * Math.max(padding.top, padding.bottom)
+    const grow = (body: NodeSize) => ({
+      width: body.width + width,
+      height: body.height + height
+    })
+    const own = { ...place, room: { size: grow(size) } }
+    const touching = (other: Place) =>
+      !isIn(group, other) && touches(own, other)
+    const other =
+      findNear(own, touching) ??
+      findBox(
+        (box, id) =>
+          id !== group && !group.parents.includes(id) && touching(box)
+      )
+    return (
+      other && {
+        ...other,
+        room: {
+          ...other.room,
+          size: grow(other.room.size ?? { width: clearance, height: clearance })
+        }
+      }
+    )
+  }
+
   return {
     add({ x, y }, room) {
       if (clearance === 0) return
       const place = { x, y, room }
       all.push(place)
+      if (!room.unseen)
+        for (const group of room.groups ?? []) {
+          const { extent, box } = boxWith(group, place)
+          const old = extents.get(group)
+          if (old && isSame(old, extent)) continue
+          extents.set(group, extent)
+          boxes.set(group, box)
+        }
       const keys = cellsUnder(place)
       if (!keys) large.push(place)
       for (const key of keys ?? []) {
@@ -108,11 +225,47 @@ export function createOccupiedPlaces(
         Math.floor(x / cellSize) * CELL_ROWS + Math.floor(y / cellSize)
       const near = cells.get(middle)?.find(touching)
       if (near) return near
-      const keys = cellsUnder(place)
-      if (!keys) return all.find(touching)
-      let found = large.find(touching)
-      for (const key of keys) found ??= cells.get(key)?.find(touching)
-      return found
+      const other =
+        findNear(place, touching) ??
+        findBox((box, group) => !isIn(group, place) && touching(box))
+      if (other || room.unseen) return other
+      for (const group of room.groups ?? []) {
+        const beside = besideGroup(place, group)
+        if (beside) return beside
+      }
+      return undefined
+    },
+    countSwallowed({ x, y }, room) {
+      if (clearance === 0 || room.unseen) return 0
+      const place = { x, y, room }
+      let count = 0
+      for (const group of room.groups ?? []) {
+        const before = boxes.get(group)
+        const old = extents.get(group)
+        if (!before || !old) continue
+        const { extent, box } = boxWith(group, place)
+        if (isSame(old, extent)) continue
+        const reached = (other: Place) =>
+          !isIn(group, other) && touches(box, other) && !touches(before, other)
+        for (const other of all) if (reached(other)) count += 1
+        for (const [id, other] of boxes)
+          if (id !== group && !group.parents.includes(id) && reached(other))
+            count += 1
+      }
+      return count
+    },
+    middleOf(groups = []) {
+      for (const group of groups) {
+        const extent = extents.get(group)
+        if (!extent) continue
+        const { left, right, top, bottom } = extent
+        return {
+          group,
+          extent,
+          point: { x: (left + right) / 2, y: (top + bottom) / 2 }
+        }
+      }
+      return undefined
     },
     apart(before, after, axis) {
       const side = axis === 'x' ? 'width' : 'height'
@@ -131,6 +284,15 @@ export function createOccupiedPlaces(
       return Math.max(bodies, reach(before) + labels + LABEL_GAP)
     }
   }
+}
+
+function isSame(a: Extent, b: Extent): boolean {
+  return (
+    a.left === b.left &&
+    a.right === b.right &&
+    a.top === b.top &&
+    a.bottom === b.bottom
+  )
 }
 
 /** Whether the label of `a` touches `b` or the label of `b`. */

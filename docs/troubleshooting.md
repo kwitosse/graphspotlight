@@ -120,8 +120,9 @@ The hierarchical layout [bends long edges](guides/layouts.md#long-edges) around
 the nodes between their ends. After a drag, run the layout again to refresh the
 edges of the moved node.
 
-The tree layout leads its edges around the cards as well. Other built-in layouts return node
-positions only. Add a
+The tree layout leads its edges around the cards as well, and so do some
+[diagram layouts](concepts/diagram-layouts.md#curved-and-bent-edges). Other
+built-in layouts return node positions only. Add a
 [routing stage after the layout](guides/layouts.md#route-around-measured-obstacles),
 or use the [ELK Layered adapter](guides/layouts.md#use-the-optional-elk-layered-adapter),
 which places and routes in one run.

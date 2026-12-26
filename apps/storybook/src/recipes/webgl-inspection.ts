@@ -9,10 +9,7 @@ import {
 } from '@graphspotlight/renderer'
 import {
   WebGLGraphRenderer,
-  buildWebGLScene,
-  createColorResolver,
-  type ColorResolver,
-  type RgbaColor,
+  detectUnsupportedFeatures,
   type WebGLFallbackReason,
   type WebGLUnsupportedFeature
 } from '@graphspotlight/renderer-webgl'
@@ -78,11 +75,6 @@ export const rendererFeatureMatrix: readonly (readonly [
   ]
 ]
 
-function colorChannels(color: RgbaColor) {
-  const [red, green, blue, alpha] = color
-  return { red, green, blue, alpha }
-}
-
 export function mountRendererInspection(
   host: HTMLElement,
   publish: (result: unknown) => void
@@ -130,7 +122,6 @@ export function mountRendererInspection(
     renderer: capture
   })
   engine.mount(host.ownerDocument.createElement('div'))
-  const colors: ColorResolver = createColorResolver(host.ownerDocument, 32)
   const fallbackLabel = (reason: WebGLFallbackReason | undefined) =>
     reason ?? 'none'
   const featureLabels = (features: readonly WebGLUnsupportedFeature[]) =>
@@ -198,8 +189,6 @@ export function mountRendererInspection(
     if (!snapshot) throw new Error('Graph snapshot is unavailable.')
     renderer.resize(size)
     renderer.render(snapshot)
-    const scene = buildWebGLScene(snapshot, colors)
-    const geometry = scene.geometries.get(snapshot.edges[0].key)
     const api = worldToScreen(snapshot.viewport, { x: -50, y: 0 })
     const picked = renderer.pick(api)
     const image =
@@ -221,7 +210,6 @@ export function mountRendererInspection(
       action,
       backend: renderer.backend,
       frameFallback: fallbackLabel(renderer.getFrameReport()?.fallbackReason),
-      geometry: geometry?.kind,
       selection:
         action === 'select'
           ? {
@@ -230,11 +218,10 @@ export function mountRendererInspection(
               edgeStroke: snapshot.edges[0].style.stroke
             }
           : undefined,
-      unsupported: featureLabels(scene.unsupported),
-      nodeCount: scene.nodeCount,
+      unsupported: featureLabels(detectUnsupportedFeatures(snapshot)),
+      nodeCount: snapshot.nodes.length,
       size,
       invalidations,
-      color: colorChannels(colors('rebeccapurple')),
       node: picked?.type === 'node' ? picked.nodeId : null,
       label: pickedLabel?.label?.text,
       placementCount: placements?.placements.length ?? 0,

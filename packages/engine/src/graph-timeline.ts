@@ -1,7 +1,7 @@
 import { renderColorScheme, type ResolvedTheme } from '@graphspotlight/renderer'
 
 import { setBottomInset } from './engine-camera.js'
-import { setTimeFilters } from './engine-view.js'
+import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   createTimeFormat,
@@ -89,7 +89,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   initialOptions: GraphTimelineOptions<NodeData, EdgeData>
 ): GraphTimelineHandle<NodeData, EdgeData> {
   const state = engine['state']
-  if (state.suspendTimeline !== null)
+  if (state.suspendFilters.has('timeline'))
     throw new Error('This graph already has a timeline.')
   const document = element.ownerDocument
   const window = document.defaultView!
@@ -215,7 +215,12 @@ export function attachGraphTimeline<NodeData, EdgeData>(
       const count = momentsUntil(used!.moments, time)
       if (count !== appliedMoments) {
         appliedMoments = count
-        const result = setTimeFilters(state, createFilters(time), blend)
+        const result = setControlFilters(
+          state,
+          'timeline',
+          createFilters(time),
+          blend
+        )
         filtered = true
         if (!result.ok) report(result.error)
       }
@@ -265,7 +270,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     reserveSpace()
   }
   function showAll(): void {
-    if (filtered) setTimeFilters(state, [])
+    if (filtered) setControlFilters(state, 'timeline', [])
     filtered = false
   }
 
@@ -422,7 +427,8 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   })
 
   const dispose = () => {
-    if (state.suspendTimeline === suspend) state.suspendTimeline = null
+    if (state.suspendFilters.get('timeline') === suspend)
+      state.suspendFilters.delete('timeline')
     stopEvents()
     stopGraph()
     if (frame !== null) window.cancelAnimationFrame(frame)
@@ -441,7 +447,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   element.append(button, view.track, label)
   const observer =
     window.ResizeObserver && new window.ResizeObserver(() => reserveSpace())
-  state.suspendTimeline = suspend
+  state.suspendFilters.set('timeline', suspend)
   suspended = engine.getDiagnostics().runtime.activeLayouts > 0
   try {
     refresh()

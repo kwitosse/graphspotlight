@@ -39,7 +39,6 @@ import {
   createTreeLayout,
   freezeLayoutGeometryProvenance,
   freezeLayoutGeometrySnapshot,
-  layoutsPackageInfo,
   validateSimulationFrame,
   type LayoutArtifactUpdate,
   type LayoutDiagnosticRule,
@@ -119,7 +118,6 @@ export function compareDefaultLayouts() {
   const original = force.run(snapshot)
   const withSameOptions = createForceLayout(forceDefaults).run(snapshot)
   return {
-    package: layoutsPackageInfo,
     force: {
       options: forceOptions(force.options),
       deterministic:

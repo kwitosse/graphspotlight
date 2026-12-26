@@ -76,3 +76,21 @@ for (const [zoom, fallback] of [
     else expect(result.worldCenter!.y).toBeGreaterThan(result.layoutCenter.y)
     expect(errors).toEqual([])
   })
+
+test('SVG export draws a plain label at the height that Canvas uses', async ({
+  page
+}) => {
+  await page.goto(origin)
+  await expect(page.locator('#status')).toHaveText('Ready')
+  // Below its node, and centered on a point like an edge label.
+  for (const center of [undefined, { x: 0, y: -40 }]) {
+    const { canvas, svg } = await page.evaluate(
+      (point) => window.labelFallback.labelRows(point),
+      center
+    )
+    expect(canvas[1]! - canvas[0]!).toBeGreaterThan(8)
+    // Browsers round glyph edges differently in the two drawings.
+    for (const end of [0, 1])
+      expect(Math.abs(svg[end]! - canvas[end]!)).toBeLessThanOrEqual(1)
+  }
+})

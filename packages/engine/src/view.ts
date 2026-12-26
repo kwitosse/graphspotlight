@@ -142,6 +142,12 @@ export type GraphViewFilter<NodeData = unknown, EdgeData = unknown> =
       ) => boolean
     }
 
+/**
+ * The controls that hide items for a while. Each has its own filters. A graph
+ * can have several legends, so each of them is an object of its own.
+ */
+export type GraphFilterControl = 'timeline' | 'list' | object
+
 export type GraphViewPickResult<NodeData = unknown, EdgeData = unknown> =
   | (NodePickResult<NodeData> & {
       readonly provenance: ViewNodeProvenance
@@ -201,11 +207,9 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private readonly viewId: string
   private filters: readonly GraphViewFilter<NodeData, EdgeData>[] =
     Object.freeze([])
-  /** Filters of the timeline. They run first and are not configuration. */
-  private timeFilters: readonly GraphViewFilter<NodeData, EdgeData>[] = []
-  /** Filters of each legend. They are not configuration either. */
-  private readonly legendFilters = new Map<
-    object,
+  /** Filters of the timeline, the filter list and legends. Not configuration. */
+  private readonly controlFilters = new Map<
+    GraphFilterControl,
     readonly GraphViewFilter<NodeData, EdgeData>[]
   >()
   private currentSnapshot: GraphViewSnapshot<NodeData, EdgeData> | null
@@ -302,46 +306,23 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     return result
   }
 
-  get hasTimeFilters(): boolean {
-    return this.timeFilters.length > 0
+  hasFiltersOf(control: GraphFilterControl): boolean {
+    return this.controlFilters.has(control)
   }
 
-  setTimeFilters(
+  /** An empty list removes the filters of the control. */
+  setControlFilters(
     source: GraphSnapshot<NodeData, EdgeData>,
+    control: GraphFilterControl,
     filters: readonly GraphViewFilter<NodeData, EdgeData>[]
   ): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
     this.latestSourceVersion = source.version
     if (this.evaluating) return this.rejectReentrant(source.version)
-    const previous = this.timeFilters
-    this.timeFilters = filters
-    const result = this.evaluate({
-      source,
-      filters: this.filters,
-      configurationChanged: true,
-      markStaleOnFailure: false
-    })
-    if (!result.ok) this.timeFilters = previous
-    return result
-  }
-
-  get hasLegendFilters(): boolean {
-    return this.legendFilters.size > 0
-  }
-
-  /** Every legend has its own filters. An empty list removes them. */
-  setLegendFilters(
-    source: GraphSnapshot<NodeData, EdgeData>,
-    legend: object,
-    filters: readonly GraphViewFilter<NodeData, EdgeData>[]
-  ): GraphViewRefreshResult<NodeData, EdgeData> {
-    this.assertActive()
-    this.latestSourceVersion = source.version
-    if (this.evaluating) return this.rejectReentrant(source.version)
-    const previous = this.legendFilters.get(legend)
+    const previous = this.controlFilters.get(control)
     const apply = (next: typeof previous) => {
-      if (next?.length) this.legendFilters.set(legend, next)
-      else this.legendFilters.delete(legend)
+      if (next?.length) this.controlFilters.set(control, next)
+      else this.controlFilters.delete(control)
     }
     apply(filters)
     const result = this.evaluate({
@@ -583,8 +564,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.destroyed = true
     this.evaluationGeneration += 1
     this.filters = Object.freeze([])
-    this.timeFilters = []
-    this.legendFilters.clear()
+    this.controlFilters.clear()
     this.grouping = undefined
     this.projection = undefined
     this.edgeAggregation = undefined
@@ -602,8 +582,11 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
 
     try {
       const enabledFilters = [
-        ...this.timeFilters,
-        ...[...this.legendFilters.values()].flat(),
+        // The timeline comes first, because it reads the whole graph.
+        ...(this.controlFilters.get('timeline') ?? []),
+        ...[...this.controlFilters].flatMap(([control, filters]) =>
+          control === 'timeline' ? [] : filters
+        ),
         ...options.filters.filter((filter) => filter.enabled !== false)
       ]
       let nodes = options.source.nodes

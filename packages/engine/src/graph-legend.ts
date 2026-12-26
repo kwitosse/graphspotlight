@@ -1,7 +1,7 @@
 import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
 import { renderColorScheme, type ResolvedTheme } from '@graphspotlight/renderer'
 
-import { setLegendFilters } from './engine-view.js'
+import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import type { GraphViewFilter } from './view.js'
 
@@ -180,7 +180,7 @@ export function attachGraphLegend<NodeData, EdgeData>(
                 !hiddenEntries().some((entry) => entry.edge?.(edge))
             }
           ]
-    const result = setLegendFilters(state, owner, filters)
+    const result = setControlFilters(state, owner, filters)
     if (!result.ok) throw result.error
     applied = next
   }
@@ -417,7 +417,7 @@ export function attachGraphLegend<NodeData, EdgeData>(
   function suspend(): void {
     if (!suspended) {
       suspended = true
-      if (applied !== '') setLegendFilters(state, owner, [])
+      if (applied !== '') setControlFilters(state, owner, [])
       applied = ''
     }
     window.queueMicrotask(resume)
@@ -453,7 +453,7 @@ export function attachGraphLegend<NodeData, EdgeData>(
   })
 
   const dispose = () => {
-    state.suspendLegends.delete(suspend)
+    state.suspendFilters.delete(owner)
     stopEvents()
     stopGraph()
     point(null)
@@ -463,9 +463,9 @@ export function attachGraphLegend<NodeData, EdgeData>(
       else element.setAttribute(name, value)
     if (!active) return
     active = false
-    if (applied !== '') setLegendFilters(state, owner, [])
+    if (applied !== '') setControlFilters(state, owner, [])
   }
-  state.suspendLegends.add(suspend)
+  state.suspendFilters.set(owner, suspend)
   try {
     refresh()
   } catch (error) {

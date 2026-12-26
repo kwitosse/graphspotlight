@@ -2,13 +2,13 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createGraphInputController,
   createGraphRegionOverlay,
-  handleGraphPointerDown,
   isGraphGestureEscape,
   isGraphInputTarget,
   isGraphWheelTarget,
   type GraphInputPanLifecycleEvent,
   type GraphPointerInput
 } from '@graphspotlight/interactions'
+import { handleGraphPointerDown } from '@graphspotlight/interactions/internal'
 import {
   CanvasGraphRenderer,
   createViewport,

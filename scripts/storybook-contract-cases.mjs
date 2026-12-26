@@ -47,8 +47,14 @@ export function readCases(filename, text, publicEntries) {
         !(filename === 'tests/svg-export.test.ts' && name === 'vue')
     )
   assert.ok(apis.length, filename + ': no SDK imports')
+  // Fixtures may check a helper that the packages share. It never counts as
+  // coverage of the public API.
+  const shared = /^(@graphspotlight\/[^/]+)\/internal$/
   for (const name of apis)
-    assert.ok(publicEntries.has(name), filename + ': nonpublic import ' + name)
+    assert.ok(
+      publicEntries.has(name.replace(shared, '$1')),
+      filename + ': nonpublic import ' + name
+    )
   const mocks = new Set()
   function validateRuntime(node) {
     if (ts.isImportTypeNode(node)) {

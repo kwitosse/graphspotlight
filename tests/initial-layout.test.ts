@@ -3,10 +3,12 @@ import type { RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   frameInitialGraph,
-  startInitialLayout,
+  startInitialLayout
+} from '@graphspotlight/engine'
+import {
   updateGraphPresentation,
   type GraphPresentation
-} from '@graphspotlight/engine'
+} from '@graphspotlight/engine/internal'
 
 const element = (tagName: string) => ({
   tagName,

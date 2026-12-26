@@ -146,6 +146,9 @@ function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegio
 // sameNodeBody @hidden
 function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
 
+// selfLoopExtents @hidden
+function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number): SceneExtentItem[];
+
 // textDirection @hidden
 function textDirection(text: string, wanted?: 'ltr' | 'rtl'): 'ltr' | 'rtl';
 

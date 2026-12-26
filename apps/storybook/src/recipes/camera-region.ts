@@ -17,7 +17,6 @@ import {
   createGraphRegionOverlay,
   createSelectionState,
   highlightExplicitTargets,
-  interactionsPackageInfo,
   isGraphGestureEscape,
   isGraphInputTarget,
   queryRegionSelection,
@@ -41,12 +40,10 @@ import {
   DEFAULT_VIEWPORT_PADDING,
   clampViewportZoom,
   constrainViewportToBounds,
-  createEdgeAutoPan,
   createViewport,
   createViewportConstraints,
   worldToScreen,
   fitWorldRectangle,
-  resolveGraphRegionLimits,
   type EdgeAutoPanOptions,
   type GraphRegionCaptureData,
   type GraphRegionCaptureOptions,
@@ -59,6 +56,10 @@ import {
   type ViewportState,
   type WorldRectangle
 } from '@graphspotlight/renderer'
+import {
+  createEdgeAutoPan,
+  resolveGraphRegionLimits
+} from '@graphspotlight/renderer/internal'
 
 const area: WorldRectangle = { minX: -280, minY: -180, maxX: 280, maxY: 180 }
 const selectedArea: WorldRectangle = {
@@ -353,7 +354,6 @@ export function mountCameraRegion(
         highlightedEdgeIds: highlight.highlightedEdgeIds
       })
       onReport({
-        package: interactionsPackageInfo,
         policy,
         captureReady: opened.ok,
         data: readCapture(data),

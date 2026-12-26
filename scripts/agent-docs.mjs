@@ -64,6 +64,7 @@ const packages = [
   ['analytics', 'paths, centrality and communities'],
   ['adapter-neo4j', 'turn Neo4j and Cypher results into a graph'],
   ['adapter-csv', 'import CSV tables. Also `adapter-graphml`, `adapter-gexf`'],
+  ['adapter-diagram', 'open Mermaid flowcharts and Graphviz DOT files'],
   ['layer-minimap', 'an overview map'],
   ['renderer-webgl', 'WebGL drawing for very large graphs']
 ]
@@ -71,6 +72,10 @@ const packages = [
 const links = [
   ['getting-started/react', 'React quickstart'],
   ['getting-started/vanilla', 'TypeScript quickstart'],
+  ['getting-started/nextjs', 'Next.js'],
+  ['getting-started/nuxt', 'Nuxt'],
+  ['getting-started/sveltekit', 'SvelteKit'],
+  ['getting-started/astro', 'Astro'],
   ['guides/common-tasks', 'Common tasks: colors, filters, cards, PNG export'],
   ['concepts/react', 'All React props and the ref'],
   ['concepts/vue', 'Vue'],

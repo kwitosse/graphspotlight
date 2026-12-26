@@ -583,11 +583,11 @@ async function writeTypecheckProject(consumer) {
     path.join(consumer, 'ssr.mts'),
     `import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Graph, reactPackageName } from '@graphspotlight/react'
+import { Graph } from '@graphspotlight/react'
 import { createGraphStore } from '@graphspotlight/core'
 const html: string = renderToString(createElement(Graph, { graph: { nodes: [{ id: 'a' }], edges: [] } }))
 const store = createGraphStore({ nodes: [{ id: 'a' }], edges: [] })
-console.log(reactPackageName, html.length, store.snapshot().nodes.length)
+console.log(html.length, store.snapshot().nodes.length)
 `
   )
 }
@@ -643,7 +643,7 @@ async function nodeMatrix(consumer) {
     path.join(consumer, 'ssr.mjs'),
     `import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Graph, reactPackageName } from '@graphspotlight/react'
+import { Graph } from '@graphspotlight/react'
 import { createGraphStore } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { createCircularLayout } from '@graphspotlight/layouts'
@@ -655,7 +655,7 @@ await engine.runLayout()
 const placed = engine.snapshot().nodes.every((node) => Number.isFinite(node.position.x))
 if (!placed) throw new Error('Headless layout did not place nodes')
 engine.destroy()
-console.log(JSON.stringify({ package: reactPackageName, ssrBytes: html.length, nodes: store.snapshot().nodes.length }))
+console.log(JSON.stringify({ package: '@graphspotlight/react', ssrBytes: html.length, nodes: store.snapshot().nodes.length }))
 `
   )
   const binaries = (process.env.ADOPT14_NODE_BINARIES ?? process.execPath)

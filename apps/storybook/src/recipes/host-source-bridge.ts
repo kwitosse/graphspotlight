@@ -4,8 +4,6 @@ import {
   clickEventFromPick,
   contextMenuEventFromPick,
   createGraphInputController,
-  createGraphSourceUpdates,
-  handleGraphPointerDown,
   isGraphInputTarget,
   hoverTargetFromPick,
   matchKeyboardShortcut,
@@ -20,12 +18,16 @@ import {
   type TooltipEventBase,
   type GraphInputDragLifecycleEvent,
   type GraphInputHost,
-  type GraphPointerInput,
+  type GraphPointerInput
+} from '@graphspotlight/interactions'
+import {
+  createGraphSourceUpdates,
+  handleGraphPointerDown,
   type GraphSourceUpdateHost,
   type GraphSourceUpdateOptions,
   type GraphSourceUpdateResult,
   type GraphSourceUpdates
-} from '@graphspotlight/interactions'
+} from '@graphspotlight/interactions/internal'
 import { CanvasGraphRenderer, worldToScreen } from '@graphspotlight/renderer'
 
 type Service = { owner: string }

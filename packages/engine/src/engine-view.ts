@@ -7,6 +7,7 @@ import {
 } from './diagnostics.js'
 import { graphExtensionCounts } from './extensions.js'
 import type {
+  GraphFilterControl,
   GraphViewFilter,
   GraphViewRefreshResult,
   GraphViewPickResult,
@@ -34,11 +35,7 @@ import {
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
-import type {
-  GraphId,
-  GraphSnapshot,
-  NodePositionUpdate
-} from '@graphspotlight/core'
+import type { GraphId, NodePositionUpdate } from '@graphspotlight/core'
 import {
   type ScreenPoint,
   type InteractionRenderStateInput,
@@ -155,61 +152,28 @@ export function setViewFilters<NodeData, EdgeData>(
   return result
 }
 
-/** Limits the view to one moment. With `blend`, the change fades in. */
-export function setTimeFilters<NodeData, EdgeData>(
+/** Limits the view for a control. With `blend`, the change fades in. */
+export function setControlFilters<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
+  control: GraphFilterControl,
   filters: readonly GraphViewFilter<NodeData, EdgeData>[],
   blend = false
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  return refreshWith(
-    runtime,
-    (source) => runtime.viewRuntime.setTimeFilters(source, filters),
-    (snapshot) => {
-      runtime.blendedView = blend ? snapshot : null
-    }
-  )
-}
-
-/** Hides what a legend has switched off. */
-export function setLegendFilters<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  legend: object,
-  filters: readonly GraphViewFilter<NodeData, EdgeData>[]
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  return refreshWith(runtime, (source) =>
-    runtime.viewRuntime.setLegendFilters(source, legend, filters)
-  )
-}
-
-function refreshWith<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  update: (
-    source: GraphSnapshot<NodeData, EdgeData>
-  ) => GraphViewRefreshResult<NodeData, EdgeData>,
-  onUpdated?: (snapshot: GraphViewSnapshot<NodeData, EdgeData>) => void
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
   runtime.animation?.cancel()
   const previousView = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = update(runtime.engine.store.snapshot())
+  const result = runtime.viewRuntime.setControlFilters(
+    runtime.engine.store.snapshot(),
+    control,
+    filters
+  )
   if (result.ok) {
-    onUpdated?.(result.snapshot)
+    runtime.blendedView = blend ? result.snapshot : null
     invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
   return result
-}
-
-/**
- * Lifts the filters of the timeline and the legends, so that a layout places
- * every item. They take over again when no layout is running.
- */
-export function showItemsForLayout<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
-): void {
-  runtime.suspendTimeline?.()
-  for (const suspend of runtime.suspendLegends) suspend()
 }
 
 export function setViewConfiguration<NodeData, EdgeData>(

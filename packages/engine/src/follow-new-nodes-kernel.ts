@@ -1,12 +1,14 @@
 import type { GraphSnapshot } from '@graphspotlight/core'
+import type {
+  ViewportPadding,
+  ViewportPaddingInput,
+  ViewportSize,
+  ViewportState
+} from '@graphspotlight/renderer'
 import {
   fitSceneExtents,
-  type SceneExtentItem,
-  type ViewportPadding,
-  type ViewportPaddingInput,
-  type ViewportSize,
-  type ViewportState
-} from '@graphspotlight/renderer'
+  type SceneExtentItem
+} from '@graphspotlight/renderer/internal'
 
 import { defaultAnimationScheduler, prefersReducedMotion } from './animation.js'
 import {

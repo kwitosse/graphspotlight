@@ -131,6 +131,76 @@ export function* applyFlatForces(
   }
 }
 
+const CLUSTER_CHARGE = 10
+/** Keeps parts without links between them from drifting away. */
+const CLUSTER_GRAVITY = 0.05
+
+export interface ClusterForceOptions {
+  readonly iterations: number
+  readonly gravity: number
+  /** Edges pull with the logarithm of their length instead of the length. */
+  readonly linLog: boolean
+}
+
+/**
+ * The forces of ForceAtlas2 (Jacomy, Venturini, Heymann and Bastian, 2014): two
+ * nodes push each other by the product of their masses, and edges pull. Every
+ * node moves by its force divided by its mass. The steps get smaller over time.
+ */
+export function* applyClusterForces(
+  { x, y, mass, radius }: FlatBodies,
+  { source, target, weight }: Omit<FlatLinks, 'length'>,
+  { iterations, gravity, linLog }: ClusterForceOptions
+): Generator<void, void> {
+  const count = x.length
+  const vx = new Float64Array(count)
+  const vy = new Float64Array(count)
+  const tree = createTree(count)
+  // Without the logarithm, long edges pull so hard that nodes would overshoot.
+  const pace = linLog ? 1 : 0.1
+  for (let round = 0; round < iterations; round++) {
+    const heat = pace * Math.pow(1 - round / iterations, 1.5)
+    sortIntoTree(tree, x, y, mass, radius)
+    yield
+    for (let start = 0; start < count; start += CHUNK) {
+      repel(
+        tree,
+        start,
+        Math.min(count, start + CHUNK),
+        -CLUSTER_CHARGE,
+        vx,
+        vy
+      )
+      yield
+    }
+    for (let link = 0; link < source.length; link++) {
+      const a = source[link]!
+      const b = target[link]!
+      const dx = x[b]! - x[a]!
+      const dy = y[b]! - y[a]!
+      const distance = Math.sqrt(dx * dx + dy * dy)
+      if (distance === 0) continue
+      const pull =
+        weight[link]! * (linLog ? Math.log1p(distance) / distance : 1)
+      vx[a]! += (dx * pull) / mass[a]!
+      vy[a]! += (dy * pull) / mass[a]!
+      vx[b]! -= (dx * pull) / mass[b]!
+      vy[b]! -= (dy * pull) / mass[b]!
+    }
+    for (let body = 0; body < count; body++) {
+      vx[body]! -= x[body]! * gravity * CLUSTER_GRAVITY
+      vy[body]! -= y[body]! * gravity * CLUSTER_GRAVITY
+    }
+    for (let body = 0; body < count; body++) {
+      x[body]! += vx[body]! * heat
+      y[body]! += vy[body]! * heat
+      vx[body]! *= VELOCITY_KEPT
+      vy[body]! *= VELOCITY_KEPT
+    }
+    yield
+  }
+}
+
 interface Tree {
   /** Bodies in spatial order, so that neighbors are close in memory too. */
   readonly order: Uint32Array

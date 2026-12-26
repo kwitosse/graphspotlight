@@ -11,6 +11,7 @@ import { createLayoutAbortError } from './abort-error.js'
 import { validatedGeometryForCopy } from './geometry.js'
 import type {
   LayoutGeometrySnapshot,
+  LayoutClosedGroup,
   LayoutGroup,
   LayoutNodePosition,
   LayoutInput,
@@ -70,6 +71,8 @@ export interface LayoutWorkerInput {
   readonly groups?: readonly LayoutGroup[]
   /** The picture before. Pass it on in the context of a layout. */
   readonly previousPositions?: readonly LayoutNodePosition[]
+  /** The closed groups. Pass them on as well. */
+  readonly closedGroups?: readonly LayoutClosedGroup[]
   readonly output?: LayoutOutputRequest
   readonly options?: LayoutWorkerPlainValue
 }
@@ -206,6 +209,19 @@ export function createLayoutWorkerInput<N = unknown, E = unknown>(
               id,
               key,
               position: { x, y }
+            })
+          )
+        }),
+    ...(context?.closedGroups === undefined
+      ? {}
+      : {
+          closedGroups: context.closedGroups.map(
+            ({ id, parentId, label, nodeKey, memberKeys }) => ({
+              id,
+              ...(parentId === undefined ? {} : { parentId }),
+              label,
+              nodeKey,
+              memberKeys: [...memberKeys]
             })
           )
         }),

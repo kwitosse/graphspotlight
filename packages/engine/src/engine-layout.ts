@@ -12,8 +12,11 @@ import {
   type LayoutPreviewGate
 } from './layout-preview.js'
 import { getSourceNodeSize } from '@graphspotlight/core'
-import { awaitsHostSize, validateFitOptions } from './engine-camera.js'
-import { showItemsForLayout } from './engine-view.js'
+import {
+  hasRoomFor,
+  reportLayoutFit,
+  validateFitOptions
+} from './engine-camera.js'
 import { fitBounds } from '@graphspotlight/renderer'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
@@ -38,7 +41,7 @@ import {
   validateGeometryAwareBounds
 } from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
-import { describeOpenGroups } from './layout-groups.js'
+import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphViewIdentity, GraphViewState } from './view.js'
@@ -93,8 +96,9 @@ export function startScopedLayout<NodeData, EdgeData>(
   )
     throw new TypeError('fitToView must be boolean or fit options.')
   if (fit && fit !== true) validateFitOptions(fit)
-  if (fit && !awaitsHostSize(runtime))
-    fitBounds(runtime.viewport, null, fit === true ? {} : fit)
+  // Without room for the padding, the fit waits until the host is larger.
+  if (fit && fit !== true && hasRoomFor(runtime.viewport, fit))
+    fitBounds(runtime.viewport, null, fit)
   options = {
     ...options,
     output: normalizeLayoutOutputRequest(options.output, layout.capabilities)
@@ -227,7 +231,7 @@ export async function executeLayout<NodeData, EdgeData>(
       options.expectedPositionRevision,
       runtime.positionOwnerSequence
     )
-  if (layout) showItemsForLayout(runtime)
+  if (layout) for (const suspend of runtime.suspendFilters.values()) suspend()
   const owner = ++runtime.positionOwnerSequence
   runtime.simulation?.cancel('layout-started')
   runtime.animation?.cancel()
@@ -294,6 +298,7 @@ export async function executeLayout<NodeData, EdgeData>(
   const wantsGeometry =
     runtime.nodeMeasurements.size > 0 ||
     (groups !== undefined && capabilities?.groups === true)
+  const closedGroups = describeClosedGroups(snapshot)
   if (
     (wantsGeometry || measuresNodes || nodeGeometryCapability === 'required') &&
     runtime.layoutGeometry === null &&
@@ -348,6 +353,7 @@ export async function executeLayout<NodeData, EdgeData>(
     ...(groups && { groups }),
     ...(labelSizes && { labelSizes }),
     ...(previousPositions && { previousPositions }),
+    ...(closedGroups && { closedGroups }),
     output: Object.freeze(output),
     ...(abortController && { signal: abortController.signal })
   })
@@ -532,6 +538,7 @@ export async function executeLayout<NodeData, EdgeData>(
     runtime.publishingLayoutRun = run
     run.applyingResult = result
     let application: GraphEngineLayoutApplication
+    const camera = runtime.viewport
     try {
       application = runtime.engine.applyLayoutResult(result, options)
     } catch (error) {
@@ -581,6 +588,7 @@ export async function executeLayout<NodeData, EdgeData>(
       false
     )
     runtime.lifecycleEvents.finishPendingDestroy()
+    if (!runtime.destroyed) reportLayoutFit(runtime, camera)
 
     return Object.freeze({
       ...application,

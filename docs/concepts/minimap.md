@@ -44,6 +44,11 @@ an edge indicator and status describe the off-overview state. The overview fits
 graph bounds, not the moving camera bounds, so the mapping stays stable during
 drag. Graph-bound or minimap-size changes end the current drag safely.
 
+When the main graph is fitted, for example with `fitToView()` or after a layout, the
+camera keeps its nodes out from under a minimap in a corner. If the minimap appears
+after the graph was fitted, that fit is repeated once, unless someone has moved the
+camera since. An overview in your own `container` outside the graph changes nothing.
+
 Disable, dispose and engine destruction release DOM/listeners/pointer capture.
 HTML-layer lifecycle also cleans up across unmount/remount. The widget is
 excluded from main Canvas image export through the existing omitted-layer list.

@@ -13,10 +13,7 @@ import {
   isBuiltInEdgeShape,
   isBuiltInNodeShape,
   normalizeEdgeCrossingOptions,
-  normalizeEdgeMarker,
-  normalizeStrokeDash,
   pathAnchorOnPathCandidates,
-  rendererPackageInfo,
   resolveEdgeCrossings,
   resolveEdgeDash,
   resolveEdgeGeometries,
@@ -41,6 +38,10 @@ import {
   type ResolvedEdgeCrossingOptions,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import {
+  normalizeEdgeMarker,
+  normalizeStrokeDash
+} from '@graphspotlight/renderer/internal'
 
 const viewport = createViewport({ width: 400, height: 300 })
 const coordinates = {
@@ -433,7 +434,6 @@ export function preparePresentation(mode: CrossingCase, dashed: boolean) {
     geometry,
     crossings,
     summaries: {
-      package: rendererPackageInfo,
       nodeShapes: nodes.map((node) => node.style.shape),
       paths,
       routeVariants: compareRoutes(snapshot, edges[0]),

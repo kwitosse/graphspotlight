@@ -101,7 +101,8 @@ export function FloorPlan() {
     engine.fitToView({ padding: 24, extent: 'rendered', maxZoom: 1.5 })
     let drag: ReturnType<typeof history.begin> | undefined
     const detachInput = attachGraphInput(container, engine, renderer, {
-      onDragStart: () => (drag = history.begin('Move')),
+      onDragStart: ({ nodeId }) =>
+        (drag = history.begin('Move', { nodeIds: [nodeId] })),
       onDragEnd: () => drag?.end()
     })
     const tools = installGraphExtension(
