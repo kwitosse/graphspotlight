@@ -1,10 +1,12 @@
 import type { GraphEdge, GraphId, GraphNode, Point } from '@graphspotlight/core'
+import type {
+  InteractionRenderState,
+  ViewportState
+} from '@graphspotlight/renderer'
 import {
   worldToScreen,
-  type InteractionRenderState,
-  type ViewportState
-} from '@graphspotlight/renderer'
-import { CARD_ATTRIBUTE } from '@graphspotlight/renderer/internal'
+  CARD_ATTRIBUTE
+} from '@graphspotlight/renderer/internal'
 import type { ExplorationHost } from './exploration.js'
 import type { GraphInputHost, GraphInputPolicy } from './pointer-controller.js'
 import { createSelectionState, type SelectionState } from './selection.js'

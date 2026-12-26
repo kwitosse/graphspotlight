@@ -9,12 +9,12 @@ import {
   type LayoutRunContext,
   type ObstacleRouterOptions
 } from '@graphspotlight/layouts'
-import {
-  placeRenderLabels,
-  type LabelPlacementOptions,
-  type LabelPlacementReport,
-  type RenderSnapshot
+import type {
+  LabelPlacementOptions,
+  LabelPlacementReport,
+  RenderSnapshot
 } from '@graphspotlight/renderer'
+import { placeRenderLabels } from '@graphspotlight/renderer/internal'
 
 import type { LocalArtifactRepairReport } from './local-artifact-repair.js'
 

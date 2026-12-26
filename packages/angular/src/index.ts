@@ -61,6 +61,22 @@ import {
   updateGraphViewport,
   type GraphPresentation
 } from '@graphspotlight/engine/internal'
+import type {
+  GraphCanvasClickEvent,
+  GraphContextMenuRequest,
+  GraphEdgeClickEvent,
+  GraphNodeClickEvent,
+  GraphNodeDoubleClickEvent,
+  GraphNodeDragEvent,
+  GraphDomInputHandle,
+  GraphItemListHandle,
+  GraphItemListOptions,
+  GraphInputPolicy,
+  HighlightStateInput,
+  HoverTarget,
+  SelectionState,
+  SelectionStateInput
+} from '@graphspotlight/interactions'
 import {
   attachGraphInput,
   attachGraphItemList,
@@ -70,40 +86,28 @@ import {
   highlightToInteractionRenderState,
   resolveGraphInputPolicy,
   selectionToInteractionRenderState,
-  type GraphCanvasClickEvent,
-  type GraphContextMenuRequest,
-  type GraphEdgeClickEvent,
-  type GraphNodeClickEvent,
-  type GraphNodeDoubleClickEvent,
-  type GraphNodeDragEvent,
-  type GraphDomInputHandle,
-  type GraphItemListHandle,
-  type GraphItemListOptions,
-  type GraphInputPolicy,
-  type HighlightStateInput,
-  type HoverTarget,
-  type SelectionState,
-  type SelectionStateInput
-} from '@graphspotlight/interactions'
-import { type GraphHoverEffectOptions } from '@graphspotlight/interactions/internal'
+  type GraphHoverEffectOptions
+} from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
+import type {
+  GraphImageExport,
+  GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
+  GraphRenderer,
+  InteractionStyleInput,
+  InteractionStyleMode,
+  RenderThemeInput,
+  ViewportPartial,
+  ViewportState
+} from '@graphspotlight/renderer'
 import {
-  CanvasGraphRenderer,
+  OnDemandCanvasGraphRenderer,
   createViewport,
   exportGraphImage,
-  exportGraphSvg,
-  type GraphImageExport,
-  type GraphImageExportOptions,
-  type GraphSvgExport,
-  type GraphSvgExportOptions,
-  type GraphRenderer,
-  type InteractionStyleInput,
-  type InteractionStyleMode,
-  type RenderThemeInput,
-  type ViewportPartial,
-  type ViewportState
-} from '@graphspotlight/renderer'
+  exportGraphSvg
+} from '@graphspotlight/renderer/internal'
 
 import { GRAPH_ENGINE, graphHosts } from './host.js'
 
@@ -822,7 +826,7 @@ export class GraphComponent {
     this.state = 'started'
     this.appliedFactory = this.rendererFactory()
     try {
-      renderer = this.appliedFactory?.() ?? new CanvasGraphRenderer()
+      renderer = this.appliedFactory?.() ?? new OnDemandCanvasGraphRenderer()
       this.applied = this.presentation()
       this.appliedTheme = theme
       this.appliedStyles = [interactionStyles, interactionStyleMode]

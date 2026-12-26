@@ -15,7 +15,7 @@ export {
   hasNodeDecorations,
   normalizeNodeBadges
 } from './node-decorations.js'
-export { createNodeImageCache } from './node-images.js'
+export { NODE_IMAGE_LIMITS } from './node-images.js'
 export {
   normalizeEdgeMarker,
   normalizeStrokeDash,
@@ -29,6 +29,7 @@ export {
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
 export { observeFontLoads, usesFont } from './font-loads.js'
+export { loadLargeGraphTools } from './large-graphs.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
@@ -65,3 +66,53 @@ export {
   traceSmoothRings,
   type ContourGrid
 } from './contours.js'
+
+// Also in the root entry. The packages that every graph loads take them from
+// here: esbuild and the Angular CLI put each module that the first chunk can
+// reach into it, and the root entry reaches the modules that load on demand.
+export { graphScreenPoint } from './surface-point.js'
+export {
+  DEFAULT_INTERACTION_RENDER_STATE,
+  DEFAULT_RENDER_THEME,
+  exportGraphImage,
+  resolveGraphItemAnchor,
+  exportGraphSvg
+} from './contract.js'
+export { SlimCanvasGraphRenderer } from './canvas-renderer.js'
+export { OnDemandCanvasGraphRenderer } from './on-demand-canvas-renderer.js'
+export {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  mergeInteractionRenderState,
+  resolveEdgeStyle,
+  renderColorScheme,
+  resolveInteractionStyles,
+  resolveLabelStyle,
+  resolveNodeStyle,
+  resolveRenderTheme
+} from './styles.js'
+export {
+  createViewport,
+  createViewportConstraints,
+  constrainViewportToBounds,
+  fitWorldRectangle,
+  fitBounds,
+  panBy,
+  screenToWorld,
+  setViewport,
+  worldToScreen,
+  zoomAt
+} from './viewport.js'
+export {
+  NODE_SHAPE_OUTLINES,
+  nodeExtent as nodeBodyExtent,
+  paintedNodeShape,
+  isBuiltInNodeShape,
+  isBuiltInEdgeShape
+} from './node-shapes.js'
+export { freezeRenderSnapshot } from './immutable-snapshot.js'
+export { createHtmlNodeLayer } from './html-nodes.js'
+export { createEdgeOverlayLayer } from './edge-overlays.js'
+export { placeRenderLabels } from './label-placement.js'
+export { MAX_STROKE_DASH_ENTRIES } from './edge-decorations.js'
+export { resolveDisplayDetail } from './display-detail.js'
+export { parseGraphAnnotations } from './annotations.js'

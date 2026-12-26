@@ -1,4 +1,5 @@
-import { renderColorScheme, type ResolvedTheme } from '@graphspotlight/renderer'
+import type { ResolvedTheme } from '@graphspotlight/renderer'
+import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import { setBottomInset } from './engine-camera.js'
 import { setControlFilters } from './engine-view.js'

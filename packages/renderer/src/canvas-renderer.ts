@@ -52,15 +52,15 @@ import {
   MovedViewport,
   type MovedEdges
 } from './camera-scene.js'
-import { pickCandidates } from './quick-pick.js'
+import { largeGraphTools } from './large-graphs.js'
 import { recordChanges } from './record-changes.js'
 import { CanvasItemPainter } from './item-painter.js'
 import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
-import {
-  isTransparentEdgePaint,
-  type ResolvedEdgeCrossingOptions,
-  type EdgeCrossingReport,
-  type EdgeCrossingDisplay
+import { isTransparentEdgePaint } from './edge-paths.js'
+import type {
+  ResolvedEdgeCrossingOptions,
+  EdgeCrossingReport,
+  EdgeCrossingDisplay
 } from './edge-crossings.js'
 import {
   resolveEdgeMarkerGeometries,
@@ -68,9 +68,9 @@ import {
   edgeMarkerContains,
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
-import {
-  type LabelPlacementOptions,
-  type LabelPlacementReport
+import type {
+  LabelPlacementOptions,
+  LabelPlacementReport
 } from './label-placement.js'
 import {
   arePreparedRecords,
@@ -273,7 +273,8 @@ export class SlimCanvasGraphRenderer<
   private invalidationHandler: (() => void) | null = null
   private invalidationVersion = 0
   private invalidationPending = false
-  private destroyed = false
+  /** @internal */
+  protected destroyed = false
   /** @internal */
   protected readonly visuals = new CanvasVisualRuntime<NodeData, EdgeData>(
     () => {
@@ -1497,11 +1498,12 @@ export class SlimCanvasGraphRenderer<
       this.visuals.hasResolvers()
     )
       return null
-    const found = pickCandidates(
+    const found = largeGraphTools()?.pickCandidates(
       snapshot,
       worldPoint,
       this.nativeEdgeStroke?.minimum ?? 0
     )
+    if (!found) return null
     const nodes = recordChanges(snapshot.nodes)
     return {
       nodes: found.nodes.map(
@@ -1745,7 +1747,7 @@ export class SlimCanvasGraphRenderer<
    *
    * @internal
    */
-  protected readonly resolveCrossings: SceneCrossingResolver | undefined
+  protected resolveCrossings: SceneCrossingResolver | undefined
 
   /** @internal */
   protected crossingContains?(

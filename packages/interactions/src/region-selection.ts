@@ -1,12 +1,12 @@
 import type { GraphId, Point } from '@graphspotlight/core'
-import {
-  type GraphRegionLimits,
-  type ResolvedGraphRegionLimits,
-  type GraphRegionCaptureData,
-  type GraphRegionNode,
-  type GraphRegionSelection,
-  type GraphRegionProposal,
-  type ViewportState
+import type {
+  GraphRegionLimits,
+  ResolvedGraphRegionLimits,
+  GraphRegionCaptureData,
+  GraphRegionNode,
+  GraphRegionSelection,
+  GraphRegionProposal,
+  ViewportState
 } from '@graphspotlight/renderer'
 import { resolveGraphRegionLimits } from '@graphspotlight/renderer/internal'
 import type { LassoState, LassoMode } from './lasso.js'

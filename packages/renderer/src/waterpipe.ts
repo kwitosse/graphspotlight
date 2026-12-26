@@ -11,7 +11,7 @@ import {
   traceEdgePath,
   type EdgePathGeometry
 } from './edge-geometry.js'
-import { flattenEdgePath } from './edge-crossings.js'
+import { flattenEdgePath } from './edge-paths.js'
 import { samplePath } from './label-placement.js'
 import { SvgPathBuilder } from './svg-export.js'
 import { svgPaint } from './svg-primitives.js'

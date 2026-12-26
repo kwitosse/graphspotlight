@@ -5,12 +5,12 @@ import type {
   GraphSnapshot,
   Point
 } from '@graphspotlight/core'
-import {
-  renderColorScheme,
-  type ResolvedTheme,
-  type ViewportPartial,
-  type ViewportState
+import type {
+  ResolvedTheme,
+  ViewportPartial,
+  ViewportState
 } from '@graphspotlight/renderer'
+import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
 

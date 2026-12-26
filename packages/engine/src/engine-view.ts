@@ -36,14 +36,14 @@ import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
 import type { GraphId, NodePositionUpdate } from '@graphspotlight/core'
-import {
-  type ScreenPoint,
-  type InteractionRenderStateInput,
-  type InteractionRenderState,
-  mergeInteractionRenderState,
-  type ResolvedInteractionStyleSet,
-  type PickResult
+import type {
+  ScreenPoint,
+  InteractionRenderStateInput,
+  InteractionRenderState,
+  ResolvedInteractionStyleSet,
+  PickResult
 } from '@graphspotlight/renderer'
+import { mergeInteractionRenderState } from '@graphspotlight/renderer/internal'
 import { GraphStyleEvaluationError } from './style-rules.js'
 import {
   createPresentationSnapshot,

@@ -1,14 +1,21 @@
 // @vitest-environment happy-dom
 import * as React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import {
   createForceLayout,
   createGridLayout,
   type GraphLayout
 } from '@graphspotlight/layouts'
-import { CanvasGraphRenderer, type PickResult } from '@graphspotlight/renderer'
+import {
+  OnDemandCanvasGraphRenderer,
+  type PickResult
+} from '@graphspotlight/renderer'
 import { Graph, type GraphProps, type GraphRef } from '@graphspotlight/react'
+import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+
+// Tooltips and highlights load on demand. See on-demand-features.test.ts.
+beforeAll(loadGraphHoverDetails)
 
 const { act } = React
 
@@ -147,7 +154,7 @@ it('ignores the error of a layout that changed props replaced', async () => {
 
 it('shows cursor, neighbors and a React tooltip on hover', async () => {
   const pick = vi
-    .spyOn(CanvasGraphRenderer.prototype, 'pick')
+    .spyOn(OnDemandCanvasGraphRenderer.prototype, 'pick')
     .mockReturnValue(null)
   const engine = await render({
     layout: createGridLayout(),

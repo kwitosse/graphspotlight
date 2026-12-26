@@ -8,7 +8,7 @@ import {
   createTreeLayout
 } from '@graphspotlight/layouts'
 import {
-  CanvasGraphRenderer,
+  OnDemandCanvasGraphRenderer,
   type SlimCanvasGraphRenderer
 } from '@graphspotlight/renderer'
 import {
@@ -623,7 +623,7 @@ describe('labels of the default renderer', () => {
     expect(labels()).toEqual(every)
     const draw = vi.spyOn(ref.current!.getEngine()!, 'render')
     const setLabels = vi.spyOn(
-      CanvasGraphRenderer.prototype as SlimCanvasGraphRenderer,
+      OnDemandCanvasGraphRenderer.prototype as SlimCanvasGraphRenderer,
       'setLabels'
     )
     await render({ graph: close, labels: { mode: 'all' } })

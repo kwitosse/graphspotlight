@@ -35,20 +35,22 @@ import {
   type AdditionalLabel,
   normalizeAdditionalLabels
 } from './additional-labels.js'
+import type {
+  InteractionStyleInput,
+  InteractionStyleMode,
+  RenderColorScheme,
+  RenderThemeInput,
+  GraphRendererFrameCapability,
+  GraphRenderFrame,
+  ResolvedInteractionStyleSet,
+  ViewportSize
+} from '@graphspotlight/renderer'
 import {
   renderColorScheme,
   resolveInteractionStyles,
   resolveRenderTheme,
-  type InteractionStyleInput,
-  type InteractionStyleMode,
-  type RenderColorScheme,
-  type RenderThemeInput,
-  type GraphRendererFrameCapability,
-  type GraphRenderFrame,
-  type ResolvedInteractionStyleSet,
-  type ViewportSize,
   setViewport as updateViewport
-} from '@graphspotlight/renderer'
+} from '@graphspotlight/renderer/internal'
 import type {
   GraphEngineRenderReason,
   GraphEngineRenderMode

@@ -1,26 +1,26 @@
 import { getSourceNodeSize } from '@graphspotlight/core'
 import type { EngineState } from './engine-state.js'
 import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
+import type {
+  RenderSnapshot,
+  RenderNode,
+  NodeBadge,
+  ResolvedNodeStyle,
+  RenderEdge,
+  ViewportState,
+  InteractionRenderState,
+  ResolvedTheme,
+  ResolvedInteractionStyleSet,
+  RenderLabel
+} from '@graphspotlight/renderer'
 import {
-  type RenderSnapshot,
   resolveNodeStyle,
   resolveEdgeStyle,
   DEFAULT_INTERACTION_RENDER_STATE,
   resolveDisplayDetail,
   freezeRenderSnapshot,
   GRAPHORA_STYLE_ATTRIBUTE,
-  type RenderNode,
-  type NodeBadge,
-  type ResolvedNodeStyle,
-  type RenderEdge,
-  type ViewportState,
-  type InteractionRenderState,
-  type ResolvedTheme,
-  type ResolvedInteractionStyleSet,
-  type RenderLabel,
-  resolveLabelStyle
-} from '@graphspotlight/renderer'
-import {
+  resolveLabelStyle,
   addIncidentEdges,
   areFewChanges,
   denseEdgeStep,

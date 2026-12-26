@@ -417,6 +417,11 @@ remain the fallback. See [styling](../../docs/concepts/styling.md) and the
 PNG/SVG example (`examples/vanilla/image-export/`)
 for limits, precedence and the opt-in control.
 
+`OnDemandCanvasGraphRenderer` is `CanvasGraphRenderer` for a smaller first
+download. It loads the code for crossing jumps, style transitions and edge flow
+when options for one of them are first set. The framework components use it. See
+[bundle size](../../docs/concepts/bundle-size.md).
+
 `CanvasGraphRenderer({ crossings: { enabled: true } })` adds bounded crossing
 jumps to built-in paths. `setEdgeCrossings` replaces the policy, while
 `getEdgeCrossings` reports the last live paint's accepted bridges and omissions.
