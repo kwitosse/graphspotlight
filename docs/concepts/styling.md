@@ -67,8 +67,9 @@ no substitute for a test with people, so keep labels or a legend.
 
 An app only ships the themes it imports.
 
-<a href="/storybook/?path=/story/color-themes--pick-colors" target="_self">Try the themes</a>
-or <a href="/storybook/?path=/story/color-vision--check-colors" target="_self">see them as color-blind people do</a>.
+<a href="/storybook/?path=/story/color-themes--pick-colors" target="_self">Try the themes</a>,
+<a href="/storybook/?path=/story/color-vision--check-colors" target="_self">see them as color-blind people do</a>
+or <a href="/storybook/?path=/story/graph-builder--build-your-look" target="_self">combine them with a layout and styles</a>.
 
 ## Atlas for service maps and diagrams
 
