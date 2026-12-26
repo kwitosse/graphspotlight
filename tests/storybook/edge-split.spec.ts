@@ -26,6 +26,7 @@ test('edge split previews a directed port path, rejects, commits and restores in
   const click = (name: string) =>
     page.getByRole('button', { name, exact: true }).click()
 
+  await expect(status).not.toBeEmpty()
   const initial = await report()
   await click('Preview split')
   const preview = await report()

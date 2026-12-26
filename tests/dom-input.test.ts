@@ -153,9 +153,8 @@ describe('DOM graph input lifecycle', () => {
       expect(dispatch('pointerdown', 2).defaultPrevented).toBe(
         !focusOnPointerDown
       )
-      expect(input.surface.capture).toBe(1)
-      dispatch('pointerup', 2)
       expect(input.surface.capture).toBeNull()
+      dispatch('pointerup', 2)
       input.dispose()
     }
   })
@@ -227,8 +226,7 @@ describe('DOM graph input lifecycle', () => {
     }
   )
 
-  it('lets go of the pointer when the browser opens its own menu', () => {
-    vi.useFakeTimers()
+  it('keeps the pointer for a secondary pan, not for a menu', () => {
     const onContextMenu = vi.fn<() => boolean>(() => false)
     const input = setup({
       onContextMenu,
@@ -236,37 +234,33 @@ describe('DOM graph input lifecycle', () => {
       contextMenuTiming: 'native'
     })
     const secondary = { button: 2, pointerType: 'mouse', buttons: 2 }
+    const moved = { pointerType: 'mouse', button: -1, buttons: 0 }
     try {
-      input.send('pointerdown', secondary)
-      expect(input.surface.capture).toBe(1)
-      input.send('contextmenu', secondary)
-      vi.runAllTimers()
-      // WebKit reports no pointerup while its menu is open.
-      expect(input.surface.capture).toBeNull()
+      for (const opens of [false, true]) {
+        onContextMenu.mockReturnValueOnce(opens)
+        input.send('pointerdown', secondary)
+        input.send('contextmenu', secondary)
+        // WebKit reports no pointerup while a menu is open.
+        expect(input.surface.capture).toBeNull()
+        input.send('pointermove', moved)
+      }
       input.send('pointerdown', { pointerType: 'mouse', buttons: 1 })
       input.send('pointerup', { pointerType: 'mouse', buttons: 0 })
       expect(input.onClick).toHaveBeenCalledOnce()
 
-      // The same holds while a menu of the app is open.
-      onContextMenu.mockReturnValueOnce(true)
       input.send('pointerdown', secondary)
-      expect(input.send('contextmenu', secondary).defaultPrevented).toBe(true)
-      vi.runAllTimers()
-      expect(input.surface.capture).toBeNull()
-      expect(input.send('contextmenu', secondary).defaultPrevented).toBe(true)
-
-      // Someone else prevented the menu, so the press can still pan.
-      input.send('pointerdown', secondary)
-      input.send('contextmenu', secondary).preventDefault()
-      vi.runAllTimers()
-      expect(input.surface.capture).toBe(1)
       input.send('pointermove', { ...secondary, clientX: 150 })
+      expect(input.surface.capture).toBe(1)
       expect(input.viewport().center.x).toBe(-50)
       input.send('pointerup', { ...secondary, buttons: 0, clientX: 150 })
       expect(input.surface.capture).toBeNull()
+
+      // A fast drag leaves the graph with its first movement.
+      input.send('pointerdown', secondary)
+      input.send('pointerleave', { ...secondary, clientX: 500 })
+      expect(input.surface.capture).toBe(1)
     } finally {
       input.dispose()
-      vi.useRealTimers()
     }
   })
 

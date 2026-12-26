@@ -476,6 +476,15 @@ export function attachGraphInput<N, E>(
     if (!press.pan) {
       if (isClickWithinDragThreshold(press.point, at, policy.dragThresholdPx))
         return
+      // Only a pan keeps the pointer. With a menu open, WebKit does not always
+      // report that the button was released, and a press that kept the pointer
+      // would then take the next click on the page.
+      try {
+        surface.setPointerCapture?.(press.id)
+      } catch {
+        rightPress = null
+        return
+      }
       host.setViewport(host.getViewport())
       if (rightPress !== press) return
       const initialPan = startPan({
@@ -522,12 +531,6 @@ export function attachGraphInput<N, E>(
     ) {
       rightPress = { id: event.pointerId, point: point(event), panEnabled }
       if (!panEnabled) return
-      try {
-        surface.setPointerCapture?.(event.pointerId)
-      } catch {
-        rightPress = null
-        return
-      }
       if (options.focusOnPointerDown !== false) focusFromPointer(surface)
       else event.preventDefault()
       return
@@ -613,18 +616,6 @@ export function attachGraphInput<N, E>(
         press.handledMenu = publishMenu(pick(at), event, 'pointer')
           ? 'accepted'
           : 'declined'
-        // With a menu open, WebKit does not always report that the button was
-        // released. A press that kept the pointer would then get the next
-        // click on the page. Handlers further up can still prevent the menu of
-        // the browser, and then the press can become a pan.
-        if (press.panEnabled)
-          setTimeout(() => {
-            if (
-              rightPress === press &&
-              (press.handledMenu === 'accepted' || !event.defaultPrevented)
-            )
-              finishRight('context-menu')
-          })
       }
       return
     }
@@ -682,8 +673,11 @@ export function attachGraphInput<N, E>(
       ? 'accepted'
       : 'declined'
   }
-  const leave = () => {
+  const leave = (event: PointerEvent) => {
     if (rightPress && !rightPress.panEnabled) finishRight('pointer-left')
+    // A fast drag can leave before the graph sees any other movement.
+    else if (rightPress?.id === event.pointerId && (event.buttons & 2) !== 0)
+      moveRight(point(event))
     controller.pointerLeave()
   }
   const escape = (event: KeyboardEvent) => {

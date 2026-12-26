@@ -177,26 +177,6 @@ for (let shard = 0; shard < shardCount; shard++) {
     'load and run published stories batch ' + (shard + 1),
     async ({ page, request, baseURL }) => {
       test.setTimeout(180_000)
-      page.on(
-        'console',
-        (m) => m.text().startsWith('DIAG') && console.log(page.url(), m.text())
-      )
-      await page.addInitScript(() => {
-        const A = AggregateError
-        window.AggregateError = function (
-          errors: Iterable<unknown>,
-          message?: string
-        ) {
-          for (const e of errors)
-            console.log(
-              'DIAG',
-              message,
-              String(e),
-              String((e as Error)?.stack).slice(0, 900)
-            )
-          return new A(errors, message)
-        } as unknown as typeof A
-      })
       const errors: string[] = []
       const broken: string[] = []
       page.on('pageerror', (error) => {
