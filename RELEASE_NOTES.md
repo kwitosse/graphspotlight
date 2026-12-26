@@ -72,6 +72,12 @@ Saved positions stay as they are. Everything else can look different after the u
   steps of a node, in one direction or both, and hides or fades the rest. At the end,
   positions and camera are as before. In Angular it is `graphspotlight-neighborhood`,
   and `attachGraphNeighborhood` works without a framework.
+- **Time range:** with `selectSpan`, the timeline has two handles to choose a period,
+  move it and play it. `compareSelection` turns the other bars gray. In all four
+  frameworks and without one.
+- **Paths in time order:** `findPaths` in `@graphspotlight/analytics` lists the ways
+  between two nodes, fewest steps first. `canContinue` decides which edge may follow
+  another, for example only a later payment.
 - **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
   results into a graph.
 - **Stable hierarchies:** `keepOrder: true` in the hierarchical layout keeps the order

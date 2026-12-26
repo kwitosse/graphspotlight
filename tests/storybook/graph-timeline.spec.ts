@@ -143,3 +143,95 @@ test('works without React', async ({ page }) => {
   await expect(state).toHaveText('Step 1, playing')
   expect(errors).toEqual([])
 })
+
+test('selects a time range with both handles, the middle and buttons', async ({
+  page
+}) => {
+  const errors = await open(page, 'timeline-span')
+  const graph = page.getByRole('group', { name: 'Phone calls' })
+  const from = page.getByRole('slider', { name: 'From' })
+  const to = page.getByRole('slider', { name: 'To', exact: true })
+  const expectSpan = async (first: string, last: string) => {
+    await expect(from).toHaveAttribute('aria-valuetext', new RegExp(first))
+    await expect(to).toHaveAttribute('aria-valuetext', new RegExp(last))
+  }
+  await expectSpan('May 4', 'May 10')
+  // Eve and Finn have no calls in this week. Selected nodes look different.
+  await expect.poll(() => countNodes(graph)).toBe(4)
+  await button(page, 'Week after').click()
+  await expectSpan('May 11', 'May 17')
+
+  // Drags from the middle of one handle, or of both, by a number of days.
+  const track = (await to.locator('xpath=../..').boundingBox())!
+  const day = (track.width - 16) / 28
+  const center = async (slider: Locator) => {
+    const box = (await slider.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  const drag = async (x: number, y: number, days: number) => {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + days * day, y, { steps: 4 })
+    await page.mouse.up()
+  }
+  let point = await center(from)
+  await drag(point.x, point.y, 3)
+  await expectSpan('May 14', 'May 17')
+  // The arrow keys go on with the handle that the pointer used.
+  await page.keyboard.press('ArrowRight')
+  await expectSpan('May 15', 'May 17')
+  await expect(page.getByLabel('Length')).toHaveText('3 days')
+  point = await center(to)
+  await drag(point.x - day, point.y, -5)
+  await expectSpan('May 10', 'May 12')
+  expect(errors).toEqual([])
+})
+
+test('drags a time range by touch', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL: baseURL!,
+    viewport: { width: 390, height: 800 },
+    hasTouch: true
+  })
+  const page = await context.newPage()
+  const errors = await open(page, 'timeline-span')
+  const to = page.getByRole('slider', { name: 'To', exact: true })
+  await expect(to).toHaveAttribute('aria-valuetext', /May 10/)
+  await to.scrollIntoViewIfNeeded()
+  const box = (await to.boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  const touch = await context.newCDPSession(page)
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
+    touch.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: at === undefined ? [] : [{ x: at, y }]
+    })
+  // A finger rarely hits the exact middle.
+  await send('touchStart', x + 14)
+  for (let step = 1; step <= 5; step++)
+    await send('touchMove', x + 14 + step * 16)
+  await send('touchEnd')
+  await expect(to).not.toHaveAttribute('aria-valuetext', /May 10/)
+  await expect(page.getByRole('slider', { name: 'From' })).toHaveAttribute(
+    'aria-valuetext',
+    /May 4/
+  )
+  expect(errors).toEqual([])
+  await context.close()
+})
+
+test('selects a time range without React', async ({ page }) => {
+  const errors = await open(page, 'timeline-span-without-react')
+  const graph = page.getByRole('group', { name: 'Café shifts' })
+  const state = page.getByLabel('Shown hours')
+  await expect(state).toHaveText('8 to 10')
+  await expect.poll(() => countNodes(graph)).toBe(2)
+  await button(page, 'Lunch').click()
+  await expect(state).toHaveText('12 to 14')
+  await expect.poll(() => countNodes(graph)).toBe(4)
+  await page.getByRole('slider', { name: 'First hour' }).press('End')
+  await expect(state).toHaveText('14 to 14')
+  await button(page, 'Play').click()
+  await expect(state).toHaveText('22 to 22')
+  expect(errors).toEqual([])
+})

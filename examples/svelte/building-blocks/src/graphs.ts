@@ -394,6 +394,29 @@ export const kindLegend: GraphLegendProps = {
 export function lineLegend(engine: GraphEngine | null): GraphLegendProps {
   return { engine, label: 'Line legend', sections: [lineSection] }
 }
+
+export const periodGraph: GraphProps = {
+  graph: history,
+  ariaLabel: 'Services that started in a period'
+}
+export const firstPeriod = [2020, 2022] as const
+export function period(
+  onspanChange: GraphTimelineProps['onspanChange']
+): GraphTimelineProps {
+  return {
+    nodeTime: (node: GraphNode<{ year: number }>) => node.data?.year,
+    labels: { group: 'Period' },
+    selectSpan: true,
+    defaultSpan: firstPeriod,
+    compareSelection: true,
+    onspanChange
+  }
+}
+export function moveOn(timeline: GraphTimelineExports): void {
+  const span = timeline.getSpan()
+  if (span) timeline.setSpan([span[0] + 1, span[1] + 1])
+}
+
 interface Owned {
   team: string
 }

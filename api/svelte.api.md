@@ -169,7 +169,7 @@ type GraphItem<NodeData = unknown, EdgeData = unknown> = {
 };
 
 // GraphItemTime
-type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
 
 // GraphLegend @experimental
 const GraphLegend: Component<GraphLegendProps>;
@@ -430,14 +430,26 @@ interface GraphTimelineExports {
     isPlaying(): boolean;
     getTime(): number | null;
     setTime(time: GraphTime): void;
+    getSpan(): readonly [
+        number,
+        number
+    ] | null;
+    setSpan(span: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
 }
 
 // GraphTimelineProps @experimental
-interface GraphTimelineProps extends Omit<GraphTimelineOptions<any, any>, 'onError' | 'onPlayingChange' | 'onTimeChange'> {
+interface GraphTimelineProps extends Omit<GraphTimelineOptions<any, any>, 'onError' | 'onPlayingChange' | 'onSpanChange' | 'onTimeChange'> {
     readonly engine?: GraphEngine | null;
     readonly class?: string;
     readonly style?: string;
     readonly ontimeChange?: (time: number) => void;
+    readonly onspanChange?: (span: readonly [
+        number,
+        number
+    ]) => void;
     readonly onplayingChange?: (playing: boolean) => void;
 }
 

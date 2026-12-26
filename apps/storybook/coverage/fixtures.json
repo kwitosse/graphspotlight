@@ -37,6 +37,7 @@
   "engine-position-memory": "data",
   "engine-view": "explore",
   "exploration": "explore",
+  "find-paths": "explore",
   "finished-visuals": "visuals",
   "force-layout": "layout",
   "geo-anchors": "layout",

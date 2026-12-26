@@ -317,9 +317,13 @@ export interface GraphTimelineExpose {
   play(): void
   pause(): void
   isPlaying(): boolean
-  /** Null while no item has a time. */
+  /** Null while no item has a time. With `selectSpan`, the end of the span. */
   getTime(): number | null
   setTime(time: GraphTime): void
+  /** Null without `selectSpan`, and while no item has a time. */
+  getSpan(): readonly [number, number] | null
+  /** Does nothing without `selectSpan`. */
+  setSpan(span: readonly [GraphTime, GraphTime]): void
 }
 
 const TIMELINE_STYLE: StyleValue = {
@@ -332,9 +336,10 @@ const TIMELINE_STYLE: StyleValue = {
 }
 
 /**
- * A slider with a play button that shows the graph as it was at one moment. Put
- * it in the slot of `Graph` and say when nodes or edges exist. Nodes keep their
- * places while others come and go. Works with every renderer.
+ * A slider with a play button that shows the graph as it was at one moment, or
+ * during a span with `selectSpan`. Put it in the slot of `Graph` and say when
+ * nodes or edges exist. Nodes keep their places while others come and go. Works
+ * with every renderer.
  *
  * @experimental
  */
@@ -366,6 +371,17 @@ export const GraphTimeline = /* @__PURE__ */ defineComponent({
     /** Where it starts. Defaults to the end, or to the start with `autoPlay`. */
     defaultTime: { type: [Number, Date] as PropType<GraphTime> },
     /**
+     * Shows everything between two moments instead of one moment. Two handles
+     * set the start and the end, and dragging between them moves both.
+     */
+    selectSpan: { type: Boolean, default: false },
+    /** Where the span starts and ends. Defaults to everything. */
+    defaultSpan: {
+      type: Array as unknown as PropType<TimelineOptions['defaultSpan']>
+    },
+    /** Adds bars for the selected nodes, their edges and the selected edges. */
+    compareSelection: { type: Boolean, default: false },
+    /**
      * Plays once the graph is arranged. Stays off for people who asked their
      * system for less motion.
      */
@@ -379,8 +395,13 @@ export const GraphTimeline = /* @__PURE__ */ defineComponent({
   },
   /* eslint-disable @typescript-eslint/no-unused-vars */
   emits: {
-    /** Dates arrive in milliseconds, so use `new Date(time)`. */
+    /**
+     * Dates arrive in milliseconds, so use `new Date(time)`. With `selectSpan`,
+     * use `spanChange`.
+     */
     timeChange: (_time: number) => true,
+    /** The start and the end with `selectSpan`. Both are included. */
+    spanChange: (_span: readonly [number, number]) => true,
     playingChange: (_playing: boolean) => true
   },
   /* eslint-enable @typescript-eslint/no-unused-vars */
@@ -397,11 +418,15 @@ export const GraphTimeline = /* @__PURE__ */ defineComponent({
       range: props.range,
       step: props.step,
       defaultTime: props.defaultTime,
+      selectSpan: props.selectSpan,
+      defaultSpan: props.defaultSpan,
+      compareSelection: props.compareSelection,
       autoPlay: props.autoPlay,
       playDurationMs: props.playDurationMs,
       formatTime: props.formatTime,
       labels: props.labels,
       onTimeChange: (time) => emit('timeChange', time),
+      onSpanChange: (span) => emit('spanChange', span),
       onPlayingChange: (playing) => emit('playingChange', playing),
       onError: report
     })
@@ -428,7 +453,9 @@ export const GraphTimeline = /* @__PURE__ */ defineComponent({
       pause: () => handle?.pause(),
       isPlaying: () => handle?.isPlaying() ?? false,
       getTime: () => handle?.getTime() ?? null,
-      setTime: (time) => handle?.setTime(time)
+      setTime: (time) => handle?.setTime(time),
+      getSpan: () => handle?.getSpan() ?? null,
+      setSpan: (span) => handle?.setSpan(span)
     } satisfies GraphTimelineExpose)
     return () =>
       h(

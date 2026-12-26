@@ -108,6 +108,16 @@ for (const framework of ['vue', 'svelte', 'angular'])
       await toggle.click()
       await expect(timeline.getByRole('button')).toHaveAccessibleName(/pause/i)
     }
+
+    const period = page.getByRole('group', { name: 'Period' })
+    const shown = page.getByLabel('Shown period')
+    await expect(shown).toHaveText('2020 to 2022')
+    await page.getByRole('button', { name: 'One year later' }).click()
+    await expect(shown).toHaveText('2021 to 2023')
+    await period.getByRole('slider', { name: 'From' }).press('ArrowRight')
+    await expect(shown).toHaveText('2022 to 2023')
+    await period.getByRole('slider', { name: 'To' }).press('End')
+    await expect(shown).toHaveText('2022 to 2024')
     expect(errors).toEqual([])
   })
 

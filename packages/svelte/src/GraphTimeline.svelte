@@ -25,11 +25,15 @@
     range: props.range,
     step: props.step,
     defaultTime: props.defaultTime,
+    selectSpan: props.selectSpan,
+    defaultSpan: props.defaultSpan,
+    compareSelection: props.compareSelection,
     autoPlay: props.autoPlay,
     playDurationMs: props.playDurationMs,
     formatTime: props.formatTime,
     labels: props.labels,
     onTimeChange: (time) => props.ontimeChange?.(time),
+    onSpanChange: (span) => props.onspanChange?.(span),
     onPlayingChange: (playing) => props.onplayingChange?.(playing),
     onError: report
   })
@@ -74,6 +78,12 @@
   }
   export function setTime(time: GraphTime): void {
     handle?.setTime(time)
+  }
+  export function getSpan(): readonly [number, number] | null {
+    return handle?.getSpan() ?? null
+  }
+  export function setSpan(span: readonly [GraphTime, GraphTime]): void {
+    handle?.setSpan(span)
   }
 </script>
 

@@ -332,6 +332,41 @@ const LegendGraph = defineComponent(() => () => [
     () => h(GraphLegend, { sections: legendSections })
   )
 ])
+
+const PeriodGraph = defineComponent(() => {
+  const years = shallowRef<readonly [number, number]>([2020, 2022])
+  const timeline = shallowRef<GraphTimelineExpose | null>(null)
+  const moveOn = () => {
+    const span = timeline.value?.getSpan()
+    if (span) timeline.value?.setSpan([span[0] + 1, span[1] + 1])
+  }
+  return () => [
+    h('h2', 'Select a period'),
+    h(
+      Graph,
+      {
+        graph: history,
+        ariaLabel: 'Services that started in a period',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphTimeline, {
+          ref: timeline,
+          nodeTime: yearOf,
+          labels: { group: 'Period' },
+          selectSpan: true,
+          defaultSpan: years.value,
+          compareSelection: true,
+          onSpanChange: (span: readonly [number, number]) =>
+            (years.value = span)
+        })
+    ),
+    h('button', { type: 'button', onClick: moveOn }, 'One year later'),
+    h('output', { 'aria-label': 'Shown period' }, years.value.join(' to '))
+  ]
+})
+
 interface Owned {
   team: string
 }
@@ -438,5 +473,6 @@ createApp(() => [
   h(FixedChart),
   h(TimelineGraph),
   h(LegendGraph),
+  h(PeriodGraph),
   h(ExploreGraph)
 ]).mount('#app')

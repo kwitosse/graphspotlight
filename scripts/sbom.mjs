@@ -19,7 +19,7 @@ const repository = 'https://github.com/kwitosse/graphspotlight'
 
 /** `@scope/name` and a version as a package URL, which also identifies the component. */
 export const packageUrl = (name, version) =>
-  `pkg:npm/${name.replace('@', '%40')}@${version}`
+  `pkg:npm/${name.replaceAll('@', '%40')}@${version}`
 
 const hash = (integrity) => {
   const [algorithm, digest] = integrity.split('-')

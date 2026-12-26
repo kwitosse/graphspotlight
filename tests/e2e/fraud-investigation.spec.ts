@@ -9,7 +9,8 @@ function parts(page: Page) {
     graph: page.getByRole('group', { name: /^Case graph with/ }),
     details,
     heading: details.getByRole('heading', { level: 2 }),
-    time: page.getByRole('slider', { name: 'Time' })
+    from: page.getByRole('slider', { name: 'From', exact: true }),
+    time: page.getByRole('slider', { name: 'To', exact: true })
   }
 }
 
@@ -67,6 +68,25 @@ test('opens neighbors, filters and follows the money', async ({ page }) => {
   ).toBeVisible()
   await details.getByRole('button', { name: 'Overview' }).click()
   await expect(page.getByRole('radio', { name: 'Network' })).toBeChecked()
+})
+
+test('shows only the payments of a time range', async ({ page }) => {
+  await page.goto(path)
+  const { graph, from, time } = parts(page)
+  await expect(graph).toHaveAccessibleName(/^Case graph with 16 parties/)
+  const picture = () =>
+    page
+      .locator('.graph canvas')
+      .first()
+      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const whole = await picture()
+  await expect(from).toHaveAttribute('aria-valuetext', /2 Nov/)
+  await from.press('End')
+  await expect(from).toHaveAttribute('aria-valuetext', /16 Nov/)
+  await expect.poll(picture).not.toBe(whole)
+  await from.press('Home')
+  await expect(time).toHaveAttribute('aria-valuetext', /16 Nov/)
+  await expect.poll(picture).toBe(whole)
 })
 
 test('double-click opens a party in the graph', async ({ page }) => {

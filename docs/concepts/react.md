@@ -186,7 +186,8 @@ import {
 - `GraphPanel` places any content in a corner: `top-left`, `top-right`,
   `bottom-left` or `bottom-right`.
 - `GraphTimeline` adds a slider with a play button and shows the graph as it was
-  at one moment. Say when nodes or edges exist with `nodeTime` or `edgeTime`. See
+  at one moment, or during a time range with `selectSpan`. Say when nodes or edges
+  exist with `nodeTime` or `edgeTime`. See
   [the timeline guide](../guides/timeline.md).
 - `GraphLegend` explains colors, sizes and lines from your style scales or your own
   entries. Pointing at an entry highlights its nodes, and a click hides them. See

@@ -119,7 +119,8 @@ arrives. `layout` takes a layout that your app owns, next to `createLayout`, and
 Put `graphspotlight-controls`, `graphspotlight-minimap` and
 `graphspotlight-panel` inside the graph. `groups` draws named boxes that open and
 close, and `collapsible` does the same for the branches of a tree.
-`graphspotlight-timeline` shows the graph at one moment and plays how it changed.
+`graphspotlight-timeline` shows the graph at one moment, or during a time range
+with `selectSpan`, and plays how it changed.
 See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
 
 `graphspotlight-search`, `graphspotlight-filter`, `graphspotlight-details` and

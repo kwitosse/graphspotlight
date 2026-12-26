@@ -179,7 +179,10 @@ const closed = ref<readonly string[]>(['data'])
   `edge-time`, for example `:node-time="(node) => node.data?.year"`. A function
   returns a number, a `Date` or a span such as `{ from: 2019, to: 2023 }`.
   `@time-change` reports the moment, with dates in milliseconds. A template ref
-  gives `play()`, `pause()` and `setTime()`. It works with every renderer.
+  gives `play()`, `pause()` and `setTime()`. It works with every renderer. With
+  `select-span`, two handles choose
+  [a time range](../guides/timeline.md#select-a-time-range), and `@span-change`
+  reports its start and end.
 - `GraphLegend` explains colors, sizes and lines, for example
   `:sections="[{ title: 'Kind', scale: colors, nodeValue: (n) => n.data?.kind }]"`.
   Pointing at an entry highlights its nodes, and a click hides them. See

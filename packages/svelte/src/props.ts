@@ -305,7 +305,7 @@ export interface GraphLegendProps
 /** @experimental */
 export interface GraphTimelineProps extends Omit<
   GraphTimelineOptions<any, any>,
-  'onTimeChange' | 'onPlayingChange' | 'onError'
+  'onTimeChange' | 'onSpanChange' | 'onPlayingChange' | 'onError'
 > {
   /**
    * Only needed outside `Graph`: the engine passed to `onready`. The timeline
@@ -314,8 +314,13 @@ export interface GraphTimelineProps extends Omit<
   readonly engine?: GraphEngine | null
   readonly class?: string
   readonly style?: string
-  /** Dates arrive in milliseconds, so use `new Date(time)`. */
+  /**
+   * Dates arrive in milliseconds, so use `new Date(time)`. With `selectSpan`,
+   * use `onspanChange`.
+   */
   readonly ontimeChange?: (time: number) => void
+  /** Reports the start and the end with `selectSpan`. Both are included. */
+  readonly onspanChange?: (span: readonly [number, number]) => void
   readonly onplayingChange?: (playing: boolean) => void
 }
 
@@ -329,9 +334,13 @@ export interface GraphTimelineExports {
   play(): void
   pause(): void
   isPlaying(): boolean
-  /** Null while no item has a time. */
+  /** Null while no item has a time. With `selectSpan`, the end of the span. */
   getTime(): number | null
   setTime(time: GraphTime): void
+  /** Null without `selectSpan`, and while no item has a time. */
+  getSpan(): readonly [number, number] | null
+  /** Does nothing without `selectSpan`. */
+  setSpan(span: readonly [GraphTime, GraphTime]): void
 }
 
 /** @experimental */

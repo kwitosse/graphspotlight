@@ -200,7 +200,7 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
 }
 
 // GraphItemTime
-type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
 
 // GraphLayout
 interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
@@ -582,6 +582,14 @@ interface GraphTimelineRef {
     isPlaying(): boolean;
     getTime(): number | null;
     setTime(time: GraphTime): void;
+    getSpan(): readonly [
+        number,
+        number
+    ] | null;
+    setSpan(span: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
 }
 
 // GraphTooltipItem
