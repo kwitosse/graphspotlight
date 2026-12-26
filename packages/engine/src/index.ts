@@ -234,6 +234,7 @@ export type {
   GraphEngineLifecycleEventType,
   GraphEngineLifecycleListener,
   GraphEngineLifecycleObserverErrorHandler,
+  GraphEnginePinsChangedEvent,
   GraphEngineRenderAfterEvent,
   GraphEngineRenderBeforeEvent,
   GraphEngineRenderErrorEvent,

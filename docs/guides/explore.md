@@ -205,6 +205,10 @@ for the background, and returns the entries. Empty entries are left out, so you
 can write conditions inline. `'separator'` draws a line, and `disabled` greys an
 entry out. Without entries, the browser shows its own menu.
 
+For an entry that pins a node, see
+<a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">the
+example in Storybook</a>.
+
 The menu opens on a right click, a long press, the menu key and Shift+F10. Use
 either this or `onContextMenu`.
 

@@ -105,7 +105,9 @@ The mounted component has `centerOnNode`, `fitToView`, `exportImage` and `export
 [center a node and download an image](../../docs/concepts/svelte-angular.md#center-a-node-and-download-an-image).
 
 `graphUpdatePolicy` set to `preserve` keeps positions and camera when live data
-arrives. `layout` takes a layout that your app owns, next to `createLayout`, and
+arrives, and `makeRoom` lets nearby nodes move aside for new ones. `pinOnDrag` keeps a
+node where a person drops it. `pinnedNodeIds` and `onpinnedNodesChange` hold the pins in
+your state. `layout` takes a layout that your app owns, next to `createLayout`, and
 `rendererFactory` draws with another renderer such as WebGL. See
 [selection, live data and layouts](../../docs/concepts/svelte-angular.md#selection-clicks-and-menus).
 

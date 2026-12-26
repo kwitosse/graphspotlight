@@ -93,6 +93,8 @@ export interface SavedView {
   readonly projection?: GraphViewProjection | null
   readonly edgeAggregation?: SavedViewEdgeAggregation | null
   readonly presentation?: SavedViewPresentation | null
+  /** The pinned nodes. Left out when there are none. */
+  readonly pinnedNodeIds?: readonly GraphId[]
   readonly interaction: {
     readonly selectedNodeIds: readonly GraphId[]
     readonly selectedEdgeIds: readonly GraphId[]
@@ -444,6 +446,11 @@ export function parseSavedView(
     if (!configured.has(String(update.id))) fail('syntheticPositions')
   const layoutId =
     record.layoutId === null ? null : text(record.layoutId, 'layoutId')
+  // Files from before pins existed have none.
+  const pinnedNodeIds =
+    record.pinnedNodeIds === undefined
+      ? []
+      : ids(record.pinnedNodeIds, 'pinnedNodeIds')
   // Rebuild grouping without undefined optional fields so serializing the result
   // remains valid JSON under the core's strict opaque-data serialization rules.
   return freeze({
@@ -461,6 +468,7 @@ export function parseSavedView(
     ...(projection === null ? {} : { projection }),
     ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
     ...(presentation === undefined ? {} : { presentation }),
+    ...(pinnedNodeIds.length === 0 ? {} : { pinnedNodeIds }),
     interaction: {
       selectedNodeIds: ids(interaction.selectedNodeIds, 'selectedNodeIds'),
       selectedEdgeIds: ids(interaction.selectedEdgeIds, 'selectedEdgeIds'),
@@ -596,6 +604,7 @@ export function captureSavedView<N, E>(
       ? {}
       : { projection: config.projection }),
     ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
+    pinnedNodeIds: engine.getPinnedNodeIds(),
     ...(capturedPresentation === undefined
       ? {}
       : { presentation: capturedPresentation }),
@@ -765,6 +774,9 @@ export function restoreSavedView<N, E>(
         ? null
         : keepEdge(state.interaction.focusedEdgeId)
   }
+  const pinnedNodeIds = (state.pinnedNodeIds ?? []).flatMap(
+    (nodeId) => keepNode(nodeId) ?? []
+  )
   const constraints = engine.getViewportConstraints()
   const requestedViewport = createViewport({
     ...engine.getViewport(),
@@ -778,6 +790,7 @@ export function restoreSavedView<N, E>(
     camera: { center: viewport.center, zoom: viewport.zoom },
     grouping: groupJson(grouping),
     sourcePositions,
+    pinnedNodeIds,
     interaction
   })
   const phases: SavedViewRestorePhase[] = []
@@ -902,6 +915,7 @@ export function restoreSavedView<N, E>(
     phases.push(phase)
     phase = 'interaction'
     engine.setInteractionState(interaction)
+    engine.setPinnedNodeIds(pinnedNodeIds)
     guard(true)
     phases.push(phase)
     phase = 'camera'

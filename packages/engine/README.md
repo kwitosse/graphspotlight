@@ -396,6 +396,12 @@ Never-seen nodes are placed deterministically near visible neighbors, near the
 last collapsed group that represented them, or in a stable fallback spiral. They
 take the nearest free spot, keep room for labels and do not cover another node.
 
+Among nearby places, one whose edges cross no other node wins.
+
+`prepare(graph, { makeRoom: true })` may also move nearby nodes aside when there is
+no such place, and `loadGraph` animates that. `fixedNodeIds` lists nodes that stay,
+for example `engine.getPinnedNodeIds()`.
+
 If most directed edges point the same way, new nodes continue in that direction:
 a new source lands before its target, a new target after its source. The usual
 length of these edges then replaces `newNodeDistance`.
@@ -406,6 +412,24 @@ engine.getNodeMeasurements())`.
 
 Hidden positions remain in this helper instance until `clear()`; they are not
 persisted globally.
+
+## Pinned nodes
+
+A pinned node keeps its place in every layout and simulation:
+
+```ts
+engine.pinNodes(['gateway'])
+engine.setPinOnDrag(true)
+await engine.runLayout()
+
+engine.onLifecycle('pins:changed', ({ pinnedNodeIds }) =>
+  console.log(pinnedNodeIds)
+)
+engine.unpinNodes()
+```
+
+`unpinNodes()` without IDs releases all. Pass `pinnedNodeIds` and `pinOnDrag` as
+options to start with them. Saved views keep the pins.
 
 ## Clustering Helper
 

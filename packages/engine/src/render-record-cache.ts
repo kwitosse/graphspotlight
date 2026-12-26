@@ -27,6 +27,7 @@ export class RenderRecordCache<N, E> {
       interaction: InteractionRenderState
       interactionStyles: ResolvedInteractionStyleSet
       theme: ResolvedTheme
+      pinned: boolean
       measurement: Pick<GraphNodeMeasurement, 'width' | 'height'> | undefined
     }
   >()

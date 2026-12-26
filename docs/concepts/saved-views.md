@@ -5,8 +5,8 @@ description: Store camera, positions, groups, selection and filters of a graph a
 
 # Save And Revisit An Exploration
 
-Saved views retain camera, runtime positions, grouping/collapse, selection/focus,
-filter configuration and an application layout choice. They do not contain source
+Saved views retain camera, runtime positions, pinned nodes, grouping/collapse,
+selection/focus, filter configuration and an application layout choice. They do not contain source
 business data or undo graph edits. Restoring against newer topology preserves new
 source items and reports saved IDs that no longer exist.
 
@@ -70,6 +70,9 @@ their current stored representations. Configured synthetic positions include
 groups hidden by filters or expansion; visible aggregate selections are retained
 only if that aggregate still exists. Source topology, attributes and business-data
 references remain current. Hover and highlights are transient and reset.
+
+`pinnedNodeIds` is only in a saved view when nodes were pinned. Views saved by an
+older version restore without pins.
 
 Camera dimensions/constraints remain those of the mounted view. Positive saved
 zoom is clamped to current limits and reported through `zoomClamped`. Restored

@@ -250,7 +250,7 @@ All options are in [search, filter and inspect](../guides/explore.md).
 
 Props mirror the React `GraphProps` without the callback props: `graph`,
 `graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`,
-`followNewNodes`, `theme`,
+`followNewNodes`, `makeRoom`, `pinnedNodeIds`, `pinOnDrag`, `theme`,
 `interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
 `viewFilters`, `groups`, `collapsedGroupIds`, `defaultCollapsedGroupIds`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
@@ -261,7 +261,7 @@ or a DOM element.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:selection` (for `v-model:selection`), `selection-change`,
-`update:collapsed-group-ids`, `update:collapsed-node-ids`,
+`update:collapsed-group-ids`, `update:collapsed-node-ids`, `update:pinned-node-ids`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`

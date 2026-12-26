@@ -15,6 +15,8 @@
   import {
     awaitsFirstLayout,
     centerGraphOnNode,
+    createGraphPins,
+    roomOptions,
     finishLayout,
     isArranging,
     onLayoutFit,
@@ -109,6 +111,8 @@
     if (props.onerror) props.onerror(error)
     else console.error(error)
   }
+
+  const pins = createGraphPins((ids) => props.onpinnedNodesChange?.(ids))
 
   const structure = createGraphStructure({
     onChange: () => (ownCollapse += 1),
@@ -216,7 +220,8 @@
         ),
         interactionStyles,
         interactionStyleMode,
-        ...applied
+        ...applied,
+        ...pins.engineOptions(props)
       })
     } catch (error) {
       failed = true
@@ -251,7 +256,8 @@
           ? graph
           : positionMemory.prepare(graph, {
               groups: presentation().viewGroups,
-              view: mounted.viewSnapshot()
+              view: mounted.viewSnapshot(),
+              ...roomOptions(mounted, props.graph, props.makeRoom)
             })
       },
       onDeferredGraphUpdateError: report,
@@ -275,6 +281,7 @@
       props.onviewportChange?.(viewport, 'layout')
     )
     const unsubscribe = mounted.onAny((event) => props.ongraphEvent?.(event))
+    const detachPins = pins.attach(mounted)
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
       input = null
@@ -290,6 +297,7 @@
         ownFollower.dispose()
         unmountStructure?.()
         unsubscribe()
+        detachPins()
         detach()
       } finally {
         mounted.destroy()
@@ -403,6 +411,17 @@
     if (engine) untrack(() => follower?.update(options))
   })
 
+  $effect(() => {
+    const { pinnedNodeIds, pinOnDrag } = props
+    untrack(() => {
+      try {
+        pins.update({ pinnedNodeIds, pinOnDrag })
+      } catch (error) {
+        report(error)
+      }
+    })
+  })
+
   // A drawn frame also updates the highlight that follows the selection.
   let appliedNeighbors = untrack(() => neighborsFollow())
   function neighborsFollow() {
@@ -427,6 +446,11 @@
     const requested = layoutRequest !== handledLayoutRequest
     const settled = first && restored
     let needsLayout = !preserve || (first && !settled) || layoutChanged || requested
+    // The positions of an old layout are no reason to keep them.
+    const anew =
+      !first &&
+      layoutChanged &&
+      graph.nodes.every(({ position }) => position === undefined)
     let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
     try {
       if (appliedGraph !== graph) {
@@ -497,7 +521,7 @@
       } else if (chosen === undefined) {
         const job = startInitialLayout(mounted, {
           ...layoutOptions,
-          rearrange,
+          rearrange: rearrange || anew,
           ...(fit !== undefined && { fitToView: fit })
         })
         if (job) {

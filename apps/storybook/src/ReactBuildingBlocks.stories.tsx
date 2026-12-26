@@ -26,6 +26,10 @@ import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
+import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
+import pinsSource from './recipes/graph-pins?raw'
+import { mountWalk } from './recipes/engine-pins'
+import enginePinsSource from './recipes/engine-pins?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
 import { GrowingShop } from './recipes/growing-group'
@@ -93,6 +97,114 @@ export const Neighborhood = {
       <Source source={neighborhoodSource} />
     </Chrome>
   )
+}
+
+export const Pins = {
+  name: 'Pin nodes and make room for new ones',
+  render: () => (
+    <Chrome>
+      <h1>Pin nodes and make room for new ones</h1>
+      <p>
+        Drag a node to pin it. Right-click it to pin or unpin it. A pinned node
+        keeps its place when you arrange the graph again. The bakery is
+        invented.
+      </p>
+      <Bakery />
+      <h2>Make room</h2>
+      <p>
+        There is no free spot next to a bed in the middle. The beds around it
+        move aside. Without that, the new building lands far away, outside the
+        beds.
+      </p>
+      <Allotment />
+      <h2>Mark pinned cards</h2>
+      <PinnedCards />
+      <Source source={pinsSource} />
+    </Chrome>
+  )
+}
+
+export const PinsWithoutReact = {
+  name: 'Pin nodes without React',
+  render: function PinsWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const walk = useRef<ReturnType<typeof mountWalk> | null>(null)
+    const [pinned, setPinned] = useState('')
+    const [cause, setCause] = useState('')
+    const [color, setColor] = useState<string>()
+    const [byDrag, setByDrag] = useState(true)
+    useEffect(() => {
+      const own = (walk.current = mountWalk(host.current!, (ids, why) => {
+        setPinned(ids.join(', ') || 'Nothing')
+        setCause(why)
+      }))
+      setColor(own.markerColor)
+      return () => {
+        walk.current = null
+        own.destroy()
+      }
+    }, [])
+    return (
+      <Chrome>
+        <h1>Pin nodes without React</h1>
+        <p>
+          The engine keeps the pins, and your own layout can read them. A saved
+          view brings them back.
+        </p>
+        <div className="catalog-controls">
+          <button
+            type="button"
+            data-primary
+            onClick={() => walk.current?.toggle('Church')}
+          >
+            Pin or unpin the church
+          </button>
+          <button type="button" onClick={() => walk.current?.moveUp('Bridge')}>
+            Move the bridge up
+          </button>
+          <button type="button" onClick={() => walk.current?.addCafe()}>
+            Add a café
+          </button>
+          <button type="button" onClick={() => void walk.current?.arrange()}>
+            Arrange again
+          </button>
+          <button type="button" onClick={() => walk.current?.clear()}>
+            Unpin all
+          </button>
+          <button type="button" onClick={() => walk.current?.save()}>
+            Save the view
+          </button>
+          <button type="button" onClick={() => walk.current?.restore()}>
+            Restore it
+          </button>
+          <label>
+            <input
+              type="checkbox"
+              checked={byDrag}
+              onChange={(event) => {
+                setByDrag(event.target.checked)
+                walk.current?.pinWhatPeopleDrag(event.target.checked)
+              }}
+            />{' '}
+            Pin what people move
+          </label>
+        </div>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Walk through the old town"
+          style={{ position: 'relative', height: 360 }}
+        />
+        <p>
+          <span aria-hidden="true" style={{ color }}>
+            ●
+          </span>{' '}
+          Pinned: <output aria-label="Pinned">{pinned}</output> ({cause})
+        </p>
+        <Source source={enginePinsSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const CustomizeExplore = {

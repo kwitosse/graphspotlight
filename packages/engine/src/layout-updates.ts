@@ -336,7 +336,15 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
           .filter((node) => node.kind === 'source')
           .map((node) => node.visibleKey)
       )
-      const fixed = new Set([...policy.fixed, ...policy.controlled].map(String))
+      const fixed = new Set(
+        [
+          ...policy.fixed,
+          ...policy.controlled,
+          ...(target
+            .getPinnedNodeIds?.()
+            .filter((id) => target.store.getNode(id)?.position) ?? [])
+        ].map(String)
+      )
       const movable = new Set<string>()
       for (const [key, nodeId] of batch.additions) {
         const sourceNode = source.nodes.find((node) => node.key === key)

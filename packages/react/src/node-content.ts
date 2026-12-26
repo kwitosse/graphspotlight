@@ -11,7 +11,8 @@ import type {
   CanvasNodeVisual,
   CanvasVisualsOptions,
   GraphLayerContext,
-  RenderNode
+  RenderNode,
+  RenderThemeInput
 } from '@graphspotlight/renderer'
 import { CARD_ATTRIBUTE } from '@graphspotlight/renderer/internal'
 
@@ -22,6 +23,8 @@ export interface GraphNodeContent<NodeData = unknown> {
   readonly data: NodeData | undefined
   readonly selected: boolean
   readonly hovered: boolean
+  /** Cards get no marker unless your theme sets `pin`, so draw your own. */
+  readonly pinned: boolean
 }
 
 export type GraphNodeRender<NodeData = unknown> = (
@@ -108,6 +111,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
           data: node.data,
           selected: selected.has(node.key),
           hovered: String(interaction.hoveredNodeId) === node.key,
+          pinned: engine?.isNodePinned(node.key) === true,
           focused: String(interaction.focusedNodeId) === node.key,
           x: node.position.x,
           y: node.position.y,
@@ -223,11 +227,12 @@ const HIDDEN_LABELS: NodeStyleRule = {
   appearance: { label: { visible: false } }
 }
 
-/** The Canvas keeps the edges. It draws no body and no label below a card. */
+/** The Canvas keeps the edges. It draws no body, label or pin below a card. */
 export function useNodeContentLook<NodeData, EdgeData>(
   enabled: boolean,
   visuals: CanvasVisualsOptions<NodeData, EdgeData> | undefined,
-  styleRules: GraphStyleRules<NodeData, EdgeData> | undefined
+  styleRules: GraphStyleRules<NodeData, EdgeData> | undefined,
+  theme: RenderThemeInput | undefined
 ) {
   const look = React.useMemo(
     (): CanvasVisualsOptions<NodeData, EdgeData> | undefined =>
@@ -252,7 +257,13 @@ export function useNodeContentLook<NodeData, EdgeData>(
         : styleRules,
     [enabled, styleRules]
   )
-  return { visuals: look, styleRules: rules }
+  // A marker below the card would stick out at its corner.
+  const colors = React.useMemo(
+    (): RenderThemeInput | undefined =>
+      enabled && theme?.pin === undefined ? { ...theme, pin: false } : theme,
+    [enabled, theme]
+  )
+  return { visuals: look, styleRules: rules, theme: colors }
 }
 
 const CardView = React.memo(function CardView<NodeData>({
@@ -268,7 +279,7 @@ const CardView = React.memo(function CardView<NodeData>({
     (element: HTMLElement | null) => observe(card.key, element),
     [observe, card.key]
   )
-  const { id, label, data, selected, hovered } = card
+  const { id, label, data, selected, hovered, pinned } = card
   return React.createElement(
     'div',
     {
@@ -293,7 +304,7 @@ const CardView = React.memo(function CardView<NodeData>({
         zIndex: selected || hovered ? 1 : undefined
       }
     },
-    render({ id, label, data, selected, hovered })
+    render({ id, label, data, selected, hovered, pinned })
   )
 }) as <NodeData>(props: {
   readonly key: string

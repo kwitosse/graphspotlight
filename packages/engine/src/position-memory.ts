@@ -23,6 +23,12 @@ import {
 } from './occupied-places.js'
 import { createGroupMembership, type GroupMembership } from './group-members.js'
 import { groupViewNodeId, type GraphViewGrouping } from './grouped-view.js'
+import {
+  boundsNear,
+  pushAside,
+  type AsideLine,
+  type AsideNode
+} from './push-aside.js'
 import type { GraphViewSnapshot } from './view.js'
 import { createDirectedGrowth } from './reading-direction.js'
 
@@ -46,6 +52,17 @@ export interface GraphPositionGroups {
    * are hidden and where the closed groups are.
    */
   readonly view?: GraphViewSnapshot | undefined
+  /**
+   * Moves nearby nodes aside when a new node finds no free place near its
+   * neighbors, or only places where its edges run through other nodes. `engine.loadGraph` animates the move.
+   * Defaults to false.
+   */
+  readonly makeRoom?: boolean | undefined
+  /**
+   * Nodes that never make room, such as pinned ones. Defaults to those that have
+   * a position in the graph.
+   */
+  readonly fixedNodeIds?: readonly GraphId[] | undefined
 }
 
 export interface GraphPositionMemory {
@@ -74,6 +91,9 @@ const FALLBACK_TRIES = 4096
 // A longer label can reach over other nodes. Otherwise one sentence would push
 // everything apart.
 const MAX_LABEL_WIDTH = 200
+// A free place counts as next to a neighbor up to this many new-node distances
+// from the best one. Beyond that, `makeRoom` moves others aside.
+const FAR_AWAY = 2
 // Label widths are rounded up to this, so that similar nodes share a search.
 const LABEL_WIDTH_STEP = 20
 // Free places outside a box that a new member compares when each of them makes
@@ -81,7 +101,22 @@ const LABEL_WIDTH_STEP = 20
 const MAX_STRETCHED = 24
 // Points inside a box where a new member looks for a gap.
 const MAX_GAP_POINTS = 400
+/** Free places to compare when the edges of the nearest one cross a node. */
+const MAX_CLEAR_PLACES = 36
+/** Rings to look at beyond the first one with a free place. */
+const MAX_CLEAR_RINGS = 3
+/** Of a node with many neighbors, only this many edges count. */
+const MAX_COUNTED_EDGES = 8
+/** One update pushes nodes aside at most this often. */
+const MAX_ROOMS = 32
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
+
+const graphsWithRoom = new WeakSet<object>()
+
+/** Whether known nodes moved in this prepared graph to make room. */
+export function hasMadeRoom(graph: object): boolean {
+  return graphsWithRoom.has(graph)
+}
 
 /**
  * Remembers finite node positions across derived graph visibility changes.
@@ -121,7 +156,8 @@ export function createGraphPositionMemory(
         }
       }
     },
-    prepare(graph, { groups, view } = {}) {
+    prepare(graph, options = {}) {
+      const { groups, view, makeRoom = false, fixedNodeIds } = options
       // Validate all nodes and edges before publishing anything to memory.
       validateRawGraph(graph)
 
@@ -191,23 +227,98 @@ export function createGraphPositionMemory(
         distance * NEW_NODE_CLEARANCE,
         sides / Math.max(1, sized)
       )
-      if (pendingKeys.size > 0)
+      const closedGroups =
+        groups && membershipOf
+          ? closedGroupPlaces(groups, membershipOf, resolved, view)
+          : []
+      const occupy = () => {
         // In a fixed order, so that a search does not depend on the data's order.
         for (const key of [...resolved.keys()].sort())
-          occupied.add(resolved.get(key)!, roomOf(key))
-      if (groups && membershipOf)
-        for (const { point, room } of closedGroupPlaces(
-          groups,
-          membershipOf,
-          resolved,
-          view
-        ))
-          occupied.add(point, room)
-      const freePoint = createPlaceFinder(occupied, distance)
-      const place = (key: string, point: Point) => {
+          occupied.add(resolved.get(key)!, roomOf(key), key)
+        for (const { point, room } of closedGroups) occupied.add(point, room)
+      }
+      if (pendingKeys.size > 0) occupy()
+      const edgesAt = (key: string, point: Point): readonly AsideLine[] =>
+        [...(neighbors.get(key) ?? [])]
+          .filter((other) => resolved.has(other) && !roomOf(other).unseen)
+          .slice(0, MAX_COUNTED_EDGES)
+          .map((other) => ({
+            from: resolved.get(other)!,
+            to: point,
+            ends: [other, key]
+          }))
+      const countCrossed = (key: string, point: Point) =>
+        roomOf(key).unseen
+          ? 0
+          : edgesAt(key, point).reduce(
+              (sum, { from, to, ends }) =>
+                sum + occupied.countCrossed(from, to, ends),
+              0
+            )
+      const freePoint = createPlaceFinder(occupied, distance, countCrossed)
+      const put = (key: string, point: Point) => {
         resolved.set(key, point)
-        occupied.add(point, roomOf(key))
+        occupied.add(point, roomOf(key), key)
         pendingKeys.delete(key)
+      }
+      const fixed = new Set(
+        fixedNodeIds?.map(normalizedKey) ??
+          graph.nodes.flatMap(({ id, position }) =>
+            position ? normalizedKey(id) : []
+          )
+      )
+      let roomsLeft = makeRoom && distance > 0 ? MAX_ROOMS : 0
+      let hasMoved = false
+      /** Places a node, and pushes others aside if that keeps edges clear. */
+      const place = (key: string, point: Point, ideal?: Point) => {
+        if (roomsLeft === 0) return put(key, point)
+        const lines = edgesAt(key, point)
+        const candidates = ideal
+          ? [ideal]
+          : placesBeside(
+              lines.map(({ from, ends }) => ({
+                point: from,
+                room: roomOf(ends[0])
+              })),
+              roomOf(key),
+              occupied
+            )
+        const crossed = countCrossed(key, point)
+        const isFar =
+          !ideal &&
+          candidates.length > 0 &&
+          candidates.every(
+            ({ x, y }) =>
+              Math.hypot(x - point.x, y - point.y) > FAR_AWAY * distance
+          )
+        if (crossed === 0 && !isFar) return put(key, point)
+        roomsLeft -= 1
+        const nodes = [
+          ...[...resolved].flatMap(([other, { x, y }]) =>
+            roomOf(other).unseen
+              ? []
+              : asideNode(other, { x, y }, roomOf(other), fixed.has(other))
+          ),
+          ...closedGroups.map(({ point, room }, index) =>
+            asideNode(`\0closed:${index}`, point, room, true)
+          )
+        ]
+        const made = findRoom({
+          key,
+          room: roomOf(key),
+          nodes,
+          lines,
+          candidates,
+          // To bring a node closer, its edges have to stay clear.
+          crossed: Math.max(1, crossed)
+        })
+        if (!made) return put(key, point)
+        for (const { key: other, x, y } of made.moved)
+          resolved.set(other, { x, y })
+        occupied.reset()
+        occupy()
+        hasMoved ||= made.moved.length > 0
+        put(key, made.point)
       }
       const placeBesideNeighbors = (key: string) => {
         const room = roomOf(key)
@@ -249,9 +360,10 @@ export function createGraphPositionMemory(
               occupied,
               roomOf,
               isAnchored: (key) => anchored.has(key),
-              place: (key, point) =>
+              countCrossed,
+              place: (key, point, ideal) =>
                 point && occupied.countSwallowed(point, roomOf(key)) === 0
-                  ? place(key, point)
+                  ? place(key, point, ideal)
                   : placeBesideNeighbors(key)
             })
       const spreadFromPlaced = (isWanted: (key: string) => boolean) => {
@@ -312,10 +424,12 @@ export function createGraphPositionMemory(
       })
 
       // Preserve array/item identity where possible while returning fresh input.
-      return {
+      const prepared = {
         nodes: preparedNodes,
         ...(graph.edges === undefined ? {} : { edges: [...graph.edges] })
       }
+      if (hasMoved) graphsWithRoom.add(prepared)
+      return prepared
     },
     clear() {
       positions.clear()
@@ -428,6 +542,119 @@ function centroid(points: readonly Point[]): Point {
   return { x: total.x / points.length, y: total.y / points.length }
 }
 
+/** A node that can make room, with its label as a part of it. */
+function asideNode(
+  key: string,
+  { x, y }: Point,
+  { size = { width: 32, height: 32 }, label, groups }: NodeRoom,
+  fixed: boolean
+): AsideNode {
+  return {
+    key,
+    x,
+    y,
+    width: Math.max(size.width, label?.width ?? 0),
+    height: size.height,
+    below: label?.height ?? 0,
+    ...(groups && { groups }),
+    fixed
+  }
+}
+
+/** The best places for a node if nothing else were there. */
+function placesBeside(
+  neighbors: readonly { readonly point: Point; readonly room: NodeRoom }[],
+  room: NodeRoom,
+  occupied: OccupiedPlaces
+): readonly Point[] {
+  const sides = neighbors.slice(0, 3).flatMap(({ point, room: other }) => {
+    const { x, y } = point
+    const across = occupied.apart(other, room, 'x')
+    return [
+      { x: x + across, y },
+      { x: x - across, y },
+      { x, y: y + occupied.apart(other, room, 'y') },
+      { x, y: y - occupied.apart(room, other, 'y') }
+    ]
+  })
+  return neighbors.length > 1
+    ? [centroid(neighbors.map(({ point }) => point)), ...sides]
+    : sides
+}
+
+/**
+ * Tries each place and pushes the others aside there. The one with the fewest
+ * crossed nodes wins, and then the one where others move the least. Returns
+ * nothing when no place is better than `crossed`.
+ */
+function findRoom({
+  key,
+  room,
+  nodes,
+  lines,
+  candidates,
+  crossed
+}: {
+  readonly key: string
+  readonly room: NodeRoom
+  readonly nodes: readonly AsideNode[]
+  readonly lines: readonly AsideLine[]
+  readonly candidates: readonly Point[]
+  readonly crossed: number
+}): { point: Point; moved: readonly AsideNode[] } | undefined {
+  // The edges of the new node need their other ends in place.
+  const ends = new Set(lines.map((line) => line.ends[0]))
+  let best: { point: Point; moved: readonly AsideNode[] } | undefined
+  let fewest = crossed
+  let least = 0
+  for (const point of candidates) {
+    const trial = nodes.map((node) => ({
+      ...node,
+      fixed: node.fixed || ends.has(node.key)
+    }))
+    const edges = lines.map((line) => ({ ...line, to: point }))
+    const all = [...trial, asideNode(key, point, room, true)]
+    if (!pushAside(all, new Set([key]), edges)) continue
+    const moved = trial.filter(
+      ({ x, y }, index) => x !== nodes[index]!.x || y !== nodes[index]!.y
+    )
+    const left = edges.reduce(
+      (sum, line) => sum + trial.filter((node) => isCrossed(node, line)).length,
+      0
+    )
+    const way = trial.reduce(
+      (sum, { x, y }, index) =>
+        sum + Math.hypot(x - nodes[index]!.x, y - nodes[index]!.y),
+      0
+    )
+    if (left > fewest || left >= crossed || (left === fewest && way >= least))
+      continue
+    fewest = left
+    least = way
+    best = { point, moved }
+  }
+  return best
+}
+
+function isCrossed(
+  { key, x, y, width, height }: AsideNode,
+  line: AsideLine
+): boolean {
+  if (line.ends.includes(key)) return false
+  return (
+    boundsNear(
+      line,
+      {
+        left: x - width / 2,
+        right: x + width / 2,
+        top: y - height / 2,
+        bottom: y + height / 2
+      },
+      0
+    ) !== null
+  )
+}
+
 /** A circle without room for a node of this size. */
 interface FullCircle {
   readonly center: Point
@@ -436,12 +663,19 @@ interface FullCircle {
 }
 
 /**
- * Finds a place beside an anchor, on the nearest ring that has room. Rings that
+ * Finds a place beside an anchor, on the nearest ring that has room. If the
+ * edges there run through another node, a place a little further out can win.
+ * Rings that
  * an earlier search found full are skipped. Otherwise thousands of new nodes in
  * a crowded area would each search all of it.
  */
-function createPlaceFinder(occupied: OccupiedPlaces, distance: number) {
+function createPlaceFinder(
+  occupied: OccupiedPlaces,
+  distance: number,
+  countCrossed: (key: string, point: Point) => number
+) {
   const fullCircles: FullCircle[] = []
+  let { revision } = occupied
   const withoutGaps = new WeakMap<Extent, NodeRoom[]>()
 
   /** The free point inside the box of the group that is nearest to the origin. */
@@ -504,18 +738,28 @@ function createPlaceFinder(occupied: OccupiedPlaces, distance: number) {
   return (origin: Point, key: string, room: NodeRoom): Point => {
     const start = (stableHash(key) / 0x1_0000_0000) * Math.PI * 2
     if (distance === 0) return ringPoint(origin, start, 0)
+    if (revision !== occupied.revision) {
+      revision = occupied.revision
+      fullCircles.length = 0
+    }
     let full = 0
     let radius = distance * firstRing(origin, room)
     let fallback: Point | undefined
     let fewest = Infinity
     let stretched = 0
+    let clearest: Point | undefined
+    let leastCrossed = Infinity
+    let compared = 0
+    let lastRing = Infinity
     for (let ring = 1; ; ring += 1) {
+      if (ring > lastRing) return clearest!
       const slots = Math.min(Math.round(radius / distance), MAX_RING) * 12
       for (let slot = 0; slot < slots; slot += 1) {
         const point = ringPoint(origin, start + slot * GOLDEN_ANGLE, radius)
         if (occupied.blocker(point, room)) continue
         const swallowed = occupied.countSwallowed(point, room)
         if (swallowed > 0) {
+          if (clearest) continue
           const gap = stretched === 0 && findGap(origin, room)
           if (gap) return gap
           if (swallowed < fewest) {
@@ -525,10 +769,19 @@ function createPlaceFinder(occupied: OccupiedPlaces, distance: number) {
           if (++stretched < MAX_STRETCHED) continue
           return fallback!
         }
-        if (full > 0) remember({ center: origin, radius: full, room })
-        return point
+        if (!clearest) {
+          if (full > 0) remember({ center: origin, radius: full, room })
+          lastRing = ring + MAX_CLEAR_RINGS
+        }
+        const crossed = countCrossed(key, point)
+        if (crossed < leastCrossed) {
+          leastCrossed = crossed
+          clearest = point
+        }
+        compared += 1
+        if (crossed === 0 || compared >= MAX_CLEAR_PLACES) return clearest!
       }
-      if (!fallback) full = radius
+      if (!fallback && !clearest) full = radius
       radius += ring < MAX_RING ? distance : radius
     }
   }

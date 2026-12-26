@@ -1,6 +1,7 @@
 import type { Point } from '@graphspotlight/core'
 
 import type { OpenGroup } from './group-members.js'
+import { boundsNear } from './push-aside.js'
 
 export interface NodeSize {
   readonly width: number
@@ -21,10 +22,17 @@ export interface NodeRoom {
 
 export interface Place extends Point {
   readonly room: NodeRoom
+  readonly key?: string
 }
 
 export interface OccupiedPlaces {
-  add(point: Point, room: NodeRoom): void
+  add(point: Point, room: NodeRoom, key?: string): void
+  /** Forgets everything. Only then can a place become free again. */
+  reset(): void
+  /** Counts how often `reset` was called. */
+  readonly revision: number
+  /** How many nodes a straight edge between these two points runs through. */
+  countCrossed(from: Point, to: Point, ends: readonly string[]): number
   /** A node that one at this point would touch, if there is one. */
   blocker(point: Point, room: NodeRoom): Place | undefined
   /**
@@ -62,6 +70,8 @@ const DEFAULT_SIZE: NodeSize = { width: DEFAULT_SIDE, height: DEFAULT_SIDE }
 const LABEL_GAP = 8
 /** A larger node is compared one by one instead of filling the grid. */
 const MAX_CELLS = 64
+/** A longer line is compared with all nodes. */
+const MAX_STEPS = 2048
 /** Turns a column and a row into one number. Cells that share it only cost time. */
 const CELL_ROWS = 2 ** 24
 
@@ -195,10 +205,49 @@ export function createOccupiedPlaces(
     )
   }
 
+  let revision = 0
   return {
-    add({ x, y }, room) {
+    get revision() {
+      return revision
+    },
+    reset() {
+      revision += 1
+      cells.clear()
+      all.length = 0
+      large.length = 0
+      extents.clear()
+      boxes.clear()
+    },
+    countCrossed(from, to, ends) {
+      const line = { from, to }
+      const length = Math.hypot(to.x - from.x, to.y - from.y)
+      const steps = Math.ceil((2 * length) / cellSize)
+      if (!Number.isFinite(steps)) return 0
+      const near = new Set(steps > MAX_STEPS ? all : large)
+      for (let step = 0; steps <= MAX_STEPS && step <= steps; step += 1) {
+        const share = steps === 0 ? 0 : step / steps
+        const column = Math.floor((from.x + (to.x - from.x) * share) / cellSize)
+        const row = Math.floor((from.y + (to.y - from.y) * share) / cellSize)
+        for (const place of cells.get(column * CELL_ROWS + row) ?? [])
+          near.add(place)
+      }
+      let count = 0
+      for (const { x, y, room, key } of near) {
+        if (room.unseen || (key !== undefined && ends.includes(key))) continue
+        const { width, height } = room.size ?? DEFAULT_SIZE
+        const box = {
+          left: x - width / 2,
+          right: x + width / 2,
+          top: y - height / 2,
+          bottom: y + height / 2
+        }
+        if (boundsNear(line, box, 0)) count += 1
+      }
+      return count
+    },
+    add({ x, y }, room, key) {
       if (clearance === 0) return
-      const place = { x, y, room }
+      const place = { x, y, room, key }
       all.push(place)
       if (!room.unseen)
         for (const group of room.groups ?? []) {

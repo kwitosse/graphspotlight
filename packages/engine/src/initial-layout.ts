@@ -46,6 +46,8 @@ export interface GraphInitialLayoutHandle {
  * without a size, for example in a hidden tab, is framed once it has one. The
  * framework bindings use this when the application supplies no layout.
  *
+ * Pinned nodes keep their place and do not count as placed.
+ *
  * With `rearrange`, it also starts when some nodes are already placed, for
  * example after a filter revealed more of them. Placed nodes are its starting
  * point and can move.
@@ -68,6 +70,11 @@ export function startInitialLayout<NodeData, EdgeData>(
     name: 'force',
     capabilities: { abortSignal: true, nodeGeometry: 'optional' },
     async run(input, context) {
+      if (context?.fixedNodes && !rearrange) {
+        // Pinned nodes alone are no picture to start from.
+        const nodes = input.nodes.map((node) => ({ ...node, position: null }))
+        input = { ...input, nodes }
+      }
       kernel ??= await import('./initial-layout-kernel.js')
       const { groups } = engine.viewSnapshot()
       layout.structure = kernel.describeStructure(input, context, groups)
@@ -85,9 +92,13 @@ export function startInitialLayout<NodeData, EdgeData>(
     startOptions: GraphEngineScopedLayoutOptions
   ): GraphEngineLayoutHandle | undefined => {
     const { nodes } = engine.snapshot()
+    const isPinned = (node: (typeof nodes)[number]) =>
+      node.position !== null && state.pins.has(node.key)
     if (
       nodes.length < 2 ||
-      (!rearrange && nodes.some((node) => node.position !== null))
+      nodes.every(isPinned) ||
+      (!rearrange &&
+        nodes.some((node) => node.position !== null && !isPinned(node)))
     )
       return undefined
     const { activeLayouts, simulation } = engine.getDiagnostics().runtime

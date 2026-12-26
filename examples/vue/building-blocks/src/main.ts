@@ -1,4 +1,4 @@
-import { createApp, defineComponent, h, shallowRef } from 'vue'
+import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
 import type { GraphId, GraphNode } from '@graphspotlight/core'
 import type {
   GraphFilterFacet,
@@ -27,7 +27,8 @@ import {
   type GraphLegendSection,
   type GraphPanelPosition,
   type GraphSearchExpose,
-  type GraphTimelineExpose
+  type GraphTimelineExpose,
+  type RenderThemeInput
 } from '@graphspotlight/vue'
 
 const services = {
@@ -466,6 +467,71 @@ const ExploreGraph = defineComponent(() => {
   ]
 })
 
+const kitchen = ['Oven', 'Sink', 'Fridge', 'Shelf'].map((id) => ({
+  id,
+  label: id
+}))
+
+const pinTheme: RenderThemeInput = {
+  pin: { position: 'top-right', color: '#b45309' }
+}
+
+// Dragging pins a node. New nodes land next to their neighbor.
+const PinnedGraph = defineComponent(() => {
+  const pinned = shallowRef<readonly GraphId[]>(['Oven'])
+  const lamps = shallowRef(0)
+  const graph = computed(() => {
+    const added = Array.from({ length: lamps.value }, (_, index) => ({
+      id: `Lamp ${index + 1}`,
+      label: `Lamp ${index + 1}`
+    }))
+    return {
+      nodes: [...kitchen, ...added],
+      edges: [
+        ...['Sink', 'Fridge', 'Shelf'].map((target) => ({
+          id: `Oven to ${target}`,
+          source: 'Oven',
+          target
+        })),
+        ...added.map(({ id }) => ({
+          id: `to ${id}`,
+          source: 'Oven',
+          target: id
+        }))
+      ]
+    }
+  })
+  return () => [
+    h('h2', 'Pin nodes and make room'),
+    h(Graph, {
+      graph: graph.value,
+      graphUpdatePolicy: 'preserve',
+      makeRoom: true,
+      pinOnDrag: true,
+      // In a template: v-model:pinned-node-ids="pinned"
+      pinnedNodeIds: pinned.value,
+      'onUpdate:pinnedNodeIds': (ids: readonly GraphId[]) => {
+        pinned.value = ids
+      },
+      theme: pinTheme,
+      ariaLabel: 'Kitchen plan',
+      class: 'graph',
+      style: 'height: 26rem'
+    }),
+    h('button', { type: 'button', onClick: () => lamps.value++ }, 'Add a lamp'),
+    h(
+      'button',
+      { type: 'button', onClick: () => (pinned.value = []) },
+      'Unpin all'
+    ),
+    h(
+      'output',
+      { 'aria-label': 'Pinned nodes' },
+      pinned.value.join(', ') || 'None'
+    )
+  ]
+})
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
@@ -474,5 +540,6 @@ createApp(() => [
   h(TimelineGraph),
   h(LegendGraph),
   h(PeriodGraph),
-  h(ExploreGraph)
+  h(ExploreGraph),
+  h(PinnedGraph)
 ]).mount('#app')

@@ -233,7 +233,13 @@ not automatically enlarge those bounds.
 
 ## Hard pins belong to the application
 
-`LayoutRunContext` has no generic pin policy. The reference's own typed
+People and applications can [pin nodes](./common-tasks.md#pin-nodes-so-that-they-stay-in-place)
+in the engine. Your layout does not have to know: after the run, the engine moves
+the picture to the pins and other nodes out of the way. To arrange the other nodes
+around them yourself, read `context.fixedNodes`. It lists the `id`, `key` and
+`position` of each pinned node in view. Return these positions unchanged.
+
+The reference has pins of its own. Its typed
 `fixedNodeKeys` and `controlledNodeKeys` are application options. They override
 automatic placement, are copied before work, and are omitted from the patch.
 An active pin without a position rejects. Unknown pin keys are ignored when

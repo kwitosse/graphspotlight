@@ -61,7 +61,9 @@ the selected nodes highlighted. <code>layoutOptions</code> applies to every layo
 <p>The mounted component has <code>centerOnNode</code>, <code>fitToView</code>, <code>exportImage</code> and <code>exportSvg</code>. See
 <a href="../media/svelte-angular.md#center-a-node-and-download-an-image">center a node and download an image</a>.</p>
 <p><code>graphUpdatePolicy</code> set to <code>preserve</code> keeps positions and camera when live data
-arrives. <code>layout</code> takes a layout that your app owns, next to <code>createLayout</code>, and
+arrives, and <code>makeRoom</code> lets nearby nodes move aside for new ones. <code>pinOnDrag</code> keeps a
+node where a person drops it. <code>pinnedNodeIds</code> and <code>(pinnedNodeIdsChange)</code> hold the pins in
+your state. <code>layout</code> takes a layout that your app owns, next to <code>createLayout</code>, and
 <code>rendererFactory</code> draws with another renderer such as WebGL. See
 <a href="../media/svelte-angular.md#selection-clicks-and-menus">selection, live data and layouts</a>.</p>
 <p>Put <code>graphspotlight-controls</code>, <code>graphspotlight-minimap</code> and

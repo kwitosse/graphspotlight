@@ -84,6 +84,8 @@ const REARRANGING_LARGE = { ...REFINING_LARGE, startAlpha: 0.6 }
 /** Every update runs again, so stronger forces would stretch the graph. */
 const SETTLING_LARGE = { ...REFINING_LARGE, startAlpha: 0.08 }
 
+const ORIGIN: Point = { x: 0, y: 0 }
+
 interface Body extends SimulationNodeDatum {
   readonly radius: number
 }
@@ -138,7 +140,10 @@ function* arrangeResult(
   previous: readonly (Point | undefined)[] | undefined
 ): Generator<void, LayoutResult> {
   const arranged = yield* arrange(input, context, previous)
-  const points = previous ? alignWithPrevious(arranged, previous) : arranged
+  const points =
+    previous && !context?.fixedNodes
+      ? alignWithPrevious(arranged, previous)
+      : arranged
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
@@ -230,6 +235,11 @@ function* arrange(
       previous
     )
 
+  const pins = new Map<number, Point>()
+  for (const { key, position } of context?.fixedNodes ?? []) {
+    const index = indexes.get(key)
+    if (index !== undefined) pins.set(index, position)
+  }
   const placed = nodes.some(({ position }) => position !== null)
   const start = placed
     ? nodes.map(
@@ -247,16 +257,23 @@ function* arrange(
         previous
       )
 
-  const phase = !placed ? REFINING : previous ? SETTLING : REARRANGING
+  const center = pins.size > 0 ? moveToPins(start, pins, placed) : ORIGIN
+  // The other nodes have to find their way around the pinned ones.
+  const settles = !placed && pins.size === 0
+  const phase = settles ? REFINING : previous ? SETTLING : REARRANGING
   const ticks = Math.max(
     MIN_TICKS,
     Math.round(phase.ticks * Math.min(1, FULL_TICK_NODES / nodes.length))
   )
-  const bodies: Body[] = start.map(({ x, y }, index) => ({
-    x,
-    y,
-    radius: radii[index]!
-  }))
+  const bodies: Body[] = start.map(({ x, y }, index) => {
+    const pin = pins.get(index)
+    return {
+      x,
+      y,
+      radius: radii[index]!,
+      ...(pin && { fx: pin.x, fy: pin.y })
+    }
+  })
   const simulation = forceSimulation(bodies)
     .stop()
     .randomSource(createSeededRandom(options.seed))
@@ -269,8 +286,8 @@ function* arrange(
       ).distance((_link, index) => distances[index]!)
     )
     .force('charge', forceManyBody().strength(options.chargeStrength))
-    .force('x', forceX(0).strength(phase.centerStrength))
-    .force('y', forceY(0).strength(phase.centerStrength))
+    .force('x', forceX(center.x).strength(phase.centerStrength))
+    .force('y', forceY(center.y).strength(phase.centerStrength))
     .force(
       'collision',
       forceCollide<Body>(({ radius }) => radius).strength(0.7)
@@ -280,6 +297,29 @@ function* arrange(
     yield
   }
   return bodies.map(({ x, y }) => ({ x: x!, y: y! }))
+}
+
+/**
+ * Puts the pinned nodes in place and, unless the others have places already,
+ * brings the picture to them. Returns its middle.
+ */
+function moveToPins(
+  points: Point[],
+  pins: ReadonlyMap<number, Point>,
+  placed: boolean
+): Point {
+  const move = { x: 0, y: 0 }
+  if (!placed)
+    for (const [index, pin] of pins) {
+      move.x += (pin.x - points[index]!.x) / pins.size
+      move.y += (pin.y - points[index]!.y) / pins.size
+    }
+  for (const [index, { x, y }] of points.entries())
+    points[index] = pins.get(index) ?? { x: x + move.x, y: y + move.y }
+  return {
+    x: averageOf(points.map(({ x }) => x)),
+    y: averageOf(points.map(({ y }) => y))
+  }
 }
 
 /** The same steps for graphs that would keep the page waiting. */

@@ -151,6 +151,8 @@ export interface GraphInputHost<N = unknown, E = unknown> {
     useRenderedAnchor?: boolean
   ): PickResult<N, E> | null
   canDragNode?(id: GraphId): boolean
+  /** A person has moved these nodes and let go of them. */
+  nodesMoved?(ids: readonly GraphId[]): void
   startNodeDragGroup?(
     options: GraphNodeDragGroupOptions
   ): GraphNodeDragGroupStart
@@ -1229,7 +1231,15 @@ export function createGraphInputController<N, E>(
               position: position ?? event.position
             }
           : event
+        const moved =
+          origin !== null &&
+          (finalEvent.position.x !== origin.x ||
+            finalEvent.position.y !== origin.y)
         try {
+          if (hostActive && legacyStarted && reason === null && moved)
+            host.nodesMoved?.(
+              finalGroup?.members.map(({ id }) => id) ?? [event.nodeId]
+            )
           // After new data, the dragged position is out of date.
           if (hostActive && legacyStarted && reason !== 'graph-updated')
             options.onDragEnd?.(
