@@ -11,8 +11,11 @@ import type {
   GraphEngineLayoutOptions,
   GraphFilterHidden,
   GraphFilterOptions,
+  GraphFilterRanges,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
+  GraphHiddenItems,
+  GraphHiddenNoteOptions,
   GraphLegendOptions,
   GraphItem,
   GraphItemControlOptions,
@@ -20,6 +23,8 @@ import type {
   GraphNeighborhoodOptions,
   GraphPopoverOptions,
   GraphSearchControlOptions,
+  GraphStyleChoice,
+  GraphStylePickerOptions,
   GraphStyleRules,
   GraphTime,
   GraphTimelineOptions,
@@ -397,7 +402,10 @@ export interface GraphSearchExports {
 export interface GraphFilterProps
   extends
     Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<GraphFilterOptions<any, any>, 'onHiddenChange' | 'onError'> {
+    Omit<
+      GraphFilterOptions<any, any>,
+      'onHiddenChange' | 'onRangesChange' | 'onError'
+    > {
   /**
    * Defaults to `top-right`. `static` leaves it where you put it, for example
    * in a `GraphPanel`.
@@ -406,6 +414,8 @@ export interface GraphFilterProps
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
   readonly onhiddenChange?: (hidden: GraphFilterHidden) => void
+  /** The limited ranges. Save them to restore them. */
+  readonly onrangesChange?: (ranges: GraphFilterRanges) => void
 }
 
 /**
@@ -416,6 +426,50 @@ export interface GraphFilterProps
 export interface GraphFilterExports {
   getHidden(): GraphFilterHidden
   setHidden(hidden: GraphFilterHidden): void
+  getRanges(): GraphFilterRanges
+  setRanges(ranges: GraphFilterRanges): void
+}
+
+/** @experimental */
+export interface GraphStylePickerProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphStylePickerOptions<any, any>, 'onChoiceChange' | 'onError'> {
+  /**
+   * Defaults to `top-right`. `static` leaves it where you put it, for example
+   * in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** Someone chose another field. */
+  readonly onchoiceChange?: (choice: GraphStyleChoice) => void
+}
+
+/**
+ * What `bind:this` on a `GraphStylePicker` gives.
+ *
+ * @experimental
+ */
+export interface GraphStylePickerExports {
+  getChoice(): GraphStyleChoice
+  setChoice(choice: Partial<GraphStyleChoice>): void
+}
+
+/** @experimental */
+export interface GraphHiddenNoteProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphHiddenNoteOptions, 'onHiddenItemsChange'> {
+  /**
+   * Defaults to `bottom`, the middle of the lower edge. `static` leaves it where
+   * you put it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'bottom' | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** What is hidden after each change, for example to store it. */
+  readonly onhiddenItemsChange?: (items: GraphHiddenItems) => void
 }
 
 /** @experimental */

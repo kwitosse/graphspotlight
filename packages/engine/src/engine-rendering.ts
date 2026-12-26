@@ -77,14 +77,23 @@ function currentView<NodeData, EdgeData>(
 
 export function setStyleRules<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  rules: GraphStyleRules<NodeData, EdgeData>
+  rules: GraphStyleRules<NodeData, EdgeData>,
+  controlRules: GraphStyleRules<NodeData, EdgeData> | null = runtime
+    .controlStyles?.control ?? null
 ): void {
   assertActive(runtime)
   if (runtime.evaluatingStyles)
     throw new GraphStyleEvaluationError(
       'Style evaluation cannot replace or refresh rules reentrantly.'
     )
-  const config = normalizeStyleRules(rules)
+  const app = normalizeStyleRules(rules)
+  const control = controlRules && normalizeStyleRules(controlRules)
+  const config = control
+    ? Object.freeze({
+        nodes: Object.freeze([...app.nodes, ...control.nodes]),
+        edges: Object.freeze([...app.edges, ...control.edges])
+      })
+    : app
   const snapshot = currentView(runtime)
   const previous =
     snapshot === null
@@ -104,6 +113,7 @@ export function setStyleRules<NodeData, EdgeData>(
     previous !== null &&
     equalStyleGeometry(snapshot, runtime.theme, previous, result)
   runtime.styleRules = config
+  runtime.controlStyles = control && { app, control }
   runtime.styleEvaluation =
     snapshot === null || result === null
       ? null
@@ -118,6 +128,14 @@ export function setStyleRules<NodeData, EdgeData>(
     scheduleRenderIfMounted(runtime, 'manual')
     runtime.nodeDragGroup?.end('styles-changed')
   })
+}
+
+/** Adds rules of a control after those of the app. Null removes them. */
+export function setControlStyleRules<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  rules: GraphStyleRules<NodeData, EdgeData> | null
+): void {
+  setStyleRules(runtime, runtime.engine.getStyleRules(), rules)
 }
 
 export function setTheme<NodeData, EdgeData>(
@@ -164,7 +182,7 @@ export function setTheme<NodeData, EdgeData>(
 export function refreshStyles<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
-  runtime.engine.setStyleRules(runtime.styleRules)
+  runtime.engine.setStyleRules(runtime.engine.getStyleRules())
 }
 
 /** One palette for light and one for dark themes, from the same overrides. */

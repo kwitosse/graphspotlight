@@ -127,7 +127,9 @@ See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular
 
 `graphspotlight-search`, `graphspotlight-filter`, `graphspotlight-details` and
 `graphspotlight-context-menu` let people find nodes, hide some, read their data and
-open a menu. `graphspotlight-neighborhood` shows only what is within a few steps of
+open a menu. `graphspotlight-hidden-note` with `getHideMenuItems` lets people hide nodes or keep only
+some, and `graphspotlight-style-picker` choose what colors and sizes show.
+`graphspotlight-neighborhood` shows only what is within a few steps of
 a node. `graphspotlight-popover` shows your own content at a node or edge, and
 `graphspotlight-loading` a sign while the first layout runs. See [search, filter and inspect](../../docs/guides/explore.md).
 

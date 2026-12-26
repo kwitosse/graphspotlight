@@ -4,7 +4,7 @@ import { renderColorScheme } from '@graphspotlight/renderer/internal'
 import { setBottomInset } from './engine-camera.js'
 import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
-import { createSpanSlider } from './timeline-span.js'
+import { createSpanSlider, keySteps } from './timeline-span.js'
 import {
   createTimeFormat,
   existsAt,
@@ -17,6 +17,7 @@ import {
   type GraphTimes,
   type GraphTimeSource
 } from './timeline-times.js'
+import { countBars, createBars, drawBarPath } from './value-range.js'
 import type { GraphViewFilter, GraphViewFilterContext } from './view.js'
 
 export interface GraphTimelineTexts {
@@ -551,10 +552,8 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     event: KeyboardEvent,
     move: (distance: number) => void
   ) => {
-    const steps = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }
-    const pages = { PageUp: 10, PageDown: -10 }
-    const count = { ...steps, ...pages }[event.key]
-    if (count === undefined) return
+    const count = keySteps(event)
+    if (count === 0) return
     event.preventDefault()
     move(count * (step || (end - start) / 100))
   }
@@ -690,14 +689,9 @@ function createTimelineElements(document: Document) {
   const track = document.createElement('div')
   track.style.cssText = 'position:relative;flex:1;min-width:0;padding-top:13px;'
   // Everything, the part that is shown, and the selection.
-  const bars = [0.25, 1, 1].map((opacity) => {
-    const path = document.createElementNS(SVG, 'path')
-    const drawing = svg(`0 0 ${BARS} 1`, path)
-    drawing.setAttribute('preserveAspectRatio', 'none')
-    // As far in as the middle of the slider's thumb at both ends.
-    drawing.style.cssText = `position:absolute;top:0;left:8px;width:calc(100% - 16px);height:18px;pointer-events:none;opacity:${opacity};`
-    return { path, drawing }
-  })
+  const bars = [0.25, 1, 1].map((opacity) =>
+    createBars(document, BARS, opacity)
+  )
   const slider = document.createElement('input')
   slider.type = 'range'
   slider.min = '0'
@@ -728,25 +722,11 @@ function createTimelineElements(document: Document) {
       start: number,
       end: number
     ): void {
-      const [all, some] = [moments, selected].map((times) => {
-        const counts = new Array<number>(BARS).fill(0)
-        for (const time of times) {
-          const bar = Math.floor(((time - start) / (end - start)) * BARS)
-          if (time >= start && time <= end) counts[Math.min(BARS - 1, bar)]++
-        }
-        return counts
-      })
+      const [all, some] = [moments, selected].map((times) =>
+        countBars(times, start, end, BARS)
+      )
       const most = Math.max(1, ...all)
-      const toPath = (counts: readonly number[]) =>
-        counts
-          .map((count, index) => {
-            // The root keeps small changes visible next to a very large one.
-            const height = Math.sqrt(count / most)
-            return count === 0
-              ? ''
-              : `M${index} 1V${(1 - height).toFixed(3)}h.75V1z`
-          })
-          .join('')
+      const toPath = (counts: readonly number[]) => drawBarPath(counts, most)
       bars[0].path.setAttribute('d', toPath(all))
       bars[1].path.setAttribute('d', toPath(all))
       bars[2].path.setAttribute('d', toPath(some))

@@ -7,14 +7,25 @@ interface SpanMoves {
 }
 
 /** Half a handle, so that the handles stay inside at both ends. */
-const INSET = 8
+export const INSET = 8
+
+/** How many steps an arrow or page key moves a handle, or 0 for other keys. */
+export function keySteps({ key }: KeyboardEvent): number {
+  const steps = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }
+  const pages = { PageUp: 10, PageDown: -10 }
+  return { ...steps, ...pages }[key] ?? 0
+}
 
 /**
  * A slider with two handles. Each handle holds an invisible range input for
  * the keyboard and for screen readers, also on phones. The pointer works on the
  * whole slider, because two range inputs would cover each other.
  */
-export function createSpanSlider(document: Document, moves: SpanMoves) {
+export function createSpanSlider(
+  document: Document,
+  moves: SpanMoves,
+  hasLine = true
+) {
   const root = document.createElement('div')
   // Reaches over the bars, so that there is more to hold on to.
   root.style.cssText =
@@ -22,7 +33,7 @@ export function createSpanSlider(document: Document, moves: SpanMoves) {
   const line = (opacity: number) => {
     const element = document.createElement('div')
     element.style.cssText = `position:absolute;top:23px;left:${INSET}px;right:${INSET}px;height:4px;border-radius:2px;background:currentColor;opacity:${opacity};`
-    root.append(element)
+    if (hasLine) root.append(element)
     return element
   }
   line(0.25)
@@ -115,6 +126,8 @@ export function createSpanSlider(document: Document, moves: SpanMoves) {
 
   return {
     root,
+    /** True while a pointer moves a handle. */
+    isHeld: () => held !== null,
     from: from.input,
     to: to.input,
     paint(start: number, end: number, startText: string, endText: string) {

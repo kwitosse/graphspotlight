@@ -185,6 +185,15 @@ import { getItemPlace, type GraphItemPlace } from './item-place.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphAnimationHandle } from './animation.js'
+import {
+  hideItems,
+  setHiddenItems,
+  showAllItems,
+  showOnlyItems,
+  undoHide,
+  type GraphHiddenItems,
+  type GraphItemIds
+} from './hidden-items.js'
 import { changePins, setPinnedNodeIds } from './pins.js'
 import { hasMadeRoom } from './position-memory.js'
 import { prepareLayoutTransition } from './layout-transition.js'
@@ -724,7 +733,7 @@ export class GraphEngine<
 
   getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData> {
     assertActive(this.state)
-    return this.state.styleRules
+    return this.state.controlStyles?.app ?? this.state.styleRules
   }
 
   /** Preflight a complete ordered rule configuration before publishing it. */
@@ -928,6 +937,48 @@ export class GraphEngine<
     this.state.raiseActiveItems = enabled
     this.state.renderSnapshotCache = null
     scheduleRenderIfMounted(this.state, 'manual')
+  }
+
+  /** What `hideItems` and `showOnlyItems` have hidden. */
+  getHiddenItems(): GraphHiddenItems {
+    return this.state.hiddenItems.current
+  }
+
+  /**
+   * Hides these nodes and edges, in addition to those hidden already. A group
+   * stands for all of its members. Everything else keeps its place, and so does
+   * the camera. Returns false when nothing changes.
+   */
+  hideItems(items: GraphItemIds): boolean {
+    return hideItems(this.state, items)
+  }
+
+  /**
+   * Hides everything except these nodes and the edges between them. Edges
+   * without nodes stay with both of their ends. Items that arrive later show.
+   * Without any item, nothing changes.
+   */
+  showOnlyItems(items: GraphItemIds): boolean {
+    return showOnlyItems(this.state, items)
+  }
+
+  /** Shows everything that `hideItems` and `showOnlyItems` have hidden. */
+  showAllItems(): boolean {
+    return showAllItems(this.state)
+  }
+
+  /** Takes back the last of these three calls. */
+  undoHide(): boolean {
+    return undoHide(this.state)
+  }
+
+  canUndoHide(): boolean {
+    return this.state.hiddenItems.canUndo
+  }
+
+  /** Replaces the hidden items, for example with stored ones. It ends undo. */
+  setHiddenItems(items: GraphItemIds): boolean {
+    return setHiddenItems(this.state, items)
   }
 
   /** The pinned nodes. The array stays the same until a pin changes. */

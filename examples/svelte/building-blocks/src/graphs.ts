@@ -5,18 +5,21 @@ import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
+  getHideMenuItems,
   Graph,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
   GraphPopover,
   GraphSearch,
+  GraphStylePicker,
   GraphTimeline,
   type GraphContextMenuProps,
   type GraphControlsProps,
@@ -28,6 +31,7 @@ import {
   type GraphLegendSection,
   type GraphFilterExports,
   type GraphFilterProps,
+  type GraphHiddenNoteProps,
   type GraphItem,
   type GraphLoadingProps,
   type GraphMenuTarget,
@@ -39,6 +43,8 @@ import {
   type GraphSearchExports,
   type GraphSearchProps,
   type GraphProps,
+  type GraphStylePickerExports,
+  type GraphStylePickerProps,
   type GraphTimelineExports,
   type GraphTimelineProps
 } from '@graphspotlight/svelte'
@@ -50,12 +56,14 @@ export const parts = {
   GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
   GraphPopover,
   GraphSearch,
+  GraphStylePicker,
   GraphTimeline
 }
 
@@ -535,6 +543,82 @@ export const sideNeighborhood = (
   others: 'fade',
   fitToView: false
 })
+
+interface Machine {
+  readonly hall: string
+  readonly load: number
+}
+/** Invented machines with their load in percent. */
+const machines: RawGraph<Machine> = {
+  nodes: [
+    { id: 'press', label: 'Press', data: { hall: 'A', load: 20 } },
+    { id: 'saw', label: 'Saw', data: { hall: 'A', load: 45 } },
+    { id: 'drill', label: 'Drill', data: { hall: 'B', load: 70 } },
+    { id: 'oven', label: 'Oven', data: { hall: 'B', load: 95 } }
+  ],
+  edges: [
+    { id: 'press-saw', source: 'press', target: 'saw' },
+    { id: 'saw-drill', source: 'saw', target: 'drill' },
+    { id: 'drill-oven', source: 'drill', target: 'oven' }
+  ]
+}
+const machineFields: GraphStylePickerProps['fields'] = [
+  { label: 'Load', nodeValue: ({ data }: GraphNode<Machine>) => data?.load },
+  { label: 'Hall', nodeValue: ({ data }: GraphNode<Machine>) => data?.hall }
+]
+const machineFacets: GraphFilterProps['facets'] = [
+  {
+    label: 'Load',
+    range: true,
+    nodeValue: ({ data }: GraphNode<Machine>) => data?.load
+  }
+]
+export const machineGraph: GraphProps = {
+  graph: machines,
+  ariaLabel: 'Machines'
+}
+export const machinePicker = (report: Report): GraphStylePickerProps => ({
+  fields: machineFields,
+  connections: true,
+  defaultColorBy: 'Load',
+  onchoiceChange: ({ colorBy }) => report(`Color: ${colorBy}`)
+})
+export const machineFilter = (report: Report): GraphFilterProps => ({
+  position: 'top-left',
+  facets: machineFacets,
+  hideUnconnected: true,
+  onrangesChange: ({ Load }) =>
+    report(Load ? `Load from ${Load[0]}` : 'Every load')
+})
+export const hideMenu: GraphContextMenuProps = {
+  items: (target, engine) => getHideMenuItems(engine, target)
+}
+export const machineNote = (report: Report): GraphHiddenNoteProps => ({
+  onhiddenItemsChange: ({ nodeIds }) =>
+    report(`Hidden: ${nodeIds.join(', ') || 'None'}`)
+})
+/** Next to the graph, each part needs its engine. */
+export const sidePicker = (
+  engine: GraphEngine | null
+): GraphStylePickerProps => ({
+  engine,
+  position: 'static',
+  fields: [
+    { label: 'Team', nodeValue: ({ data }: GraphNode<Owned>) => data?.team }
+  ]
+})
+export const sideNote = (engine: GraphEngine | null): GraphHiddenNoteProps => ({
+  engine,
+  position: 'static'
+})
+export function toggleBusy(filter: GraphFilterExports): void {
+  const isLimited = filter.getRanges().Load !== undefined
+  filter.setRanges(isLimited ? {} : { Load: [50, null] })
+}
+export function toggleColor(picker: GraphStylePickerExports): void {
+  const isLoad = picker.getChoice().colorBy === 'Load'
+  picker.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+}
 
 export const waiting = (
   children: GraphLoadingProps['children']

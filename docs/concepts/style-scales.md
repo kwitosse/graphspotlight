@@ -76,6 +76,10 @@ export function ServiceMap() {
 
 ## Show a legend
 
+To let people choose what colors and sizes show, use
+[`GraphStylePicker`](../guides/explore.md#color-and-size-by-data). It makes the scales
+and the legend for you.
+
 `GraphLegend` sits in the top right corner. Change that with `position`. Pointing
 at an entry highlights its nodes or edges, and a click hides them. Tab, Enter and
 Space do the same. Hidden nodes keep their places.
@@ -83,8 +87,10 @@ Space do the same. Hidden nodes keep their places.
 - `nodeValue` returns the value that you pass to `scale.map` and connects the
   entries of a categorical scale with their nodes. Use `edgeValue` for a scale of
   edges. The legend then shows lines.
-- A scale of numbers shows its lowest, middle and highest value. These entries
-  only explain.
+- A scale of numbers shows its lowest, middle and highest value. With `nodeValue` or
+  `edgeValue`, a scale from one color to another also has two handles. They hide what
+  is outside, and pointing at the scale highlights items with about that value.
+  `labels` translates the names of the handles.
 - "Other" or "No value" appears when the graph has such a node or edge.
 - `format` returns the text of a value, for example a translation. It gets `null`
   for "Other" and "No value".

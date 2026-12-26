@@ -34,6 +34,7 @@ import {
   recordPlaces,
   replaceRecords
 } from '@graphspotlight/renderer/internal'
+import { fadeEverything, findClearItems } from './clear-items.js'
 import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
 import { getEvaluatedStyles } from './engine-rendering.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
@@ -151,11 +152,13 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   }
   const clear = hasHighlight(runtime.interaction)
     ? null
-    : runtime.clearItems?.(snapshot)
-  const interaction = projectInteraction(
+    : findClearItems(runtime, snapshot)
+  const projected = projectInteraction(
     clear ? { ...runtime.interaction, ...clear } : runtime.interaction,
     snapshot
   )
+  const interaction =
+    clear && !hasHighlight(projected) ? fadeEverything(projected) : projected
   const patched = patchRenderSnapshot(runtime, snapshot, interaction)
   if (patched) return cacheRenderSnapshot(runtime, snapshot, patched)
   const styles = getEvaluatedStyles(runtime, snapshot)

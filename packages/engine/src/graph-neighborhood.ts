@@ -6,12 +6,12 @@ import type {
 } from '@graphspotlight/core'
 import type { ViewportState } from '@graphspotlight/renderer'
 
+import { createClearItems, setClearItems } from './clear-items.js'
 import { awaitsHostSize } from './engine-camera.js'
 import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import { moveCamera, type GraphItemControlOptions } from './graph-items.js'
-import { groupViewNodeId, type GraphViewGrouping } from './grouped-view.js'
-import type { GraphViewSnapshot } from './view.js'
+import { groupMembers } from './grouped-view.js'
 
 /**
  * Which edges the steps follow. `out` finds what a node leads to, `in` what
@@ -98,57 +98,17 @@ export function attachGraphNeighborhood<NodeData, EdgeData>(
   }
 
   /** The nodes and edges on screen that stay clear while the rest fades. */
-  function createClearItems(): NonNullable<typeof state.clearItems> {
-    let view: GraphViewSnapshot<NodeData, EdgeData> | undefined
-    let clear: ReturnType<NonNullable<typeof state.clearItems>> = null
-    return (next) => {
-      if (next === view) return clear
-      view = next
-      const source = engine.snapshot()
-      const nodeKeys = new Set(
-        next.provenance.nodes.flatMap((item) => item.sourceNodeKeys)
-      )
-      const edgeKeys = new Set(
-        [...next.provenance.nodes, ...next.provenance.edges].flatMap(
-          (item) => item.sourceEdgeKeys
-        )
-      )
-      reach(
-        source.nodes.filter(({ key }) => nodeKeys.has(key)),
-        source.edges.filter(({ key }) => edgeKeys.has(key))
-      )
-      if (reached === null) return (clear = null)
-      const visible = new Set(
-        next.provenance.nodes
-          .filter((item) =>
-            item.sourceNodeKeys.some((key) => reached!.has(key))
-          )
-          .map((item) => item.visibleKey)
-      )
-      const found = {
-        highlightedNodeIds: next.nodes
-          .filter(({ key }) => visible.has(key))
-          .map(({ id }) => id),
-        highlightedEdgeIds: next.edges
-          .filter(
-            ({ sourceKey, targetKey }) =>
-              visible.has(sourceKey) && visible.has(targetKey)
-          )
-          .map(({ id }) => id)
-      }
-      return (clear = found)
-    }
-  }
+  const findClear = () =>
+    createClearItems(engine, (nodes, edges) => {
+      reach(nodes, edges)
+      return reached && { nodes: reached }
+    })
 
   function apply(): void {
     const { nodeId, others = 'hide' } = options
     const shows = nodeId !== null && nodeId !== undefined
     const fades = shows && others === 'fade'
-    if (fades || state.clearItems) {
-      state.clearItems = fades ? createClearItems() : null
-      state.renderSnapshotCache = null
-      engine.invalidateRender()
-    }
+    setClearItems(state, SLOT, fades ? findClear() : null)
     const wasHiding = hides
     hides = shows && !fades
     if (hides) {
@@ -173,7 +133,7 @@ export function attachGraphNeighborhood<NodeData, EdgeData>(
       )
       if (!result.ok) throw result.error
     } else if (wasHiding) setControlFilters(state, SLOT, [], true)
-    if (fades) state.clearItems!(engine.viewSnapshot())
+    if (fades) state.clearItems.get(SLOT)!(engine.viewSnapshot())
     if (!shows) reached = null
   }
 
@@ -260,7 +220,7 @@ export function attachGraphNeighborhood<NodeData, EdgeData>(
     globalThis.queueMicrotask(() => {
       if (!active || suspended || framed) return
       if (engine.getViewState().status === 'stale') return
-      state.clearItems?.(engine.viewSnapshot())
+      state.clearItems.get(SLOT)?.(engine.viewSnapshot())
       show()
     })
   })
@@ -318,23 +278,6 @@ function validate({ steps = 1 }: GraphNeighborhoodOptions): void {
     throw new TypeError(
       'The steps of a neighborhood must be a whole number from 0, or Infinity.'
     )
-}
-
-/** The nodes of a group and of the groups inside it, or null without one. */
-function groupMembers(
-  grouping: GraphViewGrouping | undefined,
-  key: string
-): readonly string[] | null {
-  const groups = grouping?.groups ?? []
-  const group = groups.find(({ id }) => groupViewNodeId(id) === key)
-  if (!group) return null
-  const inside = new Set([group.id])
-  // Sets also visit what is added on the way.
-  for (const id of inside)
-    for (const child of groups) if (child.parentId === id) inside.add(child.id)
-  return groups
-    .filter(({ id }) => inside.has(id))
-    .flatMap(({ nodeIds = [] }) => nodeIds.map(String))
 }
 
 function follow(
