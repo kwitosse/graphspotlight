@@ -7,6 +7,7 @@ import type {
 import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
+  type DenseEdgeStyle,
   type InteractionRenderState,
   type RenderArrowStyle,
   type RenderItemKind,
@@ -20,6 +21,7 @@ import { isBuiltInNodeShape, isBuiltInEdgeShape } from './node-shapes.js'
 import { normalizeLabelInsets } from './label-layout.js'
 
 import { parseOpaqueColor } from './opaque-color.js'
+import { normalizeNodeBadges } from './node-decorations.js'
 import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
 
 /**
@@ -51,6 +53,12 @@ export interface RenderThemeInput {
   readonly label?: LabelStyleInput
   /** Labels on edges. Fields you omit follow `label`, then the defaults. */
   readonly edgeLabel?: LabelStyleInput
+  /**
+   * Fades edges and shrinks their arrows step by step in graphs with more than
+   * 150 edges. `false` turns this off. An `edge.opacity` or `edge.arrow.size`
+   * of your own turns off that part.
+   */
+  readonly denseEdge?: Partial<DenseEdgeStyle> | false
 }
 
 export interface InteractionItemStyleInput {
@@ -112,6 +120,8 @@ export interface ResolveEdgeStyleInput {
   readonly style?: EdgeStyleInput
   readonly interaction?: InteractionRenderState
   readonly interactionStyles?: ResolvedInteractionStyleSet
+  /** Number of edges in the drawing, for `denseEdge` of the theme. */
+  readonly edgeCount?: number
 }
 
 export interface ResolveLabelStyleInput {
@@ -309,8 +319,11 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
     typeof input?.backgroundColor === 'string'
       ? input.backgroundColor
       : DEFAULT_RENDER_THEME.backgroundColor
+  const edge = mergeEdgeStyle(DEFAULT_RENDER_THEME.edge, input?.edge)
+  const denseEdge = resolveDenseEdge(input, edge)
   return deepFreeze({
     backgroundColor,
+    ...(denseEdge && { denseEdge }),
     ...(input?.parallelEdges === 'symmetric' ||
     input?.parallelEdges === 'offset'
       ? { parallelEdges: input.parallelEdges }
@@ -319,7 +332,7 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
       { ...DEFAULT_RENDER_THEME.node, stroke: backgroundColor },
       input?.node
     ),
-    edge: mergeEdgeStyle(DEFAULT_RENDER_THEME.edge, input?.edge),
+    edge,
     label: rememberLabelTokens(
       mergeLabelStyle(DEFAULT_RENDER_THEME.label, input?.label)
     ),
@@ -330,6 +343,99 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
       )
     )
   })
+}
+
+/** Complete themes repeat the default edge style, which is no choice. */
+function resolveDenseEdge(
+  input: RenderThemeInput | undefined,
+  edge: ResolvedEdgeStyle
+): DenseEdgeStyle | undefined {
+  const { denseEdge: wanted, edge: own } = input ?? {}
+  if (wanted === false) return undefined
+  const base = DEFAULT_RENDER_THEME
+  const dense = (
+    key: keyof DenseEdgeStyle,
+    chosen: number | undefined,
+    normal: number,
+    unchanged: number
+  ) =>
+    chosen === undefined || (wanted !== undefined && chosen === normal)
+      ? Math.min(
+          unchanged,
+          numberProp(wanted, key)[key] ?? base.denseEdge![key]
+        )
+      : unchanged
+  return {
+    opacity: dense('opacity', own?.opacity, base.edge.opacity, edge.opacity),
+    arrowSize: dense(
+      'arrowSize',
+      own?.arrow?.size,
+      base.edge.arrow.size,
+      edge.arrow.size
+    )
+  }
+}
+
+/** Up to this many edges nothing changes. */
+const DENSE_EDGES_FROM = 150
+const DENSE_EDGES_FULL = 4000
+// Few steps, so that adding an edge rarely restyles the others.
+const DENSE_EDGE_STEPS = 8
+const denseEdgeStyles = new WeakMap<ResolvedTheme, ResolvedEdgeStyle[]>()
+
+/** How far the default edges of a drawing give way, in steps from zero. */
+export function denseEdgeStep(edgeCount: number): number {
+  if (!(edgeCount > DENSE_EDGES_FROM)) return 0
+  const share =
+    Math.log(edgeCount / DENSE_EDGES_FROM) /
+    Math.log(DENSE_EDGES_FULL / DENSE_EDGES_FROM)
+  return Math.min(DENSE_EDGE_STEPS, Math.ceil(share * DENSE_EDGE_STEPS))
+}
+
+function denseEdgeTheme(
+  theme: ResolvedTheme,
+  edgeCount: number
+): ResolvedEdgeStyle {
+  const step = denseEdgeStep(edgeCount)
+  if (step === 0 || theme.denseEdge === undefined) return theme.edge
+  let styles = denseEdgeStyles.get(theme)
+  if (styles === undefined) denseEdgeStyles.set(theme, (styles = []))
+  if (styles[step] === undefined) {
+    const { edge, denseEdge } = theme
+    // Most of the change comes early, where edges begin to pile up.
+    const share = Math.sqrt(step / DENSE_EDGE_STEPS)
+    const between = (from: number, to: number) => from + (to - from) * share
+    styles[step] = deepFreeze({
+      ...edge,
+      opacity: between(edge.opacity, denseEdge.opacity),
+      arrow: {
+        ...edge.arrow,
+        size: between(edge.arrow.size, denseEdge.arrowSize)
+      }
+    })
+  }
+  return styles[step]
+}
+
+/** Opacity of dimmed edges, relative to the others in a dense graph. */
+const DIMMED_DENSE_SHARE = 0.4
+
+const EDGE_EMPHASIS = [
+  'stroke',
+  'strokeWidth',
+  'opacity',
+  'strokeDash',
+  'haloWidth',
+  'arrow',
+  'startMarker',
+  'endMarker'
+] as const
+
+function emphasizesEdge(style: object | undefined): boolean {
+  return (
+    style !== undefined &&
+    EDGE_EMPHASIS.some((key) => (style as EdgeStyleInput)[key] !== undefined)
+  )
 }
 
 export function resolveInteractionStyles(
@@ -440,24 +546,36 @@ export function resolveEdgeStyle(
 ): ResolvedEdgeStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
   const overlays = edgeInteractionOverlays(input)
+  const attribute = styleAttributeObject(input.attributes)
+  const [dimmed, ...active] = overlays
+  let base = theme.edge
+  if (
+    input.edgeCount !== undefined &&
+    input.edgeCount > DENSE_EDGES_FROM &&
+    active.every((overlay) => overlay === undefined) &&
+    !emphasizesEdge(input.baseStyle) &&
+    !emphasizesEdge(attribute) &&
+    !emphasizesEdge(input.style)
+  )
+    base = denseEdgeTheme(theme, input.edgeCount)
   const memo = styleMemoEntry(edgeStyleMemo, [
-    theme.edge,
+    base,
     input.baseStyle,
-    styleAttributeObject(input.attributes),
+    attribute,
     input.style,
     ...overlays
   ])
   if (memo?.value !== undefined) return memo.value as ResolvedEdgeStyle
   let style = mergeEdgeStyle(
     input.baseStyle === undefined
-      ? theme.edge
-      : mergeEdgeStyle(theme.edge, input.baseStyle),
+      ? base
+      : mergeEdgeStyle(base, input.baseStyle),
     edgeStyleFromAttributes(input.attributes)
   )
   if (input.style !== undefined) style = mergeEdgeStyle(style, input.style)
 
   const shape = style.shape
-  const curved = style.curved
+  const { curved, cornerRadius } = style
   const own = style.strokeWidth
   for (const overlay of overlays) {
     if (overlay === undefined) continue
@@ -466,9 +584,16 @@ export function resolveEdgeStyle(
       ...next,
       shape,
       curved,
+      cornerRadius,
       strokeWidth: overlayWidth(overlay, own, next.strokeWidth)
     }
   }
+  // Faded edges have to stay behind the ones that are thin only by number.
+  if (base !== theme.edge && dimmed?.opacity !== undefined)
+    style = {
+      ...style,
+      opacity: Math.min(style.opacity, base.opacity * DIMMED_DENSE_SHARE)
+    }
 
   Object.freeze(style.arrow)
   const resolved = Object.freeze(style)
@@ -653,6 +778,14 @@ function mergeNodeStyle<TBase extends NodeStyleInput>(
     assignSize(result, input, 'haloWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')
+    assignString(result, input, 'icon')
+    assignString(result, input, 'iconColor')
+    assignString(result, input, 'image')
+    if (input.imageFit === 'cover' || input.imageFit === 'contain')
+      result.imageFit = input.imageFit
+    const badges =
+      input.badges === undefined ? undefined : normalizeNodeBadges(input.badges)
+    if (badges) result.badges = badges
   }
   return result as TBase & NodeStyleInput
 }
@@ -680,6 +813,7 @@ function mergeEdgeStyle<TBase extends EdgeStyleInput>(
   if (input !== undefined) {
     assignString(result, input, 'stroke')
     assignSize(result, input, 'haloWidth')
+    assignSize(result, input, 'cornerRadius')
     assignSize(result, input, 'strokeWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')
@@ -723,6 +857,9 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...stringProp(input, 'backgroundFill'),
     ...(input?.rotation === 'along-edge' || input?.rotation === 'none'
       ? { rotation: input.rotation }
+      : {}),
+    ...(input?.placement === 'inside' || input?.placement === 'below'
+      ? { placement: input.placement }
       : {}),
     ...(input?.pathLabelOverlap === 'allow' ||
     input?.pathLabelOverlap === 'avoid'

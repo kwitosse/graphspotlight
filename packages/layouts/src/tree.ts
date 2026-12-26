@@ -8,6 +8,7 @@ import {
 import type {
   GraphLayout,
   LayoutCapabilities,
+  LayoutEdgeRoute,
   LayoutInput,
   LayoutNodeGeometry,
   LayoutResult,
@@ -15,6 +16,7 @@ import type {
 } from './types.js'
 import { compactTreeCenters, span } from './tree-contours.js'
 import {
+  hasBlockedTreeEdge,
   placeStack,
   routeTreeEdges,
   stackLeaves,
@@ -32,6 +34,10 @@ import {
   type StructuralLayoutOptions,
   type StructuralOptions
 } from './structural.js'
+
+const NAME_GAP = 12
+/** One very long name must not stretch the whole tree. */
+const MAX_NAME_WIDTH = 320
 
 export type TreeLayoutDirection = 'TB' | 'BT' | 'LR' | 'RL'
 export type { TreeTraversal }
@@ -117,11 +123,12 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       throw new RangeError(
         'Tree maxLeavesPerColumn must be a positive safe integer.'
       )
-    const stacked = this.leafPlacement === 'stacked'
     this.capabilities = Object.freeze({
       nodeGeometry: 'optional',
-      edgeRoutes: stacked,
-      ...(stacked ? { edgeRoutesByDefault: true } : {}),
+      measuresNodes: true,
+      edgeRoutes: true,
+      edgeRoutesByDefault: true,
+      labelRoom: true,
       labelPlacements: false
     })
   }
@@ -142,6 +149,25 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
   getDiagnostics(): TreeLayoutDiagnostics | null {
     return this.diagnostics
   }
+  /** Keeps names apart. The gap to the next node has room for a part of them. */
+  private reservedWidth(
+    context: LayoutRunContext | undefined
+  ): ((key: string) => number) | undefined {
+    const smallest = this.subtreePacking === 'compact' ? 1 : 0
+    const gap =
+      this.direction === 'LR' || this.direction === 'RL'
+        ? this.levelGap
+        : this.common.nodeGap
+    const names = new Map<string, number>()
+    for (const { ownerType, ownerKey, size } of context?.labelSizes ?? [])
+      if (ownerType === 'node')
+        names.set(
+          ownerKey,
+          Math.min(MAX_NAME_WIDTH, size.width) + NAME_GAP - gap
+        )
+    if (names.size === 0 && smallest === 0) return undefined
+    return (key) => Math.max(smallest, names.get(key) ?? 0)
+  }
   run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext): LayoutResult {
     this.diagnostics = null
     const compact = this.subtreePacking === 'compact'
@@ -149,15 +175,14 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     const routeRequest = context?.output?.edgeRoutes ?? 'ignore'
     const graph = prepareStructuralGraph(
       snapshot,
-      // Only stacked leaves come with routes. Otherwise a required one rejects.
-      stacked && routeRequest === 'required'
+      routeRequest === 'required'
         ? {
             ...context,
             output: { ...context?.output, edgeRoutes: 'if-supported' }
           }
         : context,
       this.common,
-      compact ? 1 : undefined
+      this.reservedWidth(context)
     )
     const {
       roots,
@@ -293,8 +318,18 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
         cross: number,
         primary = rank.get(depth.get(key)!)!
       ) => positions.set(key, anchored(world(cross, primary, key)))
+      const busBelow = (d: number) =>
+        rank.get(d)! + maxPrimary.get(d)! / 2 + this.levelGap / 2
       if (compactCenters) {
-        for (const key of component) place(key, compactCenters.get(key)!)
+        for (const key of component) {
+          place(key, compactCenters.get(key)!)
+          const d = depth.get(key)!
+          if (d > 0)
+            elbows.set(key, {
+              bus: anchored(turned(0, busBelow(d - 1))),
+              line: null
+            })
+        }
       } else {
         const pending: Array<{ key: string; left: number }> = []
         let left = 0
@@ -312,15 +347,14 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
           place(key, subtreeLeft + width / 2)
           let childLeft = subtreeLeft + (width - childWidths.get(key)!) / 2
           const d = depth.get(key)!
-          const bus = rank.get(d)! + maxPrimary.get(d)! / 2 + this.levelGap / 2
+          const bus = busBelow(d)
           for (const child of rows.get(key)!) {
             if (typeof child === 'string') {
               pending.push({ key: child, left: childLeft })
-              if (stacked)
-                elbows.set(child, {
-                  bus: anchored(turned(0, bus)),
-                  line: null
-                })
+              elbows.set(child, {
+                bus: anchored(turned(0, bus)),
+                line: null
+              })
             } else {
               placeStack(child, childLeft, rank.get(d + 1)!, {
                 crossSpan,
@@ -366,30 +400,56 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       fixedNodeKeys: finished.fixedNodeKeys,
       pointNodeKeys: graph.pointNodeKeys
     })
-    if (!stacked || routeRequest === 'ignore') return finished.result
+    if (routeRequest === 'ignore') return finished.result
     const placed = new Map(
       finished.result.positions.map(({ key, position }) => [key, position])
     )
-    return Object.freeze({
-      ...finished.result,
-      edgeRoutes: Object.freeze({
-        mode: 'replace' as const,
-        items: routeTreeEdges(snapshot, {
-          treeEdges,
-          depth,
-          horizontal,
-          elbows,
-          // A pinned node is not part of the result.
-          center: (key) =>
-            placed.get(key) ?? graph.byKey.get(key)!.source.position!,
-          shift: (key) =>
-            finished.translations.get(
-              graph.components[componentOf.get(key)!][0]
-            )!
-        })
+    // A pinned node is not part of the result.
+    const center = (key: string) =>
+      placed.get(key) ?? graph.byKey.get(key)!.source.position!
+    // One look for the whole picture: right angles, or straight lines.
+    if (
+      !stacked &&
+      !hasBlockedTreeEdge({
+        levels: components.flatMap(({ levels }) =>
+          levels.map(({ nodeKeys }) => nodeKeys)
+        ),
+        parentOf: new Map(
+          [...children].flatMap(([parent, keys]) =>
+            keys.map((key) => [key, parent] as const)
+          )
+        ),
+        sizes: new Map(
+          context?.geometry?.nodes.map(({ key, size }) => [key, size])
+        ),
+        horizontal,
+        center
       })
-    })
+    )
+      return withTreeRoutes(finished.result, [])
+    return withTreeRoutes(
+      finished.result,
+      routeTreeEdges(snapshot, {
+        treeEdges,
+        depth,
+        horizontal,
+        elbows,
+        center,
+        shift: (key) =>
+          finished.translations.get(graph.components[componentOf.get(key)!][0])!
+      })
+    )
   }
+}
+
+function withTreeRoutes(
+  result: LayoutResult,
+  items: readonly LayoutEdgeRoute[]
+): LayoutResult {
+  return Object.freeze({
+    ...result,
+    edgeRoutes: Object.freeze({ mode: 'replace' as const, items })
+  })
 }
 
 /**

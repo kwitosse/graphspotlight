@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RawGraph } from '@graphspotlight/core'
 import {
   attachGraphFilter,
+  attachGraphLegend,
   attachGraphNeighborhood,
   attachGraphTimeline,
   createGraphEngine,
@@ -260,6 +261,22 @@ describe('attachGraphNeighborhood', () => {
       expect(shown()).toBe('source api orders stock')
     }
   )
+
+  it('counts steps after a legend that came later has hidden its items', () => {
+    attach({ nodeId: 'api', steps: Infinity, direction: 'out' })
+    const legend = document.createElement('div')
+    host.append(legend)
+    const removeLegend = attachGraphLegend(legend, engine, {
+      sections: [
+        { items: [{ label: 'Orders', node: ({ id }) => id === 'orders' }] }
+      ]
+    })
+    expect(nodesOf(engine)).toBe('api orders stock disk docs')
+    legend.querySelector('button')!.click()
+    expect(nodesOf(engine)).toBe('api docs')
+    removeLegend()
+    expect(nodesOf(engine)).toBe('api orders stock disk docs')
+  })
 
   it('shows nothing while its node is hidden, and all without its node', () => {
     const handle = attach({ nodeId: 'api' })

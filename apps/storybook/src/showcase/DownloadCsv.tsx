@@ -71,7 +71,10 @@ export function DownloadCsv() {
   )
 
   // Two tables: one row per company and one row per delivery.
-  const csv = serializeCsvGraph(graph, { spreadsheetSafe: true })
+  const csv = serializeCsvGraph(graph, {
+    spreadsheetSafe: true,
+    nodeFields: ['region']
+  })
   const download = (text: string) =>
     'data:text/csv;charset=utf-8,' + encodeURIComponent(text)
 

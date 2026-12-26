@@ -33,9 +33,13 @@ What runs where:
   and why. After successful WebGL context recovery, a frame with an
   unsupported feature still uses Canvas. WebGL resumes on a supported frame.
 
-Use `CanvasGraphRenderer` for managed image nodes, custom Canvas visuals,
+Icons, images and badges from node styles are drawn on the label overlay, above
+all nodes.
+
+Use `CanvasGraphRenderer` for custom Canvas visuals,
 renderer layers, edge flow, style transitions and crossing jumps. The WebGL
-wrapper has no options for these features, even in a Canvas fallback frame.
+wrapper has no options for these features, even in a Canvas fallback frame. If
+you pass `visuals`, it warns once in the console.
 Neither renderer offers built-in temporal label fading. Static label alpha and
 detail-driven label visibility are supported on both paths.
 

@@ -16,9 +16,16 @@ export class ArrangedNodes {
   private run = 0
   private automatic: { readonly structure?: number } | undefined
   private last: PreviousArrangement | undefined
+  private respectsGroups = false
 
-  record(nodes: readonly { readonly key: string }[], layout?: object): void {
+  record(
+    nodes: readonly { readonly key: string }[],
+    layout?: { readonly capabilities?: { readonly groups?: boolean } }
+  ): void {
     this.run++
+    this.respectsGroups =
+      (layout !== undefined && layout === this.automaticLayout) ||
+      layout?.capabilities?.groups === true
     this.automatic =
       layout === this.automaticLayout ? this.automaticLayout : undefined
     this.last = undefined
@@ -47,6 +54,14 @@ export class ArrangedNodes {
   movedWithout(groupKey: string, memberKeys: readonly string[]): boolean {
     const run = this.runs.get(groupKey) ?? 0
     return memberKeys.some((key) => (this.runs.get(key) ?? run) < run)
+  }
+
+  /**
+   * True when the layout that placed the nodes would have kept groups together,
+   * so groups that appear only now call for another run.
+   */
+  get wouldArrangeGroups(): boolean {
+    return this.respectsGroups && this.runs.size > 0
   }
 
   /**

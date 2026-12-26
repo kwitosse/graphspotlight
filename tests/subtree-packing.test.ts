@@ -175,8 +175,7 @@ describe('compact subtree packing', () => {
     const comparisons = [
       {
         layout: createHierarchicalLayout(spacing),
-        width: 918.5,
-        ordered: false
+        width: 909.5
       },
       {
         layout: createElkLayout({
@@ -184,11 +183,10 @@ describe('compact subtree packing', () => {
           elk: new ELK(),
           modelOrder: 'nodes-and-edges'
         }),
-        width: 907.5,
-        ordered: true
+        width: 907.5
       }
     ]
-    for (const { layout, width, ordered } of comparisons) {
+    for (const { layout, width } of comparisons) {
       const result = await layout.run(graph, { geometry })
       const boxes = Object.values(paddedBoxes(result, geometry))
       expect(
@@ -210,7 +208,7 @@ describe('compact subtree packing', () => {
             .slice(1)
             .every((key, index) => points[row[index]].x < points[key].x)
         )
-      ).toBe(ordered)
+      ).toBe(true)
     }
   })
 

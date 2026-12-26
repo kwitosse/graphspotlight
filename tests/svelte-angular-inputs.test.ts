@@ -246,6 +246,11 @@ describe.each([
     expect(handle.fitToView()?.center.x).toBe(100)
     expect(handle.exportImage({ scope: 'graph' })).toBe(image)
     expect(exportImage).toHaveBeenCalledWith({ scope: 'graph' })
+    const exportSvg = vi
+      .spyOn(CanvasGraphRenderer.prototype, 'exportSvg')
+      .mockReturnValue({ svg: '<svg/>' } as never)
+    expect(handle.exportSvg({ scope: 'graph', scale: 1 })!.svg).toBe('<svg/>')
+    expect(exportSvg).toHaveBeenCalledWith({ scope: 'graph', scale: 1 })
   })
 
   it('turns the highlight around the selection on and off', async () => {
@@ -377,7 +382,7 @@ describe.each([
     engine.resize(size)
     engine.render()
     expect(engine.getViewport().center.x).toBe(1000)
-    expect(engine.getViewport().zoom).toBe(3)
+    expect(engine.getViewport().zoom).toBe(1.25)
   })
   it('follows new nodes until a person zooms', async () => {
     const ids = (count: number) =>

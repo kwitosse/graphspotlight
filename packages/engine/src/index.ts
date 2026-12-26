@@ -145,6 +145,14 @@ export type {
   GraphControlsOptions,
   GraphControlTexts
 } from './graph-controls.js'
+export { attachGraphLegend } from './graph-legend.js'
+export type {
+  GraphLegendHandle,
+  GraphLegendItem,
+  GraphLegendOptions,
+  GraphLegendScale,
+  GraphLegendSection
+} from './graph-legend.js'
 export { attachGraphContextMenu } from './graph-context-menu.js'
 export type {
   GraphContextMenuHandle,

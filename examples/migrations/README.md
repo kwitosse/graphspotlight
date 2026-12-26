@@ -8,6 +8,8 @@ GraphSpotlight. The [migration guides](../../docs/migrations/index.md) explain t
 | React Flow   | `react-flow/before.tsx` | `react-flow/after.tsx` | `react-flow/convert.ts`  |
 | Cytoscape.js | `cytoscape/before.ts`   | `cytoscape/after.ts`   | `cytoscape/convert.ts`   |
 | vis-network  | `vis-network/before.ts` | `vis-network/after.ts` | `vis-network/convert.ts` |
+| yFiles       | In the guide            | `yfiles/after.ts`      | `yfiles/convert.ts`      |
+| GoJS         | In the guide            | `gojs/after.ts`        | `gojs/convert.ts`        |
 
 Build GraphSpotlight in the repository root, then start the pages:
 
@@ -19,6 +21,7 @@ pnpm dev
 ```
 
 Open <http://127.0.0.1:4191/react-flow/before.html> or any other page from the
-table. `pnpm typecheck` and `pnpm test` check the converters and all six pages
+table. `pnpm typecheck` and `pnpm test` check the converters and all pages
 in Chromium. The other libraries are only installed in this folder. They are
-not dependencies of GraphSpotlight.
+not dependencies of GraphSpotlight. yFiles and GoJS need a license and are not
+installed at all, so their "before" code was not run.

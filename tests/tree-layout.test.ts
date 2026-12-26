@@ -316,7 +316,9 @@ describe('measured tree and forest layout', () => {
       'direction'
     )
     expect(() =>
-      createTreeLayout().run(fixture(), { output: { edgeRoutes: 'required' } })
+      createTreeLayout().run(fixture(), {
+        output: { labelPlacements: 'required' }
+      })
     ).toThrow('do not provide')
     expect(() => createTreeLayout({ levelGap: 1e9 }).run(fixture())).toThrow(
       'representable'

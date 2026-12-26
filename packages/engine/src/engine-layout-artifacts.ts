@@ -11,6 +11,7 @@ import type {
   CustomLayoutNodePosition,
   CustomLayoutResult,
   LayoutGeometrySnapshot,
+  LayoutLabelGeometry,
   LayoutResult
 } from '@graphspotlight/layouts'
 import {
@@ -23,6 +24,7 @@ import {
   scheduleRenderIfMounted,
   flushDeferredRenderReasons
 } from './engine-rendering.js'
+import { estimateLabelSize } from './node-label-block.js'
 import { createArtifactRepairSnapshot } from './engine-render-snapshot.js'
 import {
   invalidateActiveLayoutsForGeometryChange,
@@ -106,6 +108,41 @@ export function createLayoutGeometry<NodeData, EdgeData>(
     throw new Error('Label measurement was superseded reentrantly.')
   return measured
 }
+
+/** What the visible labels need at zoom 1, or undefined when there are none. */
+export function estimateLabelSizes<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): readonly LayoutLabelGeometry[] | undefined {
+  const { nodes, edges } = runtime.engine.viewSnapshot()
+  if (
+    runtime.additionalLabels.length === 0 &&
+    !nodes.some(({ label }) => label) &&
+    !edges.some(({ label }) => label)
+  )
+    return undefined
+  // Labels that the application measured are more exact than an estimate.
+  const measured = new Map(
+    runtime.layoutGeometry?.labels.map((label) => [label.id, label])
+  )
+  const { labels } = createArtifactRepairSnapshot(runtime)
+  if (labels.length === 0) return undefined
+  return Object.freeze(
+    labels.map((label) =>
+      Object.freeze(
+        measured.get(String(label.id)) ?? {
+          id: String(label.id),
+          ownerType: label.ownerType,
+          ownerId: label.ownerId,
+          ownerKey: label.ownerKey,
+          size: Object.freeze(estimateLabelSize(label)),
+          padding: NO_PADDING
+        }
+      )
+    )
+  )
+}
+
+const NO_PADDING = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 })
 
 export function setLayoutGeometry<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -291,6 +328,8 @@ export function applyLayoutResult<NodeData, EdgeData>(
           geometryBefore !== null && result.positions.length > 0
             ? rebaseLayoutGeometry(geometryBefore, appliedVersion)
             : geometryBefore
+        if (runtime.automaticGeometry === geometryBefore)
+          runtime.automaticGeometry = runtime.layoutGeometry
         runtime.layoutArtifacts = applyArtifactUpdates(
           runtime.layoutArtifacts,
           artifactUpdates,

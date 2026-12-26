@@ -2,7 +2,11 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
-import { mitLicense, packageMetadata } from './package-metadata.mjs'
+import {
+  mitLicense,
+  packageMetadata,
+  unpublishedFiles
+} from './package-metadata.mjs'
 
 const familyPattern =
   /^(adapter|node|edge|layer|export|theme)-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -110,7 +114,7 @@ export async function createPackage(
             default: './dist/index.js'
           }
         },
-        files: ['dist', 'LICENSE'],
+        files: ['dist', ...unpublishedFiles, 'LICENSE'],
         scripts: { build: 'tsc -b', clean: 'tsc -b --clean && rimraf dist' },
         ...(localDependencies.length
           ? {

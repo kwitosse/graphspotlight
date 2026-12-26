@@ -13,6 +13,7 @@ import type {
   GraphFilterOptions,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
+  GraphLegendOptions,
   GraphItem,
   GraphItemControlOptions,
   GraphNeighborhoodOptions,
@@ -45,6 +46,8 @@ import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   GraphRenderer,
   InteractionStyleInput,
   InteractionStyleMode,
@@ -236,6 +239,11 @@ export interface GraphHandle {
   centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
   /** Exports the graph as an image. Null while the graph is not mounted. */
   exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  /**
+   * Exports the graph as an SVG document in `svg`, for print and design tools.
+   * Null while the graph is not mounted. Throws when the renderer cannot do it.
+   */
+  exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null
   fitToView(options?: GraphEngineFitOptions): ViewportState | null
 }
 
@@ -278,6 +286,20 @@ export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
    * everything else follows the theme of the graph.
    */
   readonly appearance?: MinimapAppearance<any, any>
+}
+
+/** @experimental */
+export interface GraphLegendProps
+  extends
+    Omit<GraphPanelProps, 'children'>,
+    Omit<GraphLegendOptions<any, any>, 'onError'> {
+  /** Defaults to `top-right`. */
+  readonly position?: GraphPanelPosition
+  /**
+   * Only needed outside `Graph`: the engine passed to `onready`. The legend
+   * then stays where you put it.
+   */
+  readonly engine?: GraphEngine<any, any> | null
 }
 
 /** @experimental */

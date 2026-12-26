@@ -19,3 +19,12 @@ export function warnUndrawableColor(color: string): void {
         : 'It is not a valid CSS color.')
   )
 }
+
+const warned = new Set<string>()
+
+/** Prints a warning the first time it comes up. */
+export function warnOnce(message: string): void {
+  if (warned.has(message) || warned.size >= MAX_CHECKED) return
+  warned.add(message)
+  console.warn(`GraphSpotlight ${message}`)
+}

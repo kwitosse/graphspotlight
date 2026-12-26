@@ -42,6 +42,7 @@
     CanvasGraphRenderer,
     createViewport,
     exportGraphImage,
+    exportGraphSvg,
     type GraphRenderer,
     type ViewportState
   } from '@graphspotlight/renderer'
@@ -483,7 +484,9 @@
           () => {
             const job = mounted.startLayout(chosen, {
               ...layoutOptions,
-              fitToView: change?.hasAnchor ? false : (fit ?? true)
+              fitToView: change?.hasAnchor ? false : (fit ?? true),
+              // The camera follows the node at once, so nothing may glide.
+              ...(change?.hasAnchor && { animate: false })
             })
             own.cancel = () => {
               current = false
@@ -623,6 +626,9 @@
 
   export const exportImage: GraphHandle['exportImage'] = (options) =>
     mountedRenderer && exportGraphImage(mountedRenderer, options)
+
+  export const exportSvg: GraphHandle['exportSvg'] = (options) =>
+    mountedRenderer && exportGraphSvg(mountedRenderer, options)
 
   export const fitToView: GraphHandle['fitToView'] = (options) => {
     const viewport = engine?.fitToView(options) ?? null

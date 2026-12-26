@@ -155,6 +155,7 @@ export {
 
 export type {
   HierarchicalLayoutDirection,
+  HierarchicalLayoutEdgeRouting,
   HierarchicalLayoutOptions,
   ResolvedHierarchicalLayoutOptions
 } from './hierarchical.js'

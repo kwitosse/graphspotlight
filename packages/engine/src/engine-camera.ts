@@ -44,6 +44,29 @@ import {
 
 /** Keeps a few small nodes from filling the view. */
 export const FIT_MAX_ZOOM = 1.25
+/** The limit when an app sets up the fit after a layout without `maxZoom`. */
+const CUSTOM_FIT_MAX_ZOOM = 2
+/** The rendered fit needs room for this padding on both sides. */
+export const FIT_PADDING = 24
+
+/** Fits whole nodes and their names, with a margin where the host has room. */
+export function resolveLayoutFit(
+  fitToView: true | GraphEngineFitOptions,
+  side: number
+): GraphEngineFitOptions {
+  return fitToView === true
+    ? {
+        ...(side > 2 * FIT_PADDING && { padding: FIT_PADDING }),
+        extent: 'rendered',
+        maxZoom: FIT_MAX_ZOOM
+      }
+    : {
+        ...fitToView,
+        maxZoom:
+          fitToView.maxZoom ??
+          (fitToView.nodeIds ? FIT_MAX_ZOOM : CUSTOM_FIT_MAX_ZOOM)
+      }
+}
 
 export function acquireMotion<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -486,9 +509,13 @@ export function fitViewportAfterLayout<NodeData, EdgeData>(
   if (result.positions.length === 0) return viewport
   if (options.fitToView === undefined || options.fitToView === false)
     return viewport
-  const fit = options.fitToView === true ? {} : options.fitToView
-  validateFitOptions(fit)
-  if (awaitsHostSize(runtime) || !hasRoomFor(viewport, fit)) {
+  if (options.fitToView !== true) validateFitOptions(options.fitToView)
+  const waiting = awaitsHostSize(runtime)
+  const fit = resolveLayoutFit(
+    options.fitToView,
+    waiting ? Infinity : Math.min(viewport.width, viewport.height)
+  )
+  if (waiting || !hasRoomFor(viewport, fit)) {
     runtime.fitWhenSized = fit
     return viewport
   }

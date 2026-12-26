@@ -66,7 +66,7 @@ export default defineConfig({
   // after VitePress builds. scripts/check-site.mjs verifies all of these links.
   ignoreDeadLinks: [
     /api\/reference\//,
-    /(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+\/index$/,
+    /(?:blog|vanilla|react|vue|svelte|angular|performance)\/[^/]+\/index$/,
     /source\//
   ],
   srcExclude: ['api/reference/**', 'task-plans/**'],
@@ -179,6 +179,11 @@ export default defineConfig({
           { text: 'Playground', link: '/guides/playground.html' },
           { text: 'Templates', link: '/guides/templates.html' },
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
+          { text: 'Test a component', link: '/guides/testing.html' },
+          {
+            text: 'Explore step by step',
+            link: '/guides/explore-step-by-step.html'
+          },
           {
             text: 'Map your records in TypeScript',
             link: '/getting-started/vanilla-payments.html'
@@ -203,6 +208,8 @@ export default defineConfig({
           { text: 'From React Flow', link: '/migrations/react-flow.html' },
           { text: 'From Cytoscape.js', link: '/migrations/cytoscape.html' },
           { text: 'From vis-network', link: '/migrations/vis-network.html' },
+          { text: 'From yFiles', link: '/migrations/yfiles.html' },
+          { text: 'From GoJS', link: '/migrations/gojs.html' },
           { text: 'From Graphology', link: '/migrations/graphology.html' }
         ]
       },
@@ -354,6 +361,7 @@ export default defineConfig({
             text: 'Keyboard, touch and accessibility',
             link: '/concepts/accessibility-and-input.html'
           },
+          { text: 'WCAG 2.2 AA', link: '/concepts/wcag.html' },
           {
             text: 'Accessible graph list',
             link: '/concepts/graph-companion.html'
@@ -382,6 +390,7 @@ export default defineConfig({
           { text: 'Repository map', link: '/guides/repo-map.html' },
           { text: 'Agent replay', link: '/guides/agent-replay.html' },
           { text: 'npm time machine', link: '/guides/npm-time-machine.html' },
+          { text: 'dbt lineage', link: '/guides/dbt-lineage.html' },
           {
             text: 'Fraud investigation',
             link: '/guides/fraud-investigation.html'
@@ -401,6 +410,7 @@ export default defineConfig({
             text: 'Resize a selection',
             link: '/concepts/selection-resize.html'
           },
+          { text: 'Neo4j', link: '/guides/neo4j.html' },
           { text: 'CSV', link: '/guides/csv-import.html' },
           {
             text: 'Mermaid and Graphviz',
@@ -543,6 +553,10 @@ export default defineConfig({
       // Keep a following item so the preview overlay can strip the comma-terminated entry.
       { text: 'Compare', link: '/compare/' },
       { text: 'Project status', link: '/project-status.html' },
+      {
+        text: 'Questions companies ask',
+        link: '/guides/company-questions.html'
+      },
       { text: 'Roadmap', link: '/roadmap.html' },
       { text: 'Contributing', link: '/contributing.html' }
     ],

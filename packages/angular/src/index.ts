@@ -90,8 +90,11 @@ import {
   CanvasGraphRenderer,
   createViewport,
   exportGraphImage,
+  exportGraphSvg,
   type GraphImageExport,
   type GraphImageExportOptions,
+  type GraphSvgExport,
+  type GraphSvgExportOptions,
   type GraphRenderer,
   type InteractionStyleInput,
   type InteractionStyleMode,
@@ -123,10 +126,13 @@ export type {
 export type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   RenderThemeInput
 } from '@graphspotlight/renderer'
 export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
+export { GraphLegendComponent } from './legend.js'
 export { GraphMinimapComponent } from './minimap.js'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
@@ -148,6 +154,9 @@ export type {
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'
@@ -654,6 +663,14 @@ export class GraphComponent {
     return this.renderer && exportGraphImage(this.renderer, options)
   }
 
+  /**
+   * Exports the graph as an SVG document in `svg`, for print and design tools.
+   * Null while the graph is not mounted. Throws when the renderer cannot do it.
+   */
+  exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null {
+    return this.renderer && exportGraphSvg(this.renderer, options)
+  }
+
   fitToView(options?: GraphEngineFitOptions): ViewportState | null {
     const viewport = this.engine()?.fitToView(options) ?? null
     if (viewport) this.viewportChange.emit(viewport)
@@ -983,7 +1000,9 @@ export class GraphComponent {
           () => {
             const job = engine.startLayout(layout, {
               ...layoutOptions,
-              fitToView: change?.hasAnchor ? false : (fit ?? true)
+              fitToView: change?.hasAnchor ? false : (fit ?? true),
+              // The camera follows the node at once, so nothing may glide.
+              ...(change?.hasAnchor && { animate: false })
             })
             run.cancel = () => {
               current = false

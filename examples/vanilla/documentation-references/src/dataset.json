@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:f434c81c7e1458d673425e9863f5a908ceb703c55f9b6e59941f8566d5584923",
+    "revision": "sha256:09e99f81420515f9d1ce4b81490d8a8102f93ce37e5fcf420c5172ba0ab1244c",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,8 +20,8 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 4228,
-      "sha256": "6b32dd02c44d52b2add2f0e1d3d2773b61c7b14318c9a9221373af1b2aec4e57",
+      "bytes": 4218,
+      "sha256": "891bed1201ca92b94355e32caea29322409a82433eac8705dc087250d801f6be",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -32,12 +32,12 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 14343,
-      "sha256": "1f13a64438776f4ddc87d331536935f7521e35f5d5c684d69327593e68a55dd4",
+      "bytes": 14607,
+      "sha256": "eea391338da79dee219b1bb07a81639dc270022f939b2787e473e559e502ce74",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
-        "outsideCurated": 9
+        "outsideCurated": 10
       }
     },
     {
@@ -116,20 +116,20 @@
       "id": "graph-library/docs/concepts/style-scales.md",
       "title": "Style scales and legends",
       "category": "concepts",
-      "bytes": 2757,
-      "sha256": "dd4c626442def67852e7b47b481c11f8af251e02bc2960f46345dc0986f67b3e",
+      "bytes": 5480,
+      "sha256": "421578129c3e3e65e692c58f0204f110d2f21dc1fb32d678d2d52402806faedf",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 1
+        "outsideCurated": 0
       }
     },
     {
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3735,
-      "sha256": "05140edbced7b1629321f7d058ed6b91e111fe2b6d2a2ad3a7875746deb5e794",
+      "bytes": 3749,
+      "sha256": "35139e78c23a0fd078a458342c0d066135d05f05382676c973c93d0a8206b50e",
       "exclusions": {
         "external": 2,
         "unsupported": 3,
@@ -165,7 +165,7 @@
       "title": "Explore a dependency graph",
       "category": "guides",
       "bytes": 6379,
-      "sha256": "f7aed6c5a270edfa8e98cc1e32d3f9c7900edc09708616cdceaa2d398616fe16",
+      "sha256": "16909861bbddcb4c1024409b913dd71c7052ced17788b02a54432658cc0f37f0",
       "exclusions": {
         "external": 0,
         "unsupported": 2,

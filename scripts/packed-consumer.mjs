@@ -49,7 +49,11 @@ export async function withPackedConsumer(
       env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' }
     })
   try {
-    if (sdkTarballDirectory === undefined) {
+    // The site build compiles clean packages once and reads them in parallel.
+    if (
+      sdkTarballDirectory === undefined &&
+      process.env.GRAPHORA_PACKAGES_BUILT !== '1'
+    ) {
       run('pnpm', ['clean'])
       run('pnpm', ['build'])
     }

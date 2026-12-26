@@ -285,6 +285,19 @@ export interface ResolvedTheme {
   readonly label: ResolvedLabelStyle
   /** Labels on edges. Omitted by legacy snapshots: `label`. */
   readonly edgeLabel?: ResolvedLabelStyle
+  /** Omitted: edges look the same however many there are. */
+  readonly denseEdge?: DenseEdgeStyle
+}
+
+/**
+ * What the default edge style turns into as a graph gets more edges. It stays
+ * unchanged up to 150 edges and reaches these values at 4,000. Edges with a
+ * color, width, opacity, dash or marker of their own keep it, and so do active
+ * edges.
+ */
+export interface DenseEdgeStyle {
+  readonly opacity: number
+  readonly arrowSize: number
 }
 
 /**
@@ -324,6 +337,45 @@ export interface ResolvedNodeStyle {
    * hover, focus, selection and drag styles use it. Omitted: no glow.
    */
   readonly haloWidth?: number
+  /**
+   * Icon on the body: `server`, `document`, `image`, or SVG path data on a
+   * 24 x 24 grid, such as an icon of `@mdi/js`. `none` removes an icon that a
+   * theme or rule sets.
+   */
+  readonly icon?: string
+  /** Color of the icon. Omitted: black or white, whichever reads better. */
+  readonly iconColor?: string
+  /**
+   * URL of an image on the body. The server has to allow cross-origin use.
+   * If the image cannot load, the icon shows. `none` removes the image.
+   */
+  readonly image?: string
+  /**
+   * `cover` fills the whole shape, for photos. `contain` shows the complete
+   * image with the fill color around it, for logos. Omitted: `cover`.
+   */
+  readonly imageFit?: 'cover' | 'contain'
+  /** Small marks on the corners of the body. An empty list removes them. */
+  readonly badges?: readonly NodeBadge[]
+}
+
+export type NodeBadgePosition =
+  'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
+
+/** A mark on the corner of a node, with a short text or an icon or neither. */
+export interface NodeBadge {
+  /** Omitted: `top-right`. Badges on one corner sit next to each other. */
+  readonly position?: NodeBadgePosition
+  /** Text of up to eight characters. */
+  readonly text?: string | number
+  /** Icon as in the node style. Shows when there is no text. */
+  readonly icon?: string
+  /** Background color. Omitted: red. */
+  readonly color?: string
+  /** Color of the text or icon. Omitted: black or white. */
+  readonly textColor?: string
+  /** Height in graph units. Omitted: in proportion to the node, at most 24. */
+  readonly size?: number
 }
 
 export interface ResolvedEdgeStyle {
@@ -343,6 +395,13 @@ export interface ResolvedEdgeStyle {
   readonly opacity: number
   readonly visible: boolean
   readonly curved: boolean
+  /**
+   * Rounds the bends of routed edges and of edges with waypoints. The radius is
+   * in world units, so it grows with the nodes when a person zooms in. It gets
+   * smaller where a bend has little room. `0` draws sharp bends. Default 8.
+   * Snapshots without it have sharp bends.
+   */
+  readonly cornerRadius?: number
   readonly arrow: RenderArrowStyle
 }
 
@@ -359,11 +418,18 @@ export interface ResolvedEdgeMarkerStyle {
 }
 
 export interface ResolvedLabelStyle {
+  /**
+   * Node labels only. `inside` centers the text in the body, cuts what does
+   * not fit with an ellipsis and hides the text while the body is too small.
+   * Omitted: `below`.
+   */
+  readonly placement?: 'below' | 'inside'
   /** Text advance width in CSS pixels; glyph overhang can extend beyond it. */
   readonly maxWidth?: number
   readonly maxLines?: number
   readonly lineHeight?: number
   readonly ellipsis?: string
+  /** Omitted: the direction of the first letter in the text. */
   readonly direction?: 'ltr' | 'rtl'
   /** Per-edge orientation. Along-edge uses the midpoint and +90° on vertical paths. */
   readonly rotation?: 'none' | 'along-edge'
@@ -517,6 +583,7 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
     opacity: 1,
     visible: true,
     curved: false,
+    cornerRadius: 8,
     arrow: Object.freeze({
       end: true,
       size: 8
@@ -535,7 +602,8 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
     fontSize: 11,
     fontWeight: '500',
     visible: true
-  })
+  }),
+  denseEdge: Object.freeze({ opacity: 0.2, arrowSize: 4 })
 })
 
 /**

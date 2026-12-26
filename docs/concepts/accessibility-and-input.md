@@ -119,6 +119,10 @@ your business data. For non-pointer workflows, provide companion DOM such as:
 
 ## Keyboard and focus
 
+The browser draws its focus ring around the graph for people who use the keyboard.
+It stays away after a mouse press until the next key press. Your own `outline`
+in CSS is kept.
+
 Keyboard behavior is available through opt-in helpers. Focus, selection, hover,
 highlight, and drag remain separate states:
 
@@ -143,6 +147,7 @@ These workflows have Chromium coverage. A live status output describes focus,
 but there is no screen-reader certification.
 Applications remain responsible for custom editors, shadow-DOM event policy,
 companion views and appropriate keyboard ordering.
+[Accessibility and WCAG 2.2 AA](./wcag.md) lists what is tested and what is missing.
 
 ### Follow visible positions with the arrow keys
 

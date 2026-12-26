@@ -21,6 +21,7 @@ import {
 import {
   addIncidentEdges,
   areFewChanges,
+  denseEdgeStep,
   edgeEndPlaces,
   prepareEdge,
   prepareLabel,
@@ -75,7 +76,8 @@ export function createArtifactRepairSnapshot<NodeData, EdgeData>(
       id: edge.id,
       theme: runtime.theme,
       attributes: edge.attributes,
-      baseStyle: styles.edges.get(edge.key)?.edge
+      baseStyle: styles.edges.get(edge.key)?.edge,
+      edgeCount: render.edges.length
     })
   }))
   return {
@@ -195,7 +197,8 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       edgeProvenance.get(edge.key),
       routes.get(edge.key)?.points,
       interaction,
-      styles
+      styles,
+      snapshot.edges.length
     )
   )
 
@@ -253,7 +256,7 @@ function createNodeRecord<NodeData, EdgeData>(
   interaction: InteractionRenderState,
   styles: EvaluatedStyles
 ): RenderNode<NodeData> {
-  const { interactionStyles } = runtime
+  const { interactionStyles, theme } = runtime
   const cache = runtime.renderRecords
   const position =
     runtime.previewPositions?.get(node.key) ??
@@ -268,11 +271,12 @@ function createNodeRecord<NodeData, EdgeData>(
     cached.baseStyle === baseStyle &&
     cached.interaction === interaction &&
     cached.interactionStyles === interactionStyles &&
+    cached.theme === theme &&
     !(GRAPHORA_STYLE_ATTRIBUTE in node.attributes)
       ? cached.record.style
       : resolveNodeStyle({
           id: node.id,
-          theme: runtime.theme,
+          theme,
           baseStyle,
           attributes: node.attributes,
           interaction,
@@ -290,6 +294,7 @@ function createNodeRecord<NodeData, EdgeData>(
     cached.baseStyle = baseStyle
     cached.interaction = interaction
     cached.interactionStyles = interactionStyles
+    cached.theme = theme
     return cached.record
   }
 
@@ -320,6 +325,7 @@ function createNodeRecord<NodeData, EdgeData>(
     baseStyle,
     interaction,
     interactionStyles,
+    theme,
     measurement
   })
   return renderNode
@@ -333,10 +339,12 @@ function createEdgeRecord<NodeData, EdgeData>(
   provenance: RenderEdge['provenance'],
   route: RenderEdge['route'],
   interaction: InteractionRenderState,
-  styles: EvaluatedStyles
+  styles: EvaluatedStyles,
+  edgeCount: number
 ): RenderEdge<EdgeData> {
-  const { interactionStyles } = runtime
+  const { interactionStyles, theme } = runtime
   const cache = runtime.renderRecords
+  const denseStep = denseEdgeStep(edgeCount)
   const cached = cache.edges.get(edge)
   const baseStyle = styles.edges.get(edge.key)?.edge
   const style =
@@ -344,15 +352,18 @@ function createEdgeRecord<NodeData, EdgeData>(
     cached.baseStyle === baseStyle &&
     cached.interaction === interaction &&
     cached.interactionStyles === interactionStyles &&
+    cached.theme === theme &&
+    cached.denseStep === denseStep &&
     !(GRAPHORA_STYLE_ATTRIBUTE in edge.attributes)
       ? cached.record.style
       : resolveEdgeStyle({
           id: edge.id,
-          theme: runtime.theme,
+          theme,
           baseStyle,
           attributes: edge.attributes,
           interaction,
-          interactionStyles
+          interactionStyles,
+          edgeCount
         })
 
   const sourcePoint = anchorSource?.position ?? origin
@@ -384,6 +395,8 @@ function createEdgeRecord<NodeData, EdgeData>(
     cached.baseStyle = baseStyle
     cached.interaction = interaction
     cached.interactionStyles = interactionStyles
+    cached.theme = theme
+    cached.denseStep = denseStep
     return cached.record
   }
   const record: RenderEdge<EdgeData> = Object.freeze({
@@ -411,7 +424,14 @@ function createEdgeRecord<NodeData, EdgeData>(
     ...(anchors?.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
     style
   })
-  cache.edges.set(edge, { record, baseStyle, interaction, interactionStyles })
+  cache.edges.set(edge, {
+    record,
+    baseStyle,
+    interaction,
+    interactionStyles,
+    theme,
+    denseStep
+  })
   return record
 }
 
@@ -583,7 +603,8 @@ function patchRenderSnapshot<NodeData, EdgeData>(
           old.provenance,
           old.route,
           interaction,
-          styles
+          styles,
+          view.edges.length
         )
       )
     )

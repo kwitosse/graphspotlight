@@ -52,10 +52,13 @@ export type {
 export type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   RenderThemeInput
 } from '@graphspotlight/renderer'
 export {
   GraphControls,
+  GraphLegend,
   GraphMinimap,
   GraphPanel,
   GraphTimeline
@@ -80,6 +83,9 @@ export type {
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'

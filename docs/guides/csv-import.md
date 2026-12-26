@@ -168,6 +168,25 @@ if (exported.ok) {
 | `nodes.csv` | `id`, `label`                                 |
 | `edges.csv` | `id`, `source`, `target`, `directed`, `label` |
 
+To add fields of your `data` as columns, name them or ask for all:
+
+```ts
+const withData = serializeCsvGraph(chosenGraph, {
+  nodeFields: 'all',
+  edgeFields: ['since']
+})
+if (withData.ok) {
+  // Data that is in no column, for example { nodes: [], edges: ['amount'] }
+  console.log(withData.omittedFields)
+}
+```
+
+A list keeps your order. A name that no record has gives an empty column. Dates
+become ISO text, and lists and objects become JSON. After an import, every field is
+text. A field whose name is already a column, such as `label`, is not written again.
+`omittedFields` names it when its value differs from that column. A value without a
+text, such as a function, returns an issue with its field.
+
 Both files include headers even when empty. Records follow the input array order.
 The default delimiter is comma and records end in CRLF. Fields containing
 delimiters, quotes or line breaks are quoted, and quotes inside cells are doubled.
@@ -181,8 +200,7 @@ graph's edge order. Empty or whitespace-only IDs and invalid graphs return
 diagnostics without tables. Source and target order stays intact, including on
 undirected edges. Direction is written as `true` or `false`, with `true` for
 the core default. Missing labels and empty labels both produce empty cells and
-reimport as empty strings. Positions, attributes and application data are outside
-the fixed columns.
+reimport as empty strings. Positions and attributes are not exported.
 
 In the default export, a generated edge ID survives reimport byte for byte.
 The CSV carries the ID as an explicit cell, so the reimported snapshot has
@@ -194,8 +212,8 @@ IDs. To compare using the assigned IDs, create a new snapshot from
 Use `{ spreadsheetSafe: true }` for spreadsheet delivery. It prefixes an
 apostrophe to cells that begin with tab, CR or LF, or with `=`, `+`, `-` or `@`
 after optional whitespace, including full-width variants. This deliberately
-changes the exported text and can affect identifiers. Leave the option off
-for machine reimport. If the transformed IDs collide within either table,
+changes the exported text and can affect identifiers. Values that are
+numbers in your data stay as they are. Leave the option off for machine reimport. If the transformed IDs collide within either table,
 export returns `DUPLICATE_NODE_ID` or `DUPLICATE_EDGE_ID` without either table.
 Quoting protects the table structure in either mode.
 

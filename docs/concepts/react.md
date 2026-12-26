@@ -59,20 +59,24 @@ export function ServiceMap() {
 }
 ```
 
-- Without a height, the graph stays blank.
+- The graph fills its parent when that has a height. A height from `style` or
+  `className` wins. Without either, the graph stays blank.
 - Keep `graph` outside the component or memoize it. A new object reloads the data.
   Built-in layouts and themes can be created inline. See
   [change the layout or theme](#change-the-layout-or-theme).
 - `extent: 'rendered'` also makes room for the labels and the full size of the
-  nodes. `fitToViewOnLayout` without options fits only the node centers, so
-  outer nodes can be cut off.
+  nodes. `fitToViewOnLayout` without options does the same. With options but no
+  `extent`, only the node centers are fitted, so outer nodes can be cut off.
+- The fit stops at zoom 1.25, or at zoom 2 with options, so that a few nodes do
+  not fill the view. Set `maxZoom` for another limit.
 
 `selection` can be controlled by the application. `defaultSelection` seeds
 uncontrolled selection. `ref` exposes engine-backed helpers such as
-`fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `setViewport`, `render`, and selection updates.
+`fitToView`, `centerOnNode`, `exportImage`, `exportSvg`, `runLayout`, `setViewport`, `render`, and selection updates.
 
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+it is first shown, unless a node is already visible. After a `layout` that you
+pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 
@@ -183,13 +187,16 @@ import {
 - `GraphTimeline` adds a slider with a play button and shows the graph as it was
   at one moment. Say when nodes or edges exist with `nodeTime` or `edgeTime`. See
   [the timeline guide](../guides/timeline.md).
+- `GraphLegend` explains colors, sizes and lines from your style scales or your own
+  entries. Pointing at an entry highlights its nodes, and a click hides them. See
+  [scales and legends](style-scales.md#show-a-legend).
 - `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people
   find nodes, hide some, read their data and open a menu. `GraphNeighborhood`
   shows only what is within a few steps of a node. See
   [search, filter and inspect](../guides/explore.md).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
-- To place the controls, the minimap or the timeline somewhere else, pass them
+- To place the controls, the minimap, the legend or the timeline somewhere else, pass them
   the view from `onReady` as `view`.
 
 The minimap needs the Canvas renderer, which is the default. With the WebGL
@@ -220,10 +227,14 @@ const groups = [
   the boxes of open groups do not overlap. The same is true with
   `layout={createHierarchicalLayout()}`. Other layouts do not know about groups,
   so their boxes [can overlap](nested-groups.md#layouts-and-open-groups).
+- Groups that you add later are arranged the same way, as long as a layout has
+  placed the nodes. Nodes that your app has placed stay where they are.
 - To keep the closed groups in your state, use `collapsedGroupIds` with
   `onCollapsedGroupsChange`.
 - `groupBackground` sets the room around the members and the colors. `false`
   draws no boxes. `collapseControls={false}` removes the buttons.
+- `collapseOnClick` also opens and closes a group with a click on its box or its
+  node.
 - `onNodeClick` contains `groupId` when someone clicks a closed group.
 
 See [nested groups](nested-groups.md) for how connections of a closed group are
@@ -250,7 +261,9 @@ const layout = createTreeLayout()
 - Edges point from parent to child. If yours point the other way, use
   `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`.
 - The `layout` you pass runs again after each change, and the node you pressed
-  stays in place. Without a `layout`, the other nodes do not move.
+  stays in place. Without a `layout`, or with `rearrangeOnCollapse={false}`, the
+  other nodes do not move.
+- `collapseOnClick` also opens and closes a branch with a click on its node.
 - To keep the closed nodes in your state, use `collapsedNodeIds` with
   `onCollapsedNodesChange`.
 - A node with several parents stays visible while one of them is open.
@@ -259,6 +272,40 @@ The boxes and buttons need the Canvas renderer. With WebGL, groups and branches
 still open and close through the props. [Vue](vue.md#zoom-buttons-minimap-groups-and-trees)
 and [Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
 have the same parts.
+
+## Draw nodes with your own components
+
+`renderNode` returns the content of a node. The graph measures it, arranges the
+cards without overlaps and ends the edges at their border:
+
+```tsx
+<Graph
+  graph={graph}
+  renderNode={({ label, data, selected }) => (
+    <div className={selected ? 'card selected' : 'card'}>
+      <strong>{label}</strong>
+      <button onClick={() => restart(data)}>Restart</button>
+    </div>
+  )}
+  style={{ height: 600 }}
+/>
+```
+
+- The content is rendered inside your component, so context, state and event
+  handlers work as usual. A new function on every render moves nothing.
+- Dragging, clicking, hovering and the wheel work on the whole card. Buttons,
+  links, form fields and elements with `data-graphspotlight-control` keep the pointer
+  for themselves. Text in a card cannot be selected.
+- Layouts get the measured size with a padding of 16. Pass `measureNodes` in
+  `layoutOptions` for another one. The camera frames the cards at the start and
+  after a layout, unless the app sets a `viewport`, a `defaultViewport` or
+  `fitToViewOnLayout={false}`.
+- Up to 200 cards are all in the document. In a larger graph, only those near the
+  visible area are, and the rest counts with the largest size seen first.
+- The Canvas still draws the edges, the boxes of groups and closed groups.
+  [Image export](bitmap-export.md) leaves the cards out.
+- It needs the Canvas renderer. For cards without React, or with full control over
+  the layer, see [measured HTML nodes](measured-html-nodes.md).
 
 ## Center a node and save an image
 
@@ -270,19 +317,36 @@ const view = useRef<GraphRef>(null)
 // Moves to the node in 300 ms. Returns false when the node is not visible.
 view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 300 })
 
+// Opens closed groups and branches around the node first.
+view.current?.centerOnNode('orders-db', { reveal: true })
+
 // `dataUrl` holds a PNG of the whole graph.
 const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
+
+// `svg` holds the same picture as a vector document.
+const vector = view.current?.exportSvg({ scope: 'graph', padding: 32 })
 ```
 
 Pass `reducedMotion: true` to skip the animation for people who prefer less
 motion. HTML layers are not part of the image. See
-[bitmap export](bitmap-export.md) for all options.
+[bitmap export](bitmap-export.md) and [SVG export](svg-export.md) for all
+options.
+
+`getEngine()`, `getRenderer()` and `getElement()` return the parts that companion
+packages need, for example `createEdgeEditing` from `@graphspotlight/editing`. They
+return `null` before the graph is mounted.
 
 ## Change the layout or theme
 
 A new `theme` or `interactionStyles` prop restyles the mounted graph. Zoom,
 selection and moved nodes stay as they are. The same is true for a built-in
 layout with unchanged options, so you can create it inline.
+
+To let nodes glide to the places of a new layout, set `animate`:
+
+```tsx
+<Graph graph={graph} layout={layout} layoutOptions={{ animate: true }} />
+```
 
 - When the layout options change, the new layout runs. With
   `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
@@ -292,7 +356,8 @@ layout with unchanged options, so you can create it inline.
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.
-- To run the same layout again, call `ref.current.runLayout()`.
+- To run the same layout again, call `ref.current.runLayout()`. Without a
+  `layout`, this runs the automatic one, which can move every node.
 - A layout or simulation that you start in `onReady` replaces the first run of
   the `layout` prop.
 - A theme that changes node sizes does not move nodes. Call `runLayout()` if you
