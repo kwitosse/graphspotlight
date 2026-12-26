@@ -80,6 +80,14 @@ const recipes = {
       await zoom(page, 360, 325, 2)
     }
   },
+  // The traced money from the alert to the ways out of the bank.
+  'react-fraud-investigation': {
+    width: 1040,
+    css: `.app { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: 'top top' 'stage side' }
+      .sidebar { display: none }`,
+    ready: (page) =>
+      page.getByRole('button', { name: 'Follow the money' }).click()
+  },
   'react-knowledge-graph': {
     width: 944,
     css: `.app { height: 100vh; grid-template-columns: 170px minmax(0, 1fr) 250px }`

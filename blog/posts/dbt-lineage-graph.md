@@ -576,6 +576,10 @@ on a physical phone.
 
 ## Larger projects
 
+To look at your own project without building anything, open its `manifest.json`
+in our [lineage explorer](/react/dbt-lineage/index.html). The file stays in your
+browser.
+
 We also tried 1,000 generated models. The graph works, but the first picture is
 a tall column in which nobody can read anything. Selecting a model moves close
 enough to read the cards, and that helps only if you can find it.

@@ -18,6 +18,9 @@ const layout = createTimelineLayout({ time: 'date', lane: 'team' })
 Give the result to `createGraphEngine({ layout })`, or to the `layout` prop in
 React, Vue, Svelte and Angular.
 
+<a href="/storybook/?path=/story/graph-builder--build-your-look" target="_self">Build your own look</a>
+shows most layouts with the same data and gives you the React code.
+
 ## Steps and roles
 
 | Layout                 | Use it for                                                        | Main options                         | Example                                                                                                                 |

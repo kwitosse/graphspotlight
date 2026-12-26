@@ -1,6 +1,6 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.5`. All 23 SDK packages share this
+The current npm alpha is `0.1.0-alpha.6`. All 24 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
@@ -28,13 +28,39 @@ Saved positions stay as they are. Everything else can look different after the u
 - Group boxes are rounded, names appear on hover only where there is room, and edge
   labels stay clear of nodes.
 
+**Changed behavior**
+
+- With `animate: true` in `layoutOptions`, a new layout starts from the places on the
+  screen. Without it, React and Vue still start from the positions in your data.
+
 **New**
 
+- **React components as nodes:** `renderNode` draws nodes with your own components.
+  The graph measures them, keeps them apart and lets people drag them. Buttons,
+  links and fields inside keep working. It needs the default Canvas renderer, and an
+  exported image leaves the components out.
+- **Groups in React:** `collapseOnClick` opens and closes a group with a click on its
+  box. `rearrangeOnCollapse={false}` leaves the other nodes in place.
+- **Go to a hidden node in React:** `centerOnNode(id, { reveal: true })` opens closed
+  groups and branches first.
+- **Moving between layouts:** `animate: true` in `layoutOptions` lets nodes glide to
+  their new places, in every framework.
+- **Hints in the console:** one message when the graph has no height, and one when a
+  node or edge has a field without effect, such as `color`.
+- **Companion packages in React:** the ref has `getRenderer()` and `getElement()`, for
+  example for `@graphspotlight/editing`.
+- **For coding assistants:** the `GUIDE.md` in each package covers its own framework
+  and is shorter. It has new recipes for React cards, an editor with undo and moving
+  between layouts.
 - **Nodes:** the styles `icon`, `iconColor`, `image`, `imageFit` and `badges`, and
   labels inside a node with `placement: 'inside'`. They work in Canvas, WebGL, PNG and
   SVG.
 - **Legend:** `GraphLegend` explains colors, sizes and lines in all four frameworks.
   A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
+- **PDF in the browser:** `exportGraphPdf()` from `@graphspotlight/renderer/pdf` saves the
+  graph as a vector PDF with searchable text, without a server. Apps that do not import
+  it do not grow. Text outside Western European alphabets needs a font file, otherwise
+  it becomes a picture. HTML on top of the graph, such as `renderNode`, is left out.
 - **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
   results into a graph.
 - **Layouts:** `edgeRouting: 'orthogonal'` for the hierarchical layout. The ELK adapter
@@ -48,11 +74,12 @@ Saved positions stay as they are. Everything else can look different after the u
 **Fixed**
 
 - A badge or other drawing that reaches past its node no longer blanks the graph.
-- `setTheme` with another theme of the same light or dark scheme restyles what is
-  already drawn.
 - Labels that start with a Hebrew or Arabic letter run from right to left.
 
-## 0.1.0-alpha.6 (not published yet)
+## 0.1.0-alpha.6
+
+Published on December 26, 2026. All 24 packages carry an npm provenance
+attestation.
 
 **Breaking changes before the beta**
 
@@ -240,7 +267,7 @@ attestation.
 - In every framework, rejected data that arrives together with new filters no
   longer shows the previous graph without its filters.
 
-**Known limitations**, fixed in the source for `0.1.0-alpha.6`:
+**Known limitations**, fixed in `0.1.0-alpha.6`:
 
 - A new theme changes nodes and edges that are already drawn only when it switches
   between light and dark. Until then, give `Graph` a new `key` together with the

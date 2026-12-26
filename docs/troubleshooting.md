@@ -39,6 +39,9 @@ when the browser provides it.
 }
 ```
 
+The console says so when the element still has no height shortly after mounting.
+`height: 100%` only works when every element around it has a height too.
+
 If you see `Viewport padding must leave positive width and height.`, the
 available width or height is too small for the requested fit padding. This can
 happen when a React tab mounts a graph while its container is hidden and

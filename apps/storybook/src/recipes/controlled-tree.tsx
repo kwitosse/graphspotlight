@@ -36,6 +36,7 @@ const withoutSaddle: readonly GraphViewFilter[] = [
 export function BillOfMaterials() {
   const [closed, setClosed] = useState<readonly (string | number)[]>([])
   const [filtered, setFiltered] = useState(false)
+  const [fixed, setFixed] = useState(false)
   return (
     <>
       <Graph
@@ -45,6 +46,7 @@ export function BillOfMaterials() {
         collapsible="incoming"
         collapsedNodeIds={closed}
         onCollapsedNodesChange={setClosed}
+        rearrangeOnCollapse={!fixed}
         fitToViewOnLayout={{ padding: 32, extent: 'rendered', maxZoom: 1.25 }}
         ariaLabel="Bill of materials"
         style={{ width: '100%', height: 360 }}
@@ -62,6 +64,14 @@ export function BillOfMaterials() {
           onChange={(event) => setFiltered(event.target.checked)}
         />
         Hide the saddle
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={fixed}
+          onChange={(event) => setFixed(event.target.checked)}
+        />
+        Keep the other parts in place
       </label>
       <output aria-label="Closed parts">{closed.join(', ') || 'None'}</output>
     </>

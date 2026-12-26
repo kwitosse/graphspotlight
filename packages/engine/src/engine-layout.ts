@@ -1,5 +1,6 @@
 import type { EngineState } from './engine-state.js'
 import {
+  type GraphEngineLayoutOptions,
   type GraphEngineScopedLayoutOptions,
   type GraphEngineLayoutHandle,
   GraphLayoutOwnershipError,
@@ -17,7 +18,8 @@ import {
   reportLayoutFit,
   validateFitOptions
 } from './engine-camera.js'
-import { fitBounds } from '@graphspotlight/renderer'
+import type { GraphSnapshot } from '@graphspotlight/core'
+import { fitBounds, type ViewportState } from '@graphspotlight/renderer'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   hasCompleteNodeGeometry,
@@ -528,6 +530,11 @@ export async function executeLayout<NodeData, EdgeData>(
       }
     }
 
+    // Nodes without a place appear at their new one.
+    const glides =
+      Boolean(options.animate) &&
+      runtime.mounted &&
+      snapshot.nodes.some((node) => node.position !== null)
     // This is the commit boundary. Core position events occur inside the
     // publication below and describe an already-applied atomic update.
     runtime.activeLayoutRuns.delete(runId)
@@ -536,7 +543,10 @@ export async function executeLayout<NodeData, EdgeData>(
     let application: GraphEngineLayoutApplication
     const camera = runtime.viewport
     try {
-      application = runtime.engine.applyLayoutResult(result, options)
+      application = runtime.engine.applyLayoutResult(
+        result,
+        glides ? { ...options, fitToView: false } : options
+      )
     } catch (error) {
       finishLayoutError(runtime, run, error)
       throw error
@@ -584,6 +594,7 @@ export async function executeLayout<NodeData, EdgeData>(
       false
     )
     runtime.lifecycleEvents.finishPendingDestroy()
+    if (glides) glideFrom(runtime, run, snapshot, result, options, camera)
     if (!runtime.destroyed) reportLayoutFit(runtime, camera)
 
     return Object.freeze({
@@ -958,4 +969,62 @@ function validateRequestedArtifactUpdates(
       throw new Error(`Layout omitted requested ${field}.`)
     }
   }
+}
+
+/**
+ * Shows the way from the old positions to the applied ones. An observer of the
+ * finished run can have changed the graph, and then there is nothing to show.
+ */
+function glideFrom<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  run: ActiveLayoutRun,
+  before: GraphSnapshot<NodeData, EdgeData>,
+  result: LayoutResult,
+  { animate, fitToView }: GraphEngineLayoutOptions,
+  camera: ViewportState
+): void {
+  if (
+    runtime.destroyed ||
+    !runtime.mounted ||
+    run.positionOwner !== runtime.positionOwnerSequence
+  )
+    return
+  const targets = new Map(result.positions.map((item) => [item.key, item]))
+  const fromPositions = before.nodes.flatMap((node) => {
+    const target = targets.get(node.key)
+    return node.position && target
+      ? [{ id: node.id, key: node.key, position: { ...node.position } }]
+      : []
+  })
+  const current = new Map(
+    runtime.engine.viewSnapshot().nodes.map((node) => [node.key, node.position])
+  )
+  if (result.positions.some(({ key }) => !current.get(key))) return
+  // Applying the positions gave the measured sizes a new version.
+  const provenance = runtime.layoutGeometry?.provenance
+  const target =
+    result.provenance && provenance ? { ...result, provenance } : result
+  const glide = runtime.engine.animateLayoutResult(target, {
+    durationMs: 400,
+    easing: 'ease-in-out',
+    cameraUpdates: 'continue-layout',
+    ...(typeof animate === 'object' ? animate : {}),
+    fromPositions,
+    fitToView
+  })
+  // A person can take over the camera on the way. That move is not a fit.
+  const fitted = fitToView ? runtime.lastFit?.viewport : undefined
+  void glide.finished.then(
+    () => {
+      const { center, zoom } = runtime.viewport
+      if (
+        !runtime.destroyed &&
+        fitted?.zoom === zoom &&
+        fitted.center.x === center.x &&
+        fitted.center.y === center.y
+      )
+        reportLayoutFit(runtime, camera)
+    },
+    () => undefined
+  )
 }

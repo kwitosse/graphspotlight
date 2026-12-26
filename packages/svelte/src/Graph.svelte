@@ -484,7 +484,9 @@
           () => {
             const job = mounted.startLayout(chosen, {
               ...layoutOptions,
-              fitToView: change?.hasAnchor ? false : (fit ?? true)
+              fitToView: change?.hasAnchor ? false : (fit ?? true),
+              // The camera follows the node at once, so nothing may glide.
+              ...(change?.hasAnchor && { animate: false })
             })
             own.cancel = () => {
               current = false
