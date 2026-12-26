@@ -19,12 +19,14 @@ import {
   GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphHiddenNoteComponent,
   GraphLoadingComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
+  GraphStylePickerComponent,
   GraphTimelineComponent,
   type GraphCenterOptions
 } from '@graphspotlight/angular'
@@ -390,6 +392,7 @@ class Example {
     legend.setInput('engine', engine)
     legend.setInput('position', 'top-left')
     legend.setInput('label', 'Outside legend')
+    legend.setInput('labels', { from: 'Lowest', to: 'Highest' })
     legend.setInput('sections', [
       {
         title: 'Direction',
@@ -437,7 +440,7 @@ class Example {
         `${time.labels()?.group}, ${time.playDurationMs()} ms`,
         time.autoPlay() || 'waits for play',
         key.engine() === engine &&
-          `${key.label()}: ${key.sections().length} section, ${key.position()}`
+          `${key.label()}: ${key.sections().length} section, ${key.position()}, ${key.labels()?.from} to ${key.labels()?.to}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -459,6 +462,9 @@ class Example {
       { label: 'Name', nodeValue: ({ id }: { id: string }) => id }
     ])
     filter.setInput('defaultHidden', {})
+    filter.setInput('defaultRanges', {})
+    filter.setInput('others', 'hide')
+    filter.setInput('hideUnconnected', true)
     filter.setInput('labels', { filter: 'Filter services' })
     const details = outlet.createComponent(GraphDetailsComponent)
     details.setInput('engine', engine)
@@ -479,6 +485,20 @@ class Example {
     loading.setInput('engine', engine)
     loading.setInput('delayMs', 500)
     loading.setInput('labels', { loading: 'Arranging the services' })
+    const note = outlet.createComponent(GraphHiddenNoteComponent)
+    note.setInput('engine', engine)
+    note.setInput('labels', { showAll: 'Show every service' })
+    const picker = outlet.createComponent(GraphStylePickerComponent)
+    picker.setInput('engine', engine)
+    picker.setInput('fields', [
+      { label: 'Name', nodeValue: ({ id }: { id: string }) => id }
+    ])
+    picker.setInput('connections', true)
+    picker.setInput('defaultColorBy', null)
+    picker.setInput('defaultSizeBy', null)
+    picker.setInput('colors', ['#1d4ed8', '#b45309'])
+    picker.setInput('gradient', ['#93c5fd', '#1e3a8a'])
+    picker.setInput('labels', { color: 'Color services' })
     // Closed, because neither names an item.
     const popover = outlet.createComponent(GraphPopoverComponent)
     popover.setInput('engine', engine)
@@ -494,6 +514,8 @@ class Example {
     const { instance: panel } = details
     const { instance: actions } = menu
     const { instance: focus } = around
+    const { instance: undo } = note
+    const { instance: look } = picker
     field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
     list.hiddenChange.subscribe((hidden) =>
       this.explored.set(`Hidden: ${JSON.stringify(hidden)}`)
@@ -505,6 +527,15 @@ class Example {
     bubble.itemChange.subscribe((item) => {
       if (item) this.explored.set(`Popover at a ${item.type}`)
     })
+    list.rangesChange.subscribe((ranges) =>
+      this.explored.set(`Ranges: ${JSON.stringify(ranges)}`)
+    )
+    undo.hiddenItemsChange.subscribe(({ nodeIds }) =>
+      this.explored.set(`${nodeIds.length} hidden`)
+    )
+    look.choiceChange.subscribe(({ colorBy }) =>
+      this.explored.set(`Colors show ${colorBy}`)
+    )
     this.search = field
     this.filter = list
     this.exploreSummary.set(
@@ -516,6 +547,8 @@ class Example {
           focus.engine() === engine &&
           wait.engine() === engine &&
           bubble.engine() === engine &&
+          undo.engine() === engine &&
+          look.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -523,10 +556,20 @@ class Example {
         `${list.labels()?.filter} at ${list.position()}`,
         `${list.facets().length} list`,
         list.defaultHidden() && !list.defaultOpen() && 'closed',
+        list.defaultRanges() &&
+          list.hideUnconnected() &&
+          `${list.others()} the rest`,
+        `${undo.labels()?.showAll} at the ${undo.position()}`,
+        `${look.labels()?.color} at ${look.position()}`,
+        look.defaultColorBy() === null &&
+          look.defaultSizeBy() === null &&
+          look.connections() &&
+          `${look.fields().length} field, ${look.colors()?.length} colors, from ${look.gradient()?.[0]}`,
         `${panel.labels()?.connections} at ${panel.position()}`,
         panel.fields() && panel.connections() && 'fields and neighbors',
         `menu for ${actions.labels()?.canvas}: ${
-          actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }).length
+          actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }, engine)
+            .length
         } entry`,
         `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
         focus.nodeId() === null && !focus.fitToView() && 'no focus yet',
@@ -579,7 +622,9 @@ class Example {
       () => new GraphContextMenuComponent(),
       () => new GraphNeighborhoodComponent(),
       () => new GraphLoadingComponent(),
-      () => new GraphPopoverComponent()
+      () => new GraphPopoverComponent(),
+      () => new GraphHiddenNoteComponent(),
+      () => new GraphStylePickerComponent()
     ])
       try {
         construct()
@@ -612,7 +657,11 @@ class Example {
       'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,
       'ɵfac' in GraphLoadingComponent && GraphLoadingComponent.ɵfac,
       'ɵcmp' in GraphPopoverComponent && GraphPopoverComponent.ɵcmp,
-      'ɵfac' in GraphPopoverComponent && GraphPopoverComponent.ɵfac
+      'ɵfac' in GraphPopoverComponent && GraphPopoverComponent.ɵfac,
+      'ɵcmp' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵcmp,
+      'ɵfac' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵfac,
+      'ɵcmp' in GraphStylePickerComponent && GraphStylePickerComponent.ɵcmp,
+      'ɵfac' in GraphStylePickerComponent && GraphStylePickerComponent.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [

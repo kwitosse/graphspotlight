@@ -49,29 +49,40 @@ export {
   GraphContextMenu,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
   GraphLoading,
   GraphNeighborhood,
   GraphPopover,
-  GraphSearch
+  GraphSearch,
+  GraphStylePicker
 } from './explore.js'
 export type {
   GraphContextMenuProps,
   GraphDetailsProps,
   GraphFilterProps,
+  GraphHiddenNoteProps,
   GraphLoadingProps,
   GraphNeighborhoodProps,
   GraphPopoverProps,
-  GraphSearchProps
+  GraphSearchProps,
+  GraphStylePickerProps
 } from './explore.js'
+export { getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,
+  GraphFilterRange,
+  GraphFilterRanges,
+  GraphHiddenItems,
   GraphItem,
+  GraphItemIds,
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
   GraphNeighborhoodDirection,
-  GraphPopoverSide
+  GraphPopoverSide,
+  GraphStyleChoice,
+  GraphStyleField
 } from '@graphspotlight/engine'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'

@@ -22,6 +22,14 @@ import { FloorPlan } from './recipes/move-without-dragging'
 import moveSource from './recipes/move-without-dragging?raw'
 import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
+import { LargeTransfers, Transfers } from './recipes/filter-range'
+import filterRangeSource from './recipes/filter-range?raw'
+import { NetworkWithoutCameras, OfficeNetwork } from './recipes/hide-nodes'
+import hideNodesSource from './recipes/hide-nodes?raw'
+import { PaperMap, PaperMapInGerman } from './recipes/style-picker'
+import stylePickerSource from './recipes/style-picker?raw'
+import { mountLakes } from './recipes/engine-narrow-down'
+import engineNarrowDownSource from './recipes/engine-narrow-down?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
@@ -87,6 +95,140 @@ export const Explore = {
       <Source source={exploreSource} />
     </Chrome>
   )
+}
+
+export const FilterRange = {
+  name: 'Filter by amount or date',
+  render: () => (
+    <Chrome>
+      <h1>Filter by amount or date</h1>
+      <p>
+        Move the handles to keep the transfers between two values. The bars show
+        how many there are. All accounts and transfers are invented.
+      </p>
+      <Transfers />
+      <h2>Start with a range</h2>
+      <p>
+        In German, with the transfers above 500. The app gets each new range.
+      </p>
+      <LargeTransfers />
+      <Source source={filterRangeSource} />
+    </Chrome>
+  )
+}
+
+export const HideNodes = {
+  name: 'Hide nodes or show only a selection',
+  render: () => (
+    <Chrome>
+      <h1>Hide nodes or show only a selection</h1>
+      <p>
+        Right-click a device, or press it for a while, to hide it or to see
+        nothing else. Hold Shift to select several. The note at the bottom
+        undoes each step. The network is invented.
+      </p>
+      <OfficeNetwork />
+      <h2>Start with hidden nodes</h2>
+      <p>In German, without the cameras. The app stores what is hidden.</p>
+      <NetworkWithoutCameras />
+      <Source source={hideNodesSource} />
+    </Chrome>
+  )
+}
+
+export const StylePicker = {
+  name: 'Color and size by data',
+  render: () => (
+    <Chrome>
+      <h1>Color and size by data</h1>
+      <p>
+        Choose what the colors and sizes show. Each choice brings its legend.
+        Point at an entry to find its papers, or click it to hide them. The
+        papers are invented.
+      </p>
+      <PaperMap />
+      <h2>Your own colors and texts</h2>
+      <p>In German, with other colors. The app gets each choice.</p>
+      <PaperMapInGerman />
+      <Source source={stylePickerSource} />
+    </Chrome>
+  )
+}
+
+export const NarrowDownWithoutReact = {
+  name: 'Filter, hide and color without React',
+  render: function NarrowDownWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const filter = useRef<HTMLDivElement>(null)
+    const note = useRef<HTMLDivElement>(null)
+    const picker = useRef<HTMLDivElement>(null)
+    const lakes = useRef<ReturnType<typeof mountLakes>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountLakes(
+        surface.current!,
+        {
+          filter: filter.current!,
+          note: note.current!,
+          picker: picker.current!
+        },
+        setState
+      )
+      lakes.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Filter, hide and color without React</h1>
+        <p>Give the engine an empty element for each part.</p>
+        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+          <div ref={filter} />
+          <div ref={note} />
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Lakes"
+            tabIndex={0}
+            style={{ position: 'relative', flex: 1, minWidth: 0, height: 360 }}
+          />
+          <div>
+            <div ref={picker} />
+          </div>
+        </div>
+        <button type="button" onClick={() => lakes.current?.toggleSmall()}>
+          Shallow lakes only, or all
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.onlySouth()}>
+          Only the south
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.hideDeep()}>
+          Without Deep Lake
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.undo()}>
+          Undo the last step
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.showAll()}>
+          Every lake
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.save()}>
+          Save the view
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.restore()}>
+          Back to the saved view
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.toggleColor()}>
+          Color by country or depth
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineNarrowDownSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const Neighborhood = {

@@ -6,10 +6,12 @@ import {
   type GraphLegendItem,
   type GraphLegendOptions,
   type GraphLegendScale,
-  type GraphLegendSection
+  type GraphLegendSection,
+  type GraphLegendTexts
 } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
+  createColorStyleScale,
   createNumericStyleScale,
   createViewport
 } from '@graphspotlight/renderer'
@@ -19,6 +21,7 @@ interface Host {
 }
 interface Link {
   readonly gigabits: number
+  readonly delay: number
   readonly backup: boolean
 }
 
@@ -64,6 +67,21 @@ const speed: GraphLegendSection<Host, Link> = {
   scale: widths,
   edgeValue: (link) => link.data?.gigabits
 }
+// A scale from one color to another gets two handles that hide the others.
+const delays = createColorStyleScale({
+  domain: [4, 34],
+  range: ['#38bdf8', '#9d174d'],
+  missing: '#94a3b8'
+})
+const delay: GraphLegendSection<Host, Link> = {
+  title: 'Delay in milliseconds',
+  scale: delays,
+  edgeValue: (link) => link.data?.delay
+}
+const handles: GraphLegendTexts = {
+  from: 'Shortest delay',
+  to: 'Longest delay'
+}
 const gateway: GraphLegendItem<Host, Link> = {
   label: 'Gateway',
   node: (host) => host.id === 'Gateway'
@@ -82,12 +100,16 @@ export function mountNetwork(
         label: id,
         data: { state }
       })),
-      edges: ['Berlin', 'Paris', 'Madrid'].flatMap((target) =>
+      edges: ['Berlin', 'Paris', 'Madrid'].flatMap((target, index) =>
         [false, true].map((isBackup) => ({
           id: `${target}-${isBackup ? 'backup' : 'main'}`,
           source: 'Gateway',
           target,
-          data: { backup: isBackup, gigabits: isBackup ? 10 : 100 }
+          data: {
+            backup: isBackup,
+            gigabits: isBackup ? 10 : 100,
+            delay: 4 + index * 6 + (isBackup ? 18 : 0)
+          }
         }))
       )
     },
@@ -109,7 +131,10 @@ export function mountNetwork(
         {
           id: 'speed',
           appearance: ({ data }) => ({
-            edge: { strokeWidth: widths.map(data?.gigabits) }
+            edge: {
+              stroke: delays.map(data?.delay),
+              strokeWidth: widths.map(data?.gigabits)
+            }
           })
         }
       ]
@@ -125,7 +150,8 @@ export function mountNetwork(
 
   const options: GraphLegendOptions<Host, Link> = {
     label: 'Network legend',
-    sections: [stateSection, speed, { title: 'Lines', items: [backup] }],
+    labels: handles,
+    sections: [stateSection, speed, delay, { title: 'Lines', items: [backup] }],
     onError: (error) => report(String(error))
   }
   const legend: GraphLegendHandle<Host, Link> = attachGraphLegend(

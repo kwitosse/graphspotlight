@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a filter, a details panel, a popover at a node, a right-click menu and a focus on nearby nodes to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a filter for values and number ranges, hidden nodes with undo, colors by data, details, a popover and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -8,15 +8,17 @@ description: Add search, a filter, a details panel, a popover at a node, a right
 These parts let people explore a graph without code of your own. Take only those
 you need:
 
-| Part                | What people do with it                                      |
-| ------------------- | ----------------------------------------------------------- |
-| `GraphSearch`       | Type a name and jump to the node                            |
-| `GraphNeighborhood` | See only what is within a few steps of a node               |
-| `GraphFilter`       | Switch teams, types or other values in your data off and on |
-| `GraphDetails`      | Read the data and the neighbors of the selected node        |
-| `GraphPopover`      | Read or use your own content right at a node or edge        |
-| `GraphContextMenu`  | Open your entries with a right click or a long press        |
-| `GraphLoading`      | See that a large graph is on its way                        |
+| Part                | What people do with it                                     |
+| ------------------- | ---------------------------------------------------------- |
+| `GraphSearch`       | Type a name and jump to the node                           |
+| `GraphNeighborhood` | See only what is within a few steps of a node              |
+| `GraphFilter`       | Switch values in your data off, or keep a range of numbers |
+| `GraphStylePicker`  | Choose what colors and sizes show, with a legend           |
+| `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all   |
+| `GraphDetails`      | Read the data and the neighbors of the selected node       |
+| `GraphPopover`      | Read or use your own content right at a node or edge       |
+| `GraphContextMenu`  | Open your entries with a right click or a long press       |
+| `GraphLoading`      | See that a large graph is on its way                       |
 
 They work with mouse, touch and keyboard, follow the theme and run with every
 renderer. <a href="../../storybook/?path=/story/react-building-blocks--explore" target="_self">Try
@@ -80,7 +82,8 @@ In [Vue](../concepts/vue.md#search-filter-details-and-a-menu) and
 components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
 `graphspotlight-popover`, `graphspotlight-context-menu`,
-`graphspotlight-neighborhood` and `graphspotlight-loading`.
+`graphspotlight-neighborhood`, `graphspotlight-style-picker`,
+`graphspotlight-hidden-note` and `graphspotlight-loading`.
 
 ## Search
 
@@ -109,15 +112,189 @@ values. It shows while one of them is on. An item without a value always shows.
 Hidden nodes keep their place and come back there. The filter works together with
 `viewFilters` and the [timeline](./timeline.md).
 
-| Option           | What it does                                                 |
-| ---------------- | ------------------------------------------------------------ |
-| `facets`         | The lists. `formatValue` changes the text of a value.        |
-| `defaultHidden`  | Values that start switched off, such as `{ Team: ['Shop'] }` |
-| `defaultOpen`    | Shows the lists from the start                               |
-| `onHiddenChange` | Reports the values that are off. Save them to restore them.  |
-| `labels`         | Translates the texts                                         |
+| Option            | What it does                                                       |
+| ----------------- | ------------------------------------------------------------------ |
+| `facets`          | The lists. `formatValue` changes the text of a value.              |
+| `others`          | `fade` keeps filtered items pale. Defaults to `hide`.              |
+| `hideUnconnected` | Also filters nodes that lose all of their edges through the filter |
+| `defaultRanges`   | Ranges that start limited, such as `{ Amount: [100, null] }`       |
+| `onRangesChange`  | Reports the limited ranges. Save them to restore them.             |
+| `defaultHidden`   | Values that start switched off, such as `{ Team: ['Shop'] }`       |
+| `defaultOpen`     | Shows the lists from the start                                     |
+| `onHiddenChange`  | Reports the values that are off. Save them to restore them.        |
+| `labels`          | Translates the texts                                               |
 
-A ref has `getHidden()` and `setHidden()`. A graph can have one filter.
+In Vue, Svelte and Angular, a ref has `getHidden()`, `setHidden()`, `getRanges()` and
+`setRanges()`. A graph can have one filter.
+
+### Numbers and dates
+
+For an amount or a date, set `range` on the entry. It then shows bars and two handles
+instead of a list:
+
+```tsx
+import {
+  Graph,
+  GraphFilter,
+  type GraphFilterFacet
+} from '@graphspotlight/react'
+
+interface Transfer {
+  amount: number
+}
+
+const graph = {
+  nodes: [
+    { id: 'anna', label: 'Anna' },
+    { id: 'ben', label: 'Ben' },
+    { id: 'cleo', label: 'Cleo' }
+  ],
+  edges: [
+    { id: 'a', source: 'anna', target: 'ben', data: { amount: 40 } },
+    { id: 'b', source: 'ben', target: 'cleo', data: { amount: 900 } }
+  ]
+}
+const facets: GraphFilterFacet<unknown, Transfer>[] = [
+  { label: 'Amount', range: true, edgeValue: (edge) => edge.data?.amount }
+]
+
+export function Transfers() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphFilter facets={facets} hideUnconnected />
+    </Graph>
+  )
+}
+```
+
+People drag a handle, tap the line or use the arrow keys, Page Up, Page Down, Home and
+End. Both ends are included. A handle at its end stays open, so larger values in new
+data show too. Items without a number always show.
+
+The line is even. If most amounts are small and a few are huge, most bars sit at the
+left. Then return the logarithm and turn it back in `formatValue`.
+<a href="../../storybook/?path=/story/react-building-blocks--filter-range" target="_self">Try
+amounts and dates in Storybook</a>.
+
+## Hide what is in the way
+
+People can hide single nodes, or keep only what they selected. Add the entries to the
+context menu, and the note that undoes it:
+
+```tsx
+import {
+  getHideMenuItems,
+  Graph,
+  GraphContextMenu,
+  GraphHiddenNote
+} from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'router', label: 'Router' },
+    { id: 'printer', label: 'Printer' }
+  ],
+  edges: [{ id: 'cable', source: 'router', target: 'printer' }]
+}
+
+export function Network() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphContextMenu
+        items={(target, engine) => getHideMenuItems(engine, target)}
+      />
+      <GraphHiddenNote />
+    </Graph>
+  )
+}
+```
+
+On one of several selected items, the entries apply to the whole selection. On the
+background, they undo the last step or show all. Put your own entries into the same
+array. The third argument of `getHideMenuItems` translates the texts.
+
+The engine does the same from your own buttons:
+
+| Call                                 | What it does                                             |
+| ------------------------------------ | -------------------------------------------------------- |
+| `engine.hideItems({ nodeIds })`      | Hides these nodes with their edges. `edgeIds` works too. |
+| `engine.showOnlyItems({ nodeIds })`  | Hides everything else                                    |
+| `engine.showAllItems()`              | Shows everything again                                   |
+| `engine.undoHide()`                  | Undoes the last of these steps                           |
+| `engine.getHiddenItems()`            | Returns what is hidden                                   |
+| `engine.setHiddenItems({ nodeIds })` | Restores what you stored, without a step to undo         |
+
+In React, the engine comes from `getEngine()` of the ref. `onHiddenItemsChange` of the
+note and the engine event `hidden:changed` report each change. A
+[saved view](../concepts/saved-views.md) keeps what is hidden.
+
+Hidden nodes keep their places, and the camera does not move. They stay hidden when
+the data changes, and new nodes show, also after `showOnlyItems`. Filters, the timeline
+and the neighborhood work on what is left. The ID of a closed group stands for its
+members.
+<a href="../../storybook/?path=/story/react-building-blocks--hide-nodes" target="_self">Try
+it in Storybook</a>.
+
+## Color and size by data
+
+`GraphStylePicker` shows two menus with the fields that you offer. A choice colors or
+sizes the graph and brings the legend:
+
+```tsx
+import {
+  Graph,
+  GraphStylePicker,
+  type GraphStyleField
+} from '@graphspotlight/react'
+
+interface Service {
+  team: string
+  requests: number
+}
+
+const graph = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { team: 'Shop', requests: 900 } },
+    { id: 'pay', label: 'Payments', data: { team: 'Finance', requests: 120 } }
+  ],
+  edges: [{ id: 'web-pay', source: 'web', target: 'pay' }]
+}
+// Keep the list outside the component.
+const fields: GraphStyleField<Service>[] = [
+  { label: 'Team', nodeValue: (node) => node.data?.team },
+  { label: 'Requests', nodeValue: (node) => node.data?.requests }
+]
+
+export function ServiceMap() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphStylePicker fields={fields} connections defaultColorBy="Team" />
+    </Graph>
+  )
+}
+```
+
+Numbers and dates get a scale from one color to another. Its legend has two handles
+that hide what is outside, and pointing at the scale highlights items with about that
+value. Texts get up to six colors for the most common values, and all others are gray.
+Only numbers and dates can set the size. A field with `edgeValue` colors edges and sets
+their width.
+
+| Option                            | What it does                                                               |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| `fields`                          | What people can choose. `transform: 'log'` spreads very different amounts. |
+| `connections`                     | Also offers the number of edges at a node, with the ID `connections`       |
+| `defaultColorBy`, `defaultSizeBy` | The first choice, by `id` or label of the field                            |
+| `colors`, `gradient`              | Your own colors for texts, and for the lowest and highest number           |
+| `onChoiceChange`                  | Reports `{ colorBy, sizeBy }`, for example to store it                     |
+| `labels`                          | Translates the texts                                                       |
+
+For results of an [analysis](./analytics.md), return the value of the node from
+`nodeValue`. The choice wins over your `styleRules` for color and size, and `None` gives
+your own look back. A graph can have one picker. On a phone it covers much of the
+graph, so place it next to the graph there.
+<a href="../../storybook/?path=/story/react-building-blocks--style-picker" target="_self">Try
+the menus in Storybook</a>.
 
 ## Focus on a neighborhood
 
@@ -265,7 +442,7 @@ For a short text under the pointer, use the
 ## Context menu
 
 `items` gets the node or edge under the pointer, or `{ type: 'canvas', position }`
-for the background, and returns the entries. Empty entries are left out, so you
+for the background, and the engine. It returns the entries. Empty entries are left out, so you
 can write conditions inline. `'separator'` draws a line, and `disabled` greys an
 entry out. Without entries, the browser shows its own menu.
 
@@ -297,7 +474,8 @@ it with 3,000 nodes</a>.
 
 ## Place them yourself
 
-`GraphSearch` and `GraphFilter` take a corner as `position`. With `static` they
+`GraphSearch`, `GraphFilter`, `GraphStylePicker` and `GraphHiddenNote` take a corner as
+`position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
 the style `{ zIndex: 102 }`, so that an open list covers the details.
 
@@ -313,22 +491,30 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphHiddenNote,
   attachGraphLoading,
   attachGraphNeighborhood,
   attachGraphPopover,
-  attachGraphSearch
+  attachGraphSearch,
+  attachGraphStylePicker
 } from '@graphspotlight/engine'
 
 // Empty elements of your page, for example <div id="search"></div>.
 const searchElement = document.querySelector<HTMLElement>('#search')!
 const filterElement = document.querySelector<HTMLElement>('#filter')!
 const detailsElement = document.querySelector<HTMLElement>('#details')!
+const noteElement = document.querySelector<HTMLElement>('#note')!
+const pickerElement = document.querySelector<HTMLElement>('#picker')!
 
 const removeSearch = attachGraphSearch(searchElement, engine)
 attachGraphFilter(filterElement, engine, {
   facets: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
 })
 attachGraphDetails(detailsElement, engine)
+attachGraphHiddenNote(noteElement, engine)
+attachGraphStylePicker(pickerElement, engine, {
+  fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
+})
 attachGraphContextMenu(engine, { items: () => [] })
 attachGraphNeighborhood(engine, { nodeId: 'orders', steps: 2 })
 
