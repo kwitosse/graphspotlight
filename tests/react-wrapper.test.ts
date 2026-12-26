@@ -620,6 +620,74 @@ describe('Graph React wrapper', () => {
     await act(async () => mounted.root.unmount())
   })
 
+  it('spreads the nodes when the first layout fails, and only then', async () => {
+    const failure = new Error('no tree')
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'failing',
+      run: () => Promise.reject(failure)
+    }
+    const onError = vi.fn()
+    const nodes = ['a', 'b', 'c'].map((id) => ({ id, data: { label: id } }))
+    const mounted = await mountGraph({ graph: { nodes }, layout, onError })
+    const places = () =>
+      mounted
+        .ready()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position && `${position.x} ${position.y}`)
+    await vi.waitFor(() => expect(places()).not.toContain(null))
+    expect(new Set(places()).size).toBe(3)
+    expect(onError.mock.calls).toEqual([[failure]])
+
+    const placed = nodes.map((node, x) => ({ ...node, position: { x, y: 0 } }))
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: { nodes: placed },
+          layout,
+          rendererFactory: mounted.rendererFactory,
+          onError
+        })
+      )
+    })
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 60)))
+    expect(places()).toEqual(['0 0', '1 0', '2 0'])
+    expect(onError).toHaveBeenCalledTimes(2)
+    await act(async () => mounted.root.unmount())
+  })
+
+  it('keeps a highlighted path bright through a closed group', async () => {
+    const mounted = await mountGraph({
+      graph: {
+        nodes: ['s', 'a', 'b', 't'].map((id, x) => ({
+          id,
+          data: { label: id },
+          position: { x: x * 100, y: 0 }
+        })),
+        edges: [
+          { id: 'sa', source: 's', target: 'a' },
+          { id: 'ab', source: 'a', target: 'b' },
+          { id: 'bt', source: 'b', target: 't' }
+        ]
+      },
+      groups: [{ id: 'g', nodeIds: ['a', 'b'] }],
+      collapsedGroupIds: ['g'],
+      highlight: {
+        highlightedNodeIds: ['s', 'a', 'b', 't'],
+        highlightedEdgeIds: ['sa', 'ab', 'bt']
+      }
+    })
+    mounted.ready().getEngine()!.render()
+    const { nodes, edges } = vi.mocked(mounted.renderer.render).mock
+      .lastCall![0]
+    expect(nodes).toHaveLength(3)
+    expect(edges).toHaveLength(2)
+    expect([...nodes, ...edges].map(({ style }) => style.opacity)).toEqual([
+      1, 1, 1, 1, 1
+    ])
+    await act(async () => mounted.root.unmount())
+  })
+
   it('does not echo an equivalent controlled viewport back to its owner', async () => {
     const viewport = { center: { x: 10, y: 20 }, zoom: 1.2 }
     const graph = { nodes: [{ id: 'a', data: { label: 'Alpha' } }] }

@@ -402,12 +402,15 @@ the same font, direction, center alignment and alphabetic baseline as drawing.
 The pure label-ID inspector uses a conservative estimator rather than Canvas
 font metrics. Explicit layout centers anchor the full block.
 
-Wait for `document.fonts.ready` before the initial render. Call
-`renderer.invalidateLabels()` after fonts change; it requests a fresh engine
+A mounted renderer measures and draws again when the browser has loaded a web
+font that its labels use. With custom visuals or layers, it does so for every
+loaded font. It stops listening when it is unmounted. The browser does not
+report a `FontFace` that was loaded before `document.fonts.add()`. Call
+`renderer.invalidateLabels()` in that case and after other font changes; it requests a fresh engine
 render when attached, or schedules a standalone renderer redraw. It clears reused
 font metrics before scheduling, including when scheduling fails. Layout resolves
 on every render; exact metrics for identical font/text state may be reused without
-changing the cached world scene. No font listeners are installed automatically.
+changing the cached world scene.
 Unformatted one-line labels keep existing Canvas top/middle anchors.
 
 The live Canvas metric LRU holds at most 16,384 entries and 262,144 serialized-key

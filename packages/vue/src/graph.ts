@@ -735,7 +735,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
                   ? { ...layoutOptions(), fitToView: false }
                   : layoutOptions()
               ),
-            () => current.active && current.layoutRun === run
+            () => current.active && current.layoutRun === run,
+            automaticOptions()
           )
         }
         if (!current.active || current.layoutRun !== run) return

@@ -1,4 +1,5 @@
 import type { ResolvedTheme } from './contract.js'
+import { fontVersion } from './font-loads.js'
 import { parseOpaqueColor } from './opaque-color.js'
 import { renderColorScheme } from './styles.js'
 import { SvgPathBuilder } from './svg-export.js'
@@ -354,6 +355,7 @@ export function measurePath(points: readonly ScreenPoint[]): MeasuredPath {
 
 const MAX_TEXTS = 4096
 const widths = new Map<string, number>()
+let widthsVersion = 0
 let ruler: CanvasRenderingContext2D | null | undefined
 
 function font(mark: Pick<TextMark, 'weight' | 'size' | 'family'>): string {
@@ -362,6 +364,10 @@ function font(mark: Pick<TextMark, 'weight' | 'size' | 'family'>): string {
 
 /** Width at 100 units, so that one entry serves every size. */
 function textWidth(text: string, weight: number, family: string): number {
+  if (widthsVersion !== fontVersion()) {
+    widthsVersion = fontVersion()
+    widths.clear()
+  }
   const key = `${weight} ${family}\n${text}`
   const known = widths.get(key)
   if (known !== undefined) return known

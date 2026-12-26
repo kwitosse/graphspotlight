@@ -1290,6 +1290,20 @@ const layout = createTreeLayout({
 })
 ```
 
+A strict tree gives every node at most one parent. If a person has two managers,
+or the graph has a cycle, the layout fails and names the edge. Pass
+`mode: 'spanning'` to draw such a graph. It places each node below one of its
+parents and draws the other edges across the tree:
+
+```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+const layout = createTreeLayout({ mode: 'spanning', direction: 'TB' })
+```
+
+When the first layout fails, the framework components report the error and use
+the automatic layout, so that the nodes do not lie on one point.
+
 Fit the view after the layout, or the lowest row can end up outside of it. In
 React:
 

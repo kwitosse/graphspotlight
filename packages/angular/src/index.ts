@@ -1066,7 +1066,11 @@ export class GraphComponent {
             }
             return job.finished
           },
-          () => current
+          () => current,
+          {
+            ...layoutOptions,
+            ...(fit !== undefined && { fitToView: fit })
+          }
         )
       } else if (layout === undefined) {
         const job = startInitialLayout(engine, {

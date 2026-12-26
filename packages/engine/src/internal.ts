@@ -16,6 +16,7 @@ export {
   finishLayout,
   runGraphLayout,
   isArranging,
+  placeAfterFailure,
   onLayoutFit,
   updateGraphViewport
 } from './binding-props.js'
