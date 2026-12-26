@@ -447,3 +447,51 @@ describe('DOM graph input lifecycle', () => {
     input.dispose()
   })
 })
+
+describe('focus ring of the browser', () => {
+  function focusable(outlineStyle = 'auto') {
+    const input = setup()
+    const surface = input.surface as unknown as HTMLElement
+    const focus = vi.fn()
+    Object.assign(surface, {
+      focus,
+      ownerDocument: {
+        defaultView: {
+          navigator: { platform: 'Linux' },
+          getComputedStyle: () => ({
+            outlineStyle: surface.style.outlineStyle || outlineStyle
+          })
+        }
+      }
+    })
+    const press = () => {
+      input.send('pointerdown', { pointerType: 'mouse' })
+      input.send('pointerup', { pointerType: 'mouse' })
+    }
+    return { ...input, focus, press, ring: () => surface.style.outlineStyle }
+  }
+
+  it('stays away after a mouse press and returns with the keyboard', () => {
+    const { send, focus, press, ring, dispose } = focusable()
+    press()
+    expect(focus).toHaveBeenCalled()
+    expect(ring()).toBe('none')
+    send('keydown', { key: 'Shift' })
+    expect(ring()).toBe('none')
+    send('keydown', { key: 'ArrowRight' })
+    expect(ring()).toBe('')
+    press()
+    press()
+    expect(ring()).toBe('none')
+    send('blur')
+    expect(ring()).toBe('')
+    dispose()
+  })
+
+  it('leaves a focus style of the application alone', () => {
+    const { press, ring, dispose } = focusable('solid')
+    press()
+    expect(ring()).toBe('')
+    dispose()
+  })
+})

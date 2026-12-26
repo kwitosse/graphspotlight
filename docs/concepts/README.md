@@ -44,7 +44,7 @@ Start here when learning how the current GraphSpotlight packages fit together.
 - `styling.md`: theme defaults, explicit item style overrides, interaction
   overlays, and current styling limits.
 - [Style scales and legends](style-scales.md): numeric, logarithmic, color,
-  category and radius mappings with app-owned legend models.
+  category and radius mappings, and `GraphLegend`.
 - [Ready-made styles](ready-made-styles.md): metric cards, rings, pies, portraits
   and moving, gradient or road-like edges from one function call.
 - [Custom Canvas visuals](custom-canvas-visuals.md): bounded node/edge drawings,

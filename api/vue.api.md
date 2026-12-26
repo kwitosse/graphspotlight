@@ -471,6 +471,7 @@ interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
     fitToView(options?: GraphEngineFitOptions): ViewportState | null;
     centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean;
     exportImage(options?: GraphImageExportOptions): GraphImageExport | null;
+    exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null;
     runLayout(options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
     clearPositionMemory(): void;
     render(): void;
@@ -621,6 +622,72 @@ type GraphItem<NodeData = unknown, EdgeData = unknown> = {
 
 // GraphItemTime
 type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+
+// GraphLegend @experimental
+const GraphLegend: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<GraphPanelPosition>;
+    };
+    sections: {
+        required: true;
+        type: PropType<LegendOptions["sections"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<GraphPanelPosition>;
+    };
+    sections: {
+        required: true;
+        type: PropType<LegendOptions["sections"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{}>, {
+    position: GraphPanelPosition;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphLegendItem
+interface GraphLegendItem<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly color?: string;
+    readonly size?: number;
+    readonly dashed?: boolean;
+    readonly node?: (node: GraphNode<NodeData>) => boolean;
+    readonly edge?: (edge: GraphEdge<EdgeData>) => boolean;
+}
+
+// GraphLegendScale
+interface GraphLegendScale {
+    readonly legend: readonly {
+        readonly input: number | string | null;
+        readonly kind: 'missing' | 'value';
+        readonly output: number | string;
+    }[];
+}
+
+// GraphLegendSection
+interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
+    readonly title?: string;
+    readonly scale?: GraphLegendScale;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => unknown;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => unknown;
+    readonly format?: (value: number | string | null) => string;
+    readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
+}
 
 // GraphLongPressEvent @experimental
 interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEventBase {
@@ -838,6 +905,48 @@ interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
 }
 
+// GraphSvgExport
+interface GraphSvgExport {
+    readonly styleTransitions?: StyleTransitionReport;
+    readonly edgeFlow?: EdgeFlowReport;
+    readonly edgeCrossings?: EdgeCrossingReport;
+    readonly type: 'image/svg+xml';
+    readonly svg: string;
+    readonly dataUrl: string;
+    readonly width: number;
+    readonly height: number;
+    readonly scale?: number;
+    readonly viewBox: readonly [
+        number,
+        number,
+        number,
+        number
+    ];
+    readonly scope: 'graph' | 'selection' | 'viewport';
+    readonly empty: boolean;
+    readonly omittedLayerIds: readonly string[];
+    readonly includedLayerIds: readonly string[];
+    readonly unboundedLayerIds: readonly string[];
+    readonly omittedVisuals: readonly GraphSvgVisualReference[];
+    readonly rasterVisualIds: readonly GraphSvgVisualReference[];
+    readonly containsRasterImages: boolean;
+    readonly fontFamilies: readonly string[];
+    readonly labelPlacementBudget?: {
+        readonly omittedCount: number;
+        readonly reason: 'time' | 'work';
+    };
+}
+
+// GraphSvgExportOptions
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+    readonly scale?: number;
+    readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
+    readonly maxElements?: number;
+    readonly maxBytes?: number;
+    readonly maxRasterPixels?: number;
+    readonly includeLabelPlacementBudget?: boolean;
+}
+
 // GraphTime
 type GraphTime = Date | number;
 
@@ -997,6 +1106,7 @@ interface RenderThemeInput {
     readonly edge?: EdgeStyleInput;
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
+    readonly denseEdge?: Partial<DenseEdgeStyle> | false;
 }
 
 // SelectionState
@@ -1026,6 +1136,9 @@ type FilterOptions = GraphFilterOptions<any, any>;
 
 // Item
 type Item = GraphItem<any, any>;
+
+// LegendOptions
+type LegendOptions = GraphLegendOptions<any, any>;
 
 // MarkedRaw
 type MarkedRaw = ReturnType<typeof markRaw<object>>;

@@ -49,7 +49,7 @@ export const layout = createHierarchicalLayout({
 ### Vue
 
 Install `@graphspotlight/vue`, `@graphspotlight/core`, `@graphspotlight/engine` and
-`@graphspotlight/layouts`. Set the height on `Graph` itself.
+`@graphspotlight/layouts`. The graph fills its parent, so give the parent or `Graph` itself a height.
 
 ```vue
 <script setup lang="ts">

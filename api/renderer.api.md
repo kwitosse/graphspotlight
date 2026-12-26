@@ -86,6 +86,14 @@ interface CanvasGraphLayer<NodeData = unknown, EdgeData = unknown> extends Layer
     readonly type: 'canvas';
     readonly order?: CanvasLayerOrder;
     bounds?(context: GraphLayerContext<NodeData, EdgeData>): readonly GraphLayerBounds[];
+    labelBackgrounds?(context: GraphLayerContext<NodeData, EdgeData>): readonly {
+        readonly fill: string;
+        readonly height: number;
+        readonly opacity?: number;
+        readonly width: number;
+        readonly x: number;
+        readonly y: number;
+    }[];
     svg?(context: GraphLayerContext<NodeData, EdgeData>): readonly GraphSvgPrimitive[];
     mount?(context: GraphLayerMountContext<NodeData, EdgeData>): (() => void) | void;
     draw(context: CanvasRenderingContext2D, layer: GraphLayerContext<NodeData, EdgeData>): void;
@@ -315,6 +323,12 @@ const DEFAULT_VIEWPORT_PADDING: ViewportPadding;
 
 // DEFAULT_VIEWPORT_STATE
 const DEFAULT_VIEWPORT_STATE: ViewportState;
+
+// DenseEdgeStyle
+interface DenseEdgeStyle {
+    readonly opacity: number;
+    readonly arrowSize: number;
+}
 
 // DisplayDetailContext
 interface DisplayDetailContext {
@@ -1631,6 +1645,19 @@ interface MovingEdgeVisualOptions<E = unknown> extends EdgeVisualOptions<E> {
 // NODE_SHAPE_OUTLINES
 const NODE_SHAPE_OUTLINES: Readonly<Record<PolygonShape, readonly ScreenPoint[]>>;
 
+// NodeBadge
+interface NodeBadge {
+    readonly position?: NodeBadgePosition;
+    readonly text?: number | string;
+    readonly icon?: string;
+    readonly color?: string;
+    readonly textColor?: string;
+    readonly size?: number;
+}
+
+// NodeBadgePosition
+type NodeBadgePosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+
 // NodeLabelPresentationOptions
 interface NodeLabelPresentationOptions {
     readonly avoidNodeOverlap?: boolean;
@@ -1861,6 +1888,7 @@ interface RenderThemeInput {
     readonly edge?: EdgeStyleInput;
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
+    readonly denseEdge?: Partial<DenseEdgeStyle> | false;
 }
 
 // RenderViewIdentity
@@ -1883,6 +1911,7 @@ interface ResolveEdgeStyleInput {
     readonly style?: EdgeStyleInput;
     readonly interaction?: InteractionRenderState;
     readonly interactionStyles?: ResolvedInteractionStyleSet;
+    readonly edgeCount?: number;
 }
 
 // ResolveLabelStyleInput
@@ -1932,6 +1961,7 @@ interface ResolvedEdgeStyle {
     readonly opacity: number;
     readonly visible: boolean;
     readonly curved: boolean;
+    readonly cornerRadius?: number;
     readonly arrow: RenderArrowStyle;
 }
 
@@ -1959,6 +1989,7 @@ interface ResolvedInteractionStyleSet {
 
 // ResolvedLabelStyle
 interface ResolvedLabelStyle {
+    readonly placement?: 'below' | 'inside';
     readonly maxWidth?: number;
     readonly maxLines?: number;
     readonly lineHeight?: number;
@@ -1988,6 +2019,11 @@ interface ResolvedNodeStyle {
     readonly opacity: number;
     readonly visible: boolean;
     readonly haloWidth?: number;
+    readonly icon?: string;
+    readonly iconColor?: string;
+    readonly image?: string;
+    readonly imageFit?: 'contain' | 'cover';
+    readonly badges?: readonly NodeBadge[];
 }
 
 // ResolvedTheme
@@ -1998,6 +2034,7 @@ interface ResolvedTheme {
     readonly edge: ResolvedEdgeStyle;
     readonly label: ResolvedLabelStyle;
     readonly edgeLabel?: ResolvedLabelStyle;
+    readonly denseEdge?: DenseEdgeStyle;
 }
 
 // RoadEdgeVisualOptions
@@ -2055,6 +2092,7 @@ interface SlimCanvasGraphRendererOptions<NodeData = unknown, EdgeData = unknown>
     readonly worldEdgeStroke?: WorldStrokeOptions;
     readonly worldInteractionNodeStroke?: WorldStrokeOptions;
     readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
+    readonly images?: CanvasImageCache;
 }
 
 // SparklineVisualOptions
@@ -2566,7 +2604,7 @@ function screenToWorld(viewport: ViewportState, point: ScreenPoint): WorldPoint;
 function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;
 
 // strokedEdgeGeometry
-function strokedEdgeGeometry(geometry: EdgePathGeometry, markers: readonly EdgeMarkerGeometry[], strokeWidth: number, scale?: number): EdgePathGeometry;
+function strokedEdgeGeometry(geometry: EdgePathGeometry, markers: readonly EdgeMarkerGeometry[], strokeWidth: number, scale?: number, opacity?: number): EdgePathGeometry;
 
 // traceEdgeCrossingDisplay
 function traceEdgeCrossingDisplay(sink: EdgeCrossingPathSink, display: EdgeCrossingDisplay): void;

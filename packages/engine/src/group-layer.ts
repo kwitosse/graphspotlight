@@ -4,6 +4,11 @@ import type {
   GraphLayerContext,
   GraphSvgPrimitive
 } from '@graphspotlight/renderer'
+import {
+  colorOver,
+  textDirection,
+  type FilledArea
+} from '@graphspotlight/renderer/internal'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
 import type { GraphViewSnapshot } from './view.js'
 
@@ -13,6 +18,8 @@ export interface GroupRectangle {
   readonly y: number
   readonly width: number
   readonly height: number
+  /** That of the most visible member, so a box fades with what it holds. */
+  readonly opacity: number
 }
 
 /** Paddings of the boxes that the framework bindings draw. */
@@ -65,7 +72,8 @@ export function groupRectangles<N, E>(
     let left = Infinity,
       right = -Infinity,
       top = Infinity,
-      bottom = -Infinity
+      bottom = -Infinity,
+      opacity = 0
     for (const key of group.visibleNodeKeys) {
       const node = nodes.get(key)
       if (!node) continue
@@ -73,6 +81,7 @@ export function groupRectangles<N, E>(
       right = Math.max(right, node.position.x + node.size.width / 2)
       top = Math.min(top, node.position.y - node.size.height / 2)
       bottom = Math.max(bottom, node.position.y + node.size.height / 2)
+      opacity = Math.max(opacity, Math.min(1, node.style.opacity))
     }
     if (left === Infinity) continue
     const room = padding + nestedPadding * (levels.get(group.id) ?? 0)
@@ -81,7 +90,8 @@ export function groupRectangles<N, E>(
       x: left - room,
       y: top - room,
       width: right - left + room * 2,
-      height: bottom - top + room * 2
+      height: bottom - top + room * 2,
+      opacity
     })
   }
   return result
@@ -90,8 +100,14 @@ export function groupRectangles<N, E>(
 /** Leaves room for the button of `createGroupControlLayer`, in CSS pixels. */
 const GROUP_LABEL_INSET = 28
 const GROUP_LABEL_SIZE = 12
+/** The plate behind a name that keeps the border and edges away from it. */
+const GROUP_LABEL_HEIGHT = 16
+const GROUP_LABEL_PADDING = 4
 /** Half the height of the button on the top border, in CSS pixels. */
 const GROUP_TOP_MARGIN = 12
+const GROUP_RADIUS = 8
+const GROUP_FILL = 'rgba(80,120,200,0.08)'
+const GROUP_STROKE = 'rgba(80,120,200,0.45)'
 
 /** Non-interactive group backgrounds; reads current positions on every draw. */
 export function createGroupBackgroundLayer<N, E>(options: {
@@ -111,6 +127,7 @@ export function createGroupBackgroundLayer<N, E>(options: {
     ![padding, nestedPadding].every((value) => value >= 0 && value < Infinity)
   )
     throw new Error('Group padding must be finite and nonnegative.')
+  const { fill = GROUP_FILL, stroke = GROUP_STROKE } = options
   const rectangles = (layer: GraphLayerContext<N, E>) =>
     groupRectangles(
       options.snapshot().groups ?? [],
@@ -118,16 +135,52 @@ export function createGroupBackgroundLayer<N, E>(options: {
       padding,
       nestedPadding
     )
+  const areas = (boxes: readonly GroupRectangle[]) =>
+    boxes.map(({ x, y, width, height, opacity }): FilledArea => ({
+      x,
+      y,
+      width,
+      height,
+      fill,
+      opacity
+    }))
+  const radius = ({ width, height }: GroupRectangle, zoom: number) =>
+    Math.min(GROUP_RADIUS / zoom, width / 4, height / 4)
+  /** Widths in CSS pixels from the last drawing, for the SVG. */
+  let widths = new Map<string, number>()
+  const nameWidth = (text: string) =>
+    widths.get(text) ?? text.length * GROUP_LABEL_SIZE * 0.62
+  /** The name of a box and its plate, painted over the boxes before it. */
   const label = (
-    layer: GraphLayerContext<N, E>,
-    { x, y, group }: GroupRectangle
-  ) => ({
-    x: x + GROUP_LABEL_INSET / layer.viewport.zoom,
-    y: y + (GROUP_LABEL_SIZE * 0.36) / layer.viewport.zoom,
-    text: group.label,
-    fontSize: GROUP_LABEL_SIZE / layer.viewport.zoom,
-    fontFamily: layer.snapshot.theme.label.fontFamily
-  })
+    { theme }: GraphLayerContext<N, E>['snapshot'],
+    zoom: number,
+    boxes: readonly FilledArea[],
+    index: number,
+    { x, y, group, opacity }: GroupRectangle
+  ) => {
+    const left = x + GROUP_LABEL_INSET / zoom
+    const padded = GROUP_LABEL_PADDING / zoom
+    return {
+      x: left,
+      y: y + (GROUP_LABEL_SIZE * 0.36) / zoom,
+      text: group.label,
+      direction: textDirection(group.label),
+      fontSize: GROUP_LABEL_SIZE / zoom,
+      fontFamily: theme.label.fontFamily,
+      // Stays readable, like the labels of dimmed nodes.
+      opacity: (1 + opacity) / 2,
+      plate: {
+        x: left - padded,
+        y: y - GROUP_LABEL_HEIGHT / 2 / zoom,
+        height: GROUP_LABEL_HEIGHT / zoom,
+        rx: padded,
+        fill: colorOver(theme.backgroundColor, boxes.slice(0, index + 1), {
+          x: left,
+          y
+        })
+      }
+    }
+  }
   return {
     id: options.id ?? 'graphora-group-backgrounds',
     type: 'canvas',
@@ -135,10 +188,9 @@ export function createGroupBackgroundLayer<N, E>(options: {
     order: 'underlay',
     bounds: (layer) =>
       rectangles(layer).flatMap((rect): GraphLayerBounds[] => {
-        const { x, y, width, height } = rect
+        const { x, y, width, height, group } = rect
         const box = { x, y, width, height }
         if (!options.labels) return [box]
-        const { text } = label(layer, rect)
         return [
           { ...box, margin: { top: GROUP_TOP_MARGIN } },
           // The name keeps its size on screen and can be wider than the box.
@@ -149,64 +201,105 @@ export function createGroupBackgroundLayer<N, E>(options: {
             height: 0,
             margin: {
               top: GROUP_TOP_MARGIN,
-              right: GROUP_LABEL_INSET + text.length * GROUP_LABEL_SIZE * 0.62
+              right:
+                GROUP_LABEL_INSET + group.label.length * GROUP_LABEL_SIZE * 0.62
             }
           }
         ]
       }),
+    labelBackgrounds: (layer) => areas(rectangles(layer)),
     svg(layer): readonly GraphSvgPrimitive[] {
-      return rectangles(layer).flatMap((rect): GraphSvgPrimitive[] => {
-        const { x, y, width, height } = rect
+      const { zoom } = layer.viewport
+      const boxes = rectangles(layer)
+      const filled = areas(boxes)
+      return boxes.flatMap((rect, index): GraphSvgPrimitive[] => {
         const box: GraphSvgPrimitive = {
           type: 'rect',
-          x,
-          y,
-          width,
-          height,
-          fill: options.fill ?? 'rgba(80,120,200,0.08)',
-          stroke: options.stroke ?? 'rgba(80,120,200,0.45)',
-          strokeWidth: 1 / layer.viewport.zoom
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+          rx: radius(rect, zoom),
+          fill,
+          stroke,
+          strokeWidth: 1 / zoom,
+          opacity: rect.opacity
         }
         if (!options.labels) return [box]
-        const { theme } = layer.snapshot
-        const text = {
-          type: 'text',
-          ...label(layer, rect),
-          textAnchor: 'start'
-        } as const
+        const { plate, x, ...text } = label(
+          layer.snapshot,
+          zoom,
+          filled,
+          index,
+          rect
+        )
+        const width = nameWidth(text.text) / zoom
+        const rtl = text.direction === 'rtl'
         return [
           box,
           {
-            ...text,
-            fill: theme.backgroundColor,
-            stroke: theme.backgroundColor,
-            strokeWidth: 4 / layer.viewport.zoom
+            type: 'rect',
+            ...plate,
+            width: width + (2 * GROUP_LABEL_PADDING) / zoom
           },
-          { ...text, fill: theme.label.fill }
+          {
+            type: 'text',
+            ...text,
+            // The start of right-to-left text is its right end.
+            x: rtl ? x + width : x,
+            textAnchor: 'start',
+            fill: layer.snapshot.theme.label.fill
+          }
         ]
       })
     },
     draw(context, layer) {
-      for (const rect of rectangles(layer)) {
-        context.fillStyle = options.fill ?? 'rgba(80,120,200,0.08)'
-        context.strokeStyle = options.stroke ?? 'rgba(80,120,200,0.45)'
-        context.lineWidth = 1 / layer.viewport.zoom
-        context.fillRect(rect.x, rect.y, rect.width, rect.height)
-        context.strokeRect(rect.x, rect.y, rect.width, rect.height)
+      const { zoom } = layer.viewport
+      const boxes = rectangles(layer)
+      const filled = areas(boxes)
+      const measured = new Map<string, number>()
+      const alpha = context.globalAlpha
+      for (const [index, rect] of boxes.entries()) {
+        context.globalAlpha = alpha * rect.opacity
+        context.fillStyle = fill
+        context.strokeStyle = stroke
+        context.lineWidth = 1 / zoom
+        context.beginPath()
+        context.roundRect(
+          rect.x,
+          rect.y,
+          rect.width,
+          rect.height,
+          radius(rect, zoom)
+        )
+        context.fill()
+        context.stroke()
         if (!options.labels) continue
-        const { theme } = layer.snapshot
-        const { x, y, text, fontSize, fontFamily } = label(layer, rect)
+        const { plate, x, y, text, direction, fontSize, fontFamily, opacity } =
+          label(layer.snapshot, zoom, filled, index, rect)
         context.font = `${fontSize}px ${fontFamily}`
+        context.direction = direction
         context.textAlign = 'left'
         context.textBaseline = 'alphabetic'
-        // Covers the border behind the name.
-        context.strokeStyle = theme.backgroundColor
-        context.lineWidth = 4 / layer.viewport.zoom
-        context.lineJoin = 'round'
-        context.strokeText(text, x, y)
-        context.fillStyle = theme.label.fill
+        const { width } = context.measureText(text)
+        measured.set(text, width * zoom)
+        context.globalAlpha = alpha
+        context.fillStyle = plate.fill
+        context.beginPath()
+        context.roundRect(
+          plate.x,
+          plate.y,
+          width + (2 * GROUP_LABEL_PADDING) / zoom,
+          plate.height,
+          plate.rx
+        )
+        context.fill()
+        context.globalAlpha = alpha * opacity
+        context.fillStyle = layer.snapshot.theme.label.fill
         context.fillText(text, x, y)
       }
+      context.globalAlpha = alpha
+      widths = measured
     }
   }
 }

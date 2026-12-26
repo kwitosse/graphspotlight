@@ -10,7 +10,8 @@
   cards".
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
-- The graph fills its element. Give it a height, or it stays blank.
+- The graph fills its parent. Give the parent or the graph a height, or it stays
+  blank.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
   every render and can arrange the graph again.

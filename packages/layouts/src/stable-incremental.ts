@@ -558,9 +558,11 @@ export class StableIncrementalLayout<
         fail('cancelled', 'cancelled-or-superseded')
       if (
         error instanceof Error &&
-        /Fixed node .* requires an explicit position|Incremental region cannot contain node|Fixed node .* lies outside its region/.test(
-          error.message
-        )
+        [
+          ' requires an explicit position',
+          'Incremental region cannot contain node',
+          ' lies outside its region'
+        ].some((text) => error.message.includes(text))
       )
         fail('conflict', 'solver-constraint-conflict')
       if (!(error instanceof StableIncrementalFailure)) {

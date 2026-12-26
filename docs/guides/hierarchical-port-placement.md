@@ -27,10 +27,10 @@ See [ELK port constraints](https://eclipse.dev/elk/reference/options/org-eclipse
 and [coordinate systems](https://eclipse.dev/elk/documentation/tooldevelopers/graphdatastructure/coordinatesystem.html).
 
 The candidate list and its exclusivity rule belong to this host. ELK does
-not search a candidate set here. The stock `createElkLayout({ elk, ports: true })`
-continues to reject constrained semantic ports. The
+not search a candidate set here. For fixed sides without such a rule, pass a
+function as the [`ports` option](./layouts.md#use-the-optional-elk-layered-adapter)
+of `createElkLayout`. The
 <a href="../../storybook/?path=/story/pipeline-port-fixture--route-review-pipeline" target="_self">routing fixture</a>
 is the separate example for picking an obstacle-safe route after node placement.
 This recipe covers a flat four-node graph with known rectangular boxes and one
-section per edge. Compound placement, arbitrary port candidate optimization,
-and transferring raw routes into GraphSpotlight's engine renderer remain open.
+section per edge. Choosing among many port candidates remains open.

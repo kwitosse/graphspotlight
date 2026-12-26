@@ -5,6 +5,53 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## 0.1.0-alpha.7 (not published yet)
+
+**Default pictures change**
+
+Saved positions stay as they are. Everything else can look different after the update:
+
+- The hierarchical, tree, radial, concentric, circular, grid, constrained DAG and
+  circle pack layouts know the size of your nodes without `measureNodes`, so cards no
+  longer overlap.
+- The hierarchical layout keeps siblings in the order of your data, crosses fewer
+  edges, makes room for edge labels and node names, and arranges unconnected parts in
+  rows. `packComponents: false` puts them side by side as before.
+- Bends of routed edges are rounded. The edge style `cornerRadius: 0` keeps them sharp.
+- Above 150 edges, edges without a style of their own become translucent and their
+  arrows smaller. The theme option `denseEdge: false` turns that off.
+- After a layout, the view frames whole nodes and their names. It stops at zoom 1.25,
+  or at zoom 2 when you pass fit options. `maxZoom` sets another limit.
+- The ELK adapter draws its own routes by default instead of straight edges.
+- `<Graph>` in React and Vue fills a parent that has a height. Before, it was 1 px
+  tall without a style or class of its own.
+- Group boxes are rounded, names appear on hover only where there is room, and edge
+  labels stay clear of nodes.
+
+**New**
+
+- **Nodes:** the styles `icon`, `iconColor`, `image`, `imageFit` and `badges`, and
+  labels inside a node with `placement: 'inside'`. They work in Canvas, WebGL, PNG and
+  SVG.
+- **Legend:** `GraphLegend` explains colors, sizes and lines in all four frameworks.
+  A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
+- **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
+  results into a graph.
+- **Layouts:** `edgeRouting: 'orthogonal'` for the hierarchical layout. The ELK adapter
+  accepts `ports`, open groups and ELK's own options. `createObstacleRouter()` works
+  directly as `layout`.
+- `exportSvg` in all four frameworks, `runLayout()` without a `layout`, and CSV export
+  of the fields in `data`.
+- **Your own layouts** can ask for node sizes and label sizes with the capabilities
+  `measuresNodes` and `labelRoom`.
+
+**Fixed**
+
+- A badge or other drawing that reaches past its node no longer blanks the graph.
+- `setTheme` with another theme of the same light or dark scheme restyles what is
+  already drawn.
+- Labels that start with a Hebrew or Arabic letter run from right to left.
+
 ## 0.1.0-alpha.6 (not published yet)
 
 **Breaking changes before the beta**

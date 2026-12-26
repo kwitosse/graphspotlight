@@ -110,7 +110,7 @@ const engine = createGraphEngine({
 })
 engine.mount(container)
 
-// The group frame follows visible members. ELK receives a flat snapshot.
+// The group frame follows visible members. ELK keeps other cards out of it.
 engine.setViewGroups({
   groups: [
     {

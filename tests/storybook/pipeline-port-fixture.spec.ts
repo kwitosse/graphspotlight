@@ -40,7 +40,7 @@ test('routes the pipeline in two orientations and retains the last published dia
     .getByText('Port assignments and diagnostics', { exact: true })
     .click()
   await expect(page.getByLabel('Pipeline diagnostics')).toContainText(
-    'This ELK adapter does not map semantic anchors or port constraints to ELK ports.'
+    'ELK needs to know the ports. Pass a function as the ports option that returns the sides of each edge.'
   )
   await page.getByText('Copyable example', { exact: true }).click()
   await expect(page.locator('details pre code')).toContainText(

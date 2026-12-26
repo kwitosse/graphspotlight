@@ -98,9 +98,11 @@ export function demoActions(handle: () => GraphHandle | undefined) {
     showAll: () => handle()?.fitToView({ padding: 36, extent: 'rendered' }),
     imageSize() {
       const image = handle()?.exportImage({ scope: 'graph', scale: 2 })
+      const vector = handle()?.exportSvg({ scope: 'graph' })
       const nodes = handle()?.getEngine()?.snapshot().nodes.length ?? 0
       return image
-        ? `${nodes} nodes, ${image.width} by ${image.height} pixels`
+        ? `${nodes} nodes, ${image.width} by ${image.height} pixels` +
+            (vector ? ', also as SVG' : '')
         : 'No graph'
     }
   }

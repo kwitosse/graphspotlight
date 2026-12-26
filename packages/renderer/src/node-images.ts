@@ -1,0 +1,110 @@
+import {
+  createCanvasImageCache,
+  type CanvasImageAsset,
+  type CanvasImageCache,
+  type CanvasImageState
+} from './image-assets.js'
+import { warnOnce } from './color-warning.js'
+
+/** Limits for the images of a whole graph, such as a photo on each node. */
+export function createNodeImageCache(): CanvasImageCache {
+  return createCanvasImageCache({
+    maxEntries: 1000,
+    maxImagePixels: 16_000_000,
+    maxTotalPixels: 64_000_000
+  })
+}
+
+/**
+ * Loads the images that node styles name. Nodes with one URL share the image.
+ * When the cache is full, images that were not drawn for longest make room.
+ */
+export class NodeImages {
+  /** In the order of last use. */
+  private readonly assets = new Map<string, CanvasImageAsset>()
+  private readonly drawn = new Set<string>()
+  private readonly full = new Set<string>()
+  private own: CanvasImageCache | null = null
+
+  constructor(
+    private readonly invalidate: () => void,
+    private readonly shared?: CanvasImageCache
+  ) {}
+
+  /** Call before each frame, so that images of this frame stay loaded. */
+  beginFrame(): void {
+    this.drawn.clear()
+  }
+
+  peek(url: string): CanvasImageState | undefined {
+    return this.assets.get(url)?.getState()
+  }
+
+  /** Start loading an image that may be needed soon, if there is room. */
+  request(url: string): void {
+    if (!this.assets.has(url) && !this.full.has(url)) this.acquire(url, false)
+  }
+
+  /** The state of an image that is drawn now. Loads it at first. */
+  use(url: string): CanvasImageState | undefined {
+    const asset = this.assets.get(url) ?? this.acquire(url, true)
+    if (!asset) return undefined
+    if (!this.drawn.has(url)) {
+      this.drawn.add(url)
+      this.assets.delete(url)
+      this.assets.set(url, asset)
+    }
+    return asset.getState()
+  }
+
+  private acquire(url: string, needed: boolean): CanvasImageAsset | undefined {
+    const cache = (this.shared ??
+      (this.own ??= createNodeImageCache())) as CanvasImageCache
+    for (;;)
+      try {
+        const asset = cache.acquire(url)
+        this.full.delete(url)
+        this.assets.set(url, asset)
+        asset.subscribe((state) => {
+          if (state.status === 'error')
+            warnOnce(
+              `could not load the node image ${JSON.stringify(url.slice(0, 200))}: ${state.error.message}`
+            )
+          if (state.status === 'ready' || state.status === 'error')
+            this.invalidate()
+        })
+        return asset
+      } catch (error) {
+        const oldest = needed ? this.assets.keys().next().value : undefined
+        if (
+          error instanceof RangeError &&
+          oldest !== undefined &&
+          !this.drawn.has(oldest)
+        ) {
+          this.assets.get(oldest)?.dispose()
+          this.assets.delete(oldest)
+          continue
+        }
+        this.full.add(url)
+        if (needed)
+          warnOnce(
+            `cannot show all node images: ${error instanceof Error ? error.message : String(error)}`
+          )
+        return undefined
+      }
+  }
+
+  /** Give up the images. The renderer's own cache may keep them for reuse. */
+  release(): void {
+    for (const asset of this.assets.values()) asset.dispose()
+    this.assets.clear()
+    this.drawn.clear()
+    this.full.clear()
+  }
+
+  destroy(): void {
+    this.release()
+    this.own?.dispose()
+    this.own = null
+  }
+}
