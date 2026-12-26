@@ -246,6 +246,8 @@ disconnected components, self-loops, and parallel edges receive complete finite
 positions, although a cycle necessarily prevents every edge from following the
 selected rank direction.
 
+With `keepOrder: true`, a changed graph is arranged
+[in the order of the picture before](../guides/layouts.md#keep-the-order-when-data-changes).
 For insertion into an existing acyclic dependency graph, use
 [stable hierarchy insertion](stable-hierarchy-insertion.md) to retain preferred
 or exact ranks and prior within-rank order through an explicit baseline.

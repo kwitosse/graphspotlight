@@ -59,13 +59,15 @@ Saved positions stay as they are. Everything else can look different after the u
   A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
 - **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
   results into a graph.
+- **Stable hierarchies:** `keepOrder: true` in the hierarchical layout keeps the order
+  that people know when data changes. The picture can have more crossings than a new one.
 - **Layouts:** `edgeRouting: 'orthogonal'` for the hierarchical layout. The ELK adapter
   accepts `ports`, open groups and ELK's own options. `createObstacleRouter()` works
   directly as `layout`.
 - `exportSvg` in all four frameworks, `runLayout()` without a `layout`, and CSV export
   of the fields in `data`.
-- **Your own layouts** can ask for node sizes and label sizes with the capabilities
-  `measuresNodes` and `labelRoom`.
+- **Your own layouts** can ask for node sizes, label sizes and the last picture with the
+  capabilities `measuresNodes`, `labelRoom` and `previousPositions`.
 
 **Fixed**
 
