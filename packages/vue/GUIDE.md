@@ -45,6 +45,11 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
   `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.
   Angular has `graphspotlight-neighborhood`.
+- To show your own content at a node or edge, put `GraphPopover` inside `Graph`,
+  with a function `(item) => …` as child. It opens for the selected item, or for
+  `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
+  gets its first layout, add `GraphLoading`. Angular has `graphspotlight-popover`
+  and `-loading`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
@@ -58,7 +63,8 @@ Sections, to search for when the file is too long to read at once: Before you wr
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
-- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. Add
+- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. `tooltip`
+  alone shows nothing for a node whose name is visible. Pass a function for more. Add
   `highlightNeighborsOn="selection"` to keep it after a click. For a
   graph inside a scrolling page, set `interactive={{ wheelAction: 'page' }}`.
 - Without React, `createGraphEngine` holds the graph, `CanvasGraphRenderer`
@@ -296,7 +302,8 @@ const engine = createGraphEngine<Service>({ graph, renderer })
 ### Highlight the neighbors of a node
 
 Set `highlightNeighbors` to highlight them while the pointer is over a node. The
-rest is dimmed. `tooltip` shows the label of the hovered node or edge:
+rest is dimmed. `tooltip` shows the label of the hovered node or edge, unless a
+node's whole name is already visible:
 
 ```tsx
 <Graph graph={graph} highlightNeighbors tooltip style={{ height: 400 }} />
@@ -607,7 +614,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time

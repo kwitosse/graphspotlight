@@ -14,7 +14,8 @@ import {
   type GraphDomInputOptions,
   type GraphPointerInput,
   type GraphTooltipContent,
-  type GraphTooltipItem
+  type GraphTooltipItem,
+  type GraphTooltipPlace
 } from '@graphspotlight/interactions'
 import {
   createGraphHoverEffects,
@@ -57,6 +58,8 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
     // With these two, the keyboard focus in the item list shows the tooltip.
     pickFocused: (fallback, useRenderedAnchor) =>
       engine.pickFocused(fallback, useRenderedAnchor),
+    // This one keeps the tooltip off the node and its name.
+    getItemPlace: (item) => engine.getItemPlace(item),
     onAnyLifecycle: (notify) =>
       engine.onAnyLifecycle((event) => notify({ type: event.type }))
   }
@@ -70,16 +73,26 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
     defaultGraphTooltip(item, engine.viewSnapshot())
   const tooltip = document.createElement('div')
   styleGraphTooltip(tooltip)
+  const frame = document.createElement('div')
   const hooks: GraphHoverEffectHooks = {
-    onTooltip(item) {
+    onTooltip(item, place?: GraphTooltipPlace) {
       tooltip.remove()
+      frame.remove()
       caption.textContent = 'Point at a service.'
       if (!item) return
       caption.textContent = String(describe(item))
       tooltip.textContent = caption.textContent
       surface.append(tooltip)
-      placeGraphTooltip(tooltip, item)
-    }
+      if (place) {
+        // A frame around the item, wherever its name is hidden.
+        const { left, top, right, bottom } = place.bounds
+        frame.style.cssText = `position:absolute;pointer-events:none;border:1px dashed;left:${left - 4}px;top:${top - 4}px;width:${right - left + 6}px;height:${bottom - top + 6}px`
+        if (place.labels.length === 0) surface.append(frame)
+      }
+      placeGraphTooltip(tooltip, item, place)
+    },
+    // `caption` also names services whose label is on screen.
+    showsDefaultText: () => false
   }
   const effects: GraphHoverEffects = createGraphHoverEffects(
     surface,

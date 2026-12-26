@@ -59,6 +59,7 @@ class WebGLGraphRenderer<NodeData = unknown, EdgeData = unknown> implements Grap
     render(snapshot: RenderSnapshot<NodeData, EdgeData>): void;
     pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): PickResult<NodeData, EdgeData> | null;
     pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): LabelPickResult<NodeData, EdgeData> | null;
+    getItemLabels(item: GraphItemRef): readonly GraphItemLabel[];
     exportImage(options?: GraphImageExportOptions): GraphImageExport;
     exportSvg(options?: GraphSvgExportOptions): GraphSvgExport;
     getLabelPlacements(): LabelPlacementReport | null;

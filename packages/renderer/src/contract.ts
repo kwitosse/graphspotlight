@@ -77,6 +77,8 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   ): ReturnType<
     NonNullable<GraphRenderer<NodeData, EdgeData>['getCustomNodeBounds']>
   >
+  /** The labels of an item that the last frame drew, in CSS pixels. */
+  getItemLabels?(item: GraphItemRef): readonly GraphItemLabel[]
   pickLabel?(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
@@ -472,6 +474,19 @@ export type GraphItemAnchor =
       readonly target: ScreenPoint
       readonly midpoint: ScreenPoint
     }
+
+/** A label on screen, in visible viewport CSS pixels. */
+export interface GraphItemLabel {
+  readonly text: string
+  /** False when the text is shortened or the edge of the graph cuts it off. */
+  readonly complete: boolean
+  readonly bounds: {
+    readonly left: number
+    readonly top: number
+    readonly right: number
+    readonly bottom: number
+  }
+}
 
 /** The painted anchor, a proven absence of paint, or an unavailable determination. */
 export type GraphItemAnchorResult =

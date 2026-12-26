@@ -3,7 +3,8 @@ import {
   GraphControls,
   type GraphControlLabels,
   type GraphItemListOptions,
-  type GraphListGroup
+  type GraphListGroup,
+  type GraphTooltipItem
 } from '@graphspotlight/react'
 
 // An invented office floor.
@@ -36,6 +37,15 @@ const itemList: GraphItemListOptions = {
     isClosed ? `${nodeCount} rooms` : `Part of ${label}`
 }
 
+const squareMetres: Record<string, number> = {
+  reception: 24,
+  kitchen: 12,
+  workshop: 60,
+  archive: 18
+}
+const size = (item: GraphTooltipItem) =>
+  item.type === 'node:tooltip' ? `${squareMetres[item.nodeId]} m²` : null
+
 export function FloorPlan() {
   return (
     <Graph
@@ -43,7 +53,7 @@ export function FloorPlan() {
       groups={areas}
       itemList={itemList}
       defaultSelection={{ selectedNodeIds: ['kitchen'] }}
-      tooltip
+      tooltip={size}
       ariaLabel="Floor plan"
       style={{ width: '100%', height: 420 }}
     >

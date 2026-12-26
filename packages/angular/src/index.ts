@@ -140,7 +140,9 @@ export {
   GraphContextMenuComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphLoadingComponent,
   GraphNeighborhoodComponent,
+  GraphPopoverComponent,
   GraphSearchComponent
 } from './explore.js'
 export type {
@@ -150,7 +152,8 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
-  GraphNeighborhoodDirection
+  GraphNeighborhoodDirection,
+  GraphPopoverSide
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
@@ -356,8 +359,9 @@ export class GraphComponent {
   readonly highlightNeighborsOn =
     input<GraphHoverEffectOptions['highlightNeighborsOn']>()
   /**
-   * Show a tooltip over the hovered node or edge. `true` shows its label. A
-   * function returns your own text or element, or null for no tooltip.
+   * Show a tooltip beside the hovered node or at the hovered edge. `true` shows
+   * its label, unless a node already shows it in full. A function returns your
+   * own text or element, or null for no tooltip.
    */
   readonly tooltip = input<GraphHoverEffectOptions<any, any>['tooltip']>()
   readonly ariaLabel = input('Graph')

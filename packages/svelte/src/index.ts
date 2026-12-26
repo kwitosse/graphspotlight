@@ -10,9 +10,11 @@ export { default as GraphLegend } from './GraphLegend.svelte'
 export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
+export { default as GraphLoading } from './GraphLoading.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
+export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
@@ -24,10 +26,12 @@ export type {
   GraphFilterProps,
   GraphHandle,
   GraphLegendProps,
+  GraphLoadingProps,
   GraphMinimapProps,
   GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
+  GraphPopoverProps,
   GraphProps,
   GraphSearchExports,
   GraphSearchProps,
@@ -41,7 +45,8 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
-  GraphNeighborhoodDirection
+  GraphNeighborhoodDirection,
+  GraphPopoverSide
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

@@ -194,7 +194,8 @@ import {
   [scales and legends](style-scales.md#show-a-legend).
 - `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people
   find nodes, hide some, read their data and open a menu. `GraphNeighborhood`
-  shows only what is within a few steps of a node. See
+  shows only what is within a few steps of a node. `GraphPopover` shows your own
+  content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
   [search, filter and inspect](../guides/explore.md).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
@@ -381,7 +382,8 @@ See [layout animation](layout-animation.md) for what moves and when nothing does
 />
 ```
 
-- `tooltip` shows the label of the hovered node or edge. Pass a function to
+- `tooltip` shows the label of the hovered node or edge, unless a node's whole name
+  is already visible. Pass a function to
   return your own content, or `null` for no tooltip. See
   [the example](../guides/common-tasks.md#show-your-own-tooltip).
 - `highlightNeighbors` highlights the neighbors of the hovered node and dims the

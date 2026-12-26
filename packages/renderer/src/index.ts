@@ -112,6 +112,7 @@ export type {
   GraphItemRef,
   GraphItemAnchor,
   GraphItemAnchorResult,
+  GraphItemLabel,
   GraphRenderFrame,
   GraphRendererFrameCapability,
   InteractionRenderState,

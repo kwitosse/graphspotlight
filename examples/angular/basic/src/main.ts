@@ -19,9 +19,11 @@ import {
   GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphLoadingComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
+  GraphPopoverComponent,
   GraphSearchComponent,
   GraphTimelineComponent,
   type GraphCenterOptions
@@ -467,6 +469,20 @@ class Example {
     around.setInput('others', 'fade')
     around.setInput('fitToView', false)
 
+    const loading = outlet.createComponent(GraphLoadingComponent)
+    loading.setInput('engine', engine)
+    loading.setInput('delayMs', 500)
+    loading.setInput('labels', { loading: 'Arranging the services' })
+    // Closed, because neither names an item.
+    const popover = outlet.createComponent(GraphPopoverComponent)
+    popover.setInput('engine', engine)
+    popover.setInput('nodeId', null)
+    popover.setInput('edgeId', null)
+    popover.setInput('side', 'bottom')
+    popover.setInput('labels', { close: 'Close popover' })
+
+    const { instance: wait } = loading
+    const { instance: bubble } = popover
     const { instance: field } = search
     const { instance: list } = filter
     const { instance: panel } = details
@@ -479,6 +495,10 @@ class Example {
     panel.itemChange.subscribe((item) => {
       if (!item) this.explored.set('Details closed')
     })
+    bubble.closed.subscribe(() => this.explored.set('Popover closed'))
+    bubble.itemChange.subscribe((item) => {
+      if (item) this.explored.set(`Popover at a ${item.type}`)
+    })
     this.search = field
     this.filter = list
     this.exploreSummary.set(
@@ -488,6 +508,8 @@ class Example {
           panel.engine() === engine &&
           actions.engine() === engine &&
           focus.engine() === engine &&
+          wait.engine() === engine &&
+          bubble.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -501,7 +523,13 @@ class Example {
           actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }).length
         } entry`,
         `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
-        focus.nodeId() === null && !focus.fitToView() && 'no focus yet'
+        focus.nodeId() === null && !focus.fitToView() && 'no focus yet',
+        `${wait.labels()?.loading} after ${wait.delayMs()} ms`,
+        bubble.nodeId() === null &&
+          bubble.edgeId() === null &&
+          bubble.header() &&
+          bubble.fields() &&
+          `${bubble.labels()?.close} at the ${bubble.side()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -543,7 +571,9 @@ class Example {
       () => new GraphFilterComponent(),
       () => new GraphDetailsComponent(),
       () => new GraphContextMenuComponent(),
-      () => new GraphNeighborhoodComponent()
+      () => new GraphNeighborhoodComponent(),
+      () => new GraphLoadingComponent(),
+      () => new GraphPopoverComponent()
     ])
       try {
         construct()
@@ -572,7 +602,11 @@ class Example {
       'ɵcmp' in GraphContextMenuComponent && GraphContextMenuComponent.ɵcmp,
       'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac,
       'ɵcmp' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵcmp,
-      'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac
+      'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac,
+      'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,
+      'ɵfac' in GraphLoadingComponent && GraphLoadingComponent.ɵfac,
+      'ɵcmp' in GraphPopoverComponent && GraphPopoverComponent.ɵcmp,
+      'ɵfac' in GraphPopoverComponent && GraphPopoverComponent.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [

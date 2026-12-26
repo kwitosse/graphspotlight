@@ -7,12 +7,15 @@ import {
   type CanvasVisualsOptions,
   type GraphImageExport,
   type GraphImageExportOptions,
+  type GraphItemLabel,
+  type GraphItemRef,
   type GraphRenderer,
   type GraphSvgExport,
   type GraphSvgExportOptions,
   type LabelPickResult,
   type LabelPlacementReport,
   type PickResult,
+  type PositionedRenderLabel,
   type RenderLabelLayoutOptions,
   type RenderNode,
   type RenderSnapshot,
@@ -25,6 +28,7 @@ import {
   createNodeImageCache,
   createWorldStrokeScaler,
   hasNodeDecorations,
+  itemLabels,
   warnOnce
 } from '@graphspotlight/renderer/internal'
 
@@ -135,6 +139,7 @@ export class WebGLGraphRenderer<
   private labelPainter: CanvasLabelPainter | null = null
   private labelsCleared = false
   private labelPlacements: LabelPlacementReport | null = null
+  private drawnLabels: readonly PositionedRenderLabel[] = []
   private labelRetry: ReturnType<typeof setTimeout> | null = null
   private retryingLabels = false
   private invalidatingLabels = false
@@ -382,6 +387,7 @@ export class WebGLGraphRenderer<
     this.assertActive()
     this.lastSnapshot = snapshot
     this.labelPlacements = null
+    this.drawnLabels = []
     if (this.root === null) return
     const ratio = this.ratio()
     if (this.canvasPixelRatio !== ratio) this.canvasRenderer.resize(this.size)
@@ -415,6 +421,12 @@ export class WebGLGraphRenderer<
   ): LabelPickResult<NodeData, EdgeData> | null {
     this.assertActive()
     return this.canvasRenderer.pickLabel(point, snapshot)
+  }
+
+  getItemLabels(item: GraphItemRef): readonly GraphItemLabel[] {
+    return this.report?.backend === 'webgl'
+      ? itemLabels(item, this.drawnLabels, this.size)
+      : this.canvasRenderer.getItemLabels(item)
   }
 
   /** Exports through the Canvas backend, so bitmaps match the default renderer. */
@@ -662,6 +674,7 @@ export class WebGLGraphRenderer<
       usesEdges ? resolveEdgeGeometries(snapshot) : NO_GEOMETRIES
     )
     this.labelPlacements = layouts.placementReport
+    this.drawnLabels = layouts.labels
     return painter.paint(
       layouts.labels,
       snapshot.theme.backgroundColor,

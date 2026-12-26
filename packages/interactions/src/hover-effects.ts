@@ -1,6 +1,8 @@
 import type { GraphSnapshot } from '@graphspotlight/core'
 import {
   graphScreenPoint,
+  type GraphItemLabel,
+  type GraphItemRef,
   type InteractionRenderState,
   type PickResult,
   type ViewportState
@@ -46,11 +48,25 @@ export interface GraphHoverEffectOptions<N = unknown, E = unknown> {
    */
   readonly highlightNeighborsOn?: HighlightNeighborsTrigger
   /**
-   * Show a tooltip over the hovered node or edge, or the one focused in the
-   * item list. `true` shows the label, or the endpoints of an edge. A function
-   * supplies its own content.
+   * Show a tooltip beside the hovered node or at the hovered edge, or for the
+   * one focused in the item list. `true` shows the label, or the endpoints of an
+   * edge. It stays away from a node whose whole label is already on screen. A
+   * function supplies its own content.
    */
   readonly tooltip?: boolean | GraphTooltipContent<N, E>
+}
+
+interface Box {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
+/** Where the engine says that an item and its labels are on screen. */
+export interface GraphTooltipPlace {
+  readonly bounds: Box
+  readonly labels: readonly GraphItemLabel[]
 }
 
 export interface GraphHoverEffectHost<N = unknown, E = unknown> {
@@ -63,6 +79,8 @@ export interface GraphHoverEffectHost<N = unknown, E = unknown> {
     fallback?: undefined,
     useRenderedAnchor?: boolean
   ): PickResult<N, E> | null
+  /** Without it, the tooltip sits at the pointer. */
+  getItemPlace?(item: GraphItemRef): GraphTooltipPlace | null
   onAnyLifecycle?(
     handler: (event: { readonly type: string }) => void
   ): () => void
@@ -77,7 +95,15 @@ export interface GraphHoverEffects<N = unknown, E = unknown> {
 
 export interface GraphHoverEffectHooks<N = unknown, E = unknown> {
   /** Render the tooltip in the host framework instead of plain DOM. */
-  readonly onTooltip?: (item: GraphTooltipItem<N, E> | null) => void
+  readonly onTooltip?: (
+    item: GraphTooltipItem<N, E> | null,
+    place?: GraphTooltipPlace
+  ) => void
+  /**
+   * With `onTooltip`: true while the host shows the default text, which must not
+   * repeat a label that is on screen.
+   */
+  readonly showsDefaultText?: () => boolean
 }
 
 type Highlight = Pick<
@@ -154,23 +180,92 @@ export function styleGraphTooltip(element: HTMLElement): void {
   })
 }
 
-/** Place the tooltip next to the pointer and keep it inside the graph. */
+/** Farther than this from the pointer, a tooltip is hard to reach. */
+const MAX_DISTANCE_PX = 200
+const LABEL_GAP_PX = 4
+
+/**
+ * A place beside a node that covers neither the node nor its labels, or null
+ * when there is no room or the node is so large that it would be far away.
+ */
+function besideNode(
+  { bounds, labels }: GraphTooltipPlace,
+  { screenPoint: { x, y }, viewport }: GraphTooltipItem,
+  width: number,
+  height: number
+): { left: number; top: number } | null {
+  const boxes = [bounds, ...labels.map((label) => label.bounds)]
+  const least = (side: 'left' | 'top') =>
+    Math.min(...boxes.map((box) => box[side]))
+  const most = (side: 'right' | 'bottom') =>
+    Math.max(...boxes.map((box) => box[side]))
+  const middle = (bounds.top + bounds.bottom - height) / 2
+  // A wide name below a small node leaves room beside the node itself.
+  const above =
+    Math.min(...labels.map((label) => label.bounds.top)) - LABEL_GAP_PX - height
+  const right = bounds.right + OFFSET_PX
+  const left = bounds.left - OFFSET_PX - width
+  const center = (bounds.left + bounds.right - width) / 2
+  const places = [
+    { left: right, top: middle },
+    { left: right, top: above },
+    { left, top: middle },
+    { left, top: above },
+    { left: most('right') + OFFSET_PX, top: middle },
+    { left: least('left') - OFFSET_PX - width, top: middle },
+    { left: center, top: least('top') - OFFSET_PX - height },
+    { left: center, top: most('bottom') + OFFSET_PX }
+  ]
+  return (
+    places.find((place) => {
+      const end = { x: place.left + width, y: place.top + height }
+      return (
+        place.left >= 0 &&
+        place.top >= 0 &&
+        end.x <= viewport.width &&
+        end.y <= viewport.height &&
+        Math.hypot(
+          Math.max(place.left - x, 0, x - end.x),
+          Math.max(place.top - y, 0, y - end.y)
+        ) <= MAX_DISTANCE_PX &&
+        boxes.every(
+          (box) =>
+            place.left >= box.right ||
+            end.x <= box.left ||
+            place.top >= box.bottom ||
+            end.y <= box.top
+        )
+      )
+    }) ?? null
+  )
+}
+
+/**
+ * Place the tooltip beside its node, or next to the pointer without a place, and
+ * keep it inside the graph.
+ */
 export function placeGraphTooltip(
   element: HTMLElement,
-  item: GraphTooltipItem
+  item: GraphTooltipItem,
+  place?: GraphTooltipPlace
 ): void {
   const { width, height } = item.viewport
   const { x, y } = item.screenPoint
+  const { offsetWidth, offsetHeight } = element
   const right = x + OFFSET_PX
   const below = y + OFFSET_PX
-  const left =
-    right + element.offsetWidth <= width
-      ? right
-      : Math.max(0, Math.min(x, width) - OFFSET_PX - element.offsetWidth)
-  const top =
-    below + element.offsetHeight <= height
-      ? below
-      : Math.max(0, Math.min(y, height) - OFFSET_PX - element.offsetHeight)
+  const { left, top } = (place &&
+    item.type === 'node:tooltip' &&
+    besideNode(place, item, offsetWidth, offsetHeight)) || {
+    left:
+      right + offsetWidth <= width
+        ? right
+        : Math.max(0, Math.min(x, width) - OFFSET_PX - offsetWidth),
+    top:
+      below + offsetHeight <= height
+        ? below
+        : Math.max(0, Math.min(y, height) - OFFSET_PX - offsetHeight)
+  }
   // The graph element may not be positioned, so measure where 0, 0 ends up.
   element.style.transform = 'none'
   const origin = element.getBoundingClientRect()
@@ -370,14 +465,35 @@ export function createGraphHoverEffects<N, E>(
     element = null
     hooks.onTooltip?.(null)
   }
+  const placeOf = (pick: PickResult<N, E> | null) =>
+    (pick?.type === 'node'
+      ? host.getItemPlace?.({ type: 'node', id: pick.nodeId })
+      : undefined) ?? undefined
+  const ownText = (): boolean =>
+    hooks.onTooltip
+      ? hooks.showsDefaultText?.() !== true
+      : options().tooltip !== true
+  /** The default text of a node is its label, which can be on screen already. */
+  const repeatsLabel = (pick: PickResult<N, E> | null): boolean => {
+    if (pick?.type !== 'node' || ownText()) return false
+    const text = pick.node.label ?? String(pick.nodeId)
+    return (
+      placeOf(pick)?.labels.some(
+        (label) => label.complete && label.text === text
+      ) === true
+    )
+  }
   const showTooltip = (): void => {
     timer = null
     const { tooltip } = options()
+    if (!tooltip || repeatsLabel(current)) return
+    const place = placeOf(current)
     const item = tooltipEventFromPick(current, host.getViewport(), {
-      trigger: current === focused ? 'focus' : 'hover'
+      trigger: current === focused ? 'focus' : 'hover',
+      ...(place && { anchor: { type: 'node', bounds: place.bounds } })
     })
-    if (!tooltip || item === null || item.type === 'canvas:tooltip') return
-    if (hooks.onTooltip) hooks.onTooltip(item)
+    if (item === null || item.type === 'canvas:tooltip') return
+    if (hooks.onTooltip) hooks.onTooltip(item, place)
     else {
       const content =
         tooltip === true
@@ -388,7 +504,7 @@ export function createGraphHoverEffects<N, E>(
       styleGraphTooltip(element)
       element.append(content)
       surface.append(element)
-      placeGraphTooltip(element, item)
+      placeGraphTooltip(element, item, place)
     }
     shown = true
     surface.addEventListener('pointerover', onPointerOver)
@@ -396,7 +512,9 @@ export function createGraphHoverEffects<N, E>(
     surface.ownerDocument?.addEventListener('keydown', dismiss, true)
   }
   const replaceTooltip = (): void => {
-    const delay = shown ? 0 : SHOW_DELAY_MS
+    // The label of a hovered node can appear with the next frame.
+    const waits = current?.type === 'node' && host.getItemPlace && !ownText()
+    const delay = shown && !waits ? 0 : SHOW_DELAY_MS
     hideTooltip()
     described = current
     if (current === null || !options().tooltip) return
@@ -487,6 +605,7 @@ export function createGraphHoverEffects<N, E>(
     updateFocus()
     updateSelectionHighlight()
     hideWithItem()
+    if (shown && repeatsLabel(described)) hideTooltip()
   })
   // The item can have the focus state before the list gets the keyboard focus.
   surface.addEventListener?.('focusin', updateFocus)

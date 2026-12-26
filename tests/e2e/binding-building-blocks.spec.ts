@@ -169,11 +169,48 @@ for (const framework of ['vue', 'svelte', 'angular'])
       name: 'Only what leads to payments'
     })
     await focus.click()
-    await search.fill('ledger')
-    await expect(ledger).toHaveText('Ledgerhidden')
+    // An open list keeps its marks, so type again if the graph was not ready.
+    await expect(async () => {
+      await search.fill('ledger')
+      await expect(ledger).toHaveText('Ledgerhidden', { timeout: 200 })
+    }).toPass()
     await focus.click()
-    await search.fill('ledg')
-    await expect(ledger).toHaveText('Ledger')
+    await expect(async () => {
+      await search.fill('ledg')
+      await expect(ledger).toHaveText('Ledger', { timeout: 200 })
+    }).toPass()
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} popover`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const at = page.getByLabel('Popover at')
+    await page.getByRole('button', { name: 'Point at the ledger' }).click()
+    await expect(at).toHaveText('Ledger')
+    const popover = page
+      .getByRole('region', { name: 'Ledger', exact: true })
+      .filter({ hasText: 'Finance' })
+    await expect(popover).toBeVisible()
+    await popover.getByRole('button', { name: 'Close popover' }).click()
+    await expect(popover).toHaveCount(0)
+    await expect(at).toHaveText('None')
+
+    // From now on it belongs to the selected item again.
+    const graph = page.locator('[aria-label="Services with a popover"]')
+    await graph
+      .getByRole('option', { name: 'Orders', exact: true })
+      .dispatchEvent('click')
+    await expect(at).toHaveText('Orders')
+    await expect(
+      graph.getByRole('region', { name: 'Orders', exact: true })
+    ).toContainText('Shop')
+    if (framework === 'svelte')
+      await expect(
+        page.getByRole('region', { name: 'Orders → Payments', exact: true })
+      ).toBeVisible()
     expect(errors).toEqual([])
   })
 

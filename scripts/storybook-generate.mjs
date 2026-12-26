@@ -679,6 +679,42 @@ targets.push({
     test: 'graph-neighborhood.spec.ts'
   })
 })
+for (const [file, id, title, description, search] of [
+  [
+    'graph-popover.tsx',
+    'popover',
+    'Show a popover at a node',
+    'Keep your own content next to a node or edge while the graph moves.',
+    'GraphPopover React popover popup callout bubble card overlay at node edge anchor follow nodeId edgeId side header onClose tour floating tippy popper'
+  ],
+  [
+    'graph-loading.tsx',
+    'loading',
+    'Show that a large graph is on its way',
+    'Show an indicator while the first layout runs.',
+    'GraphLoading React loading spinner progress indicator busy first layout wait large graph empty blank delayMs'
+  ],
+  [
+    'engine-popover.ts',
+    'popover-without-react',
+    'Popover without React',
+    'Attach a popover and an indicator, and place your own element next to a node.',
+    'attachGraphPopover attachGraphLoading getItemPlace vanilla JavaScript popover loading position of a node on screen label bounds overlay'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-popover.spec.ts'
+    })
+  })
 targets.push({
   relative: 'apps/storybook/src/recipes/custom-explore.tsx',
   verifyTypeEvidence: true,

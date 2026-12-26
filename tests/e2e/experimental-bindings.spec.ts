@@ -213,7 +213,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await page.getByRole('button', { name: 'Play or pause' }).click()
   await expect(page.getByLabel('Timeline state')).toHaveText('paused at 2024')
   await expect(page.getByLabel('Explore parts')).toHaveText(
-    'same graph · Search services at top-left · 5 results, zoom 1.2 · edges and own text · Filter services at top-right · 1 list · closed · Calls at top-right · fields and neighbors · menu for Services: 1 entry · 2 steps both ways, fade others · no focus yet'
+    'same graph · Search services at top-left · 5 results, zoom 1.2 · edges and own text · Filter services at top-right · 1 list · closed · Calls at top-right · fields and neighbors · menu for Services: 1 entry · 2 steps both ways, fade others · no focus yet · Arranging the services after 500 ms · Close popover at the bottom'
   )
   await page.getByRole('button', { name: 'Find a node' }).click()
   await page.keyboard.type('mail')
@@ -234,7 +234,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect(overview).toHaveCount(0)
   await page.getByRole('button', { name: 'Inspect Angular ownership' }).click()
   await expect(page.getByLabel('Angular ownership')).toHaveText(
-    'graphspotlight-graph · standalone · compiled graph mounted · 10 compiled building blocks · direct construction requires Angular injection'
+    'graphspotlight-graph · standalone · compiled graph mounted · 12 compiled building blocks · direct construction requires Angular injection'
   )
   expect(errors).toEqual([])
 })

@@ -68,7 +68,9 @@ export {
   GraphContextMenu,
   GraphDetails,
   GraphFilter,
+  GraphLoading,
   GraphNeighborhood,
+  GraphPopover,
   GraphSearch
 } from './explore.js'
 export type { GraphFilterExpose, GraphSearchExpose } from './explore.js'
@@ -79,7 +81,8 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
-  GraphNeighborhoodDirection
+  GraphNeighborhoodDirection,
+  GraphPopoverSide
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

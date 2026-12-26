@@ -14,9 +14,11 @@ import {
   GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphLoading,
   GraphNeighborhood,
   GraphMinimap,
   GraphPanel,
+  GraphPopover,
   GraphSearch,
   GraphTimeline,
   useGraphView,
@@ -466,6 +468,51 @@ const ExploreGraph = defineComponent(() => {
   ]
 })
 
+const PopoverGraph = defineComponent(() => {
+  const shown = shallowRef('None')
+  const tour = shallowRef<string | null>(null)
+  return () => [
+    h('h2', 'Show a popover at a node'),
+    h(
+      Graph,
+      {
+        graph: owned,
+        ariaLabel: 'Services with a popover',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphLoading, { delayMs: 200, labels: { loading: 'One moment' } }),
+        // Without `nodeId` it belongs to the selected node or edge.
+        h(
+          GraphPopover,
+          {
+            ...(tour.value && { nodeId: tour.value }),
+            side: 'right',
+            labels: { close: 'Close popover' },
+            onClose: () => (tour.value = null),
+            onItemChange: (item: GraphItem<Owned> | null) =>
+              (shown.value =
+                item?.type === 'node' ? String(item.node.label) : 'None')
+          },
+          {
+            default: ({ item }: { item: GraphItem<Owned> }) =>
+              item.type === 'node'
+                ? `Owned by ${item.node.data?.team}`
+                : 'A call between two services'
+          }
+        )
+      ]
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => (tour.value = 'ledger') },
+      'Point at the ledger'
+    ),
+    h('output', { 'aria-label': 'Popover at' }, shown.value)
+  ]
+})
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
@@ -474,5 +521,6 @@ createApp(() => [
   h(TimelineGraph),
   h(LegendGraph),
   h(PeriodGraph),
-  h(ExploreGraph)
+  h(ExploreGraph),
+  h(PopoverGraph)
 ]).mount('#app')
