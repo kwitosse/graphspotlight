@@ -36,6 +36,32 @@ for (const framework of ['vue', 'svelte', 'angular'])
     ).toHaveCount(1)
     await button('Go to Web').click()
 
+    // Two clicks move a node, for people who cannot drag.
+    const services = page.getByLabel('Grouped services', { exact: true })
+    const move = inside.getByRole('button', { name: 'Move selection' })
+    await expect(move).toBeDisabled()
+    await services.getByRole('listbox').focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Enter')
+    const name = await services
+      .getByRole('option', { selected: true })
+      .textContent()
+    await move.click()
+    await expect(move).toHaveAttribute('aria-pressed', 'true')
+    const picture = services.locator('[data-graphora-renderer]')
+    const { width, height } = (await picture.boundingBox())!
+    await picture.click({ position: { x: width / 2, y: height - 30 } })
+    await expect(move).toHaveAttribute('aria-pressed', 'false')
+    await expect(services.getByRole('option', { selected: true })).toHaveText(
+      name!
+    )
+    // The button works on the same node again, now with the keyboard.
+    await move.press('Enter')
+    await move.press('ArrowUp')
+    await expect(inside.getByRole('status')).toHaveText(/^Moved \d+ up$/)
+    await page.keyboard.press('Escape')
+    await expect(move).toHaveAttribute('aria-pressed', 'false')
+
     const outside = page.getByRole('group', { name: 'Zoom the org chart' })
     await expect(outside.getByRole('button')).toHaveCount(3)
     const ben = button('Ben')

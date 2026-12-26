@@ -172,7 +172,8 @@ const closed = ref<readonly string[]>(['data'])
   `default-collapsed-group-ids` and `default-collapsed-node-ids`.
 - `:collapse-controls="false"` removes the buttons.
 - `GraphControls` takes `labels` to translate its names, and its slot adds your
-  own buttons.
+  own buttons. `show-move` adds a button that
+  [moves nodes without dragging](./accessibility-and-input.md#move-nodes-without-dragging).
 - `GraphTimeline` adds a slider with a play button along the bottom and shows
   the graph as it was at one moment. Say when items exist with `node-time` or
   `edge-time`, for example `:node-time="(node) => node.data?.year"`. A function

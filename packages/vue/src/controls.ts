@@ -107,6 +107,11 @@ export const GraphControls = /* @__PURE__ */ defineComponent({
     },
     showZoom: { type: Boolean, default: true },
     showFitToView: { type: Boolean, default: true },
+    /**
+     * Adds a button that moves the selected nodes without dragging: press it,
+     * then click their new place.
+     */
+    showMove: { type: Boolean, default: false },
     /** Defaults to the rendered graph with some padding. */
     fitOptions: { type: Object as PropType<GraphEngineFitOptions> },
     /** Translate the names that screen readers announce. */
@@ -120,6 +125,7 @@ export const GraphControls = /* @__PURE__ */ defineComponent({
       orientation: props.orientation,
       showZoom: props.showZoom,
       showFitToView: props.showFitToView,
+      showMove: props.showMove,
       fitOptions: props.fitOptions,
       labels: props.labels,
       onViewportChange: (viewport) => {

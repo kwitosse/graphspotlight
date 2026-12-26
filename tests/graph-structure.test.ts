@@ -10,6 +10,7 @@ import {
   type GraphControlTexts,
   type GraphGroupBackgroundOptions,
   type GraphLayerRegistrar,
+  type GraphMoveTexts,
   type GraphStructure,
   type GraphStructureHost,
   type GraphStructureOptions
@@ -19,7 +20,8 @@ import {
   missingLayersError,
   updateGraphPresentation
 } from '@graphspotlight/engine/internal'
-import type { GraphLayer } from '@graphspotlight/renderer'
+import type { GraphLayer, GraphRenderer } from '@graphspotlight/renderer'
+import { CARD_ATTRIBUTE } from '@graphspotlight/renderer/internal'
 
 const graph = {
   nodes: [
@@ -225,5 +227,188 @@ describe('graph controls', () => {
     controls.update({ labels, showFitToView })
     expect(fit.style.display).toBe('none')
     controls()
+  })
+
+  describe('move button', () => {
+    function moving(selectedNodeIds: string[], texts?: GraphMoveTexts) {
+      const engine = createGraphEngine({
+        graph,
+        resizeObserverFactory: null,
+        renderer: {
+          mount: () => undefined,
+          render: () => undefined,
+          resize: () => undefined,
+          unmount: () => undefined,
+          pick: () => null,
+          destroy: () => undefined
+        } as unknown as GraphRenderer
+      })
+      const surface = document.body.appendChild(document.createElement('div'))
+      // These tests also run in a real browser, where the layout counts.
+      surface.style.cssText =
+        'position:fixed;left:0;top:0;width:400px;height:300px'
+      const canvas = surface.appendChild(document.createElement('canvas'))
+      canvas.setAttribute('data-graphora-renderer', 'canvas-2d')
+      canvas.style.cssText =
+        'position:absolute;left:0;top:0;width:400px;height:300px'
+      engine.mount(surface)
+      engine.setViewport({ width: 400, height: 300, center: { x: 0, y: 0 } })
+      engine.setInteractionState({
+        ...engine.getInteractionState(),
+        selectedNodeIds
+      })
+      const panel = surface.appendChild(document.createElement('div'))
+      const controls = attachGraphControls(panel, engine, {
+        showMove: true,
+        labels: texts
+      })
+      const button = panel.querySelectorAll('button')[3]!
+      const seen: string[] = []
+      surface.addEventListener('pointerup', () => seen.push('up'))
+      surface.addEventListener('pointercancel', () => seen.push('cancel'))
+      const pointer = (type: string, x: number, y: number, init = {}) =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: x,
+            clientY: y,
+            ...init
+          })
+        )
+      const key = (name: string) =>
+        button.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: name,
+            bubbles: true,
+            cancelable: true
+          })
+        )
+      const place = (id: string) => engine.store.getNode(id)!.position
+      const isPressed = () => button.getAttribute('aria-pressed') === 'true'
+      const said = () => panel.querySelector('[role=status]')!.textContent
+      const click = (x: number, y: number) => {
+        pointer('pointerdown', x, y)
+        pointer('pointerup', x, y)
+      }
+      return {
+        engine,
+        surface,
+        canvas,
+        panel,
+        controls,
+        button,
+        seen,
+        pointer,
+        click,
+        key,
+        place,
+        isPressed,
+        said
+      }
+    }
+
+    it('moves the selected node to the next click', () => {
+      const graph = moving(['root'])
+      const { button, canvas, click, place, seen, isPressed, said } = graph
+      expect(button.getAttribute('aria-label')).toBe('Move selection')
+      button.click()
+      expect(isPressed()).toBe(true)
+      expect(canvas.style.cursor).toBe('crosshair')
+      expect(said()).toContain('Click the new place')
+      click(260, 170)
+      expect(place('root')).toEqual({ x: 60, y: 20 })
+      // The graph must not take the same click as a selection.
+      expect(seen).toEqual(['cancel'])
+      expect(isPressed()).toBe(false)
+      expect(canvas.style.cursor).toBe('')
+      expect(said()).toBe('')
+      click(100, 100)
+      expect(place('root')).toEqual({ x: 60, y: 20 })
+      expect(seen).toEqual(['cancel', 'up'])
+    })
+
+    it('takes a click on a node card as the new place', () => {
+      const { button, surface, place } = moving(['root'])
+      const card = surface.appendChild(document.createElement('div'))
+      card.setAttribute(CARD_ATTRIBUTE, '')
+      button.click()
+      for (const type of ['pointerdown', 'pointerup'])
+        card.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 230,
+            clientY: 160
+          })
+        )
+      expect(place('root')).toEqual({ x: 30, y: 10 })
+    })
+
+    it('keeps the arrangement of several nodes and lets people pan', () => {
+      const { button, pointer, click, place, seen, isPressed } = moving([
+        'root',
+        'left'
+      ])
+      button.click()
+      pointer('pointerdown', 10, 10)
+      pointer('pointerup', 80, 10)
+      expect(seen).toEqual(['up'])
+      // A second finger zooms.
+      pointer('pointerdown', 10, 10)
+      pointer('pointerdown', 90, 90, { pointerId: 2, isPrimary: false })
+      pointer('pointerup', 10, 10)
+      expect(place('root')).toEqual({ x: 0, y: 0 })
+      expect(isPressed()).toBe(true)
+      click(200, 150)
+      expect(place('root')).toEqual({ x: 25, y: -40 })
+      expect(place('left')).toEqual({ x: -25, y: 40 })
+      expect(place('leaf')).toEqual({ x: -50, y: 160 })
+    })
+
+    it('moves in steps with the arrow keys and stops with Escape', () => {
+      const texts: GraphMoveTexts = {
+        move: 'Verschieben',
+        moveHint: 'Neuen Platz anklicken',
+        moved: ({ x, y }) => `${x} / ${y}`
+      }
+      const { button, key, place, said, isPressed, controls } = moving(
+        ['root'],
+        texts
+      )
+      expect(button.title).toBe('Verschieben')
+      key('ArrowRight')
+      expect(place('root')).toEqual({ x: 0, y: 0 })
+      button.click()
+      expect(said()).toBe('Neuen Platz anklicken')
+      key('ArrowRight')
+      key('ArrowRight')
+      key('ArrowUp')
+      expect(place('root')).toEqual({ x: 20, y: -10 })
+      expect(said()).toBe('20 / -10')
+      controls.update({ showMove: true })
+      key('ArrowLeft')
+      expect(said()).toBe('Moved 10 right, 10 up')
+      key('Escape')
+      expect(isPressed()).toBe(false)
+      key('ArrowRight')
+      expect(place('root')).toEqual({ x: 10, y: -10 })
+    })
+
+    it('needs a movable node and leaves nothing behind', () => {
+      const { engine, button, panel, controls, isPressed } = moving([])
+      expect(button.getAttribute('aria-disabled')).toBe('true')
+      button.click()
+      expect(isPressed()).toBe(false)
+      controls.update({ showMove: false })
+      expect(button.style.display).toBe('none')
+      expect(panel.querySelector('[role=status]')).toBeNull()
+      controls.update({ showMove: true })
+      controls()
+      expect(panel.childElementCount).toBe(0)
+      engine.destroy()
+    })
   })
 })

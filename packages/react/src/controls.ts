@@ -9,6 +9,13 @@ import {
   type MinimapAppearance,
   type MinimapPlugin
 } from '@graphspotlight/layer-minimap'
+import {
+  createNodeMover,
+  MOVE_ICON,
+  PRESSED_BACKGROUND,
+  type NodeMover
+} from '@graphspotlight/engine/internal'
+import type { Point } from '@graphspotlight/core'
 import type { ViewportState } from '@graphspotlight/renderer'
 
 import type { GraphRef } from './index.js'
@@ -63,6 +70,15 @@ export interface GraphControlLabels {
   readonly zoomIn?: string
   readonly zoomOut?: string
   readonly fitToView?: string
+  /** Name of the button that moves nodes. Defaults to `Move selection`. */
+  readonly move?: string
+  /** Announced once that button is pressed, with what to do next. */
+  readonly moveHint?: string
+  /**
+   * Announced after an arrow key. `offset` is the whole distance in graph units.
+   * Positive `x` is right and positive `y` is down.
+   */
+  readonly moved?: (offset: Point) => string
 }
 
 export interface GraphControlsProps<
@@ -77,6 +93,11 @@ export interface GraphControlsProps<
   readonly orientation?: 'vertical' | 'horizontal'
   readonly showZoom?: boolean
   readonly showFitToView?: boolean
+  /**
+   * Adds a button that moves the selected nodes without dragging: press it,
+   * then click their new place. Off by default.
+   */
+  readonly showMove?: boolean
   /** Defaults to the rendered graph with some padding. */
   readonly fitOptions?: GraphEngineFitOptions
   /** Translate the names that screen readers announce. */
@@ -99,7 +120,8 @@ function defaultFit<N, E>(engine: GraphEngine<N, E>): GraphEngineFitOptions {
 const ICONS = {
   zoomIn: 'M8 3v10M3 8h10',
   zoomOut: 'M3 8h10',
-  fitToView: 'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3'
+  fitToView: 'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3',
+  move: MOVE_ICON
 }
 
 /**
@@ -112,6 +134,7 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
   orientation = 'vertical',
   showZoom = true,
   showFitToView = true,
+  showMove = false,
   fitOptions,
   labels,
   className,
@@ -142,6 +165,33 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
     const viewport = engine?.getViewport()
     return viewport && viewport.zoom >= viewport.maxZoom
   })
+  const [moveButton, setMoveButton] = React.useState<HTMLElement | null>(null)
+  const moverRef = React.useRef<NodeMover | null>(null)
+  const labelsRef = React.useRef(labels)
+  const [isMoving, setIsMoving] = React.useState(false)
+  const [canMove, setCanMove] = React.useState(false)
+  React.useEffect(() => {
+    labelsRef.current = labels
+  }, [labels])
+  React.useEffect(() => {
+    if (!engine || !moveButton || isEngineDestroyed(engine)) return undefined
+    const mover = createNodeMover(
+      engine,
+      moveButton,
+      () => labelsRef.current,
+      () => setIsMoving(mover.isActive())
+    )
+    moverRef.current = mover
+    const check = () => setCanMove(mover.canMove())
+    check()
+    const stopRender = engine.onLifecycle('render:after', check)
+    return () => {
+      moverRef.current = null
+      stopRender()
+      mover.dispose()
+      setIsMoving(false)
+    }
+  }, [engine, moveButton])
   if (!view || !engine || !theme) return null
 
   /** The ref methods count as moves by the app. These buttons do not. */
@@ -153,7 +203,8 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
     icon: keyof typeof ICONS,
     label: string,
     onClick: () => void,
-    disabled = false
+    disabled = false,
+    pressed?: boolean
   ) =>
     React.createElement(
       'button',
@@ -164,6 +215,8 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
         title: label,
         // A disabled button would lose the keyboard focus at the last step.
         'aria-disabled': disabled || undefined,
+        'aria-pressed': pressed,
+        ref: icon === 'move' ? setMoveButton : undefined,
         onClick: disabled ? undefined : onClick,
         style: {
           display: 'grid',
@@ -173,7 +226,7 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
           padding: 0,
           border: 0,
           borderRadius: 4,
-          background: 'none',
+          background: pressed ? PRESSED_BACKGROUND : 'none',
           color: 'inherit',
           cursor: disabled ? 'default' : 'pointer'
         }
@@ -230,6 +283,14 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
       showFitToView &&
         button('fitToView', labels?.fitToView ?? 'Show whole graph', () =>
           report(engine.fitToView(fitOptions ?? defaultFit(engine)))
+        ),
+      showMove &&
+        button(
+          'move',
+          labels?.move ?? 'Move selection',
+          () => moverRef.current?.toggle(),
+          !canMove,
+          isMoving
         ),
       children
     )

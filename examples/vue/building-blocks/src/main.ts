@@ -111,7 +111,7 @@ const ServiceMap = defineComponent(() => {
       },
       () => [
         h(GraphPanel, null, () => h(CenterButton)),
-        h(GraphControls),
+        h(GraphControls, { showMove: true }),
         h(GraphMinimap, { label: 'Service overview' })
       ]
     ),

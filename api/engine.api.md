@@ -200,7 +200,7 @@ interface GraphContextMenuTexts {
 }
 
 // GraphControlTexts
-interface GraphControlTexts {
+interface GraphControlTexts extends GraphMoveTexts {
     readonly group?: string;
     readonly zoomIn?: string;
     readonly zoomOut?: string;
@@ -218,6 +218,7 @@ interface GraphControlsOptions {
     readonly orientation?: 'horizontal' | 'vertical';
     readonly showZoom?: boolean;
     readonly showFitToView?: boolean;
+    readonly showMove?: boolean;
     readonly fitOptions?: GraphEngineFitOptions;
     readonly labels?: GraphControlTexts;
     readonly onViewportChange?: (viewport: ViewportState) => void;
@@ -885,6 +886,13 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly position: WorldPoint;
     readonly type: 'canvas';
 };
+
+// GraphMoveTexts
+interface GraphMoveTexts {
+    readonly move?: string;
+    readonly moveHint?: string;
+    readonly moved?: (offset: Point) => string;
+}
 
 // GraphNewNodeFollower
 interface GraphNewNodeFollower {

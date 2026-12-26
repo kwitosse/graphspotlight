@@ -43,6 +43,11 @@ export class GraphControlsComponent {
   readonly orientation = input<'vertical' | 'horizontal'>('vertical')
   readonly showZoom = input(true)
   readonly showFitToView = input(true)
+  /**
+   * Adds a button that moves the selected nodes without dragging: press it,
+   * then click their new place.
+   */
+  readonly showMove = input(false)
   /** Defaults to the rendered graph with some padding. */
   readonly fitOptions = input<GraphEngineFitOptions>()
   /** Translate the names that screen readers announce. */
@@ -78,6 +83,7 @@ export class GraphControlsComponent {
       orientation: this.orientation(),
       showZoom: this.showZoom(),
       showFitToView: this.showFitToView(),
+      showMove: this.showMove(),
       fitOptions: this.fitOptions(),
       labels: this.labels(),
       onViewportChange: (viewport) =>

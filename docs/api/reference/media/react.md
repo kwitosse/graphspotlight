@@ -179,7 +179,8 @@ import {
 ```
 
 - `GraphControls` zooms in and out and shows the whole graph. Pass `labels` to
-  translate the names, and children to add your own buttons.
+  translate the names, and children to add your own buttons. `showMove` adds a
+  button that [moves nodes without dragging](./accessibility-and-input.md#move-nodes-without-dragging).
 - `GraphMinimap` shows an overview. Drag in it to move the camera. Its colors
   follow the theme. When the graph is fitted, its nodes stay clear of the minimap.
 - `GraphPanel` places any content in a corner: `top-left`, `top-right`,

@@ -32,7 +32,7 @@
 <div class="graph">
   <Graph {...serviceMap(closedGroups, (ids) => (closedGroups = ids))}>
     <GraphPanel {...panel}><CenterButton /></GraphPanel>
-    <GraphControls />
+    <GraphControls showMove />
     <GraphMinimap {...overview} />
   </Graph>
 </div>

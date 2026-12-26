@@ -30,6 +30,9 @@ Saved positions stay as they are. Everything else can look different after the u
 
 **Changed behavior**
 
+- The built-in tooltip stays open while the pointer is on it, so people can read it
+  with a screen magnifier or select its text. It closes 300 ms after the pointer leaves
+  the item. A test that expects it to be gone at once has to wait.
 - With `animate: true` in `layoutOptions`, a new layout starts from the places on the
   screen. Without it, React and Vue still start from the positions in your data.
 
@@ -66,12 +69,18 @@ Saved positions stay as they are. Everything else can look different after the u
   directly as `layout`.
 - `exportSvg` in all four frameworks, `runLayout()` without a `layout`, and CSV export
   of the fields in `data`.
+- **Move nodes without dragging:** `showMove` in `GraphControls` adds a button. Press
+  it, then click the new place of the selected nodes.
+- **Groups for screen readers:** the item list names the group of a node. Translate it
+  with `groupDescription` in `itemList`.
 - **Your own layouts** can ask for node sizes, label sizes and the last picture with the
   capabilities `measuresNodes`, `labelRoom` and `previousPositions`.
 
 **Fixed**
 
 - A badge or other drawing that reaches past its node no longer blanks the graph.
+- A node or edge that the keyboard reaches no longer hides under the minimap, buttons
+  or a panel. The timeline slider is higher and easier to hit.
 - Labels that start with a Hebrew or Arabic letter run from right to left.
 
 ## 0.1.0-alpha.6

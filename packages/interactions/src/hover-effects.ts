@@ -103,7 +103,12 @@ function itemKey(pick: PickResult | null): string | null {
 }
 
 const SHOW_DELAY_MS = 200
+/** Time to move the pointer from an item onto its tooltip. */
+const HIDE_DELAY_MS = 300
 const OFFSET_PX = 12
+/** Items this close to the tooltip can lie on the way to it. */
+const REACH_PX = 16
+const TOOLTIP_CLASS = 'graphspotlight-tooltip'
 
 /** Default tooltip text: a node label, or an edge label with its endpoints. */
 export function defaultGraphTooltip<N, E>(
@@ -124,7 +129,10 @@ export function defaultGraphTooltip<N, E>(
 
 /** Apply the tooltip look. CSS variables and the class name allow overrides. */
 export function styleGraphTooltip(element: HTMLElement): void {
-  element.classList.add('graphspotlight-tooltip')
+  element.classList.add(TOOLTIP_CLASS)
+  // Graph input leaves it alone, except that the wheel still zooms.
+  element.setAttribute('data-graphora-layer', 'tooltip')
+  element.setAttribute('data-graphora-wheel', 'graph')
   element.setAttribute('role', 'tooltip')
   Object.assign(element.style, {
     position: 'absolute',
@@ -136,7 +144,7 @@ export function styleGraphTooltip(element: HTMLElement): void {
     maxWidth: 'min(280px, 100%)',
     padding: '6px 10px',
     borderRadius: '6px',
-    pointerEvents: 'none',
+    pointerEvents: 'auto',
     whiteSpace: 'pre-line',
     overflowWrap: 'anywhere',
     font: 'var(--graphspotlight-tooltip-font, 13px/1.4 system-ui, sans-serif)',
@@ -313,17 +321,50 @@ export function createGraphHoverEffects<N, E>(
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let shown = false
+  /** The item in the tooltip, or the one that waits for it. */
+  let described: PickResult<N, E> | null = null
   let element: HTMLElement | null = null
+  /** Runs while the pointer may be on its way to the tooltip. */
+  let holdTimer: ReturnType<typeof setTimeout> | null = null
+  let overTooltip = false
+  const tooltipAt = (target: EventTarget | null): boolean =>
+    (target as Element | null)?.closest?.(`.${TOOLTIP_CLASS}`)
+      ?.parentElement === surface
   const dismiss = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') hideTooltip()
+  }
+  const onPress = (event: Event): void => {
+    // Its text can be selected, and own content can have links.
+    if (!tooltipAt(event.target)) hideTooltip()
+  }
+  const onPointerOver = (event: Event): void => {
+    overTooltip = tooltipAt(event.target)
+    if (overTooltip) stopHold()
+    else if (itemKey(current) !== itemKey(described)) holdTooltip()
+  }
+  const onPointerLeave = (): void => {
+    if (!overTooltip) return
+    overTooltip = false
+    if (itemKey(current) !== itemKey(described)) holdTooltip()
+  }
+  const stopHold = (): void => {
+    if (holdTimer !== null) clearTimeout(holdTimer)
+    holdTimer = null
+  }
+  const holdTooltip = (): void => {
+    if (!overTooltip) holdTimer ??= setTimeout(replaceTooltip, HIDE_DELAY_MS)
   }
   const hideTooltip = (): void => {
     if (timer === null && !shown) return
     if (timer !== null) clearTimeout(timer)
     timer = null
-    surface.removeEventListener('pointerdown', hideTooltip, true)
+    stopHold()
+    surface.removeEventListener('pointerdown', onPress, true)
     if (!shown) return
     shown = false
+    overTooltip = false
+    surface.removeEventListener('pointerover', onPointerOver)
+    surface.removeEventListener('pointerleave', onPointerLeave)
     surface.ownerDocument?.removeEventListener('keydown', dismiss, true)
     element?.remove()
     element = null
@@ -350,10 +391,64 @@ export function createGraphHoverEffects<N, E>(
       placeGraphTooltip(element, item)
     }
     shown = true
+    surface.addEventListener('pointerover', onPointerOver)
+    surface.addEventListener('pointerleave', onPointerLeave)
     surface.ownerDocument?.addEventListener('keydown', dismiss, true)
   }
+  const replaceTooltip = (): void => {
+    const delay = shown ? 0 : SHOW_DELAY_MS
+    hideTooltip()
+    described = current
+    if (current === null || !options().tooltip) return
+    // A press before the delay ends means the user wants to act, not read.
+    surface.addEventListener('pointerdown', onPress, true)
+    if (delay === 0) showTooltip()
+    else timer = setTimeout(showTooltip, delay)
+  }
+  /** True when an item can lie between the described one and its tooltip. */
+  const isNearTooltip = ({ screenPoint: { x, y } }: PickResult<N, E>) => {
+    const box = surface
+      .querySelector(`:scope > .${TOOLTIP_CLASS}`)
+      ?.getBoundingClientRect()
+    if (!box) return false
+    const from = graphScreenPoint(surface, {
+      clientX: box.left,
+      clientY: box.top
+    })
+    const to = graphScreenPoint(surface, {
+      clientX: box.right,
+      clientY: box.bottom
+    })
+    return (
+      x > from.x - REACH_PX &&
+      x < to.x + REACH_PX &&
+      y > from.y - REACH_PX &&
+      y < to.y + REACH_PX
+    )
+  }
+  /** The pointer can move onto the tooltip without closing it (WCAG 1.4.13). */
+  const keepsTooltip = (byPointer: boolean): boolean =>
+    shown &&
+    Boolean(options().tooltip) &&
+    (current === null
+      ? byPointer || overTooltip
+      : byPointer && isNearTooltip(current))
+  let checkedGraph: GraphSnapshot<N, E> | undefined
+  /** A tooltip that stays open must not outlive its item. */
+  const hideWithItem = (): void => {
+    if (!shown || (!overTooltip && holdTimer === null)) return
+    const graph = host.viewSnapshot?.()
+    if (!graph || graph === checkedGraph) return
+    checkedGraph = graph
+    const key = itemKey(described)
+    const exists =
+      described?.type === 'node'
+        ? graph.nodes.some(({ id }) => `node:${String(id)}` === key)
+        : graph.edges.some(({ id }) => `edge:${String(id)}` === key)
+    if (!exists) hideTooltip()
+  }
 
-  const update = (): void => {
+  const update = (byPointer = false): void => {
     const next = focusIsLatest ? (focused ?? hovered) : (hovered ?? focused)
     const changed = itemKey(next) !== itemKey(current)
     const moved =
@@ -365,13 +460,9 @@ export function createGraphHoverEffects<N, E>(
     current = next
     if (changed) updateHighlight(next)
     else if (!shown) return
-    const delay = shown ? 0 : SHOW_DELAY_MS
-    hideTooltip()
-    if (next === null || !options().tooltip) return
-    // A press before the delay ends means the user wants to act, not read.
-    surface.addEventListener('pointerdown', hideTooltip, true)
-    if (delay === 0) showTooltip()
-    else timer = setTimeout(showTooltip, delay)
+    if (shown && !moved && itemKey(next) === itemKey(described)) stopHold()
+    else if (keepsTooltip(byPointer)) holdTooltip()
+    else replaceTooltip()
   }
 
   /** The focused item, while the keyboard is in the item list. */
@@ -395,6 +486,7 @@ export function createGraphHoverEffects<N, E>(
     if (type !== 'render:after') return
     updateFocus()
     updateSelectionHighlight()
+    hideWithItem()
   })
   // The item can have the focus state before the list gets the keyboard focus.
   surface.addEventListener?.('focusin', updateFocus)
@@ -405,7 +497,7 @@ export function createGraphHoverEffects<N, E>(
       if (itemKey(next) !== itemKey(hovered)) focusIsLatest = false
       hovered = next
       updateCursor()
-      update()
+      update(true)
     },
     pan(active) {
       panning = active

@@ -188,7 +188,7 @@ it('shows cursor, neighbors and a React tooltip on hover', async () => {
           isPrimary: true
         })
       )
-      await new Promise((resolve) => setTimeout(resolve, 230))
+      await new Promise((resolve) => setTimeout(resolve, 330))
     })
   }
   await hover('a')

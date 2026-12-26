@@ -26,6 +26,20 @@ interface GraphPresentationUpdate {
     readonly errors: readonly unknown[];
 }
 
+// MOVE_ICON
+const MOVE_ICON = "M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2";
+
+// NodeMover
+interface NodeMover {
+    canMove(): boolean;
+    isActive(): boolean;
+    toggle(): void;
+    dispose(): void;
+}
+
+// PRESSED_BACKGROUND
+const PRESSED_BACKGROUND = "color-mix(in srgb, currentColor 20%, transparent)";
+
 // ParentFill
 interface ParentFill {
     update(): void;
@@ -37,6 +51,9 @@ function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: Raw
 
 // centerGraphOnNode @internal
 function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, nodeId: GraphId, options?: GraphCenterOptions, onViewportChange?: (viewport: ViewportState) => void): boolean;
+
+// createNodeMover @internal
+function createNodeMover<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, button: HTMLElement, texts: () => GraphMoveTexts | undefined, onActiveChange: () => void): NodeMover;
 
 // fillParent
 function fillParent(host: HTMLElement): ParentFill;

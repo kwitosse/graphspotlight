@@ -412,6 +412,7 @@ class Example {
         graph.fitToViewOnLayout() === undefined && 'default fit',
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
         buttons.showZoom() && buttons.showFitToView() && 'all buttons',
+        buttons.showMove() && 'move button',
         `padding ${buttons.fitOptions()?.padding}`,
         `${overview.label()}: ${overview.width()} by ${overview.height()}, ${overview.position()}`,
         overview.appearance() && 'own appearance',

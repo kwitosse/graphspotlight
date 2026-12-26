@@ -19,6 +19,7 @@
     orientation: props.orientation,
     showZoom: props.showZoom,
     showFitToView: props.showFitToView,
+    showMove: props.showMove,
     fitOptions: props.fitOptions,
     labels: props.labels,
     onViewportChange: (viewport) => {

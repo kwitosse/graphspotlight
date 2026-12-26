@@ -4,6 +4,7 @@ import {
   type InteractionRenderState,
   type ViewportState
 } from '@graphspotlight/renderer'
+import { CARD_ATTRIBUTE } from '@graphspotlight/renderer/internal'
 import type { ExplorationHost } from './exploration.js'
 import type { GraphInputHost, GraphInputPolicy } from './pointer-controller.js'
 import { createSelectionState, type SelectionState } from './selection.js'
@@ -17,6 +18,14 @@ export type GraphListItem<NodeData = unknown, EdgeData = unknown> =
       readonly target: GraphNode<NodeData> | undefined
     }
 
+/** The group of a node in the item list. */
+export interface GraphListGroup {
+  readonly label: string
+  /** True when the node stands for the whole closed group. */
+  readonly isClosed: boolean
+  readonly nodeCount: number
+}
+
 /** Texts that assistive technology reads. The defaults are English. */
 export interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
   /** Name of the list. Defaults to "Nodes and edges". */
@@ -27,6 +36,12 @@ export interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
   readonly instructions?: string
   /** Defaults to the node label, or the edge label with both end nodes. */
   readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string
+  /**
+   * Describes the innermost group of a node, after its name. Defaults to "In
+   * group Checkout" or "Closed group, 4 nodes", and to nothing when you supply
+   * `itemLabel`. An empty string removes it.
+   */
+  readonly groupDescription?: (group: GraphListGroup) => string
   /**
    * Announces a node that moved with the keyboard. `offset` is its total
    * distance in graph units since the list reached it. Positive `x` is right
@@ -97,6 +112,26 @@ export function isGraphKeyTarget(
 }
 
 /**
+ * True when buttons, a minimap or a panel of the page lie over this part of the
+ * graph. HTML nodes and tooltips are layers and belong to the drawing.
+ */
+function isCovered(surface: HTMLElement, x: number, y: number): boolean {
+  const root = surface.getRootNode() as Partial<DocumentOrShadowRoot>
+  const box = surface.getBoundingClientRect()
+  const top = root.elementFromPoint?.(
+    box.left + x * box.width,
+    box.top + y * box.height
+  )
+  return (
+    !!top &&
+    !top.contains(surface) &&
+    !top.closest(
+      `[data-graphora-renderer], [data-graphora-layer], [${CARD_ATTRIBUTE}]`
+    )
+  )
+}
+
+/**
  * Adds a visually hidden list box with the nodes and edges in view to a graph
  * surface. It is one tab stop. Arrow keys focus items on the Canvas, Space and
  * Enter select them, and Shift with an arrow key moves a node.
@@ -140,6 +175,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
   let timer: ReturnType<typeof setTimeout> | undefined
   let moved: { readonly key: string; readonly from: Point } | undefined
   let nodesByKey: Map<string, GraphNode<NodeData>> | undefined
+  let groupsByKey: Map<string, GraphListGroup> | undefined
 
   function readSnapshot() {
     const view = host.getViewState()
@@ -189,6 +225,44 @@ export function attachGraphItemList<NodeData, EdgeData>(
     return edge.label ? `${edge.label}, ${ends}` : ends
   }
 
+  /** Only views of the engine have groups. */
+  function groupOf(key: string): GraphListGroup | undefined {
+    if (!groupsByKey) {
+      groupsByKey = new Map()
+      const { groups = [] } = snapshot as {
+        readonly groups?: readonly {
+          readonly label: string
+          readonly collapsed: boolean
+          readonly sourceNodeKeys: readonly string[]
+          readonly visibleNodeKeys: readonly string[]
+        }[]
+      }
+      // An inner group has fewer nodes and comes last, so it wins.
+      const outerFirst = [...groups].sort(
+        (a, b) => b.sourceNodeKeys.length - a.sourceNodeKeys.length
+      )
+      for (const group of outerFirst)
+        for (const member of group.visibleNodeKeys)
+          groupsByKey.set(member, {
+            label: group.label,
+            isClosed: group.collapsed,
+            nodeCount: group.sourceNodeKeys.length
+          })
+    }
+    return groupsByKey.get(key)
+  }
+
+  function groupText(key: string): string | null {
+    const group = groupOf(key)
+    if (!group) return null
+    if (texts.groupDescription) return texts.groupDescription(group) || null
+    // English would not fit next to names in another language.
+    if (texts.itemLabel) return null
+    const { label, isClosed, nodeCount } = group
+    if (!isClosed) return `In group ${label}`
+    return `Closed group, ${nodeCount} ${nodeCount === 1 ? 'node' : 'nodes'}`
+  }
+
   function movedText(item: GraphListItem<NodeData, EdgeData>, offset: Point) {
     if (texts.movedLabel) return texts.movedLabel(item, offset)
     const parts = [
@@ -233,6 +307,11 @@ export function attachGraphItemList<NodeData, EdgeData>(
       setAttribute(row, 'aria-posinset', String(index + 1))
       setAttribute(row, 'aria-setsize', String(count()))
       const { key } = item.type === 'node' ? item.node : item.edge
+      setAttribute(
+        row,
+        'aria-description',
+        item.type === 'node' ? groupText(key) : null
+      )
       setAttribute(
         row,
         'aria-selected',
@@ -283,6 +362,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
     if (next !== snapshot) {
       snapshot = next
       nodesByKey = undefined
+      groupsByKey = undefined
       if (activeKey !== undefined && keyAt(active) !== activeKey) {
         const [type, ...key] = activeKey.split(':')
         const index = indexOf(type as 'node' | 'edge', key.join(':'))
@@ -313,7 +393,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
       host.setInteractionState({ ...current, focusedNodeId, focusedEdgeId })
   }
 
-  /** Draws the focus on the Canvas and pans only when the item is off screen. */
+  /** Draws the focus and pans when the item is off screen or under a panel. */
   function showFocus() {
     const item = itemAt(active)
     setFocus(item)
@@ -331,7 +411,9 @@ export function attachGraphItemList<NodeData, EdgeData>(
       x < marginX ||
       y < marginY ||
       x > width - marginX ||
-      y > height - marginY
+      y > height - marginY ||
+      (isCovered(surface, x / width, y / height) &&
+        !isCovered(surface, 0.5, 0.5))
     ) {
       host.setViewport({ ...viewport, center })
       bindings.onViewportChange?.(host.getViewport())

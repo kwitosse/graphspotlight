@@ -18,6 +18,8 @@ import { mountTrams } from './recipes/engine-explore'
 import engineExploreSource from './recipes/engine-explore?raw'
 import { mountUpgrade } from './recipes/engine-timeline'
 import engineTimelineSource from './recipes/engine-timeline?raw'
+import { FloorPlan } from './recipes/move-without-dragging'
+import moveSource from './recipes/move-without-dragging?raw'
 import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
 import { ExploreServices } from './recipes/graph-explore'
@@ -218,6 +220,21 @@ export const CustomizeControls = {
       </p>
       <CityMap />
       <Source source={customSource} />
+    </Chrome>
+  )
+}
+
+export const MoveWithoutDragging = {
+  name: 'Move nodes without dragging',
+  render: () => (
+    <Chrome>
+      <h1>Move nodes without dragging</h1>
+      <p>
+        Select a room, press the button with the four arrows and click the new
+        place. This helps people who cannot hold a mouse button while they move.
+      </p>
+      <FloorPlan />
+      <Source source={moveSource} />
     </Chrome>
   )
 }
