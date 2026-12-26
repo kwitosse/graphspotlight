@@ -11,9 +11,11 @@ import {
   GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
+  GraphPopover,
   GraphSearch,
   GraphTimeline,
   type GraphContextMenuProps,
@@ -27,11 +29,13 @@ import {
   type GraphFilterExports,
   type GraphFilterProps,
   type GraphItem,
+  type GraphLoadingProps,
   type GraphMenuTarget,
   type GraphMinimapProps,
   type GraphNeighborhoodProps,
   type GraphPanelPosition,
   type GraphPanelProps,
+  type GraphPopoverProps,
   type GraphSearchExports,
   type GraphSearchProps,
   type GraphProps,
@@ -46,9 +50,11 @@ export const parts = {
   GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
+  GraphPopover,
   GraphSearch,
   GraphTimeline
 }
@@ -522,3 +528,30 @@ export const sideNeighborhood = (
   others: 'fade',
   fitToView: false
 })
+
+export const waiting = (
+  children: GraphLoadingProps['children']
+): GraphLoadingProps => ({ delayMs: 200, class: 'loading', children })
+/** Without `nodeId` it belongs to the selected node or edge. */
+export const ownedPopover = (
+  children: GraphPopoverProps['children'],
+  nodeId: string | null,
+  onclose: GraphPopoverProps['onclose'],
+  report: Report
+): GraphPopoverProps => ({
+  ...(nodeId && { nodeId }),
+  side: 'right',
+  class: 'popover',
+  labels: { close: 'Close popover' },
+  children,
+  onclose,
+  onitemChange: (item) =>
+    report(item?.type === 'node' ? String(item.node.label) : 'None')
+})
+/** Outside the graph, it needs the engine and an element around both. */
+export const outsidePopover = (
+  engine: GraphEngine | null
+): GraphPopoverProps => ({ engine, edgeId: 'orders-payments' })
+export const outsideLoading = (
+  engine: GraphEngine | null
+): GraphLoadingProps => ({ engine })

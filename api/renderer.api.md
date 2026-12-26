@@ -1026,6 +1026,18 @@ type GraphItemAnchorResult = {
     readonly status: 'unknown';
 };
 
+// GraphItemLabel
+interface GraphItemLabel {
+    readonly text: string;
+    readonly complete: boolean;
+    readonly bounds: {
+        readonly bottom: number;
+        readonly left: number;
+        readonly right: number;
+        readonly top: number;
+    };
+}
+
 // GraphItemRef
 interface GraphItemRef {
     readonly type: RenderItemKind;
@@ -1234,6 +1246,7 @@ interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
         minY: number;
     }>>;
     getCustomNodeSelectionBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): ReturnType<NonNullable<GraphRenderer<NodeData, EdgeData>['getCustomNodeBounds']>>;
+    getItemLabels?(item: GraphItemRef): readonly GraphItemLabel[];
     pickLabel?(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData>): LabelPickResult<NodeData, EdgeData> | null;
 }
 
@@ -2077,6 +2090,7 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: RenderedFitOptions, panExtent?: WorldRectangle): ViewportState | undefined;
     getLayerBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
     getItemAnchor(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
+    getItemLabels(item: GraphItemRef): readonly GraphItemLabel[];
     getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
     getCustomNodeSelectionBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;

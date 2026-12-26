@@ -1,11 +1,11 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a filter, a details panel, a right-click menu and a focus on nearby nodes to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a filter, a details panel, a popover at a node, a right-click menu and a focus on nearby nodes to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
 
-Five parts let people explore a graph without code of your own. Take only those
+These parts let people explore a graph without code of your own. Take only those
 you need:
 
 | Part                | What people do with it                                      |
@@ -14,7 +14,9 @@ you need:
 | `GraphNeighborhood` | See only what is within a few steps of a node               |
 | `GraphFilter`       | Switch teams, types or other values in your data off and on |
 | `GraphDetails`      | Read the data and the neighbors of the selected node        |
+| `GraphPopover`      | Read or use your own content right at a node or edge        |
 | `GraphContextMenu`  | Open your entries with a right click or a long press        |
+| `GraphLoading`      | See that a large graph is on its way                        |
 
 They work with mouse, touch and keyboard, follow the theme and run with every
 renderer. <a href="../../storybook/?path=/story/react-building-blocks--explore" target="_self">Try
@@ -77,7 +79,8 @@ In [Vue](../concepts/vue.md#search-filter-details-and-a-menu) and
 [Svelte](../concepts/svelte-angular.md#search-filter-details-and-a-menu) the
 components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
-`graphspotlight-context-menu` and `graphspotlight-neighborhood`.
+`graphspotlight-popover`, `graphspotlight-context-menu`,
+`graphspotlight-neighborhood` and `graphspotlight-loading`.
 
 ## Search
 
@@ -198,6 +201,67 @@ To show your own content, pass a function:
 | `onItemChange` | Reports the shown item, and null when the panel closes       |
 | `labels`       | Translates the texts                                         |
 
+## Popover at a node
+
+`GraphPopover` shows your own content right at a node or edge. It stays there while
+the camera or the node moves, and never leaves the graph:
+
+```tsx
+import { Graph, GraphPopover } from '@graphspotlight/react'
+
+interface Machine {
+  room: string
+}
+
+const graph = {
+  nodes: [
+    { id: 'roaster', label: 'Roaster', data: { room: 'Hall 2' } },
+    { id: 'mill', label: 'Mill', data: { room: 'Hall 3' } }
+  ],
+  edges: [{ id: 'belt', source: 'roaster', target: 'mill' }]
+}
+
+export function Machines() {
+  return (
+    <Graph<Machine> graph={graph} style={{ height: 480 }}>
+      <GraphPopover<Machine>>
+        {(item) =>
+          item.type === 'node' ? (
+            <button type="button">Reserve in {item.node.data?.room}</button>
+          ) : (
+            'A conveyor belt'
+          )
+        }
+      </GraphPopover>
+    </Graph>
+  )
+}
+```
+
+It opens for the one node or edge that is selected. To decide yourself, for example
+for a guided tour, pass `nodeId` or `edgeId`. When a person closes it with the
+button or Escape, `onClose` runs: set the ID to `null` there.
+
+| Option             | What it does                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| `nodeId`, `edgeId` | The item it belongs to. `null` closes it. Without both, the selected one.                         |
+| `side`             | `top`, `right`, `bottom` or `left`. Defaults to `top`. Without room there, it takes another side. |
+| `header`           | Shows the name and a close button. On by default.                                                 |
+| `fields`           | Lists `data`. Off by default when you pass your own content.                                      |
+| `onClose`          | Reports that a person closed it                                                                   |
+| `onItemChange`     | Reports the shown item, and null when the popover closes                                          |
+| `labels`           | Translates the texts                                                                              |
+
+While its item is outside of the view, the popover is hidden, unless the keyboard
+focus is in it. Without `header`, your content needs its own button to close it,
+because touch users have no Escape key.
+<a href="../../storybook/?path=/story/react-building-blocks--popover" target="_self">Try
+the popover and a tour in Storybook</a>.
+
+Use the popover or the details, not both, because both open for the selected item.
+For a short text under the pointer, use the
+[tooltip](../concepts/interactions.md#tooltips).
+
 ## Context menu
 
 `items` gets the node or edge under the pointer, or `{ type: 'canvas', position }`
@@ -208,13 +272,33 @@ entry out. Without entries, the browser shows its own menu.
 The menu opens on a right click, a long press, the menu key and Shift+F10. Use
 either this or `onContextMenu`.
 
+## Show that a large graph is on its way
+
+The first layout of a few thousand nodes can take seconds. `GraphLoading` shows a
+sign and a text until it is done:
+
+```tsx
+<Graph graph={graph} style={{ height: 480 }}>
+  <GraphLoading labels={{ loading: 'Loading the network' }} />
+</Graph>
+```
+
+It appears after 300 ms, so small graphs do not flicker. `delayMs` changes that. Your
+own children replace the sign and the text. Later layouts do not show it, because
+the graph stays visible. While your data loads, show your own message.
+
+A custom layout that keeps the page busy also keeps the sign from appearing.
+<a href="../../storybook/?path=/story/react-building-blocks--loading" target="_self">See
+it with 3,000 nodes</a>.
+
 ## Place them yourself
 
 `GraphSearch` and `GraphFilter` take a corner as `position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
 the style `{ zIndex: 102 }`, so that an open list covers the details.
 
-To put a part next to the graph, pass it the view from `onReady` as `view`.
+To put a part next to the graph, pass it the view from `onReady` as `view`. The popover and the loading sign also need an element with
+`position: relative` around them and the graph.
 <a href="../../storybook/?path=/story/react-building-blocks--customize-explore" target="_self">See
 an adapted example</a>.
 
@@ -225,7 +309,9 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphPopover,
   attachGraphSearch
 } from '@graphspotlight/engine'
 
@@ -242,12 +328,20 @@ attachGraphDetails(detailsElement, engine)
 attachGraphContextMenu(engine, { items: () => [] })
 attachGraphNeighborhood(engine, { nodeId: 'orders', steps: 2 })
 
+// These two belong inside the element of the graph.
+const surface = document.querySelector<HTMLElement>('#graph')!
+const popover = surface.appendChild(document.createElement('div'))
+attachGraphPopover(popover, engine)
+const loading = surface.appendChild(document.createElement('div'))
+attachGraphLoading(loading, engine)
+
 // Later: remove the search field again.
 removeSearch()
 ```
 
 Each function returns a function that removes the part. Its `update` changes the
-options. The parts set the inline style of their element, so put margins on a
+options. To place an element of your own, `engine.getItemPlace({ type: 'node', id })`
+returns where a node and its name are on screen. The parts set the inline style of their element, so put margins on a
 wrapper.
 <a href="../../storybook/?path=/story/react-building-blocks--explore-without-react" target="_self">Open
 the example without React</a>.

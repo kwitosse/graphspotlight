@@ -4,7 +4,8 @@ import {
   defaultGraphTooltip,
   placeGraphTooltip,
   styleGraphTooltip,
-  type GraphTooltipItem
+  type GraphTooltipItem,
+  type GraphTooltipPlace
 } from '@graphspotlight/interactions'
 
 /** Returns the tooltip content for an item, or null for no tooltip. */
@@ -15,6 +16,7 @@ export type GraphTooltipRender<NodeData = unknown, EdgeData = unknown> = (
 interface TooltipState<NodeData, EdgeData> {
   readonly item: GraphTooltipItem<NodeData, EdgeData>
   readonly graph: GraphSnapshot<NodeData, EdgeData>
+  readonly place: GraphTooltipPlace | undefined
 }
 
 export interface TooltipStore<NodeData, EdgeData> {
@@ -56,9 +58,9 @@ export function GraphTooltip<N, E>(props: {
     (element: HTMLDivElement | null) => {
       if (element === null || item === undefined) return
       styleGraphTooltip(element)
-      placeGraphTooltip(element, item)
+      placeGraphTooltip(element, item, state?.place)
     },
-    [item]
+    [item, state?.place]
   )
   if (state === null) return null
   const content =

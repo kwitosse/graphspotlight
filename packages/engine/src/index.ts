@@ -179,6 +179,12 @@ export type {
   GraphFilterTexts,
   GraphFilterValue
 } from './graph-filter.js'
+export { attachGraphLoading } from './graph-loading.js'
+export type {
+  GraphLoadingHandle,
+  GraphLoadingOptions,
+  GraphLoadingTexts
+} from './graph-loading.js'
 export { attachGraphNeighborhood } from './graph-neighborhood.js'
 export type {
   GraphNeighborhoodDirection,
@@ -190,6 +196,14 @@ export type {
   GraphItemControlOptions,
   GraphItemSelection
 } from './graph-items.js'
+export { attachGraphPopover } from './graph-popover.js'
+export type {
+  GraphPopoverHandle,
+  GraphPopoverOptions,
+  GraphPopoverSide,
+  GraphPopoverTexts
+} from './graph-popover.js'
+export type { GraphItemBounds, GraphItemPlace } from './item-place.js'
 export { attachGraphSearch } from './graph-search.js'
 export type {
   GraphSearchControlOptions,

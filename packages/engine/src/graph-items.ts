@@ -233,3 +233,81 @@ export function dataFields(
     return text ? [[name, text] as const] : []
   })
 }
+
+export const recordOf = <N, E>(
+  item: GraphItem<N, E>
+): GraphNode<N> | GraphEdge<E> => (item.type === 'node' ? item.node : item.edge)
+
+/** Moving a node makes a new record, but shows nothing new. */
+export const showsSameItem = (
+  a: GraphItem | null,
+  b: GraphItem | null
+): boolean =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.type === b.type &&
+    recordOf(a).key === recordOf(b).key &&
+    recordOf(a).data === recordOf(b).data &&
+    itemName(a) === itemName(b))
+
+/** The name of an item and a button that closes its panel. */
+export function createItemHeader(document: Document) {
+  const header = create(
+    document,
+    'div',
+    'display:flex;align-items:flex-start;gap:8px;'
+  )
+  const heading = create(
+    document,
+    'div',
+    'flex:1;padding:6px 0;font-size:15px;font-weight:600;overflow-wrap:anywhere;'
+  )
+  heading.setAttribute('role', 'heading')
+  heading.setAttribute('aria-level', '2')
+  const closeButton = create(document, 'button')
+  closeButton.type = 'button'
+  closeButton.textContent = '×'
+  header.append(heading, closeButton)
+  return { header, heading, closeButton }
+}
+
+export function nameCloseButton(
+  button: HTMLButtonElement,
+  name = 'Close'
+): void {
+  button.title = name
+  button.setAttribute('aria-label', name)
+}
+
+export function sizeCloseButton(button: HTMLButtonElement): void {
+  const size = rowHeight()
+  button.style.cssText = `${ROW_STYLE}flex:none;justify-content:center;width:${size}px;height:${size}px;margin-right:-6px;padding:0;font-size:20px;`
+}
+
+/** `createdAt` and `created_at` become `Created at`. */
+function fieldName(name: string): string {
+  const words = name
+    .replace(/([a-z\d])([A-Z][a-z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .trim()
+  const text = words.replace(/ [A-Z][a-z]/g, (part) => part.toLowerCase())
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function drawFields(
+  list: HTMLElement,
+  fields: ReturnType<typeof dataFields>
+): void {
+  const document = list.ownerDocument
+  list.style.cssText =
+    fields.length > 0
+      ? 'display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:4px 0;'
+      : 'display:none'
+  list.replaceChildren(
+    ...fields.flatMap(([field, value]) => [
+      create(document, 'dt', 'opacity:0.75;', fieldName(field)),
+      create(document, 'dd', 'margin:0;overflow-wrap:anywhere;', value)
+    ])
+  )
+}

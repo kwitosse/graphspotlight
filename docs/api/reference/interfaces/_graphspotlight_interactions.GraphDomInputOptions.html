@@ -17,7 +17,7 @@
 <ul class="tsd-type-parameter-list">
 <li><span id="n"><span class="tsd-kind-type-parameter">N</span> = <span class="tsd-signature-type">unknown</span></span></li>
 <li><span id="e"><span class="tsd-kind-type-parameter">E</span> = <span class="tsd-signature-type">unknown</span></span></li></ul></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="26818">
+<section class="tsd-panel tsd-hierarchy" data-refl="27206">
 <h4>Hierarchy (<a href="../hierarchy.html#@graphspotlight/interactions.GraphDomInputOptions">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="_graphspotlight_interactions.GraphInputControllerOptions.html" class="tsd-signature-type tsd-kind-interface">GraphInputControllerOptions</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#n">N</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#e">E</a><span class="tsd-signature-symbol">&gt;</span></li>
@@ -223,9 +223,10 @@ native event as the last argument of <code>doubleClick</code>.</p>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="tooltip"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>tooltip</span><a href="#tooltip" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">tooltip</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="../types/_graphspotlight_interactions.GraphTooltipContent.html" class="tsd-signature-type tsd-kind-type-alias">GraphTooltipContent</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#n">N</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#e">E</a><span class="tsd-signature-symbol">&gt;</span></div>
-<div class="tsd-comment tsd-typography"><p>Show a tooltip over the hovered node or edge, or the one focused in the
-item list. <code>true</code> shows the label, or the endpoints of an edge. A function
-supplies its own content.</p>
+<div class="tsd-comment tsd-typography"><p>Show a tooltip beside the hovered node or at the hovered edge, or for the
+one focused in the item list. <code>true</code> shows the label, or the endpoints of an
+edge. It stays away from a node whose whole label is already on screen. A
+function supplies its own content.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from GraphHoverEffectOptions.tooltip</p></aside></section></section></details></div>
 <div class="col-sidebar">

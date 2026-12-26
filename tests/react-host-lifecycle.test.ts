@@ -317,7 +317,7 @@ describe('an item that changes under a resting pointer', () => {
   }
   const base = {
     graph: placed,
-    tooltip: true,
+    tooltip: (item) => (item.type === 'node:tooltip' ? item.node.label : null),
     highlightNeighbors: true,
     defaultViewport: { center: { x: 0, y: 0 }, zoom: 1 }
   }

@@ -358,6 +358,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setViewFilterEnabled(id: string, enabled: boolean): GraphViewRefreshResult<NodeData, EdgeData>;
     refreshView(): GraphViewRefreshResult<NodeData, EdgeData>;
     pick(point: ScreenPoint): GraphViewPickResult<NodeData, EdgeData> | null;
+    getItemPlace(item: GraphItemRef): GraphItemPlace | null;
     pickFocused(fallback?: GraphItemRef, useRenderedAnchor?: boolean): PickResult<NodeData, EdgeData> | null;
     getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData>;
     setStyleRules(rules: GraphStyleRules<NodeData, EdgeData>): void;
@@ -771,10 +772,24 @@ type GraphItem<NodeData = unknown, EdgeData = unknown> = {
     readonly type: 'node';
 };
 
+// GraphItemBounds
+interface GraphItemBounds {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
+
 // GraphItemControlOptions
 interface GraphItemControlOptions {
     readonly onSelectionChange?: (selection: GraphItemSelection) => void;
     readonly onViewportChange?: (viewport: ViewportState) => void;
+}
+
+// GraphItemPlace
+interface GraphItemPlace {
+    readonly bounds: GraphItemBounds;
+    readonly labels: readonly GraphItemLabel[];
 }
 
 // GraphItemSelection
@@ -870,6 +885,23 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly edgeValue?: (edge: GraphEdge<EdgeData>) => unknown;
     readonly format?: (value: number | string | null) => string;
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
+}
+
+// GraphLoadingHandle
+interface GraphLoadingHandle {
+    (): void;
+    update(options: GraphLoadingOptions): void;
+}
+
+// GraphLoadingOptions
+interface GraphLoadingOptions {
+    readonly delayMs?: number;
+    readonly labels?: GraphLoadingTexts;
+}
+
+// GraphLoadingTexts
+interface GraphLoadingTexts {
+    readonly loading?: string;
 }
 
 // GraphMenuEntry
@@ -992,6 +1024,32 @@ interface GraphNodeMeasurementOptions {
     readonly claim?: boolean;
     readonly expectedSourceVersion?: number;
     readonly expectedView?: GraphViewIdentity | null;
+}
+
+// GraphPopoverHandle
+interface GraphPopoverHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphPopoverOptions<NodeData, EdgeData>): void;
+}
+
+// GraphPopoverOptions
+interface GraphPopoverOptions<NodeData = unknown, EdgeData = unknown> extends Pick<GraphItemControlOptions, 'onSelectionChange'> {
+    readonly nodeId?: GraphId | null;
+    readonly edgeId?: GraphId | null;
+    readonly side?: GraphPopoverSide;
+    readonly header?: boolean;
+    readonly fields?: boolean;
+    readonly labels?: GraphPopoverTexts;
+    readonly onClose?: () => void;
+    readonly onItemChange?: (item: GraphItem<NodeData, EdgeData> | null) => void;
+}
+
+// GraphPopoverSide
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
+
+// GraphPopoverTexts
+interface GraphPopoverTexts {
+    readonly close?: string;
 }
 
 // GraphPositionGroups
@@ -1874,8 +1932,14 @@ function attachGraphFilter<NodeData, EdgeData>(element: HTMLElement, engine: Gra
 // attachGraphLegend
 function attachGraphLegend<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphLegendOptions<NodeData, EdgeData>): GraphLegendHandle<NodeData, EdgeData>;
 
+// attachGraphLoading
+function attachGraphLoading<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphLoadingOptions): GraphLoadingHandle;
+
 // attachGraphNeighborhood
 function attachGraphNeighborhood<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphNeighborhoodOptions): GraphNeighborhoodHandle;
+
+// attachGraphPopover
+function attachGraphPopover<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphPopoverOptions<NodeData, EdgeData>): GraphPopoverHandle<NodeData, EdgeData>;
 
 // attachGraphSearch
 function attachGraphSearch<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphSearchControlOptions<NodeData, EdgeData>): GraphSearchHandle<NodeData, EdgeData>;

@@ -142,6 +142,7 @@ export {
 export type {
   GraphTooltipContent,
   GraphTooltipItem,
+  GraphTooltipPlace,
   HighlightNeighborsTrigger
 } from './hover-effects.js'
 export type { GraphSourceUpdatePolicy } from './graph-source-updates.js'

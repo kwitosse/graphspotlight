@@ -16,7 +16,9 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphPopover,
   attachGraphSearch,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
@@ -30,9 +32,15 @@ import {
   type GraphFilterTexts,
   type GraphItem,
   type GraphItemControlOptions,
+  type GraphLoadingHandle,
+  type GraphLoadingOptions,
+  type GraphLoadingTexts,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodHandle,
   type GraphNeighborhoodOptions,
+  type GraphPopoverOptions,
+  type GraphPopoverSide,
+  type GraphPopoverTexts,
   type GraphSearchControlOptions,
   type GraphSearchHandle,
   type GraphSearchTexts
@@ -49,6 +57,7 @@ type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type PopoverOptions = GraphPopoverOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -384,6 +393,102 @@ export class GraphNeighborhoodComponent {
         fitToView: this.fitToView()
       }),
       attachGraphNeighborhood
+    )
+  }
+}
+
+/**
+ * A popover at the selected node or edge, or at the one that `nodeId` or
+ * `edgeId` names. It follows its item when the camera or the node moves, and
+ * stays inside the graph. Its content appears below the data. Put it inside
+ * `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-popover',
+  standalone: true,
+  // Hidden until it has an item.
+  template: '<div #element style="display: none"><ng-content /></div>',
+  styles: [':host { display: block; }']
+})
+export class GraphPopoverComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * The node that the popover belongs to. `null` closes it. Without `nodeId` and
+   * `edgeId`, it belongs to the node or edge that is selected on its own.
+   */
+  readonly nodeId = input<GraphId | null>()
+  /** The edge that the popover belongs to. `null` closes it. */
+  readonly edgeId = input<GraphId | null>()
+  /** The preferred side. Without enough room there, it takes another one. */
+  readonly side = input<GraphPopoverSide>('top')
+  /** Shows the name of the item and a button that closes the popover. */
+  readonly header = input(true)
+  /** Lists the texts and numbers in `data`. */
+  readonly fields = input(true)
+  /** Translate the texts. */
+  readonly labels = input<GraphPopoverTexts>()
+  /** A person closed it. Set `nodeId` or `edgeId` to `null` here. */
+  readonly closed = output()
+  /** The item for your own content. Null when the popover closes. */
+  readonly itemChange = output<Item | null>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+
+  constructor() {
+    useControl<PopoverOptions, Handle<PopoverOptions>>(
+      this.engine,
+      () => ({
+        nodeId: this.nodeId(),
+        edgeId: this.edgeId(),
+        side: this.side(),
+        header: this.header(),
+        fields: this.fields(),
+        labels: this.labels(),
+        onClose: () => this.run(() => this.closed.emit()),
+        onItemChange: (item) => this.run(() => this.itemChange.emit(item))
+      }),
+      (engine, options) =>
+        attachGraphPopover(this.element().nativeElement, engine, options)
+    )
+  }
+}
+
+/**
+ * Tells people that the graph is on its way while its first layout runs. It
+ * appears after a short delay, and only while there is nothing else to see. Its
+ * content replaces the sign and the text. Put it inside `graphspotlight-graph`.
+ * Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-loading',
+  standalone: true,
+  template: '<div #element style="visibility: hidden"><ng-content /></div>',
+  styles: [':host { display: block; }']
+})
+export class GraphLoadingComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** Milliseconds before it appears. Defaults to 300. */
+  readonly delayMs = input<number>()
+  /** Translate the text. */
+  readonly labels = input<GraphLoadingTexts>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+
+  constructor() {
+    useControl<GraphLoadingOptions, GraphLoadingHandle>(
+      this.engine,
+      () => ({ delayMs: this.delayMs(), labels: this.labels() }),
+      (engine, options) =>
+        attachGraphLoading(this.element().nativeElement, engine, options)
     )
   }
 }

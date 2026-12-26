@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, historyGraph, kindLegend, lineLegend, liveOrders, moveOn, networkGraph, orders, orgChart, outsideControls, outsideOverview, overview, ownedDetails, ownedFilter, ownedGraph, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideNeighborhood, sideSearch, timeline, togglePlaying, toggleShop, withMail } from './graphs'
+  import { advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, historyGraph, kindLegend, lineLegend, liveOrders, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideNeighborhood, sideSearch, timeline, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphLegend, GraphMinimap, GraphNeighborhood, GraphPanel, GraphSearch, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPopover, GraphSearch, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -24,6 +24,9 @@
   let chosen = $state('None')
   let inspected = $state.raw<GraphEngine | null>(null)
   let open = $state(false)
+  let shown = $state('None')
+  let tour = $state<string | null>(null)
+  let called = $state.raw<GraphEngine | null>(null)
   let onlyPayments = $state(false)
   let search = $state<ReturnType<typeof GraphSearch>>()
   let filter = $state<ReturnType<typeof GraphFilter>>()
@@ -115,6 +118,23 @@
 <GraphNeighborhood {...sideNeighborhood(inspected, open)} />
 <output aria-label="Details open">{open}</output>
 
+<h2>Show a popover at a node</h2>
+{#snippet owner(item: GraphItem)}{advice(item)}{/snippet}
+{#snippet moment()}One moment{/snippet}
+<div class="graph">
+  <Graph {...ownedGraph} ariaLabel="Services with a popover">
+    <GraphLoading {...waiting(moment)} />
+    <GraphPopover {...ownedPopover(owner, tour, () => (tour = null), (text) => (shown = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => (tour = 'ledger')}>Point at the ledger</button>
+<output aria-label="Popover at">{shown}</output>
+<div class="graph around">
+  <Graph {...ownedGraph} ariaLabel="Services with a marked call" onready={(ready) => (called = ready)} />
+  <GraphLoading {...outsideLoading(called)} />
+  <GraphPopover {...outsidePopover(called)} />
+</div>
+
 <h2>Live data, clicks and menus</h2>
 <div class="graph">
   <Graph
@@ -131,6 +151,7 @@
 
 <style>
   .graph { height: 26rem; border: 1px solid; }
+  .around { position: relative; }
   .outside { position: relative; height: 3.5rem; }
   .overview { height: 8rem; }
 </style>

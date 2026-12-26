@@ -214,7 +214,7 @@ test('moves a node with two clicks and with the arrow keys', async ({
   const status = graph.getByRole('status')
   await expect(status).toHaveText(/^Click the new place/)
 
-  // The kitchen is where the click was, so the tooltip names it there.
+  // The kitchen is where the click was, so its tooltip appears there.
   const { width, height } = (await canvas.boundingBox())!
   const place = { x: width - 60, y: height / 3 }
   await canvas.click({ position: place })
@@ -223,7 +223,7 @@ test('moves a node with two clicks and with the arrow keys', async ({
   await canvas.hover({ position: { x: width / 2, y: height - 10 } })
   await canvas.hover({ position: place })
   const tooltip = graph.getByRole('tooltip')
-  await expect(tooltip).toHaveText('Kitchen')
+  await expect(tooltip).toHaveText('12 m²')
   await expect(graph.getByRole('option', { selected: true })).toHaveText(
     'Kitchen'
   )
@@ -234,7 +234,7 @@ test('moves a node with two clicks and with the arrow keys', async ({
     steps: 12
   })
   await page.waitForTimeout(600)
-  await expect(tooltip).toHaveText('Kitchen')
+  await expect(tooltip).toHaveText('12 m²')
   await canvas.hover({ position: { x: width / 2, y: height - 10 } })
   await expect(tooltip).toHaveCount(0)
 

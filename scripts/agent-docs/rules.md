@@ -37,6 +37,11 @@
   `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
   `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.
   Angular has `graphspotlight-neighborhood`.
+- To show your own content at a node or edge, put `GraphPopover` inside `Graph`,
+  with a function `(item) => …` as child. It opens for the selected item, or for
+  `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
+  gets its first layout, add `GraphLoading`. Angular has `graphspotlight-popover`
+  and `-loading`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
@@ -50,7 +55,8 @@
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
-- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. Add
+- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. `tooltip`
+  alone shows nothing for a node whose name is visible. Pass a function for more. Add
   `highlightNeighborsOn="selection"` to keep it after a click. For a
   graph inside a scrolling page, set `interactive={{ wheelAction: 'page' }}`.
 - Without React, `createGraphEngine` holds the graph, `CanvasGraphRenderer`
