@@ -43,8 +43,12 @@ Saved positions stay as they are. Everything else can look different after the u
   box. `rearrangeOnCollapse={false}` leaves the other nodes in place.
 - **Go to a hidden node in React:** `centerOnNode(id, { reveal: true })` opens closed
   groups and branches first.
-- **Moving between layouts:** `animate: true` in `layoutOptions` lets nodes glide to
-  their new places, in every framework.
+- **Moving between layouts:** `animate: true` in `layoutOptions` moves nodes, bent
+  edges and the camera together from the current picture to the new layout, in every
+  framework. A tree that changes its direction does not shrink to a line on the way,
+  and new nodes grow out of their group or a neighbor. A second change continues from
+  the current picture. With reduced motion, or more than 20,000 nodes and edges in
+  view, the new layout appears at once.
 - **Hints in the console:** one message when the graph has no height, and one when a
   node or edge has a field without effect, such as `color`.
 - **Companion packages in React:** the ref has `getRenderer()` and `getElement()`, for

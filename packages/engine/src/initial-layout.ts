@@ -15,6 +15,7 @@ import type {
 } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
 import type { EngineState } from './engine-state.js'
+import { holdPicture } from './layout-transition.js'
 
 // The boxes and names of open groups reach past their nodes.
 const GROUP_FIT_PADDING = 80
@@ -90,8 +91,8 @@ export function startInitialLayout<NodeData, EdgeData>(
     )
       return undefined
     const { activeLayouts, simulation } = engine.getDiagnostics().runtime
-    if (activeLayouts > 0 || simulation !== null || state.animation !== null)
-      return undefined
+    if (activeLayouts > 0 || simulation !== null) return undefined
+    if (state.animation !== null && !state.layoutTransition) return undefined
     const { width, height } = engine.getViewport()
     const wanted = engine
       .viewSnapshot()
@@ -130,7 +131,10 @@ export function startInitialLayout<NodeData, EdgeData>(
     if (job === undefined) stopListening()
   }
   if (job === undefined) return undefined
-  const reveal = concealGraph(state)
+  // An animated layout starts from the picture that is on screen.
+  const reveal = holdPicture(state, options.animate)
+    ? () => {}
+    : concealGraph(state)
   let cancelled = false
   const finish = async (): Promise<GraphEngineLayoutRun | null> => {
     try {

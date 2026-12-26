@@ -30,10 +30,13 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="animate"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>animate</span><a href="#animate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">animate</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="_graphspotlight_engine.GraphAnimationOptions.html" class="tsd-signature-type tsd-kind-interface">GraphAnimationOptions</a></div>
-<div class="tsd-comment tsd-typography"><p>Let nodes that already have a place glide to their new one, together with
-the camera. The run is finished as soon as the new positions are applied,
-before the movement ends. Users who prefer reduced motion see no movement.
-Defaults to false.</p>
+<div class="tsd-comment tsd-typography"><p>Moves nodes, edges and camera smoothly from the current picture to the new
+one. <code>true</code> takes half a second. The layout itself is applied at once, so
+whatever interrupts the movement leaves the finished layout.</p>
+<p>The first layout appears without movement, and so does every layout for
+people who prefer reduced motion. Graphs with more than 20,000 nodes and
+edges in view change at once, and a device that cannot draw the movement
+smoothly ends it early.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fittoview"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>fit<wbr/>To<wbr/>View</span><a href="#fittoview" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>

@@ -866,7 +866,8 @@ function SwitchableMap() {
 Pass `{ durationMs: 600 }` for another speed. Vue, Svelte and Angular have the same
 option. With an engine, call
 `engine.runLayout({ animate: true, fitToView: true })`. People who prefer reduced
-motion see the result at once.
+motion see the result at once. See
+[layout animation](../concepts/layout-animation.md) for the details.
 
 ## Edit the graph in React
 

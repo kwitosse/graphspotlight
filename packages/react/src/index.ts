@@ -121,6 +121,7 @@ import {
   reportFailedDataFilters,
   runGraphLayout,
   updateGraphPresentation,
+  moveGraphCamera,
   type GraphPresentation,
   type ParentFill
 } from '@graphspotlight/engine/internal'
@@ -1685,12 +1686,7 @@ async function rearrangeAround<NodeData, EdgeData>(
   const camera = runtime.engine.getViewport()
   cancelLayoutForProps(runtime)
   if (!before) return runLayoutForProps(runtime, props)
-  // The camera follows the node at once, so nothing may glide.
-  await runLayoutForProps(runtime, {
-    ...props,
-    fitToViewOnLayout: false,
-    layoutOptions: { ...props.layoutOptions, animate: false }
-  })
+  await runLayoutForProps(runtime, { ...props, fitToViewOnLayout: false })
   const after = place()
   if (!after || (after.x === before.x && after.y === before.y)) return
   const { center, zoom } = runtime.engine.getViewport()
@@ -1701,7 +1697,7 @@ async function rearrangeAround<NodeData, EdgeData>(
     center.y !== camera.center.y
   )
     return
-  const viewport = runtime.engine.setViewport({
+  const viewport = moveGraphCamera(runtime.engine, {
     center: {
       x: center.x + after.x - before.x,
       y: center.y + after.y - before.y

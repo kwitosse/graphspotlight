@@ -182,6 +182,7 @@ import {
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphAnimationHandle } from './animation.js'
+import { prepareLayoutTransition } from './layout-transition.js'
 import type {
   GraphSimulationOptions,
   GraphSimulationHandle
@@ -984,13 +985,18 @@ export class GraphEngine<
 
   applyLayoutResult(
     result: CustomLayoutResult,
-    options: Omit<GraphEngineLayoutOptions, 'measureNodes' | 'animate'> = {}
+    options: Omit<GraphEngineLayoutOptions, 'measureNodes'> = {}
   ): GraphEngineLayoutApplication {
-    return applyLayoutResult(
+    const transition = prepareLayoutTransition(this.state, options.animate)
+    const application = applyLayoutResult(
       this.state,
       completeLayoutResult(this.state, result),
       options
     )
+    const animation = transition?.start()
+    return animation
+      ? Object.freeze({ ...application, animation })
+      : application
   }
 
   /**

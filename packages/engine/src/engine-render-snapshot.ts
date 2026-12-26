@@ -189,7 +189,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       renderNodes.get(edge.sourceKey),
       renderNodes.get(edge.targetKey),
       edgeProvenance.get(edge.key),
-      routes.get(edge.key)?.points,
+      runtime.animationRoutes?.get(edge.key) ?? routes.get(edge.key)?.points,
       interaction,
       styles,
       snapshot.edges.length
@@ -257,6 +257,7 @@ function createNodeRecord<NodeData, EdgeData>(
     runtime.simulationPositions?.get(node.key) ??
     runtime.animationPositions?.get(node.key) ??
     node.position ??
+    runtime.heldPlaces?.get(node.key) ??
     origin
   const cached = cache.nodes.get(node)
   const baseStyle = styles.nodes.get(node.key)?.node

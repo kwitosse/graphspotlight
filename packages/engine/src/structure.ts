@@ -1,4 +1,5 @@
 import type { GraphId } from '@graphspotlight/core'
+import { moveGraphCamera } from './engine-camera.js'
 import type {
   GraphLayer,
   GraphLayerHandle,
@@ -406,7 +407,7 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
             center.y !== camera.center.y
           )
             return null
-          return engine.setViewport({
+          return moveGraphCamera(engine, {
             center: {
               x: center.x + after.x - before.x,
               y: center.y + after.y - before.y
