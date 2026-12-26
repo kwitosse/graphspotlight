@@ -18,7 +18,7 @@ export function createSpanSlider(document: Document, moves: SpanMoves) {
   const root = document.createElement('div')
   // Reaches over the bars, so that there is more to hold on to.
   root.style.cssText =
-    'position:relative;height:34px;margin-top:-16px;touch-action:pan-y;user-select:none;-webkit-user-select:none;'
+    'position:relative;height:34px;margin-top:-13px;touch-action:pan-y;user-select:none;-webkit-user-select:none;'
   const line = (opacity: number) => {
     const element = document.createElement('div')
     element.style.cssText = `position:absolute;top:23px;left:${INSET}px;right:${INSET}px;height:4px;border-radius:2px;background:currentColor;opacity:${opacity};`
