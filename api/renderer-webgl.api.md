@@ -7,33 +7,16 @@ Entry point: @experimental
 ## Exports
 
 ```ts
-// ColorResolver @internal
-type ColorResolver = (css: string) => RgbaColor;
-
 // CreateGraphRendererOptions @experimental
 interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
     readonly renderer?: GraphRendererPreference;
 }
-
-// EDGE_VERTEX_FLOATS @internal @deprecated
-const EDGE_VERTEX_FLOATS = 6;
 
 // GraphRendererBackend @experimental
 type GraphRendererBackend = 'canvas' | 'webgl';
 
 // GraphRendererPreference @experimental
 type GraphRendererPreference = 'auto' | 'canvas' | 'webgl';
-
-// NODE_INSTANCE_FLOATS @internal @deprecated
-const NODE_INSTANCE_FLOATS = 14;
-
-// RgbaColor @internal
-type RgbaColor = readonly [
-    number,
-    number,
-    number,
-    number
-];
 
 // WEBGL_RENDERER_CAPABILITIES @experimental
 const WEBGL_RENDERER_CAPABILITIES: readonly WebGLCapability[];
@@ -89,24 +72,8 @@ interface WebGLGraphRendererOptions {
     readonly disableWebGL?: boolean;
 }
 
-// WebGLSceneBuffers @internal
-interface WebGLSceneBuffers {
-    readonly nodes: Float32Array;
-    readonly nodeCount: number;
-    readonly edges: Float32Array;
-    readonly edgeVertexCount: number;
-    readonly geometries: ReadonlyMap<string, EdgePathGeometry>;
-    readonly unsupported: readonly WebGLUnsupportedFeature[];
-}
-
 // WebGLUnsupportedFeature @experimental
 type WebGLUnsupportedFeature = 'edge-dash';
-
-// buildWebGLScene @internal @deprecated
-function buildWebGLScene<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, colors: ColorResolver): WebGLSceneBuffers;
-
-// createColorResolver @internal @deprecated
-function createColorResolver(document?: Document | undefined, limit?: number): ColorResolver;
 
 // createGraphRenderer @experimental
 function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(options?: CreateGraphRendererOptions): GraphRenderer<NodeData, EdgeData>;
@@ -116,19 +83,4 @@ function detectUnsupportedFeatures(snapshot: RenderSnapshot): readonly WebGLUnsu
 
 // isWebGL2Available @experimental
 function isWebGL2Available(document?: Document | undefined): boolean;
-
-// parseSerializedColor @internal
-function parseSerializedColor(value: string): RgbaColor | null;
-
-// rendererWebGLPackageDependencies @internal @deprecated
-const rendererWebGLPackageDependencies: readonly [
-    "@graphspotlight/core",
-    "@graphspotlight/renderer"
-];
-
-// rendererWebGLPackageInfo @internal @deprecated
-const rendererWebGLPackageInfo: PackageInfo;
-
-// rendererWebGLPackageName @internal @deprecated
-const rendererWebGLPackageName = "@graphspotlight/renderer-webgl";
 ```

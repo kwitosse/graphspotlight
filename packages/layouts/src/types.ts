@@ -157,13 +157,27 @@ export interface LayoutGroup {
   readonly padding: LayoutPadding
 }
 
+/** A closed group. The graph has one node for it. */
+export interface LayoutClosedGroup {
+  readonly id: string
+  /** The open group that contains this one. */
+  readonly parentId?: string
+  readonly label: string
+  /** The `key` of the node that stands for the group. */
+  readonly nodeKey: InternalGraphId
+  /** Keys of the nodes inside, which are not part of the graph. */
+  readonly memberKeys: readonly InternalGraphId[]
+}
+
 export interface LayoutRunContext {
   readonly geometry?: LayoutGeometrySnapshot
   /**
    * The open groups with visible nodes, or undefined when there are none. A
-   * closed group is a single node of the graph and is not listed.
+   * closed group is a single node of the graph. `closedGroups` lists those.
    */
   readonly groups?: readonly LayoutGroup[]
+  /** The closed groups in the graph, or undefined when there are none. */
+  readonly closedGroups?: readonly LayoutClosedGroup[]
   readonly output?: LayoutOutputRequest
   /** Engine-owned only for opt-in layouts; never serialize to a Worker. */
   readonly signal?: AbortSignal

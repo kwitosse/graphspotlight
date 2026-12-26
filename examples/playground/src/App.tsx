@@ -8,10 +8,17 @@ import { GraphStage, type Selection, type StageHandle } from './GraphStage'
 import { download, useDarkMode, useMedia, useSettled } from './hooks'
 import { Icon } from './Icon'
 import { LookPanel } from './LookPanel'
-import { LIMITS, parse, type Fields, type Parsed } from './parse'
+import {
+  detectFormat,
+  LIMITS,
+  loadReader,
+  parse,
+  type Fields,
+  type Parsed
+} from './parse'
 import { present, toGraph } from './presentation'
 import type { Sample } from './samples'
-import { listFields, resolveSettings, type Settings } from './settings'
+import { hasOwn, listFields, resolveSettings, type Settings } from './settings'
 import { isShareHash, readShareHash, type Draft } from './share'
 import { ShareDialog } from './ShareDialog'
 import { storeDraft } from './storage'
@@ -24,8 +31,8 @@ const PANELS: { id: Panel; label: string }[] = [
   { id: 'code', label: 'Code' }
 ]
 
-const hasError = ({ issues }: Parsed) =>
-  issues.some(({ level }) => level === 'error')
+const hasError = ({ issues, isPending }: Parsed) =>
+  isPending || issues.some(({ level }) => level === 'error')
 
 export function App({
   start,
@@ -58,10 +65,27 @@ export function App({
   const portrait = useMedia('(max-width: 800px) and (orientation: portrait)')
 
   const text = useSettled(draft.text, 250, version)
+  // Counts the readers that arrived, so that the text is read again.
+  const [readers, setReaders] = useState(0)
   const parsed = useMemo(
     () => parse(text, draft.columns),
-    [text, draft.columns]
+    [text, draft.columns, readers]
   )
+  useEffect(() => {
+    if (!parsed.isPending) return
+    let isCurrent = true
+    loadReader(detectFormat(text)).then(
+      () => isCurrent && setReaders((count) => count + 1),
+      () =>
+        isCurrent &&
+        setNotice(
+          'The reader for this format could not be loaded. Check your connection and reload the page.'
+        )
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [parsed, text])
   // While a line is half typed, the last readable graph stays.
   const lastGood = useRef(parsed)
   if (!hasError(parsed)) lastGood.current = parsed
@@ -82,8 +106,14 @@ export function App({
     [shown, fields, settings, dark]
   )
   const graph = useMemo(
-    () => toGraph(shown, settings.edgeLabels),
-    [shown, settings.edgeLabels]
+    () => toGraph(shown, settings),
+    [
+      shown,
+      settings.edgeLabels,
+      settings.shape,
+      settings.colorBy,
+      settings.sizeBy
+    ]
   )
   const selection = isPresent(shown, picked.selection) ? picked.selection : null
   const colors = presentation.colors
@@ -368,6 +398,8 @@ export function App({
             <LookPanel
               settings={settings}
               fields={fields}
+              hasOwnShapes={hasOwn(shown, 'shape')}
+              hasOwnColors={hasOwn(shown, 'fill')}
               isChanged={Object.keys(draft.settings).length > 0}
               onChange={(change: Settings) =>
                 edit({ settings: { ...draft.settings, ...change } })

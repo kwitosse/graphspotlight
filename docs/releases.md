@@ -122,6 +122,28 @@ If publication stops partway, re-run only the failed job: it reuses the archives
 skips identical published packages and refuses conflicting ones. Do not start a
 new run for a partly published version, because repacking changes archive bytes.
 
+### Release a package for the first time
+
+npm only accepts a trusted publisher for a package that exists. A new trusted
+publisher also expires after two days without a successful publication, so do
+this right before the release, after its candidate is approved. The package owner
+confirms the last command with two-factor authentication.
+
+1. Sign in with `npm login` and use npm 11.15 or later.
+2. In an empty directory, create a `package.json` with the name of the package and
+   the version `0.0.0`, and run `npm stage publish --access public`. npm creates
+   the package with the public placeholder `0.0.0-stage`. Do not stage the
+   version that you are about to release, because that reserves its number.
+3. Allow the workflow:
+
+   ```sh
+   npm trust github @graphspotlight/<name> --file publish-npm.yml \
+     --repo kwitosse/graphspotlight --allow-publish
+   ```
+
+4. Reject the staged `0.0.0` with `npm stage reject <stage-id>`, then dispatch the
+   workflow as described above.
+
 ## Recorded release policy
 
 - Library-owned implementation: MIT; preserved third-party licenses and notices

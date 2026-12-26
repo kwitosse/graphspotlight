@@ -8,6 +8,10 @@ import {
   createTreeLayout
 } from '@graphspotlight/layouts'
 import {
+  CanvasGraphRenderer,
+  type SlimCanvasGraphRenderer
+} from '@graphspotlight/renderer'
+import {
   Graph,
   GraphControls,
   GraphMinimap,
@@ -466,5 +470,106 @@ describe('changed props', () => {
     expect(button('Zoom in')).toBe(zoomIn)
     expect(zoomIn.parentElement!.style.color).toBe('#eeeeee')
     expect(container.querySelectorAll('[aria-label="Shop"]')).toHaveLength(1)
+  })
+})
+
+describe('labels of the default renderer', () => {
+  /** Labels drawn since the last call. */
+  function drawnLabels() {
+    const drawn = new Set<string>()
+    const context: unknown = new Proxy(
+      {},
+      {
+        get: (_, key) =>
+          key === 'measureText'
+            ? (text: string) => ({ width: text.length * 6 })
+            : key === 'fillText'
+              ? (text: string) => drawn.add(text)
+              : () => undefined,
+        set: () => true
+      }
+    )
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(
+      () => context as never
+    )
+    return () => {
+      drawn.clear()
+      ref.current!.getEngine()!.render()
+      return [...drawn].sort()
+    }
+  }
+  const close = {
+    nodes: ['Web', 'Orders', 'Stock'].map((label, index) => ({
+      id: label,
+      label,
+      position: { x: index * 5, y: 0 }
+    })),
+    edges: []
+  }
+  const every = ['Orders', 'Stock', 'Web']
+
+  it('draws every label when asked, also after mounting', async () => {
+    const labels = drawnLabels()
+    await render({ graph: close })
+    const engine = ref.current!.getEngine()
+    const few = labels()
+    expect(few.length).toBeLessThan(3)
+    await render({ graph: close, labels: { mode: 'all' } })
+    expect(labels()).toEqual(every)
+    await render({ graph: close })
+    expect(labels()).toEqual(few)
+    expect(ref.current!.getEngine()).toBe(engine)
+  })
+
+  it('uses the first options and ignores equal new objects', async () => {
+    const labels = drawnLabels()
+    await render({ graph: close, labels: { mode: 'all' } })
+    expect(labels()).toEqual(every)
+    const draw = vi.spyOn(ref.current!.getEngine()!, 'render')
+    const setLabels = vi.spyOn(
+      CanvasGraphRenderer.prototype as SlimCanvasGraphRenderer,
+      'setLabels'
+    )
+    await render({ graph: close, labels: { mode: 'all' } })
+    expect(setLabels).not.toHaveBeenCalled()
+    await render({ graph: close, labels: { mode: 'all', padding: 9 } })
+    expect(setLabels).toHaveBeenCalledOnce()
+    draw.mockRestore()
+  })
+
+  it('reports options that make no sense and stays usable', async () => {
+    const onError = vi.fn()
+    await render({ graph: close, onError })
+    await render({ graph: close, onError, labels: { nodeGap: -1 } })
+    expect(onError).toHaveBeenCalled()
+    expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
+  })
+})
+
+describe('preserved positions with open groups', () => {
+  it('keeps a new node out of the box of a group it is not in', async () => {
+    const more = {
+      nodes: [...services.nodes, { id: 'mail', label: 'Mail' }],
+      edges: [
+        ...services.edges,
+        { id: 'c', source: 'stock', target: 'mail', directed: false }
+      ]
+    }
+    const place = () =>
+      ref
+        .current!.getEngine()!
+        .viewSnapshot()
+        .nodes.find(({ id }) => id === 'mail')!.position!
+    const props = {
+      groups: shop,
+      layout: null,
+      graphUpdatePolicy: 'preserve'
+    } as const
+    await render(props)
+    await render({ ...props, graph: more })
+    const { x, y } = place()
+    // The box reaches 28 pixels past the circles, and 12 more for its name.
+    const inside = x > 40 && x < 260 && y > -72 && y < 60
+    expect(inside).toBe(false)
   })
 })

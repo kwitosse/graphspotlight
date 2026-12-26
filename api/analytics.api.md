@@ -694,17 +694,6 @@ interface WhatIfScenario {
     readonly removedEdgeIds?: readonly GraphId[];
 }
 
-// analyticsPackageArea @internal @deprecated
-const analyticsPackageArea = "analytics";
-
-// analyticsPackageDependencies @internal @deprecated
-const analyticsPackageDependencies: readonly [
-    "@graphspotlight/core"
-];
-
-// analyticsPackageName @internal @deprecated
-const analyticsPackageName = "@graphspotlight/analytics";
-
 // analyzeCriticalPath
 function analyzeCriticalPath<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>, options: CriticalPathOptions<NodeData>): CriticalPathResult;
 

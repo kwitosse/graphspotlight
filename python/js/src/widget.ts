@@ -113,6 +113,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   let disposed = false
   let run = 0
   let cancelLayout = () => {}
+  let arranging = false
 
   let boxes = getBoxes(graph, options)
 
@@ -213,6 +214,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     const layout = createLayout(graph, options, boxes)
     const controller = new AbortController()
     cancelLayout = () => controller.abort()
+    arranging = true
     if (!animate && graph.nodes.length > LARGE_NODES) {
       stage.style.visibility = 'hidden'
       message.textContent = 'Arranging the graph…'
@@ -238,13 +240,17 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
         fitToView: animate && isSized() ? FIT : false
       })
       cancelLayout = () => motion.cancel()
-      await motion.finished
+      const { status } = await motion.finished
       if (disposed || current !== run) return
+      // Zooming meanwhile must not leave the nodes halfway.
+      if (status === 'cancelled') engine.applyLayoutResult(result)
+      arranging = false
       if (!animate || !isSized()) frame()
       savePositions()
       message.textContent = ''
     } catch (error) {
       if (disposed || current !== run) return
+      arranging = false
       message.textContent =
         'The layout failed. The browser console has details.'
       console.error('GraphSpotlight: the layout failed.', error)
@@ -364,6 +370,8 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       message.textContent = 'This graph has no nodes.'
     } else if (
       moved ||
+      // An update stops the layout before all nodes are in their places.
+      arranging ||
       !placed ||
       (options.layout !== 'force' && changed && !explicit)
     ) {

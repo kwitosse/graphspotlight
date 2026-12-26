@@ -81,8 +81,8 @@ the first view, or to `false` to leave the camera alone. A `viewport` or
 until a person moves it. `onViewportChange` gets a second argument that tells who
 moved the camera: `'user'`, `'app'` or `'layout'`. The buttons of `GraphControls`
 count as `'user'`, the methods of the `ref` as `'app'`. `'layout'` means that a
-tree was arranged again around the pressed node. Fits after a layout and
-following do not call it.
+layout fitted the graph or that a tree was arranged again around the pressed
+node. Following does not call it.
 
 ## Style, filter and open nodes
 
@@ -141,6 +141,11 @@ export function TeamMap(props: {
   [ordered rules](../guides/styling.md#apply-ordered-rules-without-changing-graph-data).
 - `viewFilters` hides nodes and edges and leaves `graph` as it is. When a filter
   reveals nodes that have no position yet, the layout runs again.
+- `labels` sets when labels are drawn. By default, labels that would cover each
+  other are hidden until you zoom in. The mode `all` always draws
+  [every label](../guides/common-tasks.md#show-a-label-for-every-node). The options
+  belong to the default renderer. With your own `rendererFactory`, pass them to that
+  renderer. An object written inline is fine here.
 - `edgeAnchors` returns the points where an edge starts and ends, for example
   ports.
 - `onNodeDoubleClick` runs after the two `onNodeClick` calls of the same double
@@ -172,12 +177,15 @@ import {
 - `GraphControls` zooms in and out and shows the whole graph. Pass `labels` to
   translate the names, and children to add your own buttons.
 - `GraphMinimap` shows an overview. Drag in it to move the camera. Its colors
-  follow the theme.
+  follow the theme. When the graph is fitted, its nodes stay clear of the minimap.
 - `GraphPanel` places any content in a corner: `top-left`, `top-right`,
   `bottom-left` or `bottom-right`.
 - `GraphTimeline` adds a slider with a play button and shows the graph as it was
   at one moment. Say when nodes or edges exist with `nodeTime` or `edgeTime`. See
   [the timeline guide](../guides/timeline.md).
+- `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people
+  find nodes, hide some, read their data and open a menu. See
+  [search, filter and inspect](../guides/explore.md).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
 - To place the controls, the minimap or the timeline somewhere else, pass them
@@ -284,6 +292,8 @@ layout with unchanged options, so you can create it inline.
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.
 - To run the same layout again, call `ref.current.runLayout()`.
+- A layout or simulation that you start in `onReady` replaces the first run of
+  the `layout` prop.
 - A theme that changes node sizes does not move nodes. Call `runLayout()` if you
   need new spacing.
 - Keep `rendererFactory` stable. A new function replaces the renderer and

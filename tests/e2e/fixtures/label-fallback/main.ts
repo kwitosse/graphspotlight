@@ -81,11 +81,58 @@ function run(zoom: number) {
   }
 }
 
+/** First and last pixel row with ink, per drawing, for one plain label. */
+async function labelRows(layoutCenter?: { x: number; y: number }) {
+  const surface = document.body.appendChild(document.createElement('div'))
+  const plain = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+  plain.mount(surface)
+  plain.resize({ width: 300, height: 200 })
+  const base = snapshot(1, layoutCenter)
+  plain.render({
+    ...base,
+    nodes: base.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, fill: '#ffffff', stroke: '#ffffff' }
+    })),
+    labels: base.labels.map((label) => ({
+      ...label,
+      text: 'HEH',
+      style: { ...label.style, fontSize: 20, fill: '#000000' }
+    }))
+  })
+  const rows = (image: CanvasImageSource) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 300
+    canvas.height = 200
+    const context = canvas.getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const { data } = context.getImageData(0, 0, 300, 200)
+    const inked = Array.from({ length: 200 }, (_, y) => y).filter((y) =>
+      Array.from({ length: 300 }, (_, x) => (y * 300 + x) * 4).some(
+        (at) => data[at + 3]! > 128 && data[at]! < 100
+      )
+    )
+    return [inked[0], inked.at(-1)]
+  }
+  const svg = new Image()
+  svg.src =
+    'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(plain.exportSvg({ scope: 'viewport' }).svg)
+  await svg.decode()
+  const result = {
+    canvas: rows(surface.querySelector('canvas')!),
+    svg: rows(svg)
+  }
+  plain.destroy()
+  surface.remove()
+  return result
+}
+
 declare global {
   interface Window {
-    labelFallback: { run: typeof run }
+    labelFallback: { run: typeof run; labelRows: typeof labelRows }
   }
 }
-window.labelFallback = { run }
+window.labelFallback = { run, labelRows }
 await document.fonts.ready
 status.textContent = 'Ready'

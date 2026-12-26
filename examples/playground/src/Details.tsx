@@ -59,7 +59,15 @@ export function Details({
           {Object.entries(data).map(([name, value]) => (
             <div key={name}>
               <dt>{name}</dt>
-              <dd>{String(value)}</dd>
+              <dd>
+                {/^https?:\/\//.test(String(value)) ? (
+                  <a href={String(value)} target="_blank" rel="noreferrer">
+                    {String(value)}
+                  </a>
+                ) : (
+                  String(value)
+                )}
+              </dd>
             </div>
           ))}
         </dl>

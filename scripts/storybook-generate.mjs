@@ -650,6 +650,51 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-explore.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--explore',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Search, filter and inspect',
+    description:
+      'Find a node, hide what does not matter, read its details and open a menu.',
+    search:
+      'GraphSearch GraphFilter GraphDetails GraphContextMenu React search box find node filter panel facets checkboxes sidebar inspector properties right click context menu',
+    test: 'graph-explore.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/custom-explore.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--customize-explore',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Adapt search, filter and details',
+    description:
+      'Translate the texts, show your own details and keep the filter in your state.',
+    search:
+      'GraphSearch GraphFilter GraphDetails labels translation searchText facets formatValue defaultHidden onHiddenChange onItemChange static position edges',
+    test: 'graph-explore.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-explore.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--explore-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Search and inspect without React',
+    description:
+      'Attach search, filter, details and a menu to elements of your page.',
+    search:
+      'attachGraphSearch attachGraphFilter attachGraphDetails attachGraphContextMenu vanilla JavaScript search filter details context menu',
+    test: 'graph-explore.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/graph-groups.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -660,6 +705,21 @@ targets.push({
     description: 'Draw named boxes around nodes and close them into one node.',
     search:
       'React groups prop parentId subflow compound nodes collapse expand cluster box onCollapsedGroupsChange',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/growing-group.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--growing-group',
+    kind: 'recipe',
+    task: 'data',
+    title: 'Add nodes beside a group',
+    description:
+      'Add services inside and outside a group while everything else stays in place, and show every label.',
+    search:
+      'React preserve positions live data new nodes groups box minimap labels mode all always show every label',
     test: 'react-building-blocks.spec.ts'
   })
 })
@@ -962,6 +1022,22 @@ targets.push({
     links: ['../docs/guides/gexf-exchange.html#files-from-gephi-and-networkx']
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/diagram-import.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'diagram-import--mermaid-and-graphviz',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Open Mermaid and Graphviz diagrams',
+    description:
+      'Turn a Mermaid flowchart or a DOT file into a graph and see which parts look different.',
+    search:
+      'mermaid flowchart graphviz dot digraph subgraph cluster diagram text import parse issues',
+    test: 'diagram-import.spec.ts#mermaid-and-graphviz',
+    links: ['../docs/guides/diagram-import.html']
+  })
+})
 const xmlBudgets = claim({
   id: 'xml-budgets--compare-input-limits',
   kind: 'recipe',
@@ -1033,11 +1109,11 @@ targets.push({
     id: 'exchange-package-metadata--compare-exports',
     kind: 'recipe',
     task: 'integration',
-    title: 'Read adapter package details',
+    title: 'Compare import and export packages',
     description:
-      'Look up the names and dependencies of the import and export packages.',
+      'Find the package and function that read or write each graph format.',
     search:
-      'package name dependencies exchange adapters CSV GraphML GEXF Graphology metadata exported',
+      'import export package read write adapters CSV GraphML GEXF Graphology parse serialize',
     test: 'catalog.spec.ts#exchange-configuration'
   })
 })

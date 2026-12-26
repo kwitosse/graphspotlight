@@ -105,6 +105,14 @@ export const pages = {
     openDetails: '(id: unknown, data: unknown) => void',
     highlightNeighbors: '(id: string | null) => void'
   },
+  // Nuxt imports these by itself.
+  'docs/getting-started/nuxt.md': {
+    defineEventHandler: '<Data>(handler: () => Data) => () => Data',
+    useFetch: "(url: string) => Promise<{ data: import('vue').Ref<any> }>",
+    shallowRef: "typeof import('vue').shallowRef",
+    onMounted: "typeof import('vue').onMounted",
+    onBeforeUnmount: "typeof import('vue').onBeforeUnmount"
+  },
   'docs/guides/csv-import.md': {
     mapPage: `(page: unknown) => { services: ${anyRecord}[]; links: ${anyRecord}[] }`
   },

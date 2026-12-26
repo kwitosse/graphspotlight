@@ -1,3 +1,4 @@
+import { fitClearOfCovers } from './covered-areas.js'
 import type { EngineState } from './engine-state.js'
 import { GraphStyleEvaluationError } from './style-rules.js'
 import { assertActive } from './engine-lifecycle-events.js'
@@ -18,12 +19,14 @@ import {
   type FitBoundsOptions,
   fitWorldRectangle,
   fitBounds,
-  type ViewportSize
+  type ViewportSize,
+  type RenderSnapshot
 } from '@graphspotlight/renderer'
 import {
   normalizeDisplayDetailOptions,
   type SceneExtentItem,
-  fitSceneExtents
+  fitSceneExtents,
+  selfLoopExtents
 } from '@graphspotlight/renderer/internal'
 import type { GraphId, Point } from '@graphspotlight/core'
 import { measureContainer } from './engine-lifecycle.js'
@@ -176,11 +179,11 @@ export function fitToView<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  const target = fitViewport(
+  const target = fitClearOfCovers(
     runtime,
-    runtime.viewport,
+    aboveInset(runtime, runtime.viewport, options),
     null,
-    aboveInset(runtime, runtime.viewport, options)
+    (fit) => fitViewport(runtime, runtime.viewport, null, fit)
   )
   if (options.nodeIds)
     return target === runtime.viewport
@@ -210,11 +213,12 @@ export function aboveInset<NodeData, EdgeData>(
     : options
 }
 
-/** A layout frames the items of all times. The timeline takes over again. */
-function showItemsOfAllTimes<NodeData, EdgeData>(
+/** A layout frames every item. The controls hide theirs again afterwards. */
+function showHiddenItems<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
-  if (runtime.viewRuntime.hasTimeFilters) runtime.suspendTimeline?.()
+  for (const [control, suspend] of runtime.suspendFilters)
+    if (runtime.viewRuntime.hasFiltersOf(control)) suspend()
 }
 
 /** Reserves space at the bottom, and moves a graph that was fitted before. */
@@ -224,9 +228,16 @@ export function setBottomInset<NodeData, EdgeData>(
 ): void {
   if (runtime.destroyed || runtime.bottomInset === inset) return
   runtime.bottomInset = inset
+  repeatLastFit(runtime)
+}
+
+/** Fits again after the free space changed, unless the camera moved since. */
+export function repeatLastFit<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
   const { lastFit, viewport } = runtime
   if (!lastFit || !sameRegionViewport(lastFit.viewport, viewport)) return
-  if (lastFit.ofLayout) showItemsOfAllTimes(runtime)
+  if (lastFit.ofLayout) showHiddenItems(runtime)
   fitToView(runtime, lastFit.options)
   runtime.lastFit = { ...runtime.lastFit!, ofLayout: lastFit.ofLayout }
 }
@@ -237,11 +248,27 @@ export function getFitViewport<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  const { nodeIds, ...fit } = {
-    ...aboveInset(runtime, runtime.viewport, options),
-    extent: options.extent ?? ('rendered' as const),
-    ...(options.nodeIds && { maxZoom: options.maxZoom ?? FIT_MAX_ZOOM })
-  }
+  const target = constrainCamera(
+    runtime,
+    fitClearOfCovers(
+      runtime,
+      {
+        ...aboveInset(runtime, runtime.viewport, options),
+        extent: options.extent ?? ('rendered' as const),
+        ...(options.nodeIds && { maxZoom: options.maxZoom ?? FIT_MAX_ZOOM })
+      },
+      null,
+      (fit) => measureFit(runtime, fit)
+    )
+  )
+  runtime.fitViewportTargets.add(target)
+  return target
+}
+
+function measureFit<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  { nodeIds, ...fit }: GraphEngineFitOptions
+): ViewportState {
   const renderer = runtime.renderer
   let measured: ViewportState | undefined
   if (fit.extent === 'rendered' && renderer?.getRenderedFitViewport) {
@@ -264,18 +291,15 @@ export function getFitViewport<NodeData, EdgeData>(
       runtime.viewportConstraints?.panExtent
     )
   }
-  const target = constrainCamera(
-    runtime,
+  return (
     measured ??
-      fitViewport(
-        runtime,
-        runtime.viewport,
-        null,
-        nodeIds ? { ...fit, nodeIds } : fit
-      )
+    fitViewport(
+      runtime,
+      runtime.viewport,
+      null,
+      nodeIds ? { ...fit, nodeIds } : fit
+    )
   )
-  runtime.fitViewportTargets.add(target)
-  return target
 }
 
 /**
@@ -310,17 +334,15 @@ export function fitViewport<NodeData, EdgeData>(
   )
   if (nodeIds) {
     const fit = { ...options, maxZoom: options.maxZoom ?? FIT_MAX_ZOOM }
-    const items = sceneExtentItems(
-      runtime,
-      visibleNodeKeys(runtime, nodeIds),
-      positions
-    )
+    const scene = createRenderSnapshot(runtime)
+    const keys = visibleNodeKeys(runtime, nodeIds)
+    const items = sceneExtentItems(runtime, keys, positions, scene)
     if (items.length === 0) return viewport
     return fitSceneExtents(
       viewport,
       options.extent === 'positions'
         ? items.map(({ center }) => ({ center, halfWidth: 0, halfHeight: 0 }))
-        : items,
+        : [...items, ...loopExtentItems(scene, items)],
       fit
     )
   }
@@ -331,12 +353,18 @@ export function fitViewport<NodeData, EdgeData>(
       options
     )
   const scene = createRenderSnapshot(runtime)
-  const items: SceneExtentItem[] = sceneExtentItems(
-    runtime,
-    undefined,
-    positions,
-    scene
-  )
+  const bodies = sceneExtentItems(runtime, undefined, positions, scene)
+  const items: SceneExtentItem[] = [
+    ...bodies,
+    ...loopExtentItems(scene, bodies)
+  ]
+  if (result?.edgeRoutes?.mode === 'replace') {
+    // Bent edges can lead around the outer nodes.
+    const bounds = pointBounds(
+      result.edgeRoutes.items.flatMap(({ points }) => points)
+    )
+    if (bounds) items.push(bounds)
+  }
   if (runtime.renderer?.getLayerBounds) {
     // Layers read the places that the layout is about to give the nodes.
     const nodes = result
@@ -362,6 +390,49 @@ export function fitViewport<NodeData, EdgeData>(
   if (items.length === 0 && result !== null)
     return fitBounds(viewport, result.bounds, options)
   return fitSceneExtents(viewport, items, options)
+}
+
+/** The loops of edges that start and end at one of these nodes. */
+function loopExtentItems<NodeData, EdgeData>(
+  scene: RenderSnapshot<NodeData, EdgeData>,
+  bodies: readonly (SceneExtentItem & { readonly key: string })[]
+): SceneExtentItem[] {
+  const loops = new Map<string, number>()
+  for (const edge of scene.edges)
+    if (
+      edge.sourceKey === edge.targetKey &&
+      edge.style.visible &&
+      !edge.route &&
+      !edge.sourceAnchor &&
+      !edge.targetAnchor
+    )
+      loops.set(edge.sourceKey, (loops.get(edge.sourceKey) ?? 0) + 1)
+  if (loops.size === 0) return []
+  const places = new Map(bodies.map(({ key, center }) => [key, center]))
+  return scene.nodes.flatMap((node) => {
+    const count = loops.get(node.key)
+    const place = places.get(node.key)
+    return count && place ? selfLoopExtents(node, place, count) : []
+  })
+}
+
+function pointBounds(points: readonly Point[]): SceneExtentItem | undefined {
+  if (points.length === 0) return undefined
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const { x, y } of points) {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  return {
+    center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
+    halfWidth: (maxX - minX) / 2,
+    halfHeight: (maxY - minY) / 2
+  }
 }
 
 /** The bodies and labels of all drawn nodes, or of the placed ones with these keys. */
@@ -415,7 +486,7 @@ export function fitViewportAfterLayout<NodeData, EdgeData>(
     return viewport
   const fit = options.fitToView === true ? {} : options.fitToView
   validateFitOptions(fit)
-  if (awaitsHostSize(runtime)) {
+  if (awaitsHostSize(runtime) || !hasRoomFor(viewport, fit)) {
     runtime.fitWhenSized = fit
     return viewport
   }
@@ -432,15 +503,29 @@ function fitAndRemember<NodeData, EdgeData>(
 ): ViewportState {
   const fitted = constrainCamera(
     runtime,
-    fitViewport(
+    fitClearOfCovers(
       runtime,
-      viewport,
+      aboveInset(runtime, viewport, options),
       result,
-      aboveInset(runtime, viewport, options)
+      (fit) => fitViewport(runtime, viewport, result, fit)
     )
   )
   runtime.lastFit = { viewport: fitted, options, ofLayout: true }
   return fitted
+}
+
+/** Reports a camera that a layout moved away from `before`. */
+export function reportLayoutFit<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  before: ViewportState
+): void {
+  const { viewport } = runtime
+  if (
+    viewport.zoom !== before.zoom ||
+    viewport.center.x !== before.center.x ||
+    viewport.center.y !== before.center.y
+  )
+    runtime.onLayoutFit?.(viewport)
 }
 
 /** Whether the host never had a size, for example inside a hidden tab. */
@@ -457,14 +542,11 @@ export function awaitsHostSize<NodeData, EdgeData>(
   )
 }
 
-/** Makes up for the fit of a layout that finished while the host had no size. */
-function fitOnceSized<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
-): void {
-  const fit = runtime.fitWhenSized
-  if (fit === null) return
-  const { padding = 0 } = fit
-  const { width, height } = runtime.viewport
+/** Whether anything is left of the viewport inside the padding of a fit. */
+export function hasRoomFor(
+  { width, height }: ViewportSize,
+  { padding = 0 }: GraphEngineFitOptions
+): boolean {
   const {
     top = 0,
     right = 0,
@@ -473,10 +555,19 @@ function fitOnceSized<NodeData, EdgeData>(
   } = typeof padding === 'number'
     ? { top: padding, right: padding, bottom: padding, left: padding }
     : padding
+  return !(width <= left + right || height <= top + bottom)
+}
+
+/** Makes up for the fit of a layout that finished while the host had no room. */
+function fitOnceSized<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  const fit = runtime.fitWhenSized
+  if (fit === null) return
   // A host that opens with an animation can still be too small.
-  if (width <= left + right || height <= top + bottom) return
+  if (!hasRoomFor(runtime.viewport, fit)) return
   runtime.fitWhenSized = null
-  showItemsOfAllTimes(runtime)
+  showHiddenItems(runtime)
   runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, fit)
 }
 
@@ -505,8 +596,10 @@ export function resize<NodeData, EdgeData>(
   runtime.animation?.cancel()
 
   resizeRenderer(runtime, size)
+  const resized = runtime.viewport
   fitOnceSized(runtime)
   scheduleRenderIfMounted(runtime, 'resize')
+  reportLayoutFit(runtime, resized)
 
   return runtime.viewport
 }

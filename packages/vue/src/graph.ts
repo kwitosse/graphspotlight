@@ -47,7 +47,10 @@ import {
 } from '@graphspotlight/engine'
 import {
   finishLayout,
+  isArranging,
+  onLayoutFit,
   getGraphLayers,
+  reportFailedDataFilters,
   updateGraphPresentation,
   type GraphPresentation
 } from '@graphspotlight/engine/internal'
@@ -1103,7 +1106,9 @@ export const Graph = /* @__PURE__ */ defineComponent({
         const created = createGraphEngine<unknown, unknown>({
           graph:
             preserve && !firstLayout
-              ? positionMemory.prepare(props.graph)
+              ? positionMemory.prepare(props.graph, {
+                  groups: presentation.viewGroups
+                })
               : props.graph,
           renderer,
           layout: currentLayout() ?? undefined,
@@ -1140,6 +1145,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
         lastGraph = props.graph
         handledGraph = props.graph
         next.cleanups.push(() => next.follower.dispose())
+        reportFailedDataFilters(created, (error) => report(error, next))
+        onLayoutFit(created, (viewport) => {
+          if (next.active) emit('viewportChange', viewport, 'layout')
+        })
         next.cleanups.push(created.onAny((event) => emit('graphEvent', event)))
         next.cleanups.push(
           created.onLifecycle('engine:destroyed', () => retire(next, true))
@@ -1152,7 +1161,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
             positionMemory.capture(live, created.getNodeMeasurements())
             return awaitsFirstLayout(positionMemory, graph, currentLayout())
               ? graph
-              : positionMemory.prepare(graph)
+              : positionMemory.prepare(graph, {
+                  groups: presentationProps().viewGroups,
+                  view: created.viewSnapshot()
+                })
           },
           onPublished: (graph) => {
             lastGraph = graph
@@ -1171,6 +1183,15 @@ export const Graph = /* @__PURE__ */ defineComponent({
         graphHosts.set(created, {
           layers,
           onViewportChange: (viewport) => reportUserMove(next, viewport),
+          onSelectionChange(selection) {
+            if (props.selection === undefined)
+              applySelection(next, selection, true)
+            else {
+              const proposal = createSelectionState(selection)
+              emit('update:selection', proposal)
+              emit('selectionChange', proposal)
+            }
+          },
           onError: warnOrEmit
         })
         next.cleanups.push(structure.mount(created, layers))
@@ -1185,7 +1206,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
         next.follower.update(followNewNodes())
         engine.value = created
         emit('ready', exposed)
-        if (!next.active) return
+        // A layout that the app started on `ready` replaces the `layout` prop.
+        if (!next.active || isArranging(created)) return
         if (
           !preserve ||
           firstLayout ||
@@ -1424,7 +1446,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     // A drawn frame also updates the highlight that follows the selection.
     watch(
       () => [props.highlightNeighbors, props.highlightNeighborsOn],
-      () => runtime?.engine.render()
+      () => runtime?.engine.invalidateRender()
     )
 
     watch(followNewNodes, (options) => runtime?.follower.update(options))

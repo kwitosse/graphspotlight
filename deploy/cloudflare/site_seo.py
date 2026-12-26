@@ -39,6 +39,7 @@ PAGES = {
     "playground/index.html",
     "templates/index.html",
     "react/agent-replay/index.html",
+    "react/fraud-investigation/index.html",
     "react/npm-explorer/index.html",
     "react/npm-time-machine/index.html",
     "react/repo-map/index.html",
@@ -62,6 +63,7 @@ PAGES = {
     "docs/concepts/custom-canvas-visuals.html",
     "docs/concepts/custom-layers.html",
     "docs/concepts/data-reconciliation.html",
+    "docs/concepts/diagram-layouts.html",
     "docs/concepts/edge-bundling.html",
     "docs/concepts/edge-flow.html",
     "docs/concepts/engine-lifecycle.html",
@@ -109,7 +111,9 @@ PAGES = {
     "docs/guides/custom-layouts.html",
     "docs/guides/data.html",
     "docs/guides/dependency-explorer.html",
+    "docs/guides/diagram-import.html",
     "docs/guides/editing.html",
+    "docs/guides/fraud-investigation.html",
     "docs/guides/geographic-infrastructure.html",
     "docs/guides/gexf-exchange.html",
     "docs/guides/gpu.html",
@@ -155,7 +159,7 @@ OVERRIDES = {
     # Standalone apps only have a short tab title.
     "playground/index.html": (
         "Graph Maker: Turn CSV, JSON or Mermaid into a Graph | GraphSpotlight",
-        "Paste text, CSV, JSON or a Mermaid flowchart to draw an interactive graph. Adjust the look, copy the code for React, Vue or TypeScript, or share a link.",
+        "Paste CSV, JSON, a Mermaid flowchart or a Graphviz file to draw an interactive graph. Adjust the look, copy the code for React, Vue or TypeScript, or share a link.",
     ),
     "templates/index.html": (
         "React Graph Templates to Copy Into Your App | GraphSpotlight",
@@ -176,6 +180,10 @@ OVERRIDES = {
     "react/npm-time-machine/index.html": (
         "npm Time Machine: See How Package Installs Changed | GraphSpotlight",
         "Play what npm install webpack, gulp, karma, eslint, mocha or express installed in every month since the first release, and see what made it grow or shrink.",
+    ),
+    "react/fraud-investigation/index.html": (
+        "Fraud Investigation: Follow the Money in a Graph | GraphSpotlight",
+        "Investigate an invented fraud case as a graph: open accounts step by step, follow payments through time and find the groups that share devices.",
     ),
 }
 BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")

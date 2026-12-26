@@ -1,4 +1,5 @@
 import { inject, type InjectionKey } from 'vue'
+import type { GraphItemSelection } from '@graphspotlight/engine'
 import type { GraphLayerRegistrar } from '@graphspotlight/engine/internal'
 import type { ViewportState } from '@graphspotlight/renderer'
 
@@ -9,6 +10,8 @@ export interface GraphHost {
   /** Null when a custom renderer does not support layers. */
   readonly layers: GraphLayerRegistrar | null
   onViewportChange(viewport: ViewportState): void
+  /** Applies a selection, or only proposes it to an app that owns it. */
+  onSelectionChange(selection: GraphItemSelection): void
   onError(error: unknown): void
 }
 

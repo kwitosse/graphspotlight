@@ -12,6 +12,64 @@ The engine combines
 graph data, theme inputs, explicit item overrides, and interaction state into
 resolved render snapshots.
 
+## Ready-made color themes
+
+Five sets of colors give a graph its own look. Each has a light and a dark
+mode. Sizes, shapes, fonts and positions stay as they are, and the default look
+only changes if you pass a theme.
+
+| Function              | Look                                                          |
+| --------------------- | ------------------------------------------------------------- |
+| `createFjordTheme`    | Cool teal on a pale blue or deep sea background               |
+| `createMeadowTheme`   | Fresh green on a leafy white or forest background             |
+| `createEmberTheme`    | Warm orange on cream or dark brown                            |
+| `createOrchidTheme`   | Bright violet on a soft white or night purple background      |
+| `createGraphiteTheme` | Quiet gray, so that only groups and active items have a color |
+
+```tsx
+import { Graph, type GraphProps } from '@graphspotlight/react'
+import { createFjordTheme } from '@graphspotlight/renderer'
+
+export function Network({
+  graph,
+  dark
+}: Pick<GraphProps, 'graph'> & { dark: boolean }) {
+  const { theme, interactionStyles } = createFjordTheme(dark ? 'dark' : 'light')
+  return (
+    <Graph
+      graph={graph}
+      theme={theme}
+      interactionStyles={interactionStyles}
+      style={{ height: 400 }}
+    />
+  )
+}
+```
+
+The same call always returns the same object, so you can make it while
+rendering. Without a framework, pass both parts to `createGraphEngine`. Switch
+later with `engine.setTheme` and `engine.setInteractionStyles`.
+
+Each theme also has colors for your own marks and panels:
+
+- `colors`: six fills for groups or categories, in a fixed order. Use them with
+  [`createCategoricalStyleScale`](style-scales.md), or as `colors` of
+  `createAnalysisStyles`. Put more than six groups under one neutral color.
+- `status`: `good`, `warning` and `critical`. Add a symbol or a word, so that the
+  color is not the only sign.
+- `surface`: `fill`, `border`, `text` and `mutedText` for cards and tooltips.
+
+Automated tests check every theme. Text has a contrast of at least 4.5:1, node
+labels 7:1, and nodes and edges 3:1 against the background. The six colors, the
+status colors and the outlines for highlight, focus and selection each stay
+apart in simulations of red, green and blue color blindness. Simulations are
+no substitute for a test with people, so keep labels or a legend.
+
+An app only ships the themes it imports.
+
+<a href="/storybook/?path=/story/color-themes--pick-colors" target="_self">Try the themes</a>
+or <a href="/storybook/?path=/story/color-vision--check-colors" target="_self">see them as color-blind people do</a>.
+
 ## Atlas for service maps and diagrams
 
 Atlas is an opt-in light or dark preset in `@graphspotlight/renderer`.

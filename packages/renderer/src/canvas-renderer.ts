@@ -1,3 +1,4 @@
+import { emBoxAnchor } from './label-layout.js'
 import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
@@ -174,7 +175,7 @@ export class SlimCanvasGraphRenderer<
   protected resizePending = false
   private stopObservingPixelRatio: (() => void) | null = null
   /** @internal */
-  protected readonly labelOptions: ResolvedAutomaticLabelOptions
+  protected labelOptions: ResolvedAutomaticLabelOptions
   private labelRetry: ReturnType<typeof setTimeout> | null = null
   private retryingLabels = false
   private readonly nativeEdgeStroke: ReturnType<typeof canvasWorldStroke>
@@ -203,6 +204,7 @@ export class SlimCanvasGraphRenderer<
   /** @internal */
   protected presentationFrame: {
     flow?: GraphRendererFrameCapability
+    motion?: GraphRendererFrameCapability
     styles?: GraphRendererFrameCapability
     value: GraphRendererFrameCapability
   } | null = null
@@ -222,6 +224,12 @@ export class SlimCanvasGraphRenderer<
     flow: EdgeFlowReport | null
     rasterEligible: boolean
   } | null = null
+  /**
+   * Moves the clock of animated visuals. Absent without animation.
+   *
+   * @internal
+   */
+  protected advanceVisuals?(frame: GraphRenderFrame | undefined): void
   /** Animation demand. Only the full renderer animates. */
   get frame(): GraphRendererFrameCapability | undefined {
     return undefined
@@ -287,6 +295,19 @@ export class SlimCanvasGraphRenderer<
   setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void {
     this.assertActive()
     this.visuals.configure(options)
+  }
+
+  /**
+   * Replaces the `labels` options of the constructor and draws again. Omitted
+   * options return to their defaults.
+   */
+  setLabels(options: AutomaticLabelOptions = {}): void {
+    this.assertActive()
+    this.labelOptions = resolveLabelOptions(options)
+    this.cancelLabelRetry()
+    this.resolvedLabels = null
+    this.invalidateViewportRaster()
+    this.invalidateLayers()
   }
 
   /** Rebuild visual geometry and picking after captured state or assets change. */
@@ -536,6 +557,7 @@ export class SlimCanvasGraphRenderer<
     let painting = false
     try {
       this.edgeFlow?.advance(frame)
+      this.advanceVisuals?.(frame)
       painting = true
       painted = this.paintSnapshot(this.context, snapshot, {
         ratio,
@@ -1696,7 +1718,8 @@ export class SlimCanvasGraphRenderer<
     }
 
     const custom = visuals?.nodes.get(node.key)
-    if (!custom?.replacesBody) painter.node(node, center, zoom, paint)
+    if (!custom?.replacesBody)
+      painter.node(node, center, zoom, custom?.bodyPaint ?? paint)
     if (custom)
       painter.isolated((context) => this.visuals.drawNode(context, custom))
   }
@@ -1754,22 +1777,12 @@ export class SlimCanvasGraphRenderer<
     context.lineWidth = halo / scale
     context.lineJoin = 'round'
     // Preserve existing Canvas em-box anchors for unformatted single lines.
-    if (
-      !label.textLayout.truncated &&
-      label.textLayout.lines.length === 1 &&
-      label.style.maxWidth === undefined &&
-      label.style.maxLines === undefined &&
-      label.style.lineHeight === undefined &&
-      label.style.backgroundFill === undefined &&
-      label.style.backgroundPadding === undefined &&
-      label.style.backgroundInsets === undefined
-    ) {
-      const belowNode =
-        label.ownerType === 'node' && label.layoutCenter === undefined
-      context.textBaseline = belowNode ? 'top' : 'middle'
+    const anchor = emBoxAnchor(label)
+    if (anchor !== null) {
+      context.textBaseline = anchor
       const y =
         label.screenPoint.y -
-        (belowNode ? label.textLayout.nodeAnchorOffset : 0)
+        (anchor === 'top' ? label.textLayout.nodeAnchorOffset : 0)
       if (halo > 0)
         context.strokeText(
           label.textLayout.lines[0].text,

@@ -6,6 +6,8 @@ import { toWidget } from './look'
 
 /** Height of the toolbar and the legend. */
 const CHROME = 80
+/** Below this, the names in the boxes are too small to read. */
+const READABLE = 0.7
 
 export interface ViewEvents {
   /** The user selected something, or nothing. */
@@ -32,6 +34,8 @@ export class GraphView {
   private wheelZoom = false
   /** Number of nodes at the last change of the height. */
   private heightFor = 0
+  /** From top to bottom, because the place is too narrow for a row. */
+  private turned = false
   /** Show everything as soon as the new nodes have their places. */
   private fitNext = false
 
@@ -103,19 +107,36 @@ export class GraphView {
       wheelZoom: this.wheelZoom
     })
     this.state._graph = data
-    this.state._options = options
+    this.state._options = this.turned
+      ? { ...options, direction: options.direction === 'RL' ? 'BT' : 'TB' }
+      : options
   }
 
   /** Processes with many steps get a higher card, so that they are readable. */
   private adaptHeight(positions: Positions): boolean {
-    const { layout, nodes } = this.graph!
+    const { layout, direction, nodes } = this.graph!
     if (layout !== 'layers' || this.heightFor === nodes.length) return false
-    this.heightFor = nodes.length
     const range = (axis: 0 | 1) => {
       const values = Object.values(positions).map((point) => point[axis])
       return Math.max(...values) - Math.min(...values)
     }
-    const scale = Math.min(1, this.holder.clientWidth / (range(0) + 220))
+    const { clientWidth } = this.holder
+    const scale = Math.min(1, clientWidth / (range(0) + 220))
+    if (
+      !this.turned &&
+      (direction === 'LR' || direction === 'RL') &&
+      clientWidth > 0 &&
+      scale < READABLE &&
+      // Boxes need about three times as much room next to each other.
+      range(1) * 3 < range(0)
+    ) {
+      this.turned = true
+      this.apply()
+      // Arranges the graph again, which ends up here once more.
+      this.emit('change:_options')
+      return false
+    }
+    this.heightFor = nodes.length
     const height = Math.round((range(1) + 90) * scale) + CHROME
     this.holder.style.setProperty('--wanted', `${height}px`)
     return true

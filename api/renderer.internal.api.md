@@ -106,6 +106,9 @@ function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegio
 // sameNodeBody @hidden
 function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
 
+// selfLoopExtents @hidden
+function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number): SceneExtentItem[];
+
 // zoomDependentEdges @hidden
 function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
 ```

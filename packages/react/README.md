@@ -136,6 +136,38 @@ content in a corner, and `useGraphView` gives your components the view. Minimap,
 boxes and buttons need the default Canvas renderer. See
 [the React guide](../../docs/concepts/react.md#zoom-buttons-minimap-and-your-own-content).
 
+## Search, filter and inspect
+
+```tsx
+import {
+  Graph,
+  GraphDetails,
+  GraphFilter,
+  GraphSearch
+} from '@graphspotlight/react'
+
+const facets = [
+  {
+    label: 'Team',
+    nodeValue: (node: { data?: { team: string } }) => node.data?.team
+  }
+]
+
+export function TeamGraph() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphSearch />
+      <GraphFilter facets={facets} />
+      <GraphDetails />
+    </Graph>
+  )
+}
+```
+
+People jump to a node by name, switch teams off and read the data of the selected
+node. `GraphContextMenu` adds a right-click menu. See
+[search, filter and inspect](../../docs/guides/explore.md).
+
 ## Show changes over time
 
 ```tsx

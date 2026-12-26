@@ -85,6 +85,47 @@ for (const framework of ['vue', 'svelte', 'angular'])
     expect(errors).toEqual([])
   })
 
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} search, filter, details and menu`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    // Svelte shows a second set next to another graph.
+    const search = page.getByRole('combobox', { name: 'Search' }).first()
+    await page.getByRole('button', { name: 'Find a service' }).click()
+    await expect(search).toBeFocused()
+    await search.pressSequentially('pay')
+    await search.press('Enter')
+    const details = page.getByRole('region', { name: 'Payments', exact: true })
+    await expect(details).toContainText('Ask the Finance team')
+    await expect(details).toContainText('Connected to (2)')
+
+    // The found node is in the middle once the camera has arrived.
+    const graph = search.locator(
+      'xpath=ancestor::*[canvas or .//canvas][1]//canvas'
+    )
+    const entry = page.getByRole('menuitem', { name: 'Open runbook' })
+    await expect(async () => {
+      await graph.first().click({ button: 'right' })
+      await expect(entry).toBeFocused({ timeout: 200 })
+    }).toPass()
+    await entry.press('Enter')
+    await expect(page.getByLabel('Chosen entry')).toHaveText(
+      'Runbook of Payments'
+    )
+
+    await page.getByRole('button', { name: 'Only finance' }).click()
+    await expect(details).toContainText('Connected to (1)')
+    await page.getByRole('button', { name: 'Filter, 1 off' }).click()
+    await page.getByRole('checkbox', { name: 'Shop 2' }).check()
+    await expect(details).toContainText('Connected to (2)')
+    await page.keyboard.press('Escape')
+
+    await details.getByRole('button', { name: 'Close' }).click()
+    await expect(details).toBeHidden()
+    expect(errors).toEqual([])
+  })
+
 for (const framework of ['svelte', 'angular'])
   test(`${framework} live data, selection, clicks and menus`, async ({
     page

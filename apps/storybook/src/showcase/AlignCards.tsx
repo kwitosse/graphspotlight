@@ -113,7 +113,10 @@ export function AlignCards() {
     const detachInput = attachGraphInput(container, engine, renderer, {
       policy: { modifiedClickSelection: 'toggle', dragSelectedNodes: true },
       onSelectionChange: ({ selectedNodeIds }) => setSelected(selectedNodeIds),
-      onDragStart: () => (drag = history.begin('Move')),
+      onDragStart: ({ nodeId, group }) => {
+        const nodeIds = group?.members.map(({ id }) => id) ?? [nodeId]
+        drag = history.begin('Move', { nodeIds })
+      },
       onDragEnd: () => drag?.end()
     })
     const detachKeys = bindHistoryKeys(container, history)

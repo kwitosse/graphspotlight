@@ -237,13 +237,15 @@ function createLaneSearch(
     room: NodeRoom,
     limit: number
   ): number => {
-    const { size, label } = room
+    const { size, label, groups, unseen } = room
     const id = [
       column,
       size?.width,
       size?.height,
       label?.width,
-      label?.height
+      label?.height,
+      unseen,
+      groups?.[0]?.id
     ].join()
     const full = fullByColumn.get(id) ?? []
     let at = lane

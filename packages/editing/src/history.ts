@@ -89,6 +89,17 @@ export interface EditTransaction {
   rollback(): void
 }
 
+/**
+ * The items that belong to a transaction. Changes to other items, for example
+ * by a data update that arrives in the meantime, stay out of the step.
+ *
+ * @experimental
+ */
+export interface EditTransactionScope {
+  readonly nodeIds?: readonly GraphId[]
+  readonly edgeIds?: readonly GraphId[]
+}
+
 /** @experimental */
 export interface EditHistoryOptions {
   /** Oldest entries are dropped beyond this. Default 100. */
@@ -128,8 +139,11 @@ export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   ):
     | { readonly ok: true; readonly result: GraphBatchMutationResult }
     | NodeArrangementFailure
-  /** Record arbitrary store mutations, such as a node drag, as one step. */
-  begin(label: string): EditTransaction
+  /**
+   * Record arbitrary store mutations, such as a node drag, as one step. With a
+   * `scope`, only changes to its items are recorded and rolled back.
+   */
+  begin(label: string, scope?: EditTransactionScope): EditTransaction
   undo(): EditHistoryResult
   redo(): EditHistoryResult
   clear(): void
@@ -179,7 +193,7 @@ function sameNode(
   if (a === b) return true
   if (a === undefined || b === undefined) return false
   return (
-    a.key === b.key &&
+    Object.is(a.id, b.id) &&
     a.label === b.label &&
     Object.is(a.data, b.data) &&
     samePoint(a.position, b.position) &&
@@ -196,13 +210,31 @@ function sameEdge(
   return (
     Object.is(a.id, b.id) &&
     a.generatedId === b.generatedId &&
-    a.sourceKey === b.sourceKey &&
-    a.targetKey === b.targetKey &&
+    Object.is(a.source, b.source) &&
+    Object.is(a.target, b.target) &&
     a.directed === b.directed &&
     a.label === b.label &&
     Object.is(a.data, b.data) &&
     plainEqual(a.attributes, b.attributes)
   )
+}
+
+function addEdgeOperation<N, E>(
+  edge: GraphEdge<unknown>
+): GraphBatchOperation<N, E> {
+  return {
+    type: 'add-edge',
+    ...(edge.generatedId ? { [restoreGeneratedEdgeId]: true as const } : {}),
+    edge: {
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
+      directed: edge.directed,
+      ...(edge.label === undefined ? {} : { label: edge.label }),
+      ...(edge.data === undefined ? {} : { data: edge.data as E }),
+      attributes: { ...edge.attributes }
+    }
+  }
 }
 
 function itemChanges<T extends { id: GraphId; key: InternalGraphId }>(
@@ -230,19 +262,22 @@ function captureEntry<N, E>(
   label: string,
   before: GraphSnapshot<N, E>,
   after: GraphSnapshot<N, E>,
-  batch?: GraphBatchMutationResult
+  affected?: Pick<
+    GraphBatchMutationResult,
+    'affectedNodeIds' | 'affectedEdgeIds'
+  >
 ): EditHistoryEntry | null {
   const nodes = itemChanges(
     before.nodes,
     after.nodes,
     sameNode,
-    batch?.affectedNodeIds
+    affected?.affectedNodeIds
   )
   const edges = itemChanges(
     before.edges,
     after.edges,
     sameEdge,
-    batch?.affectedEdgeIds
+    affected?.affectedEdgeIds
   )
   return nodes.length || edges.length
     ? Object.freeze({
@@ -286,6 +321,7 @@ function restoreOperations<N, E>(
       }
   }
   const removeEdges: GraphBatchOperation<N, E>[] = []
+  const replaceNodes: GraphBatchOperation<N, E>[] = []
   const removeNodes: GraphBatchOperation<N, E>[] = []
   const addNodes: GraphBatchOperation<N, E>[] = []
   const updateNodes: GraphBatchOperation<N, E>[] = []
@@ -294,10 +330,12 @@ function restoreOperations<N, E>(
   const plannedNodes = new Map(
     entry.nodes.map((change) => [String(change.id), to(change)])
   )
-  const nodeWillExist = (id: GraphId, key: InternalGraphId) =>
-    plannedNodes.has(key)
-      ? plannedNodes.get(key) !== undefined
-      : store.getNode(id) !== undefined
+  const plannedNode = (id: GraphId, key: InternalGraphId) =>
+    plannedNodes.has(key) ? plannedNodes.get(key) : store.getNode(id)
+  // `1` and `'1'` share a key. Turning one into the other replaces the node,
+  // which removes its edges, so those are added again.
+  const replacedNodes = new Set<InternalGraphId>()
+  const untouchedEdges = new Map<InternalGraphId, GraphEdge<unknown>>()
 
   for (const change of entry.nodes) {
     const current = from(change)
@@ -313,7 +351,16 @@ function restoreOperations<N, E>(
           message: `Node ${String(change.id)} gained edge ${String(foreign.id)} after this step.`
         }
       removeNodes.push({ type: 'remove-node', id: change.id })
-    } else if (!current && target) {
+      continue
+    }
+    const replaced = current && target && !Object.is(current.id, target.id)
+    if (replaced) {
+      replacedNodes.add(current.key)
+      for (const edge of store.getIncidentEdges(change.id))
+        if (!touchedEdges.has(edge.key)) untouchedEdges.set(edge.key, edge)
+      replaceNodes.push({ type: 'remove-node', id: change.id })
+    }
+    if (target && (!current || replaced)) {
       addNodes.push({
         type: 'add-node',
         node: {
@@ -360,7 +407,7 @@ function restoreOperations<N, E>(
         [target.source, target.sourceKey],
         [target.target, target.targetKey]
       ] as const) {
-        if (!nodeWillExist(id, key))
+        if (plannedNode(id, key) === undefined)
           return {
             ok: false,
             retryable: true,
@@ -372,29 +419,30 @@ function restoreOperations<N, E>(
       current &&
       target &&
       (!Object.is(current.id, target.id) ||
-        current.generatedId !== target.generatedId)
+        current.generatedId !== target.generatedId ||
+        replacedNodes.has(current.sourceKey) ||
+        replacedNodes.has(current.targetKey) ||
+        // Rewiring in place takes the endpoint IDs from the nodes.
+        ((!Object.is(current.source, target.source) ||
+          !Object.is(current.target, target.target)) &&
+          !(
+            Object.is(
+              plannedNode(target.source, target.sourceKey)?.id,
+              target.source
+            ) &&
+            Object.is(
+              plannedNode(target.target, target.targetKey)?.id,
+              target.target
+            )
+          )))
     if (current && (!target || replaceIdentity))
       removeEdges.push({ type: 'remove-edge', id: change.id })
     if (target && (!current || replaceIdentity)) {
-      addEdges.push({
-        type: 'add-edge',
-        ...(target.generatedId
-          ? { [restoreGeneratedEdgeId]: true as const }
-          : {}),
-        edge: {
-          id: target.id,
-          source: target.source,
-          target: target.target,
-          directed: target.directed,
-          ...(target.label === undefined ? {} : { label: target.label }),
-          ...(target.data === undefined ? {} : { data: target.data as E }),
-          attributes: { ...target.attributes }
-        }
-      })
+      addEdges.push(addEdgeOperation(target))
     } else if (current && target) {
       if (
-        current.sourceKey !== target.sourceKey ||
-        current.targetKey !== target.targetKey ||
+        !Object.is(current.source, target.source) ||
+        !Object.is(current.target, target.target) ||
         current.directed !== target.directed
       )
         updateEdges.push({
@@ -425,10 +473,13 @@ function restoreOperations<N, E>(
         })
     }
   }
+  for (const edge of untouchedEdges.values())
+    addEdges.push(addEdgeOperation(edge))
   return {
     ok: true,
     operations: [
       ...removeEdges,
+      ...replaceNodes,
       ...addNodes,
       ...updateNodes,
       ...updateEdges,
@@ -452,6 +503,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   let open: {
     label: string
     before: ReturnType<GraphStore<NodeData, EdgeData>['snapshot']>
+    scope: EditTransactionScope | undefined
   } | null = null
   let pendingApply: symbol | null = null
   let restoring = false
@@ -507,7 +559,16 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   const close = (): EditHistoryEntry | null => {
     const current = open!
     open = null
-    return captureEntry(current.label, current.before, store.snapshot())
+    const { label, before, scope } = current
+    return captureEntry(
+      label,
+      before,
+      store.snapshot(),
+      scope && {
+        affectedNodeIds: scope.nodeIds ?? [],
+        affectedEdgeIds: scope.edgeIds ?? []
+      }
+    )
   }
 
   const assertCanRecord = (label: string) => {
@@ -519,9 +580,19 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       throw new Error('A history transaction is already open.')
   }
 
-  const begin = (label: string): EditTransaction => {
+  const begin = (
+    label: string,
+    scope?: EditTransactionScope
+  ): EditTransaction => {
     assertCanRecord(label)
-    const transaction = { label, before: store.snapshot() }
+    const transaction = {
+      label,
+      before: store.snapshot(),
+      scope: scope && {
+        nodeIds: [...(scope.nodeIds ?? [])],
+        edgeIds: [...(scope.edgeIds ?? [])]
+      }
+    }
     open = transaction
     try {
       notify()

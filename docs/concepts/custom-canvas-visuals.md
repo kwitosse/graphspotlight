@@ -6,6 +6,8 @@ description: Draw your own nodes and edges on Canvas with matching click areas w
 # Custom Canvas node and edge visuals
 
 `CanvasGraphRenderer.setVisuals({ node, edge })` draws your own nodes and edges on Canvas with matching click areas. Use it when the built-in shapes and styles are not enough.
+[Ready-made styles](ready-made-styles.md) already cover cards, rings, pies,
+portraits, gradients and moving edges.
 
 It accepts pure resolvers for application-owned drawings and hit regions. Return `null` to keep a built-in visual. The [node shapes example](/vanilla/node-shapes/) has a Custom visuals
 toggle demonstrating a ring with a pickable body and empty center, a small

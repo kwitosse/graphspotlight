@@ -215,7 +215,10 @@ function fixture(): RenderSnapshot {
     ]
   }
 }
-function mounted(labels?: AutomaticLabelOptions | true) {
+function mounted(
+  labels?: AutomaticLabelOptions | true,
+  metrics?: Partial<TextMetrics>
+) {
   const commands: string[] = []
   const canvases: Array<{ width: number; height: number }> = []
   const container = {
@@ -231,7 +234,8 @@ function mounted(labels?: AutomaticLabelOptions | true) {
               actualBoundingBoxAscent: 9,
               actualBoundingBoxDescent: 3,
               fontBoundingBoxAscent: 11,
-              fontBoundingBoxDescent: 3
+              fontBoundingBoxDescent: 3,
+              ...metrics
             })
           } as unknown as CanvasRenderingContext2D,
           {
@@ -263,6 +267,27 @@ function mounted(labels?: AutomaticLabelOptions | true) {
   renderer.resize({ width: 300, height: 200 })
   return { renderer, commands, canvases }
 }
+
+it('puts a plain label on the baseline that Canvas draws it on', () => {
+  const baseline = (ownerType: 'node' | 'edge', metrics?: object) => {
+    const base = fixture()
+    const label = {
+      ...base.labels[0]!,
+      ownerType,
+      text: 'Plain',
+      style: DEFAULT_RENDER_THEME.label
+    }
+    const { renderer } = mounted(undefined, metrics)
+    renderer.render({ ...base, edges: [], labels: [label] })
+    const { svg } = renderer.exportSvg({ unsupportedVisuals: 'error' })
+    renderer.destroy()
+    return Number(/<tspan[^>]* y="([^"]+)"/.exec(svg)![1])
+  }
+  // Canvas reports a baseline below the drawing point as a negative number.
+  const em = { alphabeticBaseline: -9 }
+  expect(baseline('node', em) - baseline('node')).toBe(9 - 11)
+  expect(baseline('edge', em) - baseline('edge')).toBe(9 - 4)
+})
 
 describe('SVG label budget', () => {
   function expectLegacyKeys(result: GraphSvgExport) {

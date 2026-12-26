@@ -18,10 +18,18 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
 
+// GraphContextMenu @experimental
+const GraphContextMenu: Component<GraphContextMenuProps>;
+
 // GraphContextMenuEvent
 type GraphContextMenuRequest<N = unknown, E = unknown> = GraphContextMenuEvent<N, E> & {
     readonly nativeEvent: KeyboardEvent | MouseEvent;
 };
+
+// GraphContextMenuProps @experimental
+interface GraphContextMenuProps extends GraphContextMenuOptions<any, any> {
+    readonly engine?: GraphEngine<any, any> | null;
+}
 
 // GraphControls @experimental
 const GraphControls: Component<GraphControlsProps>;
@@ -30,6 +38,20 @@ const GraphControls: Component<GraphControlsProps>;
 interface GraphControlsProps extends GraphPanelProps, Omit<GraphControlsOptions, 'onViewportChange'> {
     readonly position?: GraphPanelPosition;
     readonly engine?: GraphEngine<any, any> | null;
+}
+
+// GraphDetails @experimental
+const GraphDetails: Component<GraphDetailsProps>;
+
+// GraphDetailsProps @experimental
+interface GraphDetailsProps extends Omit<GraphDetailsOptions<any, any>, 'onItemChange' | keyof GraphItemControlOptions> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly class?: string;
+    readonly style?: string;
+    readonly children?: Snippet<[
+        GraphItem<any, any>
+    ]>;
+    readonly onitemChange?: (item: GraphItem<any, any> | null) => void;
 }
 
 // GraphEdgeClickEvent
@@ -54,6 +76,34 @@ interface GraphEngineLayoutOptions {
     readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
     readonly fitToView?: GraphEngineFitOptions | boolean;
     readonly output?: LayoutOutputRequest;
+}
+
+// GraphFilter @experimental
+const GraphFilter: Component<GraphFilterProps, GraphFilterExports>;
+
+// GraphFilterExports @experimental
+interface GraphFilterExports {
+    getHidden(): GraphFilterHidden;
+    setHidden(hidden: GraphFilterHidden): void;
+}
+
+// GraphFilterFacet
+interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
+    readonly formatValue?: (value: string) => string;
+}
+
+// GraphFilterHidden
+type GraphFilterHidden = Readonly<Record<string, readonly string[]>>;
+
+// GraphFilterProps @experimental
+interface GraphFilterProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphFilterOptions<any, any>, 'onError' | 'onHiddenChange'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onhiddenChange?: (hidden: GraphFilterHidden) => void;
 }
 
 // GraphHandle @experimental
@@ -105,8 +155,35 @@ interface GraphImageExportOptions {
     readonly maxPixels?: number;
 }
 
+// GraphItem
+type GraphItem<NodeData = unknown, EdgeData = unknown> = {
+    readonly edge: GraphEdge<EdgeData>;
+    readonly source: GraphNode<NodeData> | undefined;
+    readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
+} | {
+    readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
+};
+
 // GraphItemTime
 type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+
+// GraphMenuEntry
+type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
+
+// GraphMenuItem
+interface GraphMenuItem {
+    readonly label: string;
+    readonly onSelect: () => void;
+    readonly disabled?: boolean;
+}
+
+// GraphMenuTarget
+type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeData, EdgeData> | {
+    readonly position: WorldPoint;
+    readonly type: 'canvas';
+};
 
 // GraphMinimap @experimental
 const GraphMinimap: Component<GraphMinimapProps>;
@@ -218,6 +295,21 @@ interface GraphProps {
     readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;
     readonly onviewportChange?: (viewport: ViewportState, source?: GraphViewportChangeSource) => void;
     readonly onerror?: (error: unknown) => void;
+}
+
+// GraphSearch @experimental
+const GraphSearch: Component<GraphSearchProps, GraphSearchExports>;
+
+// GraphSearchExports @experimental
+interface GraphSearchExports {
+    focus(): void;
+}
+
+// GraphSearchProps @experimental
+interface GraphSearchProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphSearchControlOptions<any, any>, 'onResult' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onresult?: (item: GraphItem<any, any>) => void;
 }
 
 // GraphStyleRules

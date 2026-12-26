@@ -7,6 +7,7 @@ import {
 } from './diagnostics.js'
 import { graphExtensionCounts } from './extensions.js'
 import type {
+  GraphFilterControl,
   GraphViewFilter,
   GraphViewRefreshResult,
   GraphViewPickResult,
@@ -151,17 +152,19 @@ export function setViewFilters<NodeData, EdgeData>(
   return result
 }
 
-/** Limits the view to one moment. With `blend`, the change fades in. */
-export function setTimeFilters<NodeData, EdgeData>(
+/** Limits the view for a control. With `blend`, the change fades in. */
+export function setControlFilters<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
+  control: GraphFilterControl,
   filters: readonly GraphViewFilter<NodeData, EdgeData>[],
   blend = false
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
   runtime.animation?.cancel()
   const previousView = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = runtime.viewRuntime.setTimeFilters(
+  const result = runtime.viewRuntime.setControlFilters(
     runtime.engine.store.snapshot(),
+    control,
     filters
   )
   if (result.ok) {

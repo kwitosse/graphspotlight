@@ -1,6 +1,4 @@
 import {
-  analyticsPackageArea,
-  analyticsPackageDependencies,
   createGraphAnalysisIndex,
   kShortestPaths,
   maximumFlow,
@@ -117,9 +115,7 @@ export function inspectRoutes(reverse: boolean, limited: boolean) {
     budget: maxEdgeVisits,
     edgeVisits: result.edgeVisits,
     paths: result.paths.map(path),
-    index: connectionIndex(createGraphAnalysisIndex(snapshot)),
-    packageArea: analyticsPackageArea,
-    dependencies: analyticsPackageDependencies
+    index: connectionIndex(createGraphAnalysisIndex(snapshot))
   }
 }
 

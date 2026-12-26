@@ -122,6 +122,10 @@ close, and `collapsible` does the same for the branches of a tree.
 `graphspotlight-timeline` shows the graph at one moment and plays how it changed.
 See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
 
+`graphspotlight-search`, `graphspotlight-filter`, `graphspotlight-details` and
+`graphspotlight-context-menu` let people find nodes, hide some, read their data and
+open a menu. See [search, filter and inspect](../../docs/guides/explore.md).
+
 `ready` supplies the mounted engine. `graphEvent` forwards engine events.
 `selectionChange` supplies the binding's selection, and `viewportChange`
 supplies the camera state on graph input. The app owns source data, detail UI

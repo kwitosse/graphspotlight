@@ -1,5 +1,5 @@
 import { inject, InjectionToken, signal, type Signal } from '@angular/core'
-import type { GraphEngine } from '@graphspotlight/engine'
+import type { GraphEngine, GraphItemSelection } from '@graphspotlight/engine'
 import type { GraphLayerRegistrar } from '@graphspotlight/engine/internal'
 import type { ViewportState } from '@graphspotlight/renderer'
 
@@ -7,6 +7,8 @@ import type { ViewportState } from '@graphspotlight/renderer'
 export interface GraphHost {
   readonly layers: GraphLayerRegistrar | null
   onViewportChange(viewport: ViewportState): void
+  /** Applies a selection, or only proposes it to an app that owns it. */
+  onSelectionChange(selection: GraphItemSelection): void
   onError(error: unknown): void
 }
 

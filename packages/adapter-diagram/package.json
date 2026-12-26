@@ -1,0 +1,44 @@
+{
+  "name": "@graphspotlight/adapter-diagram",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean && rimraf dist"
+  },
+  "dependencies": {
+    "@graphspotlight/core": "workspace:*"
+  },
+  "license": "MIT",
+  "author": "GraphSpotlight contributors",
+  "description": "GraphSpotlight: Mermaid flowchart and Graphviz DOT import",
+  "keywords": [
+    "graphspotlight",
+    "graph",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "adapter",
+    "diagram",
+    "mermaid",
+    "flowchart",
+    "graphviz",
+    "dot"
+  ]
+}

@@ -342,7 +342,7 @@ interface EditHistory<NodeData = unknown, EdgeData = unknown> {
         readonly ok: true;
         readonly result: GraphBatchMutationResult;
     };
-    begin(label: string): EditTransaction;
+    begin(label: string, scope?: EditTransactionScope): EditTransaction;
     undo(): EditHistoryResult;
     redo(): EditHistoryResult;
     clear(): void;
@@ -389,6 +389,12 @@ interface EditTransaction {
     readonly label: string;
     end(): EditHistoryEntry | null;
     rollback(): void;
+}
+
+// EditTransactionScope @experimental
+interface EditTransactionScope {
+    readonly nodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
 }
 
 // EndpointHandle @experimental

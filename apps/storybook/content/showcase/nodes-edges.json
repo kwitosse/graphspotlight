@@ -1,5 +1,37 @@
 [
   {
+    "id": "node-styles--pick-node-style",
+    "file": "NodeStyles",
+    "task": "visuals",
+    "title": "Pick a finished node style",
+    "description": "Choose from cards, rings, pies, gauges, portraits and more, ready to fill with your data.",
+    "search": "ready-made node style card KPI metric progress ring donut pie gauge radar bars sparkline avatar status pulse heatmap table"
+  },
+  {
+    "id": "line-styles--pick-line-style",
+    "file": "EdgeStyles",
+    "task": "visuals",
+    "title": "Pick a finished line style",
+    "description": "Choose from gradients, moving dashes, comets, roads, waves and more.",
+    "search": "ready-made edge style gradient animated dashes marching ants comet tapered double road railway wave zigzag neon glow progress chevron"
+  },
+  {
+    "id": "metric-cards--follow-shoppers",
+    "file": "ShopFigures",
+    "task": "visuals",
+    "title": "Show key figures on cards",
+    "description": "Put a number, its change and a small trend line on every node.",
+    "search": "KPI card metric dashboard sparkline trend change percent funnel analytics"
+  },
+  {
+    "id": "table-cards--read-library",
+    "file": "DatabaseTables",
+    "task": "visuals",
+    "title": "Draw database tables",
+    "description": "Show tables with their columns and the references between them.",
+    "search": "ERD entity relationship diagram database schema table columns foreign key SQL"
+  },
+  {
     "id": "node-charts--compare-stations",
     "file": "BikeStations",
     "task": "visuals",
@@ -38,6 +70,22 @@
     "title": "Pin notes to nodes",
     "description": "Attach sticky notes that follow their node while it moves.",
     "search": "annotation comment sticky note callout overlay HTML layer worldToScreen"
+  },
+  {
+    "id": "color-themes--pick-colors",
+    "file": "ColorThemes",
+    "task": "visuals",
+    "title": "Pick a color theme",
+    "description": "Switch between five ready-made sets of colors, each in light and dark.",
+    "search": "color theme palette dark mode light fjord meadow ember orchid graphite createFjordTheme categorical colors groups Farben Farbthema"
+  },
+  {
+    "id": "color-vision--check-colors",
+    "file": "ColorVision",
+    "task": "visuals",
+    "title": "See colors as color-blind people do",
+    "description": "Check that groups stay apart without red, green or blue vision.",
+    "search": "color blind colour blindness deficiency protanopia deuteranopia tritanopia accessible palette contrast Farbenblind"
   },
   {
     "id": "edge-styles--read-relations",

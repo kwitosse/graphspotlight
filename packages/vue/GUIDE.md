@@ -29,6 +29,11 @@ This file holds the rules, a complete starter for each framework and copyable re
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
   `graphspotlight-minimap` and `graphspotlight-panel`.
+- For a search field, a filter, a details panel or a right-click menu, put
+  `GraphSearch`, `GraphFilter facets={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`,
+  `GraphDetails` or `GraphContextMenu items={(target) => [{ label, onSelect }]}`
+  inside `Graph`. Do not build them yourself. Angular has
+  `graphspotlight-search`, `-filter`, `-details` and `-context-menu`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
@@ -65,6 +70,7 @@ This file holds the rules, a complete starter for each framework and copyable re
 - `@graphspotlight/angular`: `Graph` for Angular.
 - `@graphspotlight/analytics`: paths, centrality and communities.
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
+- `@graphspotlight/adapter-diagram`: open Mermaid flowcharts and Graphviz DOT files.
 - `@graphspotlight/layer-minimap`: an overview map.
 - `@graphspotlight/renderer-webgl`: WebGL drawing for very large graphs.
 
@@ -910,18 +916,53 @@ Without a component, `attachGraphControls(element, engine)` from
 `@graphspotlight/engine` adds the zoom buttons to an element, and
 [the minimap plugin](https://graphspotlight.dev/docs/concepts/minimap.html) adds the overview.
 
-Both lie on top of the graph. To keep nodes out from under them, reserve room when
-you fit the graph, for example:
+Both lie on top of the graph. When the graph is fitted, the camera keeps its nodes
+out from under the minimap. For the zoom buttons or your own panels, reserve room,
+for example:
 
 ```tsx
 <Graph
   graph={graph}
   fitToViewOnLayout={{
     extent: 'rendered',
-    padding: { top: 24, right: 24, bottom: 150, left: 60 }
+    padding: { top: 24, right: 24, bottom: 24, left: 60 }
   }}
 />
 ```
+
+### Let people search, filter and inspect
+
+In React, put the parts you need inside `Graph`:
+
+```tsx
+import {
+  Graph,
+  GraphDetails,
+  GraphFilter,
+  GraphSearch
+} from '@graphspotlight/react'
+
+const facets = [
+  {
+    label: 'Team',
+    nodeValue: (node: { data?: { team: string } }) => node.data?.team
+  }
+]
+
+function TeamGraph() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphSearch />
+      <GraphFilter facets={facets} />
+      <GraphDetails />
+    </Graph>
+  )
+}
+```
+
+The search jumps to a node, the filter hides values, and the details open for the
+selected node. `GraphContextMenu` adds a right-click menu. See
+[search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time
 
@@ -999,8 +1040,10 @@ New nodes follow these rules:
   measured with `updateNodeMeasurements`, get the room they need. Set the
   attribute too when `styleRules` draw nodes much larger than the default radius
   of 16.
-- **Groups.** The boxes of open groups are not avoided. A new node can land in
-  the box of a group that it does not belong to.
+- **Groups.** A new node stays out of the boxes of open groups that it does not
+  belong to. A new member gets a place in the box of its group, and the box grows
+  if it is full. Known nodes never move, so a box that grows between close
+  neighbors can still enclose one of them.
 
 ### Follow live data with the camera
 
@@ -1249,18 +1292,16 @@ room. Labels are wide, so what helps is space from left to right:
 - `createHierarchicalLayout({ nodeSpacing: 100 })` when they run from top to bottom.
   `nodeSpacing` is the distance inside a layer.
 
-You can also draw all labels, even where they overlap. With an engine, use
-`new CanvasGraphRenderer({ labels: { mode: 'all' } })`. In React, create that
-renderer in a stable function:
+You can also draw all labels, even where they overlap. In React, set `labels`:
 
 ```tsx
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
-
-const rendererFactory = () =>
-  new CanvasGraphRenderer<Service, Call>({ labels: { mode: 'all' } })
-
-<Graph graph={graph} rendererFactory={rendererFactory} style={{ height: 400 }} />
+<Graph graph={graph} labels={{ mode: 'all' }} style={{ height: 400 }} />
 ```
+
+With an engine, pass the same options to the renderer, as in
+`new CanvasGraphRenderer({ labels: { mode: 'all' } })`. Change them later with
+`renderer.setLabels()`. In Vue, Svelte and Angular, create that renderer in a
+stable `rendererFactory`.
 
 ### Draw a tree or an org chart
 

@@ -49,7 +49,13 @@ const surface = () => container.querySelector<HTMLElement>('[role="region"]')!
 async function mountSvelte(
   initial: Inputs,
   onerror?: (error: unknown) => void,
-  { listeners = {} }: { readonly listeners?: Listeners } = {}
+  {
+    listeners = {},
+    onready
+  }: {
+    readonly listeners?: Listeners
+    readonly onready?: (engine: GraphEngine) => void
+  } = {}
 ): Promise<Mounted> {
   let engine: GraphEngine | undefined
   const callbacks = Object.fromEntries(
@@ -61,7 +67,10 @@ async function mountSvelte(
       initial: {
         ...initial,
         ...callbacks,
-        onready: (ready: GraphEngine) => (engine = ready),
+        onready: (ready: GraphEngine) => {
+          engine = ready
+          onready?.(ready)
+        },
         ...(onerror && { onerror })
       }
     }
@@ -86,6 +95,7 @@ async function mountAngular(
     readonly providers?: Provider[]
     readonly listen?: (graph: GraphComponent) => void
     readonly listeners?: Listeners
+    readonly onready?: (engine: GraphEngine) => void
   } = {}
 ): Promise<Mounted> {
   const app: ApplicationRef = await createApplication({
@@ -96,7 +106,10 @@ async function mountAngular(
     hostElement: container.appendChild(document.createElement('div'))
   })
   let engine: GraphEngine | undefined
-  view.instance.ready.subscribe((ready) => (engine = ready))
+  view.instance.ready.subscribe((ready) => {
+    engine = ready
+    extra.onready?.(ready)
+  })
   if (onerror) view.instance.error.subscribe(onerror)
   extra.listen?.(view.instance)
   for (const [name, listener] of Object.entries(extra.listeners ?? {}))
@@ -168,6 +181,51 @@ describe.each([
   ['Svelte', mountSvelte],
   ['Angular', mountAngular]
 ])('%s inputs', (_name, mountGraph) => {
+  it('keeps running when inputs change while a filter fails', async () => {
+    const errors: unknown[] = []
+    const uncaught: unknown[] = []
+    // Angular reports a throwing effect to the console, Svelte to the window.
+    vi.spyOn(console, 'error').mockImplementation((...error) =>
+      uncaught.push(error)
+    )
+    const onUncaught = (error: unknown) => uncaught.push(error)
+    process.on('uncaughtException', onUncaught)
+    cleanups.push(() => process.off('uncaughtException', onUncaught))
+    const renderer = new CanvasGraphRenderer()
+    const render = vi.spyOn(renderer, 'render')
+    const graph = await mountGraph(
+      {
+        graph: placed(['a']),
+        graphUpdatePolicy: 'preserve',
+        rendererFactory: () => renderer,
+        viewFilters: [
+          {
+            id: 'broken',
+            kind: 'node-filter',
+            predicate: ({ id }) => {
+              if (id === 'b') throw new Error('No such field')
+              return true
+            }
+          }
+        ]
+      },
+      (error) => errors.push(error)
+    )
+    await graph.update({ graph: placed(['a', 'b']) })
+    expect(graph.engine().getViewState().status).toBe('stale')
+    expect(errors).toEqual([new Error('No such field')])
+    await graph.update({
+      highlightNeighbors: false,
+      theme: { node: { radius: 21 } }
+    })
+    expect(uncaught).toEqual([])
+    expect(errors).toHaveLength(1)
+    await graph.update({ viewFilters: [] })
+    expect(
+      render.mock.lastCall![0].nodes.map(({ style }) => style.radius)
+    ).toEqual([21, 21])
+  })
+
   it('centers a node, fits and exports through its handle', async () => {
     const moves: unknown[] = []
     const graph = await mountGraph({ graph: placed(['a', 'b']) }, undefined, {
@@ -223,6 +281,37 @@ describe.each([
     })
     expect(seen).toHaveLength(1)
     expect(seen[0]).toBeDefined()
+  })
+
+  it('reports the camera after a layout fits the graph', async () => {
+    const moves: unknown[] = []
+    const graph = await mountGraph(
+      {
+        graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+        layout: createGridLayout()
+      },
+      undefined,
+      { listeners: { viewportChange: (viewport) => moves.push(viewport) } }
+    )
+    expect(moves).toEqual([graph.engine().getViewport()])
+  })
+
+  it('leaves a layout that the app starts on ready alone', async () => {
+    const run = vi.fn()
+    const graph = await mountGraph(
+      {
+        graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+        layout: { name: 'unused', run }
+      },
+      undefined,
+      {
+        onready: (engine) => void engine.startLayout(createGridLayout())
+      }
+    )
+    const [a, b] = graph.engine().snapshot().nodes
+    expect(a!.position).toBeDefined()
+    expect(a!.position).not.toEqual(b!.position)
+    expect(run).not.toHaveBeenCalled()
   })
 
   it('gives touch to the page and back after mounting', async () => {

@@ -1,34 +1,3 @@
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const corePackageName = '@graphspotlight/core'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export interface PackageInfo {
-  readonly name: string
-  readonly area:
-    | 'core'
-    | 'engine'
-    | 'renderer'
-    | 'layouts'
-    | 'interactions'
-    | 'react'
-    | 'vue'
-}
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const corePackageInfo: PackageInfo = {
-  name: corePackageName,
-  area: 'core'
-}
-
 export {
   getSourceNodeSize,
   GRAPHORA_NODE_SIZE_ATTRIBUTE,

@@ -46,6 +46,9 @@ for (const kind of ['vanilla', 'react'] as const) {
     await page.goto(`/${kind}/group-scope/`)
     const graph = page.locator('.scope-graph')
     await expect(graph.locator('canvas').first()).toBeVisible()
+    // The page makes the graph focusable when it starts to listen for keys. In
+    // a slow browser that is later than the first look of the Canvas.
+    await expect(graph).toHaveAttribute('tabindex', '0')
     await graph.focus()
     const status = page.getByRole('status')
     for (let step = 0; step < 8; step++) {

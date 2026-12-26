@@ -20,14 +20,15 @@ import {
 import { createWorldStrokeScaler } from '@graphspotlight/renderer/internal'
 
 import { createColorResolver, type ColorResolver } from './color.js'
-import { WebGLSceneProgram } from './gl.js'
+import { WebGLSceneProgram, type DrawOptions } from './gl.js'
 import { CanvasLabelPainter } from './labels.js'
 import {
   detectUnsupportedFeatures,
   type WebGLUnsupportedFeature
 } from './scene.js'
 import { CameraFrames, type CameraPlacement } from './camera-frames.js'
-import { WorldScene } from './world-scene.js'
+import { ActiveItems } from './active-items.js'
+import { WorldScene, type SceneChanges } from './world-scene.js'
 
 /**
  * Which backend painted the latest frame.
@@ -82,8 +83,16 @@ const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
  * moves. Smaller ones are always painted completely.
  */
 const LARGE_SCENE = 100_000
-/** How long the camera rests before a large scene is painted completely. */
+/** With more active items than this, a new image is painted while resting. */
+const MAX_ACTIVE = 500
+/** How long everything rests before a large scene is painted completely. */
 const REST_MS = 120
+
+const NO_CHANGES: SceneChanges = {
+  complete: true,
+  nodes: new Map(),
+  edges: new Map()
+}
 
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
@@ -130,6 +139,10 @@ export class WebGLGraphRenderer<
   private cameraFrames: CameraFrames | null = null
   /** Camera and look of the last painted frame of a large scene. */
   private lastView: string | null = null
+  /** What the image in `cameraFrames` does not show yet. */
+  private readonly active = new ActiveItems()
+  /** The camera and the active items rest, so the exact image is due. */
+  private resting = false
   private restTimer: ReturnType<typeof setTimeout> | undefined
   private report: WebGLFrameReport | null = null
   private invalidationHandler: (() => void) | null = null
@@ -439,19 +452,18 @@ export class WebGLGraphRenderer<
       : null
     const records = snapshot as RenderSnapshot
     let scene = this.scene?.accepts(records) ? this.scene : null
-    const update = scene?.update(records)
+    // Small scenes are painted completely anyway.
+    const update = scene?.update(records, program.instances > LARGE_SCENE)
     let reusedBuffers = true
     if (!scene || !update) {
       if (detectUnsupportedFeatures(records).length > 0) return null
       scene = this.scene = new WorldScene(records, this.colors, minWorldStroke)
       // Puts raised items on top.
       scene.update(records)
-      program.uploadNodes(scene)
-      program.uploadEdges(scene)
+      program.setScene(scene)
       reusedBuffers = false
     } else if (update.nodes.length > 0 || update.edges.length > 0) {
-      program.uploadNodes(scene, update.nodes)
-      program.uploadEdges(scene, update.edges)
+      program.setScene(scene, update)
       reusedBuffers = false
     }
     this.showBackend('webgl')
@@ -472,7 +484,9 @@ export class WebGLGraphRenderer<
         minWorldStroke,
         background: this.colors(snapshot.theme.backgroundColor)
       },
-      reusedBuffers
+      reusedBuffers,
+      scene,
+      reusedBuffers ? NO_CHANGES : update?.changes
     )
     const labels = this.paintLabels(snapshot, ratio)
     return {
@@ -487,8 +501,10 @@ export class WebGLGraphRenderer<
   private paintScene(
     program: WebGLSceneProgram,
     camera: CameraPlacement,
-    look: Omit<Parameters<WebGLSceneProgram['draw']>[0], keyof CameraPlacement>,
-    reusedBuffers: boolean
+    look: Omit<DrawOptions, keyof CameraPlacement>,
+    reusedBuffers: boolean,
+    scene: WorldScene,
+    changes: SceneChanges | undefined
   ): void {
     if (program.instances <= LARGE_SCENE) {
       this.clearCameraFrames()
@@ -498,16 +514,49 @@ export class WebGLGraphRenderer<
     // The last image is of use only if nothing but the camera changed.
     const lookKey = JSON.stringify(look)
     const view = lookKey + JSON.stringify(camera)
-    const moved =
-      reusedBuffers &&
-      this.lastView !== view &&
-      this.lastView?.startsWith(lookKey) === true
+    const unmoved = this.lastView === view
+    const followed = this.lastView?.startsWith(lookKey) === true
     this.lastView = view
     clearTimeout(this.restTimer)
     this.restTimer = undefined
-    const frames = (this.cameraFrames ??= new CameraFrames(this.gl!))
+    const gl = this.gl!
+    const frames = (this.cameraFrames ??= new CameraFrames(gl))
+    const options = { ...camera, ...look }
+
+    if (changes) this.active.add(changes)
     if (
-      moved &&
+      unmoved &&
+      changes &&
+      frames.shows(camera) &&
+      !(this.resting && this.active.count > MAX_ACTIVE)
+    ) {
+      if (this.resting && this.active.count > 0) {
+        // The image stays, because it can show the next active items sooner.
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        program.draw(options)
+        return
+      }
+      const over = this.active.instances(scene)
+      if (over) {
+        if (over.uncovered) {
+          const runs = this.active.leaveOut(scene)
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+          program.draw(options, undefined, runs)
+          frames.capture(camera)
+        } else frames.show(camera, look, look.background)
+        const { nodes, edges } = over.uncovered
+          ? this.active.instances(scene)!
+          : over
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        program.drawOver(options, nodes, edges)
+        if (nodes.length + edges.length > 0) this.paintWhenResting()
+        return
+      }
+    } else if (
+      reusedBuffers &&
+      !unmoved &&
+      followed &&
+      this.active.count === 0 &&
       frames.paint(
         camera,
         look,
@@ -516,22 +565,34 @@ export class WebGLGraphRenderer<
         (at, part) => program.draw({ ...at, ...look }, part)
       )
     ) {
-      this.restTimer = setTimeout(() => {
-        this.restTimer = undefined
-        // The graph is unchanged, so the engine has nothing to prepare again.
-        if (this.lastSnapshot) this.render(this.lastSnapshot)
-      }, REST_MS)
+      this.paintWhenResting()
       return
     }
-    this.gl!.bindFramebuffer(this.gl!.FRAMEBUFFER, null)
-    program.draw({ ...camera, ...look })
+    this.active.clear()
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    program.draw(options)
     frames.capture(camera)
+  }
+
+  private paintWhenResting(): void {
+    this.restTimer = setTimeout(() => {
+      this.restTimer = undefined
+      if (!this.lastSnapshot) return
+      this.resting = true
+      try {
+        // The graph is unchanged, so the engine has nothing to prepare again.
+        this.render(this.lastSnapshot)
+      } finally {
+        this.resting = false
+      }
+    }, REST_MS)
   }
 
   private clearCameraFrames(): void {
     clearTimeout(this.restTimer)
     this.restTimer = undefined
     this.lastView = null
+    this.active.clear()
     this.cameraFrames?.reset()
   }
 
