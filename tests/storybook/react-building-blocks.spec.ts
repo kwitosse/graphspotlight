@@ -228,12 +228,10 @@ test('moves a node with two clicks and with the arrow keys', async ({
     'Kitchen'
   )
 
-  // The pointer can rest on the tooltip, and leaving it closes it. It must
-  // arrive within 300 ms, so take few steps for a slow browser.
+  // The pointer can rest on the tooltip, and leaving it closes it. It has 300 ms
+  // for the way, but a slow browser can take longer between two steps.
   const box = (await tooltip.boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
-    steps: 3
-  })
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.waitForTimeout(600)
   await expect(tooltip).toHaveText('12 m²')
   await canvas.hover({ position: { x: width / 2, y: height - 10 } })
