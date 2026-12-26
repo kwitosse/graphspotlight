@@ -1,4 +1,5 @@
 import type { RawGraphInput } from '@graphspotlight/core'
+import { warnOnce } from '@graphspotlight/renderer/internal'
 
 import type { EngineState } from './engine-state.js'
 
@@ -17,13 +18,6 @@ const LOOK_FIELDS = [
 const EDGE_ENDS = { from: 'source', to: 'target' }
 /** Graphs are uniform, so a few items are enough and cost nothing. */
 const CHECKED_ITEMS = 20
-const warned = new Set<string>()
-
-function warnOnce(key: string, message: string): void {
-  if (warned.has(key)) return
-  warned.add(key)
-  console.warn(message)
-}
 
 /**
  * Warns once per field about a node or edge field that has no effect here, but
@@ -42,8 +36,7 @@ function check(kind: 'node' | 'edge', items: unknown): void {
     if (typeof item !== 'object' || item === null) continue
     const warn = (field: string, advice: string) =>
       warnOnce(
-        `${kind}.${field}`,
-        `GraphSpotlight ignores the field "${field}" of ${kind === 'node' ? 'a node' : 'an edge'}. ${advice}`
+        `ignores the field "${field}" of ${kind === 'node' ? 'a node' : 'an edge'}. ${advice}`
       )
     if (kind === 'node' && 'x' in item && !('position' in item))
       warn('x', 'Pass the place of a node as position: { x, y }.')
@@ -78,8 +71,7 @@ export function warnFlatHost<NodeData, EdgeData>(
   setTimeout(() => {
     if (runtime.mountOwner !== owner || !isFlat()) return
     warnOnce(
-      'height',
-      'GraphSpotlight has no room to draw: its element is 0 pixels high. Give it a height, for example style={{ height: 400 }}. "height: 100%" only works when every element around it has a height.'
+      'has no room to draw: its element is 0 pixels high. Give it or its parent a height, for example style={{ height: 400 }}. "height: 100%" only works when every element around it has a height.'
     )
   }, HOST_CHECK_DELAY_MS)
 }

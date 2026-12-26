@@ -10,12 +10,8 @@
   cards". The console names such a field once.
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
-- The graph fills its element. Give it a height, such as `height: 400` or
-  `70vh`, or it stays blank. `height: 100%` only works when every element around
-  it has a height too.
-- `layout` alone does not move the camera. Add
-  `fitToViewOnLayout={{ padding: 24, extent: 'rendered', maxZoom: 1.25 }}` to
-  see the whole graph.
+- The graph fills its parent. Give the parent or the graph a height, or it stays
+  blank.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
   every render and can arrange the graph again.

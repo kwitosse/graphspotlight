@@ -65,6 +65,7 @@ const packages = [
     'editing',
     'draw connections, undo and redo, move edges, clipboard. Install it extra'
   ],
+  ['adapter-neo4j', 'turn Neo4j and Cypher results into a graph'],
   ['adapter-csv', 'import CSV tables. Also `adapter-graphml`, `adapter-gexf`'],
   ['adapter-diagram', 'open Mermaid flowcharts and Graphviz DOT files'],
   ['layer-minimap', 'an overview map'],

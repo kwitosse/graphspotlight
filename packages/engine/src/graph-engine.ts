@@ -238,6 +238,7 @@ export class GraphEngine<
 
   private readonly state = new EngineState(this)
   private readonly startupInteractionStyles: InteractionStylePalettes
+  private warnedOfLayout = false
   private inputSourceRefresh: {
     readonly previous: GraphSnapshot<NodeData, EdgeData>
     readonly version: number
@@ -992,9 +993,22 @@ export class GraphEngine<
     )
   }
 
+  /**
+   * Runs the `layout` of this engine. Without one, it resolves with null and
+   * says so once in the console. `startInitialLayout(engine, { rearrange: true })`
+   * arranges the graph automatically.
+   */
   async runLayout(
     options: GraphEngineLayoutOptions = {}
   ): Promise<GraphEngineLayoutRun | null> {
+    if (!this.state.layout && !this.state.destroyed && !this.warnedOfLayout) {
+      this.warnedOfLayout = true
+      globalThis.console?.warn(
+        'runLayout() did nothing, because this graph has no layout. ' +
+          'Pass `layout`, call engine.startLayout(layout), or arrange the nodes ' +
+          'automatically with startInitialLayout(engine, { rearrange: true }).'
+      )
+    }
     return executeLayout(this.state, this.state.layout, options)
   }
 

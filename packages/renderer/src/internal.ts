@@ -9,7 +9,18 @@
 
 export { normalizeDisplayDetailOptions } from './display-detail.js'
 export { createEdgeAutoPan } from './edge-auto-pan.js'
-export { normalizeEdgeMarker, normalizeStrokeDash } from './edge-decorations.js'
+export { warnOnce } from './color-warning.js'
+export {
+  NodeDecorations,
+  hasNodeDecorations,
+  normalizeNodeBadges
+} from './node-decorations.js'
+export { createNodeImageCache } from './node-images.js'
+export {
+  normalizeEdgeMarker,
+  normalizeStrokeDash,
+  translucentTrim
+} from './edge-decorations.js'
 export {
   createEdgeShaper,
   isZoomDependentEdge,
@@ -29,7 +40,11 @@ export {
   replaceRecords,
   type RecordChanges
 } from './record-changes.js'
+export { colorOver, type FilledArea } from './opaque-color.js'
+export { textDirection } from './label-layout.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
+export { focusFromPointer } from './pointer-focus.js'
+export { denseEdgeStep } from './styles.js'
 export { rememberLabelTokens } from './styles.js'
 export { fitSceneExtents, type SceneExtentItem } from './viewport.js'
 export { createWorldStrokeScaler } from './world-strokes.js'

@@ -64,5 +64,7 @@ their import mappings. A successful result can be passed directly to
 Choose the graph to pass in your app, for example the source or a visible view
 whose edges only connect included nodes. See the [CSV export guide](../../docs/guides/csv-import.md#export-two-csv-tables)
 for the columns, identity rules and opt-in spreadsheet mode.
+`nodeFields` and `edgeFields` add fields of your `data` as columns, as a list or
+`'all'`. `omittedFields` in the result names the data that is in no column.
 
 See the [import example](../../examples/vanilla/csv-import/src/main.ts).

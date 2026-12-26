@@ -277,7 +277,10 @@ function appendEdge(
   const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
   if (width > 0) {
     flattener.reset()
-    traceEdgePath(flattener, strokedEdgeGeometry(geometry, markers, width))
+    traceEdgePath(
+      flattener,
+      strokedEdgeGeometry(geometry, markers, width, 1, alpha)
+    )
     const strokePath = (width: number, opacity: number) => {
       for (const path of flattener.paths)
         for (let index = 2; index < path.length; index += 2)

@@ -402,6 +402,45 @@ for example:
 />
 ```
 
+## Explain colors and sizes with a legend
+
+In React, put `GraphLegend` inside `Graph`:
+
+```tsx
+import { Graph, GraphLegend } from '@graphspotlight/react'
+import { createCategoricalStyleScale } from '@graphspotlight/renderer'
+
+const colors = createCategoricalStyleScale({
+  categories: ['ok', 'slow', 'down'],
+  colors: ['#059669', '#d97706', '#dc2626'],
+  missing: '#64748b'
+})
+const styleRules = {
+  nodes: [
+    {
+      id: 'status',
+      appearance: (node: { data?: { status: string } }) => ({
+        node: { fill: colors.map(node.data?.status) }
+      })
+    }
+  ]
+}
+
+function MapWithLegend() {
+  return (
+    <Graph graph={graph} styleRules={styleRules} style={{ height: 400 }}>
+      <GraphLegend<{ status: string }>
+        sections={[{ scale: colors, nodeValue: (node) => node.data?.status }]}
+      />
+    </Graph>
+  )
+}
+```
+
+Pointing at an entry highlights its nodes, and a click hides them. The legend also
+explains sizes and lines, and exists for Vue, Svelte, Angular and plain JavaScript.
+See [scales and legends](../concepts/style-scales.md#show-a-legend).
+
 ## Let people search, filter and inspect
 
 In React, put the parts you need inside `Graph`:
@@ -642,7 +681,9 @@ function download() {
 `scope: 'graph'` exports the whole graph, not only the visible part.
 `scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
-the component from `viewChild(GraphComponent)`. In TypeScript, call
+the component from `viewChild(GraphComponent)`. For a vector file, call
+`exportSvg()` instead. It takes the same scope and padding, and its result also
+has a `dataUrl`. In TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](../concepts/bitmap-export.md) for sizes and
@@ -773,7 +814,6 @@ const cardText: CanvasNodeVisual<Person> = {
 
 const visuals = { node: () => cardText }
 const layout = createTreeLayout<Person>({ nodeGap: 24, levelGap: 48 })
-const layoutOptions = { measureNodes: { padding: 0 } }
 // Names the nodes for keyboard and screen reader users.
 const itemList = {
   itemLabel: (item: GraphListItem<Person>) =>
@@ -783,7 +823,6 @@ const itemList = {
 <Graph
   graph={graph}
   layout={layout}
-  layoutOptions={layoutOptions}
   visuals={visuals}
   itemList={itemList}
   style={{ height: 600 }}

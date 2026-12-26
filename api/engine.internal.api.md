@@ -26,11 +26,20 @@ interface GraphPresentationUpdate {
     readonly errors: readonly unknown[];
 }
 
+// ParentFill
+interface ParentFill {
+    update(): void;
+    dispose(): void;
+}
+
 // awaitsFirstLayout
 function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraphInput): boolean;
 
 // centerGraphOnNode @internal
 function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, nodeId: GraphId, options?: GraphCenterOptions, onViewportChange?: (viewport: ViewportState) => void): boolean;
+
+// fillParent
+function fillParent(host: HTMLElement): ParentFill;
 
 // finishLayout
 function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean): Promise<GraphEngineLayoutRun | null>;
@@ -61,6 +70,9 @@ function onLayoutFit<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>
 
 // reportFailedDataFilters @internal
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
+
+// runGraphLayout
+function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
 
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;

@@ -35,7 +35,7 @@ import {
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
-import type { NodePositionUpdate, GraphId } from '@graphspotlight/core'
+import type { GraphId, NodePositionUpdate } from '@graphspotlight/core'
 import {
   type ScreenPoint,
   type InteractionRenderStateInput,

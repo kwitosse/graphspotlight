@@ -80,6 +80,21 @@ describe('renderer line ends', () => {
     }
   )
 
+  it.each([1.25, 3])(
+    'ends a see-through line (%s) below its arrow, so the tones do not add up',
+    (width) => {
+      const { geometry, markers } = edgeWithArrow(width)
+      const { target } = strokedEdgeGeometry(geometry, markers, width, 1, 0.5)
+      const depth = geometry.target.x - markers[0]!.bounds.minX
+      expect(geometry.target.x - target.x).toBeCloseTo(depth + width / 2 - 0.5)
+      // Zoomed-out edges are drawn on a scaled canvas.
+      expect(
+        geometry.target.x -
+          strokedEdgeGeometry(geometry, markers, width, 2, 0.5).target.x
+      ).toBeCloseTo((depth + width / 2 - 0.5) / 2)
+    }
+  )
+
   it('names the color scheme that the built-in interaction colors follow', () => {
     const schemes: RenderColorScheme[] = [
       renderColorScheme(DEFAULT_RENDER_THEME),

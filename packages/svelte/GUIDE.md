@@ -4,7 +4,7 @@ GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svel
 
 This file holds the rules, a complete starter for Svelte and copyable recipes for this version. More documentation: https://graphspotlight.dev/docs/
 
-Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Svelte 5 · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
+Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Svelte 5 · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
 
 ## Before you write code
 
@@ -18,12 +18,8 @@ Sections, to search for when the file is too long to read at once: Before you wr
   cards". The console names such a field once.
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
-- The graph fills its element. Give it a height, such as `height: 400` or
-  `70vh`, or it stays blank. `height: 100%` only works when every element around
-  it has a height too.
-- `layout` alone does not move the camera. Add
-  `fitToViewOnLayout={{ padding: 24, extent: 'rendered', maxZoom: 1.25 }}` to
-  see the whole graph.
+- The graph fills its parent. Give the parent or the graph a height, or it stays
+  blank.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
   every render and can arrange the graph again.
@@ -81,6 +77,7 @@ Sections, to search for when the file is too long to read at once: Before you wr
 - `@graphspotlight/angular`: `Graph` for Angular.
 - `@graphspotlight/analytics`: paths, centrality and communities.
 - `@graphspotlight/editing`: draw connections, undo and redo, move edges, clipboard. Install it extra.
+- `@graphspotlight/adapter-neo4j`: turn Neo4j and Cypher results into a graph.
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
 - `@graphspotlight/adapter-diagram`: open Mermaid flowcharts and Graphviz DOT files.
 - `@graphspotlight/layer-minimap`: an overview map.
@@ -532,6 +529,45 @@ for example:
 />
 ```
 
+### Explain colors and sizes with a legend
+
+In React, put `GraphLegend` inside `Graph`:
+
+```tsx
+import { Graph, GraphLegend } from '@graphspotlight/react'
+import { createCategoricalStyleScale } from '@graphspotlight/renderer'
+
+const colors = createCategoricalStyleScale({
+  categories: ['ok', 'slow', 'down'],
+  colors: ['#059669', '#d97706', '#dc2626'],
+  missing: '#64748b'
+})
+const styleRules = {
+  nodes: [
+    {
+      id: 'status',
+      appearance: (node: { data?: { status: string } }) => ({
+        node: { fill: colors.map(node.data?.status) }
+      })
+    }
+  ]
+}
+
+function MapWithLegend() {
+  return (
+    <Graph graph={graph} styleRules={styleRules} style={{ height: 400 }}>
+      <GraphLegend<{ status: string }>
+        sections={[{ scale: colors, nodeValue: (node) => node.data?.status }]}
+      />
+    </Graph>
+  )
+}
+```
+
+Pointing at an entry highlights its nodes, and a click hides them. The legend also
+explains sizes and lines, and exists for Vue, Svelte, Angular and plain JavaScript.
+See [scales and legends](https://graphspotlight.dev/docs/concepts/style-scales.html#show-a-legend).
+
 ### Let people search, filter and inspect
 
 In React, put the parts you need inside `Graph`:
@@ -739,7 +775,9 @@ function download() {
 `scope: 'graph'` exports the whole graph, not only the visible part.
 `scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
-the component from `viewChild(GraphComponent)`. In TypeScript, call
+the component from `viewChild(GraphComponent)`. For a vector file, call
+`exportSvg()` instead. It takes the same scope and padding, and its result also
+has a `dataUrl`. In TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](https://graphspotlight.dev/docs/concepts/bitmap-export.html) for sizes and
@@ -870,7 +908,6 @@ const cardText: CanvasNodeVisual<Person> = {
 
 const visuals = { node: () => cardText }
 const layout = createTreeLayout<Person>({ nodeGap: 24, levelGap: 48 })
-const layoutOptions = { measureNodes: { padding: 0 } }
 // Names the nodes for keyboard and screen reader users.
 const itemList = {
   itemLabel: (item: GraphListItem<Person>) =>
@@ -880,7 +917,6 @@ const itemList = {
 <Graph
   graph={graph}
   layout={layout}
-  layoutOptions={layoutOptions}
   visuals={visuals}
   itemList={itemList}
   style={{ height: 600 }}

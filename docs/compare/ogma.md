@@ -9,12 +9,13 @@ import explorerPreview from '../../examples/gallery/previews/react-explorer.webp
 
 # GraphSpotlight vs. Ogma.js
 
-The choice depends on how much exploration logic the app will own.
+Both let people explore connected data in your app. They differ most in maturity,
+built-in tools and license.
 
 <div class="comparison-choices">
   <section class="comparison-choice comparison-choice-graphspotlight">
     <h2>GraphSpotlight</h2>
-    <p><strong>Build app-owned views.</strong> Custom investigation rules and record inspectors. No SDK license fee. Alpha.</p>
+    <p><strong>Show and explore connected data in your app.</strong> Open source, no license key. Alpha, without a support contract.</p>
   </section>
   <section class="comparison-choice">
     <h2>Ogma.js</h2>

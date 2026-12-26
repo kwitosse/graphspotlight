@@ -7,7 +7,11 @@ import {
   type PickResult,
   type ScreenPoint
 } from '@graphspotlight/renderer'
-import { CARD_ATTRIBUTE, isCardTarget } from '@graphspotlight/renderer/internal'
+import {
+  CARD_ATTRIBUTE,
+  focusFromPointer,
+  isCardTarget
+} from '@graphspotlight/renderer/internal'
 import { isGraphKeyTarget } from './item-list.js'
 import {
   createGraphHoverEffects,
@@ -192,7 +196,7 @@ export function handleGraphPointerDown(
     press.releaseViewerPress = () => pointerCancel(input.pointerId)
   }
   preventDefault()
-  if (focusOnPointerDown) surface.focus?.({ preventScroll: true })
+  if (focusOnPointerDown) focusFromPointer(surface)
 }
 
 export interface GraphDomInputHandle<N = unknown, E = unknown> {
@@ -524,8 +528,7 @@ export function attachGraphInput<N, E>(
         rightPress = null
         return
       }
-      if (options.focusOnPointerDown !== false)
-        surface.focus?.({ preventScroll: true })
+      if (options.focusOnPointerDown !== false) focusFromPointer(surface)
       else event.preventDefault()
       return
     }

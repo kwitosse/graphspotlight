@@ -1,6 +1,11 @@
 import type { GraphLayout } from '@graphspotlight/layouts'
 
-import { awaitsHostSize, FIT_MAX_ZOOM } from './engine-camera.js'
+import {
+  awaitsHostSize,
+  FIT_MAX_ZOOM,
+  FIT_PADDING,
+  resolveLayoutFit
+} from './engine-camera.js'
 import { measureContainer } from './engine-lifecycle.js'
 import type {
   GraphEngineLayoutHandle,
@@ -11,8 +16,6 @@ import type {
 import type { GraphEngine } from './graph-engine.js'
 import type { EngineState } from './engine-state.js'
 
-// The rendered fit needs room for this padding on both sides.
-const FIT_PADDING = 24
 // The boxes and names of open groups reach past their nodes.
 const GROUP_FIT_PADDING = 80
 
@@ -167,10 +170,19 @@ export function startInitialLayout<NodeData, EdgeData>(
  * does. While the graph is empty, filtered out, not placed yet or its host has
  * no room, it waits. It moves the camera at most once, and never after
  * something else has moved it.
+ *
+ * With `afterLayout`, it waits for the first layout that the application runs.
+ * It then frames the result if a node would be cut off. A layout with its own
+ * `fitToView` needs no help.
  */
 export function frameInitialGraph<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
-  { fitToView }: Pick<GraphEngineLayoutOptions, 'fitToView'> = {}
+  {
+    fitToView,
+    afterLayout = false
+  }: Pick<GraphEngineLayoutOptions, 'fitToView'> & {
+    readonly afterLayout?: boolean
+  } = {}
 ): { readonly pending: boolean } {
   const { center, zoom } = engine.getViewport()
   const cameraMoved = () => {
@@ -181,16 +193,7 @@ export function frameInitialGraph<NodeData, EdgeData>(
       now.center.y !== center.y
     )
   }
-  const fit =
-    typeof fitToView === 'object'
-      ? fitToView
-      : fitToView
-        ? {}
-        : ({
-            padding: FIT_PADDING,
-            extent: 'rendered',
-            maxZoom: FIT_MAX_ZOOM
-          } as const)
+  const fit = resolveLayoutFit(fitToView || true, Infinity)
   const padding = (side: 'top' | 'right' | 'bottom' | 'left') =>
     typeof fit.padding === 'number' ? fit.padding : (fit.padding?.[side] ?? 0)
 
@@ -221,6 +224,27 @@ export function frameInitialGraph<NodeData, EdgeData>(
     return true
   }
 
+  if (afterLayout) {
+    let waiting = fitToView === undefined
+    if (waiting) {
+      const stop = engine.onAnyLifecycle(({ type }) => {
+        if (type === 'layout:completed') {
+          waiting = false
+          stop()
+          if (!cameraMoved() && isCutOff(engine)) engine.fitToView(fit)
+        } else if (type === 'layout:error') {
+          waiting = false
+          stop()
+        }
+      })
+    }
+    return {
+      get pending() {
+        return waiting && !cameraMoved()
+      }
+    }
+  }
+
   let settled = fitToView === false || settle()
   if (!settled) {
     const stop = engine.onLifecycle('render:after', () => {
@@ -236,6 +260,27 @@ export function frameInitialGraph<NodeData, EdgeData>(
       return !settled && !cameraMoved()
     }
   }
+}
+
+/** Whether a placed node reaches out of a view that has a size. */
+function isCutOff<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>
+): boolean {
+  const state = engine['state']
+  const container = state.mountOwner?.container
+  if (!container || measureContainer(container) === null) return false
+  const { center, zoom, width, height } = engine.getViewport()
+  if (Math.min(width, height) <= 2 * FIT_PADDING) return false
+  const { nodes } = state.layoutGeometry ?? engine.createLayoutGeometry()
+  const sizes = new Map(nodes.map(({ key, size }) => [key, size]))
+  return engine.viewSnapshot().nodes.some(({ key, position }) => {
+    const size = sizes.get(key) ?? { width: 0, height: 0 }
+    return (
+      position !== null &&
+      (Math.abs(position.x - center.x) + size.width / 2 > width / 2 / zoom ||
+        Math.abs(position.y - center.y) + size.height / 2 > height / 2 / zoom)
+    )
+  })
 }
 
 /**

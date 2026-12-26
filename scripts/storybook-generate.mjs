@@ -858,6 +858,52 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-legend.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--legend',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Explain colors, sizes and lines',
+    description:
+      'Add a legend from your style scales that highlights and hides what it explains.',
+    search:
+      'GraphLegend React legend key color size edge style scale categories filter highlight hide show toggle',
+    test: 'graph-legend.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-legend.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--legend-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add a legend without React',
+    description:
+      'Attach the legend to an element of your page and use your own colors.',
+    search:
+      'attachGraphLegend GraphLegendHandle vanilla JavaScript legend key colors update',
+    test: 'graph-legend.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/explore/Explorer.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'explore-step-by-step--explore',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Expand, undo, save and export',
+    description:
+      'Load neighbors on click, go back a step, save and restore the graph and download it.',
+    search:
+      'React explore expand neighbors on demand lazy load undo step save restore localStorage export PNG CSV',
+    test: 'explore-step-by-step.spec.ts',
+    links: ['../docs/guides/explore-step-by-step.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -1086,6 +1132,22 @@ targets.push({
   relative: 'apps/storybook/src/recipes/xml-limits.ts',
   story: xmlBudgets,
   verifyTypeEvidence: true
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/neo4j-expand.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'neo4j--expand-on-click',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Load neighbors from Neo4j',
+    description:
+      'Turn Cypher query results into a graph and load more with a click.',
+    search:
+      'Neo4j Cypher graph database neighbors expand on demand driver Query API elementId placeholder missing nodes merge',
+    test: 'neo4j.spec.ts',
+    links: ['../docs/guides/neo4j.html']
+  })
 })
 const csvDiagnostics = claim({
   id: 'csv-diagnostics--inspect-import',
@@ -1438,6 +1500,21 @@ targets.push({
     search:
       'halo haloWidth glow fade transition interactionFadeMs edgeLabel theme dark light selection hover',
     test: 'glow-and-fade.spec.ts#select-and-hover'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/node-icons-and-badges.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-icons-and-badges--from-data',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Show icons, images and badges on nodes',
+    description:
+      'Put an icon, a picture and small marks on nodes from your data, and names inside wide nodes.',
+    search:
+      'icon image photo avatar logo badge glyph status count marker label inside node ellipsis truncate style rules NodeBadge',
+    test: 'node-icons-and-badges.spec.ts#from-data'
   })
 })
 targets.push({

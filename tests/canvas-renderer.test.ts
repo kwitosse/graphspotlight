@@ -2224,6 +2224,7 @@ describe('layout route rendering', () => {
       edges: [
         {
           ...base.edges[0],
+          style: { ...base.edges[0].style, cornerRadius: 0 },
           sourcePoint: { x: 0, y: 0 },
           targetPoint: { x: 100, y: 0 },
           route: [
@@ -2299,6 +2300,7 @@ describe('visible route anchors', () => {
           directed: false,
           sourcePoint,
           targetPoint,
+          style: { ...base.edges[0].style, cornerRadius: 0 },
           route: [sourcePoint, { x: 60, y: 0 }, targetPoint]
         }
       ]
