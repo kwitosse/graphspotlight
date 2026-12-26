@@ -7,7 +7,11 @@ import type {
 } from './contract.js'
 import type { SpatialScene } from './spatial-scene.js'
 import type { ScreenPoint, ViewportState } from './viewport.js'
-import { flattenEdgePath, isTransparentEdgePaint } from './edge-crossings.js'
+import {
+  flattenEdgePath,
+  groupEdgeFlowDots,
+  isTransparentEdgePaint
+} from './edge-paths.js'
 import { PresentationEnvironment } from './presentation-environment.js'
 
 export interface EdgeFlowSourceContext {
@@ -811,16 +815,4 @@ export class EdgeFlowRuntime {
   dotsByEdge(report: EdgeFlowReport) {
     return groupEdgeFlowDots(report)
   }
-}
-
-export function groupEdgeFlowDots(
-  report: EdgeFlowReport | null | undefined
-): ReadonlyMap<string, readonly EdgeFlowDot[]> {
-  const result = new Map<string, EdgeFlowDot[]>()
-  for (const dot of report?.dots ?? []) {
-    const values = result.get(dot.edgeKey) ?? []
-    values.push(dot)
-    result.set(dot.edgeKey, values)
-  }
-  return result
 }

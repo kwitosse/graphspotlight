@@ -100,20 +100,8 @@ interface CanvasGraphLayer<NodeData = unknown, EdgeData = unknown> extends Layer
 }
 
 // CanvasGraphRenderer
-class CanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
+class CanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends OnDemandCanvasGraphRenderer<NodeData, EdgeData> {
     constructor(options?: CanvasGraphRendererOptions<NodeData, EdgeData>);
-    setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void;
-    get frame(): GraphRendererFrameCapability | undefined;
-    setEdgeCrossings(options: EdgeCrossingOptions): void;
-    getEdgeCrossings(): EdgeCrossingReport | null;
-    setEdgeFlow(options: EdgeFlowOptions): void;
-    setEdgeFlowPaused(paused: boolean): void;
-    getEdgeFlowReport(): EdgeFlowReport | null;
-    setStyleTransitions(options: StyleTransitionOptions): void;
-    finishCurrentStyleTransitions(): void;
-    getStyleTransitionReport(): StyleTransitionReport | null;
-    exportImage(options?: GraphImageExportOptions): GraphImageExport;
-    exportSvg(options?: GraphSvgExportOptions): GraphSvgExport;
 }
 
 // CanvasGraphRendererOptions
@@ -1732,6 +1720,23 @@ interface NumericScaleOptions {
     readonly missing: number;
     readonly transform?: 'linear' | 'log';
     readonly clamp?: boolean;
+}
+
+// OnDemandCanvasGraphRenderer
+class OnDemandCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
+    constructor(options?: CanvasGraphRendererOptions<NodeData, EdgeData>);
+    setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void;
+    get frame(): GraphRendererFrameCapability | undefined;
+    setEdgeCrossings(options: EdgeCrossingOptions): void;
+    getEdgeCrossings(): EdgeCrossingReport | null;
+    setEdgeFlow(options: EdgeFlowOptions): void;
+    setEdgeFlowPaused(paused: boolean): void;
+    getEdgeFlowReport(): EdgeFlowReport | null;
+    setStyleTransitions(options: StyleTransitionOptions): void;
+    finishCurrentStyleTransitions(): void;
+    getStyleTransitionReport(): StyleTransitionReport | null;
+    exportImage(options?: GraphImageExportOptions): GraphImageExport;
+    exportSvg(options?: GraphSvgExportOptions): GraphSvgExport;
 }
 
 // PickResult

@@ -1,19 +1,20 @@
-import {
-  createCanvasImageCache,
-  type CanvasImageAsset,
-  type CanvasImageCache,
-  type CanvasImageState
+import type {
+  CanvasImageAsset,
+  CanvasImageCache,
+  CanvasImageState
 } from './image-assets.js'
 import { warnOnce } from './color-warning.js'
 
 /** Limits for the images of a whole graph, such as a photo on each node. */
-export function createNodeImageCache(): CanvasImageCache {
-  return createCanvasImageCache({
-    maxEntries: 1000,
-    maxImagePixels: 16_000_000,
-    maxTotalPixels: 64_000_000
-  })
-}
+export const NODE_IMAGE_LIMITS = {
+  maxEntries: 1000,
+  maxImagePixels: 16_000_000,
+  maxTotalPixels: 64_000_000
+} as const
+
+// Most graphs have no images, so the cache loads with the first one. It is kept
+// here, so that later graphs start without a delay.
+let cacheModule: typeof import('./image-assets.js') | undefined
 
 /**
  * Loads the images that node styles name. Nodes with one URL share the image.
@@ -25,6 +26,8 @@ export class NodeImages {
   private readonly drawn = new Set<string>()
   private readonly full = new Set<string>()
   private own: CanvasImageCache | null = null
+  private loadingCache = false
+  private destroyed = false
 
   constructor(
     private readonly invalidate: () => void,
@@ -42,12 +45,16 @@ export class NodeImages {
 
   /** Start loading an image that may be needed soon, if there is room. */
   request(url: string): void {
-    if (!this.assets.has(url) && !this.full.has(url)) this.acquire(url, false)
+    if (this.assets.has(url) || this.full.has(url)) return
+    const cache = this.cache()
+    if (cache) this.acquire(cache, url, false)
   }
 
   /** The state of an image that is drawn now. Loads it at first. */
   use(url: string): CanvasImageState | undefined {
-    const asset = this.assets.get(url) ?? this.acquire(url, true)
+    const cache = this.cache()
+    if (!cache) return { status: 'loading', url, exportReady: false }
+    const asset = this.assets.get(url) ?? this.acquire(cache, url, true)
     if (!asset) return undefined
     if (!this.drawn.has(url)) {
       this.drawn.add(url)
@@ -57,9 +64,36 @@ export class NodeImages {
     return asset.getState()
   }
 
-  private acquire(url: string, needed: boolean): CanvasImageAsset | undefined {
-    const cache = (this.shared ??
-      (this.own ??= createNodeImageCache())) as CanvasImageCache
+  /** Undefined until the code of the renderer's own cache is there. */
+  private cache(): CanvasImageCache | undefined {
+    if (this.shared) return this.shared
+    if (cacheModule)
+      return (this.own ??=
+        cacheModule.createCanvasImageCache(NODE_IMAGE_LIMITS))
+    if (!this.loadingCache) {
+      this.loadingCache = true
+      import('./image-assets.js').then(
+        (loaded) => {
+          cacheModule = loaded
+          if (!this.destroyed) this.invalidate()
+        },
+        (error: unknown) => {
+          // Tried again with the next frame that needs an image.
+          this.loadingCache = false
+          warnOnce(
+            `could not load the code for node images: ${error instanceof Error ? error.message : String(error)}`
+          )
+        }
+      )
+    }
+    return undefined
+  }
+
+  private acquire(
+    cache: CanvasImageCache,
+    url: string,
+    needed: boolean
+  ): CanvasImageAsset | undefined {
     for (;;)
       try {
         const asset = cache.acquire(url)
@@ -103,6 +137,7 @@ export class NodeImages {
   }
 
   destroy(): void {
+    this.destroyed = true
     this.release()
     this.own?.dispose()
     this.own = null

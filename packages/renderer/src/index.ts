@@ -74,6 +74,7 @@ export {
   resolveVisibleLabelIds
 } from './canvas-renderer.js'
 export { CanvasGraphRenderer } from './full-canvas-renderer.js'
+export { OnDemandCanvasGraphRenderer } from './on-demand-canvas-renderer.js'
 export {
   resolveEdgeGeometries,
   distanceToEdgePath,
@@ -95,7 +96,7 @@ export type {
   AutomaticLabelOptions,
   SlimCanvasGraphRendererOptions
 } from './canvas-renderer.js'
-export type { CanvasGraphRendererOptions } from './full-canvas-renderer.js'
+export type { CanvasGraphRendererOptions } from './on-demand-canvas-renderer.js'
 
 export type {
   BuiltInNodeShape,
@@ -345,9 +346,9 @@ export {
 export {
   normalizeEdgeCrossingOptions,
   resolveEdgeCrossings,
-  traceEdgeCrossingDisplay,
   edgeCrossingContains
 } from './edge-crossings.js'
+export { traceEdgeCrossingDisplay } from './edge-paths.js'
 export type {
   EdgeCrossingOptions,
   ResolvedEdgeCrossingOptions,

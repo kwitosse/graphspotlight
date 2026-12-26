@@ -3,7 +3,15 @@ import * as React from 'react'
 import { act } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest'
 import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
 import {
   Graph,
@@ -11,6 +19,10 @@ import {
   type GraphProps,
   type GraphRef
 } from '@graphspotlight/react'
+import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+
+// Tooltips and highlights load on demand. See on-demand-features.test.ts.
+beforeAll(loadGraphHoverDetails)
 
 const graph = {
   nodes: ['web', 'orders', 'stock'].map((id) => ({ id, label: id })),

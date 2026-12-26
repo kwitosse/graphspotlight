@@ -1,15 +1,15 @@
-import {
-  type GraphId,
-  type GraphMutationResult,
-  type GraphStore,
-  type Point
+import type {
+  GraphId,
+  GraphMutationResult,
+  GraphStore,
+  Point
 } from '@graphspotlight/core'
-import {
-  DEFAULT_INTERACTION_RENDER_STATE,
-  type InteractionRenderState,
-  type ScreenPoint,
-  type ViewportState
+import type {
+  InteractionRenderState,
+  ScreenPoint,
+  ViewportState
 } from '@graphspotlight/renderer'
+import { DEFAULT_INTERACTION_RENDER_STATE } from '@graphspotlight/renderer/internal'
 import {
   areNullablePointsEqual,
   arePointsEqual,

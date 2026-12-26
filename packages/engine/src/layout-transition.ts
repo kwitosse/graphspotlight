@@ -1,9 +1,6 @@
 import type { Point } from '@graphspotlight/core'
-import {
-  setViewport as updateViewport,
-  type ViewportPartial,
-  type ViewportState
-} from '@graphspotlight/renderer'
+import type { ViewportPartial, ViewportState } from '@graphspotlight/renderer'
+import { setViewport as updateViewport } from '@graphspotlight/renderer/internal'
 
 import {
   createAnimationController,

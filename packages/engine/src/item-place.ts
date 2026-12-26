@@ -1,12 +1,14 @@
+import type {
+  GraphItemLabel,
+  GraphItemRef,
+  RenderNode,
+  ViewportState
+} from '@graphspotlight/renderer'
 import {
   resolveGraphItemAnchor,
   worldToScreen,
-  type GraphItemLabel,
-  type GraphItemRef,
-  type RenderNode,
-  type ViewportState
-} from '@graphspotlight/renderer'
-import { edgeAnchorInView } from '@graphspotlight/renderer/internal'
+  edgeAnchorInView
+} from '@graphspotlight/renderer/internal'
 
 import { createPresentationSnapshot } from './engine-render-snapshot.js'
 import type { EngineState } from './engine-state.js'

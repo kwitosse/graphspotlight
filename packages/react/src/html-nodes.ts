@@ -1,10 +1,10 @@
 import type * as React from 'react'
-import {
-  createHtmlNodeLayer,
-  type HtmlNodeLayerOptions,
-  type HtmlNodeCardContext,
-  type HtmlGraphLayer
+import type {
+  HtmlNodeLayerOptions,
+  HtmlNodeCardContext,
+  HtmlGraphLayer
 } from '@graphspotlight/renderer'
+import { createHtmlNodeLayer } from '@graphspotlight/renderer/internal'
 
 /** Compatible with react-dom/client Root, injected to keep DOM bindings optional. */
 export interface GraphHtmlReactRoot {

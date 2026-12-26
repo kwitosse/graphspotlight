@@ -1,19 +1,21 @@
 import type { GraphId, Point } from '@graphspotlight/core'
+import type {
+  EdgeAutoPanOptions,
+  PickResult,
+  GraphItemRef,
+  LabelHit,
+  InteractionRenderState,
+  ScreenPoint,
+  WorldPoint,
+  ViewportState
+} from '@graphspotlight/renderer'
 import {
   panBy,
   screenToWorld,
   zoomAt,
-  type EdgeAutoPanOptions,
   setViewport,
-  type PickResult,
-  type GraphItemRef,
-  type LabelHit,
-  type InteractionRenderState,
-  type ScreenPoint,
-  type WorldPoint,
-  type ViewportState
-} from '@graphspotlight/renderer'
-import { createEdgeAutoPan } from '@graphspotlight/renderer/internal'
+  createEdgeAutoPan
+} from '@graphspotlight/renderer/internal'
 import type {
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,

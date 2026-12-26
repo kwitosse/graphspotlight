@@ -9,22 +9,22 @@ import {
   scheduleRenderIfMounted,
   resizeRenderer
 } from './engine-rendering.js'
-import {
-  type DisplayDetailOptions,
-  type ViewportPartial,
-  type ViewportState,
-  setViewport as updateViewport,
-  type ViewportConstraints,
-  createViewportConstraints,
-  constrainViewportToBounds,
-  type WorldRectangle,
-  type FitBoundsOptions,
-  fitWorldRectangle,
-  fitBounds,
-  type ViewportSize,
-  type RenderSnapshot
+import type {
+  DisplayDetailOptions,
+  ViewportPartial,
+  ViewportState,
+  ViewportConstraints,
+  WorldRectangle,
+  FitBoundsOptions,
+  ViewportSize,
+  RenderSnapshot
 } from '@graphspotlight/renderer'
 import {
+  setViewport as updateViewport,
+  createViewportConstraints,
+  constrainViewportToBounds,
+  fitWorldRectangle,
+  fitBounds,
   normalizeDisplayDetailOptions,
   type SceneExtentItem,
   fitSceneExtents,

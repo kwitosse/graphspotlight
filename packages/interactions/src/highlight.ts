@@ -1,8 +1,6 @@
-import { type GraphId, type GraphSnapshot } from '@graphspotlight/core'
-import {
-  DEFAULT_INTERACTION_RENDER_STATE,
-  type InteractionRenderState
-} from '@graphspotlight/renderer'
+import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
+import type { InteractionRenderState } from '@graphspotlight/renderer'
+import { DEFAULT_INTERACTION_RENDER_STATE } from '@graphspotlight/renderer/internal'
 
 export type HighlightSource =
   'hover' | 'focus' | 'selection' | 'programmatic' | null

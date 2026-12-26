@@ -11,15 +11,30 @@ import {
 } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { mount, unmount } from 'svelte'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest'
 import { GraphComponent } from '@graphspotlight/angular'
 import type { GraphEngine } from '@graphspotlight/engine'
 import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  OnDemandCanvasGraphRenderer
+} from '@graphspotlight/renderer'
 import type { GraphHandle, GraphProps } from '@graphspotlight/svelte'
 
 import SvelteBoundSelection from './fixtures/SvelteBoundSelection.svelte'
 import SvelteHost from './fixtures/SvelteGraphHost.svelte'
+import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+
+// Tooltips and highlights load on demand. See on-demand-features.test.ts.
+beforeAll(loadGraphHoverDetails)
 
 // Without the browser condition, `svelte` is its server build.
 vi.mock(
@@ -233,7 +248,7 @@ describe.each([
     })
     const image = { dataUrl: 'data:image/png;base64,' }
     const exportImage = vi
-      .spyOn(CanvasGraphRenderer.prototype, 'exportImage')
+      .spyOn(OnDemandCanvasGraphRenderer.prototype, 'exportImage')
       .mockReturnValue(image as never)
     const handle = graph.handle()
     expect(handle.centerOnNode('b', { zoom: 2 })).toBe(true)
@@ -247,7 +262,7 @@ describe.each([
     expect(handle.exportImage({ scope: 'graph' })).toBe(image)
     expect(exportImage).toHaveBeenCalledWith({ scope: 'graph' })
     const exportSvg = vi
-      .spyOn(CanvasGraphRenderer.prototype, 'exportSvg')
+      .spyOn(OnDemandCanvasGraphRenderer.prototype, 'exportSvg')
       .mockReturnValue({ svg: '<svg/>' } as never)
     expect(handle.exportSvg({ scope: 'graph', scale: 1 })!.svg).toBe('<svg/>')
     expect(exportSvg).toHaveBeenCalledWith({ scope: 'graph', scale: 1 })
@@ -688,7 +703,7 @@ describe.each([
   })
 
   it('changes theme and interaction styles in place', async () => {
-    const draw = vi.spyOn(CanvasGraphRenderer.prototype, 'render')
+    const draw = vi.spyOn(OnDemandCanvasGraphRenderer.prototype, 'render')
     const graph = await mountGraph({
       ...own,
       theme: { node: { fill: '#111111' } },

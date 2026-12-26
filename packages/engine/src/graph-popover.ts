@@ -1,5 +1,5 @@
 import type { GraphId } from '@graphspotlight/core'
-import { graphScreenPoint } from '@graphspotlight/renderer'
+import { graphScreenPoint } from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
 import {

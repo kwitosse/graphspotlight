@@ -60,6 +60,25 @@ import {
   type GraphPresentation,
   type ParentFill
 } from '@graphspotlight/engine/internal'
+import type {
+  GraphContextMenuRequest,
+  GraphInputController,
+  GraphInputDragEvent,
+  GraphInputPolicy,
+  GraphNodeDoubleClickEvent,
+  GraphItemListHandle,
+  GraphItemListOptions,
+  GraphPointerInput,
+  GraphRegionEvent,
+  GraphTooltipContent,
+  HighlightStateInput,
+  HoverState,
+  HoverTarget,
+  HighlightNeighborsTrigger,
+  NeighborhoodHighlightMode,
+  SelectionState,
+  SelectionStateInput
+} from '@graphspotlight/interactions'
 import {
   attachGraphItemList,
   clearSelection,
@@ -75,25 +94,6 @@ import {
   isGraphInputTarget,
   selectionToInteractionRenderState,
   updateHoverFromPick,
-  type GraphContextMenuRequest,
-  type GraphInputController,
-  type GraphInputDragEvent,
-  type GraphInputPolicy,
-  type GraphNodeDoubleClickEvent,
-  type GraphItemListHandle,
-  type GraphItemListOptions,
-  type GraphPointerInput,
-  type GraphRegionEvent,
-  type GraphTooltipContent,
-  type HighlightStateInput,
-  type HoverState,
-  type HoverTarget,
-  type HighlightNeighborsTrigger,
-  type NeighborhoodHighlightMode,
-  type SelectionState,
-  type SelectionStateInput
-} from '@graphspotlight/interactions'
-import {
   createGraphHoverEffects,
   createGraphSourceUpdates,
   handleGraphPointerDown,
@@ -104,30 +104,32 @@ import {
 } from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
+import type {
+  GraphRegionProposal,
+  GraphImageExport,
+  GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
+  GraphRenderer,
+  InteractionStyleInput,
+  InteractionStyleMode,
+  LabelHit,
+  PickResult,
+  RenderThemeInput,
+  ScreenPoint,
+  ViewportPartial,
+  ViewportState,
+  WorldPoint
+} from '@graphspotlight/renderer'
 import {
-  CanvasGraphRenderer,
+  OnDemandCanvasGraphRenderer,
   createViewport,
   exportGraphImage,
   exportGraphSvg,
   fitBounds,
   screenToWorld,
-  type GraphRegionProposal,
-  type GraphImageExport,
-  type GraphImageExportOptions,
-  type GraphSvgExport,
-  type GraphSvgExportOptions,
-  type GraphRenderer,
-  type InteractionStyleInput,
-  type InteractionStyleMode,
-  type LabelHit,
-  type PickResult,
-  type RenderThemeInput,
-  type ScreenPoint,
-  graphScreenPoint,
-  type ViewportPartial,
-  type ViewportState,
-  type WorldPoint
-} from '@graphspotlight/renderer'
+  graphScreenPoint
+} from '@graphspotlight/renderer/internal'
 
 import { graphHosts, graphViewKey } from './view.js'
 
@@ -1181,7 +1183,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       let current: Runtime | null = null
       try {
         const renderer = (props.rendererFactory?.() ??
-          new CanvasGraphRenderer()) as AnyRenderer
+          new OnDemandCanvasGraphRenderer()) as AnyRenderer
         const presentation = presentationProps()
         const created = createGraphEngine<unknown, unknown>({
           graph:

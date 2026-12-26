@@ -138,7 +138,7 @@ export {
   defaultGraphTooltip,
   placeGraphTooltip,
   styleGraphTooltip
-} from './hover-effects.js'
+} from './hover-details.js'
 export type {
   GraphTooltipContent,
   GraphTooltipItem,

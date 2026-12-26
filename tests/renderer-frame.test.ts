@@ -7,6 +7,7 @@ import {
 } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
+  OnDemandCanvasGraphRenderer,
   SlimCanvasGraphRenderer,
   type GraphRenderer,
   type GraphRendererFrameCapability,
@@ -330,5 +331,18 @@ describe('single host renderer-frame scheduling', () => {
     })
     expect(slim.frame).toBeUndefined()
     expect(full.frame).toBeDefined()
+  })
+
+  it('asks for animation frames once the edge flow is loaded', async () => {
+    const renderer = new OnDemandCanvasGraphRenderer({
+      pixelRatio: () => 1,
+      edgeFlow: { activeEdgeIds: [] }
+    })
+    expect(renderer).toBeInstanceOf(CanvasGraphRenderer)
+    expect(renderer.frame).toBeUndefined()
+    while (renderer.frame === undefined)
+      await new Promise((resolve) => setTimeout(resolve, 1))
+    expect(renderer.frame.needsFrame()).toBe(false)
+    renderer.destroy()
   })
 })

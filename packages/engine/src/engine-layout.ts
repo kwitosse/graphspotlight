@@ -17,7 +17,7 @@ import {
   reportLayoutFit,
   validateFitOptions
 } from './engine-camera.js'
-import { fitBounds } from '@graphspotlight/renderer'
+import { fitBounds } from '@graphspotlight/renderer/internal'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   hasCompleteNodeGeometry,

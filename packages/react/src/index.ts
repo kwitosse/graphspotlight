@@ -147,8 +147,41 @@ import {
   type GraphPresentation,
   type ParentFill
 } from '@graphspotlight/engine/internal'
-import { warnOnce } from '@graphspotlight/renderer/internal'
+import {
+  warnOnce,
+  OnDemandCanvasGraphRenderer,
+  SlimCanvasGraphRenderer,
+  createViewport,
+  exportGraphImage,
+  exportGraphSvg,
+  fitBounds,
+  screenToWorld,
+  worldToScreen,
+  graphScreenPoint
+} from '@graphspotlight/renderer/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
+import type {
+  HighlightNeighborsTrigger,
+  NeighborhoodHighlightMode,
+  GraphInputController,
+  GraphContextMenuEvent as InteractionContextMenuEvent,
+  GraphInputDragEvent,
+  GraphInputDragLifecycleEvent,
+  GraphInputDoubleClickZoomEvent,
+  GraphInputPolicy,
+  GraphNodeDoubleClickEvent,
+  GraphItemListHandle,
+  GraphItemListOptions,
+  GraphListGroup,
+  GraphListItem,
+  GraphPointerInput,
+  GraphRegionEvent,
+  HoverState,
+  HoverTarget,
+  HighlightStateInput,
+  SelectionState,
+  SelectionStateInput
+} from '@graphspotlight/interactions'
 import {
   attachGraphItemList,
   createGraphInputController,
@@ -164,28 +197,6 @@ import {
   highlightToInteractionRenderState,
   selectionToInteractionRenderState,
   updateHoverFromPick,
-  type HighlightNeighborsTrigger,
-  type NeighborhoodHighlightMode,
-  type GraphInputController,
-  type GraphContextMenuEvent as InteractionContextMenuEvent,
-  type GraphInputDragEvent,
-  type GraphInputDragLifecycleEvent,
-  type GraphInputDoubleClickZoomEvent,
-  type GraphInputPolicy,
-  type GraphNodeDoubleClickEvent,
-  type GraphItemListHandle,
-  type GraphItemListOptions,
-  type GraphListGroup,
-  type GraphListItem,
-  type GraphPointerInput,
-  type GraphRegionEvent,
-  type HoverState,
-  type HoverTarget,
-  type HighlightStateInput,
-  type SelectionState,
-  type SelectionStateInput
-} from '@graphspotlight/interactions'
-import {
   createGraphSourceUpdates,
   type GraphSourceUpdates,
   isGraphKeyTarget,
@@ -196,32 +207,24 @@ import {
 } from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
-import {
+import type {
   CanvasGraphRenderer,
-  SlimCanvasGraphRenderer,
-  createViewport,
-  exportGraphImage,
-  exportGraphSvg,
-  fitBounds,
-  screenToWorld,
-  worldToScreen,
-  type AutomaticLabelOptions,
-  type CanvasVisualsOptions,
-  type GraphImageExport,
-  type GraphImageExportOptions,
-  type GraphSvgExport,
-  type GraphSvgExportOptions,
-  type GraphRenderer,
-  type InteractionStyleInput,
-  type InteractionStyleMode,
-  type PickResult,
-  type LabelHit,
-  type RenderThemeInput,
-  type ScreenPoint,
-  graphScreenPoint,
-  type ViewportPartial,
-  type ViewportState,
-  type WorldPoint
+  AutomaticLabelOptions,
+  CanvasVisualsOptions,
+  GraphImageExport,
+  GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
+  GraphRenderer,
+  InteractionStyleInput,
+  InteractionStyleMode,
+  PickResult,
+  LabelHit,
+  RenderThemeInput,
+  ScreenPoint,
+  ViewportPartial,
+  ViewportState,
+  WorldPoint
 } from '@graphspotlight/renderer'
 
 import {
@@ -986,9 +989,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           }
         },
         {
-          onTooltip: (item, place) =>
+          onTooltip: (item, place, look) =>
             tooltipStore.set(
-              item && { item, place, graph: engine.viewSnapshot() }
+              item && look
+                ? { item, place, look, graph: engine.viewSnapshot() }
+                : null
             ),
           showsDefaultText: () => latestPropsRef.current.tooltip === true
         }
@@ -1797,7 +1802,9 @@ async function rearrangeAround<NodeData, EdgeData>(
  * it, which needs a height, unless `className` or `style` give it a size. Without a `layout` and without positions, a force layout arranges
  * the nodes.
  */
-export const Graph = /* @__PURE__ */ createGraphComponent(CanvasGraphRenderer)
+export const Graph = /* @__PURE__ */ createGraphComponent(
+  OnDemandCanvasGraphRenderer
+)
 
 /**
  * `Graph` for apps that want a smaller download. It draws with

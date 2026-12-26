@@ -4,6 +4,15 @@ import type {
   GraphNode,
   GraphSnapshot
 } from '@graphspotlight/core'
+import type {
+  ResolvedEdgeMarkerStyle,
+  ResolvedLabelStyle,
+  InteractionStyleInput,
+  EdgeStyleInput,
+  LabelStyleInput,
+  NodeStyleInput,
+  ResolvedTheme
+} from '@graphspotlight/renderer'
 import {
   isBuiltInEdgeShape,
   isBuiltInNodeShape,
@@ -11,15 +20,6 @@ import {
   resolveLabelStyle,
   resolveNodeStyle,
   MAX_STROKE_DASH_ENTRIES,
-  type ResolvedEdgeMarkerStyle,
-  type ResolvedLabelStyle,
-  type InteractionStyleInput,
-  type EdgeStyleInput,
-  type LabelStyleInput,
-  type NodeStyleInput,
-  type ResolvedTheme
-} from '@graphspotlight/renderer'
-import {
   normalizeEdgeMarker,
   normalizeNodeBadges,
   normalizeStrokeDash,

@@ -1,10 +1,9 @@
+import type { PickResult, WorldPoint } from '@graphspotlight/renderer'
 import {
   screenToWorld,
   graphScreenPoint,
-  type PickResult,
-  type WorldPoint
-} from '@graphspotlight/renderer'
-import { isCardTarget } from '@graphspotlight/renderer/internal'
+  isCardTarget
+} from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
 import {

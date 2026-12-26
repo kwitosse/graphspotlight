@@ -1,6 +1,9 @@
 import type { GraphNode, Point } from '@graphspotlight/core'
-import { graphScreenPoint, screenToWorld } from '@graphspotlight/renderer'
-import { isCardTarget } from '@graphspotlight/renderer/internal'
+import {
+  graphScreenPoint,
+  screenToWorld,
+  isCardTarget
+} from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
 import { create, graphSurface } from './graph-items.js'
