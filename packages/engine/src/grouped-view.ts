@@ -13,6 +13,12 @@ import type {
 } from './view.js'
 
 import {
+  closedGroupAttributes,
+  normalizeGroupStyle,
+  type GraphGroupStyle
+} from './group-style.js'
+import type { ProjectionViewEdgeProvenance } from './projection.js'
+import {
   aggregationAttribute,
   aggregationLimits,
   appendAggregationWeight,
@@ -32,6 +38,15 @@ export interface GraphViewGroup {
   readonly nodeIds?: readonly GraphId[]
   readonly label?: string
   readonly attributes?: Readonly<GraphAttributes>
+  /** Its own color, border and name style. Saved views do not store it. */
+  readonly style?: GraphGroupStyle
+  /**
+   * Describes the closed group in a second line below its name, for example
+   * with a sum. It gets the nodes inside that no filter hides and runs again
+   * when the data changes. Define it once instead of in every render. Saved
+   * views do not store it.
+   */
+  summary?(nodes: readonly GraphNode[]): string
 }
 export interface GraphViewGrouping {
   readonly groups: readonly GraphViewGroup[]
@@ -44,6 +59,7 @@ export interface GraphViewGroupSnapshot {
   readonly parentId?: string
   readonly label: string
   readonly collapsed: boolean
+  readonly style?: GraphGroupStyle
   readonly sourceNodeKeys: readonly string[]
   readonly visibleNodeKeys: readonly string[]
 }
@@ -96,7 +112,8 @@ export function normalizeGrouping(
       attributes:
         group.attributes === undefined
           ? undefined
-          : freezeAttributes(group.attributes)
+          : freezeAttributes(group.attributes),
+      ...(group.style && { style: normalizeGroupStyle(group.style) })
     })
   )
   const byId = new Map<string, GraphViewGroup>()
@@ -108,6 +125,8 @@ export function normalizeGrouping(
       byId.has(group.id)
     )
       throw new Error('Group IDs must be unique nonempty strings.')
+    if (group.summary !== undefined && typeof group.summary !== 'function')
+      throw new TypeError('Group summary must be a function.')
     byId.set(group.id, group)
     for (const id of group.nodeIds) {
       if (
@@ -142,6 +161,38 @@ export function normalizeGrouping(
   })
 }
 
+function closedGroupLabel(
+  { id, label = id, summary }: GraphViewGroup,
+  nodes: readonly GraphNode[]
+): string {
+  if (!summary) return label
+  const text: unknown = summary(Object.freeze([...nodes]))
+  if (typeof text !== 'string')
+    throw new TypeError(
+      `The summary of group ${JSON.stringify(id)} must be a text.`
+    )
+  return text ? `${label}\n${text}` : label
+}
+
+/** Whether two groups mean and look the same. */
+export function isSameGroup(a: GraphViewGroup, b: GraphViewGroup): boolean {
+  const members = a.nodeIds ?? []
+  const others = b.nodeIds ?? []
+  return (
+    a === b ||
+    (a.id === b.id &&
+      a.parentId === b.parentId &&
+      a.label === b.label &&
+      a.attributes === b.attributes &&
+      a.summary === b.summary &&
+      (a.style === b.style ||
+        JSON.stringify(a.style) === JSON.stringify(b.style)) &&
+      (members === others ||
+        (members.length === others.length &&
+          members.every((id, index) => id === others[index]))))
+  )
+}
+
 export function evaluateGrouping<N, E>(
   source: GraphSnapshot<N, E>,
   nodes: readonly GraphNode<N>[],
@@ -151,7 +202,9 @@ export function evaluateGrouping<N, E>(
   aggregation?: {
     config: NormalizedAggregation<N, E>
     guard: () => void
-  }
+  },
+  /** Edges that stand for a path through hidden nodes, by their key. */
+  projected?: ReadonlyMap<string, ProjectionViewEdgeProvenance>
 ): {
   nodes: readonly GraphNode<N>[]
   edges: readonly GraphEdge<E>[]
@@ -210,13 +263,16 @@ export function evaluateGrouping<N, E>(
   for (const node of nodes)
     for (const id of ancestors(node.key))
       visibleByGroup.get(id)!.add(representative.get(node.key)!)
+  /** The source edges behind an edge, which can stand for a hidden path. */
+  const evidence = (edge: GraphEdge<E>): readonly string[] =>
+    projected?.get(edge.key)?.sourceEdgeKeys ?? [edge.key]
   const internalEdges = new Map<string, string[]>()
   for (const edge of edges) {
     const a = representative.get(edge.sourceKey)!,
       b = representative.get(edge.targetKey)!
     if (a === b && a !== edge.sourceKey) {
       const list = internalEdges.get(a) ?? []
-      list.push(edge.key)
+      for (const key of evidence(edge)) if (!list.includes(key)) list.push(key)
       internalEdges.set(a, list)
     }
   }
@@ -250,8 +306,11 @@ export function evaluateGrouping<N, E>(
       Object.freeze({
         id: key,
         key,
-        label: definition.label ?? id,
-        attributes: definition.attributes ?? Object.freeze({}),
+        label: closedGroupLabel(definition, visibleMembers),
+        attributes: closedGroupAttributes(
+          definition.attributes,
+          definition.style
+        ),
         position,
         needsLayout: position === null,
         index: outputNodes.length
@@ -290,6 +349,11 @@ export function evaluateGrouping<N, E>(
     if (a === b && (a !== edge.sourceKey || b !== edge.targetKey)) continue
     if (a === edge.sourceKey && b === edge.targetKey) {
       outputEdges.push(edge)
+      const path = projected?.get(edge.key)
+      if (path) {
+        edgeProvenance.push(path)
+        continue
+      }
       edgeProvenance.push(
         Object.freeze({
           kind: 'source',
@@ -369,6 +433,8 @@ export function evaluateGrouping<N, E>(
       })
     }
   }
+  const sourceEdgeIds =
+    projected && new Map(source.edges.map((edge) => [edge.key, edge.id]))
   const outputNodeByKey = new Map(outputNodes.map((n) => [n.key, n]))
   const context = Object.freeze({ sourceVersion: source.version, nodes, edges })
   for (const [key, bucket] of buckets) {
@@ -379,7 +445,12 @@ export function evaluateGrouping<N, E>(
     const originals = bucket.originals.sort((a, b) =>
       compareEdgeKeys(a.key, b.key)
     )
-    const sourceEdgeKeys = Object.freeze(originals.map((edge) => edge.key))
+    const paths = originals.flatMap((edge) => projected?.get(edge.key) ?? [])
+    const sourceEdgeKeys = Object.freeze(
+      paths.length === 0
+        ? originals.map((edge) => edge.key)
+        : [...new Set(originals.flatMap(evidence))].sort(compareEdgeKeys)
+    )
     let label = original?.label
     let attributes = original?.attributes ?? emptyEdgeAttributes
     let summary
@@ -433,9 +504,14 @@ export function evaluateGrouping<N, E>(
                 attribute,
                 value: bucket.edgeType,
                 count: originals.length,
-                sourceEdgeIds: Object.freeze(originals.map((edge) => edge.id))
+                sourceEdgeIds: Object.freeze(
+                  paths.length === 0
+                    ? originals.map((edge) => edge.id)
+                    : sourceEdgeKeys.map((key) => sourceEdgeIds!.get(key)!)
+                )
               })
             }),
+        ...(paths.length > 0 && { projections: Object.freeze(paths) }),
         visibleKey: key,
         sourceNodeKeys: Object.freeze([]) as readonly [],
         sourceEdgeKeys
@@ -454,6 +530,7 @@ export function evaluateGrouping<N, E>(
       ...(g.parentId === undefined ? {} : { parentId: g.parentId }),
       label: g.label ?? g.id,
       collapsed: collapsed.has(g.id),
+      ...(g.style && { style: g.style }),
       sourceNodeKeys: Object.freeze(members.get(g.id)!),
       visibleNodeKeys: Object.freeze(
         hidden ? [] : [...visibleByGroup.get(g.id)!]

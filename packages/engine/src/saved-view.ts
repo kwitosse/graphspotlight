@@ -5,6 +5,9 @@ import {
   type NodePositionUpdate
 } from '@graphspotlight/core'
 import {
+  parseGraphAnnotations,
+  type GraphAnnotations,
+  type GraphAnnotationsDocument,
   createViewport,
   constrainViewportToBounds
 } from '@graphspotlight/renderer'
@@ -93,6 +96,8 @@ export interface SavedView {
   readonly projection?: GraphViewProjection | null
   readonly edgeAggregation?: SavedViewEdgeAggregation | null
   readonly presentation?: SavedViewPresentation | null
+  /** Notes, boxes and arrows on the graph. */
+  readonly annotations?: GraphAnnotationsDocument | null
   readonly interaction: {
     readonly selectedNodeIds: readonly GraphId[]
     readonly selectedEdgeIds: readonly GraphId[]
@@ -110,6 +115,12 @@ export interface SavedViewFilterCodec<N = unknown, E = unknown> {
   ) => GraphViewFilter<N, E>
 }
 export interface SavedViewOptions<N = unknown, E = unknown> {
+  /**
+   * The notes, boxes and arrows of the graph. Capturing stores them with the
+   * view, and restoring replaces them. A view that was stored without any
+   * leaves them as they are.
+   */
+  readonly annotations?: GraphAnnotations
   readonly presentationCodec?: SavedViewPresentationCodec<N, E>
   readonly codecs?: readonly SavedViewFilterCodec<N, E>[]
   readonly filterCodecIds?: Readonly<Record<string, string>>
@@ -130,6 +141,7 @@ export type SavedViewRestorePhase =
   | 'interaction'
   | 'camera'
   | 'presentation'
+  | 'annotations'
 export interface SavedViewRestoreResult {
   readonly presentationReport?: SavedViewJson | null
   readonly state: SavedView
@@ -154,6 +166,14 @@ export class SavedViewRestoreError extends Error {
     this.name = 'SavedViewRestoreError'
     this.appliedPhases = Object.freeze([...phases])
   }
+}
+
+/** A registry can have lower limits of its own. */
+const ANNOTATION_LIMITS = {
+  maxAnnotations: 2000,
+  maxTextLength: 65536,
+  maxTotalTextLength: 1048576,
+  maxDocumentLength: 8000000
 }
 
 function fail(field: string): never {
@@ -433,6 +453,10 @@ export function parseSavedView(
       config: descriptor.config as SavedViewJson
     }
   }
+  const annotations =
+    record.annotations === undefined || record.annotations === null
+      ? undefined
+      : parseGraphAnnotations(record.annotations, ANNOTATION_LIMITS)
   const syntheticPositions = positions(
     record.syntheticPositions,
     'syntheticPositions'
@@ -461,6 +485,7 @@ export function parseSavedView(
     ...(projection === null ? {} : { projection }),
     ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
     ...(presentation === undefined ? {} : { presentation }),
+    ...(annotations && { annotations }),
     interaction: {
       selectedNodeIds: ids(interaction.selectedNodeIds, 'selectedNodeIds'),
       selectedEdgeIds: ids(interaction.selectedEdgeIds, 'selectedEdgeIds'),
@@ -599,6 +624,9 @@ export function captureSavedView<N, E>(
     ...(capturedPresentation === undefined
       ? {}
       : { presentation: capturedPresentation }),
+    ...(options.annotations && {
+      annotations: options.annotations.capture()
+    }),
     interaction: {
       selectedNodeIds: uniqueIds(interaction.selectedNodeIds),
       selectedEdgeIds: uniqueIds(interaction.selectedEdgeIds),
@@ -637,6 +665,15 @@ export function restoreSavedView<N, E>(
     }
     return [{ id: node.id, position: update.position }]
   })
+  /** The look belongs to the app, so groups keep the one they have now. */
+  const looks = new Map(
+    engine
+      .getViewConfiguration()
+      .grouping?.groups.map(({ id, style, summary }) => [
+        id,
+        { ...(style && { style }), ...(summary && { summary }) }
+      ])
+  )
   const grouping =
     state.grouping === null
       ? undefined
@@ -644,6 +681,7 @@ export function restoreSavedView<N, E>(
           ...state.grouping,
           groups: state.grouping.groups.map((group) => ({
             ...group,
+            ...looks.get(group.id),
             nodeIds: (group.nodeIds ?? []).flatMap((nodeId) => {
               const node = sourceNodes.get(String(nodeId))
               if (node) return [node.id]
@@ -945,6 +983,11 @@ export function restoreSavedView<N, E>(
         interaction: engine.getInteractionState(),
         position: engine.getPositionRevision()
       }
+    }
+    if (options.annotations && state.annotations) {
+      phase = 'annotations'
+      options.annotations.replace(state.annotations.annotations)
+      phases.push(phase)
     }
   } catch (error) {
     failure = new SavedViewRestoreError(phase, phases, error)

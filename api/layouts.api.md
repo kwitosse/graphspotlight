@@ -535,6 +535,12 @@ interface GridLayoutOptions {
     readonly center?: Point;
 }
 
+// GroupedLayoutOptions
+interface GroupedLayoutOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly layout: GraphLayout<NodeData, EdgeData>;
+    readonly inside?: GraphLayout<NodeData, EdgeData>;
+}
+
 // HierarchicalLayout
 class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "hierarchical";
@@ -1754,6 +1760,9 @@ function createForceSimulation<N = unknown, E = unknown>(options?: ForceSimulati
 
 // createGridLayout
 function createGridLayout<NodeData = unknown, EdgeData = unknown>(options?: GridLayoutOptions): GridLayout<NodeData, EdgeData>;
+
+// createGroupedLayout
+function createGroupedLayout<NodeData = unknown, EdgeData = unknown>(options: GroupedLayoutOptions<NodeData, EdgeData>): GraphLayout<NodeData, EdgeData>;
 
 // createHierarchicalLayout
 function createHierarchicalLayout<NodeData = unknown, EdgeData = unknown>(options?: HierarchicalLayoutOptions): HierarchicalLayout<NodeData, EdgeData>;

@@ -754,6 +754,20 @@ interface GraphGroupBackgroundOptions {
     readonly stroke?: string;
 }
 
+// GraphGroupStyle
+interface GraphGroupStyle {
+    readonly color?: string;
+    readonly fill?: string;
+    readonly stroke?: string;
+    readonly strokeWidth?: number;
+    readonly strokeDash?: readonly number[];
+    readonly label?: {
+        readonly color?: string;
+        readonly fontSize?: number;
+        readonly fontWeight?: number;
+    };
+}
+
 // GraphInitialLayoutHandle
 interface GraphInitialLayoutHandle {
     readonly finished: Promise<GraphEngineLayoutRun | null>;
@@ -992,6 +1006,14 @@ interface GraphNodeMeasurementOptions {
     readonly claim?: boolean;
     readonly expectedSourceVersion?: number;
     readonly expectedView?: GraphViewIdentity | null;
+}
+
+// GraphOutline
+interface GraphOutline {
+    readonly id: string;
+    readonly nodeIds: readonly GraphId[];
+    readonly label?: string;
+    readonly style?: GraphGroupStyle;
 }
 
 // GraphPositionGroups
@@ -1291,6 +1313,8 @@ interface GraphViewGroup {
     readonly nodeIds?: readonly GraphId[];
     readonly label?: string;
     readonly attributes?: Readonly<GraphAttributes>;
+    readonly style?: GraphGroupStyle;
+    summary?(nodes: readonly GraphNode[]): string;
 }
 
 // GraphViewGroupSnapshot
@@ -1299,6 +1323,7 @@ interface GraphViewGroupSnapshot {
     readonly parentId?: string;
     readonly label: string;
     readonly collapsed: boolean;
+    readonly style?: GraphGroupStyle;
     readonly sourceNodeKeys: readonly string[];
     readonly visibleNodeKeys: readonly string[];
 }
@@ -1588,6 +1613,13 @@ interface NodeAppearance {
 // NodeStyleRule
 type NodeStyleRule<Data = unknown> = GraphStyleRule<GraphNode<Data>, NodeAppearance>;
 
+// OutlineLayerOptions
+interface OutlineLayerOptions {
+    readonly id?: string;
+    readonly outlines: (() => readonly GraphOutline[]) | readonly GraphOutline[];
+    readonly padding?: number;
+}
+
 // ProjectionViewEdgeProvenance
 interface ProjectionViewEdgeProvenance {
     readonly kind: 'projection';
@@ -1631,6 +1663,7 @@ interface SavedView {
     readonly projection?: GraphViewProjection | null;
     readonly edgeAggregation?: SavedViewEdgeAggregation | null;
     readonly presentation?: SavedViewPresentation | null;
+    readonly annotations?: GraphAnnotationsDocument | null;
     readonly interaction: {
         readonly focusedEdgeId: GraphId | null;
         readonly focusedNodeId: GraphId | null;
@@ -1705,6 +1738,7 @@ type SavedViewJson = boolean | number | readonly SavedViewJson[] | string | {
 
 // SavedViewOptions
 interface SavedViewOptions<N = unknown, E = unknown> {
+    readonly annotations?: GraphAnnotations;
     readonly presentationCodec?: SavedViewPresentationCodec<N, E>;
     readonly codecs?: readonly SavedViewFilterCodec<N, E>[];
     readonly filterCodecIds?: Readonly<Record<string, string>>;
@@ -1752,7 +1786,7 @@ class SavedViewRestoreError extends Error {
 }
 
 // SavedViewRestorePhase
-type SavedViewRestorePhase = 'camera' | 'configuration' | 'interaction' | 'positions' | 'presentation' | 'presentation-begin' | 'presentation-prepare' | 'synthetic-positions';
+type SavedViewRestorePhase = 'annotations' | 'camera' | 'configuration' | 'interaction' | 'positions' | 'presentation' | 'presentation-begin' | 'presentation-prepare' | 'synthetic-positions';
 
 // SavedViewRestoreResult
 interface SavedViewRestoreResult {
@@ -1838,6 +1872,7 @@ interface SourceViewNodeProvenance {
 type ViewEdgeProvenance = ProjectionViewEdgeProvenance | SourceViewEdgeProvenance | {
     readonly aggregation?: EdgeAggregationSummary;
     readonly kind: 'aggregate';
+    readonly projections?: readonly ProjectionViewEdgeProvenance[];
     readonly relationship?: {
         readonly attribute: string;
         readonly count: number;
@@ -1940,6 +1975,9 @@ function createLocalGroupLayoutController<N = unknown, E = unknown>(engine: Grap
 
 // createNewNodeFollower
 function createNewNodeFollower<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): GraphNewNodeFollower;
+
+// createOutlineLayer
+function createOutlineLayer<N = unknown, E = unknown>(options: OutlineLayerOptions): CanvasGraphLayer<N, E>;
 
 // createRegionLayer
 function createRegionLayer<N = unknown, E = unknown>(options: RegionLayerOptions): CanvasGraphLayer<N, E>;

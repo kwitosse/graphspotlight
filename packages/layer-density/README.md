@@ -42,3 +42,24 @@ host.addEventListener('click', (event) => {
 `computeDensityGrid`, `densityCellAt` and `paintDensityGrid` are exported for
 custom layers. Canvas renderer only; the WebGL renderer has no layer support
 yet. Try it on `/performance/renderer-comparison/?overview=density`.
+
+## Heat map
+
+`createHeatLayer` shades the areas where a value is high, for example delays,
+errors or cost. Without `value`, it shows where nodes are close together.
+
+```ts
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { createHeatLayer } from '@graphspotlight/layer-density'
+
+const renderer = new CanvasGraphRenderer<{ minutes: number }>()
+renderer.addLayer(
+  createHeatLayer({ value: ({ data }) => data?.minutes, radius: 90, max: 16 })
+)
+```
+
+The heat of nearby nodes adds up, so an area with many small values can be as
+red as one large value. Name the exact numbers in your app when they matter.
+Without `max`, the hottest spot gets the last color; set it to compare several
+graphs or times. `colors`, `opacity` and `levels` change the look. The layer
+follows nodes that move and is part of PNG, SVG and PDF files.

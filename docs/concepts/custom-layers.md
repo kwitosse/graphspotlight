@@ -123,3 +123,35 @@ IDs appear in `GraphImageExport.omittedLayerIds`. A Canvas layer also appears in
 SVG exports when it provides an `svg` method.
 Try [the layer example](../../vanilla/layers/index.html) for zoom, remount, input
 ownership, colored Canvas layers and export.
+
+## Outline any set of nodes
+
+`createOutlineLayer` draws a smooth line around the nodes you name. A node can be
+in several outlines, unlike in [groups](nested-groups.md). The line bends around
+nodes that are not in the set and follows nodes that move.
+
+```ts
+import { createOutlineLayer } from '@graphspotlight/engine'
+
+renderer.addLayer(
+  createOutlineLayer({
+    outlines: [
+      {
+        id: 'on-call',
+        label: 'On call this week',
+        nodeIds: ['api', 'queue', 'billing'],
+        style: { color: '#0b7566' }
+      }
+    ]
+  })
+)
+```
+
+`style` has the same fields as the
+[style of a group](nested-groups.md#give-a-group-its-own-look). Pass a function as
+`outlines` when the sets change, and return the same array until they do.
+Hidden nodes are left out.
+<a href="../../storybook/?path=/story/group-outlines--draw-outlines" target="_self">Try it with a food web</a>.
+
+For a heat map behind the graph, see
+[`createHeatLayer`](https://github.com/kwitosse/graphspotlight/tree/main/packages/layer-density#heat-map).

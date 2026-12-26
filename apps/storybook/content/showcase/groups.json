@@ -37,6 +37,14 @@
     "task": "visuals",
     "title": "Draw an outline around each group",
     "description": "Draw a soft outline or a box around the animals of each habitat.",
-    "search": "convex hull bubble sets group background region canvas layer addLayer"
+    "search": "convex hull bubble sets group background region canvas layer addLayer createOutlineLayer smooth contour lasso"
+  },
+  {
+    "id": "film-crew--color-and-sum-up",
+    "file": "FilmCrew",
+    "task": "visuals",
+    "title": "Color groups and sum up closed ones",
+    "description": "Give every department a color and show headcount and cost when it is closed.",
+    "search": "group style color border summary count aggregate collapsed groups createGroupedLayout tree circular force layout compound"
   }
 ]

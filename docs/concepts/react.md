@@ -227,8 +227,12 @@ const groups = [
   group only.
 - The automatic arrangement keeps the members of a group together. Cards and
   the boxes of open groups do not overlap. The same is true with
-  `layout={createHierarchicalLayout()}`. Other layouts do not know about groups,
-  so their boxes [can overlap](nested-groups.md#layouts-and-open-groups).
+  `layout={createHierarchicalLayout()}`. Wrap other layouts in
+  [`createGroupedLayout`](nested-groups.md#layouts-and-open-groups), otherwise
+  boxes can overlap.
+- `style` on a group gives it its own color, border and text. `summary` adds a
+  second line to the closed group, for example a total. See
+  [the look of a group](nested-groups.md#give-a-group-its-own-look).
 - Groups that you add later are arranged the same way, as long as a layout has
   placed the nodes. Nodes that your app has placed stay where they are.
 - To keep the closed groups in your state, use `collapsedGroupIds` with

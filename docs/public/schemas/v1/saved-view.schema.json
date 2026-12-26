@@ -314,6 +314,30 @@
           "$ref": "#/definitions/text"
         }
       ]
+    },
+    "annotations": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "annotations": {
+              "type": "array",
+              "maxItems": 2000,
+              "items": {
+                "$ref": "#/definitions/annotation"
+              }
+            }
+          },
+          "required": ["version", "annotations"],
+          "additionalProperties": false
+        }
+      ]
     }
   },
   "required": [
@@ -391,6 +415,134 @@
           }
         }
       ]
+    },
+    "annotationAnchor": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": ["node", "edge"]
+            },
+            "id": {
+              "type": ["string", "number"]
+            }
+          },
+          "required": ["type", "id"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "world"
+            },
+            "position": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": -100000000,
+                  "maximum": 100000000
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -100000000,
+                  "maximum": 100000000
+                }
+              },
+              "required": ["x", "y"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["type", "position"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "annotation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "anchor": {
+          "$ref": "#/definitions/annotationAnchor"
+        },
+        "screenOffset": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "y": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          },
+          "required": ["x", "y"],
+          "additionalProperties": false
+        },
+        "shape": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "box"
+                },
+                "size": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 100000000
+                    },
+                    "height": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 100000000
+                    }
+                  },
+                  "required": ["width", "height"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["type", "size"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "arrow"
+                },
+                "to": {
+                  "$ref": "#/definitions/annotationAnchor"
+                }
+              },
+              "required": ["type", "to"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^(?:#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})|[Bb][Ll][Aa][Cc][Kk]|[Ww][Hh][Ii][Tt][Ee])$"
+        }
+      },
+      "required": ["id", "text", "anchor"],
+      "additionalProperties": false
     }
   }
 }

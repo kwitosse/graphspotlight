@@ -72,6 +72,47 @@ stands on the top border. Give `fill` as a hex or `rgb()` color: labels inside t
 box then draw their halo in the same color. With other notations they keep the
 color of the background.
 
+## Give a group its own look
+
+`style` belongs to one group and wins over the `fill` and `stroke` of the layer:
+
+```ts
+import type { GraphViewGroup } from '@graphspotlight/engine'
+
+const groups: GraphViewGroup[] = [
+  {
+    id: 'camera',
+    label: 'Camera',
+    nodeIds: ['camerawoman', 'drone'],
+    style: {
+      color: '#2855bb',
+      strokeDash: [6, 4],
+      label: { color: '#2855bb', fontSize: 14, fontWeight: 700 }
+    },
+    summary: (nodes) => `${nodes.length} people`
+  }
+]
+```
+
+- `color` takes a hex or `rgb()` color. The box gets a light tint of it, and the
+  node of the closed group is filled with it. A style rule or the theme of your
+  app does not have to know the group.
+- `fill`, `stroke`, `strokeWidth` and `strokeDash` set the parts of the box one
+  by one.
+- `summary` returns a second line for the name of the closed group. It receives
+  the visible nodes inside, also those of groups within, so you can add up their
+  data.
+
+<a href="../../storybook/?path=/story/film-crew--color-and-sum-up" target="_self">Try it with the departments of a film crew</a>.
+
+A saved view does not contain `style` and `summary`. Restoring one keeps those
+that your app set for the same group.
+
+For a line around any set of nodes, also one that overlaps with others, use an
+[outline](custom-layers.md#outline-any-set-of-nodes).
+
+## Boxes in pictures
+
 The Canvas underlay follows current rendered node bounds, filters and camera
 changes and is included in bitmap export. `fitToView({ extent: 'rendered' })` and
 the export of a whole graph make room for the boxes and their names. The existing composable-filters example
@@ -104,9 +145,30 @@ framework components. Boxes can touch when you raise `padding` by more than 10.
 Nodes that you drag afterwards can also make boxes overlap.
 
 The tree, radial, concentric, constrained DAG, force, grid and circular layouts
-ignore open groups. They place every node as if there were no groups, so boxes
-can overlap and contain nodes of others. Close the groups, use one of the two
-arrangements above, or
+ignore open groups on their own. They place every node as if there were no
+groups, so boxes can overlap and contain nodes of others. Wrap them to keep each
+group together:
+
+```tsx
+import {
+  createCircularLayout,
+  createGroupedLayout,
+  createTreeLayout
+} from '@graphspotlight/layouts'
+
+const layout = createGroupedLayout({
+  layout: createTreeLayout({ mode: 'spanning' }),
+  // Optional: another arrangement inside the groups.
+  inside: createCircularLayout({ radius: 60 })
+})
+```
+
+It arranges every group on its own, from the inside out, and then places its box
+like one large node. The result contains positions only: routes that the inner
+layout calculates are left out. A tree needs `mode: 'spanning'`, because a group
+can have several parents even when its nodes have one each.
+
+You can also close the groups, or
 [read the groups in your own layout](../guides/custom-layouts.md#make-room-for-open-groups).
 
 A closed group is a single node for every layout. Your own layout can
