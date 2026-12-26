@@ -3,6 +3,7 @@ import { renderColorScheme, type ResolvedTheme } from '@graphspotlight/renderer'
 
 import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
+import { createSpanSlider, INSET, keySteps } from './timeline-span.js'
 import type { GraphViewFilter } from './view.js'
 
 /** Every scale of `@graphspotlight/renderer` fits, such as `createColorStyleScale`. */
@@ -37,7 +38,9 @@ export interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
   readonly scale?: GraphLegendScale
   /**
    * The value that you pass to `scale.map` for a node. It connects the entries
-   * of a categorical scale with their nodes.
+   * of a categorical scale with their nodes. A scale from one color to another
+   * gets two handles that hide the nodes outside of a range, and pointing at a
+   * color highlights the nodes that have about this value.
    */
   readonly nodeValue?: (node: GraphNode<NodeData>) => unknown
   /** The same for a scale of edges. The entries show lines. */
@@ -51,10 +54,19 @@ export interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
   readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[]
 }
 
+export interface GraphLegendTexts {
+  /** Name of the first handle at a range of colors. Defaults to `From`. */
+  readonly from?: string
+  /** Name of the second handle. Defaults to `To`. */
+  readonly to?: string
+}
+
 export interface GraphLegendOptions<NodeData = unknown, EdgeData = unknown> {
   readonly sections: readonly GraphLegendSection<NodeData, EdgeData>[]
   /** Name that screen readers announce. Defaults to `Legend`. */
   readonly label?: string
+  /** Translate the names that screen readers announce. */
+  readonly labels?: GraphLegendTexts
   /** Receives an error of your functions. Without it, attaching throws. */
   readonly onError?: (error: unknown) => void
 }
@@ -82,7 +94,22 @@ interface Section<NodeData, EdgeData> {
     readonly color: string
     readonly label: string
   }[]
+  /** Set when the colors belong to nodes or edges. */
+  readonly range?: LegendRange<NodeData, EdgeData>
   readonly entries: readonly Entry<NodeData, EdgeData>[]
+}
+
+type Limits = readonly [from: number | null, to: number | null]
+
+interface LegendRange<NodeData, EdgeData> {
+  readonly id: string
+  readonly domain: readonly [number, number]
+  readonly isLog: boolean
+  readonly format: (value: number) => string
+  /** The items whose value passes the test. */
+  readonly matching: (
+    test: (value: unknown) => boolean
+  ) => Pick<GraphLegendItem<NodeData, EdgeData>, 'node' | 'edge'>
 }
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -103,6 +130,16 @@ export function attachGraphLegend<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   initialOptions: GraphLegendOptions<NodeData, EdgeData>
 ): GraphLegendHandle<NodeData, EdgeData> {
+  return attachLegend(element, engine, initialOptions)
+}
+
+/** Without a frame, the legend is a part of another panel. */
+export function attachLegend<NodeData, EdgeData>(
+  element: HTMLElement,
+  engine: GraphEngine<NodeData, EdgeData>,
+  initialOptions: GraphLegendOptions<NodeData, EdgeData>,
+  hasFrame = true
+): GraphLegendHandle<NodeData, EdgeData> {
   const state = engine['state']
   const document = element.ownerDocument
   const window = document.defaultView!
@@ -116,6 +153,8 @@ export function attachGraphLegend<NodeData, EdgeData>(
   /** What the elements were made from. */
   let drawn = ''
   const hidden = new Set<string>()
+  /** The part of a range of colors that shows. */
+  const limits = new Map<string, Limits>()
   /** The hidden entries and items behind the filters of the engine. */
   let applied = ''
   let suspended = engine.getDiagnostics().runtime.activeLayouts > 0
@@ -127,7 +166,23 @@ export function attachGraphLegend<NodeData, EdgeData>(
   }
 
   const entries = () => sections.flatMap((section) => section.entries)
-  const hiddenEntries = () => entries().filter(({ id }) => hidden.has(id))
+  const hiddenEntries = (): Pick<
+    GraphLegendItem<NodeData, EdgeData>,
+    'node' | 'edge'
+  >[] => [
+    ...entries().filter(({ id }) => hidden.has(id)),
+    ...sections.flatMap(({ range }) => {
+      const limit = range && limits.get(range.id)
+      if (!limit) return []
+      const [from, to] = limit
+      return range.matching(
+        (value) =>
+          Number.isFinite(value) &&
+          ((from !== null && (value as number) < from) ||
+            (to !== null && (value as number) > to))
+      )
+    })
+  ]
 
   /** Reads the options and the graph again. */
   function refresh(viewIsNew = false): void {
@@ -163,6 +218,14 @@ export function attachGraphLegend<NodeData, EdgeData>(
           ])
     if (viewIsNew) applied = next
     if (next === applied) return
+    // The functions of an entry can be newer than the filter.
+    let seen: unknown
+    let latest = off
+    const current = (context: unknown) => {
+      if (context !== seen) latest = hiddenEntries()
+      seen = context
+      return latest
+    }
     const filters: GraphViewFilter<NodeData, EdgeData>[] =
       off.length === 0
         ? []
@@ -170,14 +233,14 @@ export function attachGraphLegend<NodeData, EdgeData>(
             {
               id: 'graphspotlight-legend-nodes',
               kind: 'node-filter',
-              predicate: (node) =>
-                !hiddenEntries().some((entry) => entry.node?.(node))
+              predicate: (node, context) =>
+                !current(context).some((entry) => entry.node?.(node))
             },
             {
               id: 'graphspotlight-legend-edges',
               kind: 'edge-filter',
-              predicate: (edge) =>
-                !hiddenEntries().some((entry) => entry.edge?.(edge))
+              predicate: (edge, context) =>
+                !current(context).some((entry) => entry.edge?.(edge))
             }
           ]
     const result = setControlFilters(state, owner, filters)
@@ -190,7 +253,12 @@ export function attachGraphLegend<NodeData, EdgeData>(
     readonly written: Highlight
   } | null = null
   /** Highlights the items of an entry, or removes that highlight. */
-  function point(entry: Entry<NodeData, EdgeData> | null): void {
+  function point(
+    entry: Pick<
+      Entry<NodeData, EdgeData>,
+      'id' | 'node' | 'edge' | 'isEdge'
+    > | null
+  ): void {
     if (!active) return
     const current = engine.getInteractionState()
     // A highlight that something else set in the meantime stays.
@@ -217,9 +285,11 @@ export function attachGraphLegend<NodeData, EdgeData>(
       highlightedEdgeIds: next.highlightedEdgeIds
     })
   }
-  function itemsOf(entry: Entry<NodeData, EdgeData>): Highlight {
+  function itemsOf({
+    node,
+    edge
+  }: Pick<Entry<NodeData, EdgeData>, 'node' | 'edge'>): Highlight {
     const { nodes, edges } = engine.snapshot()
-    const { node, edge } = entry
     const matches = node ? nodes.filter((item) => node(item)) : []
     const keys = new Set(matches.map(({ key }) => key))
     const lines = edges.filter((item) =>
@@ -255,6 +325,7 @@ export function attachGraphLegend<NodeData, EdgeData>(
     const theme = engine.getTheme()
     const next = JSON.stringify([
       options.label,
+      options.labels,
       theme.backgroundColor,
       theme.edge.stroke,
       theme.label.fill,
@@ -287,7 +358,10 @@ export function attachGraphLegend<NodeData, EdgeData>(
     element.setAttribute('role', 'group')
     element.setAttribute('aria-label', options.label ?? 'Legend')
     element.style.cssText =
-      'min-height:0;box-sizing:border-box;max-width:240px;overflow:auto;padding:6px;border:1px solid;border-radius:6px;font:13px/1.3 system-ui,sans-serif;'
+      'min-height:0;box-sizing:border-box;font:13px/1.3 system-ui,sans-serif;'
+    if (hasFrame)
+      element.style.cssText +=
+        'max-width:240px;overflow:auto;padding:6px;border:1px solid;border-radius:6px;'
     element.style.borderColor = theme.edge.stroke
     element.style.background = theme.backgroundColor
     element.style.color = theme.label.fill
@@ -307,7 +381,8 @@ export function attachGraphLegend<NodeData, EdgeData>(
       group.setAttribute('aria-label', section.title)
       group.append(title)
     }
-    if (section.gradient) group.append(drawGradient(section.gradient))
+    if (section.gradient)
+      group.append(drawGradient(section.gradient, section.range, theme))
     for (const entry of section.entries) {
       const row = document.createElement(isActive(entry) ? 'button' : 'div')
       row.style.cssText =
@@ -368,7 +443,9 @@ export function attachGraphLegend<NodeData, EdgeData>(
   }
 
   function drawGradient(
-    stops: NonNullable<Section<NodeData, EdgeData>['gradient']>
+    stops: NonNullable<Section<NodeData, EdgeData>['gradient']>,
+    range: LegendRange<NodeData, EdgeData> | undefined,
+    theme: ResolvedTheme
   ): HTMLElement {
     const box = document.createElement('div')
     box.style.cssText = 'padding:2px 4px;'
@@ -378,13 +455,140 @@ export function attachGraphLegend<NodeData, EdgeData>(
     const labels = document.createElement('div')
     labels.style.cssText =
       'display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;'
-    for (const { label } of stops) {
-      const text = document.createElement('span')
-      text.textContent = label
-      labels.append(text)
-    }
-    box.append(bar, labels)
+    const write = (texts: readonly string[]) =>
+      labels.replaceChildren(
+        ...texts.map((label) => {
+          const text = document.createElement('span')
+          text.textContent = label
+          return text
+        })
+      )
+    const names = stops.map(({ label }) => label)
+    write(names)
+    if (range)
+      box.append(
+        drawRange(range, bar, theme, (texts) => write(texts ?? names)),
+        labels
+      )
+    else box.append(bar, labels)
     return box
+  }
+
+  /** Handles on the colors. What lies outside of them is hidden. */
+  function drawRange(
+    range: LegendRange<NodeData, EdgeData>,
+    bar: HTMLElement,
+    theme: ResolvedTheme,
+    write: (limits: readonly string[] | null) => void
+  ): HTMLElement {
+    const { id, domain, isLog, format } = range
+    const [start, end] = domain
+    const toValue = (progress: number) =>
+      isLog
+        ? start * (end / start) ** progress
+        : start + progress * (end - start)
+    const toProgress = (value: number) =>
+      isLog
+        ? Math.log(value / start) / Math.log(end / start)
+        : (value - start) / (end - start)
+    const places = (): [number, number] => {
+      const [from, to] = limits.get(id) ?? [null, null]
+      return [
+        from === null ? 0 : toProgress(from),
+        to === null ? 1 : toProgress(to)
+      ]
+    }
+    const move = (from: number, to: number) => {
+      point(null)
+      const before = limits.get(id)
+      if (from <= 0 && to >= 1) limits.delete(id)
+      else
+        limits.set(id, [
+          from <= 0 ? null : toValue(from),
+          to >= 1 ? null : toValue(to)
+        ])
+      try {
+        applyFilters()
+      } catch (error) {
+        if (before) limits.set(id, before)
+        else limits.delete(id)
+        report(error)
+      }
+      paint()
+    }
+    const inside = (progress: number) => Math.min(1, Math.max(0, progress))
+    const slider = createSpanSlider(
+      document,
+      {
+        moveFrom: (progress) => {
+          const [, to] = places()
+          move(Math.min(progress, to), to)
+        },
+        moveTo: (progress) => {
+          const [from] = places()
+          move(from, Math.max(from, progress))
+        },
+        shift: (progress, length) => {
+          const from = Math.min(1 - length, inside(progress))
+          move(from, from + length)
+        }
+      },
+      false
+    )
+    for (const [index, input] of [slider.from, slider.to].entries())
+      input.addEventListener('keydown', (event) => {
+        const steps = keySteps(event)
+        if (steps === 0) return
+        event.preventDefault()
+        const [from, to] = places()
+        if (index === 0) move(Math.min(to, inside(from + steps / 100)), to)
+        else move(from, Math.max(from, inside(to + steps / 100)))
+      })
+
+    // Near the pointer, a twentieth of the colors to each side.
+    slider.root.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch' || slider.isHeld()) return
+      const { left, width } = slider.root.getBoundingClientRect()
+      const at = (event.clientX - left - INSET) / Math.max(1, width - 2 * INSET)
+      const near = Math.round(inside(at) * 40) / 40
+      point({
+        id: '',
+        isEdge: false,
+        ...range.matching((value) => {
+          if (!Number.isFinite(value)) return false
+          // A scale gives values beyond its ends the last color.
+          const place = inside(toProgress(value as number))
+          return Math.abs(place - near) <= 0.05
+        })
+      })
+    })
+    slider.root.addEventListener('pointerleave', () => point(null))
+
+    const root = document.createElement('div')
+    root.style.cssText =
+      'position:relative;padding-top:13px;margin:-14px 0 -4px;'
+    const line = document.createElement('div')
+    line.style.cssText = `position:absolute;top:20px;left:${INSET}px;right:${INSET}px;opacity:0.25;`
+    line.append(bar)
+    const shown = line.cloneNode(true) as HTMLElement
+    shown.style.opacity = '1'
+    root.append(line, shown, slider.root)
+    slider.style(
+      true,
+      theme.label.fill,
+      theme.backgroundColor,
+      options.labels?.from ?? 'From',
+      options.labels?.to ?? 'To'
+    )
+    function paint(): void {
+      const [from, to] = places()
+      const texts = [toValue(from), toValue(to)].map(format)
+      slider.paint(from, to, texts[0], texts[1])
+      shown.style.clipPath = `inset(0 ${(1 - to) * 100}% 0 ${from * 100}%)`
+      write(limits.has(id) ? texts : null)
+    }
+    paint()
+    return root
   }
 
   function drawSymbol(
@@ -572,7 +776,17 @@ function readSection<NodeData, EdgeData>(
       gradient: values.map(({ input, output }) => ({
         color: String(output),
         label: format(input)
-      }))
+      })),
+      ...((nodeValue || edgeValue) &&
+        Number(values[0].input) < Number(values.at(-1)!.input) && {
+          range: {
+            id: `${index}`,
+            domain: [Number(values[0].input), Number(values.at(-1)!.input)],
+            isLog: isLogScale(values.map(({ input }) => Number(input))),
+            format,
+            matching
+          }
+        })
     }),
     entries: all.map((entry) => {
       const count = labels.get(entry.label) ?? 0
@@ -586,4 +800,12 @@ function readSection<NodeData, EdgeData>(
       }
     })
   }
+}
+
+/** The entry in the middle tells how a scale spreads its values. */
+function isLogScale(inputs: readonly number[]): boolean {
+  const [start, middle, end] = inputs
+  if (inputs.length !== 3 || !(start > 0)) return false
+  const [linear, log] = [(start + end) / 2, Math.sqrt(start * end)]
+  return Math.abs(middle - log) < Math.abs(middle - linear)
 }

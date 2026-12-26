@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:500dcd99a41a5b0a9d31c7824578c0d5215c7faf8e1c216421a1476fc5ab640f",
+    "revision": "sha256:6f85e12657d12868424a8d6b6dc3ac386da7df8fb4f1ba5689898f0c250983b6",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -104,8 +104,8 @@
       "id": "graph-library/docs/concepts/saved-views.md",
       "title": "Save And Revisit An Exploration",
       "category": "concepts",
-      "bytes": 6341,
-      "sha256": "262ebc6d976c7e34565b7b79a586de38e68d8f96e3c3564c579455d0b80cd560",
+      "bytes": 6355,
+      "sha256": "8c60a1e0981a5de86e06e4b6ca13e39ff2d3f14b4fa99ad00fc2face798a239d",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -116,8 +116,8 @@
       "id": "graph-library/docs/concepts/style-scales.md",
       "title": "Style scales and legends",
       "category": "concepts",
-      "bytes": 5480,
-      "sha256": "421578129c3e3e65e692c58f0204f110d2f21dc1fb32d678d2d52402806faedf",
+      "bytes": 5849,
+      "sha256": "686eaa0037b801be9acb069ae87668ba0d3750702418de67ad65bb3febbccd88",
       "exclusions": {
         "external": 0,
         "unsupported": 0,

@@ -66,6 +66,10 @@ test('a legend works without React', async ({ page }) => {
   const errors = await open(page, 'legend-without-react')
   const legend = page.getByRole('group', { name: 'Network legend' })
   await legend.getByRole('button', { name: 'Slow', exact: true }).click()
+  // The handles at a range of colors hide what is outside.
+  const shortest = legend.getByRole('slider', { name: 'Shortest delay' })
+  await shortest.press('PageUp')
+  await expect(shortest).not.toHaveAttribute('aria-valuetext', '4')
   await page.getByRole('button', { name: 'Add an entry' }).click()
   await expect(legend.getByRole('button')).toHaveText([
     'Fine',

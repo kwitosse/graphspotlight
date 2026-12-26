@@ -46,10 +46,11 @@ export interface GraphContextMenuOptions<
 > {
   /**
    * The entries for a node, an edge or the background. Without entries, the
-   * browser shows its own menu.
+   * browser shows its own menu. Pass the engine on to `getHideMenuItems`.
    */
   readonly items: (
-    target: GraphMenuTarget<NodeData, EdgeData>
+    target: GraphMenuTarget<NodeData, EdgeData>,
+    engine: GraphEngine<NodeData, EdgeData>
   ) => readonly GraphMenuEntry[]
   /** Translate the names that screen readers announce. */
   readonly labels?: GraphContextMenuTexts
@@ -128,7 +129,7 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
     x: number,
     y: number
   ): boolean {
-    const entries = options.items(target).filter((entry) => !!entry)
+    const entries = options.items(target, engine).filter((entry) => !!entry)
     if (!entries.some((entry) => typeof entry === 'object')) return false
     close(false)
     focusedBefore = (surface.getRootNode() as Document | ShadowRoot)

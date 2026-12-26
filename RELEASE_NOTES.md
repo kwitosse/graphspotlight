@@ -79,6 +79,16 @@ Saved positions stay as they are. Everything else can look different after the u
   steps of a node, in one direction or both, and hides or fades the rest. At the end,
   positions and camera are as before. In Angular it is `graphspotlight-neighborhood`,
   and `attachGraphNeighborhood` works without a framework.
+- **Range of numbers or dates:** a facet of `GraphFilter` with `range: true` shows bars
+  and two handles. `others: 'fade'` keeps filtered items pale, and `hideUnconnected`
+  also takes nodes that lost all of their edges. Color scales in `GraphLegend` get the
+  same handles.
+- **Hide and keep:** `engine.hideItems`, `showOnlyItems`, `showAllItems` and `undoHide`
+  hide nodes and edges by ID. `getHideMenuItems` has the entries for the context menu,
+  and `GraphHiddenNote` shows how many are hidden. Saved views keep it.
+- **Color by and size by:** `GraphStylePicker` lets people choose the field that colors
+  and sizes show, or the number of connections, each with its legend. All three work in
+  all four frameworks and without one.
 - **Popover at a node:** `GraphPopover` keeps your own content at the selected node or
   edge, or at one that you choose. It follows the camera, stays inside the graph and
   takes another side when there is no room. In all four frameworks, and as

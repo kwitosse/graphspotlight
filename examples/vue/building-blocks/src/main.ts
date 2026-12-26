@@ -1,34 +1,43 @@
 import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
-import type { GraphId, GraphNode } from '@graphspotlight/core'
+import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
+  GraphEngine,
   GraphFilterFacet,
   GraphItem,
   GraphMenuTarget,
+  GraphStyleField,
   GraphStyleRules
 } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
+  getHideMenuItems,
   Graph,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
   GraphLoading,
   GraphNeighborhood,
   GraphMinimap,
   GraphPanel,
   GraphPopover,
   GraphSearch,
+  GraphStylePicker,
   GraphTimeline,
   useGraphView,
   type GraphExpose,
   type GraphFilterExpose,
+  type GraphFilterRanges,
+  type GraphHiddenItems,
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
   type GraphSearchExpose,
+  type GraphStyleChoice,
+  type GraphStylePickerExpose,
   type GraphTimelineExpose,
   type RenderThemeInput
 } from '@graphspotlight/vue'
@@ -469,6 +478,99 @@ const ExploreGraph = defineComponent(() => {
   ]
 })
 
+interface Machine {
+  readonly hall: string
+  readonly load: number
+}
+/** Invented machines with their load in percent. */
+const machines: RawGraph<Machine> = {
+  nodes: [
+    { id: 'press', label: 'Press', data: { hall: 'A', load: 20 } },
+    { id: 'saw', label: 'Saw', data: { hall: 'A', load: 45 } },
+    { id: 'drill', label: 'Drill', data: { hall: 'B', load: 70 } },
+    { id: 'oven', label: 'Oven', data: { hall: 'B', load: 95 } }
+  ],
+  edges: [
+    { id: 'press-saw', source: 'press', target: 'saw' },
+    { id: 'saw-drill', source: 'saw', target: 'drill' },
+    { id: 'drill-oven', source: 'drill', target: 'oven' }
+  ]
+}
+const machineFields: GraphStyleField<Machine>[] = [
+  { label: 'Load', nodeValue: ({ data }) => data?.load },
+  { label: 'Hall', nodeValue: ({ data }) => data?.hall }
+]
+const machineFacets: GraphFilterFacet<Machine>[] = [
+  { label: 'Load', range: true, nodeValue: ({ data }) => data?.load }
+]
+
+const MachineGraph = defineComponent(() => {
+  const change = shallowRef('None')
+  const filter = shallowRef<GraphFilterExpose | null>(null)
+  const picker = shallowRef<GraphStylePickerExpose | null>(null)
+  return () => [
+    h('h2', 'Narrow down and color by data'),
+    h(
+      Graph,
+      {
+        graph: machines,
+        ariaLabel: 'Machines',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphStylePicker, {
+          ref: picker,
+          fields: machineFields,
+          connections: true,
+          defaultColorBy: 'Load',
+          onChoiceChange: ({ colorBy }: GraphStyleChoice) =>
+            (change.value = `Color: ${colorBy}`)
+        }),
+        h(GraphFilter, {
+          ref: filter,
+          position: 'top-left',
+          facets: machineFacets,
+          hideUnconnected: true,
+          others: 'hide',
+          onRangesChange: ({ Load }: GraphFilterRanges) =>
+            (change.value = Load ? `Load from ${Load[0]}` : 'Every load')
+        }),
+        h(GraphContextMenu, { items: hideMenu }),
+        h(GraphHiddenNote, {
+          onHiddenItemsChange: ({ nodeIds }: GraphHiddenItems) =>
+            (change.value = `Hidden: ${nodeIds.join(', ') || 'None'}`)
+        })
+      ]
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          const isLimited = filter.value?.getRanges().Load !== undefined
+          filter.value?.setRanges(isLimited ? {} : { Load: [50, null] })
+        }
+      },
+      'Busy machines only'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          const isLoad = picker.value?.getChoice().colorBy === 'Load'
+          picker.value?.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+        }
+      },
+      'Color by hall or load'
+    ),
+    h('output', { 'aria-label': 'Last change' }, change.value)
+  ]
+})
+const hideMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+  getHideMenuItems(engine, target)
+
 const PopoverGraph = defineComponent(() => {
   const shown = shallowRef('None')
   const tour = shallowRef<string | null>(null)
@@ -588,6 +690,7 @@ createApp(() => [
   h(LegendGraph),
   h(PeriodGraph),
   h(ExploreGraph),
+  h(MachineGraph),
   h(PopoverGraph),
   h(PinnedGraph)
 ]).mount('#app')

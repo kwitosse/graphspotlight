@@ -21,8 +21,11 @@ import {
   Graph,
   GraphContextMenu,
   GraphDetails,
+  getHideMenuItems,
   GraphFilter,
+  GraphHiddenNote,
   GraphSearch,
+  GraphStylePicker,
   type GraphProps,
   type GraphRef
 } from '@graphspotlight/react'
@@ -674,6 +677,63 @@ describe('React components', () => {
     await run(() => before.click())
     expect(onHiddenChange.mock.calls).toEqual([[{}]])
     await run(() => box(host, 'Research').click())
+    await render(null)
+    expect(items(engine())).toBe('mueller ada sal guest m-a a-s')
+  })
+
+  it('limits a range, hides from the menu and colors by a field', async () => {
+    const onRangesChange = vi.fn()
+    const onHiddenItemsChange = vi.fn()
+    const onChoiceChange = vi.fn()
+    // New functions with each render, as in an app that writes them inline.
+    const parts = () => [
+      React.createElement(GraphFilter<Person, Link>, {
+        key: 'filter',
+        facets: [
+          { label: 'Letters', range: true, nodeValue: ({ id }) => id.length }
+        ],
+        defaultRanges: { Letters: [4, null] },
+        onRangesChange
+      }),
+      React.createElement(GraphContextMenu<Person, Link>, {
+        key: 'menu',
+        items: (target, engine) => getHideMenuItems(engine, target)
+      }),
+      React.createElement(GraphHiddenNote, {
+        key: 'note',
+        onHiddenItemsChange
+      }),
+      React.createElement(GraphStylePicker<Person, Link>, {
+        key: 'picker',
+        fields: [{ label: 'Team', nodeValue: ({ data }) => data?.team }],
+        onChoiceChange
+      })
+    ]
+    await render(parts())
+    expect(items(engine())).toBe('mueller guest')
+    await render(parts())
+    expect(onRangesChange).not.toHaveBeenCalled()
+    await run(() => engine().hideItems({ nodeIds: ['guest'] }))
+    expect(items(engine())).toBe('mueller')
+    expect(onHiddenItemsChange).toHaveBeenCalledWith({
+      nodeIds: ['guest'],
+      edgeIds: []
+    })
+    await run(() =>
+      [...host.querySelectorAll('button')]
+        .find(({ textContent }) => textContent === 'Show all')!
+        .click()
+    )
+    const menu = host.querySelector('select')!
+    await run(() => {
+      menu.value = 'Team'
+      menu.dispatchEvent(new Event('change'))
+    })
+    expect(onChoiceChange).toHaveBeenCalledOnce()
+    expect(onChoiceChange).toHaveBeenCalledWith({
+      colorBy: 'Team',
+      sizeBy: null
+    })
     await render(null)
     expect(items(engine())).toBe('mueller ada sal guest m-a a-s')
   })
