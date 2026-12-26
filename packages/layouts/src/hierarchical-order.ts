@@ -23,16 +23,22 @@ interface Candidate {
  *
  * `inputIndex` tells the place of a node in the input. Dagre adds nodes of its
  * own where an edge passes a rank. They take the place of the edge's target.
+ *
+ * `previousPlace` tells where a node was in the last picture. Such nodes keep
+ * their order in a rank, even when another order has fewer crossings.
  */
 export function orderRanks(
   graph: graphlib.Graph,
-  inputIndex: (key: string) => number | undefined
+  inputIndex: (key: string) => number | undefined,
+  previousPlace?: (key: string) => number | undefined
 ): void {
   const keys: readonly string[] = graph.nodes()
   const indexes = new Map(keys.map((key, index) => [key, index]))
   const count = keys.length
   const rankOf = new Int32Array(count)
   const wanted = new Float64Array(count)
+  /** Nodes from the last picture, which never pass each other. */
+  const kept = new Uint8Array(count)
   let rankCount = 0
   keys.forEach((key, index) => {
     const node = graph.node(key)
@@ -65,6 +71,18 @@ export function orderRanks(
   let work = 0
   let best: Candidate | undefined
   let random = 1
+  if (previousPlace !== undefined) {
+    const places = guessPlaces(graph, previousPlace)
+    keys.forEach((key, index) => {
+      if (previousPlace(key) !== undefined) kept[index] = 1
+    })
+    const ranks = Array.from({ length: rankCount }, (): number[] => [])
+    for (const node of inputOrder) ranks[rankOf[node]].push(node)
+    for (const rank of ranks)
+      rank.sort((a, b) => byPlace(places.get(keys[a])!, places.get(keys[b])!))
+    write(settle(improve(ranks, false)))
+    return
+  }
   for (let start = 0; start <= MAX_STARTS; start++) {
     const found = improve(
       start === 0 ? firstOrder(inputOrder) : firstOrder(shuffle(inputOrder)),
@@ -82,10 +100,14 @@ export function orderRanks(
     .map(settle)
     .map((ranks) => ({ ranks, turned: countTurned(ranks) }))
     .reduce((a, b) => (b.turned < a.turned ? b : a))
-  for (const rank of chosen.ranks)
-    rank.forEach((node, at) => {
-      graph.node(keys[node]).order = at
-    })
+  write(chosen.ranks)
+
+  function write(ranks: readonly (readonly number[])[]): void {
+    for (const rank of ranks)
+      rank.forEach((node, at) => {
+        graph.node(keys[node]).order = at
+      })
+  }
 
   /** Follows the edges down from each node, so that families stay together. */
   function firstOrder(order: readonly number[]): number[][] {
@@ -159,6 +181,10 @@ export function orderRanks(
       work += links[node].length
       middle.set(node, sum / total)
     }
+    if (previousPlace !== undefined) {
+      sortAroundKept(rank, middle)
+      return
+    }
     const sorted = rank
       .filter((node) => middle.has(node))
       .sort(
@@ -173,6 +199,43 @@ export function orderRanks(
     rank.forEach((node, at) => (place[node] = at))
   }
 
+  /**
+   * Sorts a rank by the middle of the neighbors. Kept nodes in the wrong order
+   * share one middle instead, which moves the other nodes around them the least.
+   */
+  function sortAroundKept(rank: number[], middle: Map<number, number>): void {
+    let last = rank
+      .map((node) => middle.get(node))
+      .find((at) => at !== undefined)
+    if (last === undefined) return
+    for (const node of rank) {
+      last = middle.get(node) ?? last
+      middle.set(node, last)
+    }
+    const blocks: { nodes: number[]; sum: number }[] = []
+    const average = ({ nodes, sum }: (typeof blocks)[number]) =>
+      sum / nodes.length
+    for (const node of rank) {
+      if (!kept[node]) continue
+      let block = { nodes: [node], sum: middle.get(node)! }
+      while (
+        blocks.length > 0 &&
+        average(blocks[blocks.length - 1]) > average(block)
+      ) {
+        const before = blocks.pop()!
+        block = {
+          nodes: [...before.nodes, ...block.nodes],
+          sum: before.sum + block.sum
+        }
+      }
+      blocks.push(block)
+    }
+    for (const block of blocks)
+      for (const node of block.nodes) middle.set(node, average(block))
+    rank.sort((a, b) => middle.get(a)! - middle.get(b)! || place[a] - place[b])
+    rank.forEach((node, at) => (place[node] = at))
+  }
+
   /** Swaps neighbors in a rank as long as that removes crossings. */
   function exchange(rank: number[], tieByInput = false): void {
     const sides = new Map(
@@ -184,6 +247,7 @@ export function orderRanks(
       for (let at = 1; at < rank.length; at++) {
         const left = rank[at - 1]
         const right = rank[at]
+        if (kept[left] && kept[right]) continue
         let gain = 0
         for (const side of [0, 1]) {
           const a = sides.get(left)![side]
@@ -287,4 +351,120 @@ function swapGain(left: readonly Link[], right: readonly Link[]): number {
     gain += weight * (smaller - (total - smaller - same))
   }
   return gain
+}
+
+/** Passes that move a guessed place to the middle of its neighbors. */
+const GUESSES = 12
+
+/**
+ * Orders the ranks of a graph with groups like the last picture. New nodes and
+ * passing edges go to the middle of their neighbors. The nodes of a group stay
+ * together, between the borders that Dagre added for it.
+ */
+export function orderGroupedRanks(
+  graph: graphlib.Graph,
+  inputIndex: (key: string) => number | undefined,
+  previousPlace: (key: string) => number | undefined
+): void {
+  const places = guessPlaces(graph, previousPlace)
+  const keys: readonly string[] = graph.nodes()
+  const parentOf = (key: string) => graph.parent(key) as string | undefined
+  // A group is where its known nodes are, or else its new ones.
+  const members = new Map<string, { known: number[]; guessed: number[] }>()
+  for (const key of keys) {
+    const at = places.get(key)
+    if (at === undefined || inputIndex(key) === undefined) continue
+    for (let group = parentOf(key); group; group = parentOf(group)) {
+      const sums = members.get(group) ?? { known: [], guessed: [] }
+      members.set(group, sums)
+      if (previousPlace(key) === undefined) sums.guessed.push(at)
+      else sums.known.push(at)
+    }
+  }
+  for (const [group, { known, guessed }] of members)
+    places.set(group, mean(known.length > 0 ? known : guessed))
+
+  const ranks: string[][] = []
+  for (const key of keys) {
+    const { rank } = graph.node(key)
+    if (graph.children(key).length === 0 && rank !== undefined)
+      (ranks[rank] ??= []).push(key)
+  }
+  for (const rank of ranks) {
+    if (rank === undefined) continue
+    const units = new Map<string | undefined, Set<string>>()
+    for (const key of rank)
+      for (let unit = key; ;) {
+        const parent = parentOf(unit)
+        const siblings = units.get(parent) ?? new Set()
+        units.set(parent, siblings.add(unit))
+        if (parent === undefined) break
+        unit = parent
+      }
+    let order = 0
+    const visit = (parent: string | undefined): void => {
+      const siblings = [...units.get(parent)!].map((key) => ({
+        key,
+        side: sideOf(graph.node(key).borderType),
+        at: places.get(key) ?? places.get(parent ?? ''),
+        index: inputIndex(key) ?? Infinity
+      }))
+      siblings.sort(
+        (a, b) =>
+          a.side - b.side ||
+          byPlace(a.at, b.at) ||
+          (a.index === b.index ? 0 : a.index - b.index)
+      )
+      for (const { key } of siblings)
+        if (units.has(key)) visit(key)
+        else graph.node(key).order = order++
+    }
+    visit(undefined)
+  }
+}
+
+function sideOf(border: string | undefined): number {
+  return border === 'borderLeft' ? -1 : border === 'borderRight' ? 1 : 0
+}
+
+/** The places from the last picture, and one between the neighbors for others. */
+function guessPlaces(
+  graph: graphlib.Graph,
+  previousPlace: (key: string) => number | undefined
+): Map<string, number | undefined> {
+  const keys: readonly string[] = graph.nodes()
+  const near = new Map(keys.map((key) => [key, [] as string[]]))
+  for (const { v, w } of graph.edges()) {
+    near.get(v)!.push(w)
+    near.get(w)!.push(v)
+  }
+  const places = new Map(keys.map((key) => [key, previousPlace(key)]))
+  const between = (key: string) => {
+    const known = near.get(key)!.flatMap((other) => places.get(other) ?? [])
+    return known.length > 0 ? mean(known) : undefined
+  }
+  const open = keys.filter((key) => places.get(key) !== undefined)
+  const guessed: string[] = []
+  for (const key of open)
+    for (const other of near.get(key)!)
+      if (places.get(other) === undefined) {
+        places.set(other, between(other))
+        guessed.push(other)
+        open.push(other)
+      }
+  for (let pass = 0; pass < GUESSES; pass++)
+    for (const key of pass % 2 === 0 ? guessed : [...guessed].reverse())
+      places.set(key, between(key))
+  return places
+}
+
+/** Nodes without a place come last. */
+function byPlace(a: number | undefined, b: number | undefined): number {
+  if (a === undefined || b === undefined)
+    return Number(a === undefined) - Number(b === undefined)
+  return a - b
+}
+
+function mean(values: readonly number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length
 }

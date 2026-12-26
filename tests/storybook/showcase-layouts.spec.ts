@@ -78,6 +78,28 @@ test('new services join along the arrows', async ({ page }) => {
   await expect(add).toBeDisabled()
 })
 
+test('tasks keep their order while a renovation plan grows', async ({
+  page
+}) => {
+  const { pixels, status } = await open(page, 'keep-order--stable-hierarchy')
+  const add = page.getByRole('button', { name: 'Add a task' })
+  const remove = page.getByRole('button', { name: 'Remove it' })
+  const kept = 'All tasks kept their order.'
+  for (const task of ['Skip hire', 'Heating', 'Scaffold', 'Balcony']) {
+    const before = await pixels()
+    await add.click()
+    await expect(status).toHaveText(`${task} is the newest task. ${kept}`)
+    await expect.poll(pixels).not.toBe(before)
+    await expect(status).toContainText(kept)
+  }
+  await remove.click()
+  await expect(status).toHaveText(`Scaffold is the newest task. ${kept}`)
+
+  // Without the option, the same steps reorder the columns.
+  await page.getByRole('checkbox', { name: 'Keep the order' }).uncheck()
+  await expect(status).toContainText('changed places')
+})
+
 test('shops follow a warehouse that was dragged', async ({ page }) => {
   const { pixels } = await open(page, 'fixed-nodes--arrange-around-fixed')
   const from = await at(page, 0.721, 0.379)

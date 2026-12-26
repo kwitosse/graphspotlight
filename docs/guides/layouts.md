@@ -38,18 +38,18 @@ to check the copied recipe against installed SDK archives.
 
 ## Choose a built-in layout
 
-| Reader's task                                | Start with                                                                                                                                     | Boundary to check                                                                                            |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                                      | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
-| Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                                 | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
-| Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                                        | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
-| Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                                            | Parents need the computed radius in their style. Edges do not influence positions.                           |
-| Draw a well-known diagram                    | Swimlanes, timeline, mind map, fishbone, treemap, clusters, arc diagram and twelve more, see [diagram layouts](../concepts/diagram-layouts.md) | Lanes and areas do not follow a dragged node.                                                                |
-| Compare a stable inventory                   | Grid for rows and columns, Circular for a ring                                                                                                 | Both follow input order. Neither optimizes crossings.                                                        |
-| Inspect relationship clusters                | Seeded Force or the optional Force Worker                                                                                                      | Force distances are approximate. Measure crowding separately.                                                |
-| Keep a reader's mental map through edits     | Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates              | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
-| Route between existing cards                 | Obstacle Router after placement                                                                                                                | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
-| Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                                   | Requires separate elkjs and Worker assets. Ports, compound groups and exact pins reject on preflight.        |
+| Reader's task                                | Start with                                                                                                                                                                                                     | Boundary to check                                                                                            |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                                                                                                      | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
+| Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                                                                                                 | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
+| Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                                                                                                        | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
+| Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                                                                                                            | Parents need the computed radius in their style. Edges do not influence positions.                           |
+| Draw a well-known diagram                    | Swimlanes, timeline, mind map, fishbone, treemap, clusters, arc diagram and twelve more, see [diagram layouts](../concepts/diagram-layouts.md)                                                                 | Lanes and areas do not follow a dragged node.                                                                |
+| Compare a stable inventory                   | Grid for rows and columns, Circular for a ring                                                                                                                                                                 | Both follow input order. Neither optimizes crossings.                                                        |
+| Inspect relationship clusters                | Seeded Force or the optional Force Worker                                                                                                                                                                      | Force distances are approximate. Measure crowding separately.                                                |
+| Keep a reader's mental map through edits     | Hierarchical with `keepOrder` for a full new arrangement in the known order, Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
+| Route between existing cards                 | Obstacle Router after placement                                                                                                                                                                                | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
+| Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                                                                                                   | Requires separate elkjs and Worker assets. Ports, compound groups and exact pins reject on preflight.        |
 
 With open [groups](../concepts/nested-groups.md#layouts-and-open-groups), use the
 hierarchical layout, the automatic one or the ELK adapter. All three keep the
@@ -217,6 +217,39 @@ to a graph with open groups.
 
 Parts of the graph that no edge connects are arranged in rows. Set
 `packComponents: false` to place all of them side by side.
+
+### Keep the order when data changes
+
+By default, the same graph always gets the same picture, and a changed graph can
+get a very different one. Use `keepOrder` when people watch the data change:
+
+```ts
+const layout = createHierarchicalLayout({ direction: 'LR', keepOrder: true })
+```
+
+Each new run in an engine, and so in every framework component, then follows the
+picture before. Nodes that stay in the same layer keep their order, cycles keep
+their direction, and separate parts keep their place. A new node goes next to
+its neighbors. Nodes that people have dragged count with their new place. This
+also works with open groups and right-angled edges.
+
+Nodes can still move to make room, and a node changes its layer when a new edge
+asks for it. The picture can have more crossings than a new one. In very rare
+cases two nodes swap, when parts of the graph need room.
+<a href="/storybook/?path=/story/keep-order--stable-hierarchy" target="_self">Compare both in Storybook</a>.
+
+To start anew, run a layout without the option or another layout. If you call
+`run()` yourself, pass the positions of the last result:
+
+```ts
+const next = layout.run(engine.snapshot(), {
+  previousPositions: result.positions
+})
+```
+
+To leave all known nodes exactly where they are, use
+[`graphUpdatePolicy="preserve"`](common-tasks.md#load-more-data-without-moving-the-graph)
+instead.
 
 ### Right-angled edges
 
