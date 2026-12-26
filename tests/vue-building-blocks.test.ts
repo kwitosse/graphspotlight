@@ -18,6 +18,7 @@ import {
   GraphControls,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
@@ -27,7 +28,9 @@ import {
   GraphTimeline,
   useGraphView,
   type GraphExpose,
+  GraphStylePicker,
   type GraphFilterExpose,
+  type GraphStylePickerExpose,
   type GraphPanelPosition,
   type GraphSearchExpose,
   type GraphTimelineExpose
@@ -619,6 +622,44 @@ describe('search, filter, details and menu', () => {
     expect(onHiddenChange.mock.calls).toEqual([[{ Service: ['stock'] }]])
     await render({})
     expect(visible()).toHaveLength(3)
+  })
+
+  it('limits a range, hides items and colors by a field', async () => {
+    const filter = shallowRef<GraphFilterExpose | null>(null)
+    const picker = shallowRef<GraphStylePickerExpose | null>(null)
+    const onRangesChange = vi.fn()
+    const onChoiceChange = vi.fn()
+    const onHiddenItemsChange = vi.fn()
+    await render({}, () => [
+      h(GraphFilter, {
+        ref: filter,
+        facets: [
+          { label: 'Letters', range: true, nodeValue: ({ id }) => id.length }
+        ],
+        defaultRanges: { Letters: [4, null] },
+        onRangesChange
+      }),
+      h(GraphStylePicker, {
+        ref: picker,
+        fields: [{ label: 'Name', nodeValue: ({ id }) => id }],
+        onChoiceChange
+      }),
+      h(GraphHiddenNote, { onHiddenItemsChange })
+    ])
+    expect(visible()).toEqual(['Orders', 'Stock'])
+    filter.value!.setRanges({ Letters: [6, null] })
+    expect(visible()).toEqual(['Orders'])
+    expect(filter.value!.getRanges()).toEqual({ Letters: [6, null] })
+    expect(onRangesChange).toHaveBeenCalledOnce()
+    filter.value!.setRanges({})
+    picker.value!.setChoice({ colorBy: 'Name' })
+    expect(picker.value!.getChoice()).toEqual({ colorBy: 'Name', sizeBy: null })
+    expect(onChoiceChange).toHaveBeenCalledOnce()
+    const engine = view.value!.engine!
+    engine.showOnlyItems({ nodeIds: ['web'] })
+    expect(visible()).toEqual(['Web'])
+    expect(onHiddenItemsChange).toHaveBeenCalledOnce()
+    expect(container.textContent).toContain('2 hidden')
   })
 
   it('shows the neighborhood of a node and gives the graph back', async () => {

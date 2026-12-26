@@ -16,10 +16,12 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphHiddenNote,
   attachGraphLoading,
   attachGraphNeighborhood,
   attachGraphPopover,
   attachGraphSearch,
+  attachGraphStylePicker,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDetailsOptions,
@@ -29,7 +31,11 @@ import {
   type GraphFilterHandle,
   type GraphFilterHidden,
   type GraphFilterOptions,
+  type GraphFilterRanges,
   type GraphFilterTexts,
+  type GraphHiddenItems,
+  type GraphHiddenNoteOptions,
+  type GraphHiddenNoteTexts,
   type GraphItem,
   type GraphItemControlOptions,
   type GraphLoadingHandle,
@@ -43,7 +49,11 @@ import {
   type GraphPopoverTexts,
   type GraphSearchControlOptions,
   type GraphSearchHandle,
-  type GraphSearchTexts
+  type GraphSearchTexts,
+  type GraphStyleChoice,
+  type GraphStylePickerHandle,
+  type GraphStylePickerOptions,
+  type GraphStylePickerTexts
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -55,6 +65,7 @@ import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
 type Engine = GraphEngine<any, any>
 type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
+type PickerOptions = GraphStylePickerOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
@@ -215,11 +226,22 @@ export class GraphFilterComponent {
   readonly facets = input.required<FilterOptions['facets']>()
   /** Values that start switched off. */
   readonly defaultHidden = input<GraphFilterHidden>()
+  /** Ranges that start limited, such as `{ Amount: [100, null] }`. */
+  readonly defaultRanges = input<GraphFilterRanges>()
+  /** What happens to filtered items. */
+  readonly others = input<'hide' | 'fade'>('hide')
+  /**
+   * Also filters nodes that lose all of their edges through the filter. Nodes
+   * that had none before stay.
+   */
+  readonly hideUnconnected = input(false)
   /** Shows the lists from the start. */
   readonly defaultOpen = input(false)
   /** Translate the texts. */
   readonly labels = input<GraphFilterTexts>()
   readonly hiddenChange = output<GraphFilterHidden>()
+  /** The limited ranges. Save them to restore them. */
+  readonly rangesChange = output<GraphFilterRanges>()
 
   private readonly element =
     viewChild.required<ElementRef<HTMLElement>>('element')
@@ -229,9 +251,14 @@ export class GraphFilterComponent {
     () => ({
       facets: this.facets(),
       defaultHidden: this.defaultHidden(),
+      defaultRanges: this.defaultRanges(),
+      others: this.others(),
+      hideUnconnected: this.hideUnconnected(),
       defaultOpen: this.defaultOpen(),
       labels: this.labels(),
-      onHiddenChange: (hidden) => this.run(() => this.hiddenChange.emit(hidden))
+      onHiddenChange: (hidden) =>
+        this.run(() => this.hiddenChange.emit(hidden)),
+      onRangesChange: (ranges) => this.run(() => this.rangesChange.emit(ranges))
     }),
     (engine, options) =>
       attachGraphFilter(this.element().nativeElement, engine, options)
@@ -243,6 +270,163 @@ export class GraphFilterComponent {
 
   setHidden(hidden: GraphFilterHidden): void {
     this.handle()?.setHidden(hidden)
+  }
+
+  getRanges(): GraphFilterRanges {
+    return this.handle()?.getRanges() ?? {}
+  }
+
+  setRanges(ranges: GraphFilterRanges): void {
+    this.handle()?.setRanges(ranges)
+  }
+}
+
+/**
+ * Two menus with which people choose what the colors and sizes in the graph
+ * show, each with its legend. Put it inside `graphspotlight-graph`. Works with
+ * every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-style-picker',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [
+    PANEL_STYLES,
+    // A long legend scrolls inside the graph.
+    `
+      :host {
+        display: block;
+      }
+      :host([data-position]) {
+        display: flex;
+        max-height: calc(100% - 24px);
+      }
+      :host([data-position='static']) {
+        display: block;
+        position: static;
+        max-height: none;
+      }
+    `
+  ],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphStylePickerComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-right')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** What people can choose. Keep the list in a field of your class. */
+  readonly fields = input.required<PickerOptions['fields']>()
+  /** Also offers the number of edges at a node, with the ID `connections`. */
+  readonly connections = input(false)
+  /** ID of the field that colors show at first. */
+  readonly defaultColorBy = input<string | null>()
+  /** ID of the field that sizes show at first. */
+  readonly defaultSizeBy = input<string | null>()
+  /**
+   * Colors for the most common values. All other values share a gray. Defaults
+   * to six colors that fit the theme.
+   */
+  readonly colors = input<readonly string[]>()
+  /** Colors of the lowest and the highest number, as `#rrggbb`. */
+  readonly gradient = input<readonly [string, string]>()
+  /** Translate the texts. */
+  readonly labels = input<GraphStylePickerTexts>()
+  /** Someone chose another field. */
+  readonly choiceChange = output<GraphStyleChoice>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<PickerOptions, GraphStylePickerHandle>(
+    this.engine,
+    () => ({
+      fields: this.fields(),
+      connections: this.connections(),
+      defaultColorBy: this.defaultColorBy(),
+      defaultSizeBy: this.defaultSizeBy(),
+      colors: this.colors(),
+      gradient: this.gradient(),
+      labels: this.labels(),
+      onChoiceChange: (choice) => this.run(() => this.choiceChange.emit(choice))
+    }),
+    (engine, options) =>
+      attachGraphStylePicker(this.element().nativeElement, engine, options)
+  )
+
+  getChoice(): GraphStyleChoice {
+    return this.handle()?.getChoice() ?? { colorBy: null, sizeBy: null }
+  }
+
+  setChoice(choice: Partial<GraphStyleChoice>): void {
+    this.handle()?.setChoice(choice)
+  }
+}
+
+/**
+ * Tells how many items `hideItems` and `showOnlyItems` have hidden, with buttons
+ * to undo and to show all. Without hidden items, it is not visible. Put it
+ * inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-hidden-note',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [
+    PANEL_STYLES,
+    `
+      :host {
+        display: block;
+      }
+      :host([data-position='bottom']) {
+        right: 12px;
+        left: 12px;
+        width: fit-content;
+        margin: 0 auto;
+      }
+      :host([data-position='static']) {
+        position: static;
+      }
+    `
+  ],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphHiddenNoteComponent {
+  /**
+   * `bottom` is the middle of the lower edge. `static` leaves it where you put
+   * it, for example in a panel.
+   */
+  readonly position = input<GraphPanelPosition | 'bottom' | 'static'>('bottom')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** Translate the texts. */
+  readonly labels = input<GraphHiddenNoteTexts>()
+  /** What is hidden after each change, for example to store it. */
+  readonly hiddenItemsChange = output<GraphHiddenItems>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+
+  constructor() {
+    useControl<GraphHiddenNoteOptions, Handle<GraphHiddenNoteOptions>>(
+      this.engine,
+      () => ({
+        labels: this.labels(),
+        onHiddenItemsChange: (items) =>
+          this.run(() => this.hiddenItemsChange.emit(items))
+      }),
+      (engine, options) =>
+        attachGraphHiddenNote(this.element().nativeElement, engine, options)
+    )
   }
 }
 
@@ -336,8 +520,8 @@ export class GraphContextMenuComponent {
         const items = this.items()
         return {
           labels: this.labels(),
-          items: (target) =>
-            items(target).map((entry) =>
+          items: (target, engine) =>
+            items(target, engine).map((entry) =>
               typeof entry === 'object' && entry !== null
                 ? { ...entry, onSelect: () => this.run(entry.onSelect) }
                 : entry

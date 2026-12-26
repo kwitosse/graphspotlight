@@ -28,6 +28,7 @@ export {
   zoomDependentEdges
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
+export { observeFontLoads, usesFont } from './font-loads.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'

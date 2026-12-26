@@ -34,6 +34,8 @@ import {
   GraphViewRuntime
 } from './view.js'
 import { ArrangedNodes } from './arranged-nodes.js'
+import type { ClearItems } from './clear-items.js'
+import { HiddenItems } from './hidden-items.js'
 import { PinnedNodes } from './pins.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
@@ -73,7 +75,13 @@ export class EngineState<NodeData, EdgeData> {
 
   theme!: ResolvedTheme
 
+  /** The rules of the app, then those of a control. */
   styleRules!: ResolvedGraphStyleRules<NodeData, EdgeData>
+  /** Both parts, while a control has rules of its own. */
+  controlStyles: {
+    readonly app: ResolvedGraphStyleRules<NodeData, EdgeData>
+    readonly control: ResolvedGraphStyleRules<NodeData, EdgeData>
+  } | null = null
 
   styleEvaluation: {
     view: GraphViewSnapshot<NodeData, EdgeData>
@@ -94,6 +102,8 @@ export class EngineState<NodeData, EdgeData> {
   interactionPalettes!: InteractionStylePalettes
 
   raiseActiveItems = false
+
+  readonly hiddenItems = new HiddenItems()
 
   readonly pins = new PinnedNodes()
   /** Pins what a person moves. */
@@ -187,14 +197,10 @@ export class EngineState<NodeData, EdgeData> {
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** What stays clear while everything else fades, unless items are highlighted. */
-  clearItems:
-    | ((
-        view: GraphViewSnapshot<NodeData, EdgeData>
-      ) => Pick<
-        InteractionRenderState,
-        'highlightedNodeIds' | 'highlightedEdgeIds'
-      > | null)
-    | null = null
+  readonly clearItems = new Map<
+    GraphFilterControl,
+    (view: GraphViewSnapshot<NodeData, EdgeData>) => ClearItems | null
+  >()
   /** The view that playback just reached. Its picture blends in. */
   blendedView: object | null = null
   /** The fit of the last layout, while the host has no room for it. */

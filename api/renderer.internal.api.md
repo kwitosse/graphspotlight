@@ -154,6 +154,9 @@ function normalizeNodeBadges(input: unknown, strict?: boolean): readonly NodeBad
 // normalizeStrokeDash @hidden
 function normalizeStrokeDash(input: readonly number[]): readonly number[];
 
+// observeFontLoads
+function observeFontLoads(document: Document | null | undefined, onLoad: (names: (fontFamily: string) => boolean) => void): () => void;
+
 // parseOpaqueColor
 function parseOpaqueColor(value: string): OpaqueRgb | null;
 
@@ -210,6 +213,9 @@ function traceSmoothRings(context: Pick<CanvasRenderingContext2D, 'closePath' | 
 
 // translucentTrim @hidden
 function translucentTrim(strokeWidth: number, marker: EdgeMarkerGeometry): number;
+
+// usesFont
+function usesFont({ theme, labels }: Pick<RenderSnapshot, 'labels' | 'theme'>, names: (fontFamily: string) => boolean): boolean;
 
 // warnOnce
 function warnOnce(message: string): void;

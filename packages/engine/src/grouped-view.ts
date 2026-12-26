@@ -560,3 +560,20 @@ export function evaluateGrouping<N, E>(
         })
   }
 }
+
+/** The nodes of a group and of the groups inside it, or null without one. */
+export function groupMembers(
+  grouping: GraphViewGrouping | undefined,
+  key: string
+): readonly string[] | null {
+  const groups = grouping?.groups ?? []
+  const group = groups.find(({ id }) => groupViewNodeId(id) === key)
+  if (!group) return null
+  const inside = new Set([group.id])
+  // Sets also visit what is added on the way.
+  for (const id of inside)
+    for (const child of groups) if (child.parentId === id) inside.add(child.id)
+  return groups
+    .filter(({ id }) => inside.has(id))
+    .flatMap(({ nodeIds = [] }) => nodeIds.map(String))
+}

@@ -142,20 +142,29 @@ export {
   GraphContextMenuComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphHiddenNoteComponent,
   GraphLoadingComponent,
   GraphNeighborhoodComponent,
   GraphPopoverComponent,
-  GraphSearchComponent
+  GraphSearchComponent,
+  GraphStylePickerComponent
 } from './explore.js'
+export { getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,
+  GraphFilterRange,
+  GraphFilterRanges,
+  GraphHiddenItems,
   GraphItem,
+  GraphItemIds,
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
   GraphNeighborhoodDirection,
-  GraphPopoverSide
+  GraphPopoverSide,
+  GraphStyleChoice,
+  GraphStyleField
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
@@ -1057,7 +1066,11 @@ export class GraphComponent {
             }
             return job.finished
           },
-          () => current
+          () => current,
+          {
+            ...layoutOptions,
+            ...(fit !== undefined && { fitToView: fit })
+          }
         )
       } else if (layout === undefined) {
         const job = startInitialLayout(engine, {

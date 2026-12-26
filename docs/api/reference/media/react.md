@@ -194,7 +194,9 @@ import {
   [scales and legends](style-scales.md#show-a-legend).
 - `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people
   find nodes, hide some, read their data and open a menu. `GraphNeighborhood`
-  shows only what is within a few steps of a node. `GraphPopover` shows your own
+  shows only what is within a few steps of a node. `GraphHiddenNote` with
+  `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker`
+  lets them choose what colors and sizes show. `GraphPopover` shows your own
   content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
   [search, filter and inspect](../guides/explore.md).
 - `useGraphView()` returns the view to your own components inside `Graph`, with

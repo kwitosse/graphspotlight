@@ -116,6 +116,7 @@ interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
     readonly id?: string;
     readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue;
     readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
+    readonly range?: boolean;
     readonly formatValue?: (value: string) => string;
 }
 
@@ -130,6 +131,15 @@ interface GraphFilterProps<NodeData = unknown, EdgeData = unknown> extends Omit<
     readonly style?: React.CSSProperties;
 }
 
+// GraphFilterRange
+type GraphFilterRange = readonly [
+    from: number | null,
+    to: number | null
+];
+
+// GraphFilterRanges
+type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
+
 // GraphFollowNewNodesOptions
 interface GraphFollowNewNodesOptions {
     readonly padding?: FitBoundsOptions['padding'];
@@ -143,6 +153,20 @@ interface GraphGroupBackground {
     readonly nestedPadding?: number;
     readonly fill?: string;
     readonly stroke?: string;
+}
+
+// GraphHiddenItems
+type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
+
+// GraphHiddenNote
+function GraphHiddenNote<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphHiddenNoteProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphHiddenNoteProps
+interface GraphHiddenNoteProps<NodeData = unknown, EdgeData = unknown> extends GraphHiddenNoteOptions {
+    readonly position?: 'bottom' | 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
 }
 
 // GraphHoverTarget
@@ -187,6 +211,12 @@ type GraphItem<NodeData = unknown, EdgeData = unknown> = {
     readonly node: GraphNode<NodeData>;
     readonly type: 'node';
 };
+
+// GraphItemIds
+interface GraphItemIds {
+    readonly nodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
+}
 
 // GraphItemListOptions
 interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
@@ -536,6 +566,33 @@ interface GraphStructureProps {
     readonly rearrangeOnCollapse?: boolean;
 }
 
+// GraphStyleChoice
+interface GraphStyleChoice {
+    readonly colorBy: string | null;
+    readonly sizeBy: string | null;
+}
+
+// GraphStyleField
+interface GraphStyleField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly transform?: 'linear' | 'log';
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphStylePicker
+function GraphStylePicker<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphStylePickerProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphStylePickerProps
+interface GraphStylePickerProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphStylePickerOptions<NodeData, EdgeData>, 'onError'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
 // GraphStyleRules
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
@@ -707,6 +764,9 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
+
+// getHideMenuItems
+function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
 // useGraphExtension
 function useGraphExtension<N, E>(engine: GraphEngine<N, E> | null, factory: () => GraphExtension<N, E>, options?: GraphExtensionHookOptions): void;

@@ -473,7 +473,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](./explore.md).
 
 ## Show how a graph changed over time
@@ -1004,6 +1004,20 @@ const layout = createTreeLayout({
   levelGap: 110
 })
 ```
+
+A strict tree gives every node at most one parent. If a person has two managers,
+or the graph has a cycle, the layout fails and names the edge. Pass
+`mode: 'spanning'` to draw such a graph. It places each node below one of its
+parents and draws the other edges across the tree:
+
+```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+const layout = createTreeLayout({ mode: 'spanning', direction: 'TB' })
+```
+
+When the first layout fails, the framework components report the error and use
+the automatic layout, so that the nodes do not lie on one point.
 
 Fit the view after the layout, or the lowest row can end up outside of it. In
 React:
