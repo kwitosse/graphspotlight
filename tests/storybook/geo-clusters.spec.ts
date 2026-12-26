@@ -9,7 +9,9 @@ function evidence(page: Page) {
 
 /** The first paints can still clear the groups, so wait for one of them. */
 async function groupWith(page: Page, member: string) {
-  let group: { members: string[]; point: { x: number; y: number } } | undefined
+  let group:
+    | { id: string; members: string[]; point: { x: number; y: number } }
+    | undefined
   await expect
     .poll(async () => {
       group = (await evidence(page)).clusters?.find(
