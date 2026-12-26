@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { pictureSettled } from '../e2e/support/paint.js'
 
 test('k-core layer switch updates the graph and its text equivalent', async ({
   page
@@ -29,13 +30,7 @@ test('k-core layer switch updates the graph and its text equivalent', async ({
     'Spare · core 0'
   ])
   await expect(canvas).toBeVisible()
-  // The canvas is visible before its first picture is complete.
-  let overview = ''
-  await expect(async () => {
-    const last = overview
-    overview = await bitmap()
-    expect(overview).toBe(last)
-  }).toPass({ intervals: [200] })
+  const overview = await pictureSettled(canvas)
 
   await layer.selectOption('1')
   await expect(status).toHaveText('5 services in the 1-core.')

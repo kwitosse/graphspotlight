@@ -227,6 +227,41 @@ describe('DOM graph input lifecycle', () => {
     }
   )
 
+  it('lets go of the pointer when the browser opens its own menu', () => {
+    vi.useFakeTimers()
+    const onContextMenu = vi.fn<() => boolean>(() => false)
+    const input = setup({
+      onContextMenu,
+      rightButtonPan: true,
+      contextMenuTiming: 'native'
+    })
+    const secondary = { button: 2, pointerType: 'mouse', buttons: 2 }
+    try {
+      input.send('pointerdown', secondary)
+      expect(input.surface.capture).toBe(1)
+      input.send('contextmenu', secondary)
+      vi.runAllTimers()
+      // WebKit reports no pointerup while its menu is open.
+      expect(input.surface.capture).toBeNull()
+      input.send('pointerdown', { pointerType: 'mouse', buttons: 1 })
+      input.send('pointerup', { pointerType: 'mouse', buttons: 0 })
+      expect(input.onClick).toHaveBeenCalledOnce()
+
+      // Someone else prevented the menu, so the press can still pan.
+      input.send('pointerdown', secondary)
+      input.send('contextmenu', secondary).preventDefault()
+      vi.runAllTimers()
+      expect(input.surface.capture).toBe(1)
+      input.send('pointermove', { ...secondary, clientX: 150 })
+      expect(input.viewport().center.x).toBe(-50)
+      input.send('pointerup', { ...secondary, buttons: 0, clientX: 150 })
+      expect(input.surface.capture).toBeNull()
+    } finally {
+      input.dispose()
+      vi.useRealTimers()
+    }
+  })
+
   it('leaves an early touch menu native until the host opens its long-press menu', () => {
     vi.useFakeTimers()
     const onContextMenu = vi.fn<() => boolean>(() => false)

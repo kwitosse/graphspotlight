@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { pictureSettled } from './support/paint.js'
 
 const path = '/react/fraud-investigation/'
 
@@ -79,13 +80,7 @@ test('shows only the payments of a time range', async ({ page }) => {
       .locator('.graph canvas')
       .first()
       .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
-  // The graph has its name before its first picture is complete.
-  let whole = ''
-  await expect(async () => {
-    const last = whole
-    whole = await picture()
-    expect(whole).toBe(last)
-  }).toPass({ intervals: [200] })
+  const whole = await pictureSettled(page.locator('.graph canvas').first())
   await expect(from).toHaveAttribute('aria-valuetext', /2 Nov/)
   await from.press('End')
   await expect(from).toHaveAttribute('aria-valuetext', /16 Nov/)

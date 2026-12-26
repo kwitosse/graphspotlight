@@ -613,6 +613,14 @@ export function attachGraphInput<N, E>(
         press.handledMenu = publishMenu(pick(at), event, 'pointer')
           ? 'accepted'
           : 'declined'
+        // With its own menu open, WebKit does not report that the button was
+        // released. A press that kept the pointer would then get the next
+        // click on the page. Handlers further up can still prevent that menu.
+        if (press.panEnabled)
+          setTimeout(() => {
+            if (rightPress === press && !event.defaultPrevented)
+              finishRight('context-menu')
+          })
       }
       return
     }
