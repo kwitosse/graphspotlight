@@ -99,9 +99,11 @@ describe('outline around a set of nodes', () => {
       right: [300, 0],
       between: [150, 0]
     }
-    const { rings } = setup(places, {
+    const { layer, rings } = setup(places, {
+      id: 'pairs',
       outlines: [{ id: 'pair', nodeIds: ['left', 'right'] }]
     })
+    expect(layer.id).toBe('pairs')
     const line = rings()
     expect(line).toHaveLength(1)
     for (const id of ['left', 'right'])

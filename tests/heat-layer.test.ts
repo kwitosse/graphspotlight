@@ -71,7 +71,12 @@ function setup(options: HeatLayerOptions<Load>) {
 
 describe('heat layer', () => {
   it('is hot around high values and leaves out missing ones', () => {
-    const { layer, context, reach } = setup({ value: load, radius: 100 })
+    const { layer, context, reach } = setup({
+      id: 'load',
+      value: load,
+      radius: 100
+    })
+    expect(layer.id).toBe('load')
     const steps = reach()
     expect(steps).toHaveLength(12)
     // The low value only reaches the first steps, the high one all of them.

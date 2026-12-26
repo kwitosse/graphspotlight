@@ -10,6 +10,7 @@ import {
   createGraphAnnotationLayer,
   createGraphAnnotations,
   createViewport,
+  resolveGraphAnnotations,
   parseGraphAnnotations,
   type GraphAnnotation,
   type GraphLayerContext,
@@ -103,6 +104,44 @@ describe('boxes and arrows on a graph', () => {
     engine.destroy()
   })
 
+  it('reports where a box and an arrow are on screen', () => {
+    const { engine, notes, context } = setup(arrow, box)
+    const { snapshot } = context()
+    const [first, second] = resolveGraphAnnotations(
+      snapshot,
+      { source: engine.snapshot(), view: engine.viewSnapshot() },
+      notes.getState(),
+      (text) => ({ width: text.length * 7 })
+    ).annotations
+    if (first?.shape?.type !== 'arrow' || second?.shape?.type !== 'box')
+      throw new Error('Expected an arrow and a box.')
+    expect([first.shape.type, second.shape.type]).toEqual(['arrow', 'box'])
+    expect(first.shape.from).toEqual({ x: 300, y: 400 })
+    expect(first.shape.to.x).toBeLessThan(500)
+    expect([
+      second.shape.x,
+      second.shape.y,
+      second.shape.width,
+      second.shape.height
+    ]).toEqual([250, 240, 300, 120])
+    engine.destroy()
+  })
+
+  it('uses the shape color of the layer without a color of its own', () => {
+    const { engine, notes, context } = setup(box)
+    const layer = createGraphAnnotationLayer({
+      id: 'plain',
+      registry: notes,
+      sourceContext: () => ({
+        source: engine.snapshot(),
+        view: engine.viewSnapshot()
+      }),
+      style: { shapeColor: '#0b7566' }
+    })
+    expect(layer.svg!(context()).at(-1)!.stroke).toBe('#0b7566')
+    engine.destroy()
+  })
+
   it('zooms a box with the graph and draws no paper without text', () => {
     const { engine, draw } = setup(box)
     const width = () =>
@@ -132,9 +171,9 @@ describe('boxes and arrows on a graph', () => {
 
   it('stores everything with the view and brings it back', () => {
     const { engine, notes } = setup(arrow, box, note)
-    const stored = JSON.stringify(
-      captureSavedView(engine, { annotations: notes })
-    )
+    const view = captureSavedView(engine, { annotations: notes })
+    expect(view.annotations?.annotations).toHaveLength(3)
+    const stored = JSON.stringify(view)
     notes.replace([])
     const result = restoreSavedView(engine, stored, { annotations: notes })
     expect(result.appliedPhases.at(-1)).toBe('annotations')

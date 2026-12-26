@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { RawGraph } from '@graphspotlight/core'
+import type { GraphNode, RawGraph } from '@graphspotlight/core'
 import {
   captureSavedView,
   createGraphEngine,
   createGroupBackgroundLayer,
   groupViewNodeId,
   restoreSavedView,
+  type GraphGroupStyle,
   type GraphViewGroup
 } from '@graphspotlight/engine'
 import { isSameGroup } from '@graphspotlight/engine/internal'
@@ -27,7 +28,7 @@ const graph = {
   ],
   edges: [{ source: 'shop', target: 'api' }]
 }
-const sum = (nodes: readonly { data?: Service }[]) =>
+const sum = (nodes: readonly GraphNode<Service>[]) =>
   `${nodes.reduce((total, { data }) => total + (data?.cost ?? 0), 0)} € a day`
 const backend: GraphViewGroup = {
   id: 'backend',
@@ -104,6 +105,54 @@ describe('styles of groups', () => {
     })
     expect(plain).not.toHaveProperty('strokeDash')
     expect(plainName).toMatchObject({ fontSize: 12 })
+    engine.destroy()
+  })
+
+  it('prefers an exact fill and border over the group color', () => {
+    const { engine, drawn } = setup()
+    const style: GraphGroupStyle = {
+      color: '#0f766e',
+      fill: 'white',
+      stroke: 'black'
+    }
+    engine.setViewGroups({ groups: [{ ...backend, style }] })
+    expect(drawn()[0]).toMatchObject({ fill: 'white', stroke: 'black' })
+    expect(engine.viewSnapshot().groups![0]!.style).toEqual(style)
+    engine.destroy()
+  })
+
+  it('keeps the paths through hidden nodes on the edge of a closed group', () => {
+    const { engine } = createDrawnGraph({
+      nodes: [{ id: 'shop' }, { id: 'queue' }, { id: 'jobs' }],
+      edges: [
+        { id: 'in', source: 'shop', target: 'queue' },
+        { id: 'out', source: 'queue', target: 'jobs' }
+      ]
+    })
+    engine.setViewFilters([
+      {
+        id: 'no-queue',
+        kind: 'node-filter',
+        predicate: ({ id }) => id !== 'queue'
+      }
+    ])
+    engine.setViewProjection({
+      id: 'through',
+      terminalNodeIds: ['shop', 'jobs'],
+      viaNodeIds: ['queue'],
+      edgeIds: ['in', 'out']
+    })
+    engine.setViewGroups({
+      groups: [{ id: 'workers', nodeIds: ['jobs'] }],
+      collapsedGroupIds: ['workers']
+    })
+    const [edge] = engine.viewSnapshot().provenance.edges
+    if (edge?.kind !== 'aggregate') throw new Error('Expected a merged edge.')
+    expect(edge.projections?.[0]?.witness.nodeKeys).toEqual([
+      'shop',
+      'queue',
+      'jobs'
+    ])
     engine.destroy()
   })
 
