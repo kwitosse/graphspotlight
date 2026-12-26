@@ -1,10 +1,17 @@
-import type { Point } from '@graphspotlight/core'
+import type { GraphId, InternalGraphId, Point } from '@graphspotlight/core'
+import type { LayoutNodePosition } from '@graphspotlight/layouts'
 
 /** What the automatic layout knows about the picture that a new graph replaced. */
 export interface PreviousArrangement {
   readonly positions: ReadonlyMap<string, Point>
   /** Equal for graphs that differ in nothing that this layout looks at. */
   readonly structure: number | undefined
+}
+
+interface ArrangedNode {
+  readonly id: GraphId
+  readonly key: InternalGraphId
+  readonly position: Point | null
 }
 
 /** Remembers which nodes a layout placed in relation to each other. */
@@ -17,12 +24,20 @@ export class ArrangedNodes {
   private automatic: { readonly structure?: number } | undefined
   private last: PreviousArrangement | undefined
   private respectsGroups = false
+  private layoutName: string | undefined
+  /** Where this layout and the user had left the nodes of a replaced graph. */
+  private replaced: ReadonlyMap<string, Point> = new Map()
 
   record(
     nodes: readonly { readonly key: string }[],
-    layout?: { readonly capabilities?: { readonly groups?: boolean } }
+    layout?: {
+      readonly name: string
+      readonly capabilities?: { readonly groups?: boolean }
+    }
   ): void {
     this.run++
+    this.layoutName = layout?.name
+    this.replaced = new Map()
     this.respectsGroups =
       (layout !== undefined && layout === this.automaticLayout) ||
       layout?.capabilities?.groups === true
@@ -73,13 +88,34 @@ export class ArrangedNodes {
   }
 
   /**
+   * The picture that a run of this layout follows: the places of the nodes that
+   * its last run arranged. Undefined when another layout ran last.
+   */
+  pictureBefore(
+    layoutName: string,
+    nodes: readonly ArrangedNode[]
+  ): readonly LayoutNodePosition[] | undefined {
+    return layoutName === this.layoutName ? this.arranged(nodes) : undefined
+  }
+
+  private arranged(nodes: readonly ArrangedNode[]): LayoutNodePosition[] {
+    return nodes.flatMap(({ id, key, position }) => {
+      const before = this.replaced.get(key)
+      if (!before && !this.runs.has(key)) return []
+      const place = position ?? before
+      return place ? [{ id, key, position: place }] : []
+    })
+  }
+
+  /**
    * Forgets the arrangement, because a new graph replaces the old one. The
    * automatic layout may have to arrange the new graph too, so its positions
    * are kept. A graph that never got a layout leaves older ones in place.
    */
-  replace(
-    nodes: readonly { readonly key: string; readonly position: Point | null }[]
-  ): void {
+  replace(nodes: readonly ArrangedNode[]): void {
+    this.replaced = new Map(
+      this.arranged(nodes).map(({ key, position }) => [key, position])
+    )
     this.runs.clear()
     if (this.automatic)
       this.last = {

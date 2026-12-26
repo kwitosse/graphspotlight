@@ -347,10 +347,14 @@ export async function executeLayout<NodeData, EdgeData>(
   const labelSizes = capabilities?.labelRoom
     ? estimateLabelSizes(runtime)
     : undefined
+  const previousPositions = capabilities?.previousPositions
+    ? runtime.arrangedTogether.pictureBefore(layout.name, snapshot.nodes)
+    : undefined
   const context: LayoutRunContext = Object.freeze({
     ...(geometry === undefined || geometry === null ? {} : { geometry }),
     ...(groups && { groups }),
     ...(labelSizes && { labelSizes }),
+    ...(previousPositions && { previousPositions }),
     ...(closedGroups && { closedGroups }),
     output: Object.freeze(output),
     ...(abortController && { signal: abortController.signal })
