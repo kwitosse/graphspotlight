@@ -59,10 +59,13 @@ interface GraphControlLabels {
     readonly zoomIn?: string;
     readonly zoomOut?: string;
     readonly fitToView?: string;
+    readonly move?: string;
+    readonly moveHint?: string;
+    readonly moved?: (offset: Point) => string;
 }
 
 // GraphControls
-function GraphControls<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, orientation, showZoom, showFitToView, fitOptions, labels, className, style, children }: GraphControlsProps<NodeData, EdgeData>): React.ReactElement | null;
+function GraphControls<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, orientation, showZoom, showFitToView, showMove, fitOptions, labels, className, style, children }: GraphControlsProps<NodeData, EdgeData>): React.ReactElement | null;
 
 // GraphControlsProps
 interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPanelProps, 'position'> {
@@ -71,6 +74,7 @@ interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omi
     readonly orientation?: 'horizontal' | 'vertical';
     readonly showZoom?: boolean;
     readonly showFitToView?: boolean;
+    readonly showMove?: boolean;
     readonly fitOptions?: GraphEngineFitOptions;
     readonly labels?: GraphControlLabels;
 }
@@ -191,6 +195,7 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly edgesLabel?: string;
     readonly instructions?: string;
     readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string;
+    readonly groupDescription?: (group: GraphListGroup) => string;
     readonly movedLabel?: (item: GraphListItem<NodeData, EdgeData>, offset: Point) => string;
 }
 
@@ -243,6 +248,13 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly edgeValue?: (edge: GraphEdge<EdgeData>) => unknown;
     readonly format?: (value: number | string | null) => string;
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
+}
+
+// GraphListGroup
+interface GraphListGroup {
+    readonly label: string;
+    readonly isClosed: boolean;
+    readonly nodeCount: number;
 }
 
 // GraphListItem

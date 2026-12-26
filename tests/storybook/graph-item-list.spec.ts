@@ -94,6 +94,9 @@ test('attaches the list in plain TypeScript', async ({ page }) => {
   await expect(list.getByRole('option').last()).toHaveText(
     'Orders charges Payments'
   )
+  await expect(
+    list.getByRole('option', { name: 'Orders', exact: true })
+  ).toHaveAttribute('aria-description', 'Part of Sales')
   await list.focus()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')

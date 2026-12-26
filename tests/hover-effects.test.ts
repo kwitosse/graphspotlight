@@ -105,6 +105,7 @@ it('describes nodes and edges after a short delay', () => {
   hover('bc')
   expect(tooltip()?.textContent).toBe('b – c')
   hover(null)
+  vi.advanceTimersByTime(350)
   expect(tooltip()).toBeNull()
   hover('b')
   vi.advanceTimersByTime(250)
@@ -131,6 +132,63 @@ it('hides the tooltip on Escape, press and camera movement', () => {
   pointer('pointerdown')
   expect(tooltip()).toBeNull()
   input()
+})
+
+it('stays open while the pointer is on it or on its way there', () => {
+  const { engine, hover, pointer, input } = attach({ tooltip: true })
+  const over = (element: Element) =>
+    element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
+  const show = () => {
+    hover('a')
+    vi.advanceTimersByTime(250)
+    // happy-dom has no layout, so put the tooltip next to the pointer.
+    tooltip()!.getBoundingClientRect = () => new DOMRect(22, 32, 80, 30)
+  }
+  show()
+  // The gap and an edge lie between the node and its tooltip.
+  hover(null)
+  vi.advanceTimersByTime(100)
+  hover('ab')
+  vi.advanceTimersByTime(100)
+  expect(tooltip()?.textContent).toBe('Alpha')
+  over(tooltip()!)
+  vi.advanceTimersByTime(5000)
+  expect(tooltip()?.textContent).toBe('Alpha')
+  // Its text can be selected with the mouse, and the camera still zooms.
+  expect(tooltip()!.style.pointerEvents).toBe('auto')
+  tooltip()!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  expect(tooltip()).not.toBeNull()
+
+  over(surface)
+  vi.advanceTimersByTime(350)
+  expect(tooltip()?.textContent).toBe('calls\nAlpha → b')
+  hover(null)
+  vi.advanceTimersByTime(350)
+  expect(tooltip()).toBeNull()
+
+  show()
+  hover(null)
+  over(tooltip()!)
+  pointer('pointerleave')
+  vi.advanceTimersByTime(350)
+  expect(tooltip()).toBeNull()
+
+  show()
+  hover(null)
+  over(tooltip()!)
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  expect(tooltip()).toBeNull()
+
+  engine.mount(surface)
+  hover(null)
+  show()
+  hover(null)
+  over(tooltip()!)
+  engine.store.removeNode('a')
+  vi.advanceTimersByTime(100)
+  expect(tooltip()).toBeNull()
+  input()
+  engine.destroy()
 })
 
 it('uses custom content as text, elements or nothing', () => {

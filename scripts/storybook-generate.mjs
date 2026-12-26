@@ -768,6 +768,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/move-without-dragging.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--move-without-dragging',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Move nodes without dragging',
+    description:
+      'Press a button and click the new place, for people who cannot drag.',
+    search:
+      'GraphControls showMove accessibility WCAG 2.5.7 dragging single pointer click to place keyboard arrow keys groupDescription screen reader',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/controlled-tree.tsx',
   verifyTypeEvidence: true,
   story: claim({

@@ -152,6 +152,7 @@ import {
   type GraphNodeDoubleClickEvent,
   type GraphItemListHandle,
   type GraphItemListOptions,
+  type GraphListGroup,
   type GraphListItem,
   type GraphPointerInput,
   type GraphRegionEvent,
@@ -239,6 +240,7 @@ export type {
   GraphSvgExportOptions,
   CustomGraphLayout,
   GraphLayout,
+  GraphListGroup,
   GraphListItem,
   GraphStyleRules,
   GraphViewFilter,
@@ -1264,6 +1266,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     if (!runtime?.hoverPick) return
     if (!hasHover) {
       runtime.input.pointerLeave()
+      runtime.hoverEffects.hideTooltip()
       return
     }
     const pick = runtime.hoverPick

@@ -13,7 +13,7 @@ GraphSpotlight's first renderer is Canvas 2D. Treat accessibility as part of the
 
 A graph component has one tab stop. It is a list box that takes no space on the
 page. The focused item gets the focus ring on the Canvas, and the camera pans
-only if the item is out of view.
+only if the item is out of view or under a panel, such as the minimap.
 
 | Key                               | Action                                                                            |
 | --------------------------------- | --------------------------------------------------------------------------------- |
@@ -34,8 +34,9 @@ To save positions that change by keyboard, listen to the graph event
 ### Names and translations
 
 An item is named by its `label`, or by its ID without one. An edge adds the
-names of its two nodes. The surrounding texts are English. Replace them in the
-language of your app:
+names of its two nodes. A node in a [group](./nested-groups.md) also has a
+description, such as "In group Checkout". The surrounding texts are English.
+Replace them in the language of your app:
 
 ```tsx
 <Graph
@@ -50,11 +51,16 @@ language of your app:
     itemLabel: (item) =>
       item.type === 'node'
         ? String(item.node.label)
-        : `${item.source?.label} nutzt ${item.target?.label}`
+        : `${item.source?.label} nutzt ${item.target?.label}`,
+    groupDescription: ({ label, isClosed, nodeCount }) =>
+      isClosed
+        ? `Geschlossene Gruppe, ${nodeCount} Dienste`
+        : `Teil von ${label}`
   }}
 />
 ```
 
+With your own `itemLabel` and no `groupDescription`, groups are not described.
 Keep this object outside the component or memoize it. Vue uses `:item-list`,
 Svelte `itemList` and Angular `[itemList]`. In plain TypeScript, attach the list
 yourself with `attachGraphItemList`.
@@ -76,6 +82,30 @@ In React, a graph with `onContextMenu` stays a tab stop for Shift+F10.
 - HTML node cards are read in addition to the list. Turn off one of the two.
 - Checked with the keyboard and the accessibility tree in Chromium. Not checked
   with a screen reader.
+
+## Move nodes without dragging
+
+Some people cannot hold a button down while they move the pointer. If positions
+matter in your app, turn on `showMove` in the zoom buttons:
+
+```tsx
+<Graph graph={graph}>
+  <GraphControls showMove />
+</Graph>
+```
+
+People select a node, press the button and click the new place. Several selected
+nodes move together and keep their arrangement. Until the click, panning and zooming
+still work, and Escape stops. While the button has the focus, arrow keys move the
+nodes by about 10 pixels, and a screen reader hears the distance. A closed group
+cannot move this way.
+
+Vue uses `show-move`, Svelte `showMove` and Angular `[showMove]="true"`. In plain
+TypeScript, pass `showMove: true` to `attachGraphControls`. Translate the texts with
+`move`, `moveHint` and `moved` in `labels`. The button changes positions like the
+keyboard does: listen to `node:position-updated` to save them, because `onNodeDragEnd`
+reports dragging only. Leave the button out if your graph has `drag: false`.
+<a href="/storybook/?path=/story/react-building-blocks--move-without-dragging" target="_self">Try to move a node with two clicks</a>.
 
 ## What the SDK and your app handle
 

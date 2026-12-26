@@ -240,7 +240,7 @@ class CenterButton {
         ariaLabel="Grouped services"
       >
         <graphspotlight-panel><center-button /></graphspotlight-panel>
-        <graphspotlight-controls />
+        <graphspotlight-controls [showMove]="true" />
         <graphspotlight-minimap label="Service overview" />
       </graphspotlight-graph>
     </div>

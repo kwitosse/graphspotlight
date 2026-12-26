@@ -9,7 +9,9 @@ const stories = {
   'controls and minimap': 'react-building-blocks--controls-and-minimap',
   groups: 'react-building-blocks--groups',
   timeline: 'react-building-blocks--timeline',
-  'companion list': 'graph-companion--add-list-in-react'
+  'companion list': 'graph-companion--add-list-in-react',
+  'search and filter': 'react-building-blocks--explore',
+  'move button': 'react-building-blocks--move-without-dragging'
 }
 const open = async (page: Page, story: string) => {
   await page.goto(`/storybook/iframe.html?id=${story}&viewMode=story`)
@@ -47,3 +49,34 @@ for (const [name, story] of Object.entries(stories))
         violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])
       ).toEqual([])
     })
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`axe finds no WCAG A or AA problem in open lists and panels (${colorScheme})`, async ({
+    page
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    await open(page, stories['search and filter'])
+    const check = async () => {
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(tags)
+        .analyze()
+      expect(violations.map(({ id }) => id)).toEqual([])
+    }
+    const search = page.locator('input[role=combobox]')
+    await search.fill('a')
+    await expect(
+      page.getByRole('option', { name: /Accounts/ })
+    ).not.toHaveCount(0)
+    await check()
+    await search.press('Enter')
+    await expect(page.getByRole('button', { name: 'Close' })).toBeVisible()
+    await check()
+    await page.getByRole('button', { name: /filter/i }).click()
+    await expect(page.getByRole('checkbox').first()).toBeVisible()
+    await check()
+    await page.keyboard.press('Escape')
+    await page.getByRole('listbox', { name: 'Nodes and edges' }).focus()
+    await page.keyboard.press('Shift+F10')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await check()
+  })

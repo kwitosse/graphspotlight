@@ -511,7 +511,7 @@ function createTimelineElements(document: Document) {
   button.append(picture)
 
   const track = document.createElement('div')
-  track.style.cssText = 'position:relative;flex:1;min-width:0;padding-top:16px;'
+  track.style.cssText = 'position:relative;flex:1;min-width:0;padding-top:13px;'
   const bars = [0.25, 1].map((opacity) => {
     const path = document.createElementNS(SVG, 'path')
     const drawing = svg(`0 0 ${BARS} 1`, path)
@@ -526,7 +526,7 @@ function createTimelineElements(document: Document) {
   slider.max = '1'
   slider.step = 'any'
   slider.style.cssText =
-    'display:block;width:100%;height:18px;margin:0;cursor:pointer;'
+    'display:block;width:100%;height:24px;margin:0;cursor:pointer;'
   track.append(...bars.map(({ drawing }) => drawing), slider)
 
   const label = document.createElement('span')
