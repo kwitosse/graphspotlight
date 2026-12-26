@@ -275,7 +275,8 @@
     ["synthetic-positions", "Restore positions for synthetic view nodes."],
     ["interaction", "Restore saved selection and focus state."],
     ["camera", "Apply the saved viewport camera."],
-    ["presentation", "Complete the optional presentation restore."]
+    ["presentation", "Complete the optional presentation restore."],
+    ["annotations", "Replace the notes with the ones stored in the view."]
   ],
   "@graphspotlight/engine#SemanticGroupOverride": [
     [

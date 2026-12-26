@@ -829,6 +829,8 @@ interface GraphAnnotation {
     readonly text: string;
     readonly anchor: GraphAnnotationAnchor;
     readonly screenOffset?: ScreenPoint;
+    readonly shape?: GraphAnnotationShape;
+    readonly color?: string;
 }
 
 // GraphAnnotationAnchor
@@ -885,6 +887,18 @@ interface GraphAnnotationResolution {
     readonly annotations: readonly ResolvedGraphAnnotation[];
 }
 
+// GraphAnnotationShape
+type GraphAnnotationShape = {
+    readonly size: {
+        readonly height: number;
+        readonly width: number;
+    };
+    readonly type: 'box';
+} | {
+    readonly to: GraphAnnotationAnchor;
+    readonly type: 'arrow';
+};
+
 // GraphAnnotationStatus
 type GraphAnnotationStatus = 'invalid-geometry' | 'offscreen' | 'owner-hidden' | 'owner-missing' | 'stale-source' | 'visible';
 
@@ -898,6 +912,7 @@ interface GraphAnnotationStyle {
     readonly maxLines?: number;
     readonly padding?: number;
     readonly direction?: 'ltr' | 'rtl';
+    readonly shapeColor?: string;
 }
 
 // GraphAnnotationView
@@ -1972,7 +1987,21 @@ interface ResolvedGraphAnnotation {
     readonly anchor: ScreenPoint | null;
     readonly center: ScreenPoint | null;
     readonly textLayout: LabelTextLayout | null;
+    readonly shape: ResolvedGraphAnnotationShape | null;
 }
+
+// ResolvedGraphAnnotationShape
+type ResolvedGraphAnnotationShape = {
+    readonly from: ScreenPoint;
+    readonly to: ScreenPoint;
+    readonly type: 'arrow';
+} | {
+    readonly height: number;
+    readonly type: 'box';
+    readonly width: number;
+    readonly x: number;
+    readonly y: number;
+};
 
 // ResolvedGraphRegionLimits
 type ResolvedGraphRegionLimits = Required<GraphRegionLimits>;
@@ -2376,7 +2405,8 @@ function createGradientEdgeVisual<N = unknown, E = unknown>(options?: GradientEd
 // createGraphAnnotationLayer
 function createGraphAnnotationLayer(options: {
     readonly id: string;
-    readonly measureText: GraphAnnotationMeasure;
+    readonly makeRoom?: boolean;
+    readonly measureText?: GraphAnnotationMeasure;
     readonly registry: GraphAnnotations;
     readonly sourceContext: () => GraphAnnotationContext;
     readonly style?: GraphAnnotationStyle;

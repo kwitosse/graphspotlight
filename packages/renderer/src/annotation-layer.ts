@@ -329,6 +329,8 @@ function createTextMeasure(): GraphAnnotationMeasure {
     if (!context) return { width: text.length * style.fontSize * 0.56 }
     context.font = `normal ${style.fontSize}px ${style.fontFamily}`
     context.direction = style.direction ?? 'ltr'
+    // As it is drawn: the extents to both sides depend on it.
+    context.textAlign = 'center'
     return context.measureText(text)
   }
 }
@@ -450,8 +452,11 @@ function resolve(
           { point: end.point, extent: end.extent }
         )
         shape = ends && { type: 'arrow', ...ends }
-        const [from, to] = ends ? [ends.from, ends.to] : [point, end.point]
-        middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+        // An arrow comes out of its text, and between two nodes it carries it.
+        if (start.extent) {
+          const [from, to] = ends ? [ends.from, ends.to] : [point, end.point]
+          middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+        }
       }
       const center = {
         x: middle.x + (annotation.screenOffset?.x ?? 0),

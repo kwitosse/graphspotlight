@@ -76,6 +76,9 @@ function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>
 // isGroupViewNode
 const isGroupViewNode: (key: string) => boolean;
 
+// isSameGroup
+function isSameGroup(a: GraphViewGroup, b: GraphViewGroup): boolean;
+
 // keepFitsClearOf @internal
 function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, getElement: () => HTMLElement | null): () => void;
 

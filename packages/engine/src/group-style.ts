@@ -1,5 +1,8 @@
 import type { GraphAttributes } from '@graphspotlight/core'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  type ResolvedTheme
+} from '@graphspotlight/renderer'
 import { parseOpaqueColor } from '@graphspotlight/renderer/internal'
 
 /** How one group looks, open and closed. */
@@ -96,4 +99,12 @@ export function closedGroupAttributes(
       ...(typeof own === 'object' && own !== null && !Array.isArray(own) && own)
     })
   })
+}
+
+/** What a name stands on. A see-through graph uses the paper of its labels. */
+export function namePaper(theme: ResolvedTheme): string {
+  const { backgroundColor, label } = theme
+  return backgroundColor === 'transparent'
+    ? (label.backgroundFill ?? backgroundColor)
+    : backgroundColor
 }

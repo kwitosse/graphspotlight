@@ -70,11 +70,25 @@ interface DensityPaintOptions {
     readonly opacity?: number;
 }
 
+// HeatLayerOptions @experimental
+interface HeatLayerOptions<NodeData = unknown> {
+    readonly id?: string;
+    readonly value?: (node: RenderNode<NodeData>) => number | null | undefined;
+    readonly radius?: number;
+    readonly max?: number;
+    readonly colors?: readonly string[];
+    readonly opacity?: number;
+    readonly levels?: number;
+}
+
 // computeDensityGrid @experimental
 function computeDensityGrid<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: DensityGridOptions<NodeData>): DensityGrid;
 
 // createDensityOverview @experimental
 function createDensityOverview<NodeData = unknown, EdgeData = unknown>(options?: DensityOverviewOptions<NodeData>): DensityOverview<NodeData, EdgeData>;
+
+// createHeatLayer @experimental
+function createHeatLayer<NodeData = unknown, EdgeData = unknown>(options?: HeatLayerOptions<NodeData>): CanvasGraphLayer<NodeData, EdgeData>;
 
 // densityCellAt @experimental
 function densityCellAt(grid: DensityGrid, viewport: ViewportState, point: ScreenPoint): DensityCell | null;

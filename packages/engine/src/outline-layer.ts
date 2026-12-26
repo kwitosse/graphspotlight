@@ -13,6 +13,7 @@ import {
 
 import {
   groupTint,
+  namePaper,
   normalizeGroupStyle,
   type GraphGroupStyle
 } from './group-style.js'
@@ -135,7 +136,7 @@ export function createOutlineLayer<N = unknown, E = unknown>(
             width,
             height,
             rx: height / 2,
-            fill: theme.backgroundColor,
+            fill: namePaper(theme),
             opacity: (1 + opacity) / 2
           },
           {
@@ -183,7 +184,7 @@ export function createOutlineLayer<N = unknown, E = unknown>(
         context.textBaseline = 'alphabetic'
         const width =
           context.measureText(label).width + (2 * LABEL_PADDING) / zoom
-        context.fillStyle = theme.backgroundColor
+        context.fillStyle = namePaper(theme)
         context.beginPath()
         context.roundRect(
           peak.x - width / 2,

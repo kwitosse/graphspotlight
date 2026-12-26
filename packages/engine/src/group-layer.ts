@@ -11,7 +11,7 @@ import {
 } from '@graphspotlight/renderer/internal'
 import { createRenderSnapshot } from './engine-render-snapshot.js'
 import type { GraphEngine } from './graph-engine.js'
-import { groupTint } from './group-style.js'
+import { groupTint, namePaper } from './group-style.js'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
 import type { GraphViewSnapshot } from './view.js'
 
@@ -213,7 +213,7 @@ export function createGroupBackgroundLayer<N, E>(options: {
         y: y - height / 2 / zoom,
         height: height / zoom,
         rx: padded,
-        fill: colorOver(theme.backgroundColor, boxes.slice(0, index + 1), {
+        fill: colorOver(namePaper(theme), boxes.slice(0, index + 1), {
           x: left,
           y
         })

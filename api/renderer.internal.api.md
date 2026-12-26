@@ -10,6 +10,16 @@ Entry point: @hidden
 // CARD_ATTRIBUTE
 const CARD_ATTRIBUTE = "data-graphspotlight-card";
 
+// ContourGrid
+interface ContourGrid {
+    readonly values: Float32Array;
+    readonly columns: number;
+    readonly rows: number;
+    readonly left: number;
+    readonly top: number;
+    readonly step: number;
+}
+
 // FilledArea
 interface FilledArea {
     readonly x: number;
@@ -28,6 +38,13 @@ class NodeDecorations {
     paint(context: CanvasRenderingContext2D, snapshot: RenderSnapshot, node: RenderNode, center: ScreenPoint, zoom: number, withBody?: boolean): void;
     missingImages(nodes: readonly RenderNode[]): GraphImageAssetFallback[];
 }
+
+// OpaqueRgb
+type OpaqueRgb = readonly [
+    number,
+    number,
+    number
+];
 
 // RecordChanges @hidden
 interface RecordChanges<T> {
@@ -104,6 +121,9 @@ function focusFromPointer(element: HTMLElement): void;
 // hasNodeDecorations
 function hasNodeDecorations(style: ResolvedNodeStyle): boolean;
 
+// interpolateOpaqueColor
+function interpolateOpaqueColor(from: OpaqueRgb, to: OpaqueRgb, progress: number): OpaqueRgb;
+
 // isCardTarget
 function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
 
@@ -121,6 +141,9 @@ function normalizeNodeBadges(input: unknown, strict?: boolean): readonly NodeBad
 
 // normalizeStrokeDash @hidden
 function normalizeStrokeDash(input: readonly number[]): readonly number[];
+
+// parseOpaqueColor
+function parseOpaqueColor(value: string): OpaqueRgb | null;
 
 // prepareEdge @hidden
 function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E>;
@@ -149,14 +172,26 @@ function replaceRecords<T extends object>(records: readonly T[], replacements: R
 // resolveGraphRegionLimits @hidden
 function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegionLimits;
 
+// rgbPaint
+function rgbPaint(color: OpaqueRgb): string;
+
 // sameNodeBody @hidden
 function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
 
 // selfLoopExtents @hidden
 function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number): SceneExtentItem[];
 
+// smoothRings
+function smoothRings(rings: readonly (readonly Corner[])[]): GraphSvgPathCommand[];
+
 // textDirection @hidden
 function textDirection(text: string, wanted?: 'ltr' | 'rtl'): 'ltr' | 'rtl';
+
+// traceContours
+function traceContours(grid: ContourGrid, level: number): Corner[][];
+
+// traceSmoothRings
+function traceSmoothRings(context: Pick<CanvasRenderingContext2D, 'closePath' | 'moveTo' | 'quadraticCurveTo'>, commands: readonly GraphSvgPathCommand[]): void;
 
 // translucentTrim @hidden
 function translucentTrim(strokeWidth: number, marker: EdgeMarkerGeometry): number;
@@ -171,6 +206,12 @@ function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeDat
 ## Used by the exports, but not exported
 
 ```ts
+// Corner
+type Corner = readonly [
+    number,
+    number
+];
+
 // EdgeFans
 interface EdgeFans {
     readonly order: Uint32Array;

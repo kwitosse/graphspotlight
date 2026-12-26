@@ -59,6 +59,20 @@ test('group outlines: Box redraws the outlines', async ({ page }) => {
   expect(await surface.screenshot()).not.toEqual(soft)
 })
 
+test('film crew: every arrangement keeps departments together', async ({
+  page
+}) => {
+  const surface = await open(page, 'film-crew--color-and-sum-up')
+  let last = await surface.screenshot()
+  for (const name of ['Circle', 'Web']) {
+    await page.getByRole('radio', { name }).check()
+    await page.waitForTimeout(800)
+    const next = await surface.screenshot()
+    expect(next).not.toEqual(last)
+    last = next
+  }
+})
+
 test('summary edges: a click lists the trains behind the edge', async ({
   page
 }) => {

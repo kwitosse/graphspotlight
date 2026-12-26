@@ -204,3 +204,12 @@ test('another person moves to the center', async ({ page }) => {
   await expect(status).toContainText('Jo has 2 friends')
   await expect.poll(picture).not.toBe(before)
 })
+
+test('the heat of late trains moves in the evening', async ({ page }) => {
+  const { status, picture } = await open(page, 'late-trains--show-heat')
+  await expect(status).toContainText('Northgate, 13 minutes')
+  const morning = await picture()
+  await page.getByRole('radio', { name: 'Evening' }).check()
+  await expect(status).toContainText('Theater, 14 minutes')
+  await expect.poll(picture).not.toBe(morning)
+})
