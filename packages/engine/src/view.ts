@@ -33,7 +33,6 @@ import {
 import {
   evaluateProjection,
   normalizeProjection,
-  GraphViewProjectionError,
   type GraphViewProjection,
   type GraphViewProjectionReport,
   type ProjectionViewEdgeProvenance
@@ -60,6 +59,8 @@ export type ViewEdgeProvenance =
         readonly sourceEdgeIds: readonly GraphId[]
       }
       readonly aggregation?: EdgeAggregationSummary
+      /** The paths through hidden nodes that this edge includes. */
+      readonly projections?: readonly ProjectionViewEdgeProvenance[]
       readonly visibleKey: string
       readonly sourceNodeKeys: readonly []
       readonly sourceEdgeKeys: readonly string[]
@@ -675,11 +676,6 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
               aggregationGuard
             )
       if (aggregated) edges = aggregated.edges
-      if (grouping !== undefined && projection !== undefined)
-        throw new GraphViewProjectionError(
-          'unsupported',
-          'Projection and grouping cannot be combined in this slice.'
-        )
       const projected =
         projection === undefined
           ? undefined
@@ -699,7 +695,11 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
                 : {
                     config: aggregation,
                     guard: aggregationGuard
-                  }
+                  },
+              projected &&
+                new Map(
+                  projected.provenance.map((path) => [path.visibleKey, path])
+                )
             )
       if (grouped !== undefined) {
         nodes = grouped.nodes
@@ -713,12 +713,15 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       const projectionChanged =
         (projected !== undefined ||
           previousSnapshot.projectionReport !== undefined) &&
-        (JSON.stringify(projected?.provenance ?? []) !==
-          JSON.stringify(
-            previousSnapshot.provenance.edges.filter(
-              (p) => p.kind === 'projection'
-            )
-          ) ||
+        // With groups, a path can be part of a merged edge. The comparison of
+        // the whole provenance below notices its changes.
+        ((grouped === undefined &&
+          JSON.stringify(projected?.provenance ?? []) !==
+            JSON.stringify(
+              previousSnapshot.provenance.edges.filter(
+                (p) => p.kind === 'projection'
+              )
+            )) ||
           JSON.stringify(projected?.report) !==
             JSON.stringify(previousSnapshot.projectionReport))
       const membershipChanged =

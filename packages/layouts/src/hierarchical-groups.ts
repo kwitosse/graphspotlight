@@ -19,6 +19,8 @@ export interface GroupedBox {
 
 /** An open group with at least one node, or the space around all groups. */
 export interface GroupBranch {
+  /** Empty for the space around all groups. */
+  readonly id: string
   readonly padding: LayoutPadding
   readonly groups: GroupBranch[]
   /** Nodes that are in this group, but in none of the groups inside it. */
@@ -38,15 +40,15 @@ export function createGroupTree(
   if (!groups?.length) return undefined
   const byId = new Map(groups.map((group) => [group.id, group]))
   if (byId.size < groups.length)
-    throw new Error('Hierarchical layout group ids must be unique.')
+    throw new Error('Layout group ids must be unique.')
   const owners = new Map<string, { group: LayoutGroup; depth: number }>()
   for (const group of groups) {
     for (const side of ['top', 'right', 'bottom', 'left'] as const) {
       const room = group.padding[side]
-      validateFiniteNumber(room, `Hierarchical layout group ${side} padding`)
+      validateFiniteNumber(room, `Layout group ${side} padding`)
       if (room < 0)
         throw new RangeError(
-          `Hierarchical layout group ${side} padding must not be negative.`
+          `Layout group ${side} padding must not be negative.`
         )
     }
     let depth = 0
@@ -56,18 +58,28 @@ export function createGroupTree(
       outer = parentOf(outer)
     )
       if (++depth > groups.length)
-        throw new Error('Hierarchical layout group parents form a cycle.')
+        throw new Error('Layout group parents form a cycle.')
     for (const key of group.nodeKeys)
       if (depth >= (owners.get(key)?.depth ?? 0))
         owners.set(key, { group, depth })
   }
-  const root: GroupBranch = { padding: NO_ROOM, groups: [], nodeKeys: [] }
+  const root: GroupBranch = {
+    id: '',
+    padding: NO_ROOM,
+    groups: [],
+    nodeKeys: []
+  }
   const branches = new Map<string, GroupBranch>()
   const branchOf = (group: LayoutGroup | undefined): GroupBranch => {
     if (group === undefined) return root
     let branch = branches.get(group.id)
     if (branch === undefined) {
-      branch = { padding: group.padding, groups: [], nodeKeys: [] }
+      branch = {
+        id: group.id,
+        padding: group.padding,
+        groups: [],
+        nodeKeys: []
+      }
       branches.set(group.id, branch)
       branchOf(parentOf(group)).groups.push(branch)
     }

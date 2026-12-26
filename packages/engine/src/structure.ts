@@ -16,7 +16,11 @@ import {
   GROUP_PADDING,
   NESTED_GROUP_PADDING
 } from './group-layer.js'
-import type { GraphViewGroup, GraphViewGrouping } from './grouped-view.js'
+import {
+  isSameGroup,
+  type GraphViewGroup,
+  type GraphViewGrouping
+} from './grouped-view.js'
 import type { GraphPresentation } from './presentation-update.js'
 import {
   createTreeCollapseFilter,
@@ -137,17 +141,7 @@ function sameGroups(
   b: readonly GraphViewGroup[]
 ): boolean {
   return (
-    a.length === b.length &&
-    a.every((group, i) => {
-      const other = b[i]!
-      return (
-        group.id === other.id &&
-        group.parentId === other.parentId &&
-        group.label === other.label &&
-        group.attributes === other.attributes &&
-        sameItems(group.nodeIds ?? NONE, other.nodeIds ?? NONE)
-      )
-    })
+    a.length === b.length && a.every((group, i) => isSameGroup(group, b[i]!))
   )
 }
 

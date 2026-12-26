@@ -24,6 +24,14 @@
     "search": "community detection modularity louvain betweenness centrality broker influencer hub karate club optimizeModularity estimateBetweenness createAnalysisStyles"
   },
   {
+    "id": "late-trains--show-heat",
+    "file": "LateTrains",
+    "task": "explore",
+    "title": "Show where a value is high",
+    "description": "Shade the part of a rail network where trains run late.",
+    "search": "heat map heatmap heat overlay hotspot density intensity delay createHeatLayer"
+  },
+  {
     "id": "similarity-groups--group-by-similarity",
     "file": "FamilyTreeCut",
     "task": "explore",

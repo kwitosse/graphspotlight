@@ -42,6 +42,8 @@ export { createLayoutAbortError, isLayoutAbortError } from './abort-error.js'
 export type { LayoutAbortError, LayoutAbortReason } from './abort-error.js'
 export { createInitialLayout } from './initial.js'
 export type { InitialLayoutOptions } from './initial.js'
+export { createGroupedLayout } from './grouped.js'
+export type { GroupedLayoutOptions } from './grouped.js'
 export { TreeLayout, createTreeLayout } from './tree.js'
 export type {
   TreeLayoutOptions,

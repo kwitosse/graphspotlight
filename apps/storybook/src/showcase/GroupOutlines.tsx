@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createOutlineLayer, type GraphOutline } from '@graphspotlight/engine'
 import { Graph, type GraphRef } from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
@@ -61,88 +62,89 @@ const graph = {
   })
 }
 
-/** The corners of the smallest convex shape around all points. */
-function hull(points: WorldPoint[]) {
-  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
-  const half = (list: WorldPoint[]) => {
-    const kept: WorldPoint[] = []
-    for (const p of list) {
-      for (;;) {
-        const [a, b] = kept.slice(-2)
-        if (!b || (b.x - a.x) * (p.y - a.y) > (b.y - a.y) * (p.x - a.x)) break
-        kept.pop()
-      }
-      kept.push(p)
-    }
-    return kept.slice(0, -1)
+const nothing: never[] = []
+/** The box around all nodes, with room for their names. */
+function box(nodes: readonly { position: WorldPoint }[], room = 46) {
+  const xs = nodes.map(({ position }) => position.x)
+  const ys = nodes.map(({ position }) => position.y)
+  const [left, top] = [Math.min(...xs) - room, Math.min(...ys) - room]
+  return {
+    x: left,
+    y: top,
+    width: Math.max(...xs) + room - left,
+    height: Math.max(...ys) + room - top
   }
-  return [...half(sorted), ...half(sorted.reverse())]
-}
-function box(points: WorldPoint[]) {
-  const xs = points.map(({ x }) => x)
-  const ys = points.map(({ y }) => y)
-  const [left, right] = [Math.min(...xs), Math.max(...xs)]
-  const [top, bottom] = [Math.min(...ys), Math.max(...ys)]
-  return [
-    { x: left, y: top },
-    { x: right, y: top },
-    { x: right, y: bottom },
-    { x: left, y: bottom }
-  ]
 }
 
 export function GroupOutlines() {
   const look = useLook()
   const [shape, setShape] = useState<'soft' | 'box'>('soft')
-  const currentShape = useRef(shape)
   const view = useRef<GraphRef>(null)
+  const outlines = useMemo(
+    () =>
+      Object.entries(habitats).map(([habitat, { tone, animals }]) => ({
+        id: habitat,
+        label: habitat,
+        nodeIds: Object.keys(animals),
+        style: {
+          fill: look.tones[tone].fill,
+          stroke: look.tones[tone].stroke,
+          strokeWidth: 1.5,
+          label: {
+            color: look.tones[tone].stroke,
+            fontSize: 17,
+            fontWeight: 700
+          }
+        }
+      })),
+    [look]
+  )
+  // Both layers read this on every frame, so they follow a drag.
+  const shown = useRef<{ soft: readonly GraphOutline[]; box: typeof outlines }>(
+    { soft: [], box: [] }
+  )
+  shown.current = {
+    soft: shape === 'soft' ? outlines : nothing,
+    box: shape === 'box' ? outlines : nothing
+  }
+  useEffect(() => view.current?.render(), [shape, outlines])
 
   const rendererFactory = useMemo(() => {
-    // The layer reads the current positions on every frame, so it follows a drag.
-    const outlines: CanvasGraphLayer = {
-      id: 'habitats',
+    const boxes: CanvasGraphLayer = {
+      id: 'boxes',
       type: 'canvas',
       coordinates: 'world',
       order: 'background',
       draw(context, { snapshot, viewport }) {
-        const size = 17 / Math.min(1, viewport.zoom)
-        for (const [habitat, { tone }] of Object.entries(habitats)) {
-          const members = snapshot.nodes.filter(
-            ({ id }) => habitatOf[id] === habitat
+        for (const { id, style } of shown.current.box) {
+          const { x, y, width, height } = box(
+            snapshot.nodes.filter((node) => habitatOf[node.id] === id)
           )
-          const points = members.map(({ position }) => position)
-          const corners =
-            currentShape.current === 'soft' ? hull(points) : box(points)
-          const { fill, stroke } = look.tones[tone]
-          context.beginPath()
-          for (const { x, y } of corners) context.lineTo(x, y)
-          context.closePath()
-          // Two wide strokes: the border color, then the fill on top of it.
-          context.lineJoin = currentShape.current === 'soft' ? 'round' : 'miter'
-          for (const [color, width] of [
-            [stroke, 95],
-            [fill, 92]
-          ] as const) {
-            context.strokeStyle = color
-            context.lineWidth = width
-            context.stroke()
-          }
-          context.fillStyle = fill
-          context.fill()
-          context.font = `700 ${size}px ${look.theme.label.fontFamily}`
-          context.fillStyle = stroke
+          context.fillStyle = style.fill
+          context.fillRect(x, y, width, height)
+          context.strokeStyle = style.stroke
+          context.lineWidth = style.strokeWidth
+          context.strokeRect(x, y, width, height)
+          const size = 17 / viewport.zoom
+          context.font = `700 ${size}px ${snapshot.theme.label.fontFamily}`
+          context.fillStyle = style.stroke
           context.textAlign = 'center'
-          const top = corners.reduce((a, b) => (b.y < a.y ? b : a))
-          context.fillText(habitat, top.x, top.y - 56)
+          context.fillText(id, x + width / 2, y - size / 2)
         }
       }
     }
     return () => {
       const renderer = new CanvasGraphRenderer()
-      renderer.addLayer(outlines)
+      renderer.addLayer(
+        createOutlineLayer({
+          outlines: () => shown.current.soft,
+          padding: 28
+        })
+      )
+      renderer.addLayer(boxes)
       return renderer
     }
-  }, [look])
+  }, [])
 
   const styleRules = useMemo(
     () => ({
@@ -172,11 +174,7 @@ export function GroupOutlines() {
             { value: 'box', label: 'Box' }
           ]}
           value={shape}
-          onChange={(next) => {
-            currentShape.current = next
-            setShape(next)
-            view.current?.render()
-          }}
+          onChange={setShape}
         />
       </div>
       <Graph

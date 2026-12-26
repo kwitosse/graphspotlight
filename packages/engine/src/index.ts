@@ -131,6 +131,9 @@ export type {
   SavedViewHistory
 } from './saved-view.js'
 export { createGroupBackgroundLayer } from './group-layer.js'
+export type { GraphGroupStyle } from './group-style.js'
+export { createOutlineLayer } from './outline-layer.js'
+export type { GraphOutline, OutlineLayerOptions } from './outline-layer.js'
 export { createRegionLayer } from './region-layer.js'
 export type { RegionLayerOptions } from './region-layer.js'
 export {
