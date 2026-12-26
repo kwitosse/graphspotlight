@@ -813,6 +813,36 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/timeline-span.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline-span',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Select a time range and compare',
+    description:
+      'Drag two handles to show a period, and compare the selected node with everything else.',
+    search:
+      'GraphTimeline selectSpan defaultSpan compareSelection onSpanChange time range period window brush histogram events two handles',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-span.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline-span-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Select a time range without React',
+    description:
+      'Attach a timeline with two handles to an element of your page.',
+    search:
+      'attachGraphTimeline selectSpan getSpan setSpan vanilla JavaScript time range period',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/live-timeline.tsx',
   verifyTypeEvidence: true,
   story: claim({

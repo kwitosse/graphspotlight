@@ -24,9 +24,10 @@ import { graphHosts, injectGraphEngine } from './host.js'
 type TimelineOptions = GraphTimelineOptions<any, any>
 
 /**
- * A slider with a play button that shows the graph as it was at one moment. Put
- * it inside `graphspotlight-graph` and say when nodes or edges exist. Nodes
- * keep their places while others come and go. Works with every renderer.
+ * A slider with a play button that shows the graph as it was at one moment, or
+ * during a span with `selectSpan`. Put it inside `graphspotlight-graph` and say
+ * when nodes or edges exist. Nodes keep their places while others come and go.
+ * Works with every renderer.
  *
  * @experimental
  */
@@ -67,6 +68,15 @@ export class GraphTimelineComponent {
   /** Where it starts. Defaults to the end, or to the start with `autoPlay`. */
   readonly defaultTime = input<GraphTime>()
   /**
+   * Shows everything between two moments instead of one moment. Two handles set
+   * the start and the end, and dragging between them moves both.
+   */
+  readonly selectSpan = input(false)
+  /** Where the span starts and ends. Defaults to everything. */
+  readonly defaultSpan = input<readonly [GraphTime, GraphTime]>()
+  /** Adds bars for the selected nodes, their edges and the selected edges. */
+  readonly compareSelection = input(false)
+  /**
    * Plays once the graph is arranged. Stays off for people who asked their
    * system for less motion.
    */
@@ -78,8 +88,13 @@ export class GraphTimelineComponent {
   /** Translate the names that screen readers announce. */
   readonly labels = input<GraphTimelineTexts>()
 
-  /** Dates arrive in milliseconds, so use `new Date(time)`. */
+  /**
+   * Dates arrive in milliseconds, so use `new Date(time)`. With `selectSpan`,
+   * use `spanChange`.
+   */
   readonly timeChange = output<number>()
+  /** The start and the end with `selectSpan`. Both are included. */
+  readonly spanChange = output<readonly [number, number]>()
   readonly playingChange = output<boolean>()
 
   private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar')
@@ -133,13 +148,23 @@ export class GraphTimelineComponent {
     return this.handle()?.isPlaying() ?? false
   }
 
-  /** Null while no item has a time. */
+  /** Null while no item has a time. With `selectSpan`, the end of the span. */
   getTime(): number | null {
     return this.handle()?.getTime() ?? null
   }
 
   setTime(time: GraphTime): void {
     this.handle()?.setTime(time)
+  }
+
+  /** Null without `selectSpan`, and while no item has a time. */
+  getSpan(): readonly [number, number] | null {
+    return this.handle()?.getSpan() ?? null
+  }
+
+  /** Does nothing without `selectSpan`. */
+  setSpan(span: readonly [GraphTime, GraphTime]): void {
+    this.handle()?.setSpan(span)
   }
 
   private options(engine: GraphEngine): TimelineOptions {
@@ -149,11 +174,15 @@ export class GraphTimelineComponent {
       range: this.range(),
       step: this.step(),
       defaultTime: this.defaultTime(),
+      selectSpan: this.selectSpan(),
+      defaultSpan: this.defaultSpan(),
+      compareSelection: this.compareSelection(),
       autoPlay: this.autoPlay(),
       playDurationMs: this.playDurationMs(),
       formatTime: this.formatTime(),
       labels: this.labels(),
       onTimeChange: (time) => this.timeChange.emit(time),
+      onSpanChange: (span) => this.spanChange.emit(span),
       onPlayingChange: (playing) => this.playingChange.emit(playing),
       onError: (error) => graphHosts.get(engine)?.onError(error)
     }

@@ -480,7 +480,8 @@ keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
 
 `attachGraphTimeline(element, engine, { nodeTime, edgeTime })` turns an element
 into a slider with a play button. The graph shows what existed at the chosen
-moment, and nothing else moves. See [the timeline guide](../../docs/guides/timeline.md).
+moment, and nothing else moves. With `selectSpan`, two handles choose a time range.
+See [the timeline guide](../../docs/guides/timeline.md).
 
 ## Search, filter, details and menu
 

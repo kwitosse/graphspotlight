@@ -622,7 +622,7 @@ type GraphItem<NodeData = unknown, EdgeData = unknown> = {
 };
 
 // GraphItemTime
-type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
 
 // GraphLegend @experimental
 const GraphLegend: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -963,6 +963,13 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
         default: boolean;
         type: BooleanConstructor;
     };
+    compareSelection: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultSpan: {
+        type: PropType<TimelineOptions["defaultSpan"]>;
+    };
     defaultTime: {
         type: PropType<GraphTime>;
     };
@@ -983,6 +990,10 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
     };
     range: {
         type: PropType<TimelineOptions["range"]>;
+    };
+    selectSpan: {
+        default: boolean;
+        type: BooleanConstructor;
     };
     step: {
         type: NumberConstructor;
@@ -994,11 +1005,22 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     playingChange: (_playing: boolean) => true;
+    spanChange: (_span: readonly [
+        number,
+        number
+    ]) => true;
     timeChange: (_time: number) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     autoPlay: {
         default: boolean;
         type: BooleanConstructor;
+    };
+    compareSelection: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultSpan: {
+        type: PropType<TimelineOptions["defaultSpan"]>;
     };
     defaultTime: {
         type: PropType<GraphTime>;
@@ -1021,6 +1043,10 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
     range: {
         type: PropType<TimelineOptions["range"]>;
     };
+    selectSpan: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     step: {
         type: NumberConstructor;
     };
@@ -1029,9 +1055,15 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
     };
 }>> & Readonly<{
     onPlayingChange?: ((_playing: boolean) => any) | undefined;
+    onSpanChange?: ((_span: readonly [
+        number,
+        number
+    ]) => any) | undefined;
     onTimeChange?: ((_time: number) => any) | undefined;
 }>, {
     autoPlay: boolean;
+    compareSelection: boolean;
+    selectSpan: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphTimelineExpose @experimental
@@ -1041,6 +1073,14 @@ interface GraphTimelineExpose {
     isPlaying(): boolean;
     getTime(): number | null;
     setTime(time: GraphTime): void;
+    getSpan(): readonly [
+        number,
+        number
+    ] | null;
+    setSpan(span: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
 }
 
 // GraphTooltipContent
