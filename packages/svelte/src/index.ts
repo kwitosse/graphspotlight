@@ -6,6 +6,7 @@
  */
 export { default as Graph } from './Graph.svelte'
 export { default as GraphControls } from './GraphControls.svelte'
+export { default as GraphLegend } from './GraphLegend.svelte'
 export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
@@ -21,6 +22,7 @@ export type {
   GraphFilterExports,
   GraphFilterProps,
   GraphHandle,
+  GraphLegendProps,
   GraphMinimapProps,
   GraphPanelPosition,
   GraphPanelProps,
@@ -40,6 +42,9 @@ export type {
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'
@@ -72,5 +77,7 @@ export type {
 export type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   RenderThemeInput
 } from '@graphspotlight/renderer'

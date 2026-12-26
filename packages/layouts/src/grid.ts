@@ -49,7 +49,8 @@ export class GridLayout<
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'grid'
   readonly capabilities = Object.freeze({
-    nodeGeometry: 'optional' as const
+    nodeGeometry: 'optional' as const,
+    measuresNodes: true
   })
 
   readonly options: ResolvedGridLayoutOptions

@@ -318,7 +318,12 @@ test('Vue filters, centers and exports through props and its ref', async ({
   await act(locate)
   await expect
     .poll(() => latest('located storage'))
-    .toEqual({ centered: true, zoom: 1.5, image: 'image/png' })
+    .toEqual({
+      centered: true,
+      zoom: 1.5,
+      image: 'image/png',
+      vector: 'image/svg+xml'
+    })
   await canvas.dblclick()
   await expect
     .poll(() => latest('node double click'))

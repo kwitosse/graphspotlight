@@ -58,6 +58,12 @@ Package: `@graphspotlight/core`.
 
 [Task: Load and validate graph JSON](/guides/data.html) · [API: validateRawGraph](/api/reference/functions/_graphspotlight_core.validateRawGraph.html#validaterawgraph)
 
+## neo4jToGraph: Show a Neo4j graph
+
+Package: `@graphspotlight/adapter-neo4j`.
+
+[Task: Show a Neo4j graph](/guides/neo4j.html) · [API: neo4jToGraph](/api/reference/functions/_graphspotlight_adapter-neo4j.neo4jToGraph.html#neo4jtograph)
+
 ## parseCsvTable: Import CSV tables
 
 Package: `@graphspotlight/adapter-csv`.

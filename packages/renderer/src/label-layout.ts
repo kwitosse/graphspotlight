@@ -66,6 +66,23 @@ export interface LabelTextLayout {
   readonly truncated: boolean
 }
 
+const RTL_LETTERS =
+  /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
+
+/**
+ * The reading direction of a text: the wanted one, or that of its first letter.
+ *
+ * @hidden
+ */
+export function textDirection(
+  text: string,
+  wanted?: 'ltr' | 'rtl'
+): 'ltr' | 'rtl' {
+  if (wanted !== undefined) return wanted
+  if (!RTL_LETTERS.test(text)) return 'ltr'
+  return RTL_LETTERS.test(/\p{L}/u.exec(text)?.[0] ?? '') ? 'rtl' : 'ltr'
+}
+
 /**
  * Where Canvas anchors the em box of an unformatted single line. Other labels
  * return null and draw their lines at the measured baselines.
@@ -303,7 +320,7 @@ export function layoutScaledLabelText(
     width,
     height,
     nodeAnchorOffset: -firstCenter + (fontAscent + fontDescent) / 2,
-    direction: style.direction ?? 'ltr',
+    direction: textDirection(text, style.direction),
     truncated
   })
 }

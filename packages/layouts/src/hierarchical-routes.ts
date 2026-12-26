@@ -1,11 +1,11 @@
 import type { Point } from '@graphspotlight/core'
 
 /** World units between a route and a node, unless the spacing is smaller. */
-const MAX_CLEARANCE = 10
+export const MAX_CLEARANCE = 10
 /** A straight line this close to a node body still counts as clear. */
 const STRAIGHT_CLEARANCE = 4
 /** Distance between routes that connect the same two nodes. */
-const MAX_LANE_SPACING = 10
+export const MAX_LANE_SPACING = 10
 /** Bounds the shortcut search of an edge that spans very many ranks. */
 const MAX_SHORTCUT = 48
 /** Free gaps to try in each rank, counted from the straight line. */
@@ -51,12 +51,12 @@ export interface RankedRouteOptions {
 }
 
 /** A point by its position along the rank direction and across it. */
-interface Spot {
+export interface Spot {
   readonly along: number
   readonly across: number
 }
 
-interface Obstacle {
+export interface Obstacle {
   readonly key: string
   readonly center: Spot
   readonly start: number
@@ -68,13 +68,13 @@ interface Obstacle {
 const ANYWHERE: readonly Gap[] = [{ low: -Infinity, high: Infinity }]
 
 /** All nodes of one rank, with their clearance, in order across the rank. */
-interface Rank {
+export interface Rank {
   start: number
   end: number
   readonly boxes: Obstacle[]
 }
 
-interface Gap {
+export interface Gap {
   readonly low: number
   readonly high: number
 }
@@ -496,7 +496,7 @@ function cheapest(ways: readonly Way[], across: number, distance: number): Way {
 }
 
 /** Free stretches between the boxes of one rank. */
-function freeGaps(boxes: readonly Obstacle[]): Gap[] {
+export function freeGaps(boxes: readonly Obstacle[]): Gap[] {
   const gaps: Gap[] = []
   let low = -Infinity
   for (const box of boxes) {
@@ -508,7 +508,7 @@ function freeGaps(boxes: readonly Obstacle[]): Gap[] {
 }
 
 /** Places near a line where a route can pass a rank beside earlier routes. */
-function passages(
+export function passages(
   gaps: readonly Gap[],
   used: readonly number[],
   line: number,
@@ -552,7 +552,7 @@ function pairKey({ sourceKey, targetKey }: RankedEdge): string {
   )
 }
 
-function collectRanks(obstacles: readonly Obstacle[]): Rank[] {
+export function collectRanks(obstacles: readonly Obstacle[]): Rank[] {
   const ranks: Rank[] = []
   for (const box of [...obstacles].sort(
     (a, b) => a.start + a.end - (b.start + b.end)
@@ -570,7 +570,7 @@ function collectRanks(obstacles: readonly Obstacle[]): Rank[] {
 }
 
 /** Index of the rank that contains this position, or -1 in a gap. */
-function rankAt(ranks: readonly Rank[], along: number): number {
+export function rankAt(ranks: readonly Rank[], along: number): number {
   const index = firstIndex(ranks.length, (at) => ranks[at].end >= along)
   return index < ranks.length && ranks[index].start <= along ? index : -1
 }

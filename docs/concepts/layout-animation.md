@@ -7,6 +7,16 @@ description: Move nodes and camera smoothly to a new layout, change source posit
 
 `engine.animateLayoutResult` moves the graph smoothly to a calculated layout. Source positions change only once, when the final target is applied.
 
+To animate a layout run, set `animate`. Nodes without a place appear at their new one,
+and `finished` settles when the new positions are applied, before the movement ends:
+
+```ts
+await engine.runLayout({ animate: true, fitToView: { padding: 40 } })
+```
+
+The components take the same option in `layoutOptions`. Pass an object such as
+`{ durationMs: 600 }` to change the speed.
+
 Animate a calculated layout result:
 
 ```ts

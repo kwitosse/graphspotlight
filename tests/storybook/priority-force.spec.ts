@@ -38,15 +38,16 @@ test('priority-force compares independent spring and mass changes in a real Work
   await mass.focus()
   await mass.press('End')
   await expect(mass).toHaveValue('4')
+  // The old result stays for a moment after the new value is shown.
+  await expect.poll(() => travel('Priority')).toBeCloseTo(priority / 4, 2)
   await agreement()
   expect(await travel('Anchor')).toBe(0)
-  expect(await travel('Priority')).toBeCloseTo(priority / 4, 2)
   expect(await travel('Peer')).toBe(peer)
   await page
     .getByRole('combobox', { name: /spring strength/ })
     .selectOption('0')
+  await expect.poll(() => travel('Priority')).toBe(0)
   await agreement()
-  expect(await travel('Priority')).toBe(0)
   expect(await travel('Peer')).toBe(0)
   expect(workers.some((url) => url.includes('simulation-worker'))).toBe(true)
   await page.getByText('Copyable example', { exact: true }).click()

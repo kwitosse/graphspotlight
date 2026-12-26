@@ -31,6 +31,7 @@ const descriptions = {
   vue: 'Thin Vue 3 bindings for the GraphSpotlight engine',
   analytics: 'Pure graph analysis over public graph snapshots',
   'adapter-csv': 'CSV and TSV graph data import',
+  'adapter-neo4j': 'Neo4j and Cypher query results to graph data',
   'adapter-graphology': 'Structural Graphology graph adapter',
   'adapter-graphml': 'GraphML graph data import and export',
   'adapter-diagram': 'Mermaid flowchart and Graphviz DOT import',
@@ -49,6 +50,11 @@ const descriptions = {
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
 }
 
+/**
+ * Left out of the npm packages. The declaration maps point to sources that are
+ * not published, and the build state is only useful here.
+ */
+export const unpublishedFiles = ['!dist/**/*.map', '!dist/*.tsbuildinfo']
 // Words people search for that the package name does not contain.
 const searchTerms = {
   'adapter-diagram': ['mermaid', 'flowchart', 'graphviz', 'dot']

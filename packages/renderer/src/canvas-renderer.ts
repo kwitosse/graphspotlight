@@ -71,7 +71,10 @@ import {
   type LabelPlacementOptions,
   type LabelPlacementReport
 } from './label-placement.js'
-import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
+import {
+  arePreparedRecords,
+  isPreparedRenderSnapshot
+} from './immutable-snapshot.js'
 import {
   CanvasViewportRaster,
   MIN_VIEWPORT_RASTER_ITEMS
@@ -85,7 +88,15 @@ import {
   type SpatialScene
 } from './spatial-scene.js'
 import { visibleEdgeAnchor, visibleNodeAnchor } from './item-anchor.js'
-import { nodeContains, nodeExtent } from './node-shapes.js'
+import {
+  NodeDecorations,
+  badgesContain,
+  hasNodeDecorations,
+  nodeImageUrl
+} from './node-decorations.js'
+import { showsNodeVisuals } from './display-detail.js'
+import type { CanvasImageCache } from './image-assets.js'
+import { nodeExtent } from './node-shapes.js'
 import type { ScreenBounds } from './spatial-scene.js'
 import type {
   GraphImageAssetFallback,
@@ -271,9 +282,20 @@ export class SlimCanvasGraphRenderer<
     }
   )
 
+  /** @internal */
+  protected readonly decorations: NodeDecorations
+  private imageNodes: {
+    readonly nodes: readonly RenderNode<NodeData>[]
+    readonly withImage: readonly RenderNode<NodeData>[]
+  } | null = null
+
   constructor(
     options: SlimCanvasGraphRendererOptions<NodeData, EdgeData> = {}
   ) {
+    this.decorations = new NodeDecorations(
+      () => this.invalidateLayers(),
+      options.images
+    )
     this.pixelRatio = options.pixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
     const fadeMs = options.interactionFadeMs ?? DEFAULT_INTERACTION_FADE_MS
@@ -461,6 +483,8 @@ export class SlimCanvasGraphRenderer<
     this.cachedScene = null
     this.cameraScene.clear()
     this.visuals.clearCache()
+    this.decorations.images.release()
+    this.imageNodes = null
     this.labelPlacements = null
     this.lastAssetFallbacks = Object.freeze([])
     if (errors.length)
@@ -482,6 +506,7 @@ export class SlimCanvasGraphRenderer<
     } catch (error) {
       errors.push(error)
     }
+    this.decorations.images.destroy()
     if (errors.length)
       throw new AggregateError(errors, 'Renderer destruction failed.')
   }
@@ -734,7 +759,39 @@ export class SlimCanvasGraphRenderer<
               options.frame
             )
           : (options.styleSample ?? null)
-      const fallbacks = this.visuals.exportFallbacks(visuals, width, height)
+      const customFallbacks = this.visuals.exportFallbacks(
+        visuals,
+        width,
+        height
+      )
+      const imageNodes = this.imageNodesOf(snapshot.nodes)
+      this.decorations.images.beginFrame()
+      for (const { style } of imageNodes) {
+        // Loads images outside the view too, so that an export has them.
+        const url = nodeImageUrl(style)
+        if (url !== null) this.decorations.images.request(url)
+      }
+      const fallbacks =
+        imageNodes.length === 0
+          ? customFallbacks
+          : Object.freeze([
+              ...customFallbacks,
+              ...this.decorations.missingImages(
+                scene
+                  ? imageNodes.filter((node) =>
+                      inViewport(
+                        nodeScreenBounds(
+                          node,
+                          worldToScreen(snapshot.viewport, node.position),
+                          snapshot.viewport.zoom
+                        ),
+                        width,
+                        height
+                      )
+                    )
+                  : imageNodes
+              )
+            ])
       if (options.assets === 'error' && fallbacks.length)
         throw new Error(
           'Image export has unavailable managed visual assets: ' +
@@ -803,7 +860,8 @@ export class SlimCanvasGraphRenderer<
           snapshot.viewport.zoom,
           node,
           visuals,
-          styles?.nodes.get(node.key)
+          styles?.nodes.get(node.key),
+          snapshot
         )
       })
       painter.end()
@@ -820,9 +878,10 @@ export class SlimCanvasGraphRenderer<
       )
       report = resolved.placementReport
       paintedLabels = resolved.labels
+      const behind = this.layers.labelBackground(snapshot, options.layerIds)
       for (const label of resolved.labels)
         if (labelInViewport(label, width, height))
-          this.drawLabel(context, label, snapshot.theme.backgroundColor)
+          this.drawLabel(context, label, behind(label))
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
       return {
@@ -845,6 +904,15 @@ export class SlimCanvasGraphRenderer<
     } finally {
       context.restore()
     }
+  }
+
+  private imageNodesOf(
+    nodes: readonly RenderNode<NodeData>[]
+  ): readonly RenderNode<NodeData>[] {
+    if (this.imageNodes?.nodes === nodes) return this.imageNodes.withImage
+    const withImage = nodes.filter((node) => node.style.image !== undefined)
+    this.imageNodes = arePreparedRecords(nodes) ? { nodes, withImage } : null
+    return withImage
   }
 
   getLabelPlacements(): LabelPlacementReport | null {
@@ -953,6 +1021,7 @@ export class SlimCanvasGraphRenderer<
       this.visuals.hasResolvers() ||
       this.labelOptions.sizeToNode ||
       this.labelOptions.edgeLabelGap !== undefined ||
+      snapshot.nodes.some((node) => node.style.badges?.length) ||
       (snapshot.edges.length > 0 && this.crossingOptions?.enabled) ||
       snapshot.labels.some(
         (label) => label.ownerType === 'edge' && label.pathAnchor
@@ -1024,11 +1093,7 @@ export class SlimCanvasGraphRenderer<
       resolveCrossings: this.resolveCrossings,
       ...(visuals
         ? {
-            nodeBounds: new Map(
-              [...visuals.nodes]
-                .filter(([, entry]) => entry.replacesBody)
-                .map(([key, entry]) => [key, entry.screenBounds])
-            ),
+            nodeBounds: this.visuals.nodeBounds(visuals),
             edgeBounds: new Map(
               [...visuals.edges].map(([key, entry]) => [key, entry.bounds])
             )
@@ -1278,12 +1343,19 @@ export class SlimCanvasGraphRenderer<
         (scene === null
           ? snapshot.nodes
           : scene.nodes.query(point).map((index) => snapshot.nodes[index]))
-      const node = findPickedNode(nodeCandidates, worldPoint, (node, point) => {
-        const custom = visuals?.nodes.get(node.key)
-        return custom?.replacesBody
-          ? this.visuals.hitNode(custom, point)
-          : nodeContains(node, point)
-      })
+      const node = findPickedNode(
+        nodeCandidates,
+        worldPoint,
+        (node, point) =>
+          this.visuals.containsNode(
+            visuals?.nodes.get(node.key),
+            node,
+            point
+          ) ||
+          (node.style.badges !== undefined &&
+            showsNodeVisuals(snapshot, node.id) &&
+            badgesContain(node, point))
+      )
 
       if (node !== null) {
         return {
@@ -1483,11 +1555,7 @@ export class SlimCanvasGraphRenderer<
       resolveCrossings: this.resolveCrossings,
       ...(visuals
         ? {
-            nodeBounds: new Map(
-              [...visuals.nodes]
-                .filter(([, entry]) => entry.replacesBody)
-                .map(([key, entry]) => [key, entry.screenBounds])
-            ),
+            nodeBounds: this.visuals.nodeBounds(visuals),
             edgeBounds: new Map(
               [...visuals.edges].map(([key, entry]) => [key, entry.bounds])
             )
@@ -1596,7 +1664,7 @@ export class SlimCanvasGraphRenderer<
         painter.edge(
           style,
           strokeWidth,
-          strokedEdgeGeometry(geometry, markers, strokeWidth),
+          strokedEdgeGeometry(geometry, markers, strokeWidth, 1, style.opacity),
           markers
         )
         painter.move(moved)
@@ -1611,7 +1679,13 @@ export class SlimCanvasGraphRenderer<
         painter.edge(
           style,
           strokeWidth,
-          strokedEdgeGeometry(geometry, markers, strokeWidth, scale),
+          strokedEdgeGeometry(
+            geometry,
+            markers,
+            strokeWidth,
+            scale,
+            style.opacity
+          ),
           markers.some((marker) => view.contains(marker.tip))
             ? markers
             : NO_MARKERS,
@@ -1684,7 +1758,13 @@ export class SlimCanvasGraphRenderer<
       painter.edge(
         edge.style,
         edge.style.strokeWidth,
-        strokedEdgeGeometry(geometry, markers, edge.style.strokeWidth),
+        strokedEdgeGeometry(
+          geometry,
+          markers,
+          edge.style.strokeWidth,
+          1,
+          edge.style.opacity
+        ),
         markers,
         1,
         paintStroke
@@ -1711,7 +1791,8 @@ export class SlimCanvasGraphRenderer<
     zoom: number,
     node: RenderNode<NodeData>,
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null,
-    paint?: Readonly<{ fill?: string; stroke?: string }>
+    paint: Readonly<{ fill?: string; stroke?: string }> | undefined,
+    snapshot: RenderSnapshot<NodeData, EdgeData>
   ): void {
     if (!node.style.visible || node.style.opacity <= 0) {
       return
@@ -1722,6 +1803,17 @@ export class SlimCanvasGraphRenderer<
       painter.node(node, center, zoom, custom?.bodyPaint ?? paint)
     if (custom)
       painter.isolated((context) => this.visuals.drawNode(context, custom))
+    if (hasNodeDecorations(node.style))
+      painter.isolated((context) =>
+        this.decorations.paint(
+          context,
+          snapshot,
+          node,
+          center,
+          zoom,
+          custom === undefined
+        )
+      )
   }
 
   private drawLabel(
@@ -1935,6 +2027,12 @@ export interface SlimCanvasGraphRendererOptions<
   /** Interpret native outlines of selected, highlighted, hovered, focused and dragged nodes as world units. */
   readonly worldInteractionNodeStroke?: WorldStrokeOptions
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
+  /**
+   * Loads the images that node styles name with `image`. Pass your own cache
+   * to share it, to change its limits or to load images in your own way. You
+   * dispose of it. Omitted: the renderer keeps up to 1,000 images.
+   */
+  readonly images?: CanvasImageCache
 }
 
 export interface AutomaticLabelOptions
@@ -1949,7 +2047,6 @@ export interface AutomaticLabelOptions
 
 interface ResolvedAutomaticLabelOptions extends AutomaticLabelOptions {
   readonly minZoom: number
-  readonly edgeMinZoom: number
   readonly collisionPadding: number
   readonly showEdgeLabels: boolean
 }
@@ -2031,7 +2128,11 @@ function resolveLabelOptions(
       options?.minZoom,
       defaultNodeLabelMinZoom(options?.mode)
     ),
-    edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
+    // Omitted, the label layout tells merged edges from ordinary ones.
+    edgeMinZoom:
+      options?.edgeMinZoom === undefined
+        ? undefined
+        : finiteNonNegative(options.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),
     showEdgeLabels: options?.showEdgeLabels ?? true,
     haloWidth: optionalNonNegative(options?.haloWidth, 'labels.haloWidth'),

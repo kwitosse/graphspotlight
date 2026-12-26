@@ -4,6 +4,7 @@ import type {
   GraphImageExportOptions,
   RenderEdge,
   RenderLabel,
+  RenderNode,
   RenderSnapshot
 } from './contract.js'
 import type {
@@ -30,9 +31,26 @@ import {
 import type { CanvasLayerOrder, CanvasLayerRuntime } from './layers.js'
 import type { LabelPlacementReport } from './label-placement.js'
 import { resolveLabelHaloWidth } from './label-rendering.js'
-import { inViewport, type ScreenBounds } from './spatial-scene.js'
+import type { NodeImages } from './node-images.js'
+import {
+  ICON_LINES_GRID,
+  ICON_LINE_WIDTH,
+  TEXT_BASELINE,
+  decorateNode,
+  drawNodeImage,
+  hasNodeDecorations,
+  nodeImageUrl,
+  type DecorationTarget
+} from './node-decorations.js'
+import { ICON_GRID, resolveNodeIcon } from './node-icons.js'
+import { showsNodeVisuals } from './display-detail.js'
+import {
+  inViewport,
+  nodeScreenBounds,
+  type ScreenBounds
+} from './spatial-scene.js'
 import { HALO_OPACITY } from './item-painter.js'
-import { traceNodeShape } from './node-shapes.js'
+import { nodeExtent, traceNodeShape } from './node-shapes.js'
 import { createViewport, worldToScreen, type ScreenPoint } from './viewport.js'
 import {
   SvgWriter,
@@ -171,6 +189,7 @@ export function paintSvgSnapshot<N, E>(input: {
   styleSample?: StylePaintSample | null
   visuals: ResolvedCanvasVisuals<N, E> | null
   runtime: CanvasVisualRuntime<N, E>
+  images: NodeImages
   layers: CanvasLayerRuntime<N, E>
   layerIds: ReadonlySet<string>
   options: GraphSvgExportOptions
@@ -403,6 +422,43 @@ export function paintSvgSnapshot<N, E>(input: {
     )
     writer.append('</g>', 0)
   }
+  const paintCustom = (
+    node: RenderNode<N>,
+    custom: NonNullable<
+      ReturnType<ResolvedCanvasVisuals<N, E>['nodes']['get']>
+    >,
+    center: ScreenPoint
+  ) => {
+    if (!custom.definition.svg) {
+      unavailable(
+        { ownerType: 'node', ownerId: node.id },
+        custom.screenBounds,
+        (context) => runtime.drawNode(context, custom)
+      )
+      return
+    }
+    const managedVector = custom.imageSvgLayers !== undefined
+    const bounds = custom.context.bounds
+    writer.append(
+      `<g transform="translate(${num(center.x)} ${num(center.y)}) scale(${num(view.zoom)})"${managedVector ? '' : ` opacity="${num(node.style.opacity)}"`} fill="${svgPaint(node.style.fill)}" stroke="${svgPaint(node.style.stroke)}" stroke-width="${num(node.style.strokeWidth / view.zoom)}">`
+    )
+    writer.append(
+      `<svg x="${num(bounds.minX)}" y="${num(bounds.minY)}" width="${num(bounds.maxX - bounds.minX)}" height="${num(bounds.maxY - bounds.minY)}" viewBox="${num(bounds.minX)} ${num(bounds.minY)} ${num(bounds.maxX - bounds.minX)} ${num(bounds.maxY - bounds.minY)}" overflow="hidden">`
+    )
+    const before = writer.rasterCount
+    runtime.svgNode(custom, writer)
+    if (writer.rasterCount > before)
+      raster.push({ ownerType: 'node', ownerId: node.id })
+    writer.append('</svg></g>', 0)
+  }
+  const decorations = new SvgNodeDecorations(
+    writer,
+    snapshot,
+    input.images,
+    rasterize,
+    (id, embedded) =>
+      (embedded ? raster : omitted).push({ ownerType: 'node', ownerId: id })
+  )
   layer('underlay')
   for (const [index, node] of snapshot.nodes.entries()) {
     if (!node.style.visible || node.style.opacity <= 0) continue
@@ -446,30 +502,21 @@ export function paintSvgSnapshot<N, E>(input: {
         writer.primitives([base])
       }
     }
-    if (!custom || !inViewport(custom.screenBounds, view.width, view.height))
-      continue
-    if (!custom.definition.svg) {
-      unavailable(
-        { ownerType: 'node', ownerId: node.id },
-        custom.screenBounds,
-        (context) => runtime.drawNode(context, custom)
+    if (custom && inViewport(custom.screenBounds, view.width, view.height))
+      paintCustom(node, custom, center)
+    if (
+      hasNodeDecorations(node.style) &&
+      showsNodeVisuals(snapshot, node.id) &&
+      inViewport(
+        nodeScreenBounds(node, center, view.zoom),
+        view.width,
+        view.height
       )
-      continue
-    }
-    const bounds = custom.context.bounds
-    writer.append(
-      `<g transform="translate(${num(center.x)} ${num(center.y)}) scale(${num(view.zoom)})"${managedVector ? '' : ` opacity="${num(node.style.opacity)}"`} fill="${svgPaint(node.style.fill)}" stroke="${svgPaint(node.style.stroke)}" stroke-width="${num(node.style.strokeWidth / view.zoom)}">`
     )
-    writer.append(
-      `<svg x="${num(bounds.minX)}" y="${num(bounds.minY)}" width="${num(bounds.maxX - bounds.minX)}" height="${num(bounds.maxY - bounds.minY)}" viewBox="${num(bounds.minX)} ${num(bounds.minY)} ${num(bounds.maxX - bounds.minX)} ${num(bounds.maxY - bounds.minY)}" overflow="hidden">`
-    )
-    const before = writer.rasterCount
-    runtime.svgNode(custom, writer)
-    if (writer.rasterCount > before)
-      raster.push({ ownerType: 'node', ownerId: node.id })
-    writer.append('</svg></g>', 0)
+      decorations.paint(node, center, custom === undefined)
   }
   layer('decoration')
+  const behind = layers.labelBackground(snapshot, layerIds)
   for (const label of labels) {
     const style = label.style as RenderLabel['style'] & {
         backgroundFill?: string
@@ -522,7 +569,7 @@ export function paintSvgSnapshot<N, E>(input: {
     const x = num(label.screenPoint.x / scale)
     const transform = scale === 1 ? '' : ` transform="scale(${num(scale)})"`
     writer.append(
-      `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
+      `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? behind(label))}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
     )
     const anchor = emBoxAnchor(label)
     let drawn = anchor ? input.baselineBelow(label, anchor) : undefined
@@ -601,6 +648,174 @@ export function paintSvgSnapshot<N, E>(input: {
         }
       : {})
   })
+}
+
+const MAX_SVG_IMAGE_PIXELS = 192
+
+/** Writes images, icons and badges of nodes. Images become embedded PNGs. */
+class SvgNodeDecorations implements DecorationTarget {
+  private readonly pictures = new Map<string, string>()
+
+  constructor(
+    private readonly writer: SvgWriter,
+    private readonly snapshot: RenderSnapshot,
+    private readonly images: NodeImages,
+    private readonly rasterize: Parameters<
+      typeof paintSvgSnapshot
+    >[0]['rasterize'],
+    private readonly report: (id: RenderNode['id'], embedded: boolean) => void
+  ) {}
+
+  paint(node: RenderNode, center: ScreenPoint, withBody: boolean): void {
+    const { theme, viewport } = this.snapshot
+    this.writer.append(
+      `<g opacity="${svgNumber(Math.min(1, node.style.opacity))}">`
+    )
+    const image = withBody && this.image(node, center)
+    decorateNode(
+      this,
+      node,
+      center,
+      viewport.zoom,
+      theme.backgroundColor,
+      withBody && !image
+    )
+    this.writer.append('</g>', 0)
+  }
+
+  private image(node: RenderNode, center: ScreenPoint): boolean {
+    const { style } = node
+    const url = nodeImageUrl(style)
+    if (url === null) return false
+    const state = this.images.peek(url)
+    if (state?.status !== 'ready') {
+      this.report(node.id, false)
+      return false
+    }
+    const { zoom } = this.snapshot.viewport
+    const extent = nodeExtent(node)
+    if (!(extent.x > 0 && extent.y > 0)) return true
+    const longest = 2 * Math.max(extent.x, extent.y)
+    // Twice the drawn size stays sharp on dense screens and in print.
+    const scale =
+      Math.max(1, Math.min(MAX_SVG_IMAGE_PIXELS, longest * zoom * 2)) / longest
+    const width = Math.ceil(2 * extent.x * scale),
+      height = Math.ceil(2 * extent.y * scale)
+    const key = JSON.stringify([
+      url,
+      style.imageFit,
+      style.shape,
+      node.boundary,
+      width,
+      height
+    ])
+    let href = this.pictures.get(key)
+    if (href === undefined) {
+      href = this.rasterize(
+        { minX: 0, minY: 0, maxX: width, maxY: height },
+        (context) =>
+          void drawNodeImage(
+            context,
+            node,
+            { x: width / 2, y: height / 2 },
+            scale,
+            state
+          )
+      )
+      this.pictures.set(key, href)
+    }
+    // The bitmap has one more pixel on each side.
+    const size = zoom / scale
+    this.writer.primitives([
+      {
+        type: 'image',
+        x: center.x - (width / 2 + 1) * size,
+        y: center.y - (height / 2 + 1) * size,
+        width: (width + 2) * size,
+        height: (height + 2) * size,
+        href
+      }
+    ])
+    if (style.imageFit !== 'contain' && style.strokeWidth > 0) {
+      const outline = new SvgPathBuilder()
+      traceNodeShape(
+        outline as unknown as CanvasRenderingContext2D,
+        node,
+        center,
+        zoom
+      )
+      this.writer.primitives([
+        {
+          type: 'path',
+          commands: outline.commands,
+          fill: 'none',
+          stroke: style.stroke,
+          strokeWidth: style.strokeWidth
+        }
+      ])
+    }
+    this.report(node.id, true)
+    return true
+  }
+
+  icon(icon: string, x: number, y: number, size: number, color: string): void {
+    const shape = resolveNodeIcon(icon)!
+    const lines = shape.kind === 'lines'
+    const scale = size / (lines ? ICON_LINES_GRID : ICON_GRID)
+    const shift = lines ? 0 : size / 2
+    this.writer.append(
+      `<g transform="translate(${svgNumber(x - shift)} ${svgNumber(y - shift)}) scale(${svgNumber(scale)})">`
+    )
+    this.writer.primitives(
+      lines
+        ? shape.lines.map((points) => ({
+            type: 'polyline',
+            points,
+            fill: 'none',
+            stroke: color,
+            strokeWidth: ICON_LINE_WIDTH,
+            strokeLineCap: 'round',
+            strokeLineJoin: 'round'
+          }))
+        : [{ type: 'path', commands: shape.commands, fill: color }]
+    )
+    this.writer.append('</g>', 0)
+  }
+
+  badge(
+    { x, y, width, height }: Parameters<DecorationTarget['badge']>[0],
+    color: string,
+    ring: string,
+    ringWidth: number
+  ): void {
+    this.writer.primitives([
+      {
+        type: 'rect',
+        x: x - ringWidth,
+        y: y - ringWidth,
+        width: width + 2 * ringWidth,
+        height: height + 2 * ringWidth,
+        rx: height / 2 + ringWidth,
+        fill: ring
+      },
+      { type: 'rect', x, y, width, height, rx: height / 2, fill: color }
+    ])
+  }
+
+  text(
+    text: string,
+    x: number,
+    y: number,
+    size: number,
+    _maxWidth: number,
+    color: string
+  ): void {
+    const { fontFamily } = this.snapshot.theme.label
+    this.writer.fontFamilies.add(fontFamily)
+    this.writer.append(
+      `<text x="${svgNumber(x)}" y="${svgNumber(y + size * TEXT_BASELINE)}" text-anchor="middle" font-family="${escapeSvg(fontFamily)}" font-size="${svgNumber(size)}" font-weight="600" fill="${svgPaint(color)}">${escapeSvg(xmlSafeText(text))}</text>`
+    )
+  }
 }
 
 /** Canvas tracing adapter, so vector nodes and arcs share the canonical geometry. */
