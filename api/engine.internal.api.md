@@ -65,6 +65,9 @@ function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeD
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
 
+// moveGraphCamera
+function moveGraphCamera<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, viewport: ViewportPartial): ViewportState;
+
 // onLayoutFit
 function onLayoutFit<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, listener: (viewport: ViewportState) => void): void;
 

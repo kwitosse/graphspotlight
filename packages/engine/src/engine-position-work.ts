@@ -58,6 +58,7 @@ import {
   type GraphSimulationResult
 } from './simulation.js'
 import { finishViewRefresh } from './engine-view.js'
+import { cameraBetween } from './layout-transition.js'
 import { createRegionContext } from './region-context.js'
 import {
   createRenderSnapshot,
@@ -263,22 +264,28 @@ export function startAnimation<NodeData, EdgeData>(
         )
       }
       if (ownsCamera) {
-        const zoom = interpolate(initialViewport.zoom, viewport.zoom, progress)
+        const { center, zoom } =
+          target === null
+            ? {
+                center: {
+                  x: interpolate(
+                    initialViewport.center.x,
+                    viewport.center.x,
+                    progress
+                  ),
+                  y: interpolate(
+                    initialViewport.center.y,
+                    viewport.center.y,
+                    progress
+                  )
+                },
+                zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
+              }
+            : cameraBetween(initialViewport, viewport, progress)
         runtime.viewport = constrainCamera(
           runtime,
           updateViewport(runtime.viewport, {
-            center: {
-              x: interpolate(
-                initialViewport.center.x,
-                viewport.center.x,
-                progress
-              ),
-              y: interpolate(
-                initialViewport.center.y,
-                viewport.center.y,
-                progress
-              )
-            },
+            center,
             zoom,
             ...(useTargetZoomLimits
               ? {

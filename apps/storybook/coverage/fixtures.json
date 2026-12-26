@@ -68,6 +68,7 @@
   "layout-geometry": "layout",
   "layout-pipeline": "layout",
   "layout-preview": "layout",
+  "layout-transition": "layout",
   "layout-webgl": "scale",
   "layouts-runtime": "layout",
   "local-artifact-repair": "layout",

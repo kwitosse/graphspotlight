@@ -54,6 +54,34 @@ test('choose a layout moves the same nodes into each arrangement', async ({
   }
 })
 
+test('nodes move to the chosen layout unless motion is reduced', async ({
+  page
+}) => {
+  /** How many different pictures appear in the second after the choice. */
+  const pictures = async () => {
+    await open(page, 'choose-layout--compare-layouts')
+    await page.evaluate(() => {
+      const canvas =
+        document.querySelector<HTMLCanvasElement>('.surface canvas')!
+      const seen = new Set<string>()
+      const look = () => {
+        seen.add(canvas.toDataURL())
+        requestAnimationFrame(look)
+      }
+      look()
+      Object.assign(window, { seen })
+    })
+    await page.getByRole('radio', { name: 'Circle' }).check({ force: true })
+    await page.waitForTimeout(1000)
+    return page.evaluate(
+      () => (window as unknown as { seen: Set<string> }).seen.size
+    )
+  }
+  expect(await pictures()).toBeGreaterThan(4)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await pictures()).toBeLessThanOrEqual(3)
+})
+
 test('new devices join without changing the known ones', async ({ page }) => {
   const { pixels, status } = await open(page, 'grow-graph--add-without-moving')
   const before = await pixels()

@@ -149,7 +149,8 @@ export function setLayoutGeometry<NodeData, EdgeData>(
   geometry: LayoutGeometrySnapshot | null
 ): void {
   assertActive(runtime)
-  runtime.animation?.cancel()
+  // Sizes for the next layout change nothing about the picture.
+  if (!runtime.layoutTransition) runtime.animation?.cancel()
   const viewSnapshot = runtime.engine.viewSnapshot()
   const snapshot =
     viewSnapshot.view === undefined ? runtime.engine.snapshot() : viewSnapshot
@@ -257,6 +258,7 @@ export function applyLayoutResult<NodeData, EdgeData>(
   )
 
   let appliedVersion = snapshotBefore.version
+  runtime.heldPlaces = null
   const previousExpectedPositionVersion = runtime.expectedLayoutPositionVersion
   if (animation !== undefined) {
     // Claim both position and camera publication after reentrant cleanup and
@@ -424,7 +426,10 @@ export function invalidateLayoutGeometry<NodeData, EdgeData>(
   runtime.simulation?.cancel('geometry-changed')
   if (
     !runtime.cameraAnimationContinuesOnGraphUpdates &&
-    !(positionsKept && runtime.cameraAnimationActive)
+    !(
+      positionsKept &&
+      (runtime.cameraAnimationActive || runtime.layoutTransition)
+    )
   )
     runtime.animation?.cancel()
   releaseLayoutArtifacts(runtime)

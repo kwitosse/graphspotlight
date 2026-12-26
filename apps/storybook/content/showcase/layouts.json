@@ -5,7 +5,7 @@
     "task": "layout",
     "title": "Choose a layout",
     "description": "See the same data as a tree, rings, a circle or a force layout, and watch the nodes move.",
-    "search": "layout tree radial rings circular force compare animate transition animateLayoutResult"
+    "search": "layout tree radial rings circular force compare animate transition layoutOptions morph smooth"
   },
   {
     "id": "grow-graph--add-without-moving",
