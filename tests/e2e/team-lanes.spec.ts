@@ -89,8 +89,9 @@ async function verifyLanes(page: Page) {
     const ratio = canvas.width / canvas.clientWidth
     return boxes.map((box) => {
       const data = context.getImageData(
-        Math.floor((box.screen.x + box.screen.width / 2) * ratio),
-        Math.floor((box.screen.y + box.screen.height / 2) * ratio),
+        // On a phone the name of the card above can cover the middle.
+        Math.floor((box.screen.x + box.screen.width * 0.92) * ratio),
+        Math.floor((box.screen.y + box.screen.height * 0.85) * ratio),
         1,
         1
       ).data
