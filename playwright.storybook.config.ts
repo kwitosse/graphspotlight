@@ -7,10 +7,23 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 12_000 },
   fullyParallel: true,
-  workers: 2,
-  use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  workers: process.env.CI ? 3 : 2,
+  use: {
+    baseURL,
+    // CI keeps no traces, and recording them slows every test down.
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
+    screenshot: 'only-on-failure'
+  },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: {
+          args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
+        }
+      }
+    },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },

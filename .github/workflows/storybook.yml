@@ -3,152 +3,16 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: storybook-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   coverage:
+    # Branch protection requires a check with exactly this name.
     name: Storybook coverage
-    # Restrict the private VM to approved owner-only PRs against a frozen base.
-    runs-on: >-
-      ${{ fromJSON(
-        github.event_name == 'pull_request' &&
-        github.event.pull_request.number == 319 &&
-        github.event.action == 'synchronize' &&
-        github.run_attempt == '1' &&
-        github.repository_id == '1476540846' &&
-        github.event.repository.private == true &&
-        github.event.repository.owner.id == 72748048 &&
-        github.event.pull_request.base.repo.id == 1476540846 &&
-        github.event.pull_request.base.ref == 'main' &&
-        github.event.pull_request.base.sha == 'ccb7d615c954dab7f02d65c6b8b3ea34324951b5' &&
-        github.event.pull_request.head.repo.id == 1476540846 &&
-        github.event.pull_request.head.repo.fork == false &&
-        github.event.pull_request.head.ref == 'integration/ui-release-candidate' &&
-        github.event.before == '000f176673996c9928368892f3a8939d642d70c6' &&
-        github.event.after != '' &&
-        github.event.after == github.event.pull_request.head.sha &&
-        github.event.pull_request.user.id == 72748048 &&
-        github.actor_id == '72748048' &&
-        github.triggering_actor == 'kwitosse' &&
-        '["self-hosted","Linux","ARM64","graphspotlight-ui-temp-arm64"]' ||
-        github.event_name == 'pull_request' &&
-        github.repository_id == '1476540846' &&
-        github.event.repository.private == true &&
-        github.event.pull_request.base.repo.id == 1476540846 &&
-        github.event.pull_request.base.ref == 'main' &&
-        github.event.pull_request.head.repo.id == 1476540846 &&
-        github.event.pull_request.head.repo.fork == false &&
-        ((github.event.pull_request.number == 295 &&
-          github.event.pull_request.head.ref == 'release/private-217-3-0110cf9d') ||
-         (github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' &&
-          github.event.pull_request.base.sha == '863b90af7cb97594e163dd2a4aee2023727957f5') ||
-         (github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' &&
-          github.event.pull_request.base.sha == '55bbe5c00ad237dd11c835ad88cb14e6e4f825e8') ||
-         (github.event.pull_request.number == 304 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == 'c63f29b1e72ca695a4f15338280543bd1ec90d57' &&
-          github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' &&
-          github.event.pull_request.base.sha == 'a85c2818aabf7d4130572d66c691f42ff49ae850') ||
-         (github.event.pull_request.number == 306 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '6db245abec55a6964564549883028152b43d5319' &&
-          github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index' &&
-          github.event.pull_request.base.sha == 'f8d6ef3be813258631eab6599e53519189b91ae0') ||
-         (github.event.pull_request.number == 303 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '1705d594e93bff6ab4eaad7cb1beb693de37430c' &&
-          github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges' &&
-          github.event.pull_request.base.sha == 'a8d5e484279a9bfe8a4ff9bc18375621e83651e0') ||
-         (github.event.pull_request.number == 311 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '418cd02fd58b3bcab4f5d44d2e4430f21ff4cf8e' &&
-          github.event.pull_request.head.ref == 'audit/keyboard-starter' &&
-          github.event.pull_request.base.sha == '2fd08e98fd24c2e6bbfa75a4ce3075097aebe67c') ||
-         (github.event.pull_request.number == 305 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '0cc2b2d65939e524e482c0684adb6da89e7d0793' &&
-          github.event.pull_request.head.ref == 'fix/audit-d-history' &&
-          github.event.pull_request.base.sha == 'a9850cf7401e3e5ffcbf3896d9efbc5e75608271') ||
-         (github.event.pull_request.number == 308 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '1a85b788a7bc502e0728096724d158ad9707d58a' &&
-          github.event.pull_request.head.ref == 'audit/private-site-profile' &&
-          github.event.pull_request.base.sha == '490d59f566148a56d1e3c3c3137b302f47cbaf49') ||
-         (github.event.pull_request.number == 312 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '3bd62966cf9c75b7146c38afb7d771a8d8d5522c' &&
-          github.event.pull_request.head.ref == 'design/catalog-graph-consistency' &&
-          github.event.pull_request.base.sha == 'dbaf1e1a04467a23d19f3fc456188f2b89520c86') ||
-         (github.event.pull_request.number == 309 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '393e783ebddb66cb2250d301aac78d609d5e90cf' &&
-          github.event.pull_request.head.ref == 'audit/live-update-buffer' &&
-          github.event.pull_request.base.sha == '06adc3c6c4d43bdbda407bebb3a20c26096f4456') ||
-         (github.event.pull_request.number == 310 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == 'f31ee04ae90687d16ee2a13fec249f1bc73fc074' &&
-          github.event.pull_request.head.ref == 'audit/binding-package-evidence' &&
-          github.event.pull_request.base.sha == '71790ba2040e506f26b9e71865e5115615d0a08c') ||
-         (github.event.pull_request.number == 301 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '7a74ddbb885783f825324e51dd25eb022117be08' &&
-          github.event.pull_request.head.ref == 'design/canvas-atlas' &&
-          github.event.pull_request.base.sha == '443bbcd32c17f38a22ccc8114e17f67db9474dfc') ||
-         (github.event.pull_request.number == 313 &&
-          github.event.action == 'synchronize' &&
-          github.event.before == '9211e135471507ae948c13bfa3142ceb1ee226e7' &&
-          github.event.pull_request.head.ref == 'design/storybook-workbench' &&
-          github.event.pull_request.base.sha == '7cc2409c3dffb80f54357d3cbfb9f97701666dcd')) &&
-        github.event.pull_request.user.id == 72748048 &&
-        github.actor_id == '72748048' &&
-        github.triggering_actor == 'kwitosse' &&
-        '["self-hosted","Linux","ARM64","graphspotlight-showcase-mac"]' ||
-        (github.repository_id == '1476540846' &&
-         github.event.repository.private == true &&
-         github.event.pull_request.base.repo.id == 1476540846 &&
-         github.event.pull_request.head.repo.id == 1476540846 &&
-         github.event.pull_request.head.repo.fork == false &&
-         (github.event.pull_request.head.ref == 'integration/ui-release-candidate' ||
-          github.event.pull_request.number == 295 ||
-          github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' ||
-          github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' ||
-          github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' ||
-          github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index' ||
-          github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges' ||
-          github.event.pull_request.head.ref == 'audit/keyboard-starter' ||
-          github.event.pull_request.head.ref == 'fix/audit-d-history' ||
-          github.event.pull_request.head.ref == 'audit/private-site-profile' ||
-          github.event.pull_request.head.ref == 'design/catalog-graph-consistency' ||
-          github.event.pull_request.head.ref == 'audit/live-update-buffer' ||
-          github.event.pull_request.head.ref == 'audit/binding-package-evidence' ||
-          github.event.pull_request.head.ref == 'design/canvas-atlas' ||
-          github.event.pull_request.head.ref == 'design/storybook-workbench') &&
-         '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
-        '["ubuntu-latest"]'
-      ) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Verify temporary UI runner
-        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.head.ref == 'integration/ui-release-candidate' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_HEAD_REF" = integration/ui-release-candidate
-          test "$RUNNER_NAME" = graphspotlight-temp-ci
-          test "$RUNNER_OS/$RUNNER_ARCH" = Linux/ARM64
-          test "$(uname -s)/$(uname -m)" = Linux/aarch64
-          test "$(id -u)" -ne 0
-          . /etc/os-release
-          test "$ID" = ubuntu
-          test -f /.dockerenv
-          test ! -S /var/run/docker.sock
-      - name: Verify private Linux VM
-        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.head.ref != 'integration/ui-release-candidate' }}
-        run: |
-          set -euo pipefail
-          test "$RUNNER_NAME" = graphspotlight-mac-arm64
-          test "$RUNNER_OS/$RUNNER_ARCH" = Linux/ARM64
-          test "$(uname -s)/$(uname -m)" = Linux/aarch64
-          test "$(id -u)" -ne 0
-          systemd-detect-virt --quiet --vm
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -156,131 +20,23 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.23.5
-      - name: Install pinned pnpm on the hosted runner
-        if: ${{ runner.environment == 'github-hosted' }}
-        run: npm install --global pnpm@11.7.0
-      - name: Prepare private runner tools in job temp
-        if: ${{ runner.environment == 'self-hosted' }}
-        env:
-          EXPECTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_PR_HEAD"
-          if [[ "$RUNNER_NAME" == graphspotlight-temp-ci ]]; then
-            # Only this workflow may differ from the reviewed UI aggregate.
-            test "$(git cat-file commit HEAD | sed -n '/^$/q; s/^parent //p')" = 000f176673996c9928368892f3a8939d642d70c6
-            files="$(git -c core.quotePath=true ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/storybook.yml"' | sha256sum)"
-            test "${files%% *}" = 3cabe80114cbeedfd8ad017ae211ab1e67782947e733e6aae7a175b3c52cd6ce
-          fi
-          job_dir="$(mktemp -d "$RUNNER_TEMP/graphspotlight-storybook.XXXXXX")"
-          export npm_config_cache="$job_dir/npm-cache"
-          npm install --prefix "$job_dir/pnpm" --no-audit --no-fund --no-save pnpm@11.7.0
-          printf '%s\n' "$job_dir/pnpm/node_modules/.bin" >> "$GITHUB_PATH"
-          printf '%s\n' "XDG_CACHE_HOME=$job_dir/cache" "XDG_DATA_HOME=$job_dir/data" "npm_config_cache=$job_dir/npm-cache" "PLAYWRIGHT_BROWSERS_PATH=$job_dir/browsers" >> "$GITHUB_ENV"
+      - run: npm install --global pnpm@11.7.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
+      - name: Build the site and install browsers
+        run: |
+          pnpm exec playwright install --with-deps chromium firefox webkit > "$RUNNER_TEMP/browsers.log" 2>&1 &
+          browsers=$!
+          pnpm site:build
+          wait "$browsers" || { cat "$RUNNER_TEMP/browsers.log"; exit 1; }
+      # The site build compiled the packages that the next checks read.
       - name: Check the public API against the reviewed snapshot
-        run: pnpm build && pnpm api:check
-      - run: pnpm site:build
-      - name: Verify combined API documentation
-        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.number == 301 && github.event.pull_request.head.ref == 'design/canvas-atlas' }}
-        run: pnpm docs:api:check
-      - name: Install browsers and system dependencies on the hosted runner
-        if: ${{ runner.environment == 'github-hosted' }}
-        run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - name: Verify system dependencies and install browsers on the private runner
-        if: ${{ runner.environment == 'self-hosted' }}
-        run: |
-          set -euo pipefail
-          pnpm exec playwright install-deps --dry-run chromium firefox webkit
-          pnpm exec playwright install chromium firefox webkit
-      - name: Verify private Quickstart profile
-        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.number == 308 && github.event.pull_request.head.ref == 'audit/private-site-profile' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --test scripts/private-site-profile.test.mjs
-          build_log="$(mktemp "$RUNNER_TEMP/graphspotlight-quickstart.XXXXXX")"
-          node scripts/build-private-site-profile.mjs | tee "$build_log"
-          profile="$(sed -n 's/^Private site profile: //p' "$build_log")"
-          [[ "$profile" =~ ^dist/private-site-profile-[[:alnum:]]+$ ]]
-          node scripts/check-private-site-profile.mjs "$profile"
-      - name: Verify bundled outage model and README capture
-        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          pnpm exec vitest run tests/network-outage.test.ts
-          asset=docs/assets/readme-waterpipe.png
-          capture="$(mktemp -d "$RUNNER_TEMP/readme-waterpipe.XXXXXX")"
-          cp -p -- "$asset" "$capture/original.png"
-          trap 'cp -p -- "$capture/original.png" "$asset"; rm -rf -- "$capture"' EXIT
-          node scripts/capture-readme-graphs.mjs --waterpipe
-          python3 - "$capture/original.png" "$asset" <<'PY'
-          import struct
-          import sys
-          from pathlib import Path
-
-          def dimensions(path):
-              data = Path(path).read_bytes()
-              if data[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
-                  raise SystemExit(f"Invalid PNG: {path}")
-              return struct.unpack(">II", data[16:24])
-
-          before, after = map(dimensions, sys.argv[1:])
-          if before != after:
-              raise SystemExit(f"Unexpected capture size: {after}, expected {before}")
-          print(f"Waterpipe capture rendered at {after[0]} x {after[1]}")
-          PY
-          mkdir -p dist/storybook-evidence
-          cp -- "$asset" dist/storybook-evidence/readme-waterpipe-linux-arm64.png
-          cp -p -- "$capture/original.png" "$asset"
-          git diff --exit-code -- "$asset"
+        run: pnpm api:check
       - run: pnpm storybook:smoke
       - run: pnpm storybook:consumer:check
-      # Hosted PRs retain the coverage job summary and test results only.
-      # Never archive the raw site or PR-controlled evidence directories.
+        env:
+          GRAPHORA_PACKAGES_BUILT: '1'
+      # Pull requests keep only the job summary and test results.
+      # Never archive the raw site or evidence that a pull request controls.
       - if: ${{ !cancelled() }}
         run: pnpm storybook:coverage
-      - name: Preserve private Storybook and site evidence
-        if: ${{ !cancelled() && runner.environment == 'self-hosted' }}
-        shell: bash
-        env:
-          EXPECTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          umask 077
-          test "$(git rev-parse HEAD)" = "$EXPECTED_PR_HEAD"
-          [[ "$EXPECTED_PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
-          [[ "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
-          test -s dist/site/storybook/coverage.json
-          test -s dist/site/storybook/index.json
-          test -s dist/site/index.html
-          state="$HOME/.local/state/graphspotlight/private-storybook"
-          mkdir -p -- "$state"
-          test -O "$state"
-          test "$(stat -c '%a' "$state")" = 700
-          destination="$state/$EXPECTED_PR_HEAD-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          test ! -e "$destination"
-          scratch="$(mktemp -d "$state/.evidence.XXXXXX")"
-          trap 'rm -rf -- "$scratch"' EXIT
-          evidence="storybook-evidence-$EXPECTED_PR_HEAD.tar.gz"
-          site="site-$EXPECTED_PR_HEAD.tar.gz"
-          inputs=(site/storybook/coverage.json site/storybook/index.json)
-          if [ -d dist/storybook-evidence ]; then inputs+=(storybook-evidence); fi
-          tar -C dist --exclude='*/.*' -czf "$scratch/$evidence" "${inputs[@]}"
-          tar -C dist/site --exclude='*/.*' -czf "$scratch/$site" .
-          tar -tzf "$scratch/$evidence" site/storybook/coverage.json site/storybook/index.json >/dev/null
-          tar -tzf "$scratch/$site" ./index.html ./storybook/index.json >/dev/null
-          printf 'repository=%s\nhead=%s\nrun=%s\nattempt=%s\nrunner=%s\n' \
-            "$GITHUB_REPOSITORY" "$EXPECTED_PR_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$RUNNER_NAME" > "$scratch/provenance.txt"
-          (cd "$scratch" && sha256sum "$evidence" "$site" provenance.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
-          mv -T -- "$scratch" "$destination"
-          {
-            printf 'Private Storybook evidence persisted for `%s` (run %s, attempt %s).\n\n' \
-              "$EXPECTED_PR_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
-            printf '~~~text\n'
-            cat "$destination/SHA256SUMS"
-            printf '~~~\n'
-          } >> "$GITHUB_STEP_SUMMARY"
