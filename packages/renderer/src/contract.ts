@@ -342,6 +342,12 @@ export interface ResolvedNodeStyle {
    */
   readonly haloWidth?: number
   /**
+   * Smallest width or height, whichever is larger, in CSS pixels when the
+   * graph is zoomed out. The outline gets thinner on very small nodes.
+   * Omitted: 4. `0` turns both off.
+   */
+  readonly minSize?: number
+  /**
    * Icon on the body: `server`, `document`, `image`, or SVG path data on a
    * 24 x 24 grid, such as an icon of `@mdi/js`. `none` removes an icon that a
    * theme or rule sets.
@@ -428,6 +434,11 @@ export interface ResolvedLabelStyle {
    * Omitted: `below`.
    */
   readonly placement?: 'below' | 'inside'
+  /**
+   * Labels with a higher number get their place first when space is short.
+   * Omitted: 0. Among equals, larger nodes and then nodes with more edges win.
+   */
+  readonly priority?: number
   /** Text advance width in CSS pixels; glyph overhang can extend beyond it. */
   readonly maxWidth?: number
   readonly maxLines?: number

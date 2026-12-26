@@ -50,7 +50,12 @@ import {
   type ScreenBounds
 } from './spatial-scene.js'
 import { HALO_OPACITY } from './item-painter.js'
-import { nodeExtent, traceNodeShape } from './node-shapes.js'
+import {
+  nodeExtent,
+  nodeOutlineWidth,
+  nodeZoom,
+  traceNodeShape
+} from './node-shapes.js'
 import { createViewport, worldToScreen, type ScreenPoint } from './viewport.js'
 import {
   SvgWriter,
@@ -472,14 +477,14 @@ export function paintSvgSnapshot<N, E>(input: {
         path as unknown as CanvasRenderingContext2D,
         node,
         center,
-        view.zoom
+        nodeZoom(node, view.zoom)
       )
       const base = {
         type: 'path',
         commands: path.commands,
         fill: paint?.fill ?? node.style.fill,
         stroke: paint?.stroke ?? node.style.stroke,
-        strokeWidth: input.nativeNodes[index].style.strokeWidth,
+        strokeWidth: nodeOutlineWidth(input.nativeNodes[index], view.zoom),
         opacity: Math.min(1, node.style.opacity)
       } as const
       if (node.style.haloWidth! > 0)
@@ -676,7 +681,7 @@ class SvgNodeDecorations implements DecorationTarget {
       this,
       node,
       center,
-      viewport.zoom,
+      nodeZoom(node, viewport.zoom),
       theme.backgroundColor,
       withBody && !image
     )
@@ -692,7 +697,7 @@ class SvgNodeDecorations implements DecorationTarget {
       this.report(node.id, false)
       return false
     }
-    const { zoom } = this.snapshot.viewport
+    const zoom = nodeZoom(node, this.snapshot.viewport.zoom)
     const extent = nodeExtent(node)
     if (!(extent.x > 0 && extent.y > 0)) return true
     const longest = 2 * Math.max(extent.x, extent.y)

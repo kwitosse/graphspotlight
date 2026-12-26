@@ -139,14 +139,14 @@ describe('labels of merged edges', () => {
   const options: Options = {
     graph: {
       nodes: [
-        { id: 'a', position: { x: -300, y: 0 } },
-        { id: 'b', position: { x: 300, y: 0 } },
-        { id: 'c', position: { x: 300, y: 200 } }
+        { id: 'a', position: { x: -280, y: 0 } },
+        { id: 'b', position: { x: 80, y: 0 } },
+        { id: 'c', position: { x: 280, y: 0 } }
       ],
       edges: [
         { id: '1', source: 'a', target: 'b', label: 'one' },
         { id: '2', source: 'a', target: 'b', label: 'two' },
-        { id: '3', source: 'b', target: 'c', label: 'single' }
+        { id: '3', source: 'b', target: 'c', label: 'one long label' }
       ]
     },
     viewEdgeAggregation: {
@@ -161,7 +161,7 @@ describe('labels of merged edges', () => {
       .sort()
 
   it('stay visible as long as node names do', () => {
-    expect(shown(1)).toEqual(['2 links', 'single'])
+    expect(shown(1)).toEqual(['2 links', 'one long label'])
     expect(shown(0.4)).toEqual(['2 links'])
     expect(shown(0.4, { mode: 'placement', minZoom: 0.3 })).toEqual(['2 links'])
     expect(shown(0.3)).toEqual([])
@@ -169,7 +169,10 @@ describe('labels of merged edges', () => {
 
   it('follow a threshold of the application', () => {
     expect(shown(0.4, { edgeMinZoom: 0.5 })).toEqual([])
-    expect(shown(0.4, { edgeMinZoom: 0.2 })).toEqual(['2 links', 'single'])
+    expect(shown(0.4, { edgeMinZoom: 0.2 })).toEqual([
+      '2 links',
+      'one long label'
+    ])
     expect(resolveVisibleLabelIds(snapshotOf(options, 0.4))).toHaveLength(1)
   })
 })

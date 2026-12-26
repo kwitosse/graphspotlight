@@ -2075,7 +2075,9 @@ describe('CanvasGraphRenderer', () => {
       ]
     }
     expect(resolveVisibleLabelIds(snapshot)).toEqual([node.id, edge.id])
-    expect(resolveVisibleLabelIds(snapshot, { mode: 'automatic' })).toEqual([])
+    expect(
+      resolveVisibleLabelIds(snapshot, { mode: 'automatic', minZoom: 0.65 })
+    ).toEqual([])
     expect(
       resolveVisibleLabelIds(snapshot, {
         mode: 'automatic',

@@ -2033,6 +2033,7 @@ interface ResolvedInteractionStyleSet {
 // ResolvedLabelStyle
 interface ResolvedLabelStyle {
     readonly placement?: 'below' | 'inside';
+    readonly priority?: number;
     readonly maxWidth?: number;
     readonly maxLines?: number;
     readonly lineHeight?: number;
@@ -2062,6 +2063,7 @@ interface ResolvedNodeStyle {
     readonly opacity: number;
     readonly visible: boolean;
     readonly haloWidth?: number;
+    readonly minSize?: number;
     readonly icon?: string;
     readonly iconColor?: string;
     readonly image?: string;

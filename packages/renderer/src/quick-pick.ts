@@ -2,13 +2,14 @@ import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
 import { createEdgeShaper } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import { badgeBounds } from './node-decorations.js'
-import { nodeExtent, sameNodeBody } from './node-shapes.js'
+import { nodeExtent, nodeZoom, sameNodeBody } from './node-shapes.js'
 import {
   addIncidentEdges,
   edgeEndPlaces,
   recordChanges,
   type RecordChanges
 } from './record-changes.js'
+import { MIN_NODE_HIT_SIZE } from './spatial-scene.js'
 import type { WorldPoint } from './viewport.js'
 
 /** World center and half extents of each node. */
@@ -16,6 +17,8 @@ interface NodeRows {
   readonly boxes: Float32Array
   /** Bounds the error of 32-bit coordinates. */
   rounding: number
+  /** CSS pixels from the center within which the pointer hits every node. */
+  reach: number
 }
 
 /**
@@ -61,13 +64,14 @@ export function pickCandidates(
   const edges = recordChanges(snapshot.edges)
 
   const isNodeNear = (
-    { boxes, rounding }: NodeRows,
+    { boxes, rounding, reach }: NodeRows,
     place: number
   ): boolean => {
     const at = place * 4
+    const margin = rounding + reach / zoom
     return (
-      Math.abs(boxes[at] - x) <= boxes[at + 2] + rounding &&
-      Math.abs(boxes[at + 1] - y) <= boxes[at + 3] + rounding
+      Math.abs(boxes[at] - x) <= boxes[at + 2] + margin &&
+      Math.abs(boxes[at + 1] - y) <= boxes[at + 3] + margin
     )
   }
   const single = createNodeRows(1)
@@ -159,7 +163,11 @@ function search<Rows>(
 const roundingAt = (value: number) => Math.abs(value) * 2 ** -22
 
 function createNodeRows(count: number): NodeRows {
-  return { boxes: new Float32Array(count * 4), rounding: 0 }
+  return {
+    boxes: new Float32Array(count * 4),
+    rounding: 0,
+    reach: MIN_NODE_HIT_SIZE / 2
+  }
 }
 
 function writeNodeRow(rows: NodeRows, at: number, node: RenderNode): void {
@@ -175,6 +183,10 @@ function writeNodeRow(rows: NodeRows, at: number, node: RenderNode): void {
   rows.boxes[at * 4 + 1] = y
   rows.boxes[at * 4 + 2] = extent.x
   rows.boxes[at * 4 + 3] = extent.y
+  rows.reach = Math.max(
+    rows.reach,
+    Math.max(extent.x, extent.y) * nodeZoom(node, 0)
+  )
   rows.rounding = Math.max(
     rows.rounding,
     roundingAt(x) + roundingAt(extent.x),

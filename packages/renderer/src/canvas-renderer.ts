@@ -12,7 +12,6 @@ import {
   type ResolvedCanvasVisuals
 } from './custom-visuals.js'
 import {
-  defaultNodeLabelMinZoom,
   addWorldLabelFitZoomBreaks,
   labelsUseEdges,
   resolveRenderLabelLayouts,
@@ -82,6 +81,7 @@ import {
 } from './viewport-raster.js'
 import {
   createSpatialScene,
+  MIN_NODE_HIT_SIZE,
   nodeScreenBounds,
   inViewport,
   worldEdgeBoundsZoomBreak,
@@ -93,11 +93,12 @@ import {
   NodeDecorations,
   badgesContain,
   hasNodeDecorations,
-  nodeImageUrl
+  nodeImageUrl,
+  reachBelow
 } from './node-decorations.js'
 import { showsNodeVisuals } from './display-detail.js'
 import type { CanvasImageCache } from './image-assets.js'
-import { nodeExtent } from './node-shapes.js'
+import { nodeContains, nodeExtent, nodeZoom } from './node-shapes.js'
 import type { ScreenBounds } from './spatial-scene.js'
 import type {
   GraphImageAssetFallback,
@@ -128,6 +129,7 @@ import { warnUndrawableColor } from './color-warning.js'
 import {
   createEdgeShaper,
   distanceToEdgePath,
+  renderNodesByKey,
   resolveEdgeGeometries,
   type EdgePathGeometry
 } from './edge-geometry.js'
@@ -970,8 +972,11 @@ export class SlimCanvasGraphRenderer<
       if (!context) return undefined
       const metrics = new CanvasLabelMetricsCache(context, scratch)
       const origin = snapshot.nodes[0]?.position ?? snapshot.viewport.center
+      const native = this.hasAffineFitGeometry(snapshot)
+      const smallNodes = native ? snapshot.nodes : undefined
+      const scene = native ? withExactSize(snapshot) : snapshot
       const at = (viewport: ViewportState) => ({
-        ...snapshot,
+        ...scene,
         viewport,
         displayDetail: undefined
       })
@@ -986,9 +991,9 @@ export class SlimCanvasGraphRenderer<
           }),
           metrics,
           true,
-          layerIds
+          layerIds,
+          smallNodes
         )
-      const native = this.hasAffineFitGeometry(snapshot)
       const zoomBreaks = new Set<number>()
       if (native) {
         this.addFitStrokeZoomBreaks(snapshot, zoomBreaks)
@@ -998,7 +1003,13 @@ export class SlimCanvasGraphRenderer<
         snapshot.viewport,
         options,
         (viewport) =>
-          this.imageExportBounds(at(viewport), metrics, true, layerIds),
+          this.imageExportBounds(
+            at(viewport),
+            metrics,
+            true,
+            layerIds,
+            smallNodes
+          ),
         origin,
         panExtent,
         native
@@ -1089,13 +1100,15 @@ export class SlimCanvasGraphRenderer<
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
     includeLabelHalo = false,
-    layerIds?: ReadonlySet<string>
+    layerIds?: ReadonlySet<string>,
+    smallNodes?: readonly RenderNode[]
   ): ScreenBounds | null {
     const boxes = this.imageExportBoxes(
       snapshot,
       metrics,
       includeLabelHalo,
-      layerIds
+      layerIds,
+      smallNodes
     )
     if (boxes.length === 0) return null
     let minX = Infinity,
@@ -1118,7 +1131,12 @@ export class SlimCanvasGraphRenderer<
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
     includeLabelHalo: boolean,
-    layerIds?: ReadonlySet<string>
+    layerIds?: ReadonlySet<string>,
+    /**
+     * The nodes before `withExactSize`. They add boxes for their smallest size,
+     * so that the sides of all boxes are linear in the zoom.
+     */
+    smallNodes?: readonly RenderNode[]
   ): readonly ScreenBounds[] {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
@@ -1137,8 +1155,17 @@ export class SlimCanvasGraphRenderer<
     })
     const boxes: ScreenBounds[] = []
     snapshot.nodes.forEach((node, index) => {
-      if (node.style.visible && node.style.opacity > 0)
-        boxes.push(scene.nodeBounds[index])
+      if (!node.style.visible || node.style.opacity <= 0) return
+      boxes.push(scene.nodeBounds[index])
+      const small = smallNodes?.[index]
+      if (small && nodeZoom(small, 0) > 0)
+        boxes.push(
+          nodeScreenBounds(
+            small,
+            worldToScreen(snapshot.viewport, node.position),
+            0
+          )
+        )
     })
     snapshot.edges.forEach((edge, index) => {
       if (edge.style.visible && edge.style.opacity > 0) {
@@ -1171,6 +1198,7 @@ export class SlimCanvasGraphRenderer<
         maxY: start.y + layer.height * zoom + bottom
       })
     }
+    const smallByKey = smallNodes && renderNodesByKey(smallNodes)
     let labelEnvelope = 0
     for (const label of resolveRenderLabelLayouts(
       native,
@@ -1183,12 +1211,26 @@ export class SlimCanvasGraphRenderer<
       const halo = includeLabelHalo ? (label.haloWidth ?? 0) / 2 : 0
       const halfWidth = extent.width / 2 + halo,
         height = extent.height + halo * 2
-      boxes.push({
+      const box = {
         minX: label.screenPoint.x - halfWidth,
         maxX: label.screenPoint.x + halfWidth,
         minY: label.screenPoint.y - height / 2,
         maxY: label.screenPoint.y + height / 2
-      })
+      }
+      boxes.push(box)
+      const small =
+        label.ownerType === 'node' && label.layoutCenter === undefined
+          ? smallByKey?.get(label.ownerKey)
+          : undefined
+      if (small && nodeZoom(small, 0) > 0) {
+        const lower =
+          reachBelow(small) * (nodeZoom(small, 0) - snapshot.viewport.zoom)
+        boxes.push({
+          ...box,
+          minY: box.minY + lower,
+          maxY: box.maxY + lower
+        })
+      }
       labelEnvelope = Math.max(labelEnvelope, halfWidth * 2, height)
     }
     if (this.labelOptions.mode !== 'placement') return boxes
@@ -1385,19 +1427,27 @@ export class SlimCanvasGraphRenderer<
         (scene === null
           ? snapshot.nodes
           : scene.nodes.query(point).map((index) => snapshot.nodes[index]))
-      const node = findPickedNode(
-        nodeCandidates,
-        worldPoint,
-        (node, point) =>
-          this.visuals.containsNode(
-            visuals?.nodes.get(node.key),
-            node,
-            point
-          ) ||
-          (node.style.badges !== undefined &&
-            showsNodeVisuals(snapshot, node.id) &&
-            badgesContain(node, point))
-      )
+      const { zoom } = snapshot.viewport
+      const node =
+        findPickedNode(nodeCandidates, worldPoint, (node, { x, y }) => {
+          const custom = visuals?.nodes.get(node.key)
+          // Built-in bodies can be drawn larger than the zoom makes them.
+          const scale = zoom / nodeZoom(node, zoom)
+          const point = { x: x * scale, y: y * scale }
+          return (
+            this.visuals.containsNode(
+              custom,
+              node,
+              custom ? { x, y } : point
+            ) ||
+            (custom !== undefined &&
+              !custom.replacesBody &&
+              nodeContains(node, point)) ||
+            (node.style.badges !== undefined &&
+              showsNodeVisuals(snapshot, node.id) &&
+              badgesContain(node, point))
+          )
+        }) ?? findNearestNode(nodeCandidates, worldPoint, zoom)
 
       if (node !== null) {
         return {
@@ -2019,6 +2069,19 @@ function interactionStrokeNodeIds(interaction: RenderSnapshot['interaction']) {
   ])
 }
 
+/** Nodes that stay in exact proportion to the zoom, as a fit needs them. */
+function withExactSize<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>
+): RenderSnapshot<NodeData, EdgeData> {
+  return {
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, minSize: 0 }
+    }))
+  }
+}
+
 function fitNodeBodySpan(
   snapshot: RenderSnapshot,
   origin: WorldPoint
@@ -2088,7 +2151,7 @@ export interface AutomaticLabelOptions
 }
 
 interface ResolvedAutomaticLabelOptions extends AutomaticLabelOptions {
-  readonly minZoom: number
+  readonly minZoom: number | undefined
   readonly collisionPadding: number
   readonly showEdgeLabels: boolean
 }
@@ -2147,6 +2210,36 @@ function findPickedNode<NodeData>(
 }
 
 /**
+ * The closest of the small nodes near a point. Without this, a node that is
+ * drawn with a few pixels could hardly be hit, because its edges are closer.
+ */
+function findNearestNode<NodeData>(
+  nodes: readonly RenderNode<NodeData>[],
+  worldPoint: ScreenPoint,
+  zoom: number
+): { readonly node: RenderNode<NodeData>; readonly distance: number } | null {
+  let nearest: { node: RenderNode<NodeData>; distance: number } | null = null
+  for (const node of nodes) {
+    if (!node.style.visible || node.style.opacity <= 0) continue
+    const x = worldPoint.x - node.position.x
+    const y = worldPoint.y - node.position.y
+    const extent = nodeExtent(node)
+    const scale = nodeZoom(node, zoom)
+    const margin = MIN_NODE_HIT_SIZE / 2 - Math.min(extent.x, extent.y) * scale
+    if (!(margin > 0) || !(extent.x > 0 && extent.y > 0)) continue
+    const outside = Math.hypot(
+      Math.max(0, Math.abs(x) * zoom - extent.x * scale),
+      Math.max(0, Math.abs(y) * zoom - extent.y * scale)
+    )
+    const distance = Math.hypot(x, y)
+    // Of two equally close nodes, the later one is on top.
+    if (outside <= margin && distance <= (nearest?.distance ?? Infinity))
+      nearest = { node, distance }
+  }
+  return nearest
+}
+
+/**
  * The ids of the labels that automatic placement shows for this snapshot. Text
  * widths are estimated, so the result can differ from a drawn Canvas.
  */
@@ -2166,11 +2259,11 @@ function resolveLabelOptions(
 ): ResolvedAutomaticLabelOptions {
   return {
     ...options,
-    minZoom: finiteNonNegative(
-      options?.minZoom,
-      defaultNodeLabelMinZoom(options?.mode)
-    ),
-    // Omitted, the label layout tells merged edges from ordinary ones.
+    // Omitted, the label layout picks both. It also looks at the size of the
+    // nodes, and tells merged edges from ordinary ones.
+    minZoom: isFiniteNonNegative(options?.minZoom)
+      ? options.minZoom
+      : undefined,
     edgeMinZoom:
       options?.edgeMinZoom === undefined
         ? undefined
@@ -2197,11 +2290,13 @@ function optionalNonNegative(
   return value
 }
 
+function isFiniteNonNegative(value: number | undefined): value is number {
+  return value !== undefined && Number.isFinite(value) && value >= 0
+}
+
 function finiteNonNegative(
   value: number | undefined,
   fallback: number
 ): number {
-  return value === undefined || !Number.isFinite(value) || value < 0
-    ? fallback
-    : value
+  return isFiniteNonNegative(value) ? value : fallback
 }

@@ -42,9 +42,10 @@ const renderer = new CanvasGraphRenderer({
 ```
 
 Canvas and WebGL use automatic labels by default. At low zoom they keep
-selected, focused, or hovered labels and labels with authored positions. At
-higher zoom they suppress overlapping ordinary labels. Labels hidden by
-resolved styles stay hidden in every mode.
+selected, focused, or hovered labels, labels with authored positions, the names
+of large nodes and a few names of important nodes. At higher zoom they suppress
+overlapping ordinary labels. Labels hidden by resolved styles stay hidden in
+every mode.
 Use `labels: { mode: 'all' }` to draw all visible labels at every zoom, including
 when exporting an annotated view.
 
@@ -175,6 +176,16 @@ frame then stays centered on the bounds at `minZoom`.
 
 Use `worldToScreen`, `screenToWorld`, `panBy`, `zoomAt`, and `fitBounds` for
 coordinate and camera math.
+
+## Small nodes
+
+When a graph is zoomed out, no node gets smaller than 4 CSS pixels, and the
+outline gets thinner so that the fill stays visible. A `minSize` in a node style
+or style rule changes the limit. `minSize: 0` draws nodes in their exact size.
+Fitting, labels, picking and exports use the drawn size.
+
+A small node also reacts to a pointer up to 6 pixels from its center, before any
+edge that runs there.
 
 ## Picking
 
