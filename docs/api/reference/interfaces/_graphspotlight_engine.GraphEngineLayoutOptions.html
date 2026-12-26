@@ -12,7 +12,7 @@
 <li><a href="" aria-current="page">GraphEngineLayoutOptions</a></li></ul>
 <h1>Interface GraphEngineLayoutOptions</h1></div>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">GraphEngineLayoutOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#animate">animate</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="_graphspotlight_engine.GraphAnimationOptions.html" class="tsd-signature-type tsd-kind-interface">GraphAnimationOptions</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#fittoview">fitToView</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="_graphspotlight_engine.GraphEngineFitOptions.html" class="tsd-signature-type tsd-kind-interface">GraphEngineFitOptions</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#measurenodes">measureNodes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Pick</span><span class="tsd-signature-symbol">&lt;</span><a href="_graphspotlight_engine.CreateLayoutGeometryOptions.html" class="tsd-signature-type tsd-kind-interface">CreateLayoutGeometryOptions</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">&quot;padding&quot;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#output">output</a><span class="tsd-signature-symbol">?:</span> <a href="_graphspotlight_layouts.LayoutOutputRequest.html" class="tsd-signature-type tsd-kind-interface">LayoutOutputRequest</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="19762">
+<section class="tsd-panel tsd-hierarchy" data-refl="19820">
 <h4>Hierarchy (<a href="../hierarchy.html#@graphspotlight/engine.GraphEngineLayoutOptions">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">GraphEngineLayoutOptions</span>
@@ -36,10 +36,13 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="animate"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>animate</span><a href="#animate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">animate</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="_graphspotlight_engine.GraphAnimationOptions.html" class="tsd-signature-type tsd-kind-interface">GraphAnimationOptions</a></div>
-<div class="tsd-comment tsd-typography"><p>Let nodes that already have a place glide to their new one, together with
-the camera. The run is finished as soon as the new positions are applied,
-before the movement ends. Users who prefer reduced motion see no movement.
-Defaults to false.</p>
+<div class="tsd-comment tsd-typography"><p>Moves nodes, edges and camera smoothly from the current picture to the new
+one. <code>true</code> takes half a second. The layout itself is applied at once, so
+whatever interrupts the movement leaves the finished layout.</p>
+<p>The first layout appears without movement, and so does every layout for
+people who prefer reduced motion. Graphs with more than 20,000 nodes and
+edges in view change at once, and a device that cannot draw the movement
+smoothly ends it early.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fittoview"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>fit<wbr/>To<wbr/>View</span><a href="#fittoview" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
