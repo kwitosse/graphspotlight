@@ -4,6 +4,7 @@ import {
   type PickResult,
   type WorldPoint
 } from '@graphspotlight/renderer'
+import { isCardTarget } from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
 import {
@@ -90,10 +91,11 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
   let openedAt = engine.getViewport()
   let press: { id: number; x: number; y: number; timer: number } | null = null
 
-  /** The surface or its drawing, but not a panel above it. */
+  /** The surface, its drawing or a node card, but not a panel above it. */
   const isGraph = (target: EventTarget | null) => {
     if (target === surface) return true
     const element = target as Element
+    if (isCardTarget(surface, element)) return true
     return (
       element.localName === 'canvas' &&
       (element.parentElement === surface ||

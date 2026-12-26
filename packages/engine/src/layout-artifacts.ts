@@ -151,7 +151,8 @@ export function applyArtifactUpdates(
 
 /**
  * Drops the routes whose edge is no longer visible or whose nodes are no longer
- * at the route's ends. Returns the same object when every route still fits.
+ * at the route's ends. A self-loop depends on one node only and moves with it.
+ * Returns the same object when every route still fits.
  */
 export function keepUnmovedRoutes<NodeData, EdgeData>(
   artifacts: GraphLayoutArtifacts,
@@ -163,17 +164,41 @@ export function keepUnmovedRoutes<NodeData, EdgeData>(
     snapshot.nodes.map((node) => [node.key, node.position])
   )
   const edges = new Map(snapshot.edges.map((edge) => [edge.key, edge]))
-  const kept = edgeRoutes.filter(({ id, key, points }) => {
+  let moved = false
+  const kept = edgeRoutes.flatMap((route): LayoutEdgeRoute[] => {
+    const { id, key, points } = route
     const edge = edges.get(key)
-    return (
-      edge?.id === id &&
-      samePoint(points[0], positions.get(edge.sourceKey)) &&
+    if (edge?.id !== id) return []
+    const source = positions.get(edge.sourceKey)
+    if (
+      samePoint(points[0], source) &&
       samePoint(points[points.length - 1], positions.get(edge.targetKey))
     )
+      return [route]
+    if (edge.sourceKey !== edge.targetKey || !source) return []
+    moved = true
+    return [moveLoop(route, source)]
   })
-  if (kept.length === edgeRoutes.length) return artifacts
+  if (!moved && kept.length === edgeRoutes.length) return artifacts
   if (kept.length === 0) return EMPTY_LAYOUT_ARTIFACTS
   return Object.freeze({ ...artifacts, edgeRoutes: Object.freeze(kept) })
+}
+
+function moveLoop(route: LayoutEdgeRoute, center: Point): LayoutEdgeRoute {
+  const { points } = route
+  const x = center.x - points[0].x,
+    y = center.y - points[0].y
+  return Object.freeze({
+    ...route,
+    points: Object.freeze(
+      points.map((point, index) =>
+        // The ends must equal the node center exactly.
+        index === 0 || index === points.length - 1
+          ? Object.freeze({ x: center.x, y: center.y })
+          : Object.freeze({ x: point.x + x, y: point.y + y })
+      )
+    )
+  })
 }
 
 function resolveUpdate<T>(

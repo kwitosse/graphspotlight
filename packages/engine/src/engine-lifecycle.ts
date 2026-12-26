@@ -1,3 +1,4 @@
+import { warnFlatHost } from './setup-warnings.js'
 import type { EngineState } from './engine-state.js'
 import { assertActive, unsubscribeOnce } from './engine-lifecycle-events.js'
 import {
@@ -60,7 +61,9 @@ export function mount<NodeData, EdgeData>(
   resizeRenderer(runtime, size)
   if (runtime.mountOwner !== owner) return
   observeContainer(runtime, owner, container)
-  if (runtime.mountOwner === owner) scheduleRenderIfMounted(runtime, 'mount')
+  if (runtime.mountOwner !== owner) return
+  scheduleRenderIfMounted(runtime, 'mount')
+  warnFlatHost(runtime, container)
 }
 
 export function unmount<NodeData, EdgeData>(
@@ -190,6 +193,7 @@ export function destroy<NodeData, EdgeData>(
   runtime.styleRules = normalizeStyleRules({})
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.routesCheckedFor = null
+  runtime.shownArtifacts = null
   runtime.layoutGeometry = null
   runtime.renderSnapshotCache = null
   runtime.renderRecords = new RenderRecordCache()

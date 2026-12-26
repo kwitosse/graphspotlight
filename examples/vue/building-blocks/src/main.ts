@@ -3,15 +3,18 @@ import type { GraphId, GraphNode } from '@graphspotlight/core'
 import type {
   GraphFilterFacet,
   GraphItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphStyleRules
 } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
   Graph,
   GraphContextMenu,
   GraphControls,
+  GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphNeighborhood,
   GraphMinimap,
   GraphPanel,
   GraphSearch,
@@ -19,6 +22,9 @@ import {
   useGraphView,
   type GraphExpose,
   type GraphFilterExpose,
+  type GraphLegendItem,
+  type GraphLegendScale,
+  type GraphLegendSection,
   type GraphPanelPosition,
   type GraphSearchExpose,
   type GraphTimelineExpose
@@ -249,6 +255,83 @@ const TimelineGraph = defineComponent(() => {
   ]
 })
 
+// The colors of the graph and its legend. Scales of the renderer package fit too.
+const colors: GraphLegendScale = {
+  legend: [
+    { kind: 'value', input: 'app', output: '#2563eb' },
+    { kind: 'value', input: 'service', output: '#d97706' },
+    { kind: 'missing', input: null, output: '#64748b' }
+  ]
+}
+const colorOf = (kind?: string) =>
+  String(colors.legend.find(({ input }) => input === (kind ?? null))?.output)
+const network = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { kind: 'app' } },
+    { id: 'search', label: 'Search', data: { kind: 'service' } },
+    { id: 'chat', label: 'Chat', data: { kind: 'service' } },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-search', source: 'web', target: 'search' },
+    { id: 'web-chat', source: 'web', target: 'chat' },
+    { id: 'chat-mail', source: 'chat', target: 'mail', label: 'planned' }
+  ]
+}
+const networkStyles: GraphStyleRules<{ kind: string }> = {
+  nodes: [
+    {
+      id: 'kind',
+      appearance: ({ data }) => ({ node: { fill: colorOf(data?.kind) } })
+    }
+  ],
+  edges: [
+    {
+      id: 'planned',
+      when: ({ label }) => label === 'planned',
+      appearance: { edge: { strokeDash: [6, 4] } }
+    }
+  ]
+}
+const planned: GraphLegendItem = {
+  label: 'Planned',
+  color: '#64748b',
+  size: 2,
+  dashed: true,
+  edge: (edge) => edge.label === 'planned'
+}
+const web: GraphLegendItem = { label: 'Start', node: ({ id }) => id === 'web' }
+const kinds: Record<string, string> = { app: 'App', service: 'Service' }
+const kindSection: GraphLegendSection<{ kind: string }> = {
+  title: 'Kind',
+  scale: colors,
+  nodeValue: (node) => node.data?.kind,
+  format: (kind) => (kind === null ? 'Unknown' : kinds[kind]!),
+  items: [web]
+}
+const lineSection: GraphLegendSection = {
+  title: 'Lines',
+  scale: { legend: [{ kind: 'value', input: 'used', output: '#94a3b8' }] },
+  edgeValue: (edge) => (edge.label === 'planned' ? undefined : 'used'),
+  format: () => 'In use',
+  items: [planned]
+}
+const legendSections = [kindSection, lineSection]
+
+const LegendGraph = defineComponent(() => () => [
+  h('h2', 'Explain colors and lines'),
+  h(
+    Graph,
+    {
+      graph: network,
+      styleRules: networkStyles,
+      ariaLabel: 'Services by kind',
+      class: 'graph',
+      style: 'height: 26rem'
+    },
+    () => h(GraphLegend, { sections: legendSections })
+  )
+])
 interface Owned {
   team: string
 }
@@ -260,9 +343,19 @@ const owned = {
     { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
   ],
   edges: [
-    { id: 'web-orders', source: 'web', target: 'orders' },
-    { id: 'orders-payments', source: 'orders', target: 'payments' },
-    { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+    { id: 'web-orders', source: 'web', target: 'orders', directed: true },
+    {
+      id: 'orders-payments',
+      source: 'orders',
+      target: 'payments',
+      directed: true
+    },
+    {
+      id: 'payments-ledger',
+      source: 'payments',
+      target: 'ledger',
+      directed: true
+    }
   ]
 }
 const facets: GraphFilterFacet<Owned>[] = [
@@ -273,6 +366,7 @@ const ExploreGraph = defineComponent(() => {
   const chosen = shallowRef('None')
   const search = shallowRef<GraphSearchExpose | null>(null)
   const filter = shallowRef<GraphFilterExpose | null>(null)
+  const focused = shallowRef<string | null>(null)
   const menu = (target: GraphMenuTarget<Owned>) => [
     target.type === 'node' && {
       label: 'Open runbook',
@@ -298,7 +392,14 @@ const ExploreGraph = defineComponent(() => {
               ? `Ask the ${item.node.data?.team} team`
               : 'A call between two services'
         }),
-        h(GraphContextMenu, { items: menu })
+        h(GraphContextMenu, { items: menu }),
+        h(GraphNeighborhood, {
+          nodeId: focused.value,
+          steps: 2,
+          direction: 'in',
+          others: 'hide',
+          fitToView: true
+        })
       ]
     ),
     // Your own buttons can use the controls too.
@@ -318,6 +419,14 @@ const ExploreGraph = defineComponent(() => {
       },
       'Only finance'
     ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => (focused.value = focused.value ? null : 'payments')
+      },
+      'Only what leads to payments'
+    ),
     h('output', { 'aria-label': 'Chosen entry' }, chosen.value)
   ]
 })
@@ -328,5 +437,6 @@ createApp(() => [
   h(OrgChart),
   h(FixedChart),
   h(TimelineGraph),
+  h(LegendGraph),
   h(ExploreGraph)
 ]).mount('#app')

@@ -51,7 +51,8 @@ export class CircularLayout<
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'circular'
   readonly capabilities = Object.freeze({
-    nodeGeometry: 'optional' as const
+    nodeGeometry: 'optional' as const,
+    measuresNodes: true
   })
 
   readonly options: ResolvedCircularLayoutOptions

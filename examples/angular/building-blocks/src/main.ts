@@ -10,14 +10,19 @@ import {
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
+  GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
   GraphMinimapComponent,
+  GraphNeighborhoodComponent,
   GraphPanelComponent,
   GraphSearchComponent,
   GraphTimelineComponent,
   injectGraphEngine,
   type GraphContextMenuEvent,
+  type GraphLegendItem,
+  type GraphLegendScale,
+  type GraphLegendSection,
   type GraphPanelPosition
 } from '@graphspotlight/angular'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
@@ -25,7 +30,8 @@ import type {
   GraphEngine,
   GraphFilterFacet,
   GraphItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphStyleRules
 } from '@graphspotlight/engine'
 import type { HoverTarget } from '@graphspotlight/interactions'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
@@ -58,9 +64,19 @@ const owned: RawGraph<Owned> = {
     { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
   ],
   edges: [
-    { id: 'web-orders', source: 'web', target: 'orders' },
-    { id: 'orders-payments', source: 'orders', target: 'payments' },
-    { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+    { id: 'web-orders', source: 'web', target: 'orders', directed: true },
+    {
+      id: 'orders-payments',
+      source: 'orders',
+      target: 'payments',
+      directed: true
+    },
+    {
+      id: 'payments-ledger',
+      source: 'payments',
+      target: 'ledger',
+      directed: true
+    }
   ]
 }
 
@@ -126,6 +142,70 @@ const withMail: RawGraph = {
   ]
 }
 
+// The colors of the graph and its legend. Scales of the renderer package fit too.
+const colors: GraphLegendScale = {
+  legend: [
+    { kind: 'value', input: 'app', output: '#2563eb' },
+    { kind: 'value', input: 'service', output: '#d97706' },
+    { kind: 'missing', input: null, output: '#64748b' }
+  ]
+}
+const colorOf = (kind?: string) =>
+  String(colors.legend.find(({ input }) => input === (kind ?? null))?.output)
+const network: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { kind: 'app' } },
+    { id: 'search', label: 'Search', data: { kind: 'service' } },
+    { id: 'chat', label: 'Chat', data: { kind: 'service' } },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-search', source: 'web', target: 'search' },
+    { id: 'web-chat', source: 'web', target: 'chat' },
+    { id: 'chat-mail', source: 'chat', target: 'mail', label: 'planned' }
+  ]
+}
+const networkStyles: GraphStyleRules<{ kind: string }> = {
+  nodes: [
+    {
+      id: 'kind',
+      appearance: ({ data }) => ({ node: { fill: colorOf(data?.kind) } })
+    }
+  ],
+  edges: [
+    {
+      id: 'planned',
+      when: ({ label }) => label === 'planned',
+      appearance: { edge: { strokeDash: [6, 4] } }
+    }
+  ]
+}
+const planned: GraphLegendItem = {
+  label: 'Planned',
+  color: '#64748b',
+  size: 2,
+  dashed: true,
+  edge: (edge) => edge.label === 'planned'
+}
+const web: GraphLegendItem = { label: 'Start', node: ({ id }) => id === 'web' }
+const kinds: Record<string, string> = { app: 'App', service: 'Service' }
+const kindSection: GraphLegendSection<{ kind: string }> = {
+  title: 'Kind',
+  scale: colors,
+  nodeValue: (node) => node.data?.kind,
+  format: (kind) => (kind === null ? 'Unknown' : kinds[kind]!),
+  items: [web]
+}
+const lineSection: GraphLegendSection = {
+  title: 'Lines',
+  scale: { legend: [{ kind: 'value', input: 'used', output: '#94a3b8' }] },
+  edgeValue: (edge) => (edge.label === 'planned' ? undefined : 'used'),
+  format: () => 'In use',
+  items: [planned]
+}
+type Sections = ReturnType<GraphLegendComponent['sections']>
+const legendSections: Sections = [kindSection, lineSection]
+
 // Your own component inside the graph reaches the engine around it.
 @Component({
   selector: 'center-button',
@@ -151,9 +231,11 @@ class CenterButton {
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
+    GraphLegendComponent,
     GraphDetailsComponent,
     GraphFilterComponent,
     GraphMinimapComponent,
+    GraphNeighborhoodComponent,
     GraphPanelComponent,
     GraphSearchComponent,
     GraphTimelineComponent
@@ -243,6 +325,16 @@ class CenterButton {
     </div>
     <output aria-label="Shown year">{{ year() }}</output>
 
+    <h2>Explain colors and lines</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="network"
+        [styleRules]="networkStyles"
+        ariaLabel="Services by kind"
+      >
+        <graphspotlight-legend [sections]="legendSections" />
+      </graphspotlight-graph>
+    </div>
     <h2>Find, filter and inspect</h2>
     <div class="graph">
       <graphspotlight-graph
@@ -258,12 +350,20 @@ class CenterButton {
           {{ advice() }}
         </graphspotlight-details>
         <graphspotlight-context-menu [items]="menu" />
+        <graphspotlight-neighborhood
+          [nodeId]="onlyPayments() ? 'payments' : null"
+          [steps]="2"
+          direction="in"
+        />
       </graphspotlight-graph>
     </div>
     <!-- Your own buttons can use the controls too. -->
     <button type="button" (click)="search.focus()">Find a service</button>
     <button type="button" (click)="filter.setHidden({ Team: ['Shop'] })">
       Only finance
+    </button>
+    <button type="button" (click)="onlyPayments.set(!onlyPayments())">
+      Only what leads to payments
     </button>
     <output aria-label="Chosen entry">{{ chosen() }}</output>
 
@@ -313,6 +413,7 @@ class Example {
   ]
   readonly shown = signal<GraphItem<Owned> | null>(null)
   readonly chosen = signal('None')
+  readonly onlyPayments = signal(false)
   readonly advice = computed(() => {
     const item = this.shown()
     return item?.type === 'node'
@@ -329,6 +430,9 @@ class Example {
   readonly history = history
   readonly year = signal(2024)
   readonly yearOf = (node: GraphNode<{ year: number }>) => node.data?.year
+  readonly network = network
+  readonly networkStyles = networkStyles
+  readonly legendSections = legendSections
   readonly groups = groups
   readonly team = team
   readonly teams = teams

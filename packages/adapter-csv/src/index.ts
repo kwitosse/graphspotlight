@@ -15,5 +15,6 @@ export type {
   CsvEdgeColumns,
   CsvGraphInput,
   CsvGraphExportOptions,
-  CsvGraphExportResult
+  CsvGraphExportResult,
+  CsvOmittedFields
 } from './types.js'

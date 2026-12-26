@@ -62,12 +62,24 @@ export interface GraphEngineLayoutOptions {
    * large nodes can overlap.
    */
   readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
+  /**
+   * Brings the graph into view after the layout. `true` fits whole nodes and
+   * their names with a small margin, at most at zoom 1.25. Options without
+   * `maxZoom` stop at zoom 2, so that a few nodes do not fill the view.
+   */
   readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
+  /**
+   * Let nodes that already have a place glide to their new one, together with
+   * the camera. The run is finished as soon as the new positions are applied,
+   * before the movement ends. Users who prefer reduced motion see no movement.
+   * Defaults to false.
+   */
+  readonly animate?: boolean | GraphAnimationOptions
 }
 
 export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptions {
-  /** Continue a camera-only animation across valid source and group updates. Defaults to cancel. */
+  /** Continue a camera-only animation across valid source, filter and group updates. Defaults to cancel. */
   readonly graphUpdates?: 'cancel' | 'continue'
   /** Adopt an explicit target zoom range. A target from this engine’s getFitViewport opts in automatically. */
   readonly useTargetZoomLimits?: boolean
@@ -76,7 +88,7 @@ export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptio
 export interface GraphEngineLayoutAnimationOptions
   extends
     GraphAnimationOptions,
-    Omit<GraphEngineLayoutOptions, 'measureNodes'> {
+    Omit<GraphEngineLayoutOptions, 'measureNodes' | 'animate'> {
   /** Explicit starts for newly visible members, e.g. their former group center. */
   readonly fromPositions?: readonly LayoutNodePosition[]
   /**

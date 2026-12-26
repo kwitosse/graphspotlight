@@ -70,7 +70,8 @@ export function ServiceMap() {
 
 Nodes without positions are arranged automatically. Three things to know:
 
-- Give the graph a height. A host without one stays blank.
+- The graph fills its parent. Give the parent or the graph itself a height, or
+  it stays blank.
 - Keep `graph` outside the component or memoize it. A new object reloads the
   data and arranges the nodes again.
 - Use stable node and edge IDs, so that a selection can lead back to your
@@ -136,6 +137,21 @@ content in a corner, and `useGraphView` gives your components the view. Minimap,
 boxes and buttons need the default Canvas renderer. See
 [the React guide](../../docs/concepts/react.md#zoom-buttons-minimap-and-your-own-content).
 
+## Draw nodes with your own components
+
+```tsx
+<Graph
+  graph={graph}
+  renderNode={({ label, selected }) => (
+    <div className={selected ? 'card selected' : 'card'}>{label}</div>
+  )}
+  style={{ height: 600 }}
+/>
+```
+
+The graph measures the content and keeps the cards apart. Cards can be dragged, and
+their buttons and links keep working.
+
 ## Search, filter and inspect
 
 ```tsx
@@ -165,7 +181,7 @@ export function TeamGraph() {
 ```
 
 People jump to a node by name, switch teams off and read the data of the selected
-node. `GraphContextMenu` adds a right-click menu. See
+node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. See
 [search, filter and inspect](../../docs/guides/explore.md).
 
 ## Show changes over time
@@ -247,14 +263,14 @@ export function LayeredServiceMap() {
 To keep a graph with few nodes from filling the view, add `maxZoom: 1.25` to
 `fitToViewOnLayout`.
 
-If your nodes are larger than the default circles, for example cards with a
-width and height, add `layoutOptions={{ measureNodes: { padding: 12 } }}`.
-Hierarchical and other geometry-aware layouts then reserve room for each node.
+The built-in layouts reserve room for the size of each node. For more space
+between them, add `layoutOptions={{ measureNodes: { padding: 12 } }}`.
 
 Without a `layout`, the component arranges the graph once with a force layout
 if no node has a position. Pass `layout={null}` to place the nodes yourself.
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+it is first shown, unless a node is already visible. After a `layout` that you
+pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 Add `followNewNodes` to keep new nodes of live data in view until a person moves

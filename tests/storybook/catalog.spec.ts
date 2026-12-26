@@ -182,11 +182,8 @@ for (let shard = 0; shard < shardCount; shard++) {
         if (response.status() >= 400)
           broken.push(response.status() + ' ' + response.url())
       })
-      await page.route('**/*', (route) =>
-        new URL(route.request().url()).origin === baseURL
-          ? route.continue()
-          : route.abort()
-      )
+      // The browser blocks other hosts through its launch options. A route
+      // here would turn off its cache and double the time of each story.
       for (const story of stories.filter(
         (_row, index) => index % shardCount === shard
       )) {
@@ -1030,15 +1027,10 @@ test('measured ELK returns real JSON sections and rejects unsupported constraint
   await expect(result).toContainText('"elk.direction": "RIGHT"')
   await expect(result).toContainText('"elk.edgeRouting": "POLYLINE"')
   await expect(result).toContainText('NODES_AND_EDGES')
-  await page.getByLabel('Request exact pins, ports and compound nodes').check()
+  await page.getByLabel('Request exact pins and unnamed ports').check()
   await expect(result).toContainText('"preflight": "unsupported"')
   await expect(result).toContainText('"sent": 0')
-  for (const issue of [
-    'fixed-nodes',
-    'unknown-fixed-node',
-    'ports',
-    'compound'
-  ])
+  for (const issue of ['fixed-nodes', 'unknown-fixed-node', 'ports'])
     await expect(result).toContainText('"code": "' + issue + '"')
 })
 

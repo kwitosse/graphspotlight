@@ -145,6 +145,14 @@ export type {
   GraphControlsOptions,
   GraphControlTexts
 } from './graph-controls.js'
+export { attachGraphLegend } from './graph-legend.js'
+export type {
+  GraphLegendHandle,
+  GraphLegendItem,
+  GraphLegendOptions,
+  GraphLegendScale,
+  GraphLegendSection
+} from './graph-legend.js'
 export { attachGraphContextMenu } from './graph-context-menu.js'
 export type {
   GraphContextMenuHandle,
@@ -170,6 +178,12 @@ export type {
   GraphFilterTexts,
   GraphFilterValue
 } from './graph-filter.js'
+export { attachGraphNeighborhood } from './graph-neighborhood.js'
+export type {
+  GraphNeighborhoodDirection,
+  GraphNeighborhoodHandle,
+  GraphNeighborhoodOptions
+} from './graph-neighborhood.js'
 export type {
   GraphItem,
   GraphItemControlOptions,

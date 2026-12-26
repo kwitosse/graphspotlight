@@ -53,8 +53,8 @@ const graph = {
 </template>
 ```
 
-Set the height on `Graph` itself. It does not fill the height of its parent, and
-without a height the graph stays blank.
+The graph fills its parent. Give the parent or `Graph` itself a height, or the
+graph stays blank.
 
 Nodes without positions are arranged automatically. Pass a layout from
 `@graphspotlight/layouts` to choose another arrangement, or `:layout="null"` to
@@ -76,7 +76,7 @@ for the branches of a tree. `GraphTimeline` shows the graph at one moment and
 plays how it changed. See [zoom buttons, minimap, groups and trees](../../docs/concepts/vue.md#zoom-buttons-minimap-groups-and-trees).
 
 `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people find
-nodes, hide some, read their data and open a menu. See
+nodes, hide some, read their data and open a menu. `GraphNeighborhood` shows only what is within a few steps of a node. See
 [search, filter and inspect](../../docs/guides/explore.md).
 
 ## Selection and events

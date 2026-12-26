@@ -74,6 +74,7 @@ class GraphComponent {
     constructor();
     centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean;
     exportImage(options?: GraphImageExportOptions): GraphImageExport | null;
+    exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null;
     fitToView(options?: GraphEngineFitOptions): ViewportState | null;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphComponent, "graphspotlight-graph", never, {
@@ -412,6 +413,7 @@ interface GraphEngineLayoutOptions {
     readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
     readonly fitToView?: GraphEngineFitOptions | boolean;
     readonly output?: LayoutOutputRequest;
+    readonly animate?: GraphAnimationOptions | boolean;
 }
 
 // GraphFilterComponent @experimental
@@ -529,6 +531,67 @@ type GraphItem<NodeData = unknown, EdgeData = unknown> = {
 // GraphItemTime
 type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
 
+// GraphLegendComponent @experimental
+class GraphLegendComponent {
+    readonly position: import("@angular/core").InputSignal<GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<GraphEngine<any, any> | null | undefined>;
+    readonly sections: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphLegendSection<any, any>[]>;
+    readonly label: import("@angular/core").InputSignal<string | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphLegendComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphLegendComponent, "graphspotlight-legend", never, {
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "label": {
+            "alias": "label";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "sections": {
+            "alias": "sections";
+            "isSignal": true;
+            "required": true;
+        };
+    }, {}, never, never, true, never>;
+}
+
+// GraphLegendItem
+interface GraphLegendItem<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly color?: string;
+    readonly size?: number;
+    readonly dashed?: boolean;
+    readonly node?: (node: GraphNode<NodeData>) => boolean;
+    readonly edge?: (edge: GraphEdge<EdgeData>) => boolean;
+}
+
+// GraphLegendScale
+interface GraphLegendScale {
+    readonly legend: readonly {
+        readonly input: number | string | null;
+        readonly kind: 'missing' | 'value';
+        readonly output: number | string;
+    }[];
+}
+
+// GraphLegendSection
+interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
+    readonly title?: string;
+    readonly scale?: GraphLegendScale;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => unknown;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => unknown;
+    readonly format?: (value: number | string | null) => string;
+    readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
+}
+
 // GraphMenuEntry
 type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
 
@@ -588,6 +651,53 @@ class GraphMinimapComponent {
         };
     }, {}, never, never, true, never>;
 }
+
+// GraphNeighborhoodComponent @experimental
+class GraphNeighborhoodComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly nodeId: import("@angular/core").InputSignal<GraphId | null | undefined>;
+    readonly steps: import("@angular/core").InputSignal<number>;
+    readonly direction: import("@angular/core").InputSignal<GraphNeighborhoodDirection>;
+    readonly others: import("@angular/core").InputSignal<"fade" | "hide">;
+    readonly fitToView: import("@angular/core").InputSignal<boolean>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphNeighborhoodComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphNeighborhoodComponent, "graphspotlight-neighborhood", never, {
+        "direction": {
+            "alias": "direction";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fitToView": {
+            "alias": "fitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "nodeId": {
+            "alias": "nodeId";
+            "isSignal": true;
+            "required": true;
+        };
+        "others": {
+            "alias": "others";
+            "isSignal": true;
+            "required": false;
+        };
+        "steps": {
+            "alias": "steps";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
+// GraphNeighborhoodDirection
+type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
 
 // GraphNodeClickEvent
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
@@ -692,6 +802,48 @@ class GraphSearchComponent {
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphSvgExport
+interface GraphSvgExport {
+    readonly styleTransitions?: StyleTransitionReport;
+    readonly edgeFlow?: EdgeFlowReport;
+    readonly edgeCrossings?: EdgeCrossingReport;
+    readonly type: 'image/svg+xml';
+    readonly svg: string;
+    readonly dataUrl: string;
+    readonly width: number;
+    readonly height: number;
+    readonly scale?: number;
+    readonly viewBox: readonly [
+        number,
+        number,
+        number,
+        number
+    ];
+    readonly scope: 'graph' | 'selection' | 'viewport';
+    readonly empty: boolean;
+    readonly omittedLayerIds: readonly string[];
+    readonly includedLayerIds: readonly string[];
+    readonly unboundedLayerIds: readonly string[];
+    readonly omittedVisuals: readonly GraphSvgVisualReference[];
+    readonly rasterVisualIds: readonly GraphSvgVisualReference[];
+    readonly containsRasterImages: boolean;
+    readonly fontFamilies: readonly string[];
+    readonly labelPlacementBudget?: {
+        readonly omittedCount: number;
+        readonly reason: 'time' | 'work';
+    };
+}
+
+// GraphSvgExportOptions
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+    readonly scale?: number;
+    readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
+    readonly maxElements?: number;
+    readonly maxBytes?: number;
+    readonly maxRasterPixels?: number;
+    readonly includeLabelPlacementBudget?: boolean;
 }
 
 // GraphTime
@@ -845,6 +997,7 @@ interface RenderThemeInput {
     readonly edge?: EdgeStyleInput;
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
+    readonly denseEdge?: Partial<DenseEdgeStyle> | false;
 }
 
 // SelectionState

@@ -66,8 +66,8 @@ Compare app-owned investigation views, WebGL exploration, grouping and distribut
 
 ## Before you decide
 
-GraphSpotlight’s library code is public under the MIT license. All 23 packages
-are available on npm as `0.1.0-alpha.5`.
+GraphSpotlight’s library code is public under the MIT license. All 24 packages
+are available on npm as `0.1.0-alpha.6`.
 [Install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 Integration still requires engineering time for data access, domain rules,
 accessibility, application UI and SDK upgrades.
@@ -75,5 +75,5 @@ accessibility, application UI and SDK upgrades.
 The same service graph is available in the
 [Vanilla and React starters](../getting-started/). The
 [migration guides](../migrations/) show how to move an existing graph from React
-Flow, Cytoscape.js, vis-network or Graphology. The vendor capabilities are based on public documentation.
+Flow, Cytoscape.js, vis-network, yFiles, GoJS or Graphology. The vendor capabilities are based on public documentation.
 The comparisons provide no cross-library benchmark.

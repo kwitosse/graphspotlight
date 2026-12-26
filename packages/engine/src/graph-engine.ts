@@ -1,3 +1,4 @@
+import { warnIgnoredFields } from './setup-warnings.js'
 import type {
   GraphEngineOptions,
   GraphEngineFitOptions,
@@ -237,6 +238,7 @@ export class GraphEngine<
 
   private readonly state = new EngineState(this)
   private readonly startupInteractionStyles: InteractionStylePalettes
+  private warnedOfLayout = false
   private inputSourceRefresh: {
     readonly previous: GraphSnapshot<NodeData, EdgeData>
     readonly version: number
@@ -292,6 +294,7 @@ export class GraphEngine<
     if (options.store && options.graph) {
       this.store.loadGraph(options.graph)
     }
+    if (options.graph) warnIgnoredFields(options.graph)
 
     this.state.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,
@@ -443,6 +446,7 @@ export class GraphEngine<
       ...(view.status === 'current' ? view.snapshot.nodes : [])
     ])
     const result = this.store.loadGraph(graph)
+    warnIgnoredFields(graph)
     if (this.store.snapshot().nodes.some(({ position }) => position !== null))
       arrangedTogether.forgetPrevious()
     return result
@@ -980,7 +984,7 @@ export class GraphEngine<
 
   applyLayoutResult(
     result: CustomLayoutResult,
-    options: Omit<GraphEngineLayoutOptions, 'measureNodes'> = {}
+    options: Omit<GraphEngineLayoutOptions, 'measureNodes' | 'animate'> = {}
   ): GraphEngineLayoutApplication {
     return applyLayoutResult(
       this.state,
@@ -989,9 +993,22 @@ export class GraphEngine<
     )
   }
 
+  /**
+   * Runs the `layout` of this engine. Without one, it resolves with null and
+   * says so once in the console. `startInitialLayout(engine, { rearrange: true })`
+   * arranges the graph automatically.
+   */
   async runLayout(
     options: GraphEngineLayoutOptions = {}
   ): Promise<GraphEngineLayoutRun | null> {
+    if (!this.state.layout && !this.state.destroyed && !this.warnedOfLayout) {
+      this.warnedOfLayout = true
+      globalThis.console?.warn(
+        'runLayout() did nothing, because this graph has no layout. ' +
+          'Pass `layout`, call engine.startLayout(layout), or arrange the nodes ' +
+          'automatically with startInitialLayout(engine, { rearrange: true }).'
+      )
+    }
     return executeLayout(this.state, this.state.layout, options)
   }
 

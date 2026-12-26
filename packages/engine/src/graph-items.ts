@@ -8,6 +8,7 @@ import type {
 import {
   renderColorScheme,
   type ResolvedTheme,
+  type ViewportPartial,
   type ViewportState
 } from '@graphspotlight/renderer'
 
@@ -111,16 +112,27 @@ export function showItem<N, E>(
     center: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
     zoom: Math.max(current.zoom, Math.min(zoom, current.maxZoom))
   }
+  void moveCamera(engine, target, { onViewportChange })
+}
+
+/** Moves the camera, at once for people who want less motion. */
+export async function moveCamera<N, E>(
+  engine: GraphEngine<N, E>,
+  target: Pick<ViewportPartial, 'center' | 'zoom' | 'minZoom' | 'maxZoom'>,
+  { onViewportChange }: GraphItemControlOptions
+): Promise<void> {
   if (matches('(prefers-reduced-motion: reduce)')) {
     const viewport = engine.setViewport(target)
     onViewportChange?.(viewport)
     return
   }
-  void engine
-    .animateViewport(target, { durationMs: 350 })
-    .finished.then(({ status }) => {
-      if (status === 'completed') onViewportChange?.(engine.getViewport())
-    })
+  const { status } = await engine.animateViewport(target, {
+    durationMs: 350,
+    // A timeline that plays or a new filter does not stop it halfway.
+    graphUpdates: 'continue',
+    useTargetZoomLimits: target.minZoom !== undefined
+  }).finished
+  if (status === 'completed') onViewportChange?.(engine.getViewport())
 }
 
 const matches = (query: string) =>

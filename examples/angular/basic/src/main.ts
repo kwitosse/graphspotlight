@@ -16,9 +16,11 @@ import {
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
+  GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
   GraphMinimapComponent,
+  GraphNeighborhoodComponent,
   GraphPanelComponent,
   GraphSearchComponent,
   GraphTimelineComponent,
@@ -291,7 +293,13 @@ class Example {
 
   measureImage(): void {
     const image = this.component?.instance.exportImage({ scope: 'graph' })
-    this.imageSize.set(image ? `${image.width} by ${image.height} pixels` : '')
+    const vector = this.component?.instance.exportSvg({ scope: 'graph' })
+    this.imageSize.set(
+      image
+        ? `${image.width} by ${image.height} pixels` +
+            (vector ? ', also as SVG' : '')
+        : ''
+    )
   }
 
   inspect(): void {
@@ -369,6 +377,23 @@ class Example {
     this.timeline = time
     this.explore(engine, this.below)
 
+    const legend = this.below.createComponent(GraphLegendComponent)
+    const { instance: key } = legend
+    legend.setInput('engine', engine)
+    legend.setInput('position', 'top-left')
+    legend.setInput('label', 'Outside legend')
+    legend.setInput('sections', [
+      {
+        title: 'Direction',
+        items: [
+          {
+            label: 'Sends',
+            edge: ({ id }: { id: string }) => id === 'sends'
+          }
+        ]
+      }
+    ])
+
     const { instance: buttons } = controls
     const { instance: overview } = minimap
     this.partSummary.set(
@@ -398,7 +423,9 @@ class Example {
         `${time.range()?.join(' to ')} by ${time.step()}`,
         `starts at ${time.formatTime()?.(Number(time.defaultTime()))}`,
         `${time.labels()?.group}, ${time.playDurationMs()} ms`,
-        time.autoPlay() || 'waits for play'
+        time.autoPlay() || 'waits for play',
+        key.engine() === engine &&
+          `${key.label()}: ${key.sections().length} section, ${key.position()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -428,11 +455,19 @@ class Example {
     menu.setInput('engine', engine)
     menu.setInput('items', () => [{ label: 'Restart', onSelect() {} }])
     menu.setInput('labels', { canvas: 'Services' })
+    const around = outlet.createComponent(GraphNeighborhoodComponent)
+    around.setInput('engine', engine)
+    around.setInput('nodeId', null)
+    around.setInput('steps', 2)
+    around.setInput('direction', 'both')
+    around.setInput('others', 'fade')
+    around.setInput('fitToView', false)
 
     const { instance: field } = search
     const { instance: list } = filter
     const { instance: panel } = details
     const { instance: actions } = menu
+    const { instance: focus } = around
     field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
     list.hiddenChange.subscribe((hidden) =>
       this.explored.set(`Hidden: ${JSON.stringify(hidden)}`)
@@ -448,6 +483,7 @@ class Example {
           list.engine() === engine &&
           panel.engine() === engine &&
           actions.engine() === engine &&
+          focus.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -459,7 +495,9 @@ class Example {
         panel.fields() && panel.connections() && 'fields and neighbors',
         `menu for ${actions.labels()?.canvas}: ${
           actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }).length
-        } entry`
+        } entry`,
+        `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
+        focus.nodeId() === null && !focus.fitToView() && 'no focus yet'
       ]
         .filter(Boolean)
         .join(' · ')
@@ -494,12 +532,14 @@ class Example {
     for (const construct of [
       () => new GraphComponent(),
       () => new GraphControlsComponent(),
+      () => new GraphLegendComponent(),
       () => new GraphMinimapComponent(),
       () => new GraphTimelineComponent(),
       () => new GraphSearchComponent(),
       () => new GraphFilterComponent(),
       () => new GraphDetailsComponent(),
-      () => new GraphContextMenuComponent()
+      () => new GraphContextMenuComponent(),
+      () => new GraphNeighborhoodComponent()
     ])
       try {
         construct()
@@ -511,6 +551,8 @@ class Example {
     const parts = [
       'ɵcmp' in GraphControlsComponent && GraphControlsComponent.ɵcmp,
       'ɵfac' in GraphControlsComponent && GraphControlsComponent.ɵfac,
+      'ɵcmp' in GraphLegendComponent && GraphLegendComponent.ɵcmp,
+      'ɵfac' in GraphLegendComponent && GraphLegendComponent.ɵfac,
       'ɵcmp' in GraphMinimapComponent && GraphMinimapComponent.ɵcmp,
       'ɵfac' in GraphMinimapComponent && GraphMinimapComponent.ɵfac,
       'ɵcmp' in GraphPanelComponent && GraphPanelComponent.ɵcmp,
@@ -524,7 +566,9 @@ class Example {
       'ɵcmp' in GraphDetailsComponent && GraphDetailsComponent.ɵcmp,
       'ɵfac' in GraphDetailsComponent && GraphDetailsComponent.ɵfac,
       'ɵcmp' in GraphContextMenuComponent && GraphContextMenuComponent.ɵcmp,
-      'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac
+      'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac,
+      'ɵcmp' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵcmp,
+      'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [

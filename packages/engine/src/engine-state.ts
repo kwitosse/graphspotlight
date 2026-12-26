@@ -172,6 +172,15 @@ export class EngineState<NodeData, EdgeData> {
   } | null = null
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
+  /** What stays clear while everything else fades, unless items are highlighted. */
+  clearItems:
+    | ((
+        view: GraphViewSnapshot<NodeData, EdgeData>
+      ) => Pick<
+        InteractionRenderState,
+        'highlightedNodeIds' | 'highlightedEdgeIds'
+      > | null)
+    | null = null
   /** The view that playback just reached. Its picture blends in. */
   blendedView: object | null = null
   /** The fit of the last layout, while the host has no room for it. */
@@ -219,8 +228,13 @@ export class EngineState<NodeData, EdgeData> {
   keepsUnmovedRoutes = false
   /** The view that such routes were last compared with. */
   routesCheckedFor: object | null = null
+  routesCheckedIn: object | null = null
+  /** The layout artifacts without the routes that do not fit this view. */
+  shownArtifacts: GraphLayoutArtifacts | null = null
 
   layoutGeometry: LayoutGeometrySnapshot | null = null
+  /** The current geometry, if a layout and not the application asked for it. */
+  automaticGeometry: LayoutGeometrySnapshot | null = null
 
   layoutGeometryGeneration = 0
 

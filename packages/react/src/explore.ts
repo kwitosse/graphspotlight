@@ -3,6 +3,7 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphNeighborhood,
   attachGraphSearch,
   type GraphContextMenuOptions,
   type GraphDetailsOptions,
@@ -10,6 +11,7 @@ import {
   type GraphFilterOptions,
   type GraphItem,
   type GraphItemControlOptions,
+  type GraphNeighborhoodOptions,
   type GraphSearchControlOptions
 } from '@graphspotlight/engine'
 
@@ -278,6 +280,31 @@ export function GraphContextMenu<NodeData = unknown, EdgeData = unknown>({
     view,
     options,
     attachGraphContextMenu
+  )
+  return null
+}
+
+export interface GraphNeighborhoodProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphNeighborhoodOptions, 'onViewportChange' | 'onError'> {
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+}
+
+/**
+ * Shows only what is within a number of steps of a node, and hides or fades the
+ * rest. Nodes keep their places, and the camera returns when it ends.
+ * Put it inside `Graph`. Works with every renderer.
+ */
+export function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({
+  view,
+  ...options
+}: GraphNeighborhoodProps<NodeData, EdgeData>): null {
+  useControl<NodeData, EdgeData, GraphNeighborhoodOptions>(
+    view,
+    options,
+    attachGraphNeighborhood
   )
   return null
 }

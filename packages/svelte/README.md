@@ -76,8 +76,8 @@ nonzero width and height.
 
 `graph` is a required `RawGraph` prop. Pass a new graph object for each
 replacement. Without a layout, the component
-arranges nodes that have no positions. If you supply positions, it fits the
-node centers to the view. `fitToViewOnLayout` takes other fit options, or `false`
+arranges nodes that have no positions. If you supply positions, it brings
+the whole nodes into view. `fitToViewOnLayout` takes other fit options, or `false`
 to leave the camera alone. `followNewNodes` keeps new nodes of live data in view
 until a person moves the camera. The example uses the rendered bounds after
 mount and resize so the end nodes and labels stay visible. Allow more than
@@ -101,7 +101,7 @@ Keep the selection in your own state with `bind:selection`. `theme`, `highlight`
 turns all input off. `highlightNeighborsOn` set to `selection` keeps the neighbors of
 the selected nodes highlighted. `layoutOptions` applies to every layout run.
 
-The mounted component has `centerOnNode`, `fitToView` and `exportImage`. See
+The mounted component has `centerOnNode`, `fitToView`, `exportImage` and `exportSvg`. See
 [center a node and download an image](../../docs/concepts/svelte-angular.md#center-a-node-and-download-an-image).
 
 `graphUpdatePolicy` set to `preserve` keeps positions and camera when live data
@@ -115,7 +115,7 @@ branches of a tree. `GraphTimeline` shows the graph at one moment and plays how
 it changed. See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
 
 `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people find
-nodes, hide some, read their data and open a menu. See
+nodes, hide some, read their data and open a menu. `GraphNeighborhood` shows only what is within a few steps of a node. See
 [search, filter and inspect](../../docs/guides/explore.md).
 
 `onready` supplies the mounted engine. `ongraphEvent` forwards engine events.

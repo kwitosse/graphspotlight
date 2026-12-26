@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, caption, find, fixedChart, goBack, historyGraph, liveOrders, orders, orgChart, outsideControls, outsideOverview, overview, ownedDetails, ownedFilter, ownedGraph, ownedSearch, panel, parts, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideSearch, timeline, togglePlaying, toggleShop, withMail } from './graphs'
+  import { advice, aroundPayments, caption, find, fixedChart, goBack, historyGraph, kindLegend, lineLegend, liveOrders, networkGraph, orders, orgChart, outsideControls, outsideOverview, overview, ownedDetails, ownedFilter, ownedGraph, ownedSearch, panel, parts, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideNeighborhood, sideSearch, timeline, togglePlaying, toggleShop, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphMinimap, GraphPanel, GraphSearch, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphLegend, GraphMinimap, GraphNeighborhood, GraphPanel, GraphSearch, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -13,6 +13,7 @@
   let playing = $state(false)
   let dated = $state.raw<GraphEngine | null>(null)
   let slider = $state<ReturnType<typeof GraphTimeline>>()
+  let network = $state.raw<GraphEngine | null>(null)
   let fixed = $state.raw<GraphEngine | null>(null)
   let live = $state.raw(orders)
   let selection = $state.raw<GraphProps['selection']>()
@@ -21,6 +22,7 @@
   let chosen = $state('None')
   let inspected = $state.raw<GraphEngine | null>(null)
   let open = $state(false)
+  let onlyPayments = $state(false)
   let search = $state<ReturnType<typeof GraphSearch>>()
   let filter = $state<ReturnType<typeof GraphFilter>>()
 </script>
@@ -67,6 +69,13 @@
 <button type="button" onclick={() => slider && togglePlaying(slider)}>{playing ? 'Pause' : 'Play'} the history</button>
 <output aria-label="Shown year">{year}</output>
 
+<h2>Explain colors and lines</h2>
+<div class="graph">
+  <Graph {...networkGraph((ready) => (network = ready))}>
+    <GraphLegend {...kindLegend} />
+  </Graph>
+</div>
+<GraphLegend {...lineLegend(network)} />
 <h2>Find, filter and inspect</h2>
 {#snippet team(item: GraphItem)}{advice(item)}{/snippet}
 <div class="graph">
@@ -75,10 +84,12 @@
     <GraphFilter bind:this={filter} {...ownedFilter((text) => (chosen = text))} />
     <GraphDetails {...ownedDetails(team)} />
     <GraphContextMenu {...runbookMenu((text) => (chosen = text))} />
+    {#if onlyPayments}<GraphNeighborhood {...aroundPayments} />{/if}
   </Graph>
 </div>
 <button type="button" onclick={() => search && find(search)}>Find a service</button>
 <button type="button" onclick={() => filter && toggleShop(filter)}>Only finance</button>
+<button type="button" onclick={() => (onlyPayments = !onlyPayments)}>Only what leads to payments</button>
 <output aria-label="Chosen entry">{chosen}</output>
 
 <h2>Inspect next to the graph</h2>
@@ -89,6 +100,7 @@
 </div>
 <GraphDetails {...sideDetails(inspected, (item) => (open = item !== null))} />
 <GraphContextMenu {...sideMenu(inspected)} />
+<GraphNeighborhood {...sideNeighborhood(inspected, open)} />
 <output aria-label="Details open">{open}</output>
 
 <h2>Live data, clicks and menus</h2>

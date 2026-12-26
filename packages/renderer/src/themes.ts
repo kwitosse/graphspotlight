@@ -10,5 +10,6 @@ export const GRAPHORA_DARK_THEME: ResolvedTheme = resolveRenderTheme({
   node: { fill: '#7c96ff' },
   edge: { stroke: '#6b7a92' },
   label: { fill: '#e2e8f0' },
-  edgeLabel: { fill: '#a3b1c6' }
+  edgeLabel: { fill: '#a3b1c6' },
+  denseEdge: { opacity: 0.28 }
 })

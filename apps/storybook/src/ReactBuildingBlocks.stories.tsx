@@ -10,6 +10,8 @@ import { CityMap } from './recipes/custom-controls'
 import customSource from './recipes/custom-controls?raw'
 import { ProjectTeam } from './recipes/custom-timeline'
 import customTimelineSource from './recipes/custom-timeline?raw'
+import { mountNetwork } from './recipes/engine-legend'
+import engineLegendSource from './recipes/engine-legend?raw'
 import { GardenNeighbors, GardenSidebar } from './recipes/custom-explore'
 import customExploreSource from './recipes/custom-explore?raw'
 import { mountTrams } from './recipes/engine-explore'
@@ -20,12 +22,16 @@ import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
+import { DataLineage } from './recipes/graph-neighborhood'
+import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
 import { GrowingShop } from './recipes/growing-group'
 import growingSource from './recipes/growing-group?raw'
 import { TeamProcess } from './recipes/layered-groups'
 import layeredSource from './recipes/layered-groups?raw'
+import { OutsideLegend, ServiceLegend } from './recipes/graph-legend'
+import legendSource from './recipes/graph-legend?raw'
 import { EuropeanUnion } from './recipes/graph-timeline'
 import timelineSource from './recipes/graph-timeline?raw'
 import { LiveMessages } from './recipes/live-timeline'
@@ -63,6 +69,22 @@ export const Explore = {
       </p>
       <ExploreServices />
       <Source source={exploreSource} />
+    </Chrome>
+  )
+}
+
+export const Neighborhood = {
+  name: 'Focus on the neighborhood of a node',
+  render: () => (
+    <Chrome>
+      <h1>Focus on the neighborhood of a node</h1>
+      <p>
+        Click a table or report to see where its data comes from and who uses
+        it. Set how many steps to follow, and in which direction. The data is
+        invented.
+      </p>
+      <DataLineage />
+      <Source source={neighborhoodSource} />
     </Chrome>
   )
 }
@@ -132,6 +154,9 @@ export const ExploreWithoutReact = {
         </button>{' '}
         <button type="button" onClick={() => trams.current?.toggleLine()}>
           Line 2 on or off
+        </button>{' '}
+        <button type="button" onClick={() => trams.current?.toggleNear()}>
+          Only near the airport
         </button>{' '}
         <button type="button" onClick={() => trams.current?.translate()}>
           Translate
@@ -353,6 +378,62 @@ export const TimelineWithoutReact = {
         </button>{' '}
         <output aria-label="Upgrade state">{state}</output>
         <Source source={engineTimelineSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const Legend = {
+  name: 'Explain colors, sizes and lines',
+  render: () => (
+    <Chrome>
+      <h1>Explain colors, sizes and lines</h1>
+      <p>
+        The services are invented. The legend uses the same scales as the graph.
+        Point at a kind or a line style to see where it occurs. Click it to hide
+        it, and click again to show it.
+      </p>
+      <ServiceLegend />
+      <h2>Your own entries, next to the graph</h2>
+      <OutsideLegend />
+      <Source source={legendSource} />
+    </Chrome>
+  )
+}
+
+export const LegendWithoutReact = {
+  name: 'Add a legend without React',
+  render: function LegendWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const element = useRef<HTMLDivElement>(null)
+    const network = useRef<ReturnType<typeof mountNetwork>>()
+    const [error, setError] = useState('')
+    useEffect(() => {
+      const mounted = mountNetwork(host.current!, element.current!, setError)
+      network.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Add a legend without React</h1>
+        <p>
+          Give the engine an empty element for the legend. The example is an
+          invented network with its own colors instead of a style scale.
+        </p>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Network"
+          style={{ position: 'relative', height: 320 }}
+        />
+        <div style={{ margin: '12px 0', width: 'fit-content' }}>
+          <div ref={element} />
+        </div>
+        <button type="button" onClick={() => network.current?.addEntry()}>
+          Add an entry
+        </button>
+        {error && <p role="alert">{error}</p>}
+        <Source source={engineLegendSource} />
       </Chrome>
     )
   }

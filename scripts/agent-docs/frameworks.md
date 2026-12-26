@@ -49,7 +49,7 @@ export const layout = createHierarchicalLayout({
 ### Vue
 
 Install `@graphspotlight/vue`, `@graphspotlight/core`, `@graphspotlight/engine` and
-`@graphspotlight/layouts`. Set the height on `Graph` itself.
+`@graphspotlight/layouts`. The graph fills its parent, so give the parent or `Graph` itself a height.
 
 ```vue
 <script setup lang="ts">
@@ -87,6 +87,30 @@ const selected = ref('')
   <p>Selected: {{ selected || 'nothing yet' }}</p>
 </template>
 ```
+
+To filter, read the ref before the predicate. Otherwise Vue does not notice that
+the filter depends on it:
+
+```ts
+import { computed, ref } from 'vue'
+import type { GraphViewFilter } from '@graphspotlight/vue'
+import type { Service } from './service-graph'
+
+const statuses = ref<Service['status'][]>(['ok', 'down'])
+
+const viewFilters = computed<GraphViewFilter<Service>[]>(() => {
+  const shown = [...statuses.value]
+  return [
+    {
+      id: 'status',
+      kind: 'node-filter',
+      predicate: (node) => shown.includes(node.data!.status)
+    }
+  ]
+})
+```
+
+Pass it as `:view-filters="viewFilters"`.
 
 ### Svelte 5
 
@@ -127,6 +151,27 @@ Events are callback props in the form `onnodeClick`.
 </div>
 <button onclick={() => view?.centerOnNode('orders')}>Show orders</button>
 <p>Selected: {selected || 'nothing yet'}</p>
+```
+
+To filter, read the state before the predicate, inside `$derived.by`, and pass the
+result as `{viewFilters}`:
+
+```ts
+import type { GraphViewFilter } from '@graphspotlight/svelte'
+import type { Service } from './service-graph'
+
+let statuses = $state<Service['status'][]>(['ok', 'down'])
+
+const viewFilters = $derived.by((): GraphViewFilter<Service>[] => {
+  const shown = [...statuses]
+  return [
+    {
+      id: 'status',
+      kind: 'node-filter',
+      predicate: (node) => shown.includes(node.data!.status)
+    }
+  ]
+})
 ```
 
 ### Angular
@@ -175,5 +220,28 @@ export class ServiceGraphComponent {
   readonly layout = layout
   readonly styleRules = styleRules
   readonly fit = { padding: 24, extent: 'rendered', maxZoom: 1.25 } as const
+}
+```
+
+To filter, read the signal before the predicate, inside `computed`, and pass the
+result as `[viewFilters]="viewFilters()"`:
+
+```ts
+import { computed, signal } from '@angular/core'
+import type { GraphViewFilter } from '@graphspotlight/angular'
+import type { Service } from './service-graph'
+
+export class ServiceGraphComponent {
+  readonly statuses = signal<Service['status'][]>(['ok', 'down'])
+  readonly viewFilters = computed((): GraphViewFilter<Service>[] => {
+    const shown = this.statuses()
+    return [
+      {
+        id: 'status',
+        kind: 'node-filter',
+        predicate: (node) => shown.includes(node.data!.status)
+      }
+    ]
+  })
 }
 ```
