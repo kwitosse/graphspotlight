@@ -1,6 +1,6 @@
 // Write a CycloneDX 1.6 bill of materials for one release of the package family.
 //
-//   node scripts/sbom.mjs <directory with the 23 tarballs> <revision> <output.json>
+//   node scripts/sbom.mjs <directory with the tarballs> <revision> <output.json>
 //
 // The tarballs are the ones from npm or from a release candidate. Third-party
 // packages come from the locked install of this checkout, so run it on the
