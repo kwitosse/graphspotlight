@@ -1,5 +1,5 @@
 /**
- * Density overview for zoomed-out dense graphs.
+ * Density overview for zoomed-out dense graphs, and areas where a value is high.
  *
  * @packageDocumentation
  * @experimental
@@ -19,3 +19,5 @@ export type {
   DensityOverviewOptions,
   DensityOverviewState
 } from './layer.js'
+export { createHeatLayer } from './heat.js'
+export type { HeatLayerOptions } from './heat.js'

@@ -1,0 +1,99 @@
+import type { GraphAttributes } from '@graphspotlight/core'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+import { parseOpaqueColor } from '@graphspotlight/renderer/internal'
+
+/** How one group looks, open and closed. */
+export interface GraphGroupStyle {
+  /**
+   * The color of the group, as a hex or `rgb()` color. The box gets a light
+   * tint and a border of it, and the node of the closed group is filled with it.
+   */
+  readonly color?: string
+  /** Fill of the box, instead of the tint. */
+  readonly fill?: string
+  /** Border of the box, instead of the one from `color`. */
+  readonly stroke?: string
+  /** Width of the border in CSS pixels. Defaults to 1. */
+  readonly strokeWidth?: number
+  /** Lengths of dashes and gaps in CSS pixels. Defaults to a solid border. */
+  readonly strokeDash?: readonly number[]
+  /** The name on the border of the box. */
+  readonly label?: {
+    readonly color?: string
+    /** Size in CSS pixels, from 8 to 32. Defaults to 12. */
+    readonly fontSize?: number
+    /** From 1 to 1000. Defaults to 400. */
+    readonly fontWeight?: number
+  }
+}
+
+function text(value: unknown, name: string): void {
+  if (value !== undefined && (typeof value !== 'string' || !value.trim()))
+    throw new TypeError(`Group style ${name} must be a color.`)
+}
+
+function between(value: unknown, low: number, high: number, name: string) {
+  if (
+    value !== undefined &&
+    (typeof value !== 'number' || !(value >= low && value <= high))
+  )
+    throw new RangeError(
+      `Group style ${name} must be a number from ${low} to ${high}.`
+    )
+}
+
+/** Checks and copies a style, so later changes of the object do nothing. */
+export function normalizeGroupStyle(style: GraphGroupStyle): GraphGroupStyle {
+  if (typeof style !== 'object' || style === null)
+    throw new TypeError('Group style must be an object.')
+  const { color, fill, stroke, strokeWidth, strokeDash, label } = style
+  if (color !== undefined && !parseOpaqueColor(color))
+    throw new TypeError('Group style color must be a hex or rgb() color.')
+  text(fill, 'fill')
+  text(stroke, 'stroke')
+  text(label?.color, 'label.color')
+  between(strokeWidth, 0, 32, 'strokeWidth')
+  between(label?.fontSize, 8, 32, 'label.fontSize')
+  between(label?.fontWeight, 1, 1000, 'label.fontWeight')
+  if (
+    strokeDash !== undefined &&
+    (!Array.isArray(strokeDash) ||
+      strokeDash.length > 16 ||
+      !strokeDash.every((length) => length >= 0 && length < Infinity))
+  )
+    throw new TypeError(
+      'Group style strokeDash must be up to 16 finite, nonnegative lengths.'
+    )
+  return Object.freeze({
+    ...style,
+    ...(strokeDash && { strokeDash: Object.freeze([...strokeDash]) }),
+    ...(label && { label: Object.freeze({ ...label }) })
+  })
+}
+
+/** A group color that lets what is below shine through. */
+export function groupTint(
+  color: string | undefined,
+  alpha: number
+): string | undefined {
+  const channels = color === undefined ? null : parseOpaqueColor(color)
+  return channels
+    ? `rgba(${channels.map(Math.round).join(',')},${alpha})`
+    : undefined
+}
+
+/** The attributes of the node of a closed group, which takes its color. */
+export function closedGroupAttributes(
+  attributes: Readonly<GraphAttributes> = Object.freeze({}),
+  style: GraphGroupStyle | undefined
+): Readonly<GraphAttributes> {
+  if (style?.color === undefined) return attributes
+  const own = attributes[GRAPHORA_STYLE_ATTRIBUTE]
+  return Object.freeze({
+    ...attributes,
+    [GRAPHORA_STYLE_ATTRIBUTE]: Object.freeze({
+      fill: style.color,
+      ...(typeof own === 'object' && own !== null && !Array.isArray(own) && own)
+    })
+  })
+}

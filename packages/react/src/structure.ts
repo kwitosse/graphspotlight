@@ -11,7 +11,7 @@ import {
   type GraphViewGroup,
   type GraphViewGrouping
 } from '@graphspotlight/engine'
-import { groupBoxAt } from '@graphspotlight/engine/internal'
+import { groupBoxAt, isSameGroup } from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 
 import { reportMissingLayers } from './view.js'
@@ -103,17 +103,7 @@ function sameGroups(
     a !== undefined &&
     b !== undefined &&
     a.length === b.length &&
-    a.every((group, i) => {
-      const other = b[i]!
-      return (
-        group === other ||
-        (group.id === other.id &&
-          group.parentId === other.parentId &&
-          group.label === other.label &&
-          group.attributes === other.attributes &&
-          sameItems(group.nodeIds ?? NONE, other.nodeIds ?? NONE))
-      )
-    })
+    a.every((group, i) => isSameGroup(group, b[i]!))
   )
 }
 

@@ -433,6 +433,7 @@ export {
 } from './annotations.js'
 export type {
   GraphAnnotationAnchor,
+  GraphAnnotationShape,
   GraphAnnotation,
   GraphAnnotationsDocument,
   GraphAnnotationsState,
@@ -451,6 +452,7 @@ export type {
   GraphAnnotationMeasure,
   GraphAnnotationStatus,
   ResolvedGraphAnnotation,
+  ResolvedGraphAnnotationShape,
   GraphAnnotationResolution,
   GraphAnnotationLayer
 } from './annotation-layer.js'

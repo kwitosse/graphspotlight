@@ -58,7 +58,8 @@ export interface CanvasGraphLayer<
   readonly type: 'canvas'
   readonly order?: CanvasLayerOrder
   /**
-   * World rectangles that the layer fills. `fitToView({ extent: 'rendered' })`
+   * World rectangles that the layer fills, also when it draws in screen
+   * coordinates. `fitToView({ extent: 'rendered' })`
    * and the export of a whole graph make room for them. Without it, content
    * outside the nodes, edges and labels can be cut off. Return the same number
    * of rectangles at every zoom.
@@ -189,9 +190,9 @@ export class CanvasLayerRuntime<N, E> {
     if (
       layer.type === 'canvas' &&
       layer.bounds !== undefined &&
-      (typeof layer.bounds !== 'function' || layer.coordinates !== 'world')
+      typeof layer.bounds !== 'function'
     )
-      throw new TypeError('Layer bounds need a function and world coordinates.')
+      throw new TypeError('Layer bounds must be a function.')
     if (
       layer.type === 'canvas' &&
       layer.labelBackgrounds !== undefined &&
