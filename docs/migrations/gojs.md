@@ -75,7 +75,7 @@ both as well, with a keyboard mode that you turn on.
 | `undoManager.isEnabled`                        | [`createEditHistory()`](../guides/editing.md#undo-and-redo), experimental                                                                                      |
 | `Overview`, `Palette`                          | [Minimap](../concepts/minimap.md), [`attachNodePalette()`](../guides/editing.md#resize-bend-points-labels-and-palette)                                         |
 | `zoomToFit()`                                  | `engine.fitToView({ padding: 24, extent: 'rendered' })`                                                                                                        |
-| `makeImage()`, `makeImageData()`               | `renderer.exportImage()`, [`renderer.exportSvg()`](../concepts/svg-export.md)                                                                                  |
+| `makeImage()`, `makeImageData()`               | `renderer.exportImage()`, [`renderer.exportSvg()`](../concepts/svg-export.md), [`exportGraphPdf()`](../concepts/pdf-export.md)                                 |
 | `diagram.div = null`                           | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                                                      |
 
 ## Convert your data

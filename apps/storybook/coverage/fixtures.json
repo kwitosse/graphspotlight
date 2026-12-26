@@ -86,6 +86,7 @@
   "node-shape-outlines": "visuals",
   "obstacle-router": "layout",
   "open-group-placement": "data",
+  "pdf-export": "integration",
   "position-work-cancellation": "edit",
   "radial-layout": "layout",
   "ranking": "explore",

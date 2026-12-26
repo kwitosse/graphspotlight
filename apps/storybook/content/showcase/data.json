@@ -96,6 +96,14 @@
     "search": "graphology adapter graphologyToRawGraph sigma convert import"
   },
   {
+    "id": "tour-pdf--download-as-pdf",
+    "file": "TourPdf",
+    "task": "data",
+    "title": "Download a graph as PDF",
+    "description": "Make a PDF with sharp lines and searchable names right in the browser.",
+    "search": "pdf export vector print download browser fonts exportGraphPdf herunterladen drucken"
+  },
+  {
     "id": "server-export--export-from-node",
     "file": "ServerExport",
     "task": "data",

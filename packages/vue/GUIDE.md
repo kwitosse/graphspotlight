@@ -781,7 +781,8 @@ function download() {
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
 the component from `viewChild(GraphComponent)`. For a vector file, call
 `exportSvg()` instead. It takes the same scope and padding, and its result also
-has a `dataUrl`. In TypeScript, call
+has a `dataUrl`. For a PDF, see [PDF export](https://graphspotlight.dev/docs/concepts/pdf-export.html). In
+TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](https://graphspotlight.dev/docs/concepts/bitmap-export.html) for sizes and

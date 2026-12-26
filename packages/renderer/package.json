@@ -15,6 +15,11 @@
       "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js",
       "default": "./dist/internal.js"
+    },
+    "./pdf": {
+      "types": "./dist/pdf.d.ts",
+      "import": "./dist/pdf.js",
+      "default": "./dist/pdf.js"
     }
   },
   "files": [
@@ -32,7 +37,7 @@
   },
   "license": "MIT",
   "author": "GraphSpotlight contributors",
-  "description": "GraphSpotlight: Canvas graph rendering, picking and SVG/image export",
+  "description": "GraphSpotlight: Canvas graph rendering, picking and PDF/SVG/image export",
   "keywords": [
     "graphspotlight",
     "graph",
