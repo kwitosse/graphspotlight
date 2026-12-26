@@ -13,6 +13,7 @@ APPS = (
     ("react-repo-map", "react/repo-map/", "guides/repo-map.html"),
     ("react-agent-replay", "react/agent-replay/", "guides/agent-replay.html"),
     ("playground", "playground/", "guides/playground.html"),
+    ("react-fraud-investigation", "react/fraud-investigation/", "guides/fraud-investigation.html"),
     ("react-knowledge-graph", "react/knowledge-graph/", "concepts/data-reconciliation.html"),
     ("vanilla-spatial", "vanilla/spatial/", "concepts/spatial-graphs.html"),
     ("vanilla-what-if", "vanilla/what-if/", "concepts/graph-investigations.html"),
