@@ -274,8 +274,11 @@ attachGraphInput(surface, engine, renderer, {
 })
 ```
 
-The tooltip disappears when the pointer leaves, on a press, when the user pans or
-zooms, and with Escape. Style it with the class `graphspotlight-tooltip` or the CSS
+The tooltip disappears shortly after the pointer leaves, on a press, when the user
+pans or zooms, and with Escape. The pointer can move onto it, so people with a
+screen magnifier can read a long text, and everyone can select it or use a link in
+your own content. Until the pointer leaves, it covers the part of the graph below
+it. Style it with the class `graphspotlight-tooltip` or the CSS
 variables `--graphspotlight-tooltip-background`, `-color`, `-font` and `-shadow`.
 With a keyboard, the item focused in the
 [built-in item list](./accessibility-and-input.md#built-in-item-list) gets the

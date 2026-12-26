@@ -396,11 +396,19 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly edgesLabel?: string;
     readonly instructions?: string;
     readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string;
+    readonly groupDescription?: (group: GraphListGroup) => string;
     readonly movedLabel?: (item: GraphListItem<NodeData, EdgeData>, offset: Point) => string;
 }
 
 // GraphKeyboardCommand
 type GraphKeyboardCommand = 'clearFocus' | 'clearHighlight' | 'clearSelection' | 'fitFocused' | 'fitSelected' | 'focusNextNode' | 'focusPreviousNode' | 'toggleFocusedSelection';
+
+// GraphListGroup
+interface GraphListGroup {
+    readonly label: string;
+    readonly isClosed: boolean;
+    readonly nodeCount: number;
+}
 
 // GraphListItem
 type GraphListItem<NodeData = unknown, EdgeData = unknown> = {

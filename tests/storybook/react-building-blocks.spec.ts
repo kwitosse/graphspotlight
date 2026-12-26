@@ -196,3 +196,53 @@ test('offers the same buttons without React', async ({ page }) => {
   await expect(branches).toContainText('docs (docs): 2 hidden')
   await expect(button(page, 'Help')).toHaveCount(0)
 })
+
+test('moves a node with two clicks and with the arrow keys', async ({
+  page
+}) => {
+  await open(page, 'move-without-dragging')
+  const graph = page.getByRole('group', { name: 'Floor plan' })
+  const canvas = graph.locator('canvas').first()
+  const move = button(page, 'Move the selected rooms')
+  await expect(move).not.toHaveAttribute('aria-disabled')
+  await expect(
+    graph.getByRole('option', { name: 'Workshop', exact: true })
+  ).toHaveAttribute('aria-description', 'Part of Back rooms')
+  await move.click()
+  await expect(move).toHaveAttribute('aria-pressed', 'true')
+  await expect(canvas).toHaveCSS('cursor', 'crosshair')
+  const status = graph.getByRole('status')
+  await expect(status).toHaveText(/^Click the new place/)
+
+  // The kitchen is where the click was, so the tooltip names it there.
+  const { width, height } = (await canvas.boundingBox())!
+  const place = { x: width - 60, y: height / 3 }
+  await canvas.click({ position: place })
+  await expect(move).toHaveAttribute('aria-pressed', 'false')
+  await expect(canvas).toHaveCSS('cursor', 'auto')
+  await canvas.hover({ position: { x: width / 2, y: height - 10 } })
+  await canvas.hover({ position: place })
+  const tooltip = graph.getByRole('tooltip')
+  await expect(tooltip).toHaveText('Kitchen')
+  await expect(graph.getByRole('option', { selected: true })).toHaveText(
+    'Kitchen'
+  )
+
+  // The pointer can rest on the tooltip, and leaving it closes it.
+  const box = (await tooltip.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 12
+  })
+  await page.waitForTimeout(600)
+  await expect(tooltip).toHaveText('Kitchen')
+  await canvas.hover({ position: { x: width / 2, y: height - 10 } })
+  await expect(tooltip).toHaveCount(0)
+
+  await move.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowLeft')
+  await expect(status).toHaveText(/^Moved to -\d+, 0 from the start$/)
+  await page.keyboard.press('Escape')
+  await expect(move).toHaveAttribute('aria-pressed', 'false')
+  await expect(move).toBeFocused()
+})

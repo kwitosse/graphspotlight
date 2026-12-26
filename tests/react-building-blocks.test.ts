@@ -132,6 +132,54 @@ describe('controls inside the graph', () => {
     expect(onViewportChange).toHaveBeenCalledTimes(3)
   })
 
+  it('moves the selected node without a drag', async () => {
+    const onSelectionChange = vi.fn()
+    await render({
+      defaultSelection: { selectedNodeIds: ['web'] },
+      onSelectionChange,
+      children: React.createElement(GraphControls, {
+        showMove: true,
+        labels: { move: 'Verschieben', moved: ({ x }) => `${x} nach rechts` }
+      })
+    })
+    const move = button('Verschieben')!
+    const web = () => ref.current!.getEngine()!.store.getNode('web')!.position!
+    const before = web()
+    expect(move.getAttribute('aria-disabled')).toBeNull()
+    await click('Verschieben')
+    expect(move.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => {
+      move.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      )
+    })
+    expect(web().x).toBeGreaterThan(before.x)
+    expect(container.querySelector('[role=status]')!.textContent).toMatch(
+      /^\d+ nach rechts$/
+    )
+    const canvas = container.querySelector('canvas')!
+    await act(async () => {
+      for (const type of ['pointerdown', 'pointerup'])
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 300,
+            clientY: 200
+          })
+        )
+    })
+    await settle()
+    const { center } = ref.current!.getViewport()!
+    expect(web().x).toBeCloseTo(center.x)
+    expect(web().y).toBeCloseTo(center.y)
+    expect(move.getAttribute('aria-pressed')).toBe('false')
+    expect(onSelectionChange).not.toHaveBeenCalled()
+    await render({ children: React.createElement(GraphControls) })
+    expect(button('Verschieben')).toBeNull()
+  })
+
   it('stops at the largest zoom without losing the focused button', async () => {
     await render({
       defaultViewport: { zoom: 2, maxZoom: 2 },

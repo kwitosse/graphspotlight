@@ -238,5 +238,6 @@ export type {
   GraphItemListHandle,
   GraphItemListHost,
   GraphItemListOptions,
+  GraphListGroup,
   GraphListItem
 } from './item-list.js'

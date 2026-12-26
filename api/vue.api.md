@@ -350,6 +350,10 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
         default: boolean;
         type: BooleanConstructor;
     };
+    showMove: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     showZoom: {
         default: boolean;
         type: BooleanConstructor;
@@ -378,6 +382,10 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
         default: boolean;
         type: BooleanConstructor;
     };
+    showMove: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     showZoom: {
         default: boolean;
         type: BooleanConstructor;
@@ -389,6 +397,7 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
     orientation: "horizontal" | "vertical";
     position: GraphPanelPosition;
     showFitToView: boolean;
+    showMove: boolean;
     showZoom: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 

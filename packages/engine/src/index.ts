@@ -153,6 +153,7 @@ export type {
   GraphLegendScale,
   GraphLegendSection
 } from './graph-legend.js'
+export type { GraphMoveTexts } from './node-mover.js'
 export { attachGraphContextMenu } from './graph-context-menu.js'
 export type {
   GraphContextMenuHandle,
