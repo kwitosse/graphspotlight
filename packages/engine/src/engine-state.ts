@@ -34,6 +34,7 @@ import {
   GraphViewRuntime
 } from './view.js'
 import { ArrangedNodes } from './arranged-nodes.js'
+import { PinnedNodes } from './pins.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
@@ -93,6 +94,10 @@ export class EngineState<NodeData, EdgeData> {
   interactionPalettes!: InteractionStylePalettes
 
   raiseActiveItems = false
+
+  readonly pins = new PinnedNodes()
+  /** Pins what a person moves. */
+  pinOnDrag = false
 
   viewRuntime!: GraphViewRuntime<NodeData, EdgeData>
 

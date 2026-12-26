@@ -181,6 +181,14 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   interactionStyleMode?: InteractionStyleMode
   /** Raise selected items within their paint layers and the dragged node above other nodes. */
   raiseActiveItems?: boolean
+  /**
+   * Nodes that keep their place in every layout, simulation and update. People
+   * can still drag them. An id without a node stays pinned until the node
+   * arrives.
+   */
+  pinnedNodeIds?: readonly GraphId[]
+  /** Pins each node that someone drags or moves with the keyboard. */
+  pinOnDrag?: boolean
   renderScheduler?: GraphEngineRenderScheduler
   resizeObserverFactory?: GraphEngineResizeObserverFactory | null
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler

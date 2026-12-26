@@ -393,6 +393,14 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     getFitViewport(options?: GraphEngineFitOptions): ViewportState;
     setInteractionState(interaction: InteractionRenderStateInput): InteractionRenderState;
     setRaiseActiveItems(enabled: boolean): void;
+    getPinnedNodeIds(): readonly GraphId[];
+    isNodePinned(id: GraphId): boolean;
+    setPinnedNodeIds(ids: readonly GraphId[]): boolean;
+    pinNodes(ids: readonly GraphId[]): boolean;
+    unpinNodes(ids?: readonly GraphId[]): boolean;
+    setPinOnDrag(enabled: boolean): void;
+    // @internal
+    nodesMoved(ids: readonly GraphId[]): void;
     resize(size: ViewportSize): ViewportState;
     getEdgeAnchors(): GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
     setEdgeAnchors(resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null): void;
@@ -536,7 +544,7 @@ interface GraphEngineLayoutStartedEvent extends GraphEngineLayoutEventBase {
 }
 
 // GraphEngineLifecycleEvent
-type GraphEngineLifecycleEvent = GraphEngineDestroyedEvent | GraphEngineLayoutCancelledEvent | GraphEngineLayoutCompletedEvent | GraphEngineLayoutErrorEvent | GraphEngineLayoutStaleEvent | GraphEngineLayoutStartedEvent | GraphEngineRenderAfterEvent | GraphEngineRenderBeforeEvent | GraphEngineRenderErrorEvent | GraphEngineRenderScheduledEvent | GraphEngineSimulationEvent | GraphEngineViewChangedEvent | GraphEngineViewErrorEvent;
+type GraphEngineLifecycleEvent = GraphEngineDestroyedEvent | GraphEngineLayoutCancelledEvent | GraphEngineLayoutCompletedEvent | GraphEngineLayoutErrorEvent | GraphEngineLayoutStaleEvent | GraphEngineLayoutStartedEvent | GraphEnginePinsChangedEvent | GraphEngineRenderAfterEvent | GraphEngineRenderBeforeEvent | GraphEngineRenderErrorEvent | GraphEngineRenderScheduledEvent | GraphEngineSimulationEvent | GraphEngineViewChangedEvent | GraphEngineViewErrorEvent;
 
 // GraphEngineLifecycleEventType
 type GraphEngineLifecycleEventType = GraphEngineLifecycleEvent['type'];
@@ -564,6 +572,8 @@ interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
     interactionStyles?: InteractionStyleInput;
     interactionStyleMode?: InteractionStyleMode;
     raiseActiveItems?: boolean;
+    pinnedNodeIds?: readonly GraphId[];
+    pinOnDrag?: boolean;
     renderScheduler?: GraphEngineRenderScheduler;
     resizeObserverFactory?: GraphEngineResizeObserverFactory | null;
     lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
@@ -572,6 +582,13 @@ interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
     viewGroups?: GraphViewGrouping;
     viewProjection?: GraphViewProjection;
     viewEdgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData>;
+}
+
+// GraphEnginePinsChangedEvent
+interface GraphEnginePinsChangedEvent {
+    readonly type: 'pins:changed';
+    readonly snapshotVersion: number;
+    readonly pinnedNodeIds: readonly GraphId[];
 }
 
 // GraphEngineRenderAfterEvent
@@ -998,6 +1015,8 @@ interface GraphNodeMeasurementOptions {
 interface GraphPositionGroups {
     readonly groups?: GraphViewGrouping | undefined;
     readonly view?: GraphViewSnapshot | undefined;
+    readonly makeRoom?: boolean | undefined;
+    readonly fixedNodeIds?: readonly GraphId[] | undefined;
 }
 
 // GraphPositionMemory
@@ -1631,6 +1650,7 @@ interface SavedView {
     readonly projection?: GraphViewProjection | null;
     readonly edgeAggregation?: SavedViewEdgeAggregation | null;
     readonly presentation?: SavedViewPresentation | null;
+    readonly pinnedNodeIds?: readonly GraphId[];
     readonly interaction: {
         readonly focusedEdgeId: GraphId | null;
         readonly focusedNodeId: GraphId | null;

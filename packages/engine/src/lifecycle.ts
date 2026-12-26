@@ -1,3 +1,4 @@
+import type { GraphId } from '@graphspotlight/core'
 import type { GraphViewIdentity, GraphViewRefreshReason } from './view.js'
 import type {
   GraphSimulationProgress,
@@ -119,6 +120,14 @@ export interface GraphEngineViewErrorEvent {
   readonly error: unknown
 }
 
+/** Someone or the application pinned or unpinned nodes. */
+export interface GraphEnginePinsChangedEvent {
+  readonly type: 'pins:changed'
+  readonly snapshotVersion: number
+  /** All nodes that are pinned now. */
+  readonly pinnedNodeIds: readonly GraphId[]
+}
+
 /** Engine work events, intentionally separate from core graph mutations. */
 export type GraphEngineLifecycleEvent =
   | GraphEngineSimulationEvent
@@ -133,6 +142,7 @@ export type GraphEngineLifecycleEvent =
   | GraphEngineLayoutErrorEvent
   | GraphEngineViewChangedEvent
   | GraphEngineViewErrorEvent
+  | GraphEnginePinsChangedEvent
   | GraphEngineDestroyedEvent
 
 export type GraphEngineLifecycleEventType = GraphEngineLifecycleEvent['type']

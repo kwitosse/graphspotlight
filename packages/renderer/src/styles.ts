@@ -9,6 +9,7 @@ import {
   DEFAULT_RENDER_THEME,
   type DenseEdgeStyle,
   type InteractionRenderState,
+  type NodeBadge,
   type RenderArrowStyle,
   type RenderItemKind,
   type ResolvedEdgeStyle,
@@ -59,6 +60,11 @@ export interface RenderThemeInput {
    * of your own turns off that part.
    */
   readonly denseEdge?: Partial<DenseEdgeStyle> | false
+  /**
+   * The marker on pinned nodes, by default a small pin at the top left. Fields
+   * that you leave out keep their default. `false` draws none.
+   */
+  readonly pin?: NodeBadge | false
 }
 
 export interface InteractionItemStyleInput {
@@ -321,9 +327,11 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
       : DEFAULT_RENDER_THEME.backgroundColor
   const edge = mergeEdgeStyle(DEFAULT_RENDER_THEME.edge, input?.edge)
   const denseEdge = resolveDenseEdge(input, edge)
+  const label = mergeLabelStyle(DEFAULT_RENDER_THEME.label, input?.label)
   return deepFreeze({
     backgroundColor,
     ...(denseEdge && { denseEdge }),
+    pin: resolvePin(input?.pin, label.fill),
     ...(input?.parallelEdges === 'symmetric' ||
     input?.parallelEdges === 'offset'
       ? { parallelEdges: input.parallelEdges }
@@ -333,9 +341,7 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
       input?.node
     ),
     edge,
-    label: rememberLabelTokens(
-      mergeLabelStyle(DEFAULT_RENDER_THEME.label, input?.label)
-    ),
+    label: rememberLabelTokens(label),
     edgeLabel: rememberLabelTokens(
       mergeLabelStyle(
         mergeLabelStyle(DEFAULT_RENDER_THEME.edgeLabel!, input?.label),
@@ -343,6 +349,16 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
       )
     )
   })
+}
+
+function resolvePin(
+  input: RenderThemeInput['pin'],
+  color: string
+): NodeBadge | false {
+  if (input === false) return false
+  const own = input ? normalizeNodeBadges([input])?.[0] : undefined
+  // The color of the labels stands out from the background in every theme.
+  return { ...(DEFAULT_RENDER_THEME.pin || {}), color, ...own }
 }
 
 /** Complete themes repeat the default edge style, which is no choice. */

@@ -150,6 +150,21 @@ describe('renderNode', () => {
     expect(sizes).toHaveLength(runs)
   })
 
+  it('tells a card that it is pinned and leaves the marker to it', async () => {
+    const renderNode: GraphProps['renderNode'] = ({ label, pinned }) =>
+      `${label}${pinned ? ' (pinned)' : ''}`
+    await render({ renderNode, pinnedNodeIds: ['orders'] })
+    expect(card('Orders').textContent).toBe('Orders (pinned)')
+    const pin = () => ref.current!.getEngine()!.getTheme().pin
+    expect(pin()).toBe(false)
+    await act(async () => void ref.current!.getEngine()!.unpinNodes())
+    expect(card('Orders').textContent).toBe('Orders')
+    await render({ renderNode, theme: { pin: { text: '!' } } })
+    expect(pin()).toMatchObject({ text: '!' })
+    await render()
+    expect(pin()).toBeTruthy()
+  })
+
   it('shows the selection and arranges new data', async () => {
     await render({
       renderNode: ({ label, selected }) => `${label}${selected ? ' *' : ''}`

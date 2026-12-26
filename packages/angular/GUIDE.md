@@ -4,7 +4,7 @@ GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svel
 
 This file holds the rules, a complete starter for Angular and copyable recipes for this version. More documentation: https://graphspotlight.dev/docs/
 
-Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Angular · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
+Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Angular · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
 
 ## Before you write code
 
@@ -26,6 +26,10 @@ Sections, to search for when the file is too long to read at once: Before you wr
 - Set `graphUpdatePolicy="preserve"` when data is added later.
   Without it, a new `graph` object arranges and frames everything
   again.
+  Add `makeRoom` to let nearby nodes move aside for new ones.
+- To keep nodes in place through new layouts and data, use `pinOnDrag` or
+  `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
+  yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place. In Vue, Svelte and Angular, read the changing
   value before you build the predicate, as shown in the starter. The predicate
@@ -678,8 +682,90 @@ New nodes follow these rules:
   of 16.
 - **Groups.** A new node stays out of the boxes of open groups that it does not
   belong to. A new member gets a place in the box of its group, and the box grows
-  if it is full. Known nodes never move, so a box that grows between close
+  if it is full. Known nodes do not move, so a box that grows between close
   neighbors can still enclose one of them.
+- **Crossings.** Among the free places nearby, a new node takes one whose edges
+  cross no other node, if there is one.
+
+#### Make room for new nodes
+
+In a crowded graph, every free place next to a neighbor can be taken. Set `makeRoom`
+to move the nearby nodes aside then, with an animation:
+
+```tsx
+<Graph
+  graph={graph}
+  graphUpdatePolicy="preserve"
+  makeRoom
+  style={{ height: 400 }}
+/>
+```
+
+Nodes move only as far as needed, and an open group moves as a whole. Pinned nodes,
+a node that is being dragged and nodes with a `position` in your data stay. In Vue
+it is `make-room`, in Svelte `makeRoom` and in Angular `[makeRoom]="true"`. Without a
+framework, pass `{ makeRoom: true }` to `prepare()` of
+`createGraphPositionMemory()`.
+
+### Pin nodes so that they stay in place
+
+A pinned node keeps its place in every new layout and when data changes. With
+`pinOnDrag`, people pin a node by dragging it:
+
+```tsx
+import type { GraphId } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+import { useState } from 'react'
+
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'payments', label: 'Payments' }
+  ],
+  edges: [
+    { id: 'a', source: 'gateway', target: 'orders' },
+    { id: 'b', source: 'gateway', target: 'payments' }
+  ]
+}
+
+export function PinnedServices() {
+  const [pinned, setPinned] = useState<readonly GraphId[]>(['gateway'])
+  return (
+    <>
+      <button type="button" onClick={() => setPinned([])}>
+        Unpin all
+      </button>
+      <Graph
+        graph={graph}
+        pinnedNodeIds={pinned}
+        onPinnedNodesChange={setPinned}
+        pinOnDrag
+        style={{ height: 400 }}
+      />
+    </>
+  )
+}
+```
+
+- People can still drag a pinned node. It then stays at the new place.
+- The force layout and a running simulation arrange the other nodes around the
+  pins. Every other layout runs as usual. The picture is then moved to the pins, and
+  nodes that would be covered move aside.
+- A pinned member takes the rest of its open group along.
+- A small pin marks the node. Change it with `pin` in the
+  [theme](https://graphspotlight.dev/docs/guides/styling.html#mark-pinned-nodes), or turn it off with `pin: false`. Cards
+  from `renderNode` have none unless you set `pin`. `pinned` tells your card to draw
+  its own.
+- A `position` that your data sets for a pinned node still wins.
+- [Saved views](https://graphspotlight.dev/docs/concepts/saved-views.html) keep the pins.
+
+In Vue, use `v-model:pinned-node-ids`, in Svelte `pinnedNodeIds` with
+`onpinnedNodesChange`, and in Angular `[(pinnedNodeIds)]`. An engine has `pinNodes(ids)`,
+`unpinNodes(ids)`, `isNodePinned(id)` and `getPinnedNodeIds()`. It reports changes as
+the lifecycle event `pins:changed`. The example with a menu entry to pin and unpin is
+<a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">in
+Storybook</a>.
 
 ### Follow live data with the camera
 

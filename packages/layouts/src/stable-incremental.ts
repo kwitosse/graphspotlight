@@ -336,7 +336,8 @@ export class StableIncrementalLayout<
       })
       const fixed = new Set([
         ...(this.options.fixedNodeKeys ?? []),
-        ...(this.options.controlledNodeKeys ?? [])
+        ...(this.options.controlledNodeKeys ?? []),
+        ...(context?.fixedNodes?.map(({ key }) => key) ?? [])
       ])
       const explicit =
         this.options.movableNodeKeys === undefined

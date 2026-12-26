@@ -58,6 +58,9 @@ export interface SimulationCommitState {
 }
 export interface SimulationHost {
   valid(): boolean
+  /** The nodes that are pinned right now. They can change at any time. */
+  isPinned(key: InternalGraphId): boolean
+  readonly hasPins: boolean
   publish(frame: SimulationFrame, moving: boolean): void
   clear(): void
   releaseMotion(): void
@@ -132,6 +135,22 @@ export function createSimulationController<N, E>(
   let dragKeys = new Set<InternalGraphId>(),
     dragRevision = 0
   const overrides = new Map<InternalGraphId, LayoutNodePosition>()
+  /** Where pinned nodes stay. A drag gives them a new place. */
+  const held = new Map<InternalGraphId, LayoutNodePosition>()
+  const holdPinned = (): void => {
+    for (const key of held.keys()) if (!host.isPinned(key)) held.delete(key)
+    if (!host.hasPins) return
+    const places = new Map(
+      published?.positions.map((node) => [node.key, node.position]) ?? canonical
+    )
+    for (const [key, id] of expected) {
+      if (!host.isPinned(key)) continue
+      const moved = overrides.get(key)
+      if (moved) held.set(key, moved)
+      else if (!held.has(key))
+        held.set(key, Object.freeze({ id, key, position: places.get(key)! }))
+    }
+  }
   const abort = new AbortController()
   let resolve!: (result: GraphSimulationResult) => void
   const finished = new Promise<GraphSimulationResult>((done) => {
@@ -191,6 +210,8 @@ export function createSimulationController<N, E>(
       // graph, app data, transport or preview arrays alive.
       host = {
         valid: () => false,
+        isPinned: () => false,
+        hasPins: false,
         publish() {},
         clear() {},
         releaseMotion() {},
@@ -214,6 +235,7 @@ export function createSimulationController<N, E>(
       ids.clear()
       locked.clear()
       overrides.clear()
+      held.clear()
       published = null
     }
   }
@@ -279,11 +301,14 @@ export function createSimulationController<N, E>(
     Object.freeze({
       ...frame,
       positions: Object.freeze(
-        frame.positions.map((node) => overrides.get(node.key) ?? node)
+        frame.positions.map(
+          (node) => overrides.get(node.key) ?? held.get(node.key) ?? node
+        )
       )
     })
   const publish = (entry: NonNullable<typeof pending>): void => {
     if (!assertValid()) return
+    holdPinned()
     if (entry.dragRevision === dragRevision)
       for (const key of [...overrides.keys()])
         if (!dragKeys.has(key)) overrides.delete(key)
@@ -348,7 +373,10 @@ export function createSimulationController<N, E>(
       revision = dragRevision
     const alpha = reheat
     reheat = undefined
+    holdPinned()
     const pins = [...locked.values()]
+    for (const [key, node] of held)
+      if (!locked.has(key) && !dragKeys.has(key)) pins.push(node)
     for (const key of dragKeys)
       if (overrides.has(key)) pins.push(overrides.get(key)!)
     try {

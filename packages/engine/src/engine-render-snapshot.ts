@@ -10,6 +10,8 @@ import {
   freezeRenderSnapshot,
   GRAPHORA_STYLE_ATTRIBUTE,
   type RenderNode,
+  type NodeBadge,
+  type ResolvedNodeStyle,
   type RenderEdge,
   type ViewportState,
   type InteractionRenderState,
@@ -267,22 +269,27 @@ function createNodeRecord<NodeData, EdgeData>(
     origin
   const cached = cache.nodes.get(node)
   const baseStyle = styles.nodes.get(node.key)?.node
+  const pinned = runtime.pins.has(node.key)
   const style =
     cached &&
+    cached.pinned === pinned &&
     cached.baseStyle === baseStyle &&
     cached.interaction === interaction &&
     cached.interactionStyles === interactionStyles &&
     cached.theme === theme &&
     !(GRAPHORA_STYLE_ATTRIBUTE in node.attributes)
       ? cached.record.style
-      : resolveNodeStyle({
-          id: node.id,
-          theme,
-          baseStyle,
-          attributes: node.attributes,
-          interaction,
-          interactionStyles
-        })
+      : markPinned(
+          resolveNodeStyle({
+            id: node.id,
+            theme,
+            baseStyle,
+            attributes: node.attributes,
+            interaction,
+            interactionStyles
+          }),
+          pinned && theme.pin ? theme.pin : undefined
+        )
 
   const measurement =
     getSourceNodeSize(node.attributes) ?? runtime.nodeMeasurements.get(node.key)
@@ -327,9 +334,23 @@ function createNodeRecord<NodeData, EdgeData>(
     interaction,
     interactionStyles,
     theme,
-    measurement
+    measurement,
+    pinned
   })
   return renderNode
+}
+
+/** The marker of a pinned node comes after the node's own badges. */
+function markPinned(
+  style: ResolvedNodeStyle,
+  marker: NodeBadge | undefined
+): ResolvedNodeStyle {
+  return marker
+    ? Object.freeze({
+        ...style,
+        badges: Object.freeze([...(style.badges ?? []), marker])
+      })
+    : style
 }
 
 function createEdgeRecord<NodeData, EdgeData>(

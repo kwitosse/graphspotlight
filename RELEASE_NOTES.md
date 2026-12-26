@@ -35,6 +35,10 @@ Saved positions stay as they are. Everything else can look different after the u
   the item. A test that expects it to be gone at once has to wait.
 - With `animate: true` in `layoutOptions`, a new layout starts from the places on the
   screen. Without it, React and Vue still start from the positions in your data.
+- New nodes prefer a free place whose edges cross no other node, so they can land
+  elsewhere than before.
+- Setting `layout` back to `undefined` arranges the graph again if your data has no
+  positions. Before, open groups could stay on top of each other.
 
 **New**
 
@@ -72,6 +76,12 @@ Saved positions stay as they are. Everything else can look different after the u
   steps of a node, in one direction or both, and hides or fades the rest. At the end,
   positions and camera are as before. In Angular it is `graphspotlight-neighborhood`,
   and `attachGraphNeighborhood` works without a framework.
+- **Pinned nodes:** a pinned node stays in place in every layout and when data
+  changes. `pinOnDrag` pins what people drag, `pinnedNodeIds` keeps the pins in your
+  state, and the engine has `pinNodes` and `unpinNodes`. A small marker shows them, and
+  the theme field `pin` changes it or turns it off. Saved views keep the pins.
+- **Room for new nodes:** with `makeRoom`, nearby nodes move aside when a new node
+  finds no place next to its neighbor without crossing others.
 - **Time range:** with `selectSpan`, the timeline has two handles to choose a period,
   move it and play it. `compareSelection` turns the other bars gray. In all four
   frameworks and without one.

@@ -98,6 +98,17 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     layoutOptions: {
         type: PropType<GraphEngineLayoutOptions>;
     };
+    makeRoom: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    pinOnDrag: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    pinnedNodeIds: {
+        type: PropType<readonly GraphId[]>;
+    };
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
     };
@@ -125,6 +136,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:collapsedGroupIds': (_groupIds: readonly string[]) => boolean;
     'update:collapsedNodeIds': (_nodeIds: readonly GraphId[]) => boolean;
+    'update:pinnedNodeIds': (_nodeIds: readonly GraphId[]) => boolean;
     'update:selection': (_selection: GraphSelectionState) => boolean;
     canvasClick: (_event: GraphCanvasClickEvent) => boolean;
     contextMenu: (_event: GraphContextMenuEvent<any, any>) => boolean;
@@ -233,6 +245,17 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     layoutOptions: {
         type: PropType<GraphEngineLayoutOptions>;
     };
+    makeRoom: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    pinOnDrag: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    pinnedNodeIds: {
+        type: PropType<readonly GraphId[]>;
+    };
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
     };
@@ -258,6 +281,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
 }>> & Readonly<{
     "onUpdate:collapsedGroupIds"?: ((_groupIds: readonly string[]) => any) | undefined;
     "onUpdate:collapsedNodeIds"?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
+    "onUpdate:pinnedNodeIds"?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
     "onUpdate:selection"?: ((_selection: SelectionState) => any) | undefined;
     onCanvasClick?: ((_event: GraphPointerEventBase) => any) | undefined;
     onContextMenu?: ((_event: GraphContextMenuEvent<any, any>) => any) | undefined;
@@ -289,6 +313,8 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     interactive: GraphInputPolicy | boolean;
     itemList: GraphItemListOptions<any, any> | boolean;
     layout: CustomGraphLayout<any, any> | null;
+    makeRoom: boolean;
+    pinOnDrag: boolean;
     tooltip: GraphTooltipContent<any, any> | boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -1216,6 +1242,7 @@ interface RenderThemeInput {
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
     readonly denseEdge?: Partial<DenseEdgeStyle> | false;
+    readonly pin?: NodeBadge | false;
 }
 
 // SelectionState

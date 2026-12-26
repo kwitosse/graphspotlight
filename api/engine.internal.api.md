@@ -12,6 +12,16 @@ interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
     addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
 }
 
+// GraphPins
+interface GraphPins {
+    engineOptions(props: GraphPinProps): {
+        readonly pinOnDrag: boolean;
+        readonly pinnedNodeIds: readonly GraphId[];
+    };
+    attach<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): () => void;
+    update(props: GraphPinProps): void;
+}
+
 // GraphPresentation
 interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
     readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
@@ -52,6 +62,9 @@ function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: Raw
 // centerGraphOnNode @internal
 function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, nodeId: GraphId, options?: GraphCenterOptions, onViewportChange?: (viewport: ViewportState) => void): boolean;
 
+// createGraphPins
+function createGraphPins(onChange: (pinnedNodeIds: readonly GraphId[]) => void): GraphPins;
+
 // createNodeMover @internal
 function createNodeMover<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, button: HTMLElement, texts: () => GraphMoveTexts | undefined, onActiveChange: () => void): NodeMover;
 
@@ -91,6 +104,9 @@ function onLayoutFit<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>
 // reportFailedDataFilters @internal
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
 
+// roomOptions
+function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'makeRoom'>;
+
 // runGraphLayout
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
 
@@ -99,4 +115,14 @@ function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeDat
 
 // updateGraphViewport
 function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { center, zoom, minZoom, maxZoom }: ViewportPartial): ViewportState | null;
+```
+
+## Used by the exports, but not exported
+
+```ts
+// GraphPinProps
+interface GraphPinProps {
+    readonly pinnedNodeIds?: readonly GraphId[] | undefined;
+    readonly pinOnDrag?: boolean | undefined;
+}
 ```

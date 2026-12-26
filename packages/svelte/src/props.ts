@@ -101,6 +101,22 @@ export interface GraphProps {
    * layout that fits the graph wins.
    */
   readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
+  /**
+   * With `graphUpdatePolicy` set to `preserve`, nearby nodes move aside,
+   * animated, when a new node finds no free place near its neighbors with clear
+   * edges. Pinned nodes and those with a `position` in `graph` stay. Off by
+   * default.
+   */
+  readonly makeRoom?: boolean
+  /**
+   * Nodes that keep their place in every layout and update. People can still
+   * drag them. The graph takes over a list with other ids than before. People
+   * can change the pins in between, so store what `onpinnedNodesChange`
+   * reports to keep both in line.
+   */
+  readonly pinnedNodeIds?: readonly GraphId[]
+  /** Pins each node that someone drags or moves with the keyboard. */
+  readonly pinOnDrag?: boolean
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /** The look of selected, highlighted, hovered and dimmed items. */
@@ -214,6 +230,8 @@ export interface GraphProps {
    */
   readonly oncontextMenu?: (event: GraphContextMenuRequest<any, any>) => void
   readonly onselectionChange?: (selection: SelectionState) => void
+  /** Someone pinned or unpinned nodes. Receives all pinned nodes. */
+  readonly onpinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void
   readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void
   readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void
   /** `source` tells who moved the camera. */

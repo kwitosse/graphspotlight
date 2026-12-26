@@ -118,10 +118,12 @@ import {
 } from '@graphspotlight/engine'
 import {
   centerGraphOnNode,
+  createGraphPins,
   fillParent,
   isArranging,
   onLayoutFit,
   reportFailedDataFilters,
+  roomOptions,
   runGraphLayout,
   updateGraphPresentation,
   moveGraphCamera,
@@ -391,6 +393,21 @@ export interface GraphProps<
    * layout that fits the graph wins.
    */
   readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
+  /**
+   * With `graphUpdatePolicy="preserve"`, nearby nodes move aside, animated, when
+   * a new node finds no free place near its neighbors with clear edges. Pinned
+   * nodes and those with a `position` in `graph` stay. Off by default.
+   */
+  readonly makeRoom?: boolean
+  /**
+   * Nodes that keep their place in every layout and update. People can still
+   * drag them. The graph takes over a list with other ids than before. People
+   * can change the pins in between, so store what `onPinnedNodesChange` reports
+   * to keep both in line.
+   */
+  readonly pinnedNodeIds?: readonly GraphId[]
+  /** Pins each node that someone drags or moves with the keyboard. */
+  readonly pinOnDrag?: boolean
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /**
@@ -527,6 +544,8 @@ export interface GraphProps<
     selection: GraphSelectionState,
     proposal?: GraphRegionProposal
   ) => void
+  /** Someone pinned or unpinned nodes. Receives all pinned nodes. */
+  readonly onPinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void
   /**
    * The progress of a selection that someone draws with the pointer, so that
    * you can show its outline. Needs `interactive.regionSelection`.
@@ -761,7 +780,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const hasCards = ownProps.renderNode !== undefined
   const props: ResolvedProps<NodeData, EdgeData> = {
     ...ownProps,
-    ...useNodeContentLook(hasCards, ownProps.visuals, ownProps.styleRules),
+    ...useNodeContentLook(
+      hasCards,
+      ownProps.visuals,
+      ownProps.styleRules,
+      ownProps.theme
+    ),
     viewFilters: structure.viewFilters,
     viewGroups: structure.viewGroups
   }
@@ -781,6 +805,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     selection: SelectionState
   } | null>(null)
   const initialLayoutRef = React.useRef({ started: false })
+  const [pins] = React.useState(() =>
+    createGraphPins((ids) => latestPropsRef.current.onPinnedNodesChange?.(ids))
+  )
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
   // The last layout that finished. A run cut short by a remount starts again.
   const settledLayoutRef = React.useRef<{
@@ -904,7 +931,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         styleRules: props.styleRules,
         edgeAnchors: props.edgeAnchors,
         viewFilters: props.viewFilters,
-        viewGroups: props.viewGroups
+        viewGroups: props.viewGroups,
+        ...pins.engineOptions(props)
       })
     } catch (error) {
       failedRef.current = true
@@ -956,9 +984,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         settledLayoutRef.current = { layout }
       }
     }
-    const graphCleanup = engine.onAny((event) => {
+    const stopEvents = engine.onAny((event) => {
       latestPropsRef.current.onGraphEvent?.(event)
     })
+    const detachPins = pins.attach(engine)
+    const graphCleanup = () => {
+      stopEvents()
+      detachPins()
+    }
 
     runtimeRef.current = runtime
     graphRuntimeProps.set(runtime, latestPropsRef.current)
@@ -983,7 +1016,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           ? graph
           : positionMemory.prepare(graph, {
               groups: latestPropsRef.current.viewGroups,
-              view: runtime.engine.viewSnapshot()
+              view: runtime.engine.viewSnapshot(),
+              ...roomOptions(
+                runtime.engine,
+                latestProps(runtime).graph,
+                latestProps(runtime).makeRoom
+              )
             })
       },
       onPublished: (graph) => {
@@ -1107,6 +1145,17 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   }, [props.theme])
 
   React.useEffect(() => {
+    try {
+      pins.update({
+        pinnedNodeIds: props.pinnedNodeIds,
+        pinOnDrag: props.pinOnDrag
+      })
+    } catch (error) {
+      handleError(error, latestPropsRef.current)
+    }
+  }, [props.pinnedNodeIds, props.pinOnDrag])
+
+  React.useEffect(() => {
     const runtime = runtimeRef.current
     if (
       runtime === null ||
@@ -1216,7 +1265,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         ((!preserve || firstLayout) && updated === 'applied')
       if (graphChanged || layoutChanged)
         updatePresentation(runtime, latestPropsRef.current, !runsLayout)
-      if (runsLayout) void runLayoutForProps(runtime, latestPropsRef.current)
+      if (runsLayout)
+        void runLayoutForProps(
+          runtime,
+          latestPropsRef.current,
+          false,
+          // The positions of the old layout are no reason to keep them.
+          layoutChanged && hasNoPlaces(props.graph)
+        )
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
@@ -1939,25 +1995,27 @@ function awaitsFirstLayout(
   graph: RawGraphInput<unknown, unknown>,
   layout: unknown
 ): boolean {
-  return (
-    layout !== null &&
-    memory.size === 0 &&
-    graph.nodes.every((node) => node.position === undefined)
-  )
+  return layout !== null && memory.size === 0 && hasNoPlaces(graph)
+}
+
+function hasNoPlaces(graph: RawGraphInput<unknown, unknown>): boolean {
+  return graph.nodes.every((node) => node.position === undefined)
 }
 
 function runLayoutForProps<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   props: GraphProps<NodeData, EdgeData>,
-  revealed = false
+  revealed = false,
+  anew = false
 ): Promise<void> {
-  return (runtime.work = arrangeForProps(runtime, props, revealed))
+  return (runtime.work = arrangeForProps(runtime, props, revealed, anew))
 }
 
 async function arrangeForProps<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   props: GraphProps<NodeData, EdgeData>,
-  revealed: boolean
+  revealed: boolean,
+  anew: boolean
 ): Promise<void> {
   // This run takes over from one that still waits for the cards.
   delete runtime.awaitCards
@@ -1975,7 +2033,7 @@ async function arrangeForProps<NodeData, EdgeData>(
     if (props.layout === undefined) {
       const job = startInitialLayout(runtime.engine, {
         ...automaticOptions(props),
-        rearrange: revealed && rearrange
+        rearrange: anew || (revealed && rearrange)
       })
       if (job !== undefined) {
         initialLayout.started = true

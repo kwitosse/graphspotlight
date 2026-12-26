@@ -43,6 +43,7 @@ import {
 import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
 import { holdPicture } from './layout-transition.js'
+import { holdPins, pinnedPlaces } from './pins.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphViewIdentity, GraphViewState } from './view.js'
@@ -351,12 +352,14 @@ export async function executeLayout<NodeData, EdgeData>(
   const previousPositions = capabilities?.previousPositions
     ? runtime.arrangedTogether.pictureBefore(layout.name, snapshot.nodes)
     : undefined
+  const fixedNodes = pinnedPlaces(runtime, snapshot)
   const context: LayoutRunContext = Object.freeze({
     ...(geometry === undefined || geometry === null ? {} : { geometry }),
     ...(groups && { groups }),
     ...(labelSizes && { labelSizes }),
     ...(previousPositions && { previousPositions }),
     ...(closedGroups && { closedGroups }),
+    ...(fixedNodes && { fixedNodes }),
     output: Object.freeze(output),
     ...(abortController && { signal: abortController.signal })
   })
@@ -487,6 +490,12 @@ export async function executeLayout<NodeData, EdgeData>(
     }
 
     validateRequestedArtifactUpdates(result, capabilities, output)
+    // Pins may have changed during the run.
+    const pins = pinnedPlaces(runtime, snapshot)
+    if (pins) {
+      validateLayoutResultForView(result, snapshot)
+      result = holdPins(runtime, result, snapshot, pins)
+    }
 
     let restorePositions: LayoutNodePosition[] | null = null
     if (run.preview) {

@@ -256,6 +256,9 @@ class Example {
     graph.collapsedNodeIdsChange.subscribe((ids) =>
       this.closedNodes.set(ids.join(', ') || 'None')
     )
+    graph.pinnedNodeIdsChange.subscribe((ids) =>
+      this.lastInput.set(`pinned ${ids.join(', ')}`)
+    )
     view.setInput('graph', this.graph)
     view.setInput('styleRules', styleRules)
     view.setInput('edgeAnchors', edgeAnchors)
@@ -414,6 +417,9 @@ class Example {
           ].length
         }`,
         graph.fitToViewOnLayout() === undefined && 'default fit',
+        `${graph.pinnedNodeIds()?.length ?? 0} pinned`,
+        graph.pinOnDrag() || 'dragging does not pin',
+        graph.makeRoom() || 'known nodes stay',
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
         buttons.showZoom() && buttons.showFitToView() && 'all buttons',
         buttons.showMove() && 'move button',
