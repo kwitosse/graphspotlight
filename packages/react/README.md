@@ -181,7 +181,7 @@ export function TeamGraph() {
 ```
 
 People jump to a node by name, switch teams off and read the data of the selected
-node. `GraphContextMenu` adds a right-click menu. See
+node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. See
 [search, filter and inspect](../../docs/guides/explore.md).
 
 ## Show changes over time

@@ -16,6 +16,7 @@ import type {
   GraphLegendOptions,
   GraphItem,
   GraphItemControlOptions,
+  GraphNeighborhoodOptions,
   GraphSearchControlOptions,
   GraphStyleRules,
   GraphTime,
@@ -409,6 +410,15 @@ export interface GraphDetailsProps extends Omit<
 export interface GraphContextMenuProps extends GraphContextMenuOptions<
   any,
   any
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
+export interface GraphNeighborhoodProps extends Omit<
+  GraphNeighborhoodOptions,
+  'onViewportChange' | 'onError'
 > {
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null

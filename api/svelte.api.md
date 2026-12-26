@@ -238,6 +238,17 @@ interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
     readonly appearance?: MinimapAppearance<any, any>;
 }
 
+// GraphNeighborhood @experimental
+const GraphNeighborhood: Component<GraphNeighborhoodProps>;
+
+// GraphNeighborhoodDirection
+type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
+
+// GraphNeighborhoodProps @experimental
+interface GraphNeighborhoodProps extends Omit<GraphNeighborhoodOptions, 'onError' | 'onViewportChange'> {
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
 // GraphNodeClickEvent
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly nodeId: GraphId;

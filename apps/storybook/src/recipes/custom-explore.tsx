@@ -4,12 +4,14 @@ import {
   GraphContextMenu,
   GraphDetails,
   GraphFilter,
+  GraphNeighborhood,
   GraphPanel,
   GraphSearch,
   type GraphContextMenuProps,
   type GraphDetailsProps,
   type GraphFilterHidden,
   type GraphFilterProps,
+  type GraphId,
   type GraphItem,
   type GraphMenuEntry,
   type GraphRef,
@@ -147,6 +149,7 @@ const row = { marginBottom: 8 }
 
 export function GardenSidebar() {
   const [view, setView] = useState<GraphRef<Plant, Pair> | null>(null)
+  const [focus, setFocus] = useState<GraphId | null>(null)
   return (
     <div style={{ display: 'flex', gap: 12 }}>
       <Graph
@@ -163,8 +166,21 @@ export function GardenSidebar() {
       <GraphContextMenu
         view={view}
         items={(target) =>
-          target.type === 'node' ? [{ label: 'Gießen', onSelect() {} }] : []
+          target.type === 'node'
+            ? [
+                {
+                  label: 'Nur Nachbarn hervorheben',
+                  onSelect: () => setFocus(target.node.id)
+                }
+              ]
+            : [{ label: 'Alle zeigen', onSelect: () => setFocus(null) }]
         }
+      />
+      <GraphNeighborhood
+        view={view}
+        nodeId={focus}
+        others="fade"
+        fitToView={false}
       />
     </div>
   )

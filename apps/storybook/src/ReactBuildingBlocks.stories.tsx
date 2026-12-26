@@ -24,6 +24,8 @@ import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
+import { DataLineage } from './recipes/graph-neighborhood'
+import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
 import { GrowingShop } from './recipes/growing-group'
@@ -69,6 +71,22 @@ export const Explore = {
       </p>
       <ExploreServices />
       <Source source={exploreSource} />
+    </Chrome>
+  )
+}
+
+export const Neighborhood = {
+  name: 'Focus on the neighborhood of a node',
+  render: () => (
+    <Chrome>
+      <h1>Focus on the neighborhood of a node</h1>
+      <p>
+        Click a table or report to see where its data comes from and who uses
+        it. Set how many steps to follow, and in which direction. The data is
+        invented.
+      </p>
+      <DataLineage />
+      <Source source={neighborhoodSource} />
     </Chrome>
   )
 }
@@ -138,6 +156,9 @@ export const ExploreWithoutReact = {
         </button>{' '}
         <button type="button" onClick={() => trams.current?.toggleLine()}>
           Line 2 on or off
+        </button>{' '}
+        <button type="button" onClick={() => trams.current?.toggleNear()}>
+          Only near the airport
         </button>{' '}
         <button type="button" onClick={() => trams.current?.translate()}>
           Translate

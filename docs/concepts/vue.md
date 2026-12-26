@@ -219,6 +219,8 @@ script:
 - `@result`, `@hidden-change` and `@item-change` report what people do. A template
   ref gives `focus()` for the search, and `getHidden()` and `setHidden()` for the
   filter.
+- `<GraphNeighborhood :node-id="nodeId" :steps="2" direction="out" />` shows only
+  what is within two steps of a node. `null` shows the whole graph again.
 
 All options are in [search, filter and inspect](../guides/explore.md).
 

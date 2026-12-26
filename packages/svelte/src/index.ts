@@ -11,6 +11,7 @@ export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
+export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
@@ -24,6 +25,7 @@ export type {
   GraphHandle,
   GraphLegendProps,
   GraphMinimapProps,
+  GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
   GraphProps,
@@ -38,7 +40,8 @@ export type {
   GraphItem,
   GraphMenuEntry,
   GraphMenuItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphNeighborhoodDirection
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

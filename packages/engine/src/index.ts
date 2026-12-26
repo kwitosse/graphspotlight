@@ -179,6 +179,12 @@ export type {
   GraphFilterTexts,
   GraphFilterValue
 } from './graph-filter.js'
+export { attachGraphNeighborhood } from './graph-neighborhood.js'
+export type {
+  GraphNeighborhoodDirection,
+  GraphNeighborhoodHandle,
+  GraphNeighborhoodOptions
+} from './graph-neighborhood.js'
 export type {
   GraphItem,
   GraphItemControlOptions,

@@ -2,6 +2,7 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphNeighborhood,
   attachGraphSearch,
   createGraphEngine,
   startInitialLayout,
@@ -16,6 +17,9 @@ import {
   type GraphItem,
   type GraphItemControlOptions,
   type GraphItemSelection,
+  type GraphNeighborhoodDirection,
+  type GraphNeighborhoodHandle,
+  type GraphNeighborhoodOptions,
   type GraphSearchControlOptions,
   type GraphSearchHandle
 } from '@graphspotlight/engine'
@@ -137,7 +141,27 @@ export function mountTrams(
   const contextMenu: GraphContextMenuHandle<Stop, Track> =
     attachGraphContextMenu(engine, menu)
 
+  const direction: GraphNeighborhoodDirection = 'both'
+  const whole: GraphNeighborhoodOptions = {
+    nodeId: null,
+    steps: 1,
+    direction,
+    others: 'hide',
+    fitToView: true,
+    onViewportChange: reports.onViewportChange,
+    onError: (error) => report(String(error))
+  }
+  const neighborhood: GraphNeighborhoodHandle = attachGraphNeighborhood(
+    engine,
+    whole
+  )
+  let isNear = false
+
   return {
+    toggleNear() {
+      isNear = !isNear
+      neighborhood.update({ ...whole, nodeId: isNear ? 'Airport' : null })
+    },
     find: () => searchField.focus(),
     toggleLine() {
       const isHidden = lineFilter.getHidden().Line !== undefined
@@ -156,6 +180,7 @@ export function mountTrams(
       lineFilter()
       panel()
       contextMenu()
+      neighborhood()
       input()
       engine.destroy()
     }

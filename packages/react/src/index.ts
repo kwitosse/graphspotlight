@@ -49,12 +49,14 @@ export {
   GraphContextMenu,
   GraphDetails,
   GraphFilter,
+  GraphNeighborhood,
   GraphSearch
 } from './explore.js'
 export type {
   GraphContextMenuProps,
   GraphDetailsProps,
   GraphFilterProps,
+  GraphNeighborhoodProps,
   GraphSearchProps
 } from './explore.js'
 export type {
@@ -63,7 +65,8 @@ export type {
   GraphItem,
   GraphMenuEntry,
   GraphMenuItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphNeighborhoodDirection
 } from '@graphspotlight/engine'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'

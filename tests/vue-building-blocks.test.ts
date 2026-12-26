@@ -19,6 +19,7 @@ import {
   GraphDetails,
   GraphFilter,
   GraphMinimap,
+  GraphNeighborhood,
   GraphPanel,
   GraphSearch,
   GraphTimeline,
@@ -616,6 +617,26 @@ describe('search, filter, details and menu', () => {
     expect(onHiddenChange.mock.calls).toEqual([[{ Service: ['stock'] }]])
     await render({})
     expect(visible()).toHaveLength(3)
+  })
+
+  it('shows the neighborhood of a node and gives the graph back', async () => {
+    const onError = vi.fn()
+    const around = (options: Record<string, unknown>) => () => [
+      h(GraphNeighborhood, { nodeId: null, ...options })
+    ]
+    await render({ onError }, around({}))
+    const before = view.value!.getViewport()
+    await render({ onError }, around({ nodeId: 'web' }))
+    expect(visible()).toEqual(['Web', 'Orders'])
+    await render({ onError }, around({ nodeId: 'web', steps: -1 }))
+    expect(onError).toHaveBeenCalledOnce()
+    await render({ onError }, around({ nodeId: 'web', others: 'fade' }))
+    expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
+    await render({ onError }, around({ nodeId: 'web', steps: 2 }))
+    expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
+    await render({ onError }, around({}))
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    expect(view.value!.getViewport()).toEqual(before)
   })
 
   it('opens a menu with the latest entries', async () => {

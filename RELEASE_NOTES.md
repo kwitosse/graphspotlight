@@ -68,6 +68,10 @@ Saved positions stay as they are. Everything else can look different after the u
   graph as a vector PDF with searchable text, without a server. Apps that do not import
   it do not grow. Text outside Western European alphabets needs a font file, otherwise
   it becomes a picture. HTML on top of the graph, such as `renderNode`, is left out.
+- **Neighborhood of a node:** `GraphNeighborhood` shows only what is within a few
+  steps of a node, in one direction or both, and hides or fades the rest. At the end,
+  positions and camera are as before. In Angular it is `graphspotlight-neighborhood`,
+  and `attachGraphNeighborhood` works without a framework.
 - **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
   results into a graph.
 - **Stable hierarchies:** `keepOrder: true` in the hierarchical layout keeps the order
@@ -90,6 +94,9 @@ Saved positions stay as they are. Everything else can look different after the u
 - A node or edge that the keyboard reaches no longer hides under the minimap, buttons
   or a panel. The timeline slider is higher and easier to hit.
 - Labels that start with a Hebrew or Arabic letter run from right to left.
+- Edges that a filter, the timeline or a closed group hid for a while get the bends
+  of their layout back.
+- A change of the filters no longer stops the camera on its way to a search result.
 
 ## 0.1.0-alpha.6
 

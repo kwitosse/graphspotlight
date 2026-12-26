@@ -146,7 +146,7 @@ export type GraphViewFilter<NodeData = unknown, EdgeData = unknown> =
  * The controls that hide items for a while. Each has its own filters. A graph
  * can have several legends, so each of them is an object of its own.
  */
-export type GraphFilterControl = 'timeline' | 'list' | object
+export type GraphFilterControl = 'timeline' | 'list' | 'neighborhood' | object
 
 export type GraphViewPickResult<NodeData = unknown, EdgeData = unknown> =
   | (NodePickResult<NodeData> & {
@@ -207,7 +207,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private readonly viewId: string
   private filters: readonly GraphViewFilter<NodeData, EdgeData>[] =
     Object.freeze([])
-  /** Filters of the timeline, the filter list and legends. Not configuration. */
+  /** Filters of the controls. They are not configuration. */
   private readonly controlFilters = new Map<
     GraphFilterControl,
     readonly GraphViewFilter<NodeData, EdgeData>[]
@@ -585,9 +585,11 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         // The timeline comes first, because it reads the whole graph.
         ...(this.controlFilters.get('timeline') ?? []),
         ...[...this.controlFilters].flatMap(([control, filters]) =>
-          control === 'timeline' ? [] : filters
+          control === 'timeline' || control === 'neighborhood' ? [] : filters
         ),
-        ...options.filters.filter((filter) => filter.enabled !== false)
+        ...options.filters.filter((filter) => filter.enabled !== false),
+        // Steps count along what the others leave visible.
+        ...(this.controlFilters.get('neighborhood') ?? [])
       ]
       let nodes = options.source.nodes
       let edges = options.source.edges

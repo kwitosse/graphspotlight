@@ -665,6 +665,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-neighborhood.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--neighborhood',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Focus on the neighborhood of a node',
+    description:
+      'Show what is within a few steps of a node, upstream or downstream.',
+    search:
+      'GraphNeighborhood React neighborhood neighbors focus node steps hops depth upstream downstream ancestors descendants lineage impact hide fade',
+    test: 'graph-neighborhood.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/custom-explore.tsx',
   verifyTypeEvidence: true,
   story: claim({

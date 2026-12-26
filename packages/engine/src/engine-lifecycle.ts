@@ -197,6 +197,7 @@ export function destroy<NodeData, EdgeData>(
   runtime.styleRules = normalizeStyleRules({})
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.routesCheckedFor = null
+  runtime.shownArtifacts = null
   runtime.layoutGeometry = null
   runtime.renderSnapshotCache = null
   runtime.renderRecords = new RenderRecordCache()

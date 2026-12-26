@@ -140,6 +140,7 @@ export {
   GraphContextMenuComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphNeighborhoodComponent,
   GraphSearchComponent
 } from './explore.js'
 export type {
@@ -148,7 +149,8 @@ export type {
   GraphItem,
   GraphMenuEntry,
   GraphMenuItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphNeighborhoodDirection
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

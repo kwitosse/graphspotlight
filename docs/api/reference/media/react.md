@@ -192,7 +192,8 @@ import {
   entries. Pointing at an entry highlights its nodes, and a click hides them. See
   [scales and legends](style-scales.md#show-a-legend).
 - `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people
-  find nodes, hide some, read their data and open a menu. See
+  find nodes, hide some, read their data and open a menu. `GraphNeighborhood`
+  shows only what is within a few steps of a node. See
   [search, filter and inspect](../guides/explore.md).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
