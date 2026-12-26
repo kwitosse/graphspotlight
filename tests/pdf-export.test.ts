@@ -15,6 +15,28 @@ import {
   type GraphPdfTextPicture
 } from '@graphspotlight/renderer/pdf'
 
+/** An OpenType font with boxes for A and B. Storybook allows no local imports. */
+const boxes = Uint8Array.from(
+  atob(
+    'T1RUTwAJAIAAAwAQQ0ZGION5OpgAAAI8AAAAsU9TLzJBOnJTAAABAAAAAGBjbWFwYhbRLwAA' +
+      'AcwAAABQaGVhZGLNRAAAAACcAAAANmhoZWEHCgMnAAAA1AAAACRobXR4DkIAAAAAAvAAAAAY' +
+      'bWF4cAAGUAAAAAD4AAAABm5hbWX0NPzgAAABYAAAAGlwb3N0AAMAAAAAAhwAAAAgAAEAAAAB' +
+      'AAAAl7sTXw889QADA+gAAAAAAAAAAAAAAAAAAAAAAAD/nAO2A4QAAAADAAIAAAAAAAAAAQAA' +
+      'A4T/OAAAA+gAAAAAA4QAAQAAAAAAAAAAAAAAAAAAAAYAAFAAAAYAAAADAmABkAAFAAQAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMABAAAAAAAAAAAAAA/Pz8/AAAAQTCr' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAQANgABAAAAAAABAAoAAAABAAAAAAAC' +
+      'AAcACgADAAEECQABABQAEQADAAEECQACAA4AJVRlc3QgQm94ZXNSZWd1bGFyAFQAZQBzAHQA' +
+      'IABCAG8AeABlAHMAUgBlAGcAdQBsAGEAcgAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAPAAA' +
+      'AAoACAACAAIAQgC0AMEwq///AAAAQQC0AMEwq///AAD/Tv9Cz1oAAQAKAAAAAAAAAAAAAQAE' +
+      'AAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAQBAAEBAQpUZXN0Qm94ZXMAAQEB' +
+      'E/gdAosn+kr6GAXPD4v3RRLaEQADAQEHCRN1bnVzZWRrYVRlc3QgQm94ZXMAAAAAIgB9AKsB' +
+      'hwGIAAYBAQ0ZKEBMWfiIixb5UPiI/VAHDvjsvRb5UPiI/VAHDvjs91z5ghX3Kvdc+yoHDvjs' +
+      'vRb5UPiI/VAH+/L5ghX3Kvdc+yoHDvfyixb3wPfA+8AHDvp8vScV+kr6GP5KBw4AAAAB9AAA' +
+      'AlgAAAJYAAACWAAAAV4AAAPoAAA='
+  ),
+  (character) => character.charCodeAt(0)
+)
+
 function renderer(): CanvasGraphRenderer {
   const createElement = () => ({
     width: 0,
@@ -129,6 +151,40 @@ const hex = (text: string) =>
     character.charCodeAt(0).toString(16).padStart(2, '0')
   ).join('')
 
+/** Gives Node.js a document that can measure and draw text. Browsers have one. */
+function provideDocument(): () => void {
+  if (typeof document !== 'undefined') return () => {}
+  const createElement = () => {
+    const canvas = { width: 0, height: 0 }
+    const context = {
+      canvas,
+      measureText: (text: string) => ({
+        width: text.length * 8,
+        actualBoundingBoxLeft: 0,
+        actualBoundingBoxRight: text.length * 8,
+        actualBoundingBoxAscent: 9,
+        actualBoundingBoxDescent: 3
+      }),
+      scale() {},
+      fillText() {},
+      strokeText() {},
+      getImageData: (
+        _x: number,
+        _y: number,
+        width: number,
+        height: number
+      ) => ({
+        data: new Uint8ClampedArray(width * height * 4).fill(128)
+      })
+    }
+    return { getContext: () => context }
+  }
+  Object.assign(globalThis, { document: { createElement } })
+  return () => {
+    Reflect.deleteProperty(globalThis, 'document')
+  }
+}
+
 describe('PDF export', () => {
   it('writes real text and vector shapes in a document with valid offsets', async () => {
     const canvas = renderer()
@@ -209,6 +265,37 @@ describe('PDF export', () => {
       exportGraphPdf(canvas, { textFallback: 'error' })
     ).rejects.toThrow('joins or reorders its letters')
     canvas.destroy()
+  })
+
+  it('embeds a font under the given family and weight', async () => {
+    const canvas = renderer()
+    canvas.render(snapshot(['AB', 'Checkout']))
+    const font: GraphPdfFont = { data: boxes, family: 'Brand', weight: 600 }
+    const pdf = await exportGraphPdf(canvas, { fonts: [font] })
+    canvas.destroy()
+    expect(pdf.embeddedFonts).toEqual(['Brand'])
+    const text = await open(pdf)
+    expect(text).toMatch(/\/BaseFont\/[A-Z]{6}\+Brand-600/)
+    // The font has no letters for the other label.
+    expect(text).toContain(`<${hex('Checkout')}> Tj`)
+  })
+
+  it('reports each text that became a picture and why', async () => {
+    const canvas = renderer()
+    canvas.render(snapshot(['東京 Tokyo', 'مرحبا']))
+    const removeDocument = provideDocument()
+    const pdf = await exportGraphPdf(canvas, { textFallback: 'image' }).finally(
+      removeDocument
+    )
+    canvas.destroy()
+    const [missing, complex] = pdf.textPictures
+    expect(missing.text).toBe('東京 Tokyo')
+    expect(missing.reason).toBe('missing-characters')
+    expect(missing.missingCharacters).toBe('東京')
+    expect(complex.text).toBe('مرحبا')
+    expect(complex.reason).toBe('complex-script')
+    expect(complex.missingCharacters).toBe('')
+    expect(await open(pdf)).toContain('/Subtype/Image')
   })
 
   it('refuses sources and fonts that it cannot use', async () => {
