@@ -90,8 +90,9 @@ test('copy the Waterpipe example and its API evidence from the catalog', async (
   await frame.getByText('Show code', { exact: true }).press('Enter')
   const copy = frame.getByRole('button', { name: 'Copy code' })
   await copy.press('Enter')
-  const preview = page.frame({ url: /iframe\.html/ })!
-  const clipboard = () => readClipboard(preview, browserName)
+  // Following a link replaces the preview frame, so look it up every time.
+  const clipboard = () =>
+    readClipboard(page.frame({ url: /iframe\.html/ })!, browserName)
   await expect.poll(clipboard).toContain('createWaterpipeEdgeVisual')
   await frame.getByRole('link', { name: 'Related API' }).press('Enter')
   await expect(frame.getByLabel('Public symbol or member')).toHaveValue(
