@@ -132,8 +132,12 @@ async function compose() {
   await encode(video, length, moment)
   await publish(video)
 
-  // The first scene alone. Its last frames fade back into its first ones.
-  const [{ end: loopEnd }] = timeline
+  const indexOf = (name) => parts.findIndex((part) => part.name === name)
+
+  // One scene alone. Its last frames fade back into its first ones.
+  const loopIndex = indexOf('stable-update')
+  const { part: loopPart, start: loopStart, end } = timeline[loopIndex]
+  const loopEnd = end - loopStart
   const loop = join(work, 'done', 'stable-update-loop.mp4')
   const loopBack = Math.round(0.6 * FPS)
   // Nothing moves at the end, so its last frame can stay for a while.
@@ -144,15 +148,15 @@ async function compose() {
     (index) => {
       const at = index + loopBack
       const state = {
-        ...moment(Math.min(at, loopEnd - 1), 0, 0),
+        ...moment(loopStart + Math.min(at, loopEnd - 1), loopIndex, loopIndex),
         captionOpacity: 1,
         end: 0
       }
-      state.caption = parts[0].frames[0].caption
+      state.caption = loopPart.frames[0].caption
       const back = at - (loopEnd + hold - loopBack)
       if (back >= 0)
         state.views.push({
-          view: viewOf(parts[0], back),
+          view: viewOf(loopPart, back),
           opacity: (back + 1) / (loopBack + 1)
         })
       return state
@@ -168,18 +172,25 @@ async function compose() {
     await page.screenshot({ path: file, ...(clip && { clip }) })
     await publish(file)
   }
-  const lastMoment = (index, back = fade + 8) => ({
-    ...moment(timeline[index].end - back, index, index),
-    captionOpacity: 1,
-    end: 0
-  })
-  await still('still-1-stable-update.png', lastMoment(0))
+  const lastMoment = (name) => {
+    const index = indexOf(name)
+    return {
+      ...moment(timeline[index].end - fade - 8, index, index),
+      captionOpacity: 1,
+      end: 0
+    }
+  }
+  await still('still-1-stable-update.png', lastMoment('stable-update'))
   await still('still-2-service-map.png', {
     ...picture('service-map', true),
-    caption: lastMoment(1).caption
+    caption: lastMoment('service-map').caption
   })
-  await still('still-3-knowledge-graph.png', lastMoment(2))
-  await still('poster.png', lastMoment(1))
+  await still('still-3-knowledge-graph.png', lastMoment('knowledge-graph'))
+  await still('still-4-agent-replay.png', lastMoment('agent-replay'))
+  await still('poster.png', {
+    ...picture('shop-map'),
+    caption: lastMoment('shop-map').caption
+  })
   await still(
     'social-card.png',
     {
