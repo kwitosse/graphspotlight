@@ -1,5 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from '../e2e/support/clipboard.js'
 
 const id = 'flow-band-comparison--compare-flow-widths'
 const path = '/storybook/iframe.html?id=' + id + '&viewMode=story'
@@ -91,7 +96,8 @@ async function pick(view: Locator, worldX: number, worldY: number) {
 
 test('flow-band-comparison is discoverable with the exact title and copies the public recipe', async ({
   context,
-  page
+  page,
+  browserName
 }) => {
   await page.goto('/docs/guides/flow-band-comparison.html')
   await page.getByRole('link', { name: title, exact: true }).click()
@@ -109,12 +115,13 @@ test('flow-band-comparison is discoverable with the exact title and copies the p
     page.getByRole('link', { name: title, exact: true })
   ).toHaveAttribute('href', './?path=/story/' + id)
 
+  await context.grantPermissions(clipboardPermissions(browserName))
+  await recordClipboardWrites(context)
   await page.goto(path)
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByText('Copyable example', { exact: true }).click()
   await page.getByRole('button', { name: 'Copy code' }).click()
   await expect(page.getByText('Copied.', { exact: true })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+  expect(await readClipboard(page, browserName)).toBe(
     await readFile(
       'apps/storybook/src/recipes/flow-band-comparison.tsx',
       'utf8'

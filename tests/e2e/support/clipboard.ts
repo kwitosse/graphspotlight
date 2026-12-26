@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import type { BrowserContext, Frame, Page } from '@playwright/test'
 
 /**
  * Clipboard checks that work in every Playwright browser.
@@ -29,7 +29,7 @@ export async function recordClipboardWrites(
 }
 
 export async function readClipboard(
-  page: Page,
+  page: Page | Frame,
   browserName: string
 ): Promise<string | null> {
   if (browserName === 'chromium')
