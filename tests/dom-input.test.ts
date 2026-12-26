@@ -247,6 +247,14 @@ describe('DOM graph input lifecycle', () => {
       input.send('pointerup', { pointerType: 'mouse', buttons: 0 })
       expect(input.onClick).toHaveBeenCalledOnce()
 
+      // The same holds while a menu of the app is open.
+      onContextMenu.mockReturnValueOnce(true)
+      input.send('pointerdown', secondary)
+      expect(input.send('contextmenu', secondary).defaultPrevented).toBe(true)
+      vi.runAllTimers()
+      expect(input.surface.capture).toBeNull()
+      expect(input.send('contextmenu', secondary).defaultPrevented).toBe(true)
+
       // Someone else prevented the menu, so the press can still pan.
       input.send('pointerdown', secondary)
       input.send('contextmenu', secondary).preventDefault()

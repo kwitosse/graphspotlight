@@ -438,6 +438,10 @@ export function attachInvestigationTable<N, E>(
         type === 'node' ? { type, nodeId: id } : { type, edgeId: id }
       if (action === 'Focus') exploration.focus(target)
       else exploration.select(target)
+      // Texts above the table change with the choice and can move the button.
+      const active = document.activeElement
+      if (active && body.contains(active))
+        active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     },
     options
   )

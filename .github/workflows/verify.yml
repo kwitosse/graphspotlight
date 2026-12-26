@@ -10,6 +10,10 @@ on:
         description: Only run browser tests that match this pattern
         type: string
         default: ''
+      repeat:
+        description: How often each browser test runs, to find tests that fail at times
+        type: string
+        default: '1'
   workflow_call:
 permissions:
   contents: read
@@ -100,20 +104,22 @@ jobs:
           path: ${{ runner.temp }}
       - run: mkdir -p dist && tar -C dist -xzf "$RUNNER_TEMP/site.tgz"
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm exec playwright test --project ${{ matrix.browser }} --shard ${{ matrix.shard }}/4 --retries 0 --trace off --pass-with-no-tests $SKIP ${GREP:+--grep "$GREP"}
+      - run: pnpm exec playwright test --project ${{ matrix.browser }} --shard ${{ matrix.shard }}/4 --retries 0 --trace off --repeat-each "$REPEAT" --pass-with-no-tests $SKIP ${GREP:+--grep "$GREP"}
         env:
           GRAPHORA_SKIP_BUILD: '1'
           GRAPHORA_E2E_ALL: '1'
           GRAPHORA_E2E_BROWSERS: ${{ matrix.browser }}
           GREP: ${{ inputs.grep }}
+          REPEAT: ${{ inputs.repeat }}
           # The map examples run in the next step.
           SKIP: ${{ matrix.browser == 'firefox' && '--grep-invert geographic' || '' }}
       # Firefox offers WebGL, which the map examples need, only with a display.
       # Other tests stay headless: visible windows take the focus from each other.
       - if: ${{ !cancelled() && matrix.browser == 'firefox' && matrix.shard == 1 }}
-        run: xvfb-run -a pnpm exec playwright test --project firefox --grep "^(?=.*geographic)(?=.*(?:$GREP))" --headed --workers 1 --retries 0 --trace off --pass-with-no-tests --output test-results/geographic
+        run: xvfb-run -a pnpm exec playwright test --project firefox --grep "^(?=.*geographic)(?=.*(?:$GREP))" --headed --workers 1 --retries 0 --trace off --repeat-each "$REPEAT" --pass-with-no-tests --output test-results/geographic
         env:
           GREP: ${{ inputs.grep }}
+          REPEAT: ${{ inputs.repeat }}
           GRAPHORA_SKIP_BUILD: '1'
           GRAPHORA_E2E_ALL: '1'
           GRAPHORA_E2E_BROWSERS: firefox
@@ -152,14 +158,16 @@ jobs:
           path: ${{ runner.temp }}
       - run: mkdir -p dist && tar -C dist -xzf "$RUNNER_TEMP/site.tgz"
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm storybook:smoke --project ${{ matrix.browser }} --shard ${{ matrix.shard }}/4 --workers 2 --pass-with-no-tests $SKIP ${GREP:+--grep "$GREP"}
+      - run: pnpm storybook:smoke --project ${{ matrix.browser }} --shard ${{ matrix.shard }}/4 --workers 2 --repeat-each "$REPEAT" --pass-with-no-tests $SKIP ${GREP:+--grep "$GREP"}
         env:
           GRAPHORA_STORYBOOK_ALL: '1'
           GREP: ${{ inputs.grep }}
+          REPEAT: ${{ inputs.repeat }}
           SKIP: ${{ matrix.browser == 'firefox' && '--grep-invert @webgl' || '' }}
       # As above: Firefox offers WebGL only with a display.
       - if: ${{ !cancelled() && matrix.browser == 'firefox' && matrix.shard == 1 }}
-        run: xvfb-run -a pnpm storybook:smoke --project firefox --grep "^(?=.*@webgl)(?=.*(?:$GREP))" --headed --workers 1 --pass-with-no-tests --output test-results/webgl
+        run: xvfb-run -a pnpm storybook:smoke --project firefox --grep "^(?=.*@webgl)(?=.*(?:$GREP))" --headed --workers 1 --repeat-each "$REPEAT" --pass-with-no-tests --output test-results/webgl
         env:
           GRAPHORA_STORYBOOK_ALL: '1'
           GREP: ${{ inputs.grep }}
+          REPEAT: ${{ inputs.repeat }}
