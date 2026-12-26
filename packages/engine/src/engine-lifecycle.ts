@@ -89,6 +89,8 @@ export function unmount<NodeData, EdgeData>(
   cancelLayoutPreviews(runtime, 'cancelled')
   runtime.simulation?.cancel('unmounted')
   runtime.animation?.cancel()
+  runtime.lastDrawn = null
+  runtime.heldPlaces = null
   if (!wasMounted) {
     if (errors.length)
       throw new AggregateError(errors, 'Engine unmount cleanup failed.')
@@ -140,6 +142,8 @@ export function destroy<NodeData, EdgeData>(
   runtime.destroyed = true
   runtime.simulation?.cancel('destroyed')
   runtime.animation?.cancel()
+  runtime.lastDrawn = null
+  runtime.heldPlaces = null
   runtime.motionOwners.clear()
   cancelActiveLayoutRuns(runtime, 'destroyed')
   runtime.layoutGeometry = null

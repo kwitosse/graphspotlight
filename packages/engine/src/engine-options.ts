@@ -17,7 +17,10 @@ import type {
   LayoutNodePosition,
   LayoutResult
 } from '@graphspotlight/layouts'
-import type { GraphAnimationOptions } from './animation.js'
+import type {
+  GraphAnimationHandle,
+  GraphAnimationOptions
+} from './animation.js'
 import type { CreateLayoutGeometryOptions } from './layout-geometry.js'
 import type { GraphId, RawGraphInput, GraphStore } from '@graphspotlight/core'
 import type { GraphStyleRules } from './style-rules.js'
@@ -70,10 +73,14 @@ export interface GraphEngineLayoutOptions {
   readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
   /**
-   * Let nodes that already have a place glide to their new one, together with
-   * the camera. The run is finished as soon as the new positions are applied,
-   * before the movement ends. Users who prefer reduced motion see no movement.
-   * Defaults to false.
+   * Moves nodes, edges and camera smoothly from the current picture to the new
+   * one. `true` takes half a second. The layout itself is applied at once, so
+   * whatever interrupts the movement leaves the finished layout.
+   *
+   * The first layout appears without movement, and so does every layout for
+   * people who prefer reduced motion. Graphs with more than 20,000 nodes and
+   * edges in view change at once, and a device that cannot draw the movement
+   * smoothly ends it early.
    */
   readonly animate?: boolean | GraphAnimationOptions
 }
@@ -103,7 +110,10 @@ export interface GraphEngineLayoutApplication {
   readonly appliedNodeCount: number
   readonly appliedVersion: number
   readonly bounds: LayoutResult['bounds']
+  /** The camera for this layout. An animated one is still on its way there. */
   readonly viewport: ViewportState
+  /** The movement to this layout, when `animate` started one. */
+  readonly animation?: GraphAnimationHandle
 }
 
 export interface GraphEngineLayoutRun extends GraphEngineLayoutApplication {

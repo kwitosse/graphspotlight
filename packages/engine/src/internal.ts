@@ -28,6 +28,7 @@ export {
 export { keepFitsClearOf } from './covered-areas.js'
 export { MOVE_ICON, PRESSED_BACKGROUND } from './graph-controls.js'
 export { createNodeMover, type NodeMover } from './node-mover.js'
+export { moveGraphCamera } from './engine-camera.js'
 export { centerGraphOnNode } from './center-on-node.js'
 export { groupBoxAt } from './group-layer.js'
 export { isGroupViewNode } from './grouped-view.js'

@@ -11,7 +11,8 @@ import type {
   ViewportState,
   ViewportConstraints,
   InteractionRenderState,
-  GraphRendererFrameCapability
+  GraphRendererFrameCapability,
+  RenderSnapshot
 } from '@graphspotlight/renderer'
 import type {
   GraphEngineFitOptions,
@@ -36,6 +37,7 @@ import { ArrangedNodes } from './arranged-nodes.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
+import type { LayoutTransition } from './layout-transition.js'
 import type { Point, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
@@ -107,6 +109,13 @@ export class EngineState<NodeData, EdgeData> {
   positionWorkCancellation = 0
 
   animationPositions: ReadonlyMap<string, Point> | null = null
+  animationRoutes: ReadonlyMap<string, readonly Point[]> | null = null
+  /** Set while the drawing moves to a layout that is already applied. */
+  layoutTransition: LayoutTransition | null = null
+  /** The last picture on screen. An animated layout starts from it. */
+  lastDrawn: RenderSnapshot<NodeData, EdgeData> | null = null
+  /** Where nodes without a position wait for an animated layout. */
+  heldPlaces: ReadonlyMap<string, Point> | null = null
 
   previewRun: ActiveLayoutRun | null = null
 

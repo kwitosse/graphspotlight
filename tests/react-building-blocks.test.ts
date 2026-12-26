@@ -669,3 +669,80 @@ describe('preserved positions with open groups', () => {
     expect(inside).toBe(false)
   })
 })
+
+describe('animated layouts', () => {
+  const frame = () =>
+    act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    })
+  const show = (props: Partial<GraphProps>) =>
+    act(async () =>
+      root.render(
+        React.createElement(
+          React.StrictMode,
+          null,
+          React.createElement(Graph, { graph: tree, ref, ...props })
+        )
+      )
+    )
+  const animation = () => ref.current!.getEngine()!.getDiagnostics().runtime
+  const drawn = (id: string) => {
+    const engine = ref.current!.getEngine()!
+    return engine.pickFocused({ type: 'node', id }, true)?.screenPoint
+  }
+
+  it('moves to a new layout prop and reports the final camera once', async () => {
+    const onViewportChange = vi.fn()
+    const props = {
+      graph: tree,
+      onViewportChange,
+      layoutOptions: { animate: { durationMs: 200 }, fitToView: true }
+    }
+    await render({ ...props, layout: createTreeLayout({ direction: 'TB' }) })
+    expect(animation().animation).toBe(false)
+    onViewportChange.mockClear()
+
+    await show({
+      ...props,
+      layout: createHierarchicalLayout({ direction: 'LR' })
+    })
+    await frame()
+    expect(animation().animation).toBe(true)
+    expect(onViewportChange).toHaveBeenCalledOnce()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 260)))
+    expect(animation()).toMatchObject({ animation: false, motionOwners: 0 })
+    expect(onViewportChange).toHaveBeenCalledOnce()
+    const { center, zoom } = ref.current!.getViewport()!
+    expect(onViewportChange.mock.calls[0]![0]).toMatchObject({ center, zoom })
+  })
+
+  it('keeps the opened node under the pointer while its branch grows', async () => {
+    // Three children make the branch wider, so the layout moves its parent.
+    const more = ['leaf2', 'leaf3']
+    const props = {
+      graph: {
+        nodes: [...tree.nodes, ...more.map((id) => ({ id, label: id }))],
+        edges: [
+          ...tree.edges,
+          ...more.map((id) => ({ id, source: 'left', target: id }))
+        ]
+      },
+      layout: createTreeLayout({ direction: 'TB' }),
+      layoutOptions: { animate: { durationMs: 150 } },
+      collapsible: true
+    }
+    await render({ ...props, collapsedNodeIds: ['left'] })
+    const before = drawn('left')!
+    await show({ ...props, collapsedNodeIds: [] })
+    let moving = 0
+    for (let index = 0; index < 40; index++) {
+      if (animation().animation) moving++
+      const { x, y } = drawn('left')!
+      expect(x).toBeCloseTo(before.x, 3)
+      expect(y).toBeCloseTo(before.y, 3)
+      await frame()
+    }
+    expect(moving).toBeGreaterThan(2)
+    expect(visible()).toContain('leaf')
+  })
+})

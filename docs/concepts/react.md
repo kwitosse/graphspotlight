@@ -348,6 +348,8 @@ To let nodes glide to the places of a new layout, set `animate`:
 <Graph graph={graph} layout={layout} layoutOptions={{ animate: true }} />
 ```
 
+See [layout animation](layout-animation.md) for what moves and when nothing does.
+
 - When the layout options change, the new layout runs. With
   `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
   `graph`. With `"preserve"` it starts from the current ones.

@@ -5,19 +5,78 @@ description: Move nodes and camera smoothly to a new layout, change source posit
 
 # Layout and camera animation
 
-`engine.animateLayoutResult` moves the graph smoothly to a calculated layout. Source positions change only once, when the final target is applied.
-
-To animate a layout run, set `animate`. Nodes without a place appear at their new one,
-and `finished` settles when the new positions are applied, before the movement ends:
+Set `animate: true` on a layout run, and nodes, edges and camera move smoothly from
+the current picture to the new layout. It works with every layout.
 
 ```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+engine.setLayout(createTreeLayout({ direction: 'LR' }))
 await engine.runLayout({ animate: true, fitToView: { padding: 40 } })
 ```
 
-The components take the same option in `layoutOptions`. Pass an object such as
-`{ durationMs: 600 }` to change the speed.
+In React, Vue, Svelte and Angular, put it into `layoutOptions`. The graph then moves
+whenever its layout changes, and when a branch or a group opens:
 
-Animate a calculated layout result:
+```tsx
+import { Graph } from '@graphspotlight/react'
+
+const layoutOptions = { animate: true, fitToView: { padding: 40 } }
+
+<Graph graph={graph} layout={layout} layoutOptions={layoutOptions} />
+```
+
+Try it in the <a href="../../storybook/?path=/story/choose-layout--compare-layouts" target="_self">layout chooser example</a>.
+
+## What moves
+
+- **Nodes** move from where they are drawn to their new places. New nodes grow out
+  of the group or the neighbor they belong to.
+- **Edges** stay attached, and bent edges change their bends gradually.
+- **The camera** moves in step. A node that is in view before and after stays in
+  view on the way.
+- A picture that turns, for example a tree from top-down to right-to-left, really
+  turns. A mirrored one, for example from top-down to left-to-right, changes in a
+  wave from one end to the other. On straight ways, both would shrink to a point or
+  a line halfway.
+
+The movement takes half a second, or 0.7 seconds for a wave. Pass
+`animate: { durationMs: 300 }` to change that.
+
+## What happens in between
+
+The layout is applied at once. Only the drawing lags behind, so `runLayout()` resolves
+right away, and positions, saved views and `onViewportChange` already have the final
+values. To wait for the movement, use the handle in the result:
+
+```ts
+const run = await engine.runLayout({ animate: true })
+await run?.animation?.finished
+```
+
+- Another animated layout starts from the current picture, without a jump.
+- When a person pans or zooms, the camera is theirs and the nodes finish their way.
+- `fitToView()` frames the finished layout, and the camera goes there with the nodes.
+- A dragged node stays under the pointer. The others go to their new places at once.
+- New data, filters or `animation.cancel()` end the movement with the finished layout.
+
+## When nothing moves
+
+`animation` is missing in the result, and the new layout appears at once:
+
+- for the first layout, because there is no picture to start from
+- when the browser asks for reduced motion. `animate: { reducedMotion: false }`
+  overrides that, for example for a setting in your app
+- for more than 20,000 nodes and edges in view
+
+A device that needs more than 50 milliseconds for one picture several times in a row
+ends the movement early.
+
+## Move first, apply at the end
+
+`engine.animateLayoutResult` is the older way. It keeps the old positions in the graph
+until the movement ends, and an interruption returns to them. Use it when the app must
+be able to take a layout back.
 
 ```ts
 import { createCircularLayout } from '@graphspotlight/layouts'
@@ -33,8 +92,8 @@ const outcome = await animation.finished // { status: 'completed' | 'cancelled' 
 Intermediate coordinates exist only in engine render/pick snapshots. Source
 positions and versions remain unchanged until the final target is applied once.
 Source nodes and synthetic group positions retain their separate ownership.
-Old route and label-placement artifacts are temporarily suppressed while node
-positions move, so drawing, picking and Canvas export share current endpoints.
+Old route and label-placement artifacts are temporarily suppressed while this
+method moves nodes, so drawing, picking and Canvas export share current endpoints.
 Measured dimensions and node styles do not interpolate. Group backgrounds follow
 the current rendered bounds. Frame rendering is synchronous with the animation
 clock; input does not pick an older paint than the current preview.
@@ -43,7 +102,7 @@ For camera focus, use `engine.animateViewport({ center, zoom }, options)`. Camer
 center and zoom animate; size and zoom limits remain authoritative. The browser's
 Reduced Motion setting is honored by default. Set `reducedMotion: true` to apply
 immediately, or provide an explicit application preference. Easing defaults to
-`ease-in-out`; `linear` and injectable `scheduler` are available for integrations
+`ease-in-out`; `ease-out`, `linear` and injectable `scheduler` are available for integrations
 and deterministic tests.
 
 Use `engine.getFitViewport()` to calculate a camera target for the current

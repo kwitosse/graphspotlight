@@ -384,8 +384,14 @@ export function setInteractionState<NodeData, EdgeData>(
     interaction.draggingNodeId !== null &&
     runtime.animation !== null
   ) {
+    // A finished layout only leaves out the node in the hand.
+    const only = runtime.layoutTransition
+      ? String(interaction.draggingNodeId)
+      : undefined
+    runtime.layoutTransition?.releaseCamera()
     const view = runtime.engine.viewSnapshot()
     const positions = view.nodes.flatMap((node) => {
+      if (only !== undefined && node.key !== only) return []
       const position = runtime.animationPositions?.get(node.key)
       return position === undefined
         ? []

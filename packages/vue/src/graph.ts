@@ -710,7 +710,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
             () =>
               current.engine.runLayout(
                 keepCamera
-                  ? { ...layoutOptions(), fitToView: false, animate: false }
+                  ? { ...layoutOptions(), fitToView: false }
                   : layoutOptions()
               ),
             () => current.active && current.layoutRun === run

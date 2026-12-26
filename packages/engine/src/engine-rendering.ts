@@ -568,6 +568,7 @@ export function renderNow<NodeData, EdgeData>(
     if (runtime.destroyed) {
       return
     }
+    if (runtime.concealment === null) runtime.lastDrawn = snapshot
 
     emitLifecycle(runtime, {
       type: 'render:after',

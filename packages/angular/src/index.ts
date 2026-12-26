@@ -998,9 +998,7 @@ export class GraphComponent {
           () => {
             const job = engine.startLayout(layout, {
               ...layoutOptions,
-              fitToView: change?.hasAnchor ? false : (fit ?? true),
-              // The camera follows the node at once, so nothing may glide.
-              ...(change?.hasAnchor && { animate: false })
+              fitToView: change?.hasAnchor ? false : (fit ?? true)
             })
             run.cancel = () => {
               current = false

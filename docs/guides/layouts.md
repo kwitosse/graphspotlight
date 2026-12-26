@@ -96,6 +96,23 @@ The force layout is bounded and deterministic for the same input, options, and
 seed. More iterations usually cost more CPU time. Tune against your own data and
 target devices.
 
+## Move smoothly to another layout
+
+Add `animate: true`, and nodes, edges and camera move from the current picture to the
+new layout:
+
+```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+engine.setLayout(createTreeLayout({ direction: 'LR' }))
+await engine.runLayout({ animate: true, fitToView: { padding: 56 } })
+```
+
+In the components for React, Vue, Svelte and Angular, pass the same object as
+`layoutOptions`. People who prefer reduced motion see the new layout at once.
+[Layout and camera animation](../concepts/layout-animation.md) explains what happens
+when something interrupts the movement.
+
 ## Make room for cards
 
 The engine tells the built-in layouts how large the nodes are, so that circles and

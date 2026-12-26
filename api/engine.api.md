@@ -154,7 +154,7 @@ interface GraphAnimationHandle {
 interface GraphAnimationOptions {
     readonly durationMs?: number;
     readonly reducedMotion?: boolean;
-    readonly easing?: 'ease-in-out' | 'linear';
+    readonly easing?: 'ease-in-out' | 'ease-out' | 'linear';
     readonly scheduler?: GraphAnimationScheduler;
 }
 
@@ -406,7 +406,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     startNodeDragGroup(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
     canDragNode(id: GraphId): boolean;
     updateNodePosition(id: GraphId, position: Point): void;
-    applyLayoutResult(result: CustomLayoutResult, options?: Omit<GraphEngineLayoutOptions, 'animate' | 'measureNodes'>): GraphEngineLayoutApplication;
+    applyLayoutResult(result: CustomLayoutResult, options?: Omit<GraphEngineLayoutOptions, 'measureNodes'>): GraphEngineLayoutApplication;
     runLayout(options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
     getPositionRevision(): number;
     cancelPositionWork(): number;
@@ -481,6 +481,7 @@ interface GraphEngineLayoutApplication {
     readonly appliedVersion: number;
     readonly bounds: LayoutResult['bounds'];
     readonly viewport: ViewportState;
+    readonly animation?: GraphAnimationHandle;
 }
 
 // GraphEngineLayoutCancelledEvent
