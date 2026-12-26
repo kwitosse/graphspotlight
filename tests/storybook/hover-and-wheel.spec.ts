@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { pictureSettled } from '../e2e/support/paint.js'
 
 /** A short fingerprint of the drawn pixels. */
 function digest(element: Element) {
@@ -148,12 +149,8 @@ test('reuses hover feedback in a custom adapter', async ({ page }) => {
   await expect(status).toHaveText('Point at a service.')
   const image = () => graph.locator('canvas').first().evaluate(digest)
   // The status changes a frame before the focus ring is gone from the canvas.
-  let before = 0
-  await expect(async () => {
-    before = await image()
-    await page.waitForTimeout(100)
-    expect(await image()).toBe(before)
-  }).toPass()
+  await pictureSettled(graph.locator('canvas').first())
+  const before = await image()
   await page.getByLabel('Dark background').check()
   await expect.poll(image).not.toBe(before)
   await page.getByLabel('Dark background').uncheck()

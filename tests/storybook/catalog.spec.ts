@@ -7,6 +7,8 @@ interface PublishedStory {
   kind: 'contract' | 'demo' | 'recipe'
   links?: string[]
 }
+const interruptedImport =
+  /^(TypeError: )?(error loading dynamically imported module|Importing a module script failed)/
 const { stories } = JSON.parse(
   readFileSync('dist/site/storybook/coverage.json', 'utf8')
 ) as {
@@ -177,7 +179,11 @@ for (let shard = 0; shard < shardCount; shard++) {
       test.setTimeout(180_000)
       const errors: string[] = []
       const broken: string[] = []
-      page.on('pageerror', (error) => errors.push(error.message))
+      page.on('pageerror', (error) => {
+        // Firefox and WebKit report modules that are still loading when the
+        // next story opens. A module that is missing is in `broken`.
+        if (!interruptedImport.test(error.message)) errors.push(error.message)
+      })
       page.on('response', (response) => {
         if (response.status() >= 400)
           broken.push(response.status() + ' ' + response.url())
@@ -795,9 +801,14 @@ test('density and minimap expose derived geometry and real input', async ({
         const canvas = element as HTMLCanvasElement
         const context = canvas.getContext('2d')
         if (!context) throw new Error('Expected a drawing surface.')
+        const scale = canvas.width / canvas.clientWidth
         return Array.from(
-          context.getImageData(Math.round(point.x), Math.round(point.y), 1, 1)
-            .data
+          context.getImageData(
+            Math.round(point.x * scale),
+            Math.round(point.y * scale),
+            1,
+            1
+          ).data
         )
       },
       { x: target.x, y: target.y }

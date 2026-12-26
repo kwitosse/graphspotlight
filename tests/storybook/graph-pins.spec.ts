@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pictureSettled } from '../e2e/support/paint.js'
 
 const open = async (page: Page, story: string) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -57,7 +58,7 @@ test('makes room in a full grid, or leaves everything in place', async ({
     .first()
   const image = () =>
     canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
-  const start = await image()
+  const start = await pictureSettled(canvas)
   const build = page.getByRole('button', { name: 'Build something' })
   await build.click()
   await expect.poll(image).not.toBe(start)

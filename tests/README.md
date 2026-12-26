@@ -35,6 +35,17 @@ pnpm exec playwright install firefox webkit
 GRAPHORA_E2E_BROWSERS=firefox,webkit pnpm test:e2e:built --project firefox --project webkit
 ```
 
+The story checks run there with `GRAPHORA_STORYBOOK_ALL=1`:
+
+```bash
+GRAPHORA_STORYBOOK_ALL=1 pnpm storybook:smoke --project firefox --project webkit
+```
+
+The manual GitHub workflow `verify.yml` runs every browser test and every story
+check in both browsers with `cross_browser`. Firefox offers WebGL only with a
+display, so tests tagged `@webgl` run there in a visible window. Use
+`pictureSettled()` before comparing canvas pictures.
+
 Clipboard checks go through `tests/e2e/support/clipboard.ts`, because only
 Chromium lets a test read the system clipboard. Passing these projects is
 engine evidence, not a claim of tested support on real Safari, touch devices

@@ -1,6 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const port = 4291
+/**
+ * Pull requests run every story check in Chromium, and only navigation in the
+ * other two browsers. `GRAPHORA_STORYBOOK_ALL=1` runs every story check there:
+ * `GRAPHORA_STORYBOOK_ALL=1 pnpm storybook:smoke --project firefox --project webkit`.
+ */
+const everySpec = process.env.GRAPHORA_STORYBOOK_ALL === '1'
 const baseURL = 'http://127.0.0.1:' + port
 export default defineConfig({
   testDir: './tests/storybook',
@@ -27,8 +33,11 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      grep: /navigation and search/
+      grep: everySpec ? undefined : /navigation and search/
     },
+    ...(everySpec
+      ? [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }]
+      : []),
     {
       name: 'webkit-mobile',
       use: { ...devices['iPhone 13'] },

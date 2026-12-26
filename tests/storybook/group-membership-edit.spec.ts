@@ -78,7 +78,8 @@ test('move-one-service confirms, cancels and restores focus with the keyboard', 
 test.describe('touch layout', () => {
   test.use({
     viewport: { width: 375, height: 780 },
-    isMobile: true,
+    // Firefox has no mobile mode.
+    isMobile: ({ browserName }, use) => use(browserName !== 'firefox'),
     hasTouch: true
   })
 

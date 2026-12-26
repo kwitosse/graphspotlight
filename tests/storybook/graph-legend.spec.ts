@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pictureSettled } from '../e2e/support/paint.js'
 
 const open = async (page: Page, story: string) => {
   const errors: string[] = []
@@ -15,21 +16,10 @@ const open = async (page: Page, story: string) => {
 }
 
 /** Waits until the graph stands still and returns its picture. */
-async function settled(page: Page, name: string) {
-  const canvas = page
-    .getByLabel(name, { exact: true })
-    .locator('canvas')
-    .first()
-  let picture = ''
-  await expect(async () => {
-    const last = picture
-    picture = await canvas.evaluate((element: HTMLCanvasElement) =>
-      element.toDataURL()
-    )
-    expect(picture).toBe(last)
-  }).toPass()
-  return picture
-}
+const settled = (page: Page, name: string) =>
+  pictureSettled(
+    page.getByLabel(name, { exact: true }).locator('canvas').first()
+  )
 
 test('a legend highlights and hides what it explains', async ({ page }) => {
   const errors = await open(page, 'legend')

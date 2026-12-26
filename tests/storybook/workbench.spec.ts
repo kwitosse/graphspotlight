@@ -1,4 +1,9 @@
 import { test, expect } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from '../e2e/support/clipboard.js'
 
 const water = '/storybook/?path=/story/visuals-demos--vanilla-waterpipe'
 
@@ -64,9 +69,11 @@ test('navigation and search keep the graph and its controls within a narrow scre
 
 test('copy the Waterpipe example and its API evidence from the catalog', async ({
   page,
-  context
+  context,
+  browserName
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await context.grantPermissions(clipboardPermissions(browserName))
+  await recordClipboardWrites(context)
   await page.goto('/storybook/')
   const frame = page.frameLocator('#storybook-preview-iframe')
   await frame
@@ -83,7 +90,9 @@ test('copy the Waterpipe example and its API evidence from the catalog', async (
   await frame.getByText('Show code', { exact: true }).press('Enter')
   const copy = frame.getByRole('button', { name: 'Copy code' })
   await copy.press('Enter')
-  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  // Following a link replaces the preview frame, so look it up every time.
+  const clipboard = () =>
+    readClipboard(page.frame({ url: /iframe\.html/ })!, browserName)
   await expect.poll(clipboard).toContain('createWaterpipeEdgeVisual')
   await frame.getByRole('link', { name: 'Related API' }).press('Enter')
   await expect(frame.getByLabel('Public symbol or member')).toHaveValue(

@@ -214,7 +214,8 @@ test.describe('network-outage at 320 CSS pixels', () => {
   test.use({
     viewport: { width: 320, height: 680 },
     hasTouch: true,
-    isMobile: true
+    // Firefox has no mobile mode.
+    isMobile: ({ browserName }, use) => use(browserName !== 'firefox')
   })
 
   test('direct taps and native scrolling coexist', async ({

@@ -187,7 +187,12 @@ test('selects a time range with both handles, the middle and buttons', async ({
   expect(errors).toEqual([])
 })
 
-test('drags a time range by touch', async ({ browser, baseURL }) => {
+test('drags a time range by touch', async ({
+  browser,
+  baseURL,
+  browserName
+}) => {
+  test.skip(browserName !== 'chromium', 'Real touches need a CDP session.')
   const context = await browser.newContext({
     baseURL: baseURL!,
     viewport: { width: 390, height: 800 },

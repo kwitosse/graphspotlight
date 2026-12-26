@@ -94,7 +94,8 @@ test('persistent-note-leader follows the chosen source through pointer, keyboard
       }
     }, sample)
   expect(png).toEqual({
-    size: [bounds.width * 2, bounds.height * 2],
+    // Firefox reports sizes with a small rounding error.
+    size: [Math.round(bounds.width * 2), Math.round(bounds.height * 2)],
     pixel: [105, 65, 165, 255]
   })
   await page.getByRole('button', { name: 'Inspect graph crop' }).click()
@@ -259,11 +260,13 @@ test('persistent-note-leader distinguishes covered and off-frame anchors in save
 
 test('persistent-note-leader rejects a foreign saved owner and keeps controls usable at 320px', async ({
   browser,
+  browserName,
   baseURL
 }) => {
   const page = await browser.newPage({
     viewport: { width: 320, height: 760 },
-    isMobile: true,
+    // Firefox has no mobile mode.
+    isMobile: browserName !== 'firefox',
     hasTouch: true
   })
   try {
