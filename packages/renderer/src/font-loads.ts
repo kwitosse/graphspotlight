@@ -89,7 +89,7 @@ function createFontWatch(document: Document, fonts: FontFaceSet): FontWatch {
  */
 export function observeFontLoads(
   document: Document | null | undefined,
-  onLoad: FontLoadListener
+  onLoad: (names: (fontFamily: string) => boolean) => void
 ): () => void {
   const fonts = document?.fonts
   if (!document || typeof fonts?.addEventListener !== 'function')
