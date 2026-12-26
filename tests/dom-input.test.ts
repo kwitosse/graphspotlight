@@ -153,9 +153,8 @@ describe('DOM graph input lifecycle', () => {
       expect(dispatch('pointerdown', 2).defaultPrevented).toBe(
         !focusOnPointerDown
       )
-      expect(input.surface.capture).toBe(1)
-      dispatch('pointerup', 2)
       expect(input.surface.capture).toBeNull()
+      dispatch('pointerup', 2)
       input.dispose()
     }
   })
@@ -226,6 +225,44 @@ describe('DOM graph input lifecycle', () => {
       }
     }
   )
+
+  it('keeps the pointer for a secondary pan, not for a menu', () => {
+    const onContextMenu = vi.fn<() => boolean>(() => false)
+    const input = setup({
+      onContextMenu,
+      rightButtonPan: true,
+      contextMenuTiming: 'native'
+    })
+    const secondary = { button: 2, pointerType: 'mouse', buttons: 2 }
+    const moved = { pointerType: 'mouse', button: -1, buttons: 0 }
+    try {
+      for (const opens of [false, true]) {
+        onContextMenu.mockReturnValueOnce(opens)
+        input.send('pointerdown', secondary)
+        input.send('contextmenu', secondary)
+        // WebKit reports no pointerup while a menu is open.
+        expect(input.surface.capture).toBeNull()
+        input.send('pointermove', moved)
+      }
+      input.send('pointerdown', { pointerType: 'mouse', buttons: 1 })
+      input.send('pointerup', { pointerType: 'mouse', buttons: 0 })
+      expect(input.onClick).toHaveBeenCalledOnce()
+
+      input.send('pointerdown', secondary)
+      input.send('pointermove', { ...secondary, clientX: 150 })
+      expect(input.surface.capture).toBe(1)
+      expect(input.viewport().center.x).toBe(-50)
+      input.send('pointerup', { ...secondary, buttons: 0, clientX: 150 })
+      expect(input.surface.capture).toBeNull()
+
+      // A fast drag leaves the graph with its first movement.
+      input.send('pointerdown', secondary)
+      input.send('pointerleave', { ...secondary, clientX: 500 })
+      expect(input.surface.capture).toBe(1)
+    } finally {
+      input.dispose()
+    }
+  })
 
   it('leaves an early touch menu native until the host opens its long-press menu', () => {
     vi.useFakeTimers()

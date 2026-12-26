@@ -222,6 +222,19 @@ describe('controls without a framework', () => {
       )
     })
 
+    it('keeps the focus on a press without cancelling the tap', () => {
+      attachGraphSearch(element, engine)
+      type(host, 'ada')
+      const row = host.querySelector('[role="option"]')!
+      const press = (type: string) =>
+        row.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, cancelable: true })
+        )
+      // WebKit sends no click for a touch whose pointerdown is prevented.
+      expect(press('pointerdown')).toBe(true)
+      expect(press('mousedown')).toBe(false)
+    })
+
     it('chooses with the arrow keys and moves the camera there', () => {
       const found: GraphItem<Person, Link>[] = []
       attachGraphSearch(element, engine, {

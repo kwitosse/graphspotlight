@@ -14,15 +14,18 @@ export function downloadPicture<Data>(view: GraphRef<Data> | null) {
   if (image) download(image.dataUrl, 'cities.png')
 }
 
-export function downloadTables(graph: RawGraph) {
+export async function downloadTables(graph: RawGraph) {
   const tables = serializeCsvGraph(graph, {
     nodeFields: 'all',
     spreadsheetSafe: true
   })
   if (!tables.ok) throw new Error(tables.issues[0]?.message)
-  for (const name of ['nodes', 'edges'] as const)
+  for (const name of ['nodes', 'edges'] as const) {
     download(
       'data:text/csv;charset=utf-8,' + encodeURIComponent(tables[name].text),
       `${name}.csv`
     )
+    // Safari keeps only the last of several downloads that start together.
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
 }
