@@ -132,6 +132,7 @@ export class ForceLayout<
     if (this.accessors) assertAccessorOptions(this.options)
     this.capabilities = Object.freeze({
       nodeGeometry: 'optional',
+      measuresNodes: 'sized',
       ...(this.accessors ? { abortSignal: true } : {})
     })
   }

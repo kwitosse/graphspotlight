@@ -183,7 +183,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   })
   await toggle.click()
   await expect(page.getByLabel('Building blocks')).toHaveText(
-    '1 group · group background · collapsible · collapse buttons · closed by the app: 0 · default fit · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left · timeline · times · 2020 to 2024 by 2 · starts at Year 2024 · Outside timeline, 4000 ms · waits for play'
+    '1 group · group background · collapsible · collapse buttons · closed by the app: 0 · default fit · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left · timeline · times · 2020 to 2024 by 2 · starts at Year 2024 · Outside timeline, 4000 ms · waits for play · Outside legend: 1 section, top-left'
   )
   const controls = page.getByRole('group', { name: 'Outside controls' })
   const zoom = () =>
@@ -234,7 +234,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect(overview).toHaveCount(0)
   await page.getByRole('button', { name: 'Inspect Angular ownership' }).click()
   await expect(page.getByLabel('Angular ownership')).toHaveText(
-    'graphspotlight-graph · standalone · compiled graph mounted · 8 compiled building blocks · direct construction requires Angular injection'
+    'graphspotlight-graph · standalone · compiled graph mounted · 9 compiled building blocks · direct construction requires Angular injection'
   )
   expect(errors).toEqual([])
 })

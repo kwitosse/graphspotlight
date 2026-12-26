@@ -16,6 +16,7 @@ import {
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
+  GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
   GraphMinimapComponent,
@@ -291,7 +292,13 @@ class Example {
 
   measureImage(): void {
     const image = this.component?.instance.exportImage({ scope: 'graph' })
-    this.imageSize.set(image ? `${image.width} by ${image.height} pixels` : '')
+    const vector = this.component?.instance.exportSvg({ scope: 'graph' })
+    this.imageSize.set(
+      image
+        ? `${image.width} by ${image.height} pixels` +
+            (vector ? ', also as SVG' : '')
+        : ''
+    )
   }
 
   inspect(): void {
@@ -369,6 +376,23 @@ class Example {
     this.timeline = time
     this.explore(engine, this.below)
 
+    const legend = this.below.createComponent(GraphLegendComponent)
+    const { instance: key } = legend
+    legend.setInput('engine', engine)
+    legend.setInput('position', 'top-left')
+    legend.setInput('label', 'Outside legend')
+    legend.setInput('sections', [
+      {
+        title: 'Direction',
+        items: [
+          {
+            label: 'Sends',
+            edge: ({ id }: { id: string }) => id === 'sends'
+          }
+        ]
+      }
+    ])
+
     const { instance: buttons } = controls
     const { instance: overview } = minimap
     this.partSummary.set(
@@ -398,7 +422,9 @@ class Example {
         `${time.range()?.join(' to ')} by ${time.step()}`,
         `starts at ${time.formatTime()?.(Number(time.defaultTime()))}`,
         `${time.labels()?.group}, ${time.playDurationMs()} ms`,
-        time.autoPlay() || 'waits for play'
+        time.autoPlay() || 'waits for play',
+        key.engine() === engine &&
+          `${key.label()}: ${key.sections().length} section, ${key.position()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -494,6 +520,7 @@ class Example {
     for (const construct of [
       () => new GraphComponent(),
       () => new GraphControlsComponent(),
+      () => new GraphLegendComponent(),
       () => new GraphMinimapComponent(),
       () => new GraphTimelineComponent(),
       () => new GraphSearchComponent(),
@@ -511,6 +538,8 @@ class Example {
     const parts = [
       'ɵcmp' in GraphControlsComponent && GraphControlsComponent.ɵcmp,
       'ɵfac' in GraphControlsComponent && GraphControlsComponent.ɵfac,
+      'ɵcmp' in GraphLegendComponent && GraphLegendComponent.ɵcmp,
+      'ɵfac' in GraphLegendComponent && GraphLegendComponent.ɵfac,
       'ɵcmp' in GraphMinimapComponent && GraphMinimapComponent.ɵcmp,
       'ɵfac' in GraphMinimapComponent && GraphMinimapComponent.ɵfac,
       'ɵcmp' in GraphPanelComponent && GraphPanelComponent.ɵcmp,

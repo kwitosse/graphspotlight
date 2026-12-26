@@ -26,7 +26,7 @@ primitives, and implements the public `GraphRenderer` lifecycle.
 
 `setVisuals({ node, edge })` installs pure custom bounds/draw/hit callbacks;
 `invalidateVisuals()` refreshes captured application state and picking indexes.
-Node visuals fit their measured body envelope. Expanded rectangle bodies and
+Node visuals may reach past their node body. Expanded rectangle bodies and
 virtualized HTML cards are available through
 [measured HTML nodes](../../docs/concepts/measured-html-nodes.md).
 `distanceToEdgePath` exposes the same

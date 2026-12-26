@@ -2,7 +2,8 @@ import {
   parseCsvGraph,
   serializeCsvGraph,
   type CsvGraphExportOptions,
-  type CsvGraphExportResult
+  type CsvGraphExportResult,
+  type CsvOmittedFields
 } from '@graphspotlight/adapter-csv'
 import {
   createGraphStore,
@@ -12,12 +13,18 @@ import {
 
 const source = createGraphStore({
   nodes: [
-    { id: 42, label: 'Gateway' },
-    { id: '001', label: '=Orders' },
+    { id: 42, label: 'Gateway', data: { team: 'Web', ports: [80, 443] } },
+    { id: '001', label: '=Orders', data: { team: 'Shop', delta: -3 } },
     { id: '003', label: 'Archive' }
   ],
   edges: [
-    { id: 'backup', source: '003', target: 42, directed: false },
+    {
+      id: 'backup',
+      source: '003',
+      target: 42,
+      directed: false,
+      data: { nightly: true }
+    },
     { source: '42', target: '001' },
     { source: 42, target: '001', directed: false }
   ]
@@ -41,14 +48,22 @@ export function exportCsvSelection(
     scope === 'source'
       ? snapshotToRawGraph(source)
       : visibleCsvGraph(hideArchive)
-  const { delimiter, spreadsheetSafe } = options
+  const { delimiter, spreadsheetSafe, nodeFields, edgeFields } = options
   const tables: CsvGraphExportResult = serializeCsvGraph(graph, {
     delimiter,
-    spreadsheetSafe
+    spreadsheetSafe,
+    nodeFields,
+    edgeFields
   })
   if (!tables.ok) return tables
-  const { ok, nodes, edges } = tables
+  const { ok, nodes, edges, omittedFields } = tables
   const imported = parseCsvGraph({ nodes, edges }, { delimiter })
   if (!imported.ok) return imported
-  return { ok, nodes, edges, graph: imported.graph }
+  return { ok, nodes, edges, omittedFields, graph: imported.graph }
+}
+
+/** Tells people which data the files do not contain. */
+export function describeOmitted({ nodes, edges }: CsvOmittedFields): string {
+  const names = [...nodes, ...edges]
+  return names.length > 0 ? `Not in the files: ${names.join(', ')}.` : ''
 }

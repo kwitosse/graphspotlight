@@ -18,8 +18,17 @@ export type {
   ElkLayoutEngine,
   ElkLayoutModelOrder,
   ElkLayoutOptions,
+  ElkNodeBox,
   ResolvedElkLayoutOptions
 } from './elk-layout.js'
+export type {
+  ElkCommonLayoutOptions,
+  ElkLayoutOptionValue,
+  ElkLayoutOptionValues,
+  ElkPortPlace,
+  ElkPortPlaces,
+  ElkPortResolver
+} from './options.js'
 export {
   ElkLayoutUnsupportedError,
   elkLayoutSupport,

@@ -1,6 +1,7 @@
 import type { RenderSize } from './contract.js'
 import {
   edgeLane,
+  loopSide,
   quadraticPoint,
   type EdgeLane,
   type EdgePathGeometry
@@ -11,8 +12,12 @@ import type { ScreenPoint } from './viewport.js'
 // Automatic mode keeps 3 px free around each label.
 const LABEL_GAP = 7
 
+/** CSS pixels between a routed loop and its label. */
+const LOOP_LABEL_GAP = 4
+
 /**
- * The center of an edge label. Labels of parallel edges move just far enough to
+ * The center of an edge label. The label of a routed loop lies outside it, not
+ * on the node. Labels of parallel edges move just far enough to
  * clear each other: the outer ones away from the fan, the others along their
  * own edge. This depends only on the edge, its lane and its label size, and
  * changes continuously with them.
@@ -22,6 +27,12 @@ export function parallelLabelPoint(
   { width, height }: RenderSize,
   border = 0
 ): ScreenPoint {
+  const side = loopSide(geometry)
+  if (side !== undefined)
+    return {
+      x: geometry.label.x + side.x * ((width + border) / 2 + LOOP_LABEL_GAP),
+      y: geometry.label.y + side.y * ((height + border) / 2 + LOOP_LABEL_GAP)
+    }
   const lane = edgeLane(geometry)
   if (lane === undefined) return geometry.label
   const { slot, last, gap, middle, dx, dy } = lane
@@ -32,14 +43,14 @@ export function parallelLabelPoint(
     return { x, y: y - clamp(slot * (row - gap), 0, size.height) }
   }
   const rank = Math.abs(slot)
-  const side = Math.sign(slot)
+  const half = Math.sign(slot)
   // Slot 0 may bend to one side. It then shares the space with its neighbor.
   const center =
     middle && middle * gap - Math.max(0, row - (1 - middle) * gap) / 2
   let across =
     slot === 0
       ? center - middle * gap
-      : side * Math.max(0, side * center + rank * (row - gap))
+      : half * Math.max(0, half * center + rank * (row - gap))
   // The label keeps touching its own edge.
   across = clamp(across, -size.height / 2, size.height / 2)
   const steep = Math.abs(dy),
@@ -52,7 +63,7 @@ export function parallelLabelPoint(
       column / 2 / steep,
       Math.max(row / 2 / flat, row / flat - row / 2 / steep)
     )
-    across = side * Math.max(side * across, out - gap / 2)
+    across = half * Math.max(half * across, out - gap / 2)
   }
   const { x, y } =
     last < 1 ? geometry.label : staggered(geometry, lane, size, row)

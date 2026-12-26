@@ -1,4 +1,4 @@
-import type { RenderLabel, RenderSnapshot } from './contract.js'
+import type { RenderLabel, RenderNode, RenderSnapshot } from './contract.js'
 
 export type DisplayDetailMode = 'off' | 'auto' | 'minimal' | 'structure-only'
 export interface DisplayDetailOptions {
@@ -136,6 +136,25 @@ export function resolveDisplayDetail(
     ...(reduceMotion ? { stationaryLabels } : {}),
     arrows: !config.hideArrows
   })
+}
+
+/** Whether the detail level shows what a style draws on a node's body. */
+export function showsNodeVisuals(
+  snapshot: RenderSnapshot,
+  id: RenderNode['id']
+): boolean {
+  const detail =
+    snapshot.displayDetail?.nodeVisuals ??
+    snapshot.displayDetail?.nodeLabels ??
+    'all'
+  if (detail !== 'important') return detail === 'all'
+  const state = snapshot.interaction
+  return (
+    state.draggingNodeId === id ||
+    state.focusedNodeId === id ||
+    state.hoveredNodeId === id ||
+    state.selectedNodeIds.includes(id)
+  )
 }
 
 /** Internal shared pre-measurement filter; neighborhood highlighting alone is not important. */

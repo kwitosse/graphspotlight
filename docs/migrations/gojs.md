@@ -18,8 +18,9 @@ the next section first.
   text, and binds each property to data. GraphSpotlight has
   [simple shapes](../guides/styling.md) and 15
   [ready-made node styles](../concepts/ready-made-styles.md). Everything else is
-  [your own Canvas code](../concepts/custom-canvas-visuals.md) or an
-  [HTML card](../concepts/measured-html-nodes.md).
+  [your own Canvas code](../concepts/custom-canvas-visuals.md), an
+  [HTML card](../concepts/measured-html-nodes.md) or, in React, a component that
+  you pass as `renderNode`.
 - **You use special diagrams**, such as swimlanes that people edit, or links with
   labels that are nodes themselves. Fishbone, tree map and swimlane
   [layouts](../concepts/diagram-layouts.md) exist here too.

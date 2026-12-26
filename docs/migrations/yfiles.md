@@ -43,37 +43,37 @@ using yFiles when the term ends.
 
 ## What maps to what
 
-| yFiles for HTML                                        | GraphSpotlight                                                                                                                                                 |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `new GraphComponent('#graph')`                         | `createGraphEngine({ graph, renderer })`, then `engine.mount(container)`. In React, `<Graph>`                                                                  |
-| `GraphBuilder` with nodes and edges sources            | A plain object `{ nodes, edges }` that you create from your records                                                                                            |
-| `node.tag`, `edge.tag`                                 | `node.data`, `edge.data`                                                                                                                                       |
-| `node.layout`, upper left corner and size              | `position`, center of the node. The [size](../guides/common-tasks.md#draw-nodes-as-cards) is an attribute.                                                     |
-| `ILabel`, any number for each item                     | One `label`. For more, use [independent labels](../concepts/styling.md#independent-labels-on-one-owner).                                                       |
-| `styleProvider`, `ShapeNodeStyle`, `PolylineEdgeStyle` | [Style rule](../guides/styling.md) that reads the field from `node.data` or `edge.data`                                                                        |
-| Your own `NodeStyleBase` class                         | [Canvas visual](../concepts/custom-canvas-visuals.md) or [HTML card](../concepts/measured-html-nodes.md)                                                       |
-| Arrow in the edge style                                | Drawn by default. Set `directed: false` on an edge without an arrow.                                                                                           |
-| `HierarchicalLayout`                                   | `createHierarchicalLayout()`. `'left-to-right'` is called `'LR'`.                                                                                              |
-| `fromSketchMode` with `incrementalNodes`               | `createGraphPositionMemory()` as shown below, or [`createStableHierarchyLayout()`](../concepts/stable-hierarchy-insertion.md) for graphs without cycles        |
-| `layerConstraints`, `sequenceConstraints`              | [`createConstrainedDagLayout()`](../concepts/structural-layouts.md), without cycles and without reducing crossings                                             |
-| `OrganicLayout`                                        | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                              |
-| `TreeLayout`, `RadialLayout`, `CircularLayout`         | Tree, radial and circular [layouts](../guides/layouts.md)                                                                                                      |
-| `OrthogonalLayout`, `SeriesParallelLayout`             | No counterpart. The [ELK adapter](../guides/layouts.md#choose-a-built-in-layout) draws layers with right-angled edges.                                         |
-| `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), right-angled only                                                                                 |
-| `applyLayout()`, `applyLayoutAnimated()`               | `await engine.runLayout()`. [Animation](../concepts/layout-animation.md) is optional.                                                                          |
-| `LayoutExecutorAsync`                                  | [Force layout in a Web Worker](../guides/layouts.md#run-custom-and-incremental-layouts-in-a-worker)                                                            |
-| `GraphViewerInputMode`                                 | [`attachGraphInput`](../guides/interactions.md)                                                                                                                |
-| `item-clicked`, `multi-selection-finished`             | `onClick`, `onSelectionChange`                                                                                                                                 |
-| `query-item-tool-tip`, `populate-item-context-menu`    | [`tooltip`](../concepts/interactions.md#tooltips), [`onContextMenu`](../concepts/interactions.md#context-menus) or the [ready-made menu](../guides/explore.md) |
-| `graphComponent.highlights`                            | `highlightedNodeIds` and `highlightedEdgeIds`. The rest is dimmed.                                                                                             |
-| Group nodes, `parentIdProvider`                        | [`engine.setViewGroups({ groups })`](../concepts/nested-groups.md)                                                                                             |
-| `FoldingManager`, `collapse()`, `expand()`             | `collapsedGroupIds` in `setViewGroups`. Edges into a closed group are combined.                                                                                |
-| `FilteredGraphWrapper`                                 | [`engine.setViewFilters()`](../concepts/composable-views.md) or the [ready-made filter](../guides/explore.md)                                                  |
-| `updateGraph()`                                        | [`reconcileGraph()`](../concepts/data-reconciliation.md) or `loadGraph()`. Changed labels and data are applied too.                                            |
-| `GraphOverviewComponent`                               | [Minimap](../concepts/minimap.md)                                                                                                                              |
-| `fitGraphBounds()`                                     | `engine.fitToView({ padding: 24, extent: 'rendered' })`                                                                                                        |
-| `SvgExport`                                            | [`renderer.exportSvg()`](../concepts/svg-export.md), `renderer.exportImage()` for PNG. PDF only [in Node.js](../guides/headless-export.md).                    |
-| `cleanUp()`                                            | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                                                      |
+| yFiles for HTML                                        | GraphSpotlight                                                                                                                                                                   |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new GraphComponent('#graph')`                         | `createGraphEngine({ graph, renderer })`, then `engine.mount(container)`. In React, `<Graph>`                                                                                    |
+| `GraphBuilder` with nodes and edges sources            | A plain object `{ nodes, edges }` that you create from your records                                                                                                              |
+| `node.tag`, `edge.tag`                                 | `node.data`, `edge.data`                                                                                                                                                         |
+| `node.layout`, upper left corner and size              | `position`, center of the node. The [size](../guides/common-tasks.md#draw-nodes-as-cards) is an attribute.                                                                       |
+| `ILabel`, any number for each item                     | One `label`. For more, use [independent labels](../concepts/styling.md#independent-labels-on-one-owner).                                                                         |
+| `styleProvider`, `ShapeNodeStyle`, `PolylineEdgeStyle` | [Style rule](../guides/styling.md) that reads the field from `node.data` or `edge.data`                                                                                          |
+| Your own `NodeStyleBase` class                         | [Canvas visual](../concepts/custom-canvas-visuals.md) or [HTML card](../concepts/measured-html-nodes.md)                                                                         |
+| Arrow in the edge style                                | Drawn by default. Set `directed: false` on an edge without an arrow.                                                                                                             |
+| `HierarchicalLayout`                                   | `createHierarchicalLayout()`. `'left-to-right'` is called `'LR'`.                                                                                                                |
+| `fromSketchMode` with `incrementalNodes`               | `createGraphPositionMemory()` as shown below, or [`createStableHierarchyLayout()`](../concepts/stable-hierarchy-insertion.md) for graphs without cycles                          |
+| `layerConstraints`, `sequenceConstraints`              | [`createConstrainedDagLayout()`](../concepts/structural-layouts.md), without cycles and without reducing crossings                                                               |
+| `OrganicLayout`                                        | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                                                |
+| `TreeLayout`, `RadialLayout`, `CircularLayout`         | Tree, radial and circular [layouts](../guides/layouts.md)                                                                                                                        |
+| `OrthogonalLayout`, `SeriesParallelLayout`             | No counterpart. `edgeRouting: 'orthogonal'` in the hierarchical layout and the [ELK adapter](../guides/layouts.md#choose-a-built-in-layout) draw layers with right-angled edges. |
+| `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), right-angled only                                                                                                   |
+| `applyLayout()`, `applyLayoutAnimated()`               | `await engine.runLayout()`. [Animation](../concepts/layout-animation.md) is optional.                                                                                            |
+| `LayoutExecutorAsync`                                  | [Force layout in a Web Worker](../guides/layouts.md#run-custom-and-incremental-layouts-in-a-worker)                                                                              |
+| `GraphViewerInputMode`                                 | [`attachGraphInput`](../guides/interactions.md)                                                                                                                                  |
+| `item-clicked`, `multi-selection-finished`             | `onClick`, `onSelectionChange`                                                                                                                                                   |
+| `query-item-tool-tip`, `populate-item-context-menu`    | [`tooltip`](../concepts/interactions.md#tooltips), [`onContextMenu`](../concepts/interactions.md#context-menus) or the [ready-made menu](../guides/explore.md)                   |
+| `graphComponent.highlights`                            | `highlightedNodeIds` and `highlightedEdgeIds`. The rest is dimmed.                                                                                                               |
+| Group nodes, `parentIdProvider`                        | [`engine.setViewGroups({ groups })`](../concepts/nested-groups.md)                                                                                                               |
+| `FoldingManager`, `collapse()`, `expand()`             | `collapsedGroupIds` in `setViewGroups`. Edges into a closed group are combined.                                                                                                  |
+| `FilteredGraphWrapper`                                 | [`engine.setViewFilters()`](../concepts/composable-views.md) or the [ready-made filter](../guides/explore.md)                                                                    |
+| `updateGraph()`                                        | [`reconcileGraph()`](../concepts/data-reconciliation.md) or `loadGraph()`. Changed labels and data are applied too.                                                              |
+| `GraphOverviewComponent`                               | [Minimap](../concepts/minimap.md)                                                                                                                                                |
+| `fitGraphBounds()`                                     | `engine.fitToView({ padding: 24, extent: 'rendered' })`                                                                                                                          |
+| `SvgExport`                                            | [`renderer.exportSvg()`](../concepts/svg-export.md), `renderer.exportImage()` for PNG. PDF only [in Node.js](../guides/headless-export.md).                                      |
+| `cleanUp()`                                            | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                                                                        |
 
 ## Convert your data
 
@@ -214,8 +214,8 @@ draws [groups](../concepts/react.md#group-nodes) with a button to close them. Th
   use [`dragSelectedNodes`](../concepts/interactions.md#moving-a-selected-group).
   Only the hierarchical and the automatic layout
   [keep frames apart](../concepts/nested-groups.md#layouts-and-open-groups).
-- **Edge labels.** Our layouts reserve no space for them. Long labels can overlap
-  nodes or each other.
+- **Edge labels.** Only the hierarchical layout makes room for them. In the others,
+  long labels can overlap nodes or each other.
 - **Drawing.** Nodes are painted on a Canvas. SVG templates and CSS rules for
   nodes have to be rewritten.
 - **IDs.** `1` and `"1"` are the same ID.

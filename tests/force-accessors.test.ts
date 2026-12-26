@@ -260,7 +260,8 @@ describe('structural force accessor compilation', () => {
     expect('accessors' in layout.options).toBe(false)
     expect(layout.capabilities?.abortSignal).toBe(true)
     expect(createForceLayout().capabilities).toEqual({
-      nodeGeometry: 'optional'
+      nodeGeometry: 'optional',
+      measuresNodes: 'sized'
     })
   })
   it('integrates a single accessor node normally, including centerStrength zero, while preserving legacy centering', () => {

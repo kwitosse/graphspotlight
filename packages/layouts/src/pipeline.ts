@@ -22,6 +22,7 @@ import type {
   LayoutLabelPlacement,
   LayoutNodePosition,
   LayoutResult,
+  LayoutCapabilities,
   LayoutRunContext
 } from './types.js'
 import {
@@ -102,7 +103,18 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
   E
 > {
   readonly name = 'pipeline'
-  readonly capabilities
+  // Spelled out, because the inferred `groups?: true | undefined` is an error
+  // in apps with `exactOptionalPropertyTypes`.
+  readonly capabilities: Readonly<{
+    abortSignal: true
+    nodeGeometry: NonNullable<LayoutCapabilities['nodeGeometry']>
+    edgeRoutes: boolean
+    edgeRoutesByDefault?: true
+    labelPlacements: boolean
+    groups?: true
+    labelRoom?: true
+    measuresNodes?: true | 'sized'
+  }>
   private readonly options: LayoutPipelineOptions<N, E>
   constructor(options: LayoutPipelineOptions<N, E>) {
     // Capture configuration so application mutation cannot change an active job.
@@ -133,8 +145,17 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
           : (options.positions.layout.capabilities?.nodeGeometry ??
             ('optional' as const)),
       edgeRoutes: !!options.routing,
+      ...(options.routing && { edgeRoutesByDefault: true as const }),
       labelPlacements: !!options.labels,
-      ...(options.positions.layout.capabilities?.groups && { groups: true })
+      ...(options.positions.layout.capabilities?.groups && {
+        groups: true as const
+      }),
+      ...(options.positions.layout.capabilities?.labelRoom && {
+        labelRoom: true as const
+      }),
+      ...(options.positions.layout.capabilities?.measuresNodes && {
+        measuresNodes: options.positions.layout.capabilities.measuresNodes
+      })
     })
   }
   async run(
@@ -190,6 +211,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
         Object.freeze({
           geometry,
           ...(context.groups && { groups: context.groups }),
+          ...(context.labelSizes && { labelSizes: context.labelSizes }),
           ...(context.closedGroups && { closedGroups: context.closedGroups }),
           signal: context.signal,
           output,

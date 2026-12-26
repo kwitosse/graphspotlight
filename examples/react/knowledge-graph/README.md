@@ -43,5 +43,7 @@ LIMIT 50
 ```
 
 Pass `{ node, relationships, degree }` for each record to `toGraph` and send its
-result to the browser as JSON. It uses `elementId` as the node ID, so loading a
-node twice updates it instead of adding a copy.
+result to the browser as JSON. It uses
+[`@graphspotlight/adapter-neo4j`](../../../packages/adapter-neo4j/README.md),
+which reads the results of other queries too. The
+[Neo4j guide](../../../docs/guides/neo4j.md) starts with a smaller app.

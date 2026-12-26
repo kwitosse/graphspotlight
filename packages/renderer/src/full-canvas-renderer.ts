@@ -627,6 +627,7 @@ export class CanvasGraphRenderer<
         styleSample,
         visuals,
         runtime: this.visuals,
+        images: this.decorations.images,
         layers: this.layers,
         layerIds,
         options: { ...options, scope: config.scope },
@@ -710,7 +711,9 @@ export class CanvasGraphRenderer<
       const line = strokedEdgeGeometry(
         geometry,
         markers,
-        edge.style.strokeWidth
+        edge.style.strokeWidth,
+        1,
+        edge.style.opacity
       )
       if (edge.style.haloWidth! > 0) {
         context.globalAlpha = edge.style.opacity * HALO_OPACITY

@@ -52,11 +52,11 @@ test('an ingredient shows the group it belongs to', async ({ page }) => {
   )
   await expect(status).toHaveText('3 groups found in 15 dishes')
   const before = await picture()
-  await click(77.4, 82)
+  await click(72.7, 75.7)
   await expect(status).toContainText('Chili goes with')
   await expect(status).toContainText('Corn')
   await expect.poll(picture).not.toBe(before)
-  await click(61, 33)
+  await click(59.2, 35.7)
   await expect(status).toContainText('Rice goes with')
 })
 
@@ -75,7 +75,7 @@ test('a lower cut splits the mammals', async ({ page }) => {
 test('a wider pipe moves the bottleneck', async ({ page }) => {
   const { status, click } = await open(page, 'bottleneck--find-bottleneck')
   await expect(status).toContainText('70 million litres')
-  await click(77.5, 58)
+  await click(79.5, 48.7)
   await expect(status).toContainText('90 million litres')
 })
 
@@ -115,7 +115,7 @@ test('a late delivery becomes critical', async ({ page }) => {
 test('a result highlights the answers that lead to it', async ({ page }) => {
   const { status, click } = await open(page, 'decision-tree--explain-decision')
   await expect(status).toContainText('Water less')
-  await click(60.2, 40)
+  await click(58.2, 39.3)
   await expect(status).toHaveText(
     'Mist the leaves. Yellow leaves? No. Brown tips? Yes.'
   )
