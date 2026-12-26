@@ -282,6 +282,13 @@ body center correctly relative to Dagre's padded rectangle.
 
 - `direction`: rank flow (`TB`, `BT`, `LR`, or `RL`), default `TB`
 - `keepOrder`: arranges changed data in the order of the picture before, default `false`
+- `firstLayer`, `lastLayer`: ids of nodes that go into the first or last layer
+- `sameLayer`: lists of ids that share a layer
+- `nodeOrder`: lists of ids that keep this order wherever they share a layer
+- `mainPath`: ids of nodes that go on one straight line
+- `maxLeavesPerLayer`: more leaves of one node form a block of several rows
+- `maxLayersPerRow`: more layers continue in the next row. Has no effect in a
+  graph with open groups
 - `rankSpacing`: distance between ranks, default `80`
 - `nodeSpacing`: distance between nodes within a rank, default `50`
 - `edgeSpacing`: separation used by Dagre between edge paths, default `20`
