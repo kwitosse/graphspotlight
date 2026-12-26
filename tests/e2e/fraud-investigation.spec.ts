@@ -79,7 +79,13 @@ test('shows only the payments of a time range', async ({ page }) => {
       .locator('.graph canvas')
       .first()
       .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
-  const whole = await picture()
+  // The graph has its name before its first picture is complete.
+  let whole = ''
+  await expect(async () => {
+    const last = whole
+    whole = await picture()
+    expect(whole).toBe(last)
+  }).toPass({ intervals: [200] })
   await expect(from).toHaveAttribute('aria-valuetext', /2 Nov/)
   await from.press('End')
   await expect(from).toHaveAttribute('aria-valuetext', /16 Nov/)

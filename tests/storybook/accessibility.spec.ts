@@ -27,6 +27,8 @@ test('reaches and leaves every control with the keyboard', async ({ page }) => {
     page.getByRole('button', { name: 'Show whole graph' }),
     page.getByRole('group', { name: /^Service overview navigation/ })
   ]
+  // The minimap appears after the graph.
+  await expect(stops.at(-1)!).toBeVisible()
   await stops[0]!.focus()
   for (const stop of stops) {
     await expect(stop).toBeFocused()

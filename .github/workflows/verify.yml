@@ -152,7 +152,14 @@ jobs:
           path: ${{ runner.temp }}
       - run: mkdir -p dist && tar -C dist -xzf "$RUNNER_TEMP/site.tgz"
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm storybook:smoke --project ${{ matrix.browser }} --shard ${{ matrix.shard }}/4 --workers 2 --pass-with-no-tests ${GREP:+--grep "$GREP"}
+      - run: pnpm storybook:smoke --project ${{ matrix.browser }} --shard ${{ matrix.shard }}/4 --workers 2 --pass-with-no-tests $SKIP ${GREP:+--grep "$GREP"}
+        env:
+          GRAPHORA_STORYBOOK_ALL: '1'
+          GREP: ${{ inputs.grep }}
+          SKIP: ${{ matrix.browser == 'firefox' && '--grep-invert @webgl' || '' }}
+      # As above: Firefox offers WebGL only with a display.
+      - if: ${{ !cancelled() && matrix.browser == 'firefox' && matrix.shard == 1 }}
+        run: xvfb-run -a pnpm storybook:smoke --project firefox --grep "^(?=.*@webgl)(?=.*(?:$GREP))" --headed --workers 1 --pass-with-no-tests --output test-results/webgl
         env:
           GRAPHORA_STORYBOOK_ALL: '1'
           GREP: ${{ inputs.grep }}
