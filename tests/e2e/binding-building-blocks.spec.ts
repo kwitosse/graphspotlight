@@ -108,6 +108,9 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(async () => {
       await graph.first().click({ button: 'right' })
       await expect(entry).toBeFocused({ timeout: 200 })
+      // A camera that still moves closes the menu again with its next picture.
+      await page.waitForTimeout(300)
+      await expect(entry).toBeFocused({ timeout: 200 })
     }).toPass()
     await entry.press('Enter')
     await expect(page.getByLabel('Chosen entry')).toHaveText(
