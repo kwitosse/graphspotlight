@@ -37,8 +37,11 @@ test('shows hover feedback, keeps the view and hands the wheel to the page', asy
   await expect(graph).toHaveCSS('cursor', 'pointer')
   const box = (await graph.boundingBox())!
   const tip = (await tooltip.boundingBox())!
-  expect(Math.abs(tip.x - box.x - found - 12)).toBeLessThan(3)
-  expect(Math.abs(tip.y - box.y - box.height / 2 - 12)).toBeLessThan(3)
+  // Beside the node and at its height, so the node and its name stay visible.
+  expect(tip.x).toBeGreaterThan(box.x + found)
+  expect(
+    Math.abs(tip.y + tip.height / 2 - box.y - box.height / 2)
+  ).toBeLessThan(16)
   await page.keyboard.press('Escape')
   await expect(tooltip).toHaveCount(0)
 

@@ -179,6 +179,7 @@ import {
   createPresentationSnapshot,
   createRenderSnapshot
 } from './engine-render-snapshot.js'
+import { getItemPlace, type GraphItemPlace } from './item-place.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphAnimationHandle } from './animation.js'
@@ -591,6 +592,15 @@ export class GraphEngine<
     // Until the first layout is ready, every node sits unseen at the origin.
     if (this.state.concealment !== null) return null
     return pick(this.state, point)
+  }
+
+  /**
+   * Where a node or an edge and its labels are on screen, for your own elements
+   * next to it. Null while no part of it is in view. Read it again after
+   * `render:after`, because a moving camera or node changes it.
+   */
+  getItemPlace(item: GraphItemRef): GraphItemPlace | null {
+    return getItemPlace(this.state, item)
   }
 
   /** Visible keyboard focus independent of pointer hit-testing. Opt into painted centers with the second argument. */

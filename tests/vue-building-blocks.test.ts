@@ -18,9 +18,11 @@ import {
   GraphControls,
   GraphDetails,
   GraphFilter,
+  GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
+  GraphPopover,
   GraphSearch,
   GraphTimeline,
   useGraphView,
@@ -637,6 +639,31 @@ describe('search, filter, details and menu', () => {
     await render({ onError }, around({}))
     await new Promise((resolve) => setTimeout(resolve, 450))
     expect(view.value!.getViewport()).toEqual(before)
+  })
+
+  it('shows slot content in a popover and reports that it closed', async () => {
+    const onClose = vi.fn()
+    const onItemChange = vi.fn()
+    const parts = (options: Record<string, unknown>) => () => [
+      h(GraphLoading, null, () => 'One moment'),
+      h(
+        GraphPopover,
+        { onClose, onItemChange, ...options },
+        { default: ({ item }: { item: GraphItem }) => `Kind: ${item.type}` }
+      )
+    ]
+    await render({}, parts({}))
+    expect(onItemChange).not.toHaveBeenCalled()
+    await render({}, parts({ nodeId: 'orders' }))
+    const popover = document.querySelector(
+      '[role="region"][aria-label="Orders"]'
+    )!
+    expect(popover.textContent).toContain('Kind: node')
+    popover.querySelector('button')!.click()
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onItemChange).toHaveBeenLastCalledWith(null)
+    await render({}, parts({ edgeId: 'b' }))
+    expect(popover.textContent).toContain('edge')
   })
 
   it('opens a menu with the latest entries', async () => {

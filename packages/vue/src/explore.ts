@@ -12,7 +12,9 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphPopover,
   attachGraphSearch,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
@@ -25,8 +27,13 @@ import {
   type GraphFilterOptions,
   type GraphFilterTexts,
   type GraphItem,
+  type GraphLoadingOptions,
+  type GraphLoadingTexts,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodOptions,
+  type GraphPopoverOptions,
+  type GraphPopoverSide,
+  type GraphPopoverTexts,
   type GraphSearchControlOptions,
   type GraphSearchHandle,
   type GraphSearchTexts
@@ -44,6 +51,7 @@ type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type PopoverOptions = GraphPopoverOptions<any, any>
 
 const viewProp = {
   /**
@@ -390,5 +398,102 @@ export const GraphNeighborhood = /* @__PURE__ */ defineComponent({
       (engine, options) => attachGraphNeighborhood(engine, options)
     )
     return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * A popover at the selected node or edge, or at the one that `nodeId` or
+ * `edgeId` names. It follows its item when the camera or the node moves, and
+ * stays inside the graph. Its slot receives `item` and replaces the list of the
+ * data. Put it in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphPopover = /* @__PURE__ */ defineComponent({
+  name: 'GraphPopover',
+  props: {
+    ...viewProp,
+    /**
+     * The node that the popover belongs to. `null` closes it. Without `nodeId`
+     * and `edgeId`, it belongs to the node or edge that is selected on its own.
+     */
+    nodeId: { type: [String, Number, null] as PropType<GraphId | null> },
+    /** The edge that the popover belongs to. `null` closes it. */
+    edgeId: { type: [String, Number, null] as PropType<GraphId | null> },
+    /** The preferred side. Without enough room there, it takes another one. */
+    side: { type: String as PropType<GraphPopoverSide>, default: 'top' },
+    /** Shows the name of the item and a button that closes the popover. */
+    header: { type: Boolean, default: true },
+    /** Lists the texts and numbers in `data`. Defaults to on without a slot. */
+    fields: { type: Boolean, default: undefined },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphPopoverTexts> }
+  },
+  emits: {
+    /** A person closed it. Set `nodeId` or `edgeId` to `null` here. */
+    close: () => true,
+    /** Null when the popover closes. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    itemChange: (_item: Item | null) => true
+  },
+  setup(props, { emit, slots }) {
+    const item = shallowRef<Item | null>(null)
+    const { host } = useControl<PopoverOptions, Handle<PopoverOptions>>(
+      props,
+      () => ({
+        nodeId: props.nodeId,
+        edgeId: props.edgeId,
+        side: props.side,
+        header: props.header,
+        fields: props.fields ?? slots.default === undefined,
+        labels: props.labels,
+        onClose: () => emit('close'),
+        onItemChange(next) {
+          item.value = next
+          emit('itemChange', next)
+        }
+      }),
+      (engine, options, element) => attachGraphPopover(element, engine, options)
+    )
+    return () =>
+      h('div', [
+        // Hidden until it has an item.
+        h('div', { ref: host, style: 'display:none' }, [
+          h('div', item.value ? slots.default?.({ item: item.value }) : [])
+        ])
+      ])
+  }
+})
+
+/**
+ * Tells people that the graph is on its way while its first layout runs. It
+ * appears after a short delay, and only while there is nothing else to see. Its
+ * slot replaces the sign and the text. Put it in the slot of `Graph`. Works with
+ * every renderer.
+ *
+ * @experimental
+ */
+export const GraphLoading = /* @__PURE__ */ defineComponent({
+  name: 'GraphLoading',
+  props: {
+    ...viewProp,
+    /** Milliseconds before it appears. Defaults to 300. */
+    delayMs: { type: Number },
+    /** Translate the text. */
+    labels: { type: Object as PropType<GraphLoadingTexts> }
+  },
+  setup(props, { slots }) {
+    const { host } = useControl<
+      GraphLoadingOptions,
+      Handle<GraphLoadingOptions>
+    >(
+      props,
+      () => ({ delayMs: props.delayMs, labels: props.labels }),
+      (engine, options, element) => attachGraphLoading(element, engine, options)
+    )
+    return () =>
+      h('div', [
+        h('div', { ref: host, style: 'visibility:hidden' }, slots.default?.())
+      ])
   }
 })

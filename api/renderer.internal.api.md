@@ -92,6 +92,9 @@ function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, option
 // denseEdgeStep
 function denseEdgeStep(edgeCount: number): number;
 
+// edgeAnchorInView @hidden
+function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): GraphItemAnchor | undefined;
+
 // edgeEndPlaces @hidden
 function edgeEndPlaces(edges: RecordChanges<RenderEdge>, nodes: RecordChanges<RenderNode>): Int32Array;
 
@@ -109,6 +112,9 @@ function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
 
 // isZoomDependentEdge @hidden
 function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;
+
+// itemLabels @hidden
+function itemLabels(item: GraphItemRef, labels: readonly PositionedRenderLabel[], { width, height }: ViewportSize): readonly GraphItemLabel[];
 
 // normalizeDisplayDetailOptions @hidden
 function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly<Required<DisplayDetailOptions>>;

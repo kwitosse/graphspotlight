@@ -1,6 +1,11 @@
-import type { GraphItemAnchor, RenderNode } from './contract.js'
+import type {
+  GraphItemAnchor,
+  GraphItemRef,
+  RenderNode,
+  RenderSnapshot
+} from './contract.js'
 import { flattenEdgePath, isTransparentEdgePaint } from './edge-crossings.js'
-import type { EdgePathGeometry } from './edge-geometry.js'
+import { createEdgeShaper, type EdgePathGeometry } from './edge-geometry.js'
 import {
   NODE_SHAPE_OUTLINES,
   nodeExtent,
@@ -408,5 +413,23 @@ export function visibleEdgeAnchor(
     }
     remaining -= length
   }
+  return undefined
+}
+
+/**
+ * Where an edge is on screen, for renderers and edge styles that do not report
+ * what they painted. Undefined when no part of it is in view.
+ *
+ * @hidden
+ */
+export function edgeAnchorInView(
+  snapshot: RenderSnapshot,
+  id: GraphItemRef['id']
+): GraphItemAnchor | undefined {
+  const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+  const key = String(id)
+  for (let place = 0; place < snapshot.edges.length; place++)
+    if (edgeAt(place).key === key)
+      return visibleEdgeAnchor(shapeAt(place), snapshot.viewport)
   return undefined
 }

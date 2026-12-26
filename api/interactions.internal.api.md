@@ -9,7 +9,8 @@ Entry point: @internal
 ```ts
 // GraphHoverEffectHooks
 interface GraphHoverEffectHooks<N = unknown, E = unknown> {
-    readonly onTooltip?: (item: GraphTooltipItem<N, E> | null) => void;
+    readonly onTooltip?: (item: GraphTooltipItem<N, E> | null, place?: GraphTooltipPlace) => void;
+    readonly showsDefaultText?: () => boolean;
 }
 
 // GraphHoverEffectHost
@@ -19,6 +20,7 @@ interface GraphHoverEffectHost<N = unknown, E = unknown> {
     setInteractionState(state: InteractionRenderState): unknown;
     viewSnapshot?(): GraphSnapshot<N, E>;
     pickFocused?(fallback?: undefined, useRenderedAnchor?: boolean): PickResult<N, E> | null;
+    getItemPlace?(item: GraphItemRef): GraphTooltipPlace | null;
     onAnyLifecycle?(handler: (event: {
         readonly type: string;
     }) => void): () => void;

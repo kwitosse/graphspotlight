@@ -268,6 +268,16 @@ type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
     readonly type: 'node';
 };
 
+// GraphLoading
+function GraphLoading<NodeData = unknown, EdgeData = unknown>({ children, view, className, ...options }: GraphLoadingProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphLoadingProps
+interface GraphLoadingProps<NodeData = unknown, EdgeData = unknown> extends GraphLoadingOptions {
+    readonly children?: React.ReactNode;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+}
+
 // GraphMenuEntry
 type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
 
@@ -378,6 +388,19 @@ interface GraphPointerEventBase {
     readonly viewport: ViewportState;
     readonly nativeEvent: MouseEvent | PointerEvent | WheelEvent;
 }
+
+// GraphPopover
+function GraphPopover<NodeData = unknown, EdgeData = unknown>({ children, view, className, ...options }: GraphPopoverProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphPopoverProps
+interface GraphPopoverProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPopoverOptions<NodeData, EdgeData>, keyof GraphItemControlOptions> {
+    readonly children?: (item: GraphItem<NodeData, EdgeData>) => React.ReactNode;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+}
+
+// GraphPopoverSide
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphProps
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {

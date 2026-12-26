@@ -160,6 +160,7 @@ export function mountFootprintInspector(
     },
     pick: (point) => canvas.pick(point),
     pickLabel: (point, snapshot) => canvas.pickLabel(point, snapshot),
+    getItemLabels: (item) => canvas.getItemLabels(item),
     getCustomNodeBounds: (snapshot) => canvas.getCustomNodeBounds(snapshot),
     getCustomNodeSelectionBounds: (snapshot) =>
       canvas.getCustomNodeSelectionBounds(snapshot)

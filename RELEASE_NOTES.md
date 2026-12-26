@@ -33,6 +33,9 @@ Saved positions stay as they are. Everything else can look different after the u
 - The built-in tooltip stays open while the pointer is on it, so people can read it
   with a screen magnifier or select its text. It closes 300 ms after the pointer leaves
   the item. A test that expects it to be gone at once has to wait.
+- The built-in tooltip of a node appears beside the node instead of over its name.
+  With `tooltip` alone, a node whose whole name is visible no longer gets one, because
+  it only repeated the name. A function as `tooltip` works as before.
 - With `animate: true` in `layoutOptions`, a new layout starts from the places on the
   screen. Without it, React and Vue still start from the positions in your data.
 
@@ -72,6 +75,13 @@ Saved positions stay as they are. Everything else can look different after the u
   steps of a node, in one direction or both, and hides or fades the rest. At the end,
   positions and camera are as before. In Angular it is `graphspotlight-neighborhood`,
   and `attachGraphNeighborhood` works without a framework.
+- **Popover at a node:** `GraphPopover` keeps your own content at the selected node or
+  edge, or at one that you choose. It follows the camera, stays inside the graph and
+  takes another side when there is no room. In all four frameworks, and as
+  `attachGraphPopover` without one. `engine.getItemPlace()` tells where a node and its
+  name are on screen, for elements of your own.
+- **Loading sign:** `GraphLoading` shows that the first layout of a large graph is
+  still running.
 - **Time range:** with `selectSpan`, the timeline has two handles to choose a period,
   move it and play it. `compareSelection` turns the other bars gray. In all four
   frameworks and without one.

@@ -301,6 +301,12 @@ In Angular:
 - `<GraphNeighborhood {nodeId} steps={2} />` in Svelte and
   `<graphspotlight-neighborhood [nodeId]="nodeId" [steps]="2" />` in Angular show
   only what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own
+  content at the selected node or edge, or at the one in `nodeId` or `edgeId`. The
+  content works as in the details. `onclose` and `(closed)` report that a person
+  closed it.
+- `<GraphLoading />` and `<graphspotlight-loading />` show a sign while the first
+  layout of a large graph runs.
 
 All options are in [search, filter and inspect](../guides/explore.md).
 

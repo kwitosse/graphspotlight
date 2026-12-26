@@ -267,6 +267,11 @@ Set `tooltip: true` on `attachGraphInput`, or use the `tooltip` prop, to show th
 label of the hovered node or edge. A function returns your own text or element.
 Text is never read as HTML. Return `null` for no tooltip.
 
+The tooltip of a node sits beside it and leaves its name free. The tooltip of an
+edge sits at the pointer. With `true`, a node whose whole name is already visible
+gets no tooltip, because it would only repeat the name. It gets one when the name is
+hidden, shortened or cut off. Your own function always decides itself.
+
 ```ts
 attachGraphInput(surface, engine, renderer, {
   tooltip: (item) =>

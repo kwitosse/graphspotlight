@@ -26,6 +26,12 @@ import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
+import { Roastery, RoasteryTour } from './recipes/graph-popover'
+import popoverSource from './recipes/graph-popover?raw'
+import { LargeNetwork, OwnIndicator } from './recipes/graph-loading'
+import loadingSource from './recipes/graph-loading?raw'
+import { mountStations } from './recipes/engine-popover'
+import enginePopoverSource from './recipes/engine-popover?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
 import { GrowingShop } from './recipes/growing-group'
@@ -93,6 +99,78 @@ export const Neighborhood = {
       <Source source={neighborhoodSource} />
     </Chrome>
   )
+}
+
+export const Popover = {
+  name: 'Show a popover at a node',
+  render: () => (
+    <Chrome>
+      <h1>Show a popover at a node</h1>
+      <p>
+        Click a machine or a belt. The popover stays there while you move or
+        zoom the graph, and never leaves it. The roastery is invented.
+      </p>
+      <Roastery />
+      <h2>A tour that your app controls</h2>
+      <RoasteryTour />
+      <Source source={popoverSource} />
+    </Chrome>
+  )
+}
+
+export const Loading = {
+  name: 'Show that a large graph is on its way',
+  render: () => (
+    <Chrome>
+      <h1>Show that a large graph is on its way</h1>
+      <p>
+        The first layout of 3,000 nodes takes a moment. Until then, a sign tells
+        people that something is happening.
+      </p>
+      <LargeNetwork />
+      <h2>With your own content</h2>
+      <OwnIndicator />
+      <Source source={loadingSource} />
+    </Chrome>
+  )
+}
+
+export const PopoverWithoutReact = {
+  name: 'Popover without React',
+  render: function PopoverWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const stations = useRef<ReturnType<typeof mountStations>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountStations(surface.current!, setState)
+      stations.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Popover without React</h1>
+        <p>
+          Click a weather station to read its temperature. The snowflake is an
+          element of the page that follows the name of the coldest station.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Weather stations"
+          tabIndex={0}
+          style={{ position: 'relative', height: 400 }}
+        />
+        <button type="button" onClick={() => stations.current?.showSummit()}>
+          Show the summit
+        </button>{' '}
+        <button type="button" onClick={() => stations.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Popover state">{state}</output>
+        <Source source={enginePopoverSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const CustomizeExplore = {

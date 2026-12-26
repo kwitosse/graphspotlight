@@ -28,7 +28,7 @@ import {
   type WorldStrokeOptions
 } from './world-strokes.js'
 import { InteractionFade } from './interaction-fade.js'
-import { pickRenderLabel } from './label-picking.js'
+import { itemLabels, pickRenderLabel } from './label-picking.js'
 import type { PresentationEnvironment } from './presentation-environment.js'
 import { fitCanvasPixelRatio, observeDevicePixelRatio } from './pixel-ratio.js'
 import type {
@@ -105,6 +105,7 @@ import type {
   GraphItemRef,
   GraphItemAnchor,
   GraphItemAnchorResult,
+  GraphItemLabel,
   PickResult,
   LabelPickResult,
   RenderEdge,
@@ -1175,6 +1176,13 @@ export class SlimCanvasGraphRenderer<
   ): GraphItemAnchor | undefined {
     const result = this.resolvePaintedItemAnchor(item, viewport)
     return result.status === 'visible' ? result.anchor : undefined
+  }
+
+  getItemLabels(item: GraphItemRef): readonly GraphItemLabel[] {
+    const paint = this.lastNativePaint
+    return paint && paint.snapshot === this.lastSnapshot
+      ? itemLabels(item, paint.labels, paint.snapshot.viewport)
+      : []
   }
 
   /** Subclasses that override only getItemAnchor retain that geometry for consumers. */

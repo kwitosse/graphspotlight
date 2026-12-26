@@ -104,7 +104,8 @@ const engine = createGraphEngine<Service>({ graph, renderer })
 ## Highlight the neighbors of a node
 
 Set `highlightNeighbors` to highlight them while the pointer is over a node. The
-rest is dimmed. `tooltip` shows the label of the hovered node or edge:
+rest is dimmed. `tooltip` shows the label of the hovered node or edge, unless a
+node's whole name is already visible:
 
 ```tsx
 <Graph graph={graph} highlightNeighbors tooltip style={{ height: 400 }} />
@@ -472,7 +473,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](./explore.md).
 
 ## Show how a graph changed over time

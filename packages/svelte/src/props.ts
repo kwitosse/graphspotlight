@@ -16,7 +16,9 @@ import type {
   GraphLegendOptions,
   GraphItem,
   GraphItemControlOptions,
+  GraphLoadingOptions,
   GraphNeighborhoodOptions,
+  GraphPopoverOptions,
   GraphSearchControlOptions,
   GraphStyleRules,
   GraphTime,
@@ -185,8 +187,9 @@ export interface GraphProps {
    */
   readonly highlightNeighborsOn?: GraphHoverEffectOptions['highlightNeighborsOn']
   /**
-   * Show a tooltip over the hovered node or edge. `true` shows its label. A
-   * function returns your own text or element, or null for no tooltip.
+   * Show a tooltip beside the hovered node or at the hovered edge. `true` shows
+   * its label, unless a node already shows it in full. A function returns your
+   * own text or element, or null for no tooltip.
    */
   readonly tooltip?: GraphHoverEffectOptions<any, any>['tooltip']
   readonly ariaLabel?: string
@@ -431,5 +434,32 @@ export interface GraphNeighborhoodProps extends Omit<
 > {
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
+export interface GraphPopoverProps extends Omit<
+  GraphPopoverOptions<any, any>,
+  keyof GraphItemControlOptions | 'onClose' | 'onItemChange'
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** For the element around the popover. */
+  readonly class?: string
+  /** Your own content for an item. It replaces the list of its data. */
+  readonly children?: Snippet<[GraphItem<any, any>]>
+  /** A person closed it. Set `nodeId` or `edgeId` to `null` here. */
+  readonly onclose?: () => void
+  /** Null when the popover closes. */
+  readonly onitemChange?: (item: GraphItem<any, any> | null) => void
+}
+
+/** @experimental */
+export interface GraphLoadingProps extends GraphLoadingOptions {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** For the element around the indicator. */
+  readonly class?: string
+  /** Your own content instead of the sign and the text. */
+  readonly children?: Snippet
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

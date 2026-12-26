@@ -494,8 +494,9 @@ const graphProps = {
    */
   highlightNeighborsOn: String as PropType<HighlightNeighborsTrigger>,
   /**
-   * Show a tooltip over the hovered node or edge. `true` shows its label. A
-   * function returns your own text or element, or null for no tooltip.
+   * Show a tooltip beside the hovered node or at the hovered edge. `true` shows
+   * its label, unless a node already shows it in full. A function returns your
+   * own text or element, or null for no tooltip.
    */
   tooltip: {
     type: [Boolean, Function] as PropType<

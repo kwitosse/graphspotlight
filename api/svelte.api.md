@@ -209,6 +209,16 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
 }
 
+// GraphLoading @experimental
+const GraphLoading: Component<GraphLoadingProps>;
+
+// GraphLoadingProps @experimental
+interface GraphLoadingProps extends GraphLoadingOptions {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly class?: string;
+    readonly children?: Snippet;
+}
+
 // GraphMenuEntry
 type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
 
@@ -290,6 +300,23 @@ interface GraphPanelProps {
     readonly style?: string;
     readonly children?: Snippet;
 }
+
+// GraphPopover @experimental
+const GraphPopover: Component<GraphPopoverProps>;
+
+// GraphPopoverProps @experimental
+interface GraphPopoverProps extends Omit<GraphPopoverOptions<any, any>, 'onClose' | 'onItemChange' | keyof GraphItemControlOptions> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly class?: string;
+    readonly children?: Snippet<[
+        GraphItem<any, any>
+    ]>;
+    readonly onclose?: () => void;
+    readonly onitemChange?: (item: GraphItem<any, any> | null) => void;
+}
+
+// GraphPopoverSide
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphProps @experimental
 interface GraphProps {

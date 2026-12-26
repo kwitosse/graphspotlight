@@ -3,7 +3,9 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphPopover,
   attachGraphSearch,
   type GraphContextMenuOptions,
   type GraphDetailsOptions,
@@ -11,7 +13,9 @@ import {
   type GraphFilterOptions,
   type GraphItem,
   type GraphItemControlOptions,
+  type GraphLoadingOptions,
   type GraphNeighborhoodOptions,
+  type GraphPopoverOptions,
   type GraphSearchControlOptions
 } from '@graphspotlight/engine'
 
@@ -307,4 +311,102 @@ export function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({
     attachGraphNeighborhood
   )
   return null
+}
+
+export interface GraphPopoverProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphPopoverOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions
+> {
+  /**
+   * Your own content for an item. It replaces the list of the texts and numbers
+   * in `data`, unless `fields` is on.
+   */
+  readonly children?: (item: GraphItem<NodeData, EdgeData>) => React.ReactNode
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  /** For the element around the popover. */
+  readonly className?: string
+}
+
+/**
+ * A popover at the selected node or edge, or at the one that `nodeId` or
+ * `edgeId` names. It follows its item when the camera or the node moves, and
+ * stays inside the graph. Put it inside `Graph`. Works with every renderer.
+ */
+export function GraphPopover<NodeData = unknown, EdgeData = unknown>({
+  children,
+  view,
+  className,
+  ...options
+}: GraphPopoverProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  const [item, setItem] = React.useState<GraphItem<NodeData, EdgeData> | null>(
+    null
+  )
+  useControl<NodeData, EdgeData, GraphPopoverOptions<NodeData, EdgeData>>(
+    view,
+    {
+      ...options,
+      fields: options.fields ?? children === undefined,
+      onItemChange(next) {
+        setItem(next)
+        options.onItemChange?.(next)
+      }
+    },
+    (engine, connected) =>
+      attachGraphPopover(element.current!, engine, connected)
+  )
+  return React.createElement(
+    'div',
+    { className },
+    React.createElement(
+      'div',
+      { ref: element, style: { display: 'none' } },
+      children && item && React.createElement('div', null, children(item))
+    )
+  )
+}
+
+export interface GraphLoadingProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphLoadingOptions {
+  /** Your own content instead of the sign and the text. */
+  readonly children?: React.ReactNode
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  /** For the element around the indicator. */
+  readonly className?: string
+}
+
+/**
+ * Tells people that the graph is on its way while its first layout runs. It
+ * appears after a short delay, and only while there is nothing else to see. Put
+ * it inside `Graph`. Works with every renderer.
+ */
+export function GraphLoading<NodeData = unknown, EdgeData = unknown>({
+  children,
+  view,
+  className,
+  ...options
+}: GraphLoadingProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphLoadingOptions>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphLoading(element.current!, engine, connected)
+  )
+  return React.createElement(
+    'div',
+    { className },
+    React.createElement(
+      'div',
+      { ref: element, style: { visibility: 'hidden' } },
+      children
+    )
+  )
 }

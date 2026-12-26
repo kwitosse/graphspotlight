@@ -13,9 +13,11 @@ import {
   GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphLoadingComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
+  GraphPopoverComponent,
   GraphSearchComponent,
   GraphTimelineComponent,
   injectGraphEngine,
@@ -234,9 +236,11 @@ class CenterButton {
     GraphLegendComponent,
     GraphDetailsComponent,
     GraphFilterComponent,
+    GraphLoadingComponent,
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
     GraphPanelComponent,
+    GraphPopoverComponent,
     GraphSearchComponent,
     GraphTimelineComponent
   ],
@@ -387,6 +391,28 @@ class CenterButton {
     </button>
     <output aria-label="Chosen entry">{{ chosen() }}</output>
 
+    <h2>Show a popover at a node</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="owned" ariaLabel="Services with a popover">
+        <graphspotlight-loading [delayMs]="200" [labels]="waiting" />
+        <!-- With undefined it belongs to the selected node or edge. -->
+        <graphspotlight-popover
+          [nodeId]="tour()"
+          side="right"
+          [fields]="false"
+          [labels]="{ close: 'Close popover' }"
+          (closed)="tour.set(undefined)"
+          (itemChange)="pointed.set($event)"
+        >
+          {{ owner() }}
+        </graphspotlight-popover>
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="tour.set('ledger')">
+      Point at the ledger
+    </button>
+    <output aria-label="Popover at">{{ pointedName() }}</output>
+
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
       <!-- New data keeps every position. The app hears about each action. -->
@@ -439,6 +465,19 @@ class Example {
     return item?.type === 'node'
       ? `Ask the ${item.node.data?.team} team`
       : 'A call between two services'
+  })
+  readonly waiting = { loading: 'One moment' }
+  readonly tour = signal<GraphId | undefined>(undefined)
+  readonly pointed = signal<GraphItem<Owned> | null>(null)
+  readonly owner = computed(() => {
+    const item = this.pointed()
+    return item?.type === 'node'
+      ? `Owned by ${item.node.data?.team}`
+      : 'A call between two services'
+  })
+  readonly pointedName = computed(() => {
+    const item = this.pointed()
+    return item?.type === 'node' ? item.node.label : 'None'
   })
   readonly menu = (target: GraphMenuTarget<Owned>) => [
     target.type === 'node' && {

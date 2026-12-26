@@ -224,6 +224,10 @@ script:
   filter.
 - `<GraphNeighborhood :node-id="nodeId" :steps="2" direction="out" />` shows only
   what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
+  edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
+  closed it.
+- `<GraphLoading />` shows a sign while the first layout of a large graph runs.
 
 All options are in [search, filter and inspect](../guides/explore.md).
 

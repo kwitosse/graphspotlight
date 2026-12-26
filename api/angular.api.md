@@ -598,6 +598,34 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
 }
 
+// GraphLoadingComponent @experimental
+class GraphLoadingComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly delayMs: import("@angular/core").InputSignal<number | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphLoadingTexts | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphLoadingComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphLoadingComponent, "graphspotlight-loading", never, {
+        "delayMs": {
+            "alias": "delayMs";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, [
+        "*"
+    ], true, never>;
+}
+
 // GraphMenuEntry
 type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
 
@@ -750,6 +778,66 @@ class GraphPanelComponent {
 
 // GraphPanelPosition @experimental
 type GraphPanelPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+
+// GraphPopoverComponent @experimental
+class GraphPopoverComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly nodeId: import("@angular/core").InputSignal<GraphId | null | undefined>;
+    readonly edgeId: import("@angular/core").InputSignal<GraphId | null | undefined>;
+    readonly side: import("@angular/core").InputSignal<GraphPopoverSide>;
+    readonly header: import("@angular/core").InputSignal<boolean>;
+    readonly fields: import("@angular/core").InputSignal<boolean>;
+    readonly labels: import("@angular/core").InputSignal<GraphPopoverTexts | undefined>;
+    readonly closed: import("@angular/core").OutputEmitterRef<void>;
+    readonly itemChange: import("@angular/core").OutputEmitterRef<Item | null>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphPopoverComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphPopoverComponent, "graphspotlight-popover", never, {
+        "edgeId": {
+            "alias": "edgeId";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fields": {
+            "alias": "fields";
+            "isSignal": true;
+            "required": false;
+        };
+        "header": {
+            "alias": "header";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "nodeId": {
+            "alias": "nodeId";
+            "isSignal": true;
+            "required": false;
+        };
+        "side": {
+            "alias": "side";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "closed": "closed";
+        "itemChange": "itemChange";
+    }, never, [
+        "*"
+    ], true, never>;
+}
+
+// GraphPopoverSide
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphSearchComponent @experimental
 class GraphSearchComponent {

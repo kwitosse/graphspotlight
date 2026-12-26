@@ -49,14 +49,18 @@ export {
   GraphContextMenu,
   GraphDetails,
   GraphFilter,
+  GraphLoading,
   GraphNeighborhood,
+  GraphPopover,
   GraphSearch
 } from './explore.js'
 export type {
   GraphContextMenuProps,
   GraphDetailsProps,
   GraphFilterProps,
+  GraphLoadingProps,
   GraphNeighborhoodProps,
+  GraphPopoverProps,
   GraphSearchProps
 } from './explore.js'
 export type {
@@ -66,7 +70,8 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
-  GraphNeighborhoodDirection
+  GraphNeighborhoodDirection,
+  GraphPopoverSide
 } from '@graphspotlight/engine'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
@@ -450,8 +455,9 @@ export interface GraphProps<
    */
   readonly highlightNeighborsOn?: HighlightNeighborsTrigger
   /**
-   * Show a tooltip over the hovered node or edge. `true` shows its label. A
-   * function returns your own content, or null for no tooltip.
+   * Show a tooltip beside the hovered node or at the hovered edge. `true` shows
+   * its label, unless a node already shows it in full. A function returns your
+   * own content, or null for no tooltip.
    */
   readonly tooltip?: boolean | GraphTooltipRender<NodeData, EdgeData>
   /** Focus the graph without scrolling when it accepts a pointer down. Defaults to true. */
@@ -940,8 +946,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           }
         },
         {
-          onTooltip: (item) =>
-            tooltipStore.set(item && { item, graph: engine.viewSnapshot() })
+          onTooltip: (item, place) =>
+            tooltipStore.set(
+              item && { item, place, graph: engine.viewSnapshot() }
+            ),
+          showsDefaultText: () => latestPropsRef.current.tooltip === true
         }
       ),
       layout: props.layout,

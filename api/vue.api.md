@@ -699,6 +699,31 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
 }
 
+// GraphLoading @experimental
+const GraphLoading: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    delayMs: {
+        type: NumberConstructor;
+    };
+    labels: {
+        type: PropType<GraphLoadingTexts>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    delayMs: {
+        type: NumberConstructor;
+    };
+    labels: {
+        type: PropType<GraphLoadingTexts>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
 // GraphLongPressEvent @experimental
 interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEventBase {
     readonly target: PickResult<N, E> | null;
@@ -888,6 +913,74 @@ interface GraphPointerEventBase {
     readonly viewport: ViewportState;
     readonly nativeEvent: MouseEvent | PointerEvent | WheelEvent;
 }
+
+// GraphPopover @experimental
+const GraphPopover: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    edgeId: {
+        type: PropType<GraphId | null>;
+    };
+    fields: {
+        default: undefined;
+        type: BooleanConstructor;
+    };
+    header: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphPopoverTexts>;
+    };
+    nodeId: {
+        type: PropType<GraphId | null>;
+    };
+    side: {
+        default: string;
+        type: PropType<GraphPopoverSide>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    close: () => true;
+    itemChange: (_item: Item | null) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    edgeId: {
+        type: PropType<GraphId | null>;
+    };
+    fields: {
+        default: undefined;
+        type: BooleanConstructor;
+    };
+    header: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphPopoverTexts>;
+    };
+    nodeId: {
+        type: PropType<GraphId | null>;
+    };
+    side: {
+        default: string;
+        type: PropType<GraphPopoverSide>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onClose?: (() => any) | undefined;
+    onItemChange?: ((_item: Item | null) => any) | undefined;
+}>, {
+    fields: boolean;
+    header: boolean;
+    side: GraphPopoverSide;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphPopoverSide
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphRendererFactory @experimental
 type GraphRendererFactory<N = unknown, E = unknown> = () => GraphRenderer<N, E>;
