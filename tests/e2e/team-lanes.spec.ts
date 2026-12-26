@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pictureSettled } from './support/paint.js'
 
 interface Rect {
   x: number
@@ -81,6 +82,7 @@ async function verifyLanes(page: Page) {
         intersects(result.boxes[i].world, result.boxes[j].world),
         `${result.boxes[i].id} vs ${result.boxes[j].id}`
       ).toBe(false)
+  await pictureSettled(page.locator('#graph canvas').first())
   const painted = await page.locator('#graph').evaluate((element, boxes) => {
     const canvas = element.querySelector('canvas')!
     const context = canvas.getContext('2d')!

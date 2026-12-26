@@ -137,7 +137,8 @@ Saved positions stay as they are. Everything else can look different after the u
   of their layout back.
 - A change of the filters no longer stops the camera on its way to a search result.
 - A tap on a result of the graph search opens it in WebKit too, and the first click
-  after the browser's own right-click menu is no longer lost there.
+  after the browser's own right-click menu is no longer lost there. Names are
+  drawn again there, too, when their web font arrives late.
 
 ## 0.1.0-alpha.6
 
