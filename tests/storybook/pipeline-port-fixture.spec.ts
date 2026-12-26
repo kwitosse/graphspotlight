@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { pictureSettled } from '../e2e/support/paint.js'
 
 test('routes the pipeline in two orientations and retains the last published diagram after refusal', async ({
   page
@@ -27,7 +28,7 @@ test('routes the pipeline in two orientations and retains the last published dia
   await expect(result).toHaveText('Applied the permitted alternate.')
   await expect(page.getByText('Displayed layout: Vertical')).toBeVisible()
   await expect.poll(image).not.toEqual(horizontal)
-  const accepted = await image()
+  const accepted = await pictureSettled(canvas)
 
   await requirement.selectOption('blocked')
   await run.click()
