@@ -1,5 +1,6 @@
 import type { GraphEdge, GraphNode } from '@graphspotlight/core'
 
+import { createClearItems, setClearItems } from './clear-items.js'
 import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
@@ -12,14 +13,16 @@ import {
   ROW_STYLE,
   rowHeight
 } from './graph-items.js'
+import { createRangeView } from './range-view.js'
+import { toNumber } from './value-range.js'
 import type { GraphViewFilter } from './view.js'
 
-type FilterValue = string | number | boolean
+type FilterValue = string | number | boolean | Date
 /** One value, several values, or nothing for an item that always shows. */
 export type GraphFilterValue =
   FilterValue | readonly FilterValue[] | null | undefined
 
-/** One list of values that people can switch on and off. */
+/** One list of values that people can switch on and off, or one range. */
 export interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
   /** Heading of the list, such as `Team`. */
   readonly label: string
@@ -29,29 +32,60 @@ export interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
   readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue
   /** The value of an edge. One list can cover both nodes and edges. */
   readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue
-  /** Text for a value. Defaults to the value itself. */
+  /**
+   * Shows bars and two handles instead of a list, for amounts and dates. Values
+   * that are not a number or a date count as missing.
+   */
+  readonly range?: boolean
+  /**
+   * Text for a value. Defaults to the value itself. With `range`, it gets the
+   * number, or the milliseconds of a date, as a text.
+   */
   readonly formatValue?: (value: string) => string
 }
 
 /** The values that are switched off, by the ID of their list. */
 export type GraphFilterHidden = Readonly<Record<string, readonly string[]>>
 
+/** The lowest and the highest value that show. Null leaves an end open. */
+export type GraphFilterRange = readonly [from: number | null, to: number | null]
+
+/** The ranges that people have limited, by the ID of their facet. */
+export type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>
+
 export interface GraphFilterTexts {
   /** Text of the button. Defaults to `Filter`. */
   readonly filter?: string
   /** Added to the button while values are off. Defaults to `2 off`. */
   readonly hidden?: (count: number) => string
+  /** Added while ranges are limited. Defaults to `1 range`. */
+  readonly ranges?: (count: number) => string
+  /** Name of the first handle of a range. Defaults to `From`. */
+  readonly from?: string
+  /** Name of the second handle of a range. Defaults to `To`. */
+  readonly to?: string
 }
 
 export interface GraphFilterOptions<NodeData = unknown, EdgeData = unknown> {
   readonly facets: readonly GraphFilterFacet<NodeData, EdgeData>[]
   /** Values that start switched off. */
   readonly defaultHidden?: GraphFilterHidden
+  /** Ranges that start limited, such as `{ Amount: [100, null] }`. */
+  readonly defaultRanges?: GraphFilterRanges
+  /** What happens to filtered items. Defaults to `hide`. */
+  readonly others?: 'hide' | 'fade'
+  /**
+   * Also filters nodes that lose all of their edges through the filter. Nodes
+   * that had none before stay.
+   */
+  readonly hideUnconnected?: boolean
   /** Shows the lists from the start. */
   readonly defaultOpen?: boolean
   /** Translate the texts. */
   readonly labels?: GraphFilterTexts
   readonly onHiddenChange?: (hidden: GraphFilterHidden) => void
+  /** Reports the limited ranges. Save them to restore them. */
+  readonly onRangesChange?: (ranges: GraphFilterRanges) => void
   /** Receives an error of a value function. Without it, it is thrown. */
   readonly onError?: (error: unknown) => void
 }
@@ -62,20 +96,32 @@ export interface GraphFilterHandle<NodeData = unknown, EdgeData = unknown> {
   update(options: GraphFilterOptions<NodeData, EdgeData>): void
   getHidden(): GraphFilterHidden
   setHidden(hidden: GraphFilterHidden): void
+  getRanges(): GraphFilterRanges
+  setRanges(ranges: GraphFilterRanges): void
 }
 
 const SVG = 'http://www.w3.org/2000/svg'
 const facetId = (facet: { id?: string; label: string }) =>
   facet.id ?? facet.label
-const toValues = (value: GraphFilterValue): readonly string[] =>
+const toList = (value: GraphFilterValue): readonly FilterValue[] =>
   value === null || value === undefined
     ? []
-    : (Array.isArray(value) ? value : [value]).map(String)
+    : Array.isArray(value)
+      ? (value as readonly FilterValue[])
+      : [value as FilterValue]
+const toValues = (value: GraphFilterValue): readonly string[] =>
+  toList(value).map((entry) =>
+    entry instanceof Date ? toDateText(entry) : String(entry)
+  )
+const toDateText = (date: Date) =>
+  Number.isNaN(date.getTime()) ? String(date) : date.toISOString()
+const toNumbers = (value: GraphFilterValue): readonly number[] =>
+  toList(value).flatMap((entry) => toNumber(entry) ?? [])
 
 /**
  * Turns an element into a button that opens lists of the values in the data.
  * Switching a value off hides its nodes or edges, and the others keep their
- * places. Layouts always arrange every item. Works together with `viewFilters`,
+ * places. A facet with `range` shows two handles instead. Layouts always arrange every item. Works together with `viewFilters`,
  * a timeline and every renderer.
  */
 export function attachGraphFilter<NodeData, EdgeData>(
@@ -94,9 +140,13 @@ export function attachGraphFilter<NodeData, EdgeData>(
   let filtered = false
   let isOpen = options.defaultOpen === true
   let hidden = new Map<string, Set<string>>()
+  let ranges = new Map<string, GraphFilterRange>()
+  const rangeViews = new Map<string, ReturnType<typeof createRangeView>>()
   let timer: ReturnType<typeof setTimeout> | undefined
   /** The values of every item, to notice when an update changes them. */
-  let values: readonly (readonly (readonly string[])[])[] = []
+  let values: readonly (readonly (readonly (string | number)[])[])[] = []
+  /** Facets whose values are dates. */
+  let dated = new Set<GraphFilterFacet<NodeData, EdgeData>>()
 
   const button = create(document, 'button')
   button.type = 'button'
@@ -137,44 +187,143 @@ export function attachGraphFilter<NodeData, EdgeData>(
 
   function readValues(): typeof values {
     const { nodes, edges } = engine.snapshot()
-    return options.facets.map(({ nodeValue, edgeValue }) => [
-      ...(nodeValue ? nodes.map((node) => toValues(nodeValue(node))) : []),
-      ...(edgeValue ? edges.map((edge) => toValues(edgeValue(edge))) : [])
-    ])
+    dated = new Set()
+    return options.facets.map((facet) => {
+      const { nodeValue, edgeValue, range } = facet
+      const read = (value: GraphFilterValue) => {
+        if (!range) return toValues(value)
+        if (toList(value).some((entry) => entry instanceof Date))
+          dated.add(facet)
+        return toNumbers(value)
+      }
+      return [
+        ...(nodeValue ? nodes.map((node) => read(nodeValue(node))) : []),
+        ...(edgeValue ? edges.map((edge) => read(edgeValue(edge))) : [])
+      ]
+    })
   }
 
-  function createFilters(): readonly GraphViewFilter<NodeData, EdgeData>[] {
-    return options.facets.flatMap(
-      (facet, index): GraphViewFilter<NodeData, EdgeData>[] => {
-        const off = new Set(hiddenOf(facet))
-        if (off.size === 0) return []
-        const id = `graphspotlight-filter-${index}`
-        const shows = (value: GraphFilterValue) => {
-          const own = toValues(value)
-          return own.length === 0 || own.some((entry) => !off.has(entry))
-        }
-        const filters: GraphViewFilter<NodeData, EdgeData>[] = []
-        const { nodeValue, edgeValue } = facet
-        if (nodeValue)
-          filters.push({
-            id: `${id}-nodes`,
-            kind: 'node-filter',
-            predicate: (node) => shows(nodeValue(node))
-          })
-        if (edgeValue)
-          filters.push({
-            id: `${id}-edges`,
-            kind: 'edge-filter',
-            predicate: (edge) => shows(edgeValue(edge))
-          })
-        return filters
+  /** Tells whether a value shows, or null while the facet shows everything. */
+  function createTest(
+    facet: GraphFilterFacet<NodeData, EdgeData>
+  ): ((value: GraphFilterValue) => boolean) | null {
+    if (!facet.range) {
+      const off = new Set(hiddenOf(facet))
+      if (off.size === 0) return null
+      return (value) => {
+        const own = toValues(value)
+        return own.length === 0 || own.some((entry) => !off.has(entry))
       }
-    )
+    }
+    const range = ranges.get(facetId(facet))
+    if (!range) return null
+    const from = range[0] ?? -Infinity
+    const to = range[1] ?? Infinity
+    return (value) => {
+      const own = toNumbers(value)
+      return (
+        own.length === 0 || own.some((entry) => entry >= from && entry <= to)
+      )
+    }
+  }
+
+  /** Finds the nodes and edges that show, or null when all of them do. */
+  function createMatch() {
+    const { hideUnconnected } = options
+    const tests = options.facets.flatMap((facet) => {
+      const shows = createTest(facet)
+      return shows ? [{ ...facet, shows }] : []
+    })
+    if (tests.length === 0) return null
+    return (
+      nodes: readonly GraphNode<NodeData>[],
+      edges: readonly GraphEdge<EdgeData>[]
+    ) => {
+      const nodeKeys = new Set<string>()
+      for (const node of nodes)
+        if (
+          tests.every(
+            ({ nodeValue, shows }) => !nodeValue || shows(nodeValue(node))
+          )
+        )
+          nodeKeys.add(node.key)
+      const edgeKeys = new Set<string>()
+      const connected = new Set<string>()
+      for (const edge of edges)
+        if (
+          nodeKeys.has(edge.sourceKey) &&
+          nodeKeys.has(edge.targetKey) &&
+          tests.every(
+            ({ edgeValue, shows }) => !edgeValue || shows(edgeValue(edge))
+          )
+        ) {
+          edgeKeys.add(edge.key)
+          connected.add(edge.sourceKey).add(edge.targetKey)
+        }
+      if (hideUnconnected)
+        for (const { sourceKey, targetKey } of edges)
+          for (const key of [sourceKey, targetKey])
+            if (!connected.has(key)) nodeKeys.delete(key)
+      return { nodes: nodeKeys, edges: edgeKeys }
+    }
+  }
+  type Match = NonNullable<ReturnType<typeof createMatch>>
+
+  function createFilters(
+    match: Match
+  ): readonly GraphViewFilter<NodeData, EdgeData>[] {
+    let seen: unknown
+    let shown: ReturnType<Match>
+    return [
+      {
+        id: 'graphspotlight-filter-nodes',
+        kind: 'node-filter',
+        predicate(node, context) {
+          if (context !== seen) shown = match(context.nodes, context.edges)
+          seen = context
+          return shown.nodes.has(node.key)
+        }
+      },
+      {
+        id: 'graphspotlight-filter-edges',
+        kind: 'edge-filter',
+        // Without a node, there is no edge either.
+        predicate: (edge) => shown.edges.has(edge.key)
+      }
+    ]
+  }
+
+  /** Fades what the filter does not match. */
+  function fade(match: Match | null): void {
+    let applying = true
+    const items =
+      match &&
+      createClearItems(engine, (nodes, edges) => {
+        try {
+          return match(nodes, edges)
+        } catch (error) {
+          if (applying) throw error
+          // Later it runs while the graph is drawn, which must go on.
+          globalThis.queueMicrotask(() => report(error))
+          return null
+        }
+      })
+    if (engine.getViewState().status === 'current')
+      items?.(engine.viewSnapshot())
+    applying = false
+    setClearItems(state, 'list', items)
   }
 
   function apply(): void {
+    const match = createMatch()
+    const fades = options.others === 'fade'
+    try {
+      fade(fades ? match : null)
+    } catch (error) {
+      report(error)
+    }
     if (suspended) return
-    const filters = createFilters()
+    const filters = match && !fades ? createFilters(match) : []
     if (filters.length === 0 && !filtered) return
     const result = setControlFilters(state, 'list', filters, true)
     if (result.ok) filtered = filters.length > 0
@@ -186,6 +335,22 @@ export function attachGraphFilter<NodeData, EdgeData>(
     apply()
     paintButton()
     options.onHiddenChange?.(getHidden())
+  }
+
+  const getRanges = (): GraphFilterRanges => Object.fromEntries(ranges)
+  function changeRanges(next: Map<string, GraphFilterRange>): void {
+    ranges = next
+    apply()
+    paintButton()
+    options.onRangesChange?.(getRanges())
+  }
+  function setRange(id: string, range: GraphFilterRange): void {
+    const before = ranges.get(id) ?? [null, null]
+    if (before[0] === range[0] && before[1] === range[1]) return
+    const next = new Map(ranges)
+    if (range[0] === null && range[1] === null) next.delete(id)
+    else next.set(id, range)
+    changeRanges(next)
   }
 
   function toggle(id: string, entries: Iterable<string>, on: boolean): void {
@@ -215,22 +380,37 @@ export function attachGraphFilter<NodeData, EdgeData>(
     return { row, box }
   }
 
+  function drawRange(
+    facet: GraphFilterFacet<NodeData, EdgeData>,
+    numbers: readonly number[]
+  ): readonly HTMLElement[] {
+    const { from = 'From', to = 'To' } = options.labels ?? {}
+    const { formatValue } = facet
+    const id = facetId(facet)
+    const view = createRangeView(document, engine.getTheme(), {
+      title: facet.label,
+      from,
+      to,
+      numbers,
+      isDate: dated.has(facet),
+      format: formatValue && ((value) => formatValue(String(value))),
+      getRange: () => ranges.get(id),
+      setRange: (range) => setRange(id, range)
+    })
+    rangeViews.set(id, view)
+    return view.elements
+  }
+
   /** Every list gets a box for all of its values. */
   function drawLists(): void {
     const focused = Array.from(panel.querySelectorAll('input')).indexOf(
       (panel.getRootNode() as Document | ShadowRoot)
         .activeElement as HTMLInputElement
     )
+    rangeViews.clear()
     panel.replaceChildren(
       ...options.facets.map((facet, index) => {
         const id = facetId(facet)
-        const counts = new Map<string, number>()
-        for (const own of values[index] ?? [])
-          for (const value of own)
-            counts.set(value, (counts.get(value) ?? 0) + 1)
-        const names = [...counts.keys()].sort((a, b) =>
-          a.localeCompare(b, undefined, { numeric: true })
-        )
         const group = create(
           document,
           'div',
@@ -241,6 +421,17 @@ export function attachGraphFilter<NodeData, EdgeData>(
         group.style.borderColor = engine.getTheme().edge.stroke
         group.setAttribute('role', 'group')
         group.setAttribute('aria-label', facet.label)
+        const own = (values[index] ?? []).flat()
+        if (facet.range) {
+          group.append(...drawRange(facet, own as readonly number[]))
+          return group
+        }
+        const counts = new Map<string, number>()
+        for (const value of own as readonly string[])
+          counts.set(value, (counts.get(value) ?? 0) + 1)
+        const names = [...counts.keys()].sort((a, b) =>
+          a.localeCompare(b, undefined, { numeric: true })
+        )
         const all = createRow(facet.label)
         all.row.style.fontWeight = '600'
         const rows = names.map((value) => ({
@@ -272,14 +463,20 @@ export function attachGraphFilter<NodeData, EdgeData>(
   }
 
   function paintButton(): void {
-    const off = options.facets.reduce(
-      (count, facet) => count + hiddenOf(facet).size,
-      0
-    )
-    const { labels } = options
-    const text = labels?.filter ?? 'Filter'
-    caption.textContent =
-      off > 0 ? `${text}, ${labels?.hidden?.(off) ?? `${off} off`}` : text
+    const { labels, facets } = options
+    let off = 0
+    let limited = 0
+    for (const facet of facets)
+      if (!facet.range) off += hiddenOf(facet).size
+      else if (ranges.has(facetId(facet))) limited++
+    const parts = [labels?.filter ?? 'Filter']
+    if (off > 0) parts.push(labels?.hidden?.(off) ?? `${off} off`)
+    if (limited > 0)
+      parts.push(
+        labels?.ranges?.(limited) ??
+          (limited === 1 ? '1 range' : `${limited} ranges`)
+      )
+    caption.textContent = parts.join(', ')
     button.setAttribute('aria-expanded', String(isOpen))
   }
 
@@ -308,7 +505,7 @@ export function attachGraphFilter<NodeData, EdgeData>(
         (items, facet) =>
           items.length === values[facet].length &&
           items.every(
-            (own, index) => own.join('\0') === values[facet][index].join('\0')
+            (own, index) => own.join('\0') === values[facet]![index]!.join('\0')
           )
       )
     values = next
@@ -319,6 +516,11 @@ export function attachGraphFilter<NodeData, EdgeData>(
   function refresh(): void {
     timer = undefined
     if (!active || !isOpen) return
+    // New elements would take the handle out of the hand.
+    if ([...rangeViews.values()].some((view) => view.isHeld())) {
+      timer = setTimeout(refresh, 100)
+      return
+    }
     try {
       if (readAgain()) draw()
     } catch (error) {
@@ -392,12 +594,14 @@ export function attachGraphFilter<NodeData, EdgeData>(
     restore()
     if (active) {
       active = false
+      setClearItems(state, 'list', null)
       if (filtered) setControlFilters(state, 'list', [])
     }
   }
   state.suspendFilters.set('list', suspend)
   suspended = engine.getDiagnostics().runtime.activeLayouts > 0
   hidden = toHidden(options.defaultHidden)
+  ranges = toRanges(options.defaultRanges)
   button.setAttribute('data-graphspotlight-bar', '')
   element.append(button, panel)
   try {
@@ -414,18 +618,31 @@ export function attachGraphFilter<NodeData, EdgeData>(
       const previous = options
       options = next
       if (!active) return
-      if (previous.facets === next.facets && previous.labels === next.labels)
+      const looksSame =
+        previous.others === next.others &&
+        previous.hideUnconnected === next.hideUnconnected
+      if (
+        looksSame &&
+        previous.facets === next.facets &&
+        previous.labels === next.labels
+      )
         return
       const names = (from: typeof options) =>
         JSON.stringify([
           from.labels,
-          from.facets.map((facet) => [facetId(facet), facet.label])
+          from.facets.map((facet) => [
+            facetId(facet),
+            facet.label,
+            facet.range === true
+          ])
         ])
       try {
         // Functions that an app writes inline are new on every render.
-        const changed = (isOpen || filtered) && readAgain()
-        if (changed) apply()
-        if (changed || names(previous) !== names(next)) draw()
+        const reads = isOpen || filtered || state.clearItems.has('list')
+        const changed = reads && readAgain()
+        const renamed = names(previous) !== names(next)
+        if (changed || renamed || !looksSame) apply()
+        if (changed || renamed) draw()
       } catch (error) {
         report(error)
       }
@@ -435,6 +652,25 @@ export function attachGraphFilter<NodeData, EdgeData>(
       if (!active) return
       change(toHidden(next))
       draw()
+    },
+    getRanges,
+    setRanges(next: GraphFilterRanges) {
+      if (!active) return
+      changeRanges(toRanges(next))
+      draw()
     }
   })
+}
+
+function toRanges(ranges: GraphFilterRanges = {}) {
+  const result = new Map<string, GraphFilterRange>()
+  for (const [id, [from, to]] of Object.entries(ranges)) {
+    for (const limit of [from, to])
+      if (limit !== null && !Number.isFinite(limit))
+        throw new TypeError(
+          'A range needs two numbers. Null leaves an end open.'
+        )
+    if (from !== null || to !== null) result.set(id, [from, to])
+  }
+  return result
 }

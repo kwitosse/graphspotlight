@@ -154,8 +154,26 @@ export type {
   GraphLegendItem,
   GraphLegendOptions,
   GraphLegendScale,
-  GraphLegendSection
+  GraphLegendSection,
+  GraphLegendTexts
 } from './graph-legend.js'
+export { attachGraphStylePicker } from './graph-style-picker.js'
+export type {
+  GraphStyleChoice,
+  GraphStyleField,
+  GraphStylePickerHandle,
+  GraphStylePickerOptions,
+  GraphStylePickerTexts,
+  GraphStyleValue
+} from './graph-style-picker.js'
+export { attachGraphHiddenNote, getHideMenuItems } from './graph-hidden-note.js'
+export type {
+  GraphHiddenNoteHandle,
+  GraphHiddenNoteOptions,
+  GraphHiddenNoteTexts,
+  GraphHideMenuTexts
+} from './graph-hidden-note.js'
+export type { GraphHiddenItems, GraphItemIds } from './hidden-items.js'
 export type { GraphMoveTexts } from './node-mover.js'
 export { attachGraphContextMenu } from './graph-context-menu.js'
 export type {
@@ -179,6 +197,8 @@ export type {
   GraphFilterHandle,
   GraphFilterHidden,
   GraphFilterOptions,
+  GraphFilterRange,
+  GraphFilterRanges,
   GraphFilterTexts,
   GraphFilterValue
 } from './graph-filter.js'
@@ -251,6 +271,7 @@ export type {
   GraphEngineLifecycleEventType,
   GraphEngineLifecycleListener,
   GraphEngineLifecycleObserverErrorHandler,
+  GraphEngineHiddenChangedEvent,
   GraphEnginePinsChangedEvent,
   GraphEngineRenderAfterEvent,
   GraphEngineRenderBeforeEvent,

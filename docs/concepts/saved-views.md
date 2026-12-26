@@ -5,7 +5,8 @@ description: Store camera, positions, groups, selection and filters of a graph a
 
 # Save And Revisit An Exploration
 
-Saved views retain camera, runtime positions, pinned nodes, grouping/collapse,
+Saved views retain camera, runtime positions, pinned nodes, hidden items,
+grouping/collapse,
 selection/focus, filter configuration and an application layout choice. They do not contain source
 business data or undo graph edits. Restoring against newer topology preserves new
 source items and reports saved IDs that no longer exist.

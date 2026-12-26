@@ -19,6 +19,7 @@
   const options = (): GraphLegendOptions => ({
     sections: props.sections,
     label: props.label,
+    labels: props.labels,
     onError: (error) => {
       if (engine) graphHosts.get(engine)?.onError(error)
     }

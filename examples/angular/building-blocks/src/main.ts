@@ -7,25 +7,31 @@ import {
 } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
+  getHideMenuItems,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
   GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphHiddenNoteComponent,
   GraphLoadingComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
+  GraphStylePickerComponent,
   GraphTimelineComponent,
   injectGraphEngine,
   type GraphContextMenuEvent,
+  type GraphFilterRanges,
+  type GraphHiddenItems,
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
-  type GraphPanelPosition
+  type GraphPanelPosition,
+  type GraphStyleField
 } from '@graphspotlight/angular'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
@@ -225,6 +231,32 @@ class CenterButton {
   }
 }
 
+interface Machine {
+  readonly hall: string
+  readonly load: number
+}
+/** Invented machines with their load in percent. */
+const machines: RawGraph<Machine> = {
+  nodes: [
+    { id: 'press', label: 'Press', data: { hall: 'A', load: 20 } },
+    { id: 'saw', label: 'Saw', data: { hall: 'A', load: 45 } },
+    { id: 'drill', label: 'Drill', data: { hall: 'B', load: 70 } },
+    { id: 'oven', label: 'Oven', data: { hall: 'B', load: 95 } }
+  ],
+  edges: [
+    { id: 'press-saw', source: 'press', target: 'saw' },
+    { id: 'saw-drill', source: 'saw', target: 'drill' },
+    { id: 'drill-oven', source: 'drill', target: 'oven' }
+  ]
+}
+const machineFields: GraphStyleField<Machine>[] = [
+  { label: 'Load', nodeValue: ({ data }) => data?.load },
+  { label: 'Hall', nodeValue: ({ data }) => data?.hall }
+]
+const machineFacets: GraphFilterFacet<Machine>[] = [
+  { label: 'Load', range: true, nodeValue: ({ data }) => data?.load }
+]
+
 @Component({
   selector: 'example-app',
   standalone: true,
@@ -236,12 +268,14 @@ class CenterButton {
     GraphLegendComponent,
     GraphDetailsComponent,
     GraphFilterComponent,
+    GraphHiddenNoteComponent,
     GraphLoadingComponent,
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
     GraphPanelComponent,
     GraphPopoverComponent,
     GraphSearchComponent,
+    GraphStylePickerComponent,
     GraphTimelineComponent
   ],
   template: `
@@ -391,6 +425,37 @@ class CenterButton {
     </button>
     <output aria-label="Chosen entry">{{ chosen() }}</output>
 
+    <h2>Narrow down and color by data</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="machines" ariaLabel="Machines">
+        <graphspotlight-style-picker
+          #picker
+          [fields]="machineFields"
+          [connections]="true"
+          defaultColorBy="Load"
+          (choiceChange)="change.set('Color: ' + $event.colorBy)"
+        />
+        <graphspotlight-filter
+          #loadFilter
+          position="top-left"
+          [facets]="machineFacets"
+          [hideUnconnected]="true"
+          (rangesChange)="reportLoad($event)"
+        />
+        <graphspotlight-context-menu [items]="hideMenu" />
+        <graphspotlight-hidden-note
+          (hiddenItemsChange)="reportHidden($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="toggleBusy(loadFilter)">
+      Busy machines only
+    </button>
+    <button type="button" (click)="toggleColor(picker)">
+      Color by hall or load
+    </button>
+    <output aria-label="Last change">{{ change() }}</output>
+
     <h2>Show a popover at a node</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="owned" ariaLabel="Services with a popover">
@@ -456,6 +521,28 @@ class CenterButton {
   ]
 })
 class Example {
+  readonly machines = machines
+  readonly machineFields = machineFields
+  readonly machineFacets = machineFacets
+  readonly change = signal('None')
+  readonly hideMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+    getHideMenuItems(engine, target)
+
+  reportLoad({ Load }: GraphFilterRanges): void {
+    this.change.set(Load ? `Load from ${Load[0]}` : 'Every load')
+  }
+  reportHidden({ nodeIds }: GraphHiddenItems): void {
+    this.change.set(`Hidden: ${nodeIds.join(', ') || 'None'}`)
+  }
+  toggleBusy(filter: GraphFilterComponent): void {
+    const isLimited = filter.getRanges()['Load'] !== undefined
+    filter.setRanges(isLimited ? {} : { Load: [50, null] })
+  }
+  toggleColor(picker: GraphStylePickerComponent): void {
+    const isLoad = picker.getChoice().colorBy === 'Load'
+    picker.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+  }
+
   readonly owned = owned
   readonly facets: GraphFilterFacet<Owned>[] = [
     { label: 'Team', nodeValue: ({ data }) => data?.team }

@@ -5,6 +5,7 @@
     type GraphFilterOptions,
     type GraphEngine,
     type GraphFilterHidden,
+    type GraphFilterRanges,
     type GraphFilterHandle
   } from '@graphspotlight/engine'
   import GraphPanel from './GraphPanel.svelte'
@@ -21,9 +22,13 @@
   const options = (source: GraphEngine): GraphFilterOptions => ({
     facets: props.facets,
     defaultHidden: props.defaultHidden,
+    defaultRanges: props.defaultRanges,
+    others: props.others,
+    hideUnconnected: props.hideUnconnected,
     defaultOpen: props.defaultOpen,
     labels: props.labels,
     onHiddenChange: (hidden) => props.onhiddenChange?.(hidden),
+    onRangesChange: (ranges) => props.onrangesChange?.(ranges),
     ...reportsOf(source)
   })
 
@@ -59,6 +64,12 @@
   }
   export function setHidden(hidden: GraphFilterHidden): void {
     handle?.setHidden(hidden)
+  }
+  export function getRanges(): GraphFilterRanges {
+    return handle?.getRanges() ?? {}
+  }
+  export function setRanges(ranges: GraphFilterRanges): void {
+    handle?.setRanges(ranges)
   }
 </script>
 

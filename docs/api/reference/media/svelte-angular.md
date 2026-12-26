@@ -303,7 +303,14 @@ In Angular:
   inside the element, set `[fields]="false"` and read the item from `(itemChange)`.
 - `onresult`, `onhiddenChange` and `onitemChange` in Svelte, and `(result)`,
   `(hiddenChange)` and `(itemChange)` in Angular, report what people do.
-- The search has `focus()`. The filter has `getHidden()` and `setHidden()`.
+- The search has `focus()`. The filter has `getHidden()`, `setHidden()`, `getRanges()`
+  and `setRanges()`.
+- `<GraphHiddenNote />` in Svelte and `<graphspotlight-hidden-note />` in Angular tell
+  how many items people have hidden and undo it. Add the entries of
+  `getHideMenuItems` to the context menu.
+- `<GraphStylePicker {fields} />` in Svelte and
+  `<graphspotlight-style-picker [fields]="fields" />` in Angular let people choose what
+  colors and sizes show.
 - `<GraphNeighborhood {nodeId} steps={2} />` in Svelte and
   `<graphspotlight-neighborhood [nodeId]="nodeId" [steps]="2" />` in Angular show
   only what is within two steps of a node. `null` shows the whole graph again.

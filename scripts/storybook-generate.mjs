@@ -681,6 +681,49 @@ targets.push({
 })
 for (const [file, id, title, description, search] of [
   [
+    'filter-range.tsx',
+    'filter-range',
+    'Filter by amount or date',
+    'Keep the items between two values, and hide or fade the rest.',
+    'GraphFilter range React number slider histogram amount date from to minimum maximum handles defaultRanges onRangesChange fade hideUnconnected orphans large graph'
+  ],
+  [
+    'hide-nodes.tsx',
+    'hide-nodes',
+    'Hide nodes or show only a selection',
+    'Hide what is in the way, keep what matters, and undo each step.',
+    'GraphHiddenNote getHideMenuItems hideItems showOnlyItems showAllItems undoHide setHiddenItems React hide keep only selection isolate remove clean up undo large graph'
+  ],
+  [
+    'style-picker.tsx',
+    'style-picker',
+    'Color and size by data',
+    'Let people choose what colors and sizes show, each with its legend.',
+    'GraphStylePicker React color by size by degree connections gradient categories legend field menu appearance encode partition ranking'
+  ],
+  [
+    'engine-narrow-down.ts',
+    'narrow-down-without-react',
+    'Filter, hide and color without React',
+    'Attach the range filter, the note and the style menus to an engine.',
+    'attachGraphHiddenNote attachGraphStylePicker attachGraphFilter range engine vanilla JavaScript without framework hide color by size by'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'narrow-down.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'graph-popover.tsx',
     'popover',
     'Show a popover at a node',

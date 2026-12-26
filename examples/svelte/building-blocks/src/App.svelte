@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, historyGraph, kindLegend, lineLegend, liveOrders, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideNeighborhood, sideSearch, timeline, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPopover, GraphSearch, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphHiddenNote, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPopover, GraphSearch, GraphStylePicker, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -30,6 +30,9 @@
   let onlyPayments = $state(false)
   let search = $state<ReturnType<typeof GraphSearch>>()
   let filter = $state<ReturnType<typeof GraphFilter>>()
+  let change = $state('None')
+  let loadFilter = $state<ReturnType<typeof GraphFilter>>()
+  let picker = $state<ReturnType<typeof GraphStylePicker>>()
 </script>
 
 <h1>Groups, controls and trees in Svelte</h1>
@@ -110,6 +113,8 @@
 <h2>Inspect next to the graph</h2>
 <GraphSearch {...sideSearch(inspected)} />
 <GraphFilter {...sideFilter(inspected)} />
+<GraphStylePicker {...sidePicker(inspected)} />
+<GraphHiddenNote {...sideNote(inspected)} />
 <div class="graph">
   <Graph {...ownedGraph} ariaLabel="Inspected services" onready={(ready) => (inspected = ready)} />
 </div>
@@ -117,6 +122,19 @@
 <GraphContextMenu {...sideMenu(inspected)} />
 <GraphNeighborhood {...sideNeighborhood(inspected, open)} />
 <output aria-label="Details open">{open}</output>
+
+<h2>Narrow down and color by data</h2>
+<div class="graph">
+  <Graph {...machineGraph}>
+    <GraphStylePicker bind:this={picker} {...machinePicker((text) => (change = text))} />
+    <GraphFilter bind:this={loadFilter} {...machineFilter((text) => (change = text))} />
+    <GraphContextMenu {...hideMenu} />
+    <GraphHiddenNote {...machineNote((text) => (change = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => loadFilter && toggleBusy(loadFilter)}>Busy machines only</button>
+<button type="button" onclick={() => picker && toggleColor(picker)}>Color by hall or load</button>
+<output aria-label="Last change">{change}</output>
 
 <h2>Show a popover at a node</h2>
 {#snippet owner(item: GraphItem)}{advice(item)}{/snippet}

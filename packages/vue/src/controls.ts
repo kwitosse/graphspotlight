@@ -18,6 +18,7 @@ import {
   type GraphEngineFitOptions,
   type GraphLegendHandle,
   type GraphLegendOptions,
+  type GraphLegendTexts,
   type GraphTime,
   type GraphTimelineHandle,
   type GraphTimelineOptions,
@@ -261,7 +262,9 @@ export const GraphLegend = /* @__PURE__ */ defineComponent({
       required: true
     },
     /** Name that screen readers announce. Defaults to `Legend`. */
-    label: { type: String }
+    label: { type: String },
+    /** Translate the names of the handles at a range of colors. */
+    labels: { type: Object as PropType<GraphLegendTexts> }
   },
   setup(props) {
     const engine = useEngine(props)
@@ -270,6 +273,7 @@ export const GraphLegend = /* @__PURE__ */ defineComponent({
     const options = (): LegendOptions => ({
       sections: props.sections,
       label: props.label,
+      labels: props.labels,
       onError: (error) => {
         if (engine.value !== null) graphHosts.get(engine.value)?.onError(error)
       }

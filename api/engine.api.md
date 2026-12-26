@@ -190,7 +190,7 @@ interface GraphContextMenuHandle<NodeData = unknown, EdgeData = unknown> {
 
 // GraphContextMenuOptions
 interface GraphContextMenuOptions<NodeData = unknown, EdgeData = unknown> {
-    readonly items: (target: GraphMenuTarget<NodeData, EdgeData>) => readonly GraphMenuEntry[];
+    readonly items: (target: GraphMenuTarget<NodeData, EdgeData>, engine: GraphEngine<NodeData, EdgeData>) => readonly GraphMenuEntry[];
     readonly labels?: GraphContextMenuTexts;
 }
 
@@ -394,6 +394,13 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     getFitViewport(options?: GraphEngineFitOptions): ViewportState;
     setInteractionState(interaction: InteractionRenderStateInput): InteractionRenderState;
     setRaiseActiveItems(enabled: boolean): void;
+    getHiddenItems(): GraphHiddenItems;
+    hideItems(items: GraphItemIds): boolean;
+    showOnlyItems(items: GraphItemIds): boolean;
+    showAllItems(): boolean;
+    undoHide(): boolean;
+    canUndoHide(): boolean;
+    setHiddenItems(items: GraphItemIds): boolean;
     getPinnedNodeIds(): readonly GraphId[];
     isNodePinned(id: GraphId): boolean;
     setPinnedNodeIds(ids: readonly GraphId[]): boolean;
@@ -474,6 +481,13 @@ interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly nodeIds?: readonly GraphId[];
 }
 
+// GraphEngineHiddenChangedEvent
+interface GraphEngineHiddenChangedEvent {
+    readonly type: 'hidden:changed';
+    readonly snapshotVersion: number;
+    readonly hiddenItems: GraphHiddenItems;
+}
+
 // GraphEngineLayout
 type GraphEngineLayout<NodeData = unknown, EdgeData = unknown> = GraphLayout<NodeData, EdgeData>;
 
@@ -545,7 +559,7 @@ interface GraphEngineLayoutStartedEvent extends GraphEngineLayoutEventBase {
 }
 
 // GraphEngineLifecycleEvent
-type GraphEngineLifecycleEvent = GraphEngineDestroyedEvent | GraphEngineLayoutCancelledEvent | GraphEngineLayoutCompletedEvent | GraphEngineLayoutErrorEvent | GraphEngineLayoutStaleEvent | GraphEngineLayoutStartedEvent | GraphEnginePinsChangedEvent | GraphEngineRenderAfterEvent | GraphEngineRenderBeforeEvent | GraphEngineRenderErrorEvent | GraphEngineRenderScheduledEvent | GraphEngineSimulationEvent | GraphEngineViewChangedEvent | GraphEngineViewErrorEvent;
+type GraphEngineLifecycleEvent = GraphEngineDestroyedEvent | GraphEngineHiddenChangedEvent | GraphEngineLayoutCancelledEvent | GraphEngineLayoutCompletedEvent | GraphEngineLayoutErrorEvent | GraphEngineLayoutStaleEvent | GraphEngineLayoutStartedEvent | GraphEnginePinsChangedEvent | GraphEngineRenderAfterEvent | GraphEngineRenderBeforeEvent | GraphEngineRenderErrorEvent | GraphEngineRenderScheduledEvent | GraphEngineSimulationEvent | GraphEngineViewChangedEvent | GraphEngineViewErrorEvent;
 
 // GraphEngineLifecycleEventType
 type GraphEngineLifecycleEventType = GraphEngineLifecycleEvent['type'];
@@ -724,6 +738,7 @@ interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
     readonly id?: string;
     readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue;
     readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
+    readonly range?: boolean;
     readonly formatValue?: (value: string) => string;
 }
 
@@ -733,6 +748,8 @@ interface GraphFilterHandle<NodeData = unknown, EdgeData = unknown> {
     update(options: GraphFilterOptions<NodeData, EdgeData>): void;
     getHidden(): GraphFilterHidden;
     setHidden(hidden: GraphFilterHidden): void;
+    getRanges(): GraphFilterRanges;
+    setRanges(ranges: GraphFilterRanges): void;
 }
 
 // GraphFilterHidden
@@ -742,16 +759,32 @@ type GraphFilterHidden = Readonly<Record<string, readonly string[]>>;
 interface GraphFilterOptions<NodeData = unknown, EdgeData = unknown> {
     readonly facets: readonly GraphFilterFacet<NodeData, EdgeData>[];
     readonly defaultHidden?: GraphFilterHidden;
+    readonly defaultRanges?: GraphFilterRanges;
+    readonly others?: 'fade' | 'hide';
+    readonly hideUnconnected?: boolean;
     readonly defaultOpen?: boolean;
     readonly labels?: GraphFilterTexts;
     readonly onHiddenChange?: (hidden: GraphFilterHidden) => void;
+    readonly onRangesChange?: (ranges: GraphFilterRanges) => void;
     readonly onError?: (error: unknown) => void;
 }
+
+// GraphFilterRange
+type GraphFilterRange = readonly [
+    from: number | null,
+    to: number | null
+];
+
+// GraphFilterRanges
+type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
 
 // GraphFilterTexts
 interface GraphFilterTexts {
     readonly filter?: string;
     readonly hidden?: (count: number) => string;
+    readonly ranges?: (count: number) => string;
+    readonly from?: string;
+    readonly to?: string;
 }
 
 // GraphFilterValue
@@ -786,6 +819,38 @@ interface GraphGroupStyle {
     };
 }
 
+// GraphHiddenItems
+type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
+
+// GraphHiddenNoteHandle
+interface GraphHiddenNoteHandle {
+    (): void;
+    update(options: GraphHiddenNoteOptions): void;
+}
+
+// GraphHiddenNoteOptions
+interface GraphHiddenNoteOptions {
+    readonly labels?: GraphHiddenNoteTexts;
+    readonly onHiddenItemsChange?: (items: GraphHiddenItems) => void;
+}
+
+// GraphHiddenNoteTexts
+interface GraphHiddenNoteTexts {
+    readonly hidden?: (count: number) => string;
+    readonly undo?: string;
+    readonly showAll?: string;
+}
+
+// GraphHideMenuTexts
+interface GraphHideMenuTexts {
+    readonly hide?: string;
+    readonly hideSelected?: (count: number) => string;
+    readonly showOnly?: string;
+    readonly showOnlySelected?: (count: number) => string;
+    readonly undo?: string;
+    readonly showAll?: string;
+}
+
 // GraphInitialLayoutHandle
 interface GraphInitialLayoutHandle {
     readonly finished: Promise<GraphEngineLayoutRun | null>;
@@ -815,6 +880,12 @@ interface GraphItemBounds {
 interface GraphItemControlOptions {
     readonly onSelectionChange?: (selection: GraphItemSelection) => void;
     readonly onViewportChange?: (viewport: ViewportState) => void;
+}
+
+// GraphItemIds
+interface GraphItemIds {
+    readonly nodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
 }
 
 // GraphItemPlace
@@ -896,6 +967,7 @@ interface GraphLegendItem<NodeData = unknown, EdgeData = unknown> {
 interface GraphLegendOptions<NodeData = unknown, EdgeData = unknown> {
     readonly sections: readonly GraphLegendSection<NodeData, EdgeData>[];
     readonly label?: string;
+    readonly labels?: GraphLegendTexts;
     readonly onError?: (error: unknown) => void;
 }
 
@@ -916,6 +988,12 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly edgeValue?: (edge: GraphEdge<EdgeData>) => unknown;
     readonly format?: (value: number | string | null) => string;
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
+}
+
+// GraphLegendTexts
+interface GraphLegendTexts {
+    readonly from?: string;
+    readonly to?: string;
 }
 
 // GraphLoadingHandle
@@ -1221,6 +1299,12 @@ interface GraphStructureOptions<NodeData = unknown, EdgeData = unknown> {
     readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[];
 }
 
+// GraphStyleChoice
+interface GraphStyleChoice {
+    readonly colorBy: string | null;
+    readonly sizeBy: string | null;
+}
+
 // GraphStyleEvaluationError
 class GraphStyleEvaluationError extends Error {
     readonly ruleId?: string;
@@ -1231,6 +1315,51 @@ class GraphStyleEvaluationError extends Error {
         itemType?: 'edge' | 'node';
         ruleId?: string;
     }, cause?: unknown);
+}
+
+// GraphStyleField
+interface GraphStyleField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly transform?: 'linear' | 'log';
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphStylePickerHandle
+interface GraphStylePickerHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphStylePickerOptions<NodeData, EdgeData>): void;
+    getChoice(): GraphStyleChoice;
+    setChoice(choice: Partial<GraphStyleChoice>): void;
+}
+
+// GraphStylePickerOptions
+interface GraphStylePickerOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields: readonly GraphStyleField<NodeData, EdgeData>[];
+    readonly connections?: boolean;
+    readonly defaultColorBy?: string | null;
+    readonly defaultSizeBy?: string | null;
+    readonly colors?: readonly string[];
+    readonly gradient?: readonly [
+        string,
+        string
+    ];
+    readonly labels?: GraphStylePickerTexts;
+    readonly onChoiceChange?: (choice: GraphStyleChoice) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphStylePickerTexts
+interface GraphStylePickerTexts {
+    readonly group?: string;
+    readonly color?: string;
+    readonly size?: string;
+    readonly none?: string;
+    readonly connections?: string;
+    readonly from?: string;
+    readonly to?: string;
 }
 
 // GraphStyleRule
@@ -1245,6 +1374,9 @@ interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
 }
+
+// GraphStyleValue
+type GraphStyleValue = Date | boolean | number | string | null | undefined;
 
 // GraphTime
 type GraphTime = Date | number;
@@ -1742,6 +1874,7 @@ interface SavedView {
     readonly presentation?: SavedViewPresentation | null;
     readonly annotations?: GraphAnnotationsDocument | null;
     readonly pinnedNodeIds?: readonly GraphId[];
+    readonly hiddenItems?: GraphHiddenItems;
     readonly interaction: {
         readonly focusedEdgeId: GraphId | null;
         readonly focusedNodeId: GraphId | null;
@@ -1984,6 +2117,9 @@ function attachGraphDetails<NodeData, EdgeData>(element: HTMLElement, engine: Gr
 // attachGraphFilter
 function attachGraphFilter<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphFilterOptions<NodeData, EdgeData>): GraphFilterHandle<NodeData, EdgeData>;
 
+// attachGraphHiddenNote
+function attachGraphHiddenNote<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphHiddenNoteOptions): GraphHiddenNoteHandle;
+
 // attachGraphLegend
 function attachGraphLegend<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphLegendOptions<NodeData, EdgeData>): GraphLegendHandle<NodeData, EdgeData>;
 
@@ -1998,6 +2134,9 @@ function attachGraphPopover<NodeData, EdgeData>(element: HTMLElement, engine: Gr
 
 // attachGraphSearch
 function attachGraphSearch<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphSearchControlOptions<NodeData, EdgeData>): GraphSearchHandle<NodeData, EdgeData>;
+
+// attachGraphStylePicker
+function attachGraphStylePicker<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphStylePickerOptions<NodeData, EdgeData>): GraphStylePickerHandle<NodeData, EdgeData>;
 
 // attachGraphTimeline
 function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
@@ -2097,6 +2236,9 @@ function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
     readonly pending: boolean;
 };
 
+// getHideMenuItems
+function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
+
 // getTreeBranches
 function getTreeBranches(snapshot: Pick<GraphSnapshot, 'edges' | 'nodes'>, collapsedNodeIds?: Iterable<GraphId>, traversal?: GraphTreeTraversal): readonly GraphTreeBranch[];
 
@@ -2139,7 +2281,7 @@ function toggleCollapsedGroup(state: CollapseState, groupId: GraphId): CollapseS
 
 ```ts
 // FilterValue
-type FilterValue = boolean | number | string;
+type FilterValue = Date | boolean | number | string;
 
 // GraphEngineLayoutEventBase
 interface GraphEngineLayoutEventBase {
