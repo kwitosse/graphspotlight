@@ -4,7 +4,7 @@ search: false
 
 # Releases
 
-The public npm alpha is `0.1.0-alpha.5`. Install it with the
+The public npm alpha is `0.1.0-alpha.6`. Install it with the
 [starter guide](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 That package family was built from revision
 `f5f19d37e4fa35d4a2d460bb81dadff50b3af539`. The examples and docs also record
@@ -74,7 +74,7 @@ Every user-visible change adds a changeset (`pnpm changeset`). To rehearse the
 next fixed-family prerelease from a clean checkout of the committed revision:
 
 ```sh
-pnpm release:candidate -- --expect 0.1.0-alpha.6
+pnpm release:candidate -- --expect 0.1.0-alpha.7
 ```
 
 The output in `dist/release-candidate/` holds the tarballs, their hashes, the
@@ -156,12 +156,13 @@ confirms the last command with two-factor authentication.
 
 - Library-owned implementation: MIT; preserved third-party licenses and notices
   apply to their own code/assets. Research/reference exports are not relicensed.
-- Package namespace: `@graphspotlight/*`. All 23 packages were first published on
-  December 15, 2026 as the fixed family `0.1.0-alpha.0`.
+- Package namespace: `@graphspotlight/*`. The first 23 packages were published on
+  December 15, 2026 as the fixed family `0.1.0-alpha.0`. `adapter-diagram` followed
+  with `0.1.0-alpha.6`.
 - Development versions stay `0.0.0`. `0.1.0-alpha.1` and `0.1.0-alpha.2`
   were published on December 23, 2026, `0.1.0-alpha.3`
-  and `0.1.0-alpha.4` on December 24, and `0.1.0-alpha.5` on December 25. The
-  next registry candidate is `0.1.0-alpha.6`.
+  and `0.1.0-alpha.4` on December 24, `0.1.0-alpha.5` on December 25, and
+  `0.1.0-alpha.6` on December 26. The next registry candidate is `0.1.0-alpha.7`.
 - The root MIT notice retains its original contributor attribution. Verify the
   author and repository fields in each packed manifest against the approved
   public source and retained notices before release.

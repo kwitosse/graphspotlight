@@ -218,7 +218,7 @@ class CompactTests(unittest.TestCase):
         self.assertIn(compact.ALPHA_STATUS, projected)
         self.assertNotIn(b"Verified preview capabilities", projected)
         with self.assertRaises(ValueError):
-            compact.public_status(source.replace(b"All 23", b"All 24"))
+            compact.public_status(source.replace(b"All 24", b"All 25"))
         old_status = b"The complete SDK is not yet available on npm."
         old_onboarding = b"The GraphSpotlight repository is public. " + old_status
         self.assertFalse(compact.check_registry_status(old_onboarding))
@@ -226,7 +226,7 @@ class CompactTests(unittest.TestCase):
         self.assertTrue(compact.check_registry_status(compact.ALPHA_GETTING_STARTED))
         with self.assertRaises(ValueError):
             compact.check_registry_status(compact.ALPHA_GETTING_STARTED + old_onboarding)
-        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.5</code>."
+        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.6</code>."
         alpha_page = alpha_status + page([compact.INSTALL_ANCHOR])
         compact.checked_html(compact.STATUS, alpha_page, True)
         with self.assertRaises(ValueError):

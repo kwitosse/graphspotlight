@@ -1,11 +1,14 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.5`. All 23 SDK packages share this
+The current npm alpha is `0.1.0-alpha.6`. All 24 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## 0.1.0-alpha.6 (not published yet)
+## 0.1.0-alpha.6
+
+Published on December 26, 2026. All 24 packages carry an npm provenance
+attestation.
 
 **Breaking changes before the beta**
 
@@ -193,7 +196,7 @@ attestation.
 - In every framework, rejected data that arrives together with new filters no
   longer shows the previous graph without its filters.
 
-**Known limitations**, fixed in the source for `0.1.0-alpha.6`:
+**Known limitations**, fixed in `0.1.0-alpha.6`:
 
 - A new theme changes nodes and edges that are already drawn only when it switches
   between light and dark. Until then, give `Graph` a new `key` together with the
