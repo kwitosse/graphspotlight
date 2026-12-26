@@ -13,15 +13,18 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { DEFAULT_MIN_NODE_SIZE } from '@graphspotlight/renderer/internal'
 
 import type { ColorResolver, RgbaColor } from './color.js'
 
 /**
- * Floats per node instance: center(2) half extents(2) shape stroke fill(4) stroke(4).
+ * Floats per node instance: center(2) half extents(2) shape stroke fill(4)
+ * stroke(4) and the smallest size. That is negative if the outline must not get
+ * thinner on a small node, and zero if the node has no smallest size.
  *
  * @internal
  */
-export const NODE_INSTANCE_FLOATS = 14
+export const NODE_INSTANCE_FLOATS = 15
 /**
  * Floats per edge vertex: position(2) premultiplied color(4).
  *
@@ -232,6 +235,7 @@ export function writeNodeInstance(
   const extent = nodeHalfExtent(node)
   const stroke = colors(style.stroke)
   const strokeWidth = Math.max(0, style.strokeWidth)
+  const minSize = style.minSize ?? DEFAULT_MIN_NODE_SIZE
   let i = slot * NODE_INSTANCE_FLOATS
   const write = (width: number, fill: RgbaColor, opacity: number) => {
     out[i++] = node.position.x * scale + offsetX
@@ -248,6 +252,7 @@ export function writeNodeInstance(
     out[i++] = stroke[1]
     out[i++] = stroke[2]
     out[i++] = stroke[3] * opacity
+    out[i++] = style.haloWidth! > 0 ? -minSize : minSize
   }
   if (count === 2)
     write(

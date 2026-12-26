@@ -48,14 +48,40 @@ Without a mode, the label of a hovered, focused, selected or dragged item always
 shows. Labels of highlighted neighbors come next, followed by all others. They
 show where they do not cover an earlier label.
 
+When names compete for the same place, the larger node wins, then the node with
+more edges. A higher `label.priority` in a style or style rule goes before both:
+
+```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+
+const engine = createGraphEngine({
+  graph: { nodes: [], edges: [] },
+  styleRules: {
+    nodes: [
+      {
+        id: 'customers-first',
+        when: (node) => node.attributes?.kind === 'customer',
+        appearance: { label: { priority: 1 } }
+      }
+    ]
+  }
+})
+```
+
+Zoomed far out, nodes that are still at least 10 pixels large keep their names.
+Of the smaller ones, only the most important show theirs, so an overview of
+thousands of nodes still has a few names to start from.
+
 Edge labels also keep clear of nodes. If the middle of the edge is taken, the
 label moves along the edge, and it hides if there is no free place. Set
 `avoidNodeOverlap: false` to keep edge labels in the middle, or `true` to keep
 node names away from other nodes, too.
 
 The label of a merged edge, for example "3 links", stays visible as long as node
-names do. Labels of single edges hide below zoom 1. If you set `edgeMinZoom`, it
-applies to both.
+names do. Labels of single edges always need zoom 1 in graphs with more than 200
+edges. In smaller ones they also show from zoom 0.35 on if the edge is long
+enough on screen for the text. If you set `edgeMinZoom`, only that limit counts,
+for both.
 
 Text starts on the side of its first letter, so Hebrew and Arabic names need no
 setting. `label.direction` in a theme or style fixes it to `'ltr'` or `'rtl'`.
@@ -65,7 +91,8 @@ Explicitly positioned labels with a screen offset, path anchor or layout center
 stay eligible at low zoom and may overlap earlier labels. Setting
 `mode: 'automatic'` also applies zoom and collision checks to those labels.
 `minZoom` applies to node labels and `edgeMinZoom` to edge labels. The default
-`minZoom` is 0.35 when you omit the mode and 0.65 when you set one.
+`minZoom` is 0.35 when you omit the mode and 0.65 when you set one. Below it, a
+few important names still show. If you set `minZoom`, all of them hide there.
 `placement` also uses these thresholds. `all` ignores both thresholds and
 honors label and owner visibility and `showEdgeLabels`.
 

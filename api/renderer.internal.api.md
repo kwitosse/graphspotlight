@@ -20,6 +20,12 @@ interface ContourGrid {
     readonly step: number;
 }
 
+// DEFAULT_MIN_NODE_SIZE
+const DEFAULT_MIN_NODE_SIZE = 4;
+
+// FULL_OUTLINE_SIZE
+const FULL_OUTLINE_SIZE = 6;
+
 // FilledArea
 interface FilledArea {
     readonly x: number;

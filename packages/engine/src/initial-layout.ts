@@ -68,7 +68,14 @@ export function startInitialLayout<NodeData, EdgeData>(
   const state = engine['state']
   const layout: GraphLayout<NodeData, EdgeData> & { structure?: number } = {
     name: 'force',
-    capabilities: { abortSignal: true, nodeGeometry: 'optional' },
+    capabilities: {
+      abortSignal: true,
+      nodeGeometry: 'optional',
+      // Measuring every text of a large graph would keep the page waiting.
+      get labelRoom() {
+        return engine.snapshot().nodes.length <= 100
+      }
+    },
     async run(input, context) {
       if (context?.fixedNodes && !rearrange) {
         // Pinned nodes alone are no picture to start from.

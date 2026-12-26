@@ -2,7 +2,7 @@ import { warnUndrawableColor } from './color-warning.js'
 import type { RenderNode, ResolvedEdgeStyle } from './contract.js'
 import { resolveEdgeDash, type EdgeMarkerGeometry } from './edge-decorations.js'
 import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
-import { traceNodeShape } from './node-shapes.js'
+import { nodeOutlineWidth, nodeZoom, traceNodeShape } from './node-shapes.js'
 import type { ScreenPoint } from './viewport.js'
 
 /** Opacity of the glow around active items, relative to the item. */
@@ -153,12 +153,13 @@ export class CanvasItemPainter {
   ): void {
     const { context } = this
     const { style } = node
+    const strokeWidth = nodeOutlineWidth(node, zoom)
     context.beginPath()
-    traceNodeShape(context, node, center, zoom)
+    traceNodeShape(context, node, center, nodeZoom(node, zoom))
     if (style.haloWidth! > 0) {
       this.setAlpha(style.opacity * HALO_OPACITY)
       this.setStroke(paint?.stroke ?? style.stroke)
-      this.setWidth(Math.max(0, style.strokeWidth) + 2 * style.haloWidth!)
+      this.setWidth(Math.max(0, strokeWidth) + 2 * style.haloWidth!)
       // Sharp corners would send the glow far past the node.
       context.lineJoin = 'round'
       context.stroke()
@@ -167,9 +168,9 @@ export class CanvasItemPainter {
     this.setAlpha(style.opacity)
     this.setFill(paint?.fill ?? style.fill)
     context.fill()
-    if (style.strokeWidth > 0) {
+    if (strokeWidth > 0) {
       this.setStroke(paint?.stroke ?? style.stroke)
-      this.setWidth(style.strokeWidth)
+      this.setWidth(strokeWidth)
       context.stroke()
     }
   }

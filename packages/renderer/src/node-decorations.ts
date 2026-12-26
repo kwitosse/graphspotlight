@@ -10,7 +10,12 @@ import type {
 import { showsNodeVisuals } from './display-detail.js'
 import { NodeImages } from './node-images.js'
 import { ICON_GRID, resolveNodeIcon } from './node-icons.js'
-import { nodeBoundary, nodeExtent, traceNodeShape } from './node-shapes.js'
+import {
+  nodeBoundary,
+  nodeExtent,
+  nodeZoom,
+  traceNodeShape
+} from './node-shapes.js'
 import { parseOpaqueColor, readableInk } from './opaque-color.js'
 import type { ScreenBounds } from './spatial-scene.js'
 import { createScreenProjector, type ScreenPoint } from './viewport.js'
@@ -446,18 +451,19 @@ export class NodeDecorations {
       const { style } = node
       if (!style.visible || style.opacity <= 0) continue
       const center = project(node.position)
+      const scale = nodeZoom(node, zoom)
       const body = nodeExtent(node)
       const badges = badgeBounds(node)
       const reachX = Math.max(body.x, -(badges?.minX ?? 0), badges?.maxX ?? 0)
       const reachY = Math.max(body.y, -(badges?.minY ?? 0), badges?.maxY ?? 0)
       if (
-        center.x + reachX * zoom < 0 ||
-        center.x - reachX * zoom > width ||
-        center.y + reachY * zoom < 0 ||
-        center.y - reachY * zoom > height
+        center.x + reachX * scale < 0 ||
+        center.x - reachX * scale > width ||
+        center.y + reachY * scale < 0 ||
+        center.y - reachY * scale > height
       )
         continue
-      this.paint(context, snapshot, node, center, zoom)
+      this.paint(context, snapshot, node, center, scale)
     }
     // After the visible ones, so that these load first.
     for (const { style } of nodes) {
@@ -466,7 +472,10 @@ export class NodeDecorations {
     }
   }
 
-  /** Paint over the body. `withBody` is false if a custom visual replaced it. */
+  /**
+   * Paint over the body, at the scale that the body is drawn with. `withBody` is
+   * false if a custom visual replaced it.
+   */
   paint(
     context: CanvasRenderingContext2D,
     snapshot: RenderSnapshot,

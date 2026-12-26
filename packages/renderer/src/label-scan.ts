@@ -1,11 +1,15 @@
 import type { ViewportState } from './viewport.js'
+import { FULL_OUTLINE_SIZE } from './node-shapes.js'
 import { labelBoxesOverlap, type LabelRectangle } from './label-placement.js'
 
 /**
  * World x and y, font size, largest block width and height in multiples of the
- * font size, node extent and node stroke.
+ * font size. Then of the node: reach below its center, stroke, smallest scale,
+ * the width that its outline depends on, and size.
  */
-export const LABEL_FIELDS = 7
+export const LABEL_FIELDS = 10
+/** Where the size of the node is among them. */
+export const SIZE_FIELD = 9
 
 type Fields = Float64Array<ArrayBufferLike>
 
@@ -51,7 +55,9 @@ export class LabelView {
       (values[min] - center.x) * zoom + middleX - reachX > width ||
       (values[at + 1] - center.y) * zoom +
         middleY +
-        labelTop(this, font, values[at + 5], values[at + 6]) +
+        values[at + 5] * Math.max(zoom, values[at + 7]) +
+        values[at + 6] / 2 +
+        labelGap(this.fonts, font) +
         reachY <
         0 ||
       (values[min + 1] - center.y) * zoom + middleY - reachY / 2 > height
@@ -59,18 +65,15 @@ export class LabelView {
   }
 }
 
-/** Distance from a node's center to its label. */
-function labelTop(
-  { viewport, fonts }: LabelView,
-  font: number,
-  extent: number,
-  stroke: number
-): number {
-  return (
-    extent * viewport.zoom +
-    stroke / 2 +
-    (fonts.gap ?? Math.max(fonts.minGap, font * fonts.gapScale))
-  )
+function labelGap(fonts: LabelFonts, font: number): number {
+  return fonts.gap ?? Math.max(fonts.minGap, font * fonts.gapScale)
+}
+
+/** Distance from a node's center to its lower border, see `nodeOutlineWidth`. */
+function borderBelow(values: Fields, at: number, zoom: number): number {
+  const scale = Math.max(zoom, values[at + 7])
+  const outline = Math.min(1, (values[at + 8] * scale) / FULL_OUTLINE_SIZE)
+  return values[at + 5] * scale + (values[at + 6] * outline) / 2
 }
 
 const ROW_HEIGHT = 32
@@ -165,7 +168,9 @@ export class LabelCollisions {
     padding: number,
     fieldsOf: (at: number) => { values: Fields; from: number } | null,
     known: Fields | undefined,
-    sizes: Fields | undefined
+    sizes: Fields | undefined,
+    /** Rejects labels before anything else. */
+    wanted?: (at: number) => boolean
   ): number {
     const { viewport, fonts } = view
     const { zoom, width, height } = viewport
@@ -174,6 +179,7 @@ export class LabelCollisions {
     const { small, large, minPixels, maxPixels } = fonts
     for (let i = start; i < queue.length; i++) {
       const at = queue[i]
+      if (wanted && !wanted(at)) continue
       let values = known,
         from = at * LABEL_FIELDS
       if (!values || values[from + 2] === 0) {
@@ -190,14 +196,12 @@ export class LabelCollisions {
         maxPixels,
         Math.max(minPixels, fontSize * small)
       )
-      const top =
-        y + labelTop(view, largest, values[from + 5], values[from + 6])
+      const border = y + borderBelow(values, from, zoom)
+      const top = border + labelGap(fonts, largest)
       const bottom =
         smallest === largest
           ? top + largest
-          : y +
-            labelTop(view, smallest, values[from + 5], values[from + 6]) +
-            smallest
+          : border + labelGap(fonts, smallest) + smallest
       const middle = (top + bottom) / 2
       if (
         covered !== null &&
@@ -218,8 +222,7 @@ export class LabelCollisions {
       if (sizes && blockWidth > 0) {
         reachX = blockWidth / 2 - ROUNDING
         const reachY = sizes[at * 3 + 1] / 2 - ROUNDING
-        const blockCenter =
-          y + values[from + 5] * zoom + values[from + 6] / 2 + sizes[at * 3 + 2]
+        const blockCenter = border + sizes[at * 3 + 2]
         above = blockCenter - reachY
         below = blockCenter + reachY
         if (

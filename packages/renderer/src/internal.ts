@@ -31,7 +31,11 @@ export { edgeAnchorInView } from './item-anchor.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
-export { sameNodeBody } from './node-shapes.js'
+export {
+  DEFAULT_MIN_NODE_SIZE,
+  FULL_OUTLINE_SIZE,
+  sameNodeBody
+} from './node-shapes.js'
 export {
   addIncidentEdges,
   areFewChanges,

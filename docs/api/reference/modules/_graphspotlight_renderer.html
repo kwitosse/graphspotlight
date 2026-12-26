@@ -84,8 +84,9 @@ gap</li>
 </ul>
 <p>Drawing, labels, arrow direction, and picking share the same derived route.
 Derivation never modifies graph records or the renderer snapshot.</p>
-<p>By default, labels that would cover each other are left out, and labels disappear
-when the view is zoomed far out. Pass <code>labels: { mode: 'all' }</code> to draw every
+<p>By default, labels that would cover each other are left out. Larger nodes keep
+their name first, or nodes with a higher <code>label.priority</code> in their style. When
+the view is zoomed far out, only a few names stay. Pass <code>labels: { mode: 'all' }</code> to draw every
 label. You can also tune the default:</p>
 <pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">renderer</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">CanvasGraphRenderer</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-2">labels:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-2">mode:</span><span class="hl-1"> </span><span class="hl-3">&#39;automatic&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">minZoom:</span><span class="hl-1"> </span><span class="hl-9">0.65</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">edgeMinZoom:</span><span class="hl-1"> </span><span class="hl-9">1</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">collisionPadding:</span><span class="hl-1"> </span><span class="hl-9">3</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">showEdgeLabels:</span><span class="hl-1"> </span><span class="hl-4">true</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">})</span>
 </code><button type="button">Copy</button></pre>

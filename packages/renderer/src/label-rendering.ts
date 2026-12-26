@@ -16,7 +16,9 @@ import {
 } from './edge-geometry.js'
 import {
   createLabelPriority,
+  edgeHasLabelRoom,
   edgeLabelFrame,
+  isMergedEdge,
   labelCollisionBox,
   labelMinZoom,
   pathFrame,
@@ -41,7 +43,9 @@ import {
 import {
   nodeContains,
   nodeExtent,
-  nodeStrokeReach,
+  nodeOutlineWidth,
+  nodeScreenReach,
+  nodeZoom,
   paintedNodeShape
 } from './node-shapes.js'
 import { reachBelow } from './node-decorations.js'
@@ -63,7 +67,18 @@ import {
   labelIndexOf,
   readLabelFields
 } from './label-index.js'
-import { LABEL_FIELDS, LabelCollisions, LabelView } from './label-scan.js'
+import {
+  createLabelWeights,
+  nodeLabelSize,
+  SmallNodeNames,
+  sortByWeight
+} from './label-order.js'
+import {
+  LABEL_FIELDS,
+  LabelCollisions,
+  LabelView,
+  SIZE_FIELD
+} from './label-scan.js'
 
 /**
  * Opt-in scaling of node label font sizes with node size.
@@ -183,7 +198,9 @@ export function defaultNodeLabelMinZoom(
 const NODE_LABEL_HALO = { minimum: 4, divisor: 2.4 }
 const EDGE_LABEL_HALO = { minimum: 3, divisor: 3 }
 /** Where an edge label goes if the middle of its edge is taken. */
-const EDGE_LABEL_SHARES = [0.4, 0.6, 0.3, 0.7, 0.2, 0.8]
+const EDGE_LABEL_SHARES = [
+  0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.45, 0.55, 0.35, 0.65, 0.25, 0.75
+]
 // Leaves an arrowhead visible between its node and the label below.
 const NODE_LABEL_GAP = { minimum: 6, fontScale: 0.75 }
 
@@ -663,6 +680,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     return result
   }
   const nodeMinZoom = options.minZoom ?? defaultNodeLabelMinZoom(options.mode)
+  // Below the default limit, some names still show. An app that sets a limit
+  // gets exactly that one.
+  const names =
+    options.minZoom === undefined && zoom < nodeMinZoom
+      ? new SmallNodeNames(snapshot.viewport)
+      : undefined
   // Only a view merges edges. The lookup costs time in large graphs.
   const mergedEdges = snapshot.view !== undefined && zoom < 1
   if (mode === 'placement') {
@@ -741,11 +764,18 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     })
   }
   function minZoomOf(label: RenderLabel): number {
+    if (names && label.ownerType === 'node') return 0
     const owner =
       mergedEdges && label.ownerType === 'edge'
         ? edgeOwner(label.ownerKey)
         : undefined
-    return labelMinZoom(label, owner, nodeMinZoom, options.edgeMinZoom)
+    return labelMinZoom(
+      label,
+      owner,
+      nodeMinZoom,
+      options.edgeMinZoom,
+      snapshot.edges.length
+    )
   }
   function eligible(label: RenderLabel, zoomed: boolean): boolean {
     // The owner lookup is the slow part on large graphs, so it comes last.
@@ -820,8 +850,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         y:
           point.y +
           (node
-            ? reachBelow(node) * snapshot.viewport.zoom +
-              Math.max(0, node.style.strokeWidth) / 2
+            ? reachBelow(node) * nodeZoom(node, zoom) +
+              Math.max(0, nodeOutlineWidth(node, zoom)) / 2
             : 0) +
           nodeLabelGap(label.style.fontSize) +
           block.nodeAnchorOffset
@@ -937,7 +967,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       : null
   const nodeDetail = snapshot.displayDetail?.nodeLabels ?? 'all'
   const ordinaryNodes =
-    nodeDetail === 'all' && (mode === 'all' || zoom >= nodeMinZoom)
+    nodeDetail === 'all' &&
+    (mode === 'all' || names !== undefined || zoom >= nodeMinZoom)
   const active = index?.activeLabels(snapshot.interaction) ?? []
 
   if (mode !== 'automatic') {
@@ -988,7 +1019,18 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     for (const at of index.rest) sort(source[at], at)
     for (const at of active) sort(source[at], at)
   } else source.forEach(sort)
-  const queue = index?.select(view, ordinaryNodes, active, plain) ?? plain
+  let queue: ArrayLike<number> = plain
+  if (index)
+    queue = index.byWeight(
+      index.select(view, ordinaryNodes, active, plain),
+      source,
+      snapshot.nodes,
+      snapshot.edges
+    )
+  else if (plain.length > 1) {
+    const weigh = createLabelWeights(snapshot.nodes, snapshot.edges)
+    queue = sortByWeight(plain, (at) => weigh(source[at]))
+  }
   candidates.sort((a, b) => b.priority - a.priority || a.at - b.at)
   const pathBoxes =
     options.pathLabelOverlap === 'allow' && new Set<LabelRectangle>()
@@ -1010,7 +1052,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       const size = nodeExtent(node)
       // The exact stroke reach is slow, and never above the miter limit.
       const farthest =
-        Math.max(size.x, size.y) * zoom + node.style.strokeWidth * 5
+        Math.max(size.x, size.y) * nodeZoom(node, zoom) +
+        node.style.strokeWidth * 5
       if (
         point.x + farthest < 0 ||
         point.x - farthest > width ||
@@ -1018,9 +1061,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         point.y - farthest > height
       )
         continue
-      const stroke = (node.style.strokeWidth * nodeStrokeReach(node)) / 2
-      const x = size.x * zoom + stroke
-      const y = size.y * zoom + stroke
+      const { x, y } = nodeScreenReach(node, zoom)
       if (
         point.x + x < 0 ||
         point.x - x > width ||
@@ -1085,7 +1126,25 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     }
     return open(entry.point, own) ? entry.point : null
   }
-  const place = (entry: ReturnType<typeof position>, priority: number) => {
+  /** Whether an ordinary label waits for a larger zoom, as its edge is short. */
+  const lacksRoom = (label: RenderLabel): boolean => {
+    if (
+      zoom >= 1 ||
+      label.ownerType !== 'edge' ||
+      options.edgeMinZoom !== undefined ||
+      priorityOf(label) > 0 ||
+      isAuthored(label) ||
+      (mergedEdges && isMergedEdge(edgeOwner(label.ownerKey)))
+    )
+      return false
+    const geometry = geometries.get(label.ownerKey)
+    return geometry !== undefined && !edgeHasLabelRoom(geometry, layout(label))
+  }
+  /** Returns whether the label got a place. */
+  const place = (
+    entry: ReturnType<typeof position>,
+    priority: number
+  ): boolean => {
     const { label, rotation, backgroundBorderWidth } = entry
     if (
       clear === undefined &&
@@ -1097,7 +1156,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     ) {
       const point = openEdgePoint(entry)
       if (point !== null) entry.point = point
-      else if (priority <= 1) return
+      else if (priority <= 1) return false
     }
     let bounds = labelCollisionBox(
       entry.point,
@@ -1135,10 +1194,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         label.screenOffset ||
         label.layoutCenter
       )
-        return
+        return false
       const center = worldToScreen(snapshot.viewport, label.position)
       if (center.x < 0 || center.x > width || center.y < 0 || center.y > height)
-        return
+        return false
       const margin = (bounds.right - bounds.left) / 2
       const x = Math.min(width - margin, Math.max(margin, entry.point.x))
       const y =
@@ -1152,11 +1211,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         0,
         padding + (backgroundBorderWidth ?? 0) / 2
       )
-      if (taken()) return
+      if (taken()) return false
     }
     if (allowPathOverlap) pathBoxes.add(bounds)
     collisions.add(bounds, !rotation)
     labels.push(positioned(entry))
+    return true
   }
   // Active labels go first, so dense bodies can never evict the selection.
   for (const entry of candidates) place(entry, entry.priority)
@@ -1183,6 +1243,17 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       ? fields
       : null
   }
+  /** Size of the drawn node, or endless for the label of an edge. */
+  const sizeAt = (at: number): number => {
+    const from = at * LABEL_FIELDS
+    const known = index?.values
+    if (known && known[from + 2] !== 0)
+      return known[from + SIZE_FIELD] * Math.max(zoom, known[from + 7])
+    const label = source[at]
+    const owner =
+      label.ownerType === 'node' ? nodeOwner(label.ownerKey) : undefined
+    return owner ? nodeLabelSize(owner) * nodeZoom(owner, zoom) : Infinity
+  }
   const next = (from: number) =>
     collisions.nextOpen(
       view,
@@ -1191,12 +1262,14 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       padding,
       fieldsOf,
       index?.values,
-      sizes
+      sizes,
+      names && ((at) => isAuthored(source[at]) || names.allows(sizeAt(at)))
     )
   for (let i = next(0); i < queue.length; i = next(i + 1)) {
     const at = queue[i]
     const resolved = sized(source[at])
     if (!resolved.style.visible) continue
+    if (lacksRoom(resolved)) continue
     const entry = position(resolved, index?.owners[at])
     if (sizes) {
       const extent = entry.screenExtent ?? entry.block
@@ -1205,7 +1278,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       sizes[at * 3 + 2] =
         nodeLabelGap(entry.label.style.fontSize) + entry.block.nodeAnchorOffset
     }
-    if (onScreen(entry)) place(entry, 0)
+    if (onScreen(entry) && place(entry, 0) && !isAuthored(source[at]))
+      names?.add(sizeAt(at))
   }
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })
 }
