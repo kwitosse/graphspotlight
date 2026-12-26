@@ -182,11 +182,8 @@ for (let shard = 0; shard < shardCount; shard++) {
         if (response.status() >= 400)
           broken.push(response.status() + ' ' + response.url())
       })
-      await page.route('**/*', (route) =>
-        new URL(route.request().url()).origin === baseURL
-          ? route.continue()
-          : route.abort()
-      )
+      // The browser blocks other hosts through its launch options. A route
+      // here would turn off its cache and double the time of each story.
       for (const story of stories.filter(
         (_row, index) => index % shardCount === shard
       )) {
