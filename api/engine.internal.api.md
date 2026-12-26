@@ -72,7 +72,7 @@ function createNodeMover<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeD
 function fillParent(host: HTMLElement): ParentFill;
 
 // finishLayout
-function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean): Promise<GraphEngineLayoutRun | null>;
+function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean, options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
 
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
@@ -103,6 +103,9 @@ function moveGraphCamera<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeD
 
 // onLayoutFit
 function onLayoutFit<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, listener: (viewport: ViewportState) => void): void;
+
+// placeAfterFailure
+function placeAfterFailure<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { fitToView, measureNodes }?: GraphEngineLayoutOptions): void;
 
 // reportFailedDataFilters @internal
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;

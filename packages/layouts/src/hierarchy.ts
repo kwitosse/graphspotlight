@@ -6,6 +6,8 @@ import {
 } from './structural.js'
 import type { LayoutInput } from './types.js'
 
+const SPANNING_HINT = "Pass mode: 'spanning' to draw this graph."
+
 export type TreeTraversal = 'outgoing' | 'incoming' | 'undirected'
 export interface HierarchyOptions {
   readonly mode?: 'strict' | 'spanning'
@@ -88,7 +90,9 @@ export function resolveHierarchy<N, E>(
         'Directed tree traversal rejects undirected or mixed edges; choose undirected traversal explicitly.'
       )
     if (options.mode === 'strict' && edge.sourceKey === edge.targetKey)
-      throw new Error(`Strict tree rejects self-loop ${edge.key}.`)
+      throw new Error(
+        `Strict tree rejects self-loop ${edge.key}. ${SPANNING_HINT}`
+      )
     const source =
         options.traversal === 'incoming' ? edge.targetKey : edge.sourceKey,
       target =
@@ -103,7 +107,7 @@ export function resolveHierarchy<N, E>(
       parents.get(target)! > 1
     )
       throw new Error(
-        `Strict tree rejects multiple parents or parallel structural edges at ${target} (${edge.key}).`
+        `Strict tree rejects multiple parents or parallel structural edges at ${target} (${edge.key}). ${SPANNING_HINT}`
       )
   }
   for (const arcs of adjacency.values())
@@ -167,14 +171,16 @@ export function resolveHierarchy<N, E>(
           !treeEdges.has(arc.edgeKey)
         )
           throw new Error(
-            `Strict undirected tree rejects cycle or parallel edge ${arc.edgeKey}.`
+            `Strict undirected tree rejects cycle or parallel edge ${arc.edgeKey}. ${SPANNING_HINT}`
           )
       }
     }
   }
   traverse()
   if (options.mode === 'strict' && seen.size !== graph.nodes.length)
-    throw new Error('Strict directed tree rejects a cycle with no valid root.')
+    throw new Error(
+      `Strict directed tree rejects a cycle with no valid root. ${SPANNING_HINT}`
+    )
   if (options.mode === 'spanning')
     for (const node of graph.nodes)
       if (!seen.has(node.source.key)) {
