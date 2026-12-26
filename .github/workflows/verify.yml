@@ -34,10 +34,14 @@ jobs:
       - run: pnpm consumer:first-graph:check
       - run: pnpm --dir examples/migrations install --frozen-lockfile
       - run: pnpm --dir examples/migrations typecheck && pnpm --dir examples/migrations test
-  # Checks the packages and every example, which takes as long as all of the above.
+  # Checks the packages and every example, split so that it does not take longest.
   typecheck:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,7 +52,7 @@ jobs:
       - run: npm install --global pnpm@11.7.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
-      - run: pnpm build && pnpm typecheck
+      - run: pnpm build && pnpm typecheck --shard ${{ matrix.shard }}/3
   # Built once here, so that the twelve browser jobs only run tests.
   site:
     if: inputs.cross_browser
