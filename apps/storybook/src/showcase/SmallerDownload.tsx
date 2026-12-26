@@ -76,8 +76,8 @@ export function RecipeGraph() {
       />
       <p className="status" role="status">
         {slim === 'SlimGraph'
-          ? '170 KB download. Without image export and moving edges.'
-          : '182 KB download. With image export and moving edges.'}
+          ? '174 KB download. Without image export and moving edges.'
+          : '186 KB download. With image export and moving edges.'}
       </p>
     </>
   )
