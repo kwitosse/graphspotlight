@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:a1beaf28ef6dad3cd78578b8d8e3c890a90db4177b96ec641b02be12863010bc",
+    "revision": "sha256:500dcd99a41a5b0a9d31c7824578c0d5215c7faf8e1c216421a1476fc5ab640f",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -104,8 +104,8 @@
       "id": "graph-library/docs/concepts/saved-views.md",
       "title": "Save And Revisit An Exploration",
       "category": "concepts",
-      "bytes": 6208,
-      "sha256": "ddab7da932e32ae9af5f06d9789cc14483e2fb692681b6291693856351ec2835",
+      "bytes": 6341,
+      "sha256": "262ebc6d976c7e34565b7b79a586de38e68d8f96e3c3564c579455d0b80cd560",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
