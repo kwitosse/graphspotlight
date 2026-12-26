@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:5a07e5e725907366a3a7fc577aab2ea69d4d4bc52663bbf8892d9ea30f9a0838",
+    "revision": "sha256:09e99f81420515f9d1ce4b81490d8a8102f93ce37e5fcf420c5172ba0ab1244c",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,8 +20,8 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 4228,
-      "sha256": "6b32dd02c44d52b2add2f0e1d3d2773b61c7b14318c9a9221373af1b2aec4e57",
+      "bytes": 4218,
+      "sha256": "891bed1201ca92b94355e32caea29322409a82433eac8705dc087250d801f6be",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 14428,
-      "sha256": "4707bdccbe13b4548c4ac25c7f2f4565053cc042c8a7f131dd81bfa17cf0436f",
+      "bytes": 14607,
+      "sha256": "eea391338da79dee219b1bb07a81639dc270022f939b2787e473e559e502ce74",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -116,12 +116,12 @@
       "id": "graph-library/docs/concepts/style-scales.md",
       "title": "Style scales and legends",
       "category": "concepts",
-      "bytes": 2757,
-      "sha256": "dd4c626442def67852e7b47b481c11f8af251e02bc2960f46345dc0986f67b3e",
+      "bytes": 5480,
+      "sha256": "421578129c3e3e65e692c58f0204f110d2f21dc1fb32d678d2d52402806faedf",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 1
+        "outsideCurated": 0
       }
     },
     {
