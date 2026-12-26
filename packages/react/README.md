@@ -201,7 +201,8 @@ export function TeamHistory() {
 ```
 
 This adds a slider with a play button. Nodes appear and disappear without moving
-the others. See [the timeline guide](../../docs/guides/timeline.md).
+the others. Add `selectSpan` for two handles that choose a time range. See
+[the timeline guide](../../docs/guides/timeline.md).
 
 ## Style nodes and edges by data
 

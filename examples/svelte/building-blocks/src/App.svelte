@@ -3,7 +3,7 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, caption, find, fixedChart, goBack, historyGraph, kindLegend, lineLegend, liveOrders, networkGraph, orders, orgChart, outsideControls, outsideOverview, overview, ownedDetails, ownedFilter, ownedGraph, ownedSearch, panel, parts, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideSearch, timeline, togglePlaying, toggleShop, withMail } from './graphs'
+  import { advice, caption, find, firstPeriod, fixedChart, goBack, historyGraph, kindLegend, lineLegend, liveOrders, moveOn, networkGraph, orders, orgChart, outsideControls, outsideOverview, overview, ownedDetails, ownedFilter, ownedGraph, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideSearch, timeline, togglePlaying, toggleShop, withMail } from './graphs'
 
   const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphLegend, GraphMinimap, GraphPanel, GraphSearch, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
@@ -14,6 +14,8 @@
   let dated = $state.raw<GraphEngine | null>(null)
   let slider = $state<ReturnType<typeof GraphTimeline>>()
   let network = $state.raw<GraphEngine | null>(null)
+  let years = $state.raw<readonly [number, number]>(firstPeriod)
+  let periodSlider = $state<ReturnType<typeof GraphTimeline>>()
   let fixed = $state.raw<GraphEngine | null>(null)
   let live = $state.raw(orders)
   let selection = $state.raw<GraphProps['selection']>()
@@ -75,6 +77,16 @@
   </Graph>
 </div>
 <GraphLegend {...lineLegend(network)} />
+
+<h2>Select a period</h2>
+<div class="graph">
+  <Graph {...periodGraph}>
+    <GraphTimeline bind:this={periodSlider} {...period((span) => (years = span))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => periodSlider && moveOn(periodSlider)}>One year later</button>
+<output aria-label="Shown period">{years.join(' to ')}</output>
+
 <h2>Find, filter and inspect</h2>
 {#snippet team(item: GraphItem)}{advice(item)}{/snippet}
 <div class="graph">

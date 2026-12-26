@@ -331,6 +331,188 @@ describe('attachGraphTimeline', () => {
     expect(items(engine)).toContain('bo')
   })
 
+  describe('with a span', () => {
+    // A bare year is an event here, and Bo is there from 2003 to 2006.
+    const span: GraphTimelineOptions<Dated, Dated> = {
+      ...byYear,
+      nodeTime: ({ id, data }) =>
+        id === 'bo' ? { from: data!.year, to: data!.until } : data?.year,
+      selectSpan: true
+    }
+    const handle = (name: string) =>
+      element.querySelector<HTMLInputElement>(`[aria-label="${name}"]`)!
+    const shownText = () => element.lastElementChild!.textContent
+
+    it('shows what exists or happens between two moments', () => {
+      const spans: (readonly [number, number])[] = []
+      const times: number[] = []
+      attach({
+        ...span,
+        onSpanChange: (value) => spans.push(value),
+        onTimeChange: (time) => times.push(time)
+      })
+      expect(timeline.getSpan()).toEqual([2001, 2008])
+      expect(items(engine)).toBe('ada bo cy office ada-bo ada-cy')
+      timeline.setSpan([2004, 2005])
+      expect(items(engine)).toBe('bo cy office')
+      // The end of Bo's time is not part of it.
+      timeline.setSpan([2007, 2006])
+      expect(items(engine)).toBe('office')
+      expect(timeline.getSpan()).toEqual([2006, 2007])
+      timeline.setSpan([2001, 2001])
+      expect(items(engine)).toBe('ada office')
+      expect(spans).toEqual([
+        [2004, 2005],
+        [2006, 2007],
+        [2001, 2001]
+      ])
+      expect(times).toEqual([])
+    })
+
+    it('moves each handle by keyboard, but not past the other', () => {
+      attach({ ...span, defaultSpan: [2003, 2005] })
+      expect(shownText()).toBe('2003 – 2005')
+      press(handle('From'), 'ArrowRight')
+      press(handle('To'), 'ArrowRight')
+      expect(timeline.getSpan()).toEqual([2004, 2006])
+      press(handle('From'), 'PageUp')
+      expect(timeline.getSpan()).toEqual([2006, 2006])
+      expect(shownText()).toBe('2006')
+      // Screen readers and the Home key set the value of the field.
+      handle('To').value = '0'
+      handle('To').dispatchEvent(new Event('input'))
+      expect(timeline.getSpan()).toEqual([2006, 2006])
+      expect(Number(handle('To').value)).toBeCloseTo(5 / 7)
+      expect(handle('To').getAttribute('aria-valuetext')).toBe('2006')
+    })
+
+    it('drags a handle or the whole span', () => {
+      attach({ ...span, defaultSpan: [2003, 2005] })
+      const area = handle('From').parentElement!.parentElement!
+      // 100 pixels per year, after 8 pixels on the left.
+      area.getBoundingClientRect = () =>
+        ({ left: 0, width: 716 }) as unknown as DOMRect
+      area.setPointerCapture = () => undefined
+      const drag = (from: number, to: number) => {
+        for (const [type, year] of [
+          ['pointerdown', from],
+          ['pointermove', to],
+          ['pointerup', to]
+        ] as const)
+          area.dispatchEvent(
+            new PointerEvent(type, {
+              clientX: 8 + (year - 2001) * 100,
+              pointerId: 1,
+              button: 0
+            })
+          )
+        return timeline.getSpan()
+      }
+      expect(drag(2004, 2006)).toEqual([2005, 2007])
+      expect(drag(2005, 2020)).toEqual([2007, 2007])
+      // Both handles are in one place: the side of the pointer decides.
+      expect(drag(2006.95, 2003)).toEqual([2003, 2007])
+      // The whole span stops at the end and keeps its length.
+      expect(drag(2005, 2008)).toEqual([2004, 2008])
+      // Next to the span, the closer handle comes to the pointer.
+      expect(drag(2002, 2002)).toEqual([2002, 2008])
+    })
+
+    it('plays by moving the span, or by filling the whole range', () => {
+      const spans: string[] = []
+      attach({
+        ...span,
+        defaultSpan: [2002, 2004],
+        playDurationMs: 7000,
+        onSpanChange: (value) => spans.push(value.join('-'))
+      })
+      timeline.play()
+      pass(8000)
+      expect(spans).toEqual([
+        '2003-2005',
+        '2004-2006',
+        '2005-2007',
+        '2006-2008'
+      ])
+      timeline.play()
+      pass(100)
+      expect(timeline.getSpan()).toEqual([2001, 2003])
+      timeline.setSpan([2001, 2008])
+      timeline.play()
+      pass(2500)
+      expect(timeline.getSpan()).toEqual([2001, 2003])
+      // An empty span at the start has nothing to move, so it grows too.
+      timeline.setSpan([2001, 2001])
+      timeline.play()
+      pass(2500)
+      expect(timeline.getSpan()).toEqual([2001, 2003])
+      // Going on after a pause fills it further.
+      timeline.pause()
+      timeline.play()
+      pass(8000)
+      expect(timeline.getSpan()).toEqual([2001, 2008])
+    })
+
+    it('keeps the span when live data arrives, and its ends at the edges', () => {
+      attach(span)
+      const add = (id: string, year: number) =>
+        engine.store.addNode({ id, data: { year }, position: { x: 0, y: 0 } })
+      add('di', 2010)
+      expect(timeline.getSpan()).toEqual([2001, 2010])
+      timeline.setSpan([2003, 2005])
+      add('ed', 1999)
+      expect(timeline.getSpan()).toEqual([2003, 2005])
+    })
+
+    it('can be switched on and off', () => {
+      attach()
+      timeline.setTime(2005)
+      expect(timeline.getSpan()).toBeNull()
+      timeline.update(span)
+      expect(timeline.getSpan()).toEqual([2001, 2005])
+      expect(items(engine)).toBe('ada bo cy office ada-bo')
+      timeline.setSpan([2005, 2006])
+      timeline.update(byYear)
+      expect(timeline.getTime()).toBe(2006)
+      expect(items(engine)).toBe('ada cy office')
+    })
+
+    it('accepts several events of one item', () => {
+      attach(
+        { selectSpan: true, edgeTime: () => [1, 5, 9] },
+        {
+          nodes: ['a', 'b'].map((id, x) => ({ id, position: { x, y: 0 } })),
+          edges: [{ id: 'ab', source: 'a', target: 'b' }]
+        }
+      )
+      const seen = [
+        [1, 1],
+        [2, 4],
+        [4, 6]
+      ].map((value) => {
+        timeline.setSpan(value as [number, number])
+        return items(engine)
+      })
+      expect(seen).toEqual(['a b ab', '', 'a b ab'])
+    })
+  })
+
+  it('compares the selection with everything', () => {
+    attach({ ...byYear, compareSelection: true })
+    const bars = () =>
+      [...element.querySelectorAll('div > svg path')].map(
+        (path) => path.getAttribute('d')!.split('M').length - 1
+      )
+    // 2001, 2003, 2005, 2006 and 2008.
+    expect(bars()).toEqual([5, 5, 0])
+    engine.setInteractionState({ selectedNodeIds: ['cy'] })
+    engine.render()
+    // The year of Cy and that of its edge.
+    expect(bars()).toEqual([5, 5, 2])
+    timeline.update(byYear)
+    expect(bars()).toEqual([5, 5, 0])
+  })
+
   it('shows days without a shift between time zones', () => {
     attach({
       nodeTime: ({ data }) => data?.year && new Date(`${data.year}-01-01`),

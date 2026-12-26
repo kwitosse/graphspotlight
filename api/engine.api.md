@@ -782,7 +782,7 @@ interface GraphItemSelection {
 }
 
 // GraphItemTime
-type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
 
 // GraphLayerRegistrar
 interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
@@ -1143,6 +1143,14 @@ interface GraphTimelineHandle<NodeData = unknown, EdgeData = unknown> {
     isPlaying(): boolean;
     getTime(): number | null;
     setTime(time: GraphTime): void;
+    getSpan(): readonly [
+        number,
+        number
+    ] | null;
+    setSpan(span: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
 }
 
 // GraphTimelineOptions
@@ -1153,11 +1161,21 @@ interface GraphTimelineOptions<NodeData = unknown, EdgeData = unknown> extends G
     ];
     readonly step?: number;
     readonly defaultTime?: GraphTime;
+    readonly selectSpan?: boolean;
+    readonly defaultSpan?: readonly [
+        GraphTime,
+        GraphTime
+    ];
+    readonly compareSelection?: boolean;
     readonly autoPlay?: boolean;
     readonly playDurationMs?: number;
     readonly formatTime?: (time: number) => string;
     readonly labels?: GraphTimelineTexts;
     readonly onTimeChange?: (time: number) => void;
+    readonly onSpanChange?: (span: readonly [
+        number,
+        number
+    ]) => void;
     readonly onPlayingChange?: (playing: boolean) => void;
     readonly onError?: (error: unknown) => void;
 }
@@ -1168,6 +1186,8 @@ interface GraphTimelineTexts {
     readonly play?: string;
     readonly pause?: string;
     readonly time?: string;
+    readonly from?: string;
+    readonly to?: string;
 }
 
 // GraphTreeBranch

@@ -32,6 +32,10 @@ import { OutsideLegend, ServiceLegend } from './recipes/graph-legend'
 import legendSource from './recipes/graph-legend?raw'
 import { EuropeanUnion } from './recipes/graph-timeline'
 import timelineSource from './recipes/graph-timeline?raw'
+import { mountShifts } from './recipes/engine-span'
+import engineSpanSource from './recipes/engine-span?raw'
+import { PhoneCalls } from './recipes/timeline-span'
+import spanSource from './recipes/timeline-span?raw'
 import { LiveMessages } from './recipes/live-timeline'
 import liveSource from './recipes/live-timeline?raw'
 
@@ -357,6 +361,61 @@ export const TimelineWithoutReact = {
         </button>{' '}
         <output aria-label="Upgrade state">{state}</output>
         <Source source={engineTimelineSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const TimelineSpan = {
+  name: 'Select a time range and compare',
+  render: () => (
+    <Chrome>
+      <h1>Select a time range and compare</h1>
+      <p>
+        Phone calls in May, all invented. Drag the two handles, or drag between
+        them to move the week. The violet bars show when the selected person was
+        on the phone. Eve only appears in the middle of the month. Select
+        someone else to compare.
+      </p>
+      <PhoneCalls />
+      <Source source={spanSource} />
+    </Chrome>
+  )
+}
+
+export const TimelineSpanWithoutReact = {
+  name: 'Select a time range without React',
+  render: function TimelineSpanWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const bar = useRef<HTMLDivElement>(null)
+    const shifts = useRef<ReturnType<typeof mountShifts>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountShifts(host.current!, bar.current!, setState)
+      shifts.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Select a time range without React</h1>
+        <p>
+          Who works together in an invented café? Drag the handles to choose the
+          hours, or let the range move through the day.
+        </p>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Café shifts"
+          style={{ position: 'relative', height: 320 }}
+        />
+        <div style={{ margin: '12px 0' }}>
+          <div ref={bar} />
+        </div>
+        <button type="button" onClick={() => shifts.current?.lunch()}>
+          Lunch
+        </button>{' '}
+        <output aria-label="Shown hours">{state}</output>
+        <Source source={engineSpanSource} />
       </Chrome>
     )
   }

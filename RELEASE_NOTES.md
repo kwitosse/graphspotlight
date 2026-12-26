@@ -57,6 +57,12 @@ Saved positions stay as they are. Everything else can look different after the u
   SVG.
 - **Legend:** `GraphLegend` explains colors, sizes and lines in all four frameworks.
   A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
+- **Time range:** with `selectSpan`, the timeline has two handles to choose a period,
+  move it and play it. `compareSelection` turns the other bars gray. In all four
+  frameworks and without one.
+- **Paths in time order:** `findPaths` in `@graphspotlight/analytics` lists the ways
+  between two nodes, fewest steps first. `canContinue` decides which edge may follow
+  another, for example only a later payment.
 - **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
   results into a graph.
 - **Layouts:** `edgeRouting: 'orthogonal'` for the hierarchical layout. The ELK adapter

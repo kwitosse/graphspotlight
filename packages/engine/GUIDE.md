@@ -731,7 +731,8 @@ function TeamHistory() {
 }
 ```
 
-People can drag the slider or press play. Nodes keep their places. Without a
+People can drag the slider or press play. Nodes keep their places. Add `selectSpan`
+to [choose a time range](https://graphspotlight.dev/docs/guides/timeline.html#select-a-time-range) instead. Without a
 component, call `attachGraphTimeline(element, engine, options)` from
 `@graphspotlight/engine`. See [the timeline guide](https://graphspotlight.dev/docs/guides/timeline.html).
 

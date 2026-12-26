@@ -529,7 +529,7 @@ type GraphItem<NodeData = unknown, EdgeData = unknown> = {
 };
 
 // GraphItemTime
-type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
 
 // GraphLegendComponent @experimental
 class GraphLegendComponent {
@@ -819,11 +819,21 @@ class GraphTimelineComponent {
     ] | undefined>;
     readonly step: import("@angular/core").InputSignal<number | undefined>;
     readonly defaultTime: import("@angular/core").InputSignal<GraphTime | undefined>;
+    readonly selectSpan: import("@angular/core").InputSignal<boolean>;
+    readonly defaultSpan: import("@angular/core").InputSignal<readonly [
+        GraphTime,
+        GraphTime
+    ] | undefined>;
+    readonly compareSelection: import("@angular/core").InputSignal<boolean>;
     readonly autoPlay: import("@angular/core").InputSignal<boolean>;
     readonly playDurationMs: import("@angular/core").InputSignal<number | undefined>;
     readonly formatTime: import("@angular/core").InputSignal<((time: number) => string) | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphTimelineTexts | undefined>;
     readonly timeChange: import("@angular/core").OutputEmitterRef<number>;
+    readonly spanChange: import("@angular/core").OutputEmitterRef<readonly [
+        number,
+        number
+    ]>;
     readonly playingChange: import("@angular/core").OutputEmitterRef<boolean>;
     constructor();
     play(): void;
@@ -831,10 +841,28 @@ class GraphTimelineComponent {
     isPlaying(): boolean;
     getTime(): number | null;
     setTime(time: GraphTime): void;
+    getSpan(): readonly [
+        number,
+        number
+    ] | null;
+    setSpan(span: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphTimelineComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphTimelineComponent, "graphspotlight-timeline", never, {
         "autoPlay": {
             "alias": "autoPlay";
+            "isSignal": true;
+            "required": false;
+        };
+        "compareSelection": {
+            "alias": "compareSelection";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultSpan": {
+            "alias": "defaultSpan";
             "isSignal": true;
             "required": false;
         };
@@ -878,6 +906,11 @@ class GraphTimelineComponent {
             "isSignal": true;
             "required": false;
         };
+        "selectSpan": {
+            "alias": "selectSpan";
+            "isSignal": true;
+            "required": false;
+        };
         "step": {
             "alias": "step";
             "isSignal": true;
@@ -885,6 +918,7 @@ class GraphTimelineComponent {
         };
     }, {
         "playingChange": "playingChange";
+        "spanChange": "spanChange";
         "timeChange": "timeChange";
     }, never, never, true, never>;
 }

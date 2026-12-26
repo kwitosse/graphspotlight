@@ -19,6 +19,9 @@ The case is invented. No person, company, bank or payment in it is real.
 - Double-click a party with a number, such as **+3**, to open its neighbors.
 - Select an account and choose **Follow the money** or **Trace it back**.
 - Press play below the graph to watch the payments arrive day by day.
+- Drag the two handles below the graph to see only the payments of some days. The
+  blue bars show when the selected account was active. The sums on the arrows
+  always cover the whole case.
 - Open **Groups** to see which accounts belong together. Close or open a group with
   the button on its box.
 - Hide kinds of parties, or raise **Payments from** to leave only large sums.
@@ -62,8 +65,10 @@ reason to look closer, not proof. The third alert shows a case where nothing is 
 
 - The app keeps a set of opened parties and passes only those to `Graph`. With
   `graphUpdatePolicy="preserve"`, new ones appear next to their neighbors.
-- `GraphTimeline` reads the time of each payment from the edges.
-  See [the timeline guide](./timeline.md).
+- `GraphTimeline` reads the time of each payment from the edges and shows a range
+  of days. See [the timeline guide](./timeline.md#select-a-time-range).
+- To find single paths where each payment follows the one before it, use
+  [`findPaths`](./analytics.md#find-paths-in-time-order).
 - The groups come from `optimizeModularity` in the
   [analytics package](./analytics.md). Shared devices weigh more than payments, and
   payments to shops hardly count.

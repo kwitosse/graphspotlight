@@ -145,6 +145,20 @@ test('a closed road leads to another route', async ({ page }) => {
   await expect(status).toContainText('via Bregenz, Chur, Bellinzona')
 })
 
+test('payments form fewer paths when time and amount count', async ({
+  page
+}) => {
+  const { status, picture } = await open(page, 'payment-trail--follow-payments')
+  await expect(status).toContainText('3 paths')
+  const before = await picture()
+  await page.getByRole('radio', { name: 'In any order' }).check()
+  await expect(status).toContainText('7 paths')
+  await page.getByRole('radio', { name: 'With a similar amount' }).check()
+  await expect(status).toContainText('1 path from')
+  await expect(status).toContainText('via Kim, Noa')
+  await expect.poll(picture).not.toBe(before)
+})
+
 test('the trace follows the goods in both directions', async ({ page }) => {
   const { status, slider, picture } = await open(
     page,

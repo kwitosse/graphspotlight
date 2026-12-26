@@ -80,6 +80,14 @@
     "search": "what-if weighted shortest path route travel time disruption reroute weightedShortestPath"
   },
   {
+    "id": "payment-trail--follow-payments",
+    "file": "PaymentTrail",
+    "task": "explore",
+    "title": "Follow payments in time order",
+    "description": "Find paths where each payment comes after the one before it and keeps its amount.",
+    "search": "temporal path time-respecting money trail fraud parallel edges condition consecutive edges round trip findPaths"
+  },
+  {
     "id": "supply-trace--trace-supply",
     "file": "SupplyTrace",
     "task": "explore",

@@ -323,6 +323,26 @@ class CenterButton {
         <graphspotlight-legend [sections]="legendSections" />
       </graphspotlight-graph>
     </div>
+    <h2>Select a period</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="history"
+        ariaLabel="Services that started in a period"
+      >
+        <graphspotlight-timeline
+          #period
+          [nodeTime]="yearOf"
+          [labels]="{ group: 'Period' }"
+          [selectSpan]="ranged"
+          [defaultSpan]="firstPeriod"
+          [compareSelection]="compared"
+          (spanChange)="years.set($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="moveOn(period)">One year later</button>
+    <output aria-label="Shown period">{{ years().join(' to ') }}</output>
+
     <h2>Find, filter and inspect</h2>
     <div class="graph">
       <graphspotlight-graph
@@ -412,6 +432,13 @@ class Example {
   readonly network = network
   readonly networkStyles = networkStyles
   readonly legendSections = legendSections
+  readonly ranged: ReturnType<GraphTimelineComponent['selectSpan']> = true
+  readonly compared: ReturnType<GraphTimelineComponent['compareSelection']> =
+    true
+  readonly firstPeriod: ReturnType<GraphTimelineComponent['defaultSpan']> = [
+    2020, 2022
+  ]
+  readonly years = signal<readonly [number, number]>([2020, 2022])
   readonly groups = groups
   readonly team = team
   readonly teams = teams
@@ -460,6 +487,10 @@ class Example {
   readonly styleMode: ReturnType<GraphComponent['interactionStyleMode']> =
     'merge'
 
+  moveOn(timeline: GraphTimelineComponent): void {
+    const span = timeline.getSpan()
+    if (span) timeline.setSpan([span[0] + 1, span[1] + 1])
+  }
   addMail(): void {
     this.live.set(withMail)
   }

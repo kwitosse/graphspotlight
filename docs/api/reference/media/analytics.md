@@ -25,7 +25,8 @@ Vanilla/React builder.
 - **Trace an impact or explain a cycle.** Use [bounded traversal](#discover-a-neighborhood)
   for minimum-hop reachability and one original parent edge per reached node.
   Check [truncation reasons](#explain-partial-results) before treating an unseen node as unreachable.
-  Use [weighted routes](#weighted-routes-and-dependency-diagnostics) for a cheapest route, or
+  Use [paths in time order](#find-paths-in-time-order) when each step must fit the one before it,
+  [weighted routes](#weighted-routes-and-dependency-diagnostics) for a cheapest route, or
   <a href="../concepts/graph-investigations.html#inspect-a-closed-dependency-route" target="_self">cycle evidence</a>
   for representative closed routes with original edge IDs. Visit and per-component limits can leave route evidence partial.
 - **Find islands or mutual dependencies.** Use [weak components](#count-degrees-and-find-components)
@@ -236,7 +237,8 @@ updates through the public engine store. Applications may instead feed IDs into
 their existing selection/highlight state.
 
 Use `breadthFirstTraversal` when you only need node IDs and `shortestPath` for
-one unweighted node route.
+one unweighted node route. When you need its edges too, call
+[`findPaths`](#find-paths-in-time-order) with `maxPaths: 1`.
 
 ## Count degrees and find components
 
@@ -336,6 +338,62 @@ Weighted paths use a binary heap with lazy obsolete-entry removal, costing
 O((V + E) log(V + E)) time and O(V + E) memory in the multigraph worst case. These
 are synchronous snapshot helpers, not bounded wall-clock or Worker APIs. Callback
 weights must be pure; arbitrary application callback exceptions propagate.
+
+## Find paths in time order
+
+<a href="../../storybook/?path=/story/payment-trail--follow-payments" target="_self">Try it with payments in Storybook</a>.
+
+`findPaths` finds paths where each edge fits the one before it. Here every payment
+happens after the previous one, and passes on at least 90 % of the money:
+
+```ts
+import { findPaths } from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+
+const snapshot = createGraphStore<unknown, { time: number; amount: number }>({
+  nodes: [{ id: 'card' }, { id: 'kim' }, { id: 'shop' }],
+  edges: [
+    { source: 'card', target: 'kim', data: { time: 1, amount: 900 } },
+    { source: 'kim', target: 'shop', data: { time: 0, amount: 50 } },
+    { source: 'kim', target: 'shop', data: { time: 2, amount: 880 } }
+  ]
+}).snapshot()
+
+const result = findPaths(snapshot, 'card', 'shop', {
+  canContinue: (previous, next) =>
+    next.data!.time >= previous.data!.time &&
+    next.data!.amount <= previous.data!.amount &&
+    next.data!.amount >= previous.data!.amount * 0.9
+})
+const highlight = {
+  highlightedNodeIds: result?.paths.flatMap(({ nodeIds }) => nodeIds),
+  highlightedEdgeIds: result?.paths.flatMap(({ edgeIds }) => edgeIds)
+}
+```
+
+Paths contain the IDs of their edges, so one of several parallel edges can be
+highlighted. Paths with fewer steps come first. No path visits a node twice.
+
+| Option          |   Default | What it does                                                        |
+| --------------- | --------: | ------------------------------------------------------------------- |
+| `canContinue`   |         – | Whether a path may go on from one edge to the next.                 |
+| `edgeFilter`    |         – | Leaves out edges, for example payments before a certain day.        |
+| `direction`     |     `out` | `out`, `in` or `both`, see [direction](#direction-and-graph-scope). |
+| `maxSteps`      |         6 | Most edges in one path.                                             |
+| `maxPaths`      |        10 | Most paths in the result, up to 1,000.                              |
+| `maxEdgeVisits` | 1,000,000 | Most pairs of edges to look at.                                     |
+
+- With the same node as start and end, it finds round trips, such as money that
+  comes back.
+- `status` is `exhausted` when these are all paths within `maxSteps`, `complete`
+  when `maxPaths` was reached, and `edges` when `maxEdgeVisits` ended the search.
+  The returned paths are valid in every case.
+- The condition sees two edges, not the whole path. Over several steps, small
+  losses can add up to more than 10 %. Check the first and the last edge of each
+  path when that matters.
+- With `direction: 'in'`, the path runs against the edges, so the time has to go
+  down.
+- It returns `null` when a node is missing.
 
 ## Find critical paths and activity slack
 

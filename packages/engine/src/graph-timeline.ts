@@ -3,9 +3,12 @@ import { renderColorScheme, type ResolvedTheme } from '@graphspotlight/renderer'
 import { setBottomInset } from './engine-camera.js'
 import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
+import { createSpanSlider } from './timeline-span.js'
 import {
   createTimeFormat,
   existsAt,
+  existsDuring,
+  momentsOf,
   momentsUntil,
   readGraphTimes,
   sameTimes,
@@ -22,6 +25,10 @@ export interface GraphTimelineTexts {
   readonly pause?: string
   /** Name of the slider. Defaults to `Time`. */
   readonly time?: string
+  /** Name of the first handle with `selectSpan`. Defaults to `From`. */
+  readonly from?: string
+  /** Name of the second handle with `selectSpan`. Defaults to `To`. */
+  readonly to?: string
 }
 
 export interface GraphTimelineOptions<
@@ -38,6 +45,19 @@ export interface GraphTimelineOptions<
   /** Where it starts. Defaults to the end, or to the start with `autoPlay`. */
   readonly defaultTime?: GraphTime
   /**
+   * Shows everything between two moments instead of one moment. Two handles set
+   * the start and the end, and dragging between them moves both. Play moves the
+   * span through time, or lets it grow when it covers everything.
+   */
+  readonly selectSpan?: boolean
+  /** Where the span starts and ends. Defaults to everything. */
+  readonly defaultSpan?: readonly [GraphTime, GraphTime]
+  /**
+   * Adds bars for the selected nodes, their edges and the selected edges, so
+   * that people can compare when they were active with everything else.
+   */
+  readonly compareSelection?: boolean
+  /**
    * Plays once the graph is arranged. Stays off for people who asked their
    * system for less motion.
    */
@@ -48,8 +68,13 @@ export interface GraphTimelineOptions<
   readonly formatTime?: (time: number) => string
   /** Translate the names that screen readers announce. */
   readonly labels?: GraphTimelineTexts
-  /** Dates arrive in milliseconds, so use `new Date(time)`. */
+  /**
+   * Dates arrive in milliseconds, so use `new Date(time)`. With `selectSpan`,
+   * use `onSpanChange`.
+   */
   readonly onTimeChange?: (time: number) => void
+  /** Reports the start and the end with `selectSpan`. Both are included. */
+  readonly onSpanChange?: (span: readonly [number, number]) => void
   readonly onPlayingChange?: (playing: boolean) => void
   /** Receives an invalid time in the data. Without it, attaching throws. */
   readonly onError?: (error: unknown) => void
@@ -63,9 +88,13 @@ export interface GraphTimelineHandle<NodeData = unknown, EdgeData = unknown> {
   play(): void
   pause(): void
   isPlaying(): boolean
-  /** Null when no item has a time. */
+  /** Null when no item has a time. With `selectSpan`, the end of the span. */
   getTime(): number | null
   setTime(time: GraphTime): void
+  /** Null without `selectSpan`, and when no item has a time. */
+  getSpan(): readonly [number, number] | null
+  /** Does nothing without `selectSpan`. */
+  setSpan(span: readonly [GraphTime, GraphTime]): void
 }
 
 const DEFAULT_PLAY_DURATION = 15_000
@@ -78,7 +107,7 @@ const PAUSE_ICON = 'M4.5 3.5h2.5v9h-2.5zM9 3.5h2.5v9h-2.5z'
 
 /**
  * Turns an element into a timeline with a play button: it shows the graph as it
- * was at one moment. Nodes keep their places, because layouts always arrange
+ * was at one moment, or during a span with `selectSpan`. Nodes keep their places, because layouts always arrange
  * every item, also those of another time. Inside the host of the graph, fits
  * leave the timeline free. It replaces the inline style of the element, so put
  * margins on a wrapper. Works with every renderer.
@@ -111,7 +140,14 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   /** The position of the slider. What the graph shows can lag in steps. */
   let position = 0
   let shown: number | null = null
-  let appliedMoments = -1
+  /** With `selectSpan`, the position of the first handle, and what is shown. */
+  let from = 0
+  let shownFrom = 0
+  let spans = false
+  /** Playing lets a span grow that covered everything, and moves any other. */
+  let grows = false
+  /** Names the moments that the applied filter has passed. */
+  let applied = ''
   let suspended = false
   let frame: number | null = null
   let wantsAutoPlay =
@@ -125,7 +161,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     edges
   }: GraphViewFilterContext<NodeData, EdgeData>) => {
     if (times === null || timesVersion !== sourceVersion) {
-      times = readGraphTimes(options, nodes, edges)
+      times = readGraphTimes(options, nodes, edges, options.selectSpan)
       timesVersion = sourceVersion
     }
     return times
@@ -135,23 +171,42 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     return read({ sourceVersion: version, nodes, edges })
   }
   const createFilters = (
-    time: number
-  ): readonly GraphViewFilter<NodeData, EdgeData>[] => [
-    {
-      id: 'graphspotlight-timeline-nodes',
-      kind: 'node-filter',
-      predicate: (node, context) =>
-        existsAt(read(context).nodes.get(node.key), time)
-    },
-    {
-      id: 'graphspotlight-timeline-edges',
-      kind: 'edge-filter',
-      predicate: (edge) => existsAt(times?.edges.get(edge.key), time)
-    }
-  ]
+    time: number,
+    first: number | null
+  ): readonly GraphViewFilter<NodeData, EdgeData>[] => {
+    const exists = (item: Parameters<typeof existsAt>[0]) =>
+      first === null ? existsAt(item, time) : existsDuring(item, first, time)
+    return [
+      {
+        id: 'graphspotlight-timeline-nodes',
+        kind: 'node-filter',
+        predicate: (node, context) => exists(read(context).nodes.get(node.key))
+      },
+      {
+        id: 'graphspotlight-timeline-edges',
+        kind: 'edge-filter',
+        predicate: (edge) => exists(times?.edges.get(edge.key))
+      }
+    ]
+  }
 
   const view = createTimelineElements(document)
   const { button, icon, slider, label } = view
+  const spanSlider = createSpanSlider(document, {
+    moveFrom: (progress) => moveSpan(toTime(progress), position),
+    moveTo: (progress) => moveSpan(from, Math.max(from, toTime(progress))),
+    shift(progress, length) {
+      const width = length * (end - start)
+      const first = Math.max(
+        start,
+        Math.min(toTime(progress), snap(end - width))
+      )
+      moveSpan(first, first + width)
+    }
+  })
+  view.track.append(spanSlider.root)
+  const toTime = (progress: number) =>
+    snapNearest(start + progress * (end - start))
 
   /**
    * True when the times are the ones already in use. Moved nodes and new labels
@@ -167,7 +222,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     } catch {
       // The refresh that follows reports it.
     }
-    appliedMoments = -1
+    applied = ''
     return false
   }
 
@@ -177,6 +232,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     const { moments, dates } = used
     const [first, last] = options.range ?? [moments[0], moments.at(-1)]
     const wasAtEnd = shown === null || position >= end
+    const wasAtStart = from <= start
     start = Number(first)
     end = Number(last)
     if (!(end > start)) return false
@@ -192,6 +248,16 @@ export function attachGraphTimeline<NodeData, EdgeData>(
           : clamp(Number(options.defaultTime))
     // Someone who watches live data at the end wants to stay there.
     else position = wasAtEnd ? end : clamp(position)
+
+    const wasSpan = spans && shown !== null
+    spans = options.selectSpan === true
+    if (wasSpan) from = wasAtStart ? start : Math.min(clamp(from), position)
+    else {
+      from = start
+      grows = true
+      const span = shown === null && spans ? options.defaultSpan : undefined
+      if (span) placeSpan(Number(span[0]), Number(span[1]))
+    }
     return true
   }
   const clamp = (time: number) => Math.min(end, Math.max(start, time || 0))
@@ -205,37 +271,97 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     else throw error
   }
 
+  function placeSpan(first: number, last: number): void {
+    from = clamp(Math.min(first, last))
+    position = clamp(Math.max(first, last))
+    grows = false
+  }
+
   /** Shows the items of the slider position. */
   function commit(blend = false): void {
     const time = snap(position)
-    const changed = shown !== null && shown !== time
+    const first = spans ? snap(from) : start
+    const changed =
+      shown !== null && (shown !== time || (spans && shownFrom !== first))
     shown = time
+    shownFrom = first
     paint()
     if (!suspended) {
-      const count = momentsUntil(used!.moments, time)
-      if (count !== appliedMoments) {
-        appliedMoments = count
+      const { moments } = used!
+      const passed = [momentsUntil(moments, time)]
+      if (spans)
+        passed.push(
+          momentsUntil(moments, first),
+          momentsUntil(moments, first, true)
+        )
+      if (applied !== passed.join()) {
+        applied = passed.join()
         const result = setControlFilters(
           state,
           'timeline',
-          createFilters(time),
+          createFilters(time, spans ? first : null),
           blend
         )
         filtered = true
         if (!result.ok) report(result.error)
       }
     }
-    if (changed && active) options.onTimeChange?.(time)
+    if (!changed || !active) return
+    if (spans) options.onSpanChange?.([first, time])
+    else options.onTimeChange?.(time)
   }
 
   function paint(): void {
     // The slider glides on between two steps. The text names what is drawn.
-    const text = format(shown ?? snap(position))
+    let text = format(shown ?? snap(position))
     const progress = (position - start) / (end - start)
-    slider.value = String(progress)
-    slider.setAttribute('aria-valuetext', text)
+    const before = spans ? (from - start) / (end - start) : 0
+    if (spans) {
+      const first = format(shownFrom)
+      spanSlider.paint(before, progress, first, text)
+      if (first !== text) text = `${first} – ${text}`
+    } else {
+      slider.value = String(progress)
+      slider.setAttribute('aria-valuetext', text)
+    }
     if (label.textContent !== text) label.textContent = text
-    view.past.style.clipPath = `inset(0 ${(1 - progress) * 100}% 0 0)`
+    view.past.style.clipPath = `inset(0 ${(1 - progress) * 100}% 0 ${before * 100}%)`
+  }
+
+  /** What the bars show, to notice another selection or range. */
+  let drawn: readonly unknown[] = []
+  function drawBars(): void {
+    const { moments } = used!
+    const { selectedNodeIds, selectedEdgeIds } = state.interaction
+    const next = options.compareSelection
+      ? [moments, start, end, selectedNodeIds, selectedEdgeIds]
+      : [moments, start, end]
+    if (
+      next.length === drawn.length &&
+      next.every((value, index) => value === drawn[index])
+    )
+      return
+    drawn = next
+    const selected = options.compareSelection
+      ? momentsOf(
+          used!,
+          engine.snapshot().edges,
+          selectedNodeIds,
+          selectedEdgeIds
+        )
+      : []
+    view.drawBars(moments, selected, start, end)
+    comparing = selected.length > 0
+    colorBars(engine.getTheme())
+  }
+
+  let comparing = false
+  function colorBars(theme: ResolvedTheme): void {
+    // The rest turns gray, because a selection can have the color of the nodes.
+    view.past.style.color = comparing ? theme.label.fill : theme.node.fill
+    view.past.style.opacity = comparing ? '0.5' : '1'
+    view.selected.style.color =
+      engine.getInteractionStyles().selection.node?.stroke ?? theme.node.fill
   }
 
   /** Takes over new data or options. */
@@ -255,8 +381,11 @@ export function attachGraphTimeline<NodeData, EdgeData>(
       return
     }
     style(engine.getTheme())
-    view.drawBars(used!.moments, start, end)
-    label.style.minWidth = `${Math.max(format(start).length, format(end).length)}ch`
+    drawBars()
+    // The text of a span is long, so it gets a line of its own.
+    label.style.minWidth = spans
+      ? '100%'
+      : `${Math.max(format(start).length, format(end).length)}ch`
     // Before the filter, so that the camera still frames the items of all times.
     reserveSpace()
     commit()
@@ -265,7 +394,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   function hide(): void {
     element.style.display = 'none'
     shown = null
-    appliedMoments = -1
+    applied = ''
     showAll()
     reserveSpace()
   }
@@ -279,15 +408,23 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     styled = theme
     element.setAttribute('role', 'group')
     element.setAttribute('aria-label', options.labels?.group ?? 'Timeline')
-    element.style.cssText =
-      'display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;padding:4px 12px 4px 4px;border:1px solid;border-radius:6px;font:13px/1.2 system-ui,sans-serif;'
+    element.style.cssText = `display:flex;flex-wrap:${spans ? 'wrap' : 'nowrap'};align-items:center;gap:${spans ? '2px' : '8px'} 8px;box-sizing:border-box;width:100%;padding:4px 12px 4px 4px;border:1px solid;border-radius:6px;font:13px/1.2 system-ui,sans-serif;`
     element.style.borderColor = theme.edge.stroke
     element.style.background = theme.backgroundColor
     element.style.color = theme.label.fill
     element.style.colorScheme = renderColorScheme(theme)
     slider.style.accentColor = theme.node.fill
-    view.past.style.color = theme.node.fill
     slider.setAttribute('aria-label', options.labels?.time ?? 'Time')
+    slider.style.display = spans ? 'none' : 'block'
+    label.style.textAlign = spans ? 'center' : 'right'
+    spanSlider.style(
+      spans,
+      theme.node.fill,
+      theme.backgroundColor,
+      options.labels?.from ?? 'From',
+      options.labels?.to ?? 'To'
+    )
+    colorBars(theme)
     paintButton()
   }
 
@@ -318,7 +455,13 @@ export function attachGraphTimeline<NodeData, EdgeData>(
 
   function play(): void {
     if (!active || frame !== null || shown === null) return
-    if (position >= end) position = start
+    if (position >= end) {
+      const width = position - from
+      grows ||= from <= start
+      from = start
+      position = grows || !spans ? start : start + width
+    } else if (position <= start) grows = true
+    const width = position - from
     let last: number | null = null
     let committed = -Infinity
     const advance = (now: number) => {
@@ -332,6 +475,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
       position = clamp(
         position + (elapsed / Math.max(1, duration)) * (end - start)
       )
+      if (spans && !grows) from = Math.max(start, position - width)
       if (position >= end) {
         // First, so that `onPlayingChange` finds the last moment.
         commit(true)
@@ -358,6 +502,14 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   function moveTo(time: number): void {
     pause()
     position = clamp(time)
+    from = Math.min(from, position)
+    grows = false
+    commit()
+  }
+
+  function moveSpan(first: number, last: number): void {
+    pause()
+    placeSpan(Math.min(first, last), last)
     commit()
   }
 
@@ -365,7 +517,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   function suspend(): void {
     if (!suspended) {
       suspended = true
-      appliedMoments = -1
+      applied = ''
       showAll()
     }
     window.queueMicrotask(resume)
@@ -394,14 +546,28 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   )
   const snapNearest = (time: number) =>
     step > 0 ? start + Math.round((time - start) / step) * step : time
-  slider.addEventListener('keydown', (event) => {
+  const moveByKey = (
+    event: KeyboardEvent,
+    move: (distance: number) => void
+  ) => {
     const steps = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }
     const pages = { PageUp: 10, PageDown: -10 }
     const count = { ...steps, ...pages }[event.key]
     if (count === undefined) return
     event.preventDefault()
-    moveTo(snap(position) + count * (step || (end - start) / 100))
-  })
+    move(count * (step || (end - start) / 100))
+  }
+  slider.addEventListener('keydown', (event) =>
+    moveByKey(event, (distance) => moveTo(snap(position) + distance))
+  )
+  spanSlider.from.addEventListener('keydown', (event) =>
+    moveByKey(event, (distance) => moveSpan(snap(from) + distance, position))
+  )
+  spanSlider.to.addEventListener('keydown', (event) =>
+    moveByKey(event, (distance) =>
+      moveSpan(from, Math.max(from, snap(position) + distance))
+    )
+  )
 
   const stopEvents = engine.onAnyLifecycle((event) => {
     if (
@@ -420,6 +586,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
         style(theme)
         paint()
       }
+      if (shown !== null) drawBars()
     }
   })
   const stopGraph = engine.on('graph:changed', () => {
@@ -473,7 +640,8 @@ export function attachGraphTimeline<NodeData, EdgeData>(
         if (!active) return
         if (
           previous.nodeTime !== next.nodeTime ||
-          previous.edgeTime !== next.edgeTime
+          previous.edgeTime !== next.edgeTime ||
+          previous.selectSpan !== next.selectSpan
         ) {
           times = null
           keepsTimes()
@@ -486,6 +654,14 @@ export function attachGraphTimeline<NodeData, EdgeData>(
       getTime: () => shown,
       setTime(time: GraphTime) {
         if (active && shown !== null) moveTo(Number(time))
+      },
+      getSpan: (): readonly [number, number] | null =>
+        spans && shown !== null ? [shownFrom, shown] : null,
+      setSpan([first, last]: readonly [GraphTime, GraphTime]) {
+        if (!active || !spans || shown === null) return
+        pause()
+        placeSpan(Number(first), Number(last))
+        commit()
       }
     }
   )
@@ -512,7 +688,8 @@ function createTimelineElements(document: Document) {
 
   const track = document.createElement('div')
   track.style.cssText = 'position:relative;flex:1;min-width:0;padding-top:16px;'
-  const bars = [0.25, 1].map((opacity) => {
+  // Everything, the part that is shown, and the selection.
+  const bars = [0.25, 1, 1].map((opacity) => {
     const path = document.createElementNS(SVG, 'path')
     const drawing = svg(`0 0 ${BARS} 1`, path)
     drawing.setAttribute('preserveAspectRatio', 'none')
@@ -535,7 +712,6 @@ function createTimelineElements(document: Document) {
   label.style.cssText =
     'flex:none;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;'
 
-  let drawn: readonly unknown[] = []
   return {
     button,
     icon,
@@ -543,26 +719,36 @@ function createTimelineElements(document: Document) {
     slider,
     label,
     past: bars[1].drawing,
-    /** Shows when much changes. */
-    drawBars(moments: readonly number[], start: number, end: number): void {
-      if (drawn[0] === moments && drawn[1] === start && drawn[2] === end) return
-      drawn = [moments, start, end]
-      const counts = new Array<number>(BARS).fill(0)
-      for (const time of moments) {
-        const bar = Math.floor(((time - start) / (end - start)) * BARS)
-        if (time >= start && time <= end) counts[Math.min(BARS - 1, bar)]++
-      }
-      const most = Math.max(1, ...counts)
-      const path = counts
-        .map((count, index) => {
-          // The root keeps small changes visible next to a very large one.
-          const height = Math.sqrt(count / most)
-          return count === 0
-            ? ''
-            : `M${index} 1V${(1 - height).toFixed(3)}h.75V1z`
-        })
-        .join('')
-      for (const { path: bar } of bars) bar.setAttribute('d', path)
+    selected: bars[2].drawing,
+    /** Shows when much changes, in total and for the selection. */
+    drawBars(
+      moments: readonly number[],
+      selected: readonly number[],
+      start: number,
+      end: number
+    ): void {
+      const [all, some] = [moments, selected].map((times) => {
+        const counts = new Array<number>(BARS).fill(0)
+        for (const time of times) {
+          const bar = Math.floor(((time - start) / (end - start)) * BARS)
+          if (time >= start && time <= end) counts[Math.min(BARS - 1, bar)]++
+        }
+        return counts
+      })
+      const most = Math.max(1, ...all)
+      const toPath = (counts: readonly number[]) =>
+        counts
+          .map((count, index) => {
+            // The root keeps small changes visible next to a very large one.
+            const height = Math.sqrt(count / most)
+            return count === 0
+              ? ''
+              : `M${index} 1V${(1 - height).toFixed(3)}h.75V1z`
+          })
+          .join('')
+      bars[0].path.setAttribute('d', toPath(all))
+      bars[1].path.setAttribute('d', toPath(all))
+      bars[2].path.setAttribute('d', toPath(some))
     },
     remove() {
       for (const part of [button, track, label]) part.remove()

@@ -368,6 +368,9 @@ class Example {
     timeline.setInput('formatTime', (year: number) => `Year ${year}`)
     timeline.setInput('labels', { group: 'Outside timeline' })
     time.timeChange.subscribe((year) => this.timelineState.set(`${year}`))
+    time.spanChange.subscribe((years) =>
+      this.timelineState.set(years.join(' to '))
+    )
     time.playingChange.subscribe((playing) =>
       this.timelineState.set(
         playing ? 'playing' : `paused at ${time.getTime()}`

@@ -247,7 +247,9 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
   with `nodeTime` or `edgeTime`. A function returns a number, a `Date` or a span
   such as `{ from: 2019, to: 2023 }`. `ontimeChange` in Svelte and
   `(timeChange)` in Angular report the moment, with dates in milliseconds. The
-  component has `play()`, `pause()` and `setTime()`.
+  component has `play()`, `pause()` and `setTime()`. With `selectSpan`, two handles
+  choose [a time range](../guides/timeline.md#select-a-time-range), and
+  `onspanChange` or `(spanChange)` reports its start and end.
 - `GraphLegend` in Svelte and `graphspotlight-legend` (`GraphLegendComponent`) in
   Angular explain colors, sizes and lines through `sections`. Pointing at an entry
   highlights its nodes, and a click hides them. See
