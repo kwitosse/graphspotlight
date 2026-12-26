@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   checkCommands,
   checkExamples,
   codeBlocks,
+  markdownFiles,
   repositoryBlocks
 } from '../scripts/doc-examples.mjs'
 
@@ -31,6 +33,19 @@ describe('code in the documentation', () => {
       'page.md:5 @graphspotlight/nope is not a package'
     ])
   })
+})
+
+// VitePress runs double braces in inline code as Vue. Use a code block for them.
+it('keeps double braces out of inline code on the pages of the website', () => {
+  const pages = markdownFiles().filter((file) => file.startsWith('docs/'))
+  const found = [...pages, 'RELEASE_NOTES.md'].flatMap(
+    (file) =>
+      readFileSync(file, 'utf8')
+        .replace(/^( *)(`{3,})[\s\S]*?^\1\2[^\S\n]*$/gm, '')
+        .match(/`[^`\n]*\{\{[^`\n]*`/g)
+        ?.map((code) => `${file}: ${code}`) ?? []
+  )
+  expect(found).toEqual([])
 })
 
 describe('the check itself', () => {

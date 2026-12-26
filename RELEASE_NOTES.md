@@ -9,7 +9,7 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **Changed behavior**
 
-- With `layoutOptions={{ animate: true }}`, a new layout starts from the places on the
+- With `animate: true` in `layoutOptions`, a new layout starts from the places on the
   screen. Without it, React and Vue still start from the positions in your data.
 
 **New**
@@ -22,7 +22,7 @@ workspace builds. See [project status](docs/project-status.md) and
   box. `rearrangeOnCollapse={false}` leaves the other nodes in place.
 - **Go to a hidden node in React:** `centerOnNode(id, { reveal: true })` opens closed
   groups and branches first.
-- **Moving between layouts:** `layoutOptions={{ animate: true }}` lets nodes glide to
+- **Moving between layouts:** `animate: true` in `layoutOptions` lets nodes glide to
   their new places, in every framework.
 - **Hints in the console:** one message when the graph has no height, and one when a
   node or edge has a field without effect, such as `color`.
