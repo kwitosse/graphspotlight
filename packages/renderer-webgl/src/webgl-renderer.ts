@@ -29,6 +29,8 @@ import {
   createWorldStrokeScaler,
   hasNodeDecorations,
   itemLabels,
+  observeFontLoads,
+  usesFont,
   warnOnce
 } from '@graphspotlight/renderer/internal'
 
@@ -142,6 +144,7 @@ export class WebGLGraphRenderer<
   private drawnLabels: readonly PositionedRenderLabel[] = []
   private labelRetry: ReturnType<typeof setTimeout> | null = null
   private retryingLabels = false
+  private stopObservingFonts: (() => void) | null = null
   private invalidatingLabels = false
   private labelRedrawPending = false
   private contextLost = false
@@ -231,7 +234,17 @@ export class WebGLGraphRenderer<
     this.invalidationHandler = handler
   }
 
-  /** Remeasure labels after fonts become ready or application font changes. */
+  private updateFonts(names: (fontFamily: string) => boolean): void {
+    if (!this.lastSnapshot || !usesFont(this.lastSnapshot, names)) return
+    // A frame of the Canvas fallback comes from the renderer that drew it.
+    if (this.report?.backend === 'canvas') this.labelPainter?.clear()
+    else this.invalidateLabels()
+  }
+
+  /**
+   * Measures labels again and draws. A mounted renderer does this by itself when
+   * a web font that it uses has loaded. Call it after other font changes.
+   */
   invalidateLabels(): void {
     this.assertActive()
     this.labelPainter?.clear()
@@ -290,6 +303,9 @@ export class WebGLGraphRenderer<
       throw new Error('WebGLGraphRenderer requires a 2D canvas for labels.')
     this.labelPainter = new CanvasLabelPainter(labelContext)
     this.canvasRenderer.mount(fallbackHost)
+    this.stopObservingFonts = observeFontLoads(document, (names) =>
+      this.updateFonts(names)
+    )
     this.unavailable = null
     if (this.options.disableWebGL) this.unavailable = 'webgl-unavailable'
     else {
@@ -315,6 +331,8 @@ export class WebGLGraphRenderer<
 
   unmount(): void {
     this.cancelLabelRetry()
+    this.stopObservingFonts?.()
+    this.stopObservingFonts = null
     this.retryingLabels = false
     if (this.glCanvas) {
       this.glCanvas.removeEventListener('webglcontextlost', this.onContextLost)

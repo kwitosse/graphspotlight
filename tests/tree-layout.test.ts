@@ -216,6 +216,21 @@ describe('measured tree and forest layout', () => {
       )
     ).toThrow('at most one')
   })
+  it('names the mode that draws a graph a strict tree rejects', () => {
+    const snapshot = createGraphStore({
+      nodes: ['a', 'b', 'c'].map((id) => ({ id })),
+      edges: [
+        { id: 'ac', source: 'a', target: 'c' },
+        { id: 'bc', source: 'b', target: 'c' }
+      ]
+    }).snapshot()
+    expect(() => createTreeLayout().run(snapshot)).toThrow(
+      "Pass mode: 'spanning'"
+    )
+    const result = createTreeLayout({ mode: 'spanning' }).run(snapshot)
+    const places = result.positions.map(({ position: { x, y } }) => `${x} ${y}`)
+    expect(new Set(places).size).toBe(3)
+  })
   it('keeps exact non-tree edge keys in spanning mode without dropping original graph edges', () => {
     const snapshot = createGraphStore({
         nodes: ['a', 'b', 'c'].map((id) => ({ id })),

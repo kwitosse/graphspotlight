@@ -718,6 +718,25 @@ describe('Graph Vue binding', () => {
     expect(onError.mock.calls).toEqual([[failure]])
   })
 
+  it('spreads the nodes when the first layout fails', async () => {
+    const onError = vi.fn()
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'failing',
+      run: () => Promise.reject(new Error('no tree'))
+    }
+    const graph = { nodes: ['a', 'b', 'c'].map((id) => ({ id })) }
+    const mounted = mountGraph({ graph, layout, onError })
+    const places = () =>
+      mounted
+        .api()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position && `${position.x} ${position.y}`)
+    await vi.waitFor(() => expect(places()).not.toContain(null))
+    expect(new Set(places()).size).toBe(3)
+    expect(onError).toHaveBeenCalledOnce()
+  })
+
   it('retires its runtime when the engine is destroyed externally', async () => {
     const mounted = mountGraph()
     await flush()
