@@ -562,6 +562,7 @@ export class HierarchicalLayout<
     if (isMoved)
       separateGroups(
         groups ?? {
+          id: '',
           padding: NO_PADDING,
           groups: [],
           nodeKeys: nodes.map(({ key }) => key)

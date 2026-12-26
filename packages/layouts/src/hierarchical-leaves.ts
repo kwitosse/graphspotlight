@@ -251,7 +251,13 @@ export function foldGroups(
   const blockOf = new Map(
     blocks.flatMap(({ key, leafKeys }) => leafKeys.map((leaf) => [leaf, key]))
   )
-  const fold = ({ padding, groups, nodeKeys }: GroupBranch): GroupBranch => ({
+  const fold = ({
+    id,
+    padding,
+    groups,
+    nodeKeys
+  }: GroupBranch): GroupBranch => ({
+    id,
     padding,
     groups: groups.map(fold),
     nodeKeys: [...new Set(nodeKeys.map((key) => blockOf.get(key) ?? key))]
