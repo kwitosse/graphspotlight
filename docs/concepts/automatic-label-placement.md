@@ -151,11 +151,10 @@ repeatable for fixed inputs; elapsed-time limits can change the accepted prefix
 across machines. This is bounded best-effort placement, not a hard frame-time or
 all-labels-visible guarantee. Increase budgets deliberately for your diagram.
 
-Wait for the fonts your application uses before rendering (`document.fonts.ready`
-for already requested document fonts), and call `renderer.invalidateLabels()`
-after later font loads or font changes. This clears reused metrics before
-requesting a render. Canvas measures the font currently available; it does not download
-fonts or monitor application styles. The
+Labels are measured and placed again when a web font that they use has loaded.
+Call `renderer.invalidateLabels()` after other font changes. This clears reused
+metrics before requesting a render. Canvas measures the font currently available;
+it does not monitor application styles. The
 [routing and label example](../../vanilla/obstacle-routing/index.html) demonstrates
 placement, exact edge picking, rerouting after movement and refresh after zoom.
 

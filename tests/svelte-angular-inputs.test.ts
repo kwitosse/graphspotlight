@@ -849,6 +849,21 @@ describe.each([
     expect(container.querySelectorAll('canvas')).toHaveLength(1)
   })
 
+  it('spreads the nodes when the first layout fails', async () => {
+    const onerror = vi.fn()
+    const layout: GraphLayout = {
+      name: 'failing',
+      run: () => Promise.reject(new Error('no tree'))
+    }
+    const graph = await mountGraph(
+      { graph: { nodes: ['a', 'b', 'c'].map((id) => ({ id })) }, layout },
+      onerror
+    )
+    await vi.waitFor(() => expect(positions(graph)).not.toContain(null))
+    expect(new Set(positions(graph)).size).toBe(3)
+    expect(onerror).toHaveBeenCalledOnce()
+  })
+
   it.each(['layout', 'createLayout'] as const)(
     'finishes or yields an interrupted %s without an error',
     async (name) => {

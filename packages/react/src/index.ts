@@ -127,6 +127,7 @@ import {
   fillParent,
   isArranging,
   onLayoutFit,
+  placeAfterFailure,
   reportFailedDataFilters,
   roomOptions,
   runGraphLayout,
@@ -2049,7 +2050,7 @@ async function arrangeForProps<NodeData, EdgeData>(
         await job.finished
       }
     } else {
-      await finishLayout(runtime, run, layoutOptionsForProps(props))
+      await finishLayout(runtime, run, props)
     }
     if (!runtime.active) return
     runtime.positionMemory.capture(runtime.engine.snapshot())
@@ -2066,13 +2067,15 @@ async function arrangeForProps<NodeData, EdgeData>(
 /**
  * Runs the `layout` prop to its end. It starts again when the data or a node
  * size changes underneath, and gives way when the app starts its own layout or
- * a person drags a node.
+ * a person drags a node. A graph without any place gets the automatic layout
+ * when this one fails.
  */
 async function finishLayout<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   run: object,
-  options: GraphEngineLayoutOptions | undefined
+  props: GraphProps<NodeData, EdgeData>
 ): Promise<void> {
+  const options = layoutOptionsForProps(props)
   let runId: number | undefined
   let interrupted: 'layout:stale' | 'layout:cancelled' | undefined
   const stopListening = runtime.engine.onAnyLifecycle((event) => {
@@ -2089,12 +2092,11 @@ async function finishLayout<NodeData, EdgeData>(
       try {
         await runtime.engine.runLayout(options)
       } catch (error) {
-        if (
-          interrupted === undefined ||
-          !runtime.active ||
-          runtime.layoutRun !== run
-        )
+        if (!runtime.active || runtime.layoutRun !== run) throw error
+        if (interrupted === undefined) {
+          placeAfterFailure(runtime.engine, automaticOptions(props))
           throw error
+        }
       }
     } while (interrupted === 'layout:stale')
   } finally {

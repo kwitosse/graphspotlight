@@ -9,6 +9,7 @@ import type {
   GraphLayerContext,
   GraphLayerMountContext
 } from './layers.js'
+import { fontVersion } from './font-loads.js'
 import type { GraphSvgPrimitive } from './svg-primitives.js'
 import { resolveEdgeGeometries } from './edge-geometry.js'
 import { nodeExtent } from './node-shapes.js'
@@ -550,10 +551,15 @@ export function createGraphAnnotationLayer(options: {
     )
   const { registry, sourceContext, measureText = createTextMeasure() } = options
   let cache = new Map<string, { text: string; layout: LabelTextLayout }>(),
+    measuredFonts = fontVersion(),
     disposed = false
   const invalidators = new Set<() => void>()
   const resolution = (snapshot: RenderSnapshot) => {
     if (disposed) throw new Error('Annotation layer is disposed.')
+    if (measuredFonts !== fontVersion()) {
+      measuredFonts = fontVersion()
+      cache = new Map()
+    }
     const state = registry.getState(),
       capturedCache = cache,
       context = sourceContext()
