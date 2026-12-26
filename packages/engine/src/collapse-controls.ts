@@ -1,10 +1,10 @@
 import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
-import {
-  nodeBodyExtent,
-  type GraphLayerContext,
-  type HtmlGraphLayer,
-  type RenderNode
+import type {
+  GraphLayerContext,
+  HtmlGraphLayer,
+  RenderNode
 } from '@graphspotlight/renderer'
+import { nodeBodyExtent } from '@graphspotlight/renderer/internal'
 import { groupRectangles } from './group-layer.js'
 import { groupViewNodeId } from './grouped-view.js'
 import {

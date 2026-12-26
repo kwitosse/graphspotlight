@@ -24,38 +24,40 @@ import {
   type Unsubscribe,
   type GraphEvent
 } from '@graphspotlight/core'
+import type {
+  PickResult,
+  GraphItemRef,
+  ScreenPoint,
+  ViewportState,
+  InteractionRenderState,
+  InteractionStyleInput,
+  RenderThemeInput,
+  InteractionStyleMode,
+  ResolvedInteractionStyleSet,
+  ResolvedTheme,
+  DisplayDetailOptions,
+  ViewportPartial,
+  ViewportConstraints,
+  WorldRectangle,
+  FitBoundsOptions,
+  InteractionRenderStateInput,
+  ViewportSize,
+  GraphRegionCaptureOptions,
+  GraphRegionCaptureStart,
+  GraphNodeDragGroupOptions,
+  GraphNodeDragGroupStart
+} from '@graphspotlight/renderer'
 import {
   createViewportConstraints,
   createViewport,
   worldToScreen,
   resolveGraphItemAnchor,
-  type PickResult,
-  type GraphItemRef,
   screenToWorld,
   resolveRenderTheme,
   mergeInteractionRenderState,
   renderColorScheme,
-  type ScreenPoint,
-  type ViewportState,
-  type InteractionRenderState,
-  type InteractionStyleInput,
-  type RenderThemeInput,
-  type InteractionStyleMode,
-  type ResolvedInteractionStyleSet,
-  type ResolvedTheme,
-  type DisplayDetailOptions,
-  type ViewportPartial,
-  type ViewportConstraints,
-  type WorldRectangle,
-  type FitBoundsOptions,
-  type InteractionRenderStateInput,
-  type ViewportSize,
-  type GraphRegionCaptureOptions,
-  type GraphRegionCaptureStart,
-  type GraphNodeDragGroupOptions,
-  type GraphNodeDragGroupStart
-} from '@graphspotlight/renderer'
-import { normalizeDisplayDetailOptions } from '@graphspotlight/renderer/internal'
+  normalizeDisplayDetailOptions
+} from '@graphspotlight/renderer/internal'
 import {
   normalizeAdditionalLabels,
   type AdditionalLabel,

@@ -4,7 +4,7 @@ import type {
   RenderNode,
   RenderSnapshot
 } from './contract.js'
-import { flattenEdgePath, isTransparentEdgePaint } from './edge-crossings.js'
+import { flattenEdgePath, isTransparentEdgePaint } from './edge-paths.js'
 import { createEdgeShaper, type EdgePathGeometry } from './edge-geometry.js'
 import {
   NODE_SHAPE_OUTLINES,

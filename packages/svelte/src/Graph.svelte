@@ -26,28 +26,11 @@
     updateGraphViewport,
     type GraphPresentation
   } from '@graphspotlight/engine/internal'
-  import {
-    attachGraphInput,
-    attachGraphItemList,
-    type GraphDomInputHandle,
-    type GraphItemListHandle,
-    createGraphInputEvents,
-    createHighlightState,
-    createSelectionState,
-    highlightToInteractionRenderState,
-    resolveGraphInputPolicy,
-    selectionToInteractionRenderState,
-    type SelectionState
-  } from '@graphspotlight/interactions'
+  import type { GraphDomInputHandle, GraphItemListHandle, SelectionState } from '@graphspotlight/interactions'
+  import { attachGraphInput, attachGraphItemList, createGraphInputEvents, createHighlightState, createSelectionState, highlightToInteractionRenderState, resolveGraphInputPolicy, selectionToInteractionRenderState } from '@graphspotlight/interactions/internal'
   import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
-  import {
-    CanvasGraphRenderer,
-    createViewport,
-    exportGraphImage,
-    exportGraphSvg,
-    type GraphRenderer,
-    type ViewportState
-  } from '@graphspotlight/renderer'
+  import type { GraphRenderer, ViewportState } from '@graphspotlight/renderer'
+  import { OnDemandCanvasGraphRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphspotlight/renderer/internal'
   import { graphHosts, setGraphEngine } from './host.js'
   import type { GraphHandle, GraphProps } from './props.js'
 
@@ -194,7 +177,7 @@
     keptViewport = null
     framing = undefined
     try {
-      renderer = factory?.() ?? new CanvasGraphRenderer()
+      renderer = factory?.() ?? new OnDemandCanvasGraphRenderer()
       applied = presentation()
       appliedTheme = theme
       appliedStyles = [interactionStyles, interactionStyleMode]

@@ -1,9 +1,9 @@
 import type { GraphAttributes } from '@graphspotlight/core'
+import type { ResolvedTheme } from '@graphspotlight/renderer'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
-  type ResolvedTheme
-} from '@graphspotlight/renderer'
-import { parseOpaqueColor } from '@graphspotlight/renderer/internal'
+  parseOpaqueColor
+} from '@graphspotlight/renderer/internal'
 
 /** How one group looks, open and closed. */
 export interface GraphGroupStyle {

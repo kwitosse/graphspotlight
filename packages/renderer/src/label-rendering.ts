@@ -58,11 +58,8 @@ import {
   screenToWorld,
   type ScreenPoint
 } from './viewport.js'
-import {
-  isPlainNodeLabel,
-  labelIndexOf,
-  readLabelFields
-} from './label-index.js'
+import { isPlainNodeLabel, readLabelFields } from './label-fields.js'
+import { LARGE_GRAPH_ITEMS, largeGraphTools } from './large-graphs.js'
 import { LABEL_FIELDS, LabelCollisions, LabelView } from './label-scan.js'
 
 /**
@@ -932,8 +929,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const { labels: source } = snapshot
   const visibleOnly = (measure as LabelMeasure).visibleOnly === true
   const index =
-    estimate && (mode === 'automatic' || visibleOnly)
-      ? labelIndexOf(source, snapshot.nodes)
+    estimate &&
+    (mode === 'automatic' || visibleOnly) &&
+    source.length >= LARGE_GRAPH_ITEMS
+      ? (largeGraphTools()?.labelIndexOf(source, snapshot.nodes) ?? null)
       : null
   const nodeDetail = snapshot.displayDetail?.nodeLabels ?? 'all'
   const ordinaryNodes =

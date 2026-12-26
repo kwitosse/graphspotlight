@@ -1,12 +1,10 @@
-import { type GraphBounds, type Point } from '@graphspotlight/core'
-import {
-  fitBounds,
-  type FitBoundsOptions,
-  panBy,
-  type ScreenPoint,
-  type ViewportState,
-  zoomAt
+import type { GraphBounds, Point } from '@graphspotlight/core'
+import type {
+  FitBoundsOptions,
+  ScreenPoint,
+  ViewportState
 } from '@graphspotlight/renderer'
+import { fitBounds, panBy, zoomAt } from '@graphspotlight/renderer/internal'
 import {
   areNullablePointsEqual,
   arePointsEqual,

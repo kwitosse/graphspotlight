@@ -6,7 +6,7 @@ import {
   createNumericStyleScale,
   createRadiusStyleScale,
   renderColorScheme
-} from '@graphspotlight/renderer'
+} from '@graphspotlight/renderer/internal'
 
 import { setControlStyleRules } from './engine-rendering.js'
 import type { GraphEngine } from './graph-engine.js'

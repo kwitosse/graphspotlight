@@ -55,6 +55,17 @@ are for `0.1.0-alpha.2`, React Flow 13.1.0, Cytoscape.js 3.35.1 and Sigma.js
 GraphSpotlight loads its automatic first layout and a few less common parts only
 when a graph needs them.
 
+Later versions have more features and are larger. Measured the same way:
+
+| gzip, KB (React not included) | `Graph` | `SlimGraph` |
+| ----------------------------- | ------: | ----------: |
+| `0.1.0-alpha.2`               |   140.5 |       119.7 |
+| `0.1.0-alpha.6`               |   172.1 |       150.8 |
+| Source after `0.1.0-alpha.6`  |   188.1 |       176.0 |
+
+So both are now larger than Cytoscape.js. `pnpm bundle:size` in the repository
+root measures the current source.
+
 | By default     | Test nodes readable | Keyboard                           |
 | -------------- | ------------------: | ---------------------------------- |
 | GraphSpotlight |              3 of 3 | Select nodes and edges, move nodes |

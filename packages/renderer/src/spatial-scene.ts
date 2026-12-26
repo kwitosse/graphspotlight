@@ -7,10 +7,10 @@ import {
 import { badgeBounds } from './node-decorations.js'
 import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
 import { createScreenProjector, type ScreenPoint } from './viewport.js'
-import {
-  type EdgeCrossingContext,
-  type EdgeCrossingReport,
-  type EdgeCrossingDisplay
+import type {
+  EdgeCrossingContext,
+  EdgeCrossingReport,
+  EdgeCrossingDisplay
 } from './edge-crossings.js'
 import type { LabelPlacementContext } from './label-placement.js'
 import {

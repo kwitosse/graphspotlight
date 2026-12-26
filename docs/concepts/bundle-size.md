@@ -27,7 +27,7 @@ export function ServiceMap({ graph }: Pick<GraphProps, 'graph'>) {
 | [Edge flow](edge-flow.md)                                 | Yes     | No          |
 | Style transitions                                         | Yes     | No          |
 | Edge crossing jumps                                       | Yes     | No          |
-| First download with Vite, minified and gzipped            | 140 KB  | 119 KB      |
+| First download with Vite, minified and gzipped            | 184 KB  | 172 KB      |
 
 Sizes are without React and were measured with one component in an otherwise
 empty app. Import only one of the two components. An app that uses both ships
@@ -35,15 +35,43 @@ the code of both.
 
 Without React, pass `new SlimCanvasGraphRenderer()` from
 `@graphspotlight/renderer` to `createGraphEngine` instead of
-`new CanvasGraphRenderer()`.
+`new CanvasGraphRenderer()`. To keep every feature, pass
+`new OnDemandCanvasGraphRenderer()`. The components use it, too. It loads edge
+flow, style transitions and crossing jumps when you first turn them on.
 
 ## What loads later
 
 [PDF export](pdf-export.md) is only part of apps that import it.
 
-The automatic first layout and the
-[route and label repair](../local-artifact-repair.md) load when they first run.
+These parts of `Graph` load when an app first needs them, 50 KB in total:
+
+| Part                                                     | Loads when                              |
+| -------------------------------------------------------- | --------------------------------------- |
+| Automatic first layout                                   | Nodes have no positions                 |
+| [Route and label repair](../local-artifact-repair.md)    | It first runs                           |
+| [Edge flow](edge-flow.md), style transitions, line jumps | Your app sets options for one of them   |
+| Tooltips and neighbor highlights                         | `tooltip` or `highlightNeighbors` is on |
+| Images in nodes                                          | A node style names an image             |
+| Camera that follows new nodes                            | `followNewNodes` is on                  |
+| Faster picking and labels in large graphs                | A graph has hundreds of items           |
+
+What is on screen from the start, such as labels, icons and groups, is always
+part of the first download.
+
 This works in bundlers that split code, such as Vite, webpack, the Angular CLI
-and esbuild with `splitting`. In the last two, both load at the start if your app
-imports a layout from `@graphspotlight/layouts`. Pass a
-`layout`, positions or `layout={null}` if you do not want the extra request.
+and esbuild with `splitting`. In the last two, a part loads at the start if your
+app imports the root entry of its package, for example a layout from
+`@graphspotlight/layouts`. Pass a `layout`, positions or `layout={null}` if you do
+not want the request for the first layout.
+
+Options for edge flow, style transitions and line jumps take effect a moment
+after you set them for the first time, and invalid ones are reported as an
+uncaught error. If you export an image right away, create
+the renderer with `new CanvasGraphRenderer()`, which has everything from the
+start.
+
+## How the size is kept in check
+
+`pnpm bundle:size` measures both components with Vite and esbuild. The unit tests
+fail when one of them exceeds its limit in `scripts/bundle-size.mjs`, or when the
+sizes on this page are out of date.
