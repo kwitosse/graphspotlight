@@ -259,11 +259,13 @@ test('persistent-note-leader distinguishes covered and off-frame anchors in save
 
 test('persistent-note-leader rejects a foreign saved owner and keeps controls usable at 320px', async ({
   browser,
+  browserName,
   baseURL
 }) => {
   const page = await browser.newPage({
     viewport: { width: 320, height: 760 },
-    isMobile: true,
+    // Firefox has no mobile mode.
+    isMobile: browserName !== 'firefox',
     hasTouch: true
   })
   try {

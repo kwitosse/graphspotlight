@@ -122,6 +122,7 @@ test('node-microcharts picks visible ring and bar marks across zoom and exports 
 
 test('narrow touch viewport exposes zero, missing and grouped values by keyboard', async ({
   browser,
+  browserName,
   baseURL
 }) => {
   const page = await browser.newPage({
@@ -129,7 +130,8 @@ test('narrow touch viewport exposes zero, missing and grouped values by keyboard
     viewport: { width: 320, height: 780 },
     deviceScaleFactor: 2,
     hasTouch: true,
-    isMobile: true
+    // Firefox has no mobile mode.
+    isMobile: browserName !== 'firefox'
   })
   try {
     await page.goto(story)

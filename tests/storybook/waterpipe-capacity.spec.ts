@@ -129,12 +129,14 @@ test.describe('touch at 320 CSS pixels', () => {
   test.use({
     viewport: { width: 320, height: 680 },
     hasTouch: true,
-    isMobile: true
+    // Firefox has no mobile mode.
+    isMobile: ({ browserName }, use) => use(browserName !== 'firefox')
   })
 
   test('waterpipe-capacity supports direct taps and native scrolling at 320 CSS pixels', async ({
     page,
-    context
+    context,
+    browserName
   }) => {
     await page.goto(storyPath)
     const slider = page.getByRole('slider', { name: 'Capacity for S→A' })
@@ -170,6 +172,8 @@ test.describe('touch at 320 CSS pixels', () => {
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBe(320)
 
+    // Real touches need the Chromium DevTools protocol.
+    if (browserName !== 'chromium') return
     // A real one-finger swipe starting on A→B must scroll the page without
     // selecting the pipe. The browser can cancel the SDK's pending tap.
     await canvas.scrollIntoViewIfNeeded()

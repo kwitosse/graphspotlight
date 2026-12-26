@@ -272,7 +272,8 @@ test.describe('linked-graph-views mobile', () => {
   test.use({
     viewport: { width: 390, height: 700 },
     hasTouch: true,
-    isMobile: true
+    // Firefox has no mobile mode.
+    isMobile: ({ browserName }, use) => use(browserName !== 'firefox')
   })
 
   test('stacks the graphs and keeps both sets of controls available without horizontal scrolling', async ({
