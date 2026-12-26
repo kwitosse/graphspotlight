@@ -1,9 +1,21 @@
 import type { GraphId } from '@graphspotlight/core'
-import type { RenderLabel, RenderNode, RenderSnapshot } from './contract.js'
+import type {
+  RenderEdge,
+  RenderLabel,
+  RenderNode,
+  RenderSnapshot
+} from './contract.js'
 import { renderNodesByKey } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import { labelStyleBox } from './label-layout.js'
-import { LABEL_FIELDS, type LabelView } from './label-scan.js'
+import {
+  compareLabelWeights,
+  createLabelWeights,
+  nodeLabelSize,
+  sortByWeight
+} from './label-order.js'
+import { LABEL_FIELDS, SIZE_FIELD, type LabelView } from './label-scan.js'
+import { nodeExtent, nodeZoom } from './node-shapes.js'
 import { reachBelow } from './node-decorations.js'
 import { recordChanges, type RecordChanges } from './record-changes.js'
 
@@ -58,6 +70,16 @@ export function readLabelFields(
   values[at + 4] = height
   values[at + 5] = reachBelow(owner)
   values[at + 6] = Math.max(0, owner.style.strokeWidth)
+  values[at + 7] = nodeZoom(owner, 0)
+  const { x, y } = nodeExtent(owner)
+  // Without a limit, the outline always has its complete width.
+  values[at + 8] =
+    owner.style.haloWidth! > 0 ||
+    owner.style.minSize === 0 ||
+    !(Math.min(x, y) > 0)
+      ? Infinity
+      : 2 * Math.min(x, y)
+  values[at + SIZE_FIELD] = nodeLabelSize(owner)
   return true
 }
 
@@ -107,6 +129,13 @@ export class LabelIndex {
   // One bit per label, which sorts and deduplicates a selection.
   private readonly bits: Uint32Array
   private readonly found: Uint32Array
+  /** For each place in the label array, its place by weight, and back. */
+  private ranking: {
+    readonly edges: object
+    readonly ranks: Uint32Array
+    readonly places: Uint32Array
+  } | null = null
+  private touched: ReadonlySet<number> = new Set()
   private active: { interaction: object; indexes: ReadonlySet<number> } | null =
     null
 
@@ -226,6 +255,7 @@ export class LabelIndex {
       owners[at] = undefined
       values.fill(0, from, to)
     }
+    this.touched = new Set(places)
     // Includes labels that were hidden before.
     for (const at of places) if (this.isUnplaced(at)) places.delete(at)
     this.rest = places.size > 0 ? [...this.unplaced, ...places] : this.unplaced
@@ -295,13 +325,63 @@ export class LabelIndex {
       bits[index >>> 5] &= ~(1 << (index & 31))
     for (const index of hidden) bits[index >>> 5] &= ~(1 << (index & 31))
     for (const index of extra) bits[index >>> 5] |= 1 << (index & 31)
-    let count = 0
-    for (let word = 0; word < bits.length; word++) {
-      for (let left = bits[word]; left; left &= left - 1)
-        found[count++] = word * 32 + 31 - Math.clz32(left & -left)
-      bits[word] = 0
+    return found.subarray(0, readBits(bits, found))
+  }
+
+  /**
+   * Puts selected positions in the order in which labels get their place. The
+   * order of the original labels is kept, so a frame only reads it.
+   */
+  byWeight(
+    selected: ArrayLike<number>,
+    labels: readonly RenderLabel[],
+    nodes: readonly RenderNode[],
+    edges: readonly RenderEdge[]
+  ): Uint32Array {
+    const { base } = recordChanges(edges)
+    if (this.ranking?.edges !== base) {
+      const weigh = createLabelWeights(this.nodes, edges)
+      const places = sortByWeight(Array.from(this.labels.keys()), (at) =>
+        weigh(this.labels[at], this.owners[at])
+      )
+      const ranks = new Uint32Array(places.length)
+      places.forEach((at, rank) => (ranks[at] = rank))
+      this.ranking = { edges: base, ranks, places }
     }
-    return found.subarray(0, count)
+    const { ranks, places } = this.ranking
+    const weigh = createLabelWeights(nodes, edges)
+    const weighBase = createLabelWeights(this.nodes, edges)
+    const moved = new Set<number>()
+    for (const at of this.touched)
+      if (compareLabelWeights(weigh(labels[at]), weighBase(this.labels[at])))
+        moved.add(at)
+    const { bits } = this
+    const late: number[] = []
+    for (let i = 0; i < selected.length; i++) {
+      const at = selected[i]
+      if (moved.has(at)) late.push(at)
+      else bits[ranks[at] >>> 5] |= 1 << (ranks[at] & 31)
+    }
+    const sorted = new Uint32Array(selected.length)
+    let count = readBits(bits, sorted)
+    for (let i = 0; i < count; i++) sorted[i] = places[sorted[i]]
+    for (const at of late) {
+      const weight = weigh(labels[at])
+      let low = 0,
+        high = count
+      while (low < high) {
+        const middle = (low + high) >>> 1
+        const other = sorted[middle]
+        if (
+          (compareLabelWeights(weigh(labels[other]), weight) || other - at) < 0
+        )
+          low = middle + 1
+        else high = middle
+      }
+      sorted.copyWithin(low + 1, low, count++)
+      sorted[low] = at
+    }
+    return sorted
   }
 
   /** Indexed labels of nodes with an interaction state. */
@@ -326,6 +406,17 @@ export class LabelIndex {
       : null
     return indexes
   }
+}
+
+/** Moves the numbers of all set bits into a list, and returns their count. */
+function readBits(bits: Uint32Array, into: Uint32Array): number {
+  let count = 0
+  for (let word = 0; word < bits.length; word++) {
+    for (let left = bits[word]; left; left &= left - 1)
+      into[count++] = word * 32 + 31 - Math.clz32(left & -left)
+    bits[word] = 0
+  }
+  return count
 }
 
 const indexes = new WeakMap<object, LabelIndex | object>()

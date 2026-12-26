@@ -791,6 +791,7 @@ function mergeNodeStyle<TBase extends NodeStyleInput>(
     assignString(result, input, 'stroke')
     assignSize(result, input, 'strokeWidth')
     assignSize(result, input, 'radius')
+    assignSize(result, input, 'minSize')
     assignSize(result, input, 'haloWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')
@@ -855,6 +856,7 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...stringProp(input, 'fontFamily'),
     ...numberProp(input, 'fontSize'),
     ...stringProp(input, 'fontWeight'),
+    ...numberProp(input, 'priority'),
     ...numberProp(input, 'maxWidth'),
     ...numberProp(input, 'maxLines'),
     ...numberProp(input, 'lineHeight'),

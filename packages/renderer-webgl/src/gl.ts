@@ -1,4 +1,5 @@
 import { NODE_SHAPE_OUTLINES } from '@graphspotlight/renderer'
+import { FULL_OUTLINE_SIZE } from '@graphspotlight/renderer/internal'
 
 import type { CameraPlacement } from './camera-frames.js'
 import { linkProgram, required, type GlProgram } from './gl-program.js'
@@ -94,6 +95,7 @@ in vec4 aBody;
 in vec2 aShape;
 in vec4 aFill;
 in vec4 aStroke;
+in float aMinSize;
 uniform vec2 uSize;
 uniform vec2 uOffset;
 uniform float uScale;
@@ -107,15 +109,19 @@ out vec4 vStrokeColor;
 void main() {
   // Sharp polygon corners reach farther than the stroke is wide.
   float reach = aShape.x > ${NODE_SHAPE_CODES.triangle}.0 - 0.5 ? 2.0 : 0.5;
-  float pad = aShape.y * reach + 1.5 / uRatio;
   vec2 body = aBody.zw * uScale;
+  body *= max(1.0, 0.5 * abs(aMinSize) / max(1e-6, max(body.x, body.y)));
+  float stroke = aShape.y;
+  if (aMinSize > 0.0)
+    stroke *= min(1.0, 2.0 * min(body.x, body.y) / ${FULL_OUTLINE_SIZE}.0);
+  float pad = stroke * reach + 1.5 / uRatio;
   vec2 extent = body + vec2(pad);
   vLocal = aCorner * extent;
   vec2 p = (aBody.xy * uScale + vLocal + uOffset) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
   vHalf = body;
   vShape = aShape.x;
-  vStroke = aShape.y;
+  vStroke = stroke;
   vFill = aFill;
   vStrokeColor = aStroke;
 }`
@@ -236,7 +242,7 @@ export class WebGLSceneProgram {
       NODE_VERTEX,
       NODE_FRAGMENT,
       ['uSize', 'uOffset', 'uScale', 'uRatio'],
-      ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke']
+      ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke', 'aMinSize']
     )
     this.edgeBuffer = required(gl.createBuffer(), 'edge buffer')
     this.nodeBuffer = required(gl.createBuffer(), 'node buffer')
@@ -264,7 +270,7 @@ export class WebGLSceneProgram {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer)
     attribute(gl, this.nodeProgram.attributes.aCorner, 2, 8, 0)
     this.pointNodes(0)
-    for (const name of ['aBody', 'aShape', 'aFill', 'aStroke']) {
+    for (const name of ['aBody', 'aShape', 'aFill', 'aStroke', 'aMinSize']) {
       const location = this.nodeProgram.attributes[name]
       if (location >= 0) gl.vertexAttribDivisor(location, 1)
     }
@@ -302,7 +308,8 @@ export class WebGLSceneProgram {
       ['aBody', 4, 0],
       ['aShape', 2, 16],
       ['aFill', 4, 24],
-      ['aStroke', 4, 40]
+      ['aStroke', 4, 40],
+      ['aMinSize', 1, 56]
     ] as const)
       attribute(
         gl,

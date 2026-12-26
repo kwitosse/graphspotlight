@@ -110,8 +110,9 @@ Edge, arrow, and label behavior:
 Drawing, labels, arrow direction, and picking share the same derived route.
 Derivation never modifies graph records or the renderer snapshot.
 
-By default, labels that would cover each other are left out, and labels disappear
-when the view is zoomed far out. Pass `labels: { mode: 'all' }` to draw every
+By default, labels that would cover each other are left out. Larger nodes keep
+their name first, or nodes with a higher `label.priority` in their style. When
+the view is zoomed far out, only a few names stay. Pass `labels: { mode: 'all' }` to draw every
 label. You can also tune the default:
 
 ```ts

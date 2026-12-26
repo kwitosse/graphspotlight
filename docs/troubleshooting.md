@@ -158,10 +158,13 @@ Check the `interactive` prop if some behaviors were disabled.
 
 ## Labels disappear while zooming
 
-`CanvasGraphRenderer` hides ordinary labels that would overlap, node labels
-below a zoom of 0.35 and edge labels below a zoom of 1. Set `labels.minZoom`
-and `labels.edgeMinZoom` to change the thresholds, or `labels: { mode: 'all' }`
-to draw every visible label. Selected, focused, hovered, highlighted and dragged
+`CanvasGraphRenderer` hides ordinary labels that would overlap. Below a zoom of
+0.35 it only shows the names of large nodes and of a few important ones. Below a
+zoom of 1 it shows edge labels only in graphs of up to 200 edges, where the edge
+is long enough. Set
+`labels.minZoom` and `labels.edgeMinZoom` for exact limits, `label.priority` in
+a style to choose which names come first, or `labels: { mode: 'all' }` to draw
+every visible label. Selected, focused, hovered, highlighted and dragged
 items receive priority. `label.visible: false` always hides a label.
 
 ## Image export fails
