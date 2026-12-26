@@ -30,6 +30,7 @@ import {
 import { InteractionFade } from './interaction-fade.js'
 import { itemLabels, pickRenderLabel } from './label-picking.js'
 import type { PresentationEnvironment } from './presentation-environment.js'
+import { observeFontLoads, raiseFontVersion, usesFont } from './font-loads.js'
 import { fitCanvasPixelRatio, observeDevicePixelRatio } from './pixel-ratio.js'
 import type {
   StylePaintSample,
@@ -186,6 +187,7 @@ export class SlimCanvasGraphRenderer<
    */
   protected resizePending = false
   private stopObservingPixelRatio: (() => void) | null = null
+  private stopObservingFonts: (() => void) | null = null
   /** @internal */
   protected labelOptions: ResolvedAutomaticLabelOptions
   private labelRetry: ReturnType<typeof setTimeout> | null = null
@@ -352,12 +354,38 @@ export class SlimCanvasGraphRenderer<
     this.invalidationHandler = handler
   }
 
-  /** Remeasure labels after fonts become ready or application font changes. */
+  /**
+   * Measures labels again and draws. A mounted renderer does this by itself when
+   * a web font that it uses has loaded. Call it after other font changes.
+   */
   invalidateLabels(): void {
     this.assertActive()
+    raiseFontVersion()
     this.labelMetrics?.clear()
     this.resolvedLabels = null
+    this.invalidateViewportRaster()
     this.invalidateLayers()
+  }
+
+  private updateFonts(names: (fontFamily: string) => boolean): void {
+    if (!this.lastSnapshot) return
+    const drawsOwnText = this.visuals.hasResolvers()
+    // Custom visuals and layers can use any font.
+    if (
+      !drawsOwnText &&
+      !this.layers.hasEnabledLayers() &&
+      !usesFont(this.lastSnapshot, names)
+    )
+      return
+    if (!drawsOwnText) {
+      this.invalidateLabels()
+      return
+    }
+    raiseFontVersion()
+    this.labelMetrics?.clear()
+    this.invalidateViewportRaster()
+    // Drops the resolved labels too, and asks for a single frame.
+    this.visuals.invalidate()
   }
 
   /** @internal */
@@ -418,6 +446,10 @@ export class SlimCanvasGraphRenderer<
       }
       throw error
     }
+    this.stopObservingFonts = observeFontLoads(
+      container.ownerDocument,
+      (names) => this.updateFonts(names)
+    )
     this.stopObservingPixelRatio = observeDevicePixelRatio(
       container.ownerDocument?.defaultView,
       () => {
@@ -443,6 +475,8 @@ export class SlimCanvasGraphRenderer<
       errors.push(error)
     }
     this.stopObservingPixelRatio = null
+    this.stopObservingFonts?.()
+    this.stopObservingFonts = null
     this.canvasPixelRatio = null
     this.resizePending = false
     try {

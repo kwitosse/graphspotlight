@@ -2615,6 +2615,65 @@ it('places labels once more when a slow frame ran out of time', () => {
   }
 })
 
+describe('web fonts that arrive late', () => {
+  const setup = (options = {}) => {
+    const context = new FakeCanvasContext()
+    const container = new FakeContainer(new FakeCanvas(context))
+    const fonts = new EventTarget()
+    Object.assign(container.ownerDocument, { fonts })
+    const renderer = new CanvasGraphRenderer(options)
+    const redraw = vi.fn()
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.setInvalidationHandler(redraw)
+    const snapshot = createSnapshot()
+    const labels = snapshot.labels.map((label) => ({
+      ...label,
+      style: { ...label.style, fontFamily: '"Late Font", sans-serif' }
+    }))
+    renderer.render({ ...snapshot, labels })
+    redraw.mockClear()
+    const load = (...families: string[]) =>
+      fonts.dispatchEvent(
+        Object.assign(new Event('loadingdone'), {
+          fontfaces: families.map((family) => ({ family }))
+        })
+      )
+    return {
+      context,
+      renderer,
+      redraw,
+      load,
+      snapshot: { ...snapshot, labels }
+    }
+  }
+
+  it('measures again and asks for one frame', () => {
+    const { context, renderer, redraw, load, snapshot } = setup()
+    const measure = vi.spyOn(context, 'measureText')
+    renderer.render(snapshot)
+    expect(measure).not.toHaveBeenCalled()
+    load('Other Font')
+    load()
+    expect(redraw).not.toHaveBeenCalled()
+    // Firefox keeps the quotes, and several styles can arrive at once.
+    load('"Late Font"', '"Late Font"')
+    expect(redraw).toHaveBeenCalledOnce()
+    renderer.render(snapshot)
+    expect(measure).toHaveBeenCalled()
+  })
+
+  it('redraws custom visuals for any font, and nothing after unmount', () => {
+    const { renderer, redraw, load } = setup({
+      visuals: { node: () => undefined }
+    })
+    load('Other Font')
+    expect(redraw).toHaveBeenCalledOnce()
+    renderer.unmount()
+    load('Late Font')
+    expect(redraw).toHaveBeenCalledOnce()
+  })
+})
+
 it('clears placement reports and restores Canvas state when text measurement fails', () => {
   const context = new FakeCanvasContext()
   const renderer = new CanvasGraphRenderer({
