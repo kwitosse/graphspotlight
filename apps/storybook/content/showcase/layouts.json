@@ -24,6 +24,14 @@
     "search": "live data update preserve positions direction layered hierarchical flow left right caller dependency graphUpdatePolicy new node labels"
   },
   {
+    "id": "keep-order--stable-hierarchy",
+    "file": "KeepOrder",
+    "task": "layout",
+    "title": "Keep the order when data changes",
+    "description": "Arrange a hierarchy again after an update, and nodes in the same layer stay in the order people know.",
+    "search": "live data update stable hierarchical layered layout keepOrder previousPositions mental map relayout reorder swap add remove node"
+  },
+  {
     "id": "fixed-nodes--arrange-around-fixed",
     "file": "DeliveryAreas",
     "task": "layout",

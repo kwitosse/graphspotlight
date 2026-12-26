@@ -46,6 +46,7 @@
   "grid-layout": "layout",
   "grouped-view": "explore",
   "hierarchical-groups": "layout",
+  "hierarchical-keep-order": "layout",
   "hierarchical-layout": "layout",
   "interactions-click-focus": "explore",
   "interactions-drag": "edit",

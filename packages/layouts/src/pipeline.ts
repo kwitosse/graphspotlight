@@ -113,6 +113,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
     labelPlacements: boolean
     groups?: true
     labelRoom?: true
+    previousPositions?: true
     measuresNodes?: true | 'sized'
   }>
   private readonly options: LayoutPipelineOptions<N, E>
@@ -152,6 +153,9 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
       }),
       ...(options.positions.layout.capabilities?.labelRoom && {
         labelRoom: true as const
+      }),
+      ...(options.positions.layout.capabilities?.previousPositions && {
+        previousPositions: true as const
       }),
       ...(options.positions.layout.capabilities?.measuresNodes && {
         measuresNodes: options.positions.layout.capabilities.measuresNodes
@@ -212,6 +216,9 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
           geometry,
           ...(context.groups && { groups: context.groups }),
           ...(context.labelSizes && { labelSizes: context.labelSizes }),
+          ...(context.previousPositions && {
+            previousPositions: context.previousPositions
+          }),
           signal: context.signal,
           output,
           candidateRevision: revision,

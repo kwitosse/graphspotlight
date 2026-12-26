@@ -27,9 +27,15 @@ import {
   separateGroups,
   type GroupBranch
 } from './hierarchical-groups.js'
-import { orderRanks } from './hierarchical-order.js'
+import { orderGroupedRanks, orderRanks } from './hierarchical-order.js'
 import { routeOrthogonalEdges } from './hierarchical-orthogonal.js'
 import { packParts, type PackablePart } from './hierarchical-packing.js'
+import {
+  edgesLeadingBack,
+  placeLikeBefore,
+  readPreviousPicture,
+  type PreviousPicture
+} from './hierarchical-previous.js'
 import { rankNodes } from './hierarchical-ranks.js'
 import { routeRankedEdges, type RankedBox } from './hierarchical-routes.js'
 
@@ -70,6 +76,15 @@ export interface HierarchicalLayoutOptions {
    * `true`. Has no effect in a graph with open groups.
    */
   readonly packComponents?: boolean
+  /**
+   * Arranges changed data like the picture before: nodes of a rank keep their
+   * order, cycles their direction and separate parts their place, even when
+   * another picture has fewer crossings. New nodes go next to their neighbors.
+   * An engine run knows the picture before. Pass `previousPositions` to your own
+   * calls of `run()`. Default `false`, so that the same graph always gets the
+   * same picture. `center` then only applies to the first one.
+   */
+  readonly keepOrder?: boolean
   readonly center?: Point
 }
 
@@ -80,6 +95,7 @@ export interface ResolvedHierarchicalLayoutOptions {
   readonly edgeSpacing: number
   readonly edgeRouting: HierarchicalLayoutEdgeRouting
   readonly packComponents: boolean
+  readonly keepOrder: boolean
   readonly center: Point
 }
 
@@ -88,20 +104,22 @@ export class HierarchicalLayout<
   EdgeData = unknown
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'hierarchical'
-  readonly capabilities = Object.freeze({
-    nodeGeometry: 'optional' as const,
-    measuresNodes: true,
-    edgeRoutes: true,
-    edgeRoutesByDefault: true,
-    groups: true,
-    labelRoom: true,
-    labelPlacements: false
-  })
+  readonly capabilities
 
   readonly options: ResolvedHierarchicalLayoutOptions
 
   constructor(options: HierarchicalLayoutOptions = {}) {
     this.options = normalizeHierarchicalLayoutOptions(options)
+    this.capabilities = Object.freeze({
+      nodeGeometry: 'optional' as const,
+      measuresNodes: true,
+      edgeRoutes: true,
+      edgeRoutesByDefault: true,
+      groups: true,
+      labelRoom: true,
+      labelPlacements: false,
+      previousPositions: this.options.keepOrder
+    })
   }
 
   get configurationKey(): string {
@@ -163,6 +181,14 @@ export class HierarchicalLayout<
       })
     }
 
+    const previous = this.options.keepOrder
+      ? readPreviousPicture(
+          context?.previousPositions,
+          snapshot.nodes,
+          this.options.direction
+        )
+      : undefined
+
     // Edges only connect nodes of one part, so each part gets its own picture.
     const parts =
       groups === undefined && this.options.packComponents
@@ -174,15 +200,14 @@ export class HierarchicalLayout<
         boxes,
         labels.edges,
         groups,
+        previous,
         geometrySnapshot === undefined,
         routeRequest !== 'ignore'
       )
     )
-    if (arranged.length > 1)
-      packParts(
-        arranged,
-        (this.options.nodeSpacing + this.options.rankSpacing) / 2
-      )
+    const partGap = (this.options.nodeSpacing + this.options.rankSpacing) / 2
+    if (previous !== undefined) placeLikeBefore(arranged, previous, partGap)
+    else if (arranged.length > 1) packParts(arranged, partGap)
     const centers = new Map<string, Point>()
     const routes = new Map<string, readonly Point[]>()
     for (const part of arranged) {
@@ -215,10 +240,15 @@ export class HierarchicalLayout<
       return freezeLayoutResult([], null)
     }
 
+    // A picture that follows another one stays where that one was.
     const offsetX =
-      this.options.center.x - (dagreBounds.minX + dagreBounds.maxX) / 2
+      previous === undefined
+        ? this.options.center.x - (dagreBounds.minX + dagreBounds.maxX) / 2
+        : 0
     const offsetY =
-      this.options.center.y - (dagreBounds.minY + dagreBounds.maxY) / 2
+      previous === undefined
+        ? this.options.center.y - (dagreBounds.minY + dagreBounds.maxY) / 2
+        : 0
     const positions = snapshot.nodes.map(({ id, key }): LayoutNodePosition => {
       const { x, y } = centers.get(key)!
       return { id, key, position: { x: x + offsetX, y: y + offsetY } }
@@ -268,6 +298,7 @@ export class HierarchicalLayout<
     boxes: ReadonlyMap<string, NodeBox>,
     labels: ReadonlyMap<string, LayoutSize>,
     groups: GroupBranch | undefined,
+    previous: PreviousPicture | undefined,
     isUnmeasured: boolean,
     wantsRoutes: boolean
   ): ArrangedPart {
@@ -303,18 +334,16 @@ export class HierarchicalLayout<
         points?: readonly Point[]
       }
     >()
+    const leadsBack = previous && edgesLeadingBack(nodes, edges, previous)
     for (const edge of edges) {
       const pair = directedPair(edge)
       let label = dagreEdges.get(pair)
       if (label === undefined) {
         label = { weight: 1 }
         dagreEdges.set(pair, label)
-        graph.setEdge(
-          dagreKey(edge.sourceKey),
-          dagreKey(edge.targetKey),
-          label,
-          dagreKey(edge.key)
-        )
+        const ends = [dagreKey(edge.sourceKey), dagreKey(edge.targetKey)]
+        if (leadsBack?.has(edge)) ends.reverse()
+        graph.setEdge(ends[0], ends[1], label, dagreKey(edge.key))
       } else {
         label.weight++
       }
@@ -338,13 +367,28 @@ export class HierarchicalLayout<
     const inputIndexes = new Map(
       nodes.map(({ key }, index) => [dagreKey(key), index])
     )
+    const inputIndex = (key: string) => inputIndexes.get(key)
+    const previousPlaces =
+      previous &&
+      new Map(nodes.map(({ key }) => [dagreKey(key), previous.across(key)]))
+    const previousPlace =
+      previousPlaces && ((key: string) => previousPlaces.get(key))
     if (nodes.length > 1 || groups !== undefined)
       runDagreLayout(graph, {
         // Groups restrict the order, and Dagre keeps to that.
-        ...(groups === undefined && {
-          customOrder: (ranked: unknown) =>
-            orderRanks(ranked as graphlib.Graph, (key) => inputIndexes.get(key))
-        })
+        ...(groups === undefined
+          ? {
+              customOrder: (ranked: unknown) =>
+                orderRanks(ranked as graphlib.Graph, inputIndex, previousPlace)
+            }
+          : previousPlace && {
+              customOrder: (ranked: unknown) =>
+                orderGroupedRanks(
+                  ranked as graphlib.Graph,
+                  inputIndex,
+                  previousPlace
+                )
+            })
       })
     else {
       const only = graph.node(dagreKey(nodes[0].key))
@@ -395,11 +439,15 @@ export class HierarchicalLayout<
     })
     let routes: ReadonlyMap<string, readonly Point[]> = new Map()
     if (wantsRoutes) {
+      const pointsOf = (edge: (typeof edges)[number]) => {
+        const points = dagreEdges.get(directedPair(edge))?.points
+        return points && leadsBack?.has(edge) ? [...points].reverse() : points
+      }
       const rankedEdges = edges.map((edge) => ({
         key: edge.key,
         sourceKey: edge.sourceKey,
         targetKey: edge.targetKey,
-        points: dagreEdges.get(directedPair(edge))?.points
+        points: pointsOf(edge)
       }))
       const routeOptions = {
         horizontal,
@@ -716,6 +764,10 @@ function normalizeHierarchicalLayoutOptions(
   if (typeof packComponents !== 'boolean') {
     throw new TypeError('Hierarchical layout packComponents must be a boolean.')
   }
+  const keepOrder = options.keepOrder ?? false
+  if (typeof keepOrder !== 'boolean') {
+    throw new TypeError('Hierarchical layout keepOrder must be a boolean.')
+  }
 
   validatePositiveSpacing(rankSpacing, 'rank spacing')
   validatePositiveSpacing(nodeSpacing, 'node spacing')
@@ -729,6 +781,7 @@ function normalizeHierarchicalLayoutOptions(
     edgeSpacing,
     edgeRouting,
     packComponents,
+    keepOrder,
     center: Object.freeze({ x: center.x, y: center.y })
   })
 }

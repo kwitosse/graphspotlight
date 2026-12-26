@@ -169,6 +169,11 @@ export interface LayoutRunContext {
    * capability `labelRoom`. Left out when there are none.
    */
   readonly labelSizes?: readonly LayoutLabelGeometry[]
+  /**
+   * Where the last run of the same layout and the user left the nodes, for a
+   * layout with the capability `previousPositions`. New nodes are missing.
+   */
+  readonly previousPositions?: readonly LayoutNodePosition[]
   readonly output?: LayoutOutputRequest
   /** Engine-owned only for opt-in layouts; never serialize to a Worker. */
   readonly signal?: AbortSignal
@@ -197,6 +202,11 @@ export interface LayoutCapabilities {
   readonly labelPlacements?: boolean
   /** The layout reads `context.labelSizes` and keeps room for labels. */
   readonly labelRoom?: boolean
+  /**
+   * The layout reads `context.previousPositions` to keep changed data close to
+   * the picture before.
+   */
+  readonly previousPositions?: boolean
   /**
    * The layout reads `context.groups` and keeps group boxes apart. Before a run
    * with open groups, the engine measures all nodes, so such a layout also gets

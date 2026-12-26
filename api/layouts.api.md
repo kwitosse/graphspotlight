@@ -487,6 +487,7 @@ class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements Grap
         labelRoom: true;
         measuresNodes: true;
         nodeGeometry: "optional";
+        previousPositions: boolean;
     }>;
     readonly options: ResolvedHierarchicalLayoutOptions;
     constructor(options?: HierarchicalLayoutOptions);
@@ -508,6 +509,7 @@ interface HierarchicalLayoutOptions {
     readonly edgeSpacing?: number;
     readonly edgeRouting?: HierarchicalLayoutEdgeRouting;
     readonly packComponents?: boolean;
+    readonly keepOrder?: boolean;
     readonly center?: Point;
 }
 
@@ -597,6 +599,7 @@ interface LayoutCapabilities {
     readonly edgeRoutesByDefault?: boolean;
     readonly labelPlacements?: boolean;
     readonly labelRoom?: boolean;
+    readonly previousPositions?: boolean;
     readonly groups?: boolean;
 }
 
@@ -779,6 +782,7 @@ class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<N, E> {
         labelRoom?: true;
         measuresNodes?: 'sized' | true;
         nodeGeometry: NonNullable<LayoutCapabilities['nodeGeometry']>;
+        previousPositions?: true;
     }>;
     constructor(options: LayoutPipelineOptions<N, E>);
     run(input: LayoutInput<N, E>, context?: LayoutRunContext): Promise<LayoutPipelineResult>;
@@ -860,6 +864,7 @@ interface LayoutRunContext {
     readonly geometry?: LayoutGeometrySnapshot;
     readonly groups?: readonly LayoutGroup[];
     readonly labelSizes?: readonly LayoutLabelGeometry[];
+    readonly previousPositions?: readonly LayoutNodePosition[];
     readonly output?: LayoutOutputRequest;
     readonly signal?: AbortSignal;
 }
@@ -906,6 +911,7 @@ interface LayoutWorkerInput {
     readonly snapshot: LayoutWorkerSnapshotDto;
     readonly geometry?: LayoutGeometrySnapshot;
     readonly groups?: readonly LayoutGroup[];
+    readonly previousPositions?: readonly LayoutNodePosition[];
     readonly output?: LayoutOutputRequest;
     readonly options?: LayoutWorkerPlainValue;
 }
@@ -1267,6 +1273,7 @@ interface ResolvedHierarchicalLayoutOptions {
     readonly edgeSpacing: number;
     readonly edgeRouting: HierarchicalLayoutEdgeRouting;
     readonly packComponents: boolean;
+    readonly keepOrder: boolean;
     readonly center: Point;
 }
 

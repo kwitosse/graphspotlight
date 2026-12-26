@@ -271,6 +271,7 @@ returns point bounds and routes edges around nodes of the default size. Asymmetr
 body center correctly relative to Dagre's padded rectangle.
 
 - `direction`: rank flow (`TB`, `BT`, `LR`, or `RL`), default `TB`
+- `keepOrder`: arranges changed data in the order of the picture before, default `false`
 - `rankSpacing`: distance between ranks, default `80`
 - `nodeSpacing`: distance between nodes within a rank, default `50`
 - `edgeSpacing`: separation used by Dagre between edge paths, default `20`
