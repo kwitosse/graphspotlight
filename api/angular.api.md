@@ -26,6 +26,9 @@ class GraphComponent {
     readonly layoutOptions: import("@angular/core").InputSignal<GraphEngineLayoutOptions | undefined>;
     readonly fitToViewOnLayout: import("@angular/core").InputSignal<GraphEngineFitOptions | boolean | undefined>;
     readonly followNewNodes: import("@angular/core").InputSignal<GraphFollowNewNodesOptions | boolean>;
+    readonly makeRoom: import("@angular/core").InputSignal<boolean>;
+    readonly pinnedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly pinOnDrag: import("@angular/core").InputSignal<boolean>;
     readonly theme: import("@angular/core").InputSignal<RenderThemeInput | undefined>;
     readonly interactionStyles: import("@angular/core").InputSignal<InteractionStyleInput | undefined>;
     readonly interactionStyleMode: import("@angular/core").InputSignal<InteractionStyleMode | undefined>;
@@ -65,6 +68,7 @@ class GraphComponent {
     readonly nodeDragEnd: OutputEmitterRef<GraphNodeDragEvent<any>>;
     readonly contextMenu: OutputEmitterRef<GraphContextMenuRequest<any, any>>;
     readonly selectionChange: OutputEmitterRef<SelectionState>;
+    readonly pinnedNodeIdsChange: OutputEmitterRef<readonly GraphId[]>;
     readonly collapsedGroupIdsChange: OutputEmitterRef<readonly string[]>;
     readonly collapsedNodeIdsChange: OutputEmitterRef<readonly GraphId[]>;
     readonly viewportChange: OutputEmitterRef<ViewportState>;
@@ -213,6 +217,21 @@ class GraphComponent {
             "isSignal": true;
             "required": false;
         };
+        "makeRoom": {
+            "alias": "makeRoom";
+            "isSignal": true;
+            "required": false;
+        };
+        "pinOnDrag": {
+            "alias": "pinOnDrag";
+            "isSignal": true;
+            "required": false;
+        };
+        "pinnedNodeIds": {
+            "alias": "pinnedNodeIds";
+            "isSignal": true;
+            "required": false;
+        };
         "rendererFactory": {
             "alias": "rendererFactory";
             "isSignal": true;
@@ -262,6 +281,7 @@ class GraphComponent {
         "nodeDrag": "nodeDrag";
         "nodeDragEnd": "nodeDragEnd";
         "nodeDragStart": "nodeDragStart";
+        "pinnedNodeIdsChange": "pinnedNodeIdsChange";
         "ready": "ready";
         "selectionChange": "selectionChange";
         "viewportChange": "viewportChange";
@@ -1128,6 +1148,7 @@ interface RenderThemeInput {
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
     readonly denseEdge?: Partial<DenseEdgeStyle> | false;
+    readonly pin?: NodeBadge | false;
 }
 
 // SelectionState

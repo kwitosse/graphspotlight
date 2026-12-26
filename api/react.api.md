@@ -332,6 +332,7 @@ interface GraphNodeContent<NodeData = unknown> {
     readonly data: NodeData | undefined;
     readonly selected: boolean;
     readonly hovered: boolean;
+    readonly pinned: boolean;
 }
 
 // GraphNodeDoubleClickEvent
@@ -412,6 +413,9 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly layoutOptions?: GraphEngineLayoutOptions;
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
     readonly followNewNodes?: GraphFollowNewNodesOptions | boolean;
+    readonly makeRoom?: boolean;
+    readonly pinnedNodeIds?: readonly GraphId[];
+    readonly pinOnDrag?: boolean;
     readonly theme?: RenderThemeInput;
     readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
@@ -444,6 +448,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly onDoubleClickZoomLifecycle?: (event: GraphInputDoubleClickZoomEvent) => void;
     readonly onPanCancel?: (reason: string) => void;
     readonly onSelectionChange?: (selection: GraphSelectionState, proposal?: GraphRegionProposal) => void;
+    readonly onPinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void;
     readonly onRegionChange?: (event: GraphRegionEvent) => void;
     readonly onHoverChange?: (target: GraphHoverTarget | null) => void;
     readonly onNodeClick?: (event: GraphNodeClickEvent<NodeData>) => void;

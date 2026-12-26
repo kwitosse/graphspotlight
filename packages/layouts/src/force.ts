@@ -151,7 +151,8 @@ export class ForceLayout<
         this.options,
         undefined,
         undefined,
-        context?.geometry
+        context?.geometry,
+        context?.fixedNodes
       )
     if (context?.signal?.aborted)
       throw createLayoutAbortError(
@@ -208,13 +209,21 @@ export function runForceKernel(
   options: ResolvedForceLayoutOptions,
   profile?: CompiledForceProfile,
   current: () => boolean = () => true,
-  geometry?: LayoutGeometrySnapshot
+  geometry?: LayoutGeometrySnapshot,
+  fixedNodes: readonly LayoutNodePosition[] = []
 ): LayoutResult {
+  const fixed = new Map(fixedNodes.map(({ key, position }) => [key, position]))
   if (geometry === undefined)
-    return simulateForces(snapshot, options, profile, current)
+    return simulateForces(snapshot, options, profile, current, fixed)
   // Large nodes cannot pass each other. So they find their place as points
   // first, which leaves fewer crossings, and take up their room afterwards.
-  const { positions } = simulateForces(snapshot, options, profile, current)
+  const { positions } = simulateForces(
+    snapshot,
+    options,
+    profile,
+    current,
+    fixed
+  )
   const settled = {
     ...snapshot,
     nodes: snapshot.nodes.map(({ id, key }, index) => ({
@@ -230,10 +239,12 @@ export function runForceKernel(
       options,
       profile,
       current,
+      fixed,
       bodyRadii(snapshot, geometry)
     ),
     geometry,
-    options.center
+    options.center,
+    fixed
   )
   assertCurrent(current)
   if (profile)
@@ -250,7 +261,8 @@ export function separateMeasuredNodes(
   snapshot: ForceKernelInput,
   candidate: LayoutResult,
   geometry: LayoutGeometrySnapshot,
-  center: Point
+  center: Point,
+  fixed: ReadonlyMap<string, Point> = new Map()
 ): LayoutResult {
   const count = snapshot.nodes.length
   // Every pass compares a node with the others above and below it. Their number
@@ -263,6 +275,7 @@ export function separateMeasuredNodes(
       result,
       geometry,
       {
+        ...(fixed.size > 0 && { fixedNodeKeys: [...fixed.keys()] }),
         maxIterations: SEPARATION_PASSES,
         maxPairChecks: Math.ceil(perPass * (SEPARATION_PASSES + 1))
       }
@@ -274,7 +287,7 @@ export function separateMeasuredNodes(
       positions: result.positions.map(({ id, key, position }) => ({
         id,
         key,
-        position: {
+        position: fixed.get(key) ?? {
           x: center.x + (position.x - center.x) * SEPARATION_GROWTH,
           y: center.y + (position.y - center.y) * SEPARATION_GROWTH
         }
@@ -307,6 +320,7 @@ function simulateForces(
   options: ResolvedForceLayoutOptions,
   profile: CompiledForceProfile | undefined,
   current: () => boolean,
+  fixed: ReadonlyMap<string, Point>,
   bodies?: readonly number[]
 ): LayoutResult {
   const graphNodes = snapshot.nodes
@@ -323,19 +337,21 @@ function simulateForces(
         {
           id: node.id,
           key: node.key,
-          position: clonePoint(options.center)
+          position: clonePoint(fixed.get(node.key) ?? options.center)
         }
       ],
-      boundsFromPoints([options.center])
+      boundsFromPoints([fixed.get(node.key) ?? options.center])
     )
   }
 
   const simulationNodes: ForceSimulationNode[] = graphNodes.map(
     (node, index) => {
+      const pin = fixed.get(node.key)
       const position =
-        node.position !== null && isFinitePoint(node.position)
+        pin ??
+        (node.position !== null && isFinitePoint(node.position)
           ? node.position
-          : fallbackPosition(index, graphNodes.length, options)
+          : fallbackPosition(index, graphNodes.length, options))
       if (profile) validateAccessorPosition(position)
 
       return {
@@ -345,7 +361,8 @@ function simulateForces(
         x: position.x,
         y: position.y,
         vx: 0,
-        vy: 0
+        vy: 0,
+        ...(pin && { fx: pin.x, fy: pin.y })
       }
     }
   )

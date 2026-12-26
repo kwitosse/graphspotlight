@@ -329,6 +329,9 @@ interface GraphProps {
     readonly layoutOptions?: GraphEngineLayoutOptions;
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
     readonly followNewNodes?: GraphFollowNewNodesOptions | boolean;
+    readonly makeRoom?: boolean;
+    readonly pinnedNodeIds?: readonly GraphId[];
+    readonly pinOnDrag?: boolean;
     readonly theme?: RenderThemeInput;
     readonly interactionStyles?: InteractionStyleInput;
     readonly interactionStyleMode?: InteractionStyleMode;
@@ -369,6 +372,7 @@ interface GraphProps {
     readonly onnodeDragEnd?: (event: GraphNodeDragEvent<any>) => void;
     readonly oncontextMenu?: (event: GraphContextMenuRequest<any, any>) => void;
     readonly onselectionChange?: (selection: SelectionState) => void;
+    readonly onpinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void;
     readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void;
     readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;
     readonly onviewportChange?: (viewport: ViewportState, source?: GraphViewportChangeSource) => void;
@@ -544,6 +548,7 @@ interface RenderThemeInput {
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
     readonly denseEdge?: Partial<DenseEdgeStyle> | false;
+    readonly pin?: NodeBadge | false;
 }
 
 // SelectionState

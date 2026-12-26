@@ -449,6 +449,10 @@ export function startSimulation<NodeData, EdgeData>(
     { geometry, fixedNodes },
     options,
     {
+      isPinned: (key) => runtime.pins.has(key),
+      get hasPins() {
+        return runtime.pins.ids.length > 0
+      },
       valid: () => {
         const state = runtime.viewRuntime.getState()
         return (

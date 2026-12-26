@@ -419,6 +419,9 @@ class CenterButton {
       <graphspotlight-graph
         [graph]="live()"
         [graphUpdatePolicy]="updatePolicy"
+        [makeRoom]="true"
+        [(pinnedNodeIds)]="pinned"
+        [pinOnDrag]="true"
         [layout]="ring"
         [rendererFactory]="createRenderer"
         [defaultSelection]="startSelection"
@@ -516,6 +519,7 @@ class Example {
     createTreeLayout({ nodeGap: 100, levelGap: 80 })
 
   readonly live = signal(orders)
+  readonly pinned = signal<readonly GraphId[]>(['shop'])
   readonly action = signal('None')
   readonly selection =
     signal<ReturnType<GraphComponent['selection']>>(undefined)
@@ -539,7 +543,8 @@ class Example {
     highlightedEdgeIds: ['buy']
   }
   readonly theme: ReturnType<GraphComponent['theme']> = {
-    node: { fill: '#0f766e', stroke: '#134e4a' }
+    node: { fill: '#0f766e', stroke: '#134e4a' },
+    pin: { position: 'top-right', color: '#b45309' }
   }
   readonly selectionLook: ReturnType<GraphComponent['interactionStyles']> = {
     selection: { node: { stroke: '#f59e0b' } }

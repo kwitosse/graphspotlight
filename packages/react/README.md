@@ -296,13 +296,18 @@ To add, remove or filter nodes without moving the others, set the update policy:
 The first data is still arranged and fitted. With `preserve`, later graph prop changes retain positions by normalized node ID and
 leave the viewport unchanged. Incoming finite `node.position` values remain
 authoritative. New nodes appear next to their neighbors, without
-covering other nodes or labels. If most edges point the same way, new nodes
+covering other nodes or labels. `makeRoom` lets nearby nodes move aside for them.
+If most edges point the same way, new nodes
 continue in that direction. The cache lives only for the mounted component instance and survives
 renderer recreation; call `ref.current?.clearPositionMemory()` to clear it.
 Changing the `layout` prop or calling `runLayout()` remains an explicit relayout,
 and controlled `viewport` props remain authoritative. Omitting the policy keeps
 the existing `relayout` behavior for graph prop changes. Without a `layout`, it
 arranges the nodes again but keeps them close to where they were.
+
+`pinOnDrag` keeps a node where a person drops it, also in a new layout.
+`pinnedNodeIds` and `onPinnedNodesChange` hold the pins in your state. See
+[pin nodes](../../docs/guides/common-tasks.md#pin-nodes-so-that-they-stay-in-place).
 
 ## HTML nodes and result lists
 

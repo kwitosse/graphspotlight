@@ -18,6 +18,10 @@
 - Set `graphUpdatePolicy="preserve"` when data is added later.
   Without it, a new `graph` object arranges and frames everything
   again.
+  Add `makeRoom` to let nearby nodes move aside for new ones.
+- To keep nodes in place through new layouts and data, use `pinOnDrag` or
+  `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
+  yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place. In Vue, Svelte and Angular, read the changing
   value before you build the predicate, as shown in the starter. The predicate

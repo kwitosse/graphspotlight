@@ -1917,6 +1917,7 @@ interface RenderThemeInput {
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
     readonly denseEdge?: Partial<DenseEdgeStyle> | false;
+    readonly pin?: NodeBadge | false;
 }
 
 // RenderViewIdentity
@@ -2077,6 +2078,7 @@ interface ResolvedTheme {
     readonly label: ResolvedLabelStyle;
     readonly edgeLabel?: ResolvedLabelStyle;
     readonly denseEdge?: DenseEdgeStyle;
+    readonly pin?: NodeBadge | false;
 }
 
 // RoadEdgeVisualOptions

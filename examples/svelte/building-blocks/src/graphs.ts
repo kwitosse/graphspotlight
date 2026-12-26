@@ -196,6 +196,10 @@ export function liveOrders(
   return {
     graph,
     graphUpdatePolicy: 'preserve',
+    makeRoom: true,
+    pinnedNodeIds: ['shop'],
+    pinOnDrag: true,
+    onpinnedNodesChange: (ids) => report(`Pinned ${ids.join(', ')}`),
     layout: ring,
     rendererFactory: createRenderer,
     selection,
@@ -208,7 +212,10 @@ export function liveOrders(
       highlightedNodeIds: ['shop', 'orders'],
       highlightedEdgeIds: ['buy']
     },
-    theme: { node: { fill: '#0f766e', stroke: '#134e4a' } },
+    theme: {
+      node: { fill: '#0f766e', stroke: '#134e4a' },
+      pin: { position: 'top-right', color: '#b45309' }
+    },
     interactionStyles: { selection: { node: { stroke: '#f59e0b' } } },
     interactionStyleMode: 'merge',
     onnodeClick: ({ nodeId }) => report(`Clicked ${nodeId}`),

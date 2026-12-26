@@ -262,6 +262,20 @@ image of its node. Badges still show.
 
 <a href="/storybook/?path=/story/node-icons-and-badges--from-data" target="_self">Try icons, images and badges in Storybook</a>.
 
+### Mark pinned nodes
+
+A [pinned node](./common-tasks.md#pin-nodes-so-that-they-stay-in-place) gets a badge
+of its own. The theme field `pin` takes the same fields as an entry of `badges`:
+
+```ts
+engine.setTheme({ pin: { position: 'top-right', color: '#b45309' } })
+
+// No marker.
+engine.setTheme({ pin: false })
+```
+
+Without a color, it follows the label color.
+
 ### Place labels inside nodes
 
 Set `placement: 'inside'` on a label to write it on the node. Text that does not

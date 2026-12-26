@@ -289,6 +289,8 @@ export interface ResolvedTheme {
   readonly edgeLabel?: ResolvedLabelStyle
   /** Omitted: edges look the same however many there are. */
   readonly denseEdge?: DenseEdgeStyle
+  /** The marker on pinned nodes. `false` or omitted: none. */
+  readonly pin?: NodeBadge | false
 }
 
 /**
@@ -618,7 +620,13 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
     fontWeight: '500',
     visible: true
   }),
-  denseEdge: Object.freeze({ opacity: 0.2, arrowSize: 4 })
+  denseEdge: Object.freeze({ opacity: 0.2, arrowSize: 4 }),
+  pin: Object.freeze({
+    position: 'top-left',
+    icon: 'M8 2h8v2l-1.5 1.5v5L18 14v2h-5v5l-1 2-1-2v-5H6v-2l3.5-3.5v-5L8 4z',
+    color: '#1e293b',
+    size: 16
+  })
 })
 
 /**

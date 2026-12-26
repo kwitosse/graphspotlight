@@ -188,6 +188,12 @@ export interface LayoutRunContext {
   readonly previousPositions?: readonly LayoutNodePosition[]
   /** The closed groups in the graph, or undefined when there are none. */
   readonly closedGroups?: readonly LayoutClosedGroup[]
+  /**
+   * The pinned nodes with their places, or undefined when there are none. The
+   * engine puts them back after the run, so a layout only needs this to arrange
+   * the other nodes around them.
+   */
+  readonly fixedNodes?: readonly LayoutNodePosition[]
   readonly output?: LayoutOutputRequest
   /** Engine-owned only for opt-in layouts; never serialize to a Worker. */
   readonly signal?: AbortSignal

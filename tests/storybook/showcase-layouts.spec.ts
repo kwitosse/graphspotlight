@@ -160,7 +160,7 @@ test('a long recipe folds into rows and its tools into a block', async ({
 
 test('shops follow a warehouse that was dragged', async ({ page }) => {
   const { pixels } = await open(page, 'fixed-nodes--arrange-around-fixed')
-  const from = await at(page, 0.721, 0.379)
+  const from = await at(page, 0.738, 0.379)
   const to = await at(page, 0.87, 0.6)
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()

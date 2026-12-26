@@ -471,6 +471,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
     if (moved?.key !== item.node.key) moved = { key: item.node.key, from }
     if (host.updateNodePosition) host.updateNodePosition(item.node.id, { x, y })
     else host.store.updateNodePosition(item.node.id, { x, y })
+    host.nodesMoved?.([item.node.id])
     sync()
     showFocus()
     status.textContent = movedText(item, {

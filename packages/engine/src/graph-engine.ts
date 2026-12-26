@@ -183,6 +183,8 @@ import { getItemPlace, type GraphItemPlace } from './item-place.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphAnimationHandle } from './animation.js'
+import { changePins, setPinnedNodeIds } from './pins.js'
+import { hasMadeRoom } from './position-memory.js'
 import { prepareLayoutTransition } from './layout-transition.js'
 import type {
   GraphSimulationOptions,
@@ -284,6 +286,8 @@ export class GraphEngine<
     this.state.interactionStyles =
       this.startupInteractionStyles[renderColorScheme(this.state.theme)]
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
+    this.state.pins.set(options.pinnedNodeIds ?? [])
+    this.state.pinOnDrag = options.pinOnDrag ?? false
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
     this.state.lifecycleObserverErrorHandler =
@@ -447,11 +451,38 @@ export class GraphEngine<
       // Closed groups only exist in the view.
       ...(view.status === 'current' ? view.snapshot.nodes : [])
     ])
-    const result = this.store.loadGraph(graph)
+    const transition = hasMadeRoom(graph)
+      ? prepareLayoutTransition(this.state, true)
+      : null
+    const result = this.store.loadGraph(this.withPinnedPlaces(graph))
+    transition?.start()
     warnIgnoredFields(graph)
-    if (this.store.snapshot().nodes.some(({ position }) => position !== null))
+    const { pins } = this.state
+    if (
+      this.store
+        .snapshot()
+        .nodes.some(({ key, position }) => position !== null && !pins.has(key))
+    )
       arrangedTogether.forgetPrevious()
     return result
+  }
+
+  /** New data without positions leaves pinned nodes where they are. */
+  private withPinnedPlaces(
+    graph: RawGraphInput<NodeData, EdgeData>
+  ): RawGraphInput<NodeData, EdgeData> {
+    const { pins } = this.state
+    if (pins.ids.length === 0 || !Array.isArray(graph?.nodes)) return graph
+    let kept = false
+    const nodes = graph.nodes.map((node) => {
+      if (!node || node.position !== undefined || !pins.has(String(node.id)))
+        return node
+      const position = this.store.getNode(node.id)?.position
+      if (!position) return node
+      kept = true
+      return { ...node, position }
+    })
+    return kept ? { ...graph, nodes } : graph
   }
 
   /**
@@ -895,6 +926,51 @@ export class GraphEngine<
     this.state.raiseActiveItems = enabled
     this.state.renderSnapshotCache = null
     scheduleRenderIfMounted(this.state, 'manual')
+  }
+
+  /** The pinned nodes. The array stays the same until a pin changes. */
+  getPinnedNodeIds(): readonly GraphId[] {
+    return this.state.pins.ids
+  }
+
+  isNodePinned(id: GraphId): boolean {
+    return this.state.pins.has(String(id))
+  }
+
+  /**
+   * Replaces the pinned nodes. A pinned node keeps its place in every layout,
+   * simulation and update, and people can still drag it. An id without a node
+   * stays in the list. Returns false when nothing changes.
+   */
+  setPinnedNodeIds(ids: readonly GraphId[]): boolean {
+    return setPinnedNodeIds(this.state, ids)
+  }
+
+  /** Pins these nodes where they are, in addition to those pinned already. */
+  pinNodes(ids: readonly GraphId[]): boolean {
+    return changePins(this.state, ids, true)
+  }
+
+  /** Lets layouts move these nodes again, or all nodes when left out. */
+  unpinNodes(ids?: readonly GraphId[]): boolean {
+    return ids === undefined
+      ? setPinnedNodeIds(this.state, [])
+      : changePins(this.state, ids, false)
+  }
+
+  /** Pins each node that someone drags or moves with the keyboard. */
+  setPinOnDrag(enabled: boolean): void {
+    assertActive(this.state)
+    this.state.pinOnDrag = enabled
+  }
+
+  /**
+   * Input-host hook: a person has moved these nodes.
+   *
+   * @internal
+   */
+  nodesMoved(ids: readonly GraphId[]): void {
+    if (this.state.pinOnDrag && !this.state.destroyed) this.pinNodes(ids)
   }
 
   resize(size: ViewportSize): ViewportState {

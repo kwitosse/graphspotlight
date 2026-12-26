@@ -50,11 +50,13 @@ import {
 import {
   awaitsFirstLayout,
   centerGraphOnNode,
+  createGraphPins,
   finishLayout,
   isArranging,
   onLayoutFit,
   getGraphLayers,
   reportFailedDataFilters,
+  roomOptions,
   updateGraphPresentation,
   updateGraphViewport,
   type GraphPresentation
@@ -269,6 +271,22 @@ export class GraphComponent {
    * layout that fits the graph wins.
    */
   readonly followNewNodes = input<boolean | GraphFollowNewNodesOptions>(false)
+  /**
+   * With `graphUpdatePolicy` set to `preserve`, nearby nodes move aside,
+   * animated, when a new node finds no free place near its neighbors with clear
+   * edges. Pinned nodes and those with a `position` in `graph` stay. Off by
+   * default.
+   */
+  readonly makeRoom = input(false)
+  /**
+   * Nodes that keep their place in every layout and update. People can still
+   * drag them. The graph takes over a list with other ids than before. People
+   * can change the pins in between, so use `[(pinnedNodeIds)]` to keep both in
+   * line.
+   */
+  readonly pinnedNodeIds = input<readonly GraphId[]>()
+  /** Pins each node that someone drags or moves with the keyboard. */
+  readonly pinOnDrag = input(false)
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme = input<RenderThemeInput>()
   /** The look of selected, highlighted, hovered and dimmed items. */
@@ -390,6 +408,7 @@ export class GraphComponent {
    */
   readonly contextMenu = output<GraphContextMenuRequest<any, any>>()
   readonly selectionChange = output<SelectionState>()
+  readonly pinnedNodeIdsChange = output<readonly GraphId[]>()
   readonly collapsedGroupIdsChange = output<readonly string[]>()
   readonly collapsedNodeIdsChange = output<readonly GraphId[]>()
   readonly viewportChange = output<ViewportState>()
@@ -420,6 +439,9 @@ export class GraphComponent {
   private appliedHighlight: HighlightStateInput | undefined
   private appliedFactory: (() => GraphRenderer) | undefined
   private readonly positionMemory = createGraphPositionMemory()
+  private readonly pins = createGraphPins((ids) =>
+    this.pinnedNodeIdsChange.emit(ids)
+  )
   private run: { cancel(): void; dispose(): void } | undefined
   /** A layout is still running, so the nodes may have no final place. */
   private arranging = false
@@ -565,6 +587,17 @@ export class GraphComponent {
     })
 
     effect(() => {
+      const props = this.pinProps()
+      untracked(() => {
+        try {
+          this.pins.update(props)
+        } catch (error) {
+          this.report(error)
+        }
+      })
+    })
+
+    effect(() => {
       const engine = this.engine()
       const theme = this.theme()
       if (!engine || theme === this.appliedTheme) return
@@ -684,6 +717,10 @@ export class GraphComponent {
   private report(error: unknown): void {
     if (this.errorListeners() > 0) this.error.emit(error)
     else console.error(error)
+  }
+
+  private pinProps() {
+    return { pinnedNodeIds: this.pinnedNodeIds(), pinOnDrag: this.pinOnDrag() }
   }
 
   private presentation(): GraphPresentation {
@@ -813,7 +850,8 @@ export class GraphComponent {
         ),
         interactionStyles,
         interactionStyleMode,
-        ...this.applied
+        ...this.applied,
+        ...this.pins.engineOptions(this.pinProps())
       })
     } catch (error) {
       this.state = 'failed'
@@ -851,7 +889,8 @@ export class GraphComponent {
           ? graph
           : this.positionMemory.prepare(graph, {
               groups: this.presentation().viewGroups,
-              view: engine.viewSnapshot()
+              view: engine.viewSnapshot(),
+              ...roomOptions(engine, this.graph(), this.makeRoom())
             })
       },
       onDeferredGraphUpdateError: (error) => this.report(error),
@@ -871,6 +910,7 @@ export class GraphComponent {
     })
     onLayoutFit(engine, (viewport) => this.viewportChange.emit(viewport))
     const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
+    const detachPins = this.pins.attach(engine)
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
       this.stop = undefined
@@ -887,6 +927,7 @@ export class GraphComponent {
         follower.dispose()
         unmountStructure?.()
         unsubscribe()
+        detachPins()
         detach()
       } finally {
         engine.destroy()
@@ -939,12 +980,16 @@ export class GraphComponent {
     const first = this.arrangedEngine !== engine
     const preserve = this.preserves()
     const requested = request !== this.handledLayoutRequest
-    let needsLayout =
-      !preserve ||
-      (first && !this.restored) ||
-      requested ||
+    const layoutChanged =
       this.arrangedLayout[0] !== createLayout ||
       this.arrangedLayout[1] !== layoutInput
+    let needsLayout =
+      !preserve || (first && !this.restored) || requested || layoutChanged
+    // The positions of an old layout are no reason to keep them.
+    const anew =
+      !first &&
+      layoutChanged &&
+      graph.nodes.every(({ position }) => position === undefined)
     try {
       if (this.appliedGraph !== graph) {
         if (this.applied.viewFilters !== this.presentation().viewFilters) {
@@ -1017,7 +1062,7 @@ export class GraphComponent {
       } else if (layout === undefined) {
         const job = startInitialLayout(engine, {
           ...layoutOptions,
-          rearrange: this.rearrange,
+          rearrange: this.rearrange || anew,
           ...(fit !== undefined && { fitToView: fit })
         })
         if (job) {

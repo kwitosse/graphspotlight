@@ -974,6 +974,7 @@ interface LayoutRunContext {
     readonly labelSizes?: readonly LayoutLabelGeometry[];
     readonly previousPositions?: readonly LayoutNodePosition[];
     readonly closedGroups?: readonly LayoutClosedGroup[];
+    readonly fixedNodes?: readonly LayoutNodePosition[];
     readonly output?: LayoutOutputRequest;
     readonly signal?: AbortSignal;
 }

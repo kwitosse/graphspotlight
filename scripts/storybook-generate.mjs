@@ -716,6 +716,36 @@ for (const [file, id, title, description, search] of [
     })
   })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-pins.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--pins',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Pin nodes and make room for new ones',
+    description:
+      'Keep the places that people choose, and move others aside for new nodes.',
+    search:
+      'pinnedNodeIds pinOnDrag onPinnedNodesChange makeRoom React pin unpin lock fix fixed sticky node position drag marker theme pin live data insert room',
+    test: 'graph-pins.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-pins.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--pins-without-react',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Pin nodes without React',
+    description:
+      'Pin through the engine, read pins in your own layout and save them with the view.',
+    search:
+      'pinNodes unpinNodes isNodePinned setPinnedNodeIds pinOnDrag fixedNodes fixedNodeIds makeRoom pins:changed saved view vanilla JavaScript custom layout',
+    test: 'graph-pins.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/custom-explore.tsx',
   verifyTypeEvidence: true,
   story: claim({

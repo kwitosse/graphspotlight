@@ -47,11 +47,13 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  createGraphPins,
   fillParent,
   finishLayout,
   isArranging,
   onLayoutFit,
   getGraphLayers,
+  roomOptions,
   runGraphLayout,
   reportFailedDataFilters,
   updateGraphPresentation,
@@ -442,6 +444,21 @@ const graphProps = {
     default: false
   },
   /**
+   * With `graphUpdatePolicy="preserve"`, nearby nodes move aside, animated, when
+   * a new node finds no free place near its neighbors with clear edges. Pinned
+   * nodes and those with a `position` in `graph` stay. Off by default.
+   */
+  makeRoom: { type: Boolean, default: false },
+  /**
+   * Nodes that keep their place in every layout and update. People can still
+   * drag them. The graph takes over a list with other ids than before. People
+   * can change the pins in between, so use `v-model:pinned-node-ids` to keep both
+   * in line.
+   */
+  pinnedNodeIds: { type: Array as PropType<readonly GraphId[]> },
+  /** Pins each node that someone drags or moves with the keyboard. */
+  pinOnDrag: { type: Boolean, default: false },
+  /**
    * Nodes whose branches are closed. Pair with `v-model:collapsed-node-ids`.
    */
   collapsedNodeIds: { type: Array as PropType<readonly GraphId[]> },
@@ -542,6 +559,7 @@ const graphEmits = {
   ) => true,
   regionChange: (_event: GraphRegionEvent) => true,
   'update:collapsedGroupIds': (_groupIds: readonly string[]) => true,
+  'update:pinnedNodeIds': (_nodeIds: readonly GraphId[]) => true,
   'update:collapsedNodeIds': (_nodeIds: readonly GraphId[]) => true,
   hoverChange: (_target: GraphHoverTarget | null) => true,
   nodeClick: (_event: GraphNodeClickEvent<any>) => true,
@@ -624,6 +642,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
       ...options
     })
 
+    const pins = createGraphPins((ids) => emit('update:pinnedNodeIds', ids))
+
     /** A camera that the app controls cannot follow anything. */
     const followNewNodes = () =>
       props.viewport === undefined && props.followNewNodes
@@ -684,7 +704,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
     async function runPropsLayout(
       current: Runtime,
       revealed = false,
-      keepCamera = false
+      keepCamera = false,
+      anew = false
     ): Promise<void> {
       const layout = currentLayout()
       if (layout === null) {
@@ -693,7 +714,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
       const run = {}
       current.layoutRun = run
-      const rearrange = revealed && initialLayoutStarted
+      const rearrange = anew || (revealed && initialLayoutStarted)
       initialLayoutStarted = false
       try {
         if (layout === undefined) {
@@ -1169,6 +1190,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
                 })
               : props.graph,
           renderer,
+          ...pins.engineOptions(props),
           layout: currentLayout() ?? undefined,
           viewport:
             props.viewport !== undefined
@@ -1208,6 +1230,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           if (next.active) emit('viewportChange', viewport, 'layout')
         })
         next.cleanups.push(created.onAny((event) => emit('graphEvent', event)))
+        next.cleanups.push(pins.attach(created))
         next.cleanups.push(
           created.onLifecycle('engine:destroyed', () => retire(next, true))
         )
@@ -1221,7 +1244,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
               ? graph
               : positionMemory.prepare(graph, {
                   groups: presentationProps().viewGroups,
-                  view: created.viewSnapshot()
+                  view: created.viewSnapshot(),
+                  ...roomOptions(created, props.graph, props.makeRoom)
                 })
           },
           onPublished: (graph) => {
@@ -1521,7 +1545,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
             ((!preserve || firstLayout) && updated === 'applied')
           if (graphChanged || layoutChanged)
             updatePresentation(current, !runsLayout)
-          if (runsLayout) void runPropsLayout(current)
+          // The positions of the old layout are no reason to keep them.
+          const anew =
+            layoutChanged &&
+            graph.nodes.every(({ position }) => position === undefined)
+          if (runsLayout) void runPropsLayout(current, false, false, anew)
         } catch (error) {
           report(error, current)
         }
@@ -1532,6 +1560,17 @@ export const Graph = /* @__PURE__ */ defineComponent({
     watch(
       () => [props.highlightNeighbors, props.highlightNeighborsOn],
       () => runtime?.engine.invalidateRender()
+    )
+
+    watch(
+      () => [[...(props.pinnedNodeIds ?? [])], props.pinOnDrag],
+      () => {
+        try {
+          pins.update(props)
+        } catch (error) {
+          report(error, runtime)
+        }
+      }
     )
 
     watch(followNewNodes, (options) => runtime?.follower.update(options))

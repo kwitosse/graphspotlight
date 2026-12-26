@@ -365,6 +365,11 @@ See [layout animation](layout-animation.md) for what moves and when nothing does
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.
+- When you set `layout` back to `undefined`, the automatic arrangement runs, so that
+  open groups do not stay on top of each other. If your data has positions, those
+  count instead. `layout={null}` leaves everything where it is.
+- A [pinned node](../guides/common-tasks.md#pin-nodes-so-that-they-stay-in-place)
+  stays in place in every layout.
 - To run the same layout again, call `ref.current.runLayout()`. Without a
   `layout`, this runs the automatic one, which can move every node.
 - A layout or simulation that you start in `onReady` replaces the first run of

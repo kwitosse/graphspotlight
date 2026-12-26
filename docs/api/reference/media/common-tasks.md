@@ -555,8 +555,90 @@ New nodes follow these rules:
   of 16.
 - **Groups.** A new node stays out of the boxes of open groups that it does not
   belong to. A new member gets a place in the box of its group, and the box grows
-  if it is full. Known nodes never move, so a box that grows between close
+  if it is full. Known nodes do not move, so a box that grows between close
   neighbors can still enclose one of them.
+- **Crossings.** Among the free places nearby, a new node takes one whose edges
+  cross no other node, if there is one.
+
+### Make room for new nodes
+
+In a crowded graph, every free place next to a neighbor can be taken. Set `makeRoom`
+to move the nearby nodes aside then, with an animation:
+
+```tsx
+<Graph
+  graph={graph}
+  graphUpdatePolicy="preserve"
+  makeRoom
+  style={{ height: 400 }}
+/>
+```
+
+Nodes move only as far as needed, and an open group moves as a whole. Pinned nodes,
+a node that is being dragged and nodes with a `position` in your data stay. In Vue
+it is `make-room`, in Svelte `makeRoom` and in Angular `[makeRoom]="true"`. Without a
+framework, pass `{ makeRoom: true }` to `prepare()` of
+`createGraphPositionMemory()`.
+
+## Pin nodes so that they stay in place
+
+A pinned node keeps its place in every new layout and when data changes. With
+`pinOnDrag`, people pin a node by dragging it:
+
+```tsx
+import type { GraphId } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+import { useState } from 'react'
+
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'payments', label: 'Payments' }
+  ],
+  edges: [
+    { id: 'a', source: 'gateway', target: 'orders' },
+    { id: 'b', source: 'gateway', target: 'payments' }
+  ]
+}
+
+export function PinnedServices() {
+  const [pinned, setPinned] = useState<readonly GraphId[]>(['gateway'])
+  return (
+    <>
+      <button type="button" onClick={() => setPinned([])}>
+        Unpin all
+      </button>
+      <Graph
+        graph={graph}
+        pinnedNodeIds={pinned}
+        onPinnedNodesChange={setPinned}
+        pinOnDrag
+        style={{ height: 400 }}
+      />
+    </>
+  )
+}
+```
+
+- People can still drag a pinned node. It then stays at the new place.
+- The force layout and a running simulation arrange the other nodes around the
+  pins. Every other layout runs as usual. The picture is then moved to the pins, and
+  nodes that would be covered move aside.
+- A pinned member takes the rest of its open group along.
+- A small pin marks the node. Change it with `pin` in the
+  [theme](./styling.md#mark-pinned-nodes), or turn it off with `pin: false`. Cards
+  from `renderNode` have none unless you set `pin`. `pinned` tells your card to draw
+  its own.
+- A `position` that your data sets for a pinned node still wins.
+- [Saved views](../concepts/saved-views.md) keep the pins.
+
+In Vue, use `v-model:pinned-node-ids`, in Svelte `pinnedNodeIds` with
+`onpinnedNodesChange`, and in Angular `[(pinnedNodeIds)]`. An engine has `pinNodes(ids)`,
+`unpinNodes(ids)`, `isNodePinned(id)` and `getPinnedNodeIds()`. It reports changes as
+the lifecycle event `pins:changed`. The example with a menu entry to pin and unpin is
+<a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">in
+Storybook</a>.
 
 ## Follow live data with the camera
 

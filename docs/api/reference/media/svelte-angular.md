@@ -122,6 +122,12 @@ neighbors, [in the direction of the edges](../guides/common-tasks.md#load-more-d
 <graphspotlight-graph [graph]="graph()" graphUpdatePolicy="preserve" />
 ```
 
+Add `makeRoom` to [move nearby nodes aside](../guides/common-tasks.md#make-room-for-new-nodes)
+where a new node finds no good place. With `pinOnDrag`, a node
+[stays where a person drops it](../guides/common-tasks.md#pin-nodes-so-that-they-stay-in-place),
+also in a new layout. `pinnedNodeIds` keeps the pins in your state, together with
+`onpinnedNodesChange` in Svelte or as `[(pinnedNodeIds)]` in Angular.
+
 `viewport` moves the camera whenever its value changes, and `defaultViewport` sets
 only the first one. In Angular, `[(viewport)]` keeps your state in line. In Svelte,
 update it in `onviewportChange`.

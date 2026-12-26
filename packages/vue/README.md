@@ -97,5 +97,9 @@ const fit = { padding: 24, extent: 'rendered' }
 //        @node-click="onNodeClick" />
 ```
 
+With `graph-update-policy="preserve"`, positions and camera stay when data changes, and
+`make-room` lets nearby nodes move aside for new ones. `pin-on-drag` keeps a node where
+a person drops it, and `v-model:pinned-node-ids` holds the pins in your state.
+
 See [the Vue binding guide](../../docs/concepts/vue.md) and the runnable
 [Vue example](../../examples/vue/basic/src/main.ts).
