@@ -16,6 +16,7 @@ import { sortManyByWeight } from './many-label-order.js'
 import { recordChanges } from './record-changes.js'
 
 interface Ranges {
+  /** NaN for labels without a box, so that one that comes back is new. */
   readonly boxes: Float64Array
   /** Places of the labels with a box, the most important first. */
   readonly order: Uint32Array
@@ -104,8 +105,11 @@ export function manyLabelRanges(
       const owner = owners.get(label.ownerKey)
       const box = owner && boxOf(label, owner)
       // A new color, for example, changes nothing here.
+      if (!box) {
+        if (!Number.isNaN(ranges.boxes[at * RANGE_FIELDS])) boxes.set(at, box)
+        continue
+      }
       if (
-        !box ||
         box.some((value, i) => value !== ranges.boxes[at * RANGE_FIELDS + i]) ||
         compareLabelWeights(
           weightOf(at),
@@ -164,7 +168,7 @@ function compareAll(
   boxOf: LabelRangeBox
 ): Ranges {
   const owners = renderNodesByKey(nodes)
-  const boxes = new Float64Array(labels.length * RANGE_FIELDS)
+  const boxes = new Float64Array(labels.length * RANGE_FIELDS).fill(NaN)
   const used: number[] = []
   labels.forEach((label, at) => {
     const owner = owners.get(label.ownerKey)
@@ -214,7 +218,11 @@ function compareChanged(
   const added: number[] = []
   for (const [at, box] of changed) {
     zooms[at] = 0
-    if (!box) continue
+    if (!box) {
+      const from = at * RANGE_FIELDS
+      boxes.fill(NaN, from, from + RANGE_FIELDS)
+      continue
+    }
     boxes.set(box, at * RANGE_FIELDS)
     again[at] = 1
     added.push(at)

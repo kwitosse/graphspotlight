@@ -358,6 +358,33 @@ describe('shortcuts for many labels', () => {
     }
   })
 
+  it('finds a label again that was gone for a while', () => {
+    const base = graph(400)
+    const { text } = base.labels[7]
+    let { labels } = base
+    for (const next of [text + 'x', '', text + 'x', '', '', text]) {
+      labels = replaceRecords(
+        labels,
+        new Map([[7, { ...labels[7], text: next }]])
+      )
+      const now = { ...base, labels }
+      expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
+    }
+    const start = freezeRenderSnapshot({
+      ...base,
+      labels: base.labels.map((label, i) =>
+        i === 7 ? { ...label, text: '' } : label
+      )
+    })
+    for (const shown of [start.labels, base.labels]) {
+      const now = {
+        ...start,
+        labels: replaceRecords(start.labels, new Map([[7, shown[7]]]))
+      }
+      expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
+    }
+  })
+
   it('sorts labels in the same order', () => {
     const random = generator(9)
     const weights = Array.from({ length: 500 }, () => ({
