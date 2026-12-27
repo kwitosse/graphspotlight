@@ -17,6 +17,9 @@ Saved positions stay as they are. Everything else can look different after the u
 - The hierarchical layout keeps siblings in the order of your data, crosses fewer
   edges, makes room for edge labels and node names, and arranges unconnected parts in
   rows. `packComponents: false` puts them side by side as before.
+- The radial layout keeps the branches of a tree together, so its edges no longer cross.
+  `placement: 'even'` spreads the nodes evenly as before. Graphs with cycles do not
+  change.
 - Bends of routed edges are rounded. The edge style `cornerRadius: 0` keeps them sharp.
 - Above 150 edges, edges without a style of their own become translucent and their
   arrows smaller. The theme option `denseEdge: false` turns that off.
@@ -78,6 +81,9 @@ Saved positions stay as they are. Everything else can look different after the u
 - **Nodes:** the styles `icon`, `iconColor`, `image`, `imageFit` and `badges`, and
   labels inside a node with `placement: 'inside'`. They work in Canvas, WebGL, PNG and
   SVG.
+- **Names around a circle:** the label style `placement: 'outside'` turns the names of
+  circles, rings and dendrograms away from the middle, in Canvas, WebGL, PNG, SVG and
+  PDF. A layout of your own can set `outward` for each node.
 - **Legend:** `GraphLegend` explains colors, sizes and lines in all four frameworks.
   A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
 - **PDF in the browser:** `exportGraphPdf()` from `@graphspotlight/renderer/pdf` saves the

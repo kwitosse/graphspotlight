@@ -121,9 +121,10 @@ roots and unreachable nodes.
 
 ### One wedge for each subtree
 
-By default, the nodes of a ring are spread evenly, without regard to their
-parents. The edges of a tree can then cross. Set `placement: 'subtree'` to keep
-everything below a node together in one wedge of the circle:
+In a tree, the radial layout keeps everything below a node together in one wedge of
+the circle, so no edges cross. In any other graph, the nodes of a ring are spread
+evenly, without regard to their parents. Set `placement: 'subtree'` to get wedges
+there, too, or `placement: 'even'` to spread the nodes of a tree evenly:
 
 ```ts
 import { createRadialLayout } from '@graphspotlight/layouts'
@@ -139,7 +140,7 @@ no two edges cross, and no edge runs behind a card when all cards are measured.
 In a graph with cycles, the wedges follow the shortest paths from the root, and
 the other edges can still cross. Unreachable nodes keep their own even ring.
 
-The rings can get larger than with the default `'even'`, because a wedge also
+The rings can get larger than with `'even'`, because a wedge also
 needs room on the inner rings. The first child of the root is at `startAngle`.
 Without `rootId`, a component starts at its first key. For a directed tree,
 `traversal: 'outgoing'` starts at the node without a parent.

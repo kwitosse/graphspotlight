@@ -804,6 +804,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/outside-names.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--names-outside',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Place names around a circle',
+    description:
+      'Turn the names of a circle, rings or a dendrogram away from the middle.',
+    search:
+      "placement 'outside' outward label name rotate radial circular circle ring dendrogram ray leaf labels React text around",
+    test: 'outside-names.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/custom-explore.tsx',
   verifyTypeEvidence: true,
   story: claim({

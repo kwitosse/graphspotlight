@@ -345,6 +345,30 @@ with Canvas and WebGL.
 
 `engine.getNodeSizes()` lists all nodes with a size of their own.
 
+### Place names around a circle
+
+On a circle, names below the nodes hide each other. With `placement: 'outside'`, each
+name follows the direction away from the middle, and never stands upside down:
+
+```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
+
+const engine = createGraphEngine({
+  layout: createCircularLayout(),
+  theme: { label: { placement: 'outside' } }
+})
+```
+
+This works with `createCircularLayout`, `createRadialLayout`, `createConcentricLayout`
+and `createDendrogramLayout`. In rings and trees, it applies to the nodes with nothing
+behind them. All other names stay below. The view leaves room for the names when it
+fits the graph.
+
+A layout of your own can do the same. Add `outward` to a position, as an angle in
+radians, clockwise from the right. See
+<a href="/storybook/?path=/story/react-building-blocks--names-outside" target="_self">names around a circle</a>.
+
 ## Make interaction feedback visible
 
 ```ts

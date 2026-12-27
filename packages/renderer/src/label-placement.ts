@@ -17,7 +17,8 @@ import {
   nodeLabelSize,
   SmallNodeNames
 } from './label-order.js'
-import { nodeScreenReach, nodeZoom } from './node-shapes.js'
+import { nodeOutlineWidth, nodeScreenReach, nodeZoom } from './node-shapes.js'
+import { isOutside, outsideLabelFrame } from './outside-labels.js'
 import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
 import { interactionMembership } from './styles.js'
 import {
@@ -83,6 +84,8 @@ export interface RenderLabelPlacement {
    * one of the owner's own candidates at the current camera.
    */
   readonly fallback?: 'owner'
+  /** Angle in radians of a name with the placement `'outside'`. */
+  readonly rotation?: number
 }
 export interface LabelPlacementReport {
   readonly placements: readonly RenderLabelPlacement[]
@@ -362,7 +365,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     const record = (
       status: RenderLabelPlacement['status'],
       center: ScreenPoint | null = null,
-      bounds: LabelRectangle | null = null
+      bounds: LabelRectangle | null = null,
+      rotation?: number
     ) =>
       placements.push(
         Object.freeze({
@@ -376,7 +380,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
             center === null
               ? null
               : Object.freeze(screenToWorld(snapshot.viewport, center)),
-          bounds: bounds === null ? null : Object.freeze(bounds)
+          bounds: bounds === null ? null : Object.freeze(bounds),
+          ...(rotation === undefined ? {} : { rotation })
         })
       )
     if (
@@ -397,7 +402,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     if (
       priority === 0 &&
       (names && node
-        ? !names.allows(nodeSize)
+        ? !isOutside(label) && !names.allows(nodeSize)
         : zoom <
           labelMinZoom(
             label,
@@ -501,6 +506,26 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
                   edgeGap(),
                   allowCheck
                 )
+    // A name outside comes first, and the places around its node after that.
+    let outside: { point: ScreenPoint; angle: number } | undefined
+    if (node && isOutside(label)) {
+      const { border, offset, angle } = outsideLabelFrame(
+        label.outward!,
+        node,
+        size,
+        gap + padding,
+        nodeOutlineWidth(node, zoom)
+      )
+      const { x, y } = worldToScreen(snapshot.viewport, node.position)
+      const scale = nodeZoom(node, zoom)
+      outside = {
+        point: {
+          x: x + border.x * scale + offset.x,
+          y: y + border.y * scale + offset.y
+        },
+        angle
+      }
+    }
     const preferred = context.preferredCenters?.get(label.id)
     if (preferred && ![preferred.x, preferred.y].every(Number.isFinite))
       throw new RangeError('Preferred label centers must be finite.')
@@ -516,8 +541,9 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
           )
         )
       : null
-    const candidates =
-      preferred && !followRoute && !frame && !label.layoutCenter && !anchored
+    const candidates = outside
+      ? [outside.point, ...generated]
+      : preferred && !followRoute && !frame && !label.layoutCenter && !anchored
         ? [worldToScreen(snapshot.viewport, preferred), ...generated]
         : onPath
           ? [...generated, ...onPath]
@@ -525,10 +551,11 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     let placed = false
     for (const center of candidates) {
       if (!checkBudget()) break
+      const rotation = center === outside?.point ? outside.angle : undefined
       const bounds = labelCollisionBox(
         center,
         measured,
-        frame?.angle ?? 0,
+        rotation ?? frame?.angle ?? 0,
         padding + border / 2
       )
       if (
@@ -581,8 +608,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
           )
         })
       if (!blocked) {
-        record('placed', center, bounds)
-        if (priority === 0) names?.add(nodeSize)
+        record('placed', center, bounds, rotation)
+        if (priority === 0 && rotation === undefined) names?.add(nodeSize)
         near.addBox({
           box: bounds,
           label:

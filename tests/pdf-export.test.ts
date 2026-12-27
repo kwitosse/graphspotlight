@@ -230,6 +230,29 @@ describe('PDF export', () => {
     )
   })
 
+  it('turns names outside like the drawing and the SVG', async () => {
+    const base = snapshot()
+    const labels = base.labels.map((label) =>
+      label.ownerId === 'n1'
+        ? {
+            ...label,
+            outward: Math.PI / 2,
+            style: { ...label.style, placement: 'outside' as const }
+          }
+        : label
+    )
+    const canvas = renderer()
+    canvas.render({ ...base, labels })
+    expect(canvas.exportSvg({ scope: 'viewport' })).toMatchObject({
+      svg: expect.stringMatching(/rotate\(90 210 /)
+    })
+    const text = await open(await exportGraphPdf(canvas))
+    canvas.destroy()
+    // A quarter turn, and no turn for the other name.
+    expect(text).toMatch(/\b0 1 -1 0 [\d.]+ [\d.-]+ cm/)
+    expect(text).toContain(`<${hex('Größe')}> Tj`)
+  })
+
   it('fades edges without groups and a node with its outline as one', async () => {
     const canvas = renderer()
     canvas.render(snapshot(undefined, 0.25))

@@ -852,6 +852,7 @@ interface LayoutNodePosition {
     readonly id: GraphId;
     readonly key: InternalGraphId;
     readonly position: Point;
+    readonly outward?: number;
 }
 
 // LayoutOutputRequest

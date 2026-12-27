@@ -235,6 +235,12 @@ export interface RenderLabel {
   /** Explicit measured world-space label center; visibility policy still applies. */
   readonly layoutCenter?: WorldPoint
   readonly position: WorldPoint
+  /**
+   * Node labels only: the way out of the picture as an angle in radians,
+   * clockwise from the right. The engine takes it from the layout. A label with
+   * the placement `'outside'` follows it.
+   */
+  readonly outward?: number
   /** Presentation offset in screen CSS pixels; explicit layoutCenter wins. */
   readonly screenOffset?: ScreenPoint
   /**
@@ -463,9 +469,12 @@ export interface ResolvedLabelStyle {
   /**
    * Node labels only. `inside` centers the text in the body, cuts what does
    * not fit with an ellipsis and hides the text while the body is too small.
-   * Omitted: `below`.
+   * `outside` turns the text away from the middle of a circle or tree, and never
+   * upside down. It needs a layout that says where outside is: the circular and
+   * radial ones and dendrograms do so for the nodes at the border. All other
+   * labels stay below. Omitted: `below`.
    */
-  readonly placement?: 'below' | 'inside'
+  readonly placement?: 'below' | 'inside' | 'outside'
   /**
    * Labels with a higher number get their place first when space is short.
    * Omitted: 0. Among equals, larger nodes and then nodes with more edges win.

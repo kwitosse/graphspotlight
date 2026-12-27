@@ -40,6 +40,11 @@ export {
   isFittedSize,
   normalizeLabelFit
 } from './fitted-nodes.js'
+export {
+  isOutside,
+  outsideLabelFrame,
+  type OutsideLabelFrame
+} from './outside-labels.js'
 export { loadLargeGraphTools } from './large-graphs.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'

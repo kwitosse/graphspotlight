@@ -226,10 +226,14 @@ function shiftIntoView(
     const x = (item.center.x - center.x) * zoom + width / 2
     const y = (item.center.y - center.y) * zoom + height / 2
     const halfWidth = Math.max(item.halfWidth * zoom, label.width / 2)
-    left = Math.min(left, x - halfWidth)
-    right = Math.max(right, x + halfWidth)
-    top = Math.min(top, y - item.halfHeight * zoom)
-    bottom = Math.max(bottom, y + item.halfHeight * zoom + label.height)
+    const { margin } = item
+    left = Math.min(left, x - halfWidth - (margin?.left ?? 0))
+    right = Math.max(right, x + halfWidth + (margin?.right ?? 0))
+    top = Math.min(top, y - item.halfHeight * zoom - (margin?.top ?? 0))
+    bottom = Math.max(
+      bottom,
+      y + item.halfHeight * zoom + label.height + (margin?.bottom ?? 0)
+    )
   }
   const shift = (from: number, to: number, min: number, max: number) => {
     // Less than half a pixel is not worth a move.

@@ -74,7 +74,9 @@ rerooting, loops, parallel links, pin translations and limits are described in
 the same structural-layout guide. It returns positions only, except with
 <code>leafPlacement: 'stacked'</code>: childless siblings then stand below each other, as in
 an organization chart, and tree edges get right-angled routes. <code>createRadialLayout</code>
-accepts <code>placement: 'subtree'</code>, which draws trees without edge crossings.</p>
+draws trees without edge crossings, and <code>placement</code> changes how it fills the rings.
+Circular, radial, concentric and dendrogram layouts report the direction away from the
+middle as <code>outward</code>, which labels with <code>placement: 'outside'</code> follow.</p>
 <p><code>createCirclePackLayout</code> places circles inside circles, with parents from edges or
 from a <code>parentId</code> function. <code>getDiagnostics().circles</code> has the radius to draw each
 node with. <code>packCircles</code> returns centers and radii for plain data without a graph.

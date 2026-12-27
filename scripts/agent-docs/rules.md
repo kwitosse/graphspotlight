@@ -73,6 +73,8 @@
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
+- On a circle, rings or a dendrogram, set `theme={{ label: { placement: 'outside' } }}`
+  so that names stand around it. Do not place or rotate labels yourself.
 - `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. `tooltip`
   alone shows nothing for a node whose name is visible. Pass a function for more. Add
   `highlightNeighborsOn="selection"` to keep it after a click. For a

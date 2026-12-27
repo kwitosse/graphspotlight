@@ -40,6 +40,8 @@ import { mountWalk } from './recipes/engine-pins'
 import enginePinsSource from './recipes/engine-pins?raw'
 import { ShortFilm } from './recipes/graph-reroute'
 import rerouteSource from './recipes/graph-reroute?raw'
+import { Orchestra } from './recipes/outside-names'
+import outsideSource from './recipes/outside-names?raw'
 import { Roastery, RoasteryTour } from './recipes/graph-popover'
 import popoverSource from './recipes/graph-popover?raw'
 import { LargeNetwork, OwnIndicator } from './recipes/graph-loading'
@@ -358,6 +360,21 @@ export const RerouteOnDrag = {
       </p>
       <ShortFilm />
       <Source source={rerouteSource} />
+    </Chrome>
+  )
+}
+
+export const NamesOutside = {
+  name: 'Place names around a circle',
+  render: () => (
+    <Chrome>
+      <h1>Place names around a circle</h1>
+      <p>
+        On a circle, names below the nodes hide each other. Outside, each name
+        follows the direction away from the middle. The people are invented.
+      </p>
+      <Orchestra />
+      <Source source={outsideSource} />
     </Chrome>
   )
 }

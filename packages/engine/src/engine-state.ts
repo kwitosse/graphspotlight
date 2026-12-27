@@ -267,6 +267,9 @@ export class EngineState<NodeData, EdgeData> {
   /** The layout artifacts without the routes that do not fit this view. */
   shownArtifacts: GraphLayoutArtifacts | null = null
 
+  /** Where the names of circles and trees have room, see `outward` in a layout. */
+  outward: ReadonlyMap<string, number> = new Map()
+
   layoutGeometry: LayoutGeometrySnapshot | null = null
   /** The current geometry, if a layout and not the application asked for it. */
   automaticGeometry: LayoutGeometrySnapshot | null = null
