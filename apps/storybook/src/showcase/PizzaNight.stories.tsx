@@ -9,7 +9,7 @@ export const TurnAndMove = {
   render: () => (
     <Example
       title="Turn a group and move it by its box"
-      lead="The evening runs from top to bottom, and the kitchen from left to right. Every box moves with everything in it."
+      lead="The evening runs from left to right, and the kitchen from top to bottom. Every box moves with everything in it."
       hint="Drag the background of the Kitchen box, then press Undo."
       source={source}
       guide="../docs/concepts/nested-groups.html"

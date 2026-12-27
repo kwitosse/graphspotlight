@@ -50,13 +50,13 @@ export function PizzaNight() {
   const view = useRef<GraphRef>(null)
   const history = useRef<EditHistory>()
   const step = useRef<EditTransaction>()
-  const [kitchen, setKitchen] = useState<HierarchicalLayoutDirection>('LR')
+  const [kitchen, setKitchen] = useState<HierarchicalLayoutDirection>('TB')
   const [message, setMessage] = useState('Nothing moved yet.')
-  // The evening runs from top to bottom. Only the kitchen has its own way.
+  // The evening runs from left to right. Only the kitchen has its own way.
   const layout = useMemo(
     () =>
       createHierarchicalLayout({
-        direction: 'TB',
+        direction: 'LR',
         groupDirections: { Kitchen: kitchen },
         // Leave room for the labels.
         nodeSpacing: 90,
@@ -88,8 +88,8 @@ export function PizzaNight() {
           value={kitchen}
           onChange={setKitchen}
           options={[
-            { value: 'LR', label: 'Left to right' },
-            { value: 'TB', label: 'Top to bottom' }
+            { value: 'TB', label: 'Top to bottom' },
+            { value: 'LR', label: 'Left to right' }
           ]}
         />
         <button type="button" onClick={undo}>

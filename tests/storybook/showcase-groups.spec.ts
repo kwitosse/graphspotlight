@@ -106,10 +106,10 @@ test('pizza night: the kitchen turns, moves by its box and goes back', async ({
   await expect(status).toHaveText('Moved back in one step.')
   await expect.poll(async () => (await corner()).x).toBeCloseTo(before.x, 0)
 
-  const across = await surface.screenshot()
-  await page.getByRole('radio', { name: 'Top to bottom' }).check()
+  const down = await surface.screenshot()
+  await page.getByRole('radio', { name: 'Left to right' }).check()
   await page.waitForTimeout(800)
-  expect(await surface.screenshot()).not.toEqual(across)
+  expect(await surface.screenshot()).not.toEqual(down)
 })
 
 test('summary edges: a click lists the trains behind the edge', async ({
