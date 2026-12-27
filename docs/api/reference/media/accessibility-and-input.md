@@ -25,7 +25,7 @@ only if the item is out of view or under a panel, such as the minimap.
 | Space                             | Add the item to the selection or remove it                                                               |
 | Shift with Space                  | Select everything from the last selected item to this one                                                |
 | Enter                             | Select only this item, or deselect it                                                                    |
-| Shift with an arrow key           | Move a node by about 10 pixels, or the selection with `dragSelectedNodes`                                                                   |
+| Shift with an arrow key           | Move a node by about 10 pixels, or the selection with `dragSelectedNodes`                                |
 | Escape                            | Clear the selection                                                                                      |
 | Shift+F10 or the context menu key | Open [your menu](../guides/explore.md#context-menu) for the item, if there is one                        |
 
