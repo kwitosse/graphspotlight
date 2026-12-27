@@ -102,6 +102,8 @@ export class EngineState<NodeData, EdgeData> {
   styleGeometryRevision = 0
 
   readonly nodeMeasurements = new NodeMeasurementRegistry()
+  /** Nodes measured since the last render snapshot, which is patched then. */
+  readonly remeasured = new Set<string>()
   readonly fittedNodes: FittedNodes = new Map()
   /** The fonts that sizes in `layoutGeometry` were measured with. */
   layoutGeometryFonts = 0
