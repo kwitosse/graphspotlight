@@ -670,7 +670,7 @@ export function createGraphInputController<N, E>(
       (input.ctrlKey ?? input.nativeEvent?.ctrlKey) ||
       (input.metaKey ?? input.nativeEvent?.metaKey)
     )
-      snap?.end()
+      snap?.hide()
     else if (snap && drag.startNodePosition)
       return snap.move({
         keys: () =>
@@ -678,6 +678,7 @@ export function createGraphInputController<N, E>(
             String(drag.draggingNodeId)
           ],
         from: drag.startNodePosition,
+        at: drag.currentNodePosition ?? drag.startNodePosition,
         delta,
         viewport: host.getViewport(),
         policy: snapDrag

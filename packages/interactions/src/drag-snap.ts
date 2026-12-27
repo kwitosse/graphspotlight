@@ -20,6 +20,8 @@ export interface DragSnapMove {
   readonly keys: () => readonly string[]
   /** Where the grabbed node was at the start. It lands on the grid. */
   readonly from: Readonly<Point>
+  /** Where the grabbed node is now. The first call can come late in a drag. */
+  readonly at: Readonly<Point>
   readonly delta: Readonly<Point>
   readonly viewport: ViewportState
   readonly policy: true | GraphSnapDragPolicy
@@ -27,6 +29,8 @@ export interface DragSnapMove {
 export interface DragSnap {
   /** Returns the delta that brings the nodes into line, and shows why. */
   move(input: DragSnapMove): Readonly<Point>
+  /** Takes the lines away while the nodes move freely. */
+  hide(): void
   end(): void
 }
 
@@ -121,7 +125,10 @@ export function createDragSnap(
     return boxes
   }
   /** The size and place of every node, read once for each drag. */
-  const capture = (keys: readonly string[]): typeof start => {
+  const capture = (
+    keys: readonly string[],
+    back: Readonly<Point>
+  ): typeof start => {
     const source = host as Partial<Bodies>
     if (!source.createLayoutGeometry || !source.viewSnapshot) return null
     const sizes = new Map(
@@ -145,7 +152,9 @@ export function createDragSnap(
             }
           : body
     }
-    return box ? { box, others } : null
+    return box
+      ? { box: { x: moved(box.x, back.x), y: moved(box.y, back.y) }, others }
+      : null
   }
 
   const draw = (path: string, viewport: ViewportState, color: string): void => {
@@ -174,18 +183,24 @@ export function createDragSnap(
     line.setAttribute('stroke', color)
     line.setAttribute('d', path)
   }
-  const end = (): void => {
-    start = seen = null
+  const hide = (): void => {
     svg?.remove()
     svg = null
   }
 
   return {
-    end,
-    move({ keys, from, delta, viewport, policy }) {
+    hide,
+    end() {
+      start = seen = null
+      hide()
+    },
+    move({ keys, from, at: now, delta, viewport, policy }) {
       const { grid, guides, spacing, tolerancePx, color } =
         resolveSnapDrag(policy)
-      start ??= guides || spacing ? capture(keys()) : null
+      start ??=
+        guides || spacing
+          ? capture(keys(), { x: from.x - now.x, y: from.y - now.y })
+          : null
       const reach = tolerancePx / viewport.zoom
       const visible = inView(viewport)
       const result = { x: delta.x, y: delta.y }

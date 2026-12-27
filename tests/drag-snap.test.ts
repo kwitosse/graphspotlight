@@ -132,6 +132,62 @@ it('moves freely with Ctrl and without the option', async () => {
   expect(off.place('a')).toEqual({ x: 96, y: 30 })
 })
 
+it.each([false, true])(
+  'lines up again after Ctrl, also with a selection: %s',
+  async (dragSelectedNodes) => {
+    const { engine, input, at, place, lines } = await setup(
+      [node('a', 0, 0), node('b', 100, 100)],
+      true,
+      { dragSelectedNodes }
+    )
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: ['a']
+    })
+    input.pointerDown(at(0, 0))
+    input.pointerMove(at(50, 30))
+    input.pointerMove(at(60, 30, true))
+    expect(lines()).toBe('')
+    input.pointerMove(at(97, 30))
+    expect(place('a')).toEqual({ x: 100, y: 30 })
+  }
+)
+
+it.each([false, true])(
+  'lines up when the option comes on during a drag, selection: %s',
+  async (dragSelectedNodes) => {
+    // As when the code arrives in the middle of the first drag.
+    const policy = { snapDrag: false, dragSelectedNodes }
+    const renderer = new CanvasGraphRenderer()
+    const engine = createGraphEngine({
+      renderer,
+      graph: { nodes: [node('a', 0, 0), node('b', 100, 100)], edges: [] },
+      viewport: createViewport({ width: 800, height: 600 })
+    })
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: ['a']
+    })
+    const input = createGraphInputController(engine, renderer, {
+      surface,
+      policy: () => policy
+    })
+    const at = (x: number, y: number) => ({
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      point: { x: x + 400, y: y + 300 }
+    })
+    input.pointerDown(at(0, 0))
+    input.pointerMove(at(60, 30))
+    policy.snapDrag = true
+    input.pointerMove(at(61, 30))
+    await vi.dynamicImportSettled()
+    input.pointerMove(at(97, 30))
+    expect(engine.store.getNode('a')!.position).toEqual({ x: 100, y: 30 })
+  }
+)
+
 it('lines up a selection by its outline and keeps its shape', async () => {
   const { engine, input, at, place } = await setup(
     [node('a', 0, 0), node('b', 60, 0), node('c', 200, 150)],
