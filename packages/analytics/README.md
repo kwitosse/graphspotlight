@@ -168,7 +168,7 @@ Non-goals:
 - renderer, engine, interaction, React, or Graphology dependencies
 - weighted shortest-path centrality or a guaranteed optimum for communities
 - a general-purpose algorithm catalog beyond the bounded analyses documented here
-- worker execution or benchmark harnesses
+- starting workers; the analytics guide shows how to run a function in one
 
 ## Bounded Neighborhoods
 

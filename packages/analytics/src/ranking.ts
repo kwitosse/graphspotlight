@@ -5,6 +5,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { readTopology } from './topology.js'
 import { createSeededRandom, isSeed } from './seeded-random.js'
 
 export type AnalysisStatus = 'converged' | 'iterations' | 'edges'
@@ -58,8 +59,6 @@ export interface PageRankResult {
   readonly status: AnalysisStatus
 }
 
-type Arc = { readonly target: number; readonly weight: number }
-
 function invalid(field: string): never {
   throw new GraphError([
     {
@@ -85,51 +84,50 @@ function limits<E>(options: IterativeAnalysisOptions<E>) {
   return { maxIterations, maxEdgeVisits }
 }
 
+/** Usable arcs in compressed rows. The weights of a row are at most 1. */
+interface WeightedArcs {
+  readonly offsets: Int32Array
+  readonly targets: Int32Array
+  readonly weights: Float64Array
+}
+
 function index<N, E>(
   graph: GraphSnapshot<N, E>,
   direction: TraversalDirection,
   weight: ((edge: GraphEdge<E>) => number) | undefined,
   ignoreLoops: boolean
-) {
+): WeightedArcs {
   if (direction !== 'out' && direction !== 'in' && direction !== 'both')
     invalid('direction')
-  const keys = new Map(graph.nodes.map((node, i) => [node.key, i]))
-  const arcs: Arc[][] = graph.nodes.map(() => [])
-  for (const edge of graph.edges) {
-    const value = weight ? weight(edge) : 1
-    if (!Number.isFinite(value) || value < 0) invalid('weight')
-    const source = keys.get(edge.sourceKey),
-      target = keys.get(edge.targetKey)
-    if (
-      source === undefined ||
-      target === undefined ||
-      value === 0 ||
-      (ignoreLoops && source === target)
-    )
-      continue
-    if (source === target) {
-      arcs[source].push({ target, weight: value })
-      continue
+  const values = new Float64Array(graph.edges.length).fill(1)
+  if (weight)
+    for (let edge = 0; edge < values.length; edge += 1) {
+      const value = weight(graph.edges[edge])
+      if (!Number.isFinite(value) || value < 0) invalid('weight')
+      values[edge] = value
     }
-    if (direction !== 'in' || !edge.directed)
-      arcs[source].push({ target, weight: value })
-    if (direction !== 'out' || !edge.directed)
-      arcs[target].push({ target: source, weight: value })
-  }
-  // Per-node rescaling avoids overflow without sacrificing ratios in unrelated
-  // components, unlike scaling the complete graph by its largest edge.
-  const normalized = arcs.map((neighbors) => {
+  const topology = readTopology(graph)
+  const arcs = topology.arcs(direction)
+  const { size } = topology
+  const offsets = new Int32Array(size + 1)
+  const targets = new Int32Array(arcs.targets.length)
+  const weights = new Float64Array(arcs.targets.length)
+  let end = 0
+  for (let node = 0; node < size; node += 1) {
     let maximum = 0
-    for (const arc of neighbors) maximum = Math.max(maximum, arc.weight)
-    return neighbors.map((arc) => ({
-      target: arc.target,
-      weight: arc.weight / maximum
-    }))
-  })
-  return {
-    arcs: normalized,
-    sweepCost: arcs.reduce((sum, neighbors) => sum + neighbors.length, 0)
+    for (let i = arcs.offsets[node]; i < arcs.offsets[node + 1]; i += 1) {
+      const value = values[arcs.edges[i]]
+      if (value === 0 || (ignoreLoops && arcs.targets[i] === node)) continue
+      targets[end] = arcs.targets[i]
+      weights[end++] = value
+      maximum = Math.max(maximum, value)
+    }
+    // Per-node rescaling avoids overflow without sacrificing ratios in
+    // unrelated components, unlike scaling by the largest edge of the graph.
+    for (let i = offsets[node]; i < end; i += 1) weights[i] /= maximum
+    offsets[node + 1] = end
   }
+  return { offsets, targets, weights }
 }
 
 /** Seeded weighted label propagation over an explicitly undirected projection. */
@@ -141,7 +139,13 @@ export function detectCommunities<N = unknown, E = unknown>(
   const { maxIterations, maxEdgeVisits } = limits(options)
   const seed = options.seed ?? 0
   if (!isSeed(seed)) invalid('seed')
-  const { arcs, sweepCost } = index(graph, 'both', options.weight, true)
+  const { offsets, targets, weights } = index(
+    graph,
+    'both',
+    options.weight,
+    true
+  )
+  const sweepCost = offsets[graph.nodes.length]
   const labels = graph.nodes.map((_, i) => i)
   const order = [...labels]
   const random = createSeededRandom(seed)
@@ -176,11 +180,10 @@ export function detectCommunities<N = unknown, E = unknown>(
     let changed = false
     for (const node of order) {
       const votes = new Map<number, number>()
-      for (const arc of arcs[node])
-        votes.set(
-          labels[arc.target],
-          (votes.get(labels[arc.target]) ?? 0) + arc.weight
-        )
+      for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
+        const label = labels[targets[i]]
+        votes.set(label, (votes.get(label) ?? 0) + weights[i])
+      }
       let maximum = 0,
         chosen = labels[node]
       for (const [label, score] of votes) {
@@ -213,14 +216,16 @@ export function pageRank<N = unknown, E = unknown>(
   if (!Number.isFinite(damping) || damping < 0 || damping >= 1)
     invalid('damping')
   if (!Number.isFinite(tolerance) || tolerance <= 0) invalid('tolerance')
-  const { arcs, sweepCost } = index(
+  const { offsets, targets, weights } = index(
     graph,
     options.direction ?? 'out',
     options.weight,
     false
   )
   const count = graph.nodes.length
-  let scores = graph.nodes.map(() => 1 / count)
+  const sweepCost = offsets[count]
+  let scores = new Float64Array(count).fill(1 / count)
+  let next = new Float64Array(count)
   let iterations = 0,
     edgeVisits = 0,
     residual: number | null = null
@@ -241,25 +246,32 @@ export function pageRank<N = unknown, E = unknown>(
     residual = 0
     return finish('converged')
   }
-  const sums = arcs.map((neighbors) =>
-    neighbors.reduce((sum, arc) => sum + arc.weight, 0)
-  )
+  // What a node passes on over each arc, as a share of its score.
+  const isDangling = new Uint8Array(count)
+  for (let node = 0; node < count; node++) {
+    let sum = 0
+    for (let i = offsets[node]; i < offsets[node + 1]; i++) sum += weights[i]
+    if (sum === 0) isDangling[node] = 1
+    for (let i = offsets[node]; i < offsets[node + 1]; i++) weights[i] /= sum
+  }
   while (iterations < maxIterations) {
     if (sweepCost > maxEdgeVisits - edgeVisits) return finish('edges')
     let dangling = 0
-    for (let i = 0; i < count; i++) if (!sums[i]) dangling += scores[i]
-    const base = (1 - damping + damping * dangling) / count
-    const next = graph.nodes.map(() => base)
-    for (let i = 0; i < count; i++)
-      for (const arc of arcs[i])
-        next[arc.target] += damping * scores[i] * (arc.weight / sums[i])
-    const mass = next.reduce((sum, score) => sum + score, 0)
+    for (let i = 0; i < count; i++) if (isDangling[i]) dangling += scores[i]
+    next.fill((1 - damping + damping * dangling) / count)
+    for (let node = 0; node < count; node++) {
+      const passed = damping * scores[node]
+      for (let i = offsets[node]; i < offsets[node + 1]; i++)
+        next[targets[i]] += passed * weights[i]
+    }
+    let mass = 0
+    for (let i = 0; i < count; i++) mass += next[i]
     residual = 0
     for (let i = 0; i < count; i++) {
       next[i] /= mass
       residual += Math.abs(next[i] - scores[i])
     }
-    scores = next
+    ;[scores, next] = [next, scores]
     iterations++
     edgeVisits += sweepCost
     if (residual <= tolerance) return finish('converged')
