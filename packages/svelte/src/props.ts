@@ -49,7 +49,10 @@ import type {
 } from '@graphspotlight/interactions'
 import type { GraphHoverEffectOptions } from '@graphspotlight/interactions/internal'
 import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
-import type { CustomGraphLayout } from '@graphspotlight/layouts'
+import type {
+  CustomGraphLayout,
+  ObstacleRouterOptions
+} from '@graphspotlight/layouts'
 import type {
   GraphImageExport,
   GraphImageExportOptions,
@@ -124,6 +127,12 @@ export interface GraphProps {
   readonly pinnedNodeIds?: readonly GraphId[]
   /** Pins each node that someone drags or moves with the keyboard. */
   readonly pinOnDrag?: boolean
+  /**
+   * After someone moves a node, routes its edges again, and those that it now
+   * covers. It needs a layout with edge routes, such as the hierarchical one.
+   * Pass router options to change the distances. Off by default.
+   */
+  readonly rerouteOnDrag?: boolean | ObstacleRouterOptions
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /** The look of selected, highlighted, hovered and dimmed items. */

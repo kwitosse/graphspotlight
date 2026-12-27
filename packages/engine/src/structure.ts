@@ -266,7 +266,8 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
     }
     const snapshot = () => engine.viewSnapshot()
     try {
-      if (drawsBoxes)
+      if (drawsBoxes) {
+        engine.setGroupBoxPadding({ padding, nestedPadding })
         handles.push(
           layers.addLayer(
             createGroupBackgroundLayer({
@@ -279,6 +280,7 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
             })
           )
         )
+      }
       if (hasGroupButtons)
         handles.push(
           layers.addLayer(

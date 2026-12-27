@@ -96,6 +96,7 @@ import {
   nodeImageUrl,
   reachBelow
 } from './node-decorations.js'
+import { outsideLabelFrame } from './outside-labels.js'
 import { showsNodeVisuals } from './display-detail.js'
 import type { CanvasImageCache } from './image-assets.js'
 import { nodeContains, nodeExtent, nodeZoom } from './node-shapes.js'
@@ -1208,6 +1209,8 @@ export class SlimCanvasGraphRenderer<
       geometries,
       scene.labelContext
     ).labels) {
+      // The body that it is in has the same scale and is larger.
+      if (label.scalesWithZoom) continue
       const extent = label.screenExtent ?? label.textLayout
       const halo = includeLabelHalo ? (label.haloWidth ?? 0) / 2 : 0
       const halfWidth = extent.width / 2 + halo,
@@ -1224,12 +1227,16 @@ export class SlimCanvasGraphRenderer<
           ? smallByKey?.get(label.ownerKey)
           : undefined
       if (small && nodeZoom(small, 0) > 0) {
-        const lower =
-          reachBelow(small) * (nodeZoom(small, 0) - snapshot.viewport.zoom)
+        const reach =
+          label.rotation === undefined
+            ? { x: 0, y: reachBelow(small) }
+            : outsideLabelFrame(label.outward!, small, extent, 0, 0).border
+        const scale = nodeZoom(small, 0) - snapshot.viewport.zoom
         boxes.push({
-          ...box,
-          minY: box.minY + lower,
-          maxY: box.maxY + lower
+          minX: box.minX + reach.x * scale,
+          maxX: box.maxX + reach.x * scale,
+          minY: box.minY + reach.y * scale,
+          maxY: box.maxY + reach.y * scale
         })
       }
       labelEnvelope = Math.max(labelEnvelope, halfWidth * 2, height)

@@ -17,7 +17,7 @@ import {
   reportLayoutFit,
   validateFitOptions
 } from './engine-camera.js'
-import { fitBounds } from '@graphspotlight/renderer/internal'
+import { fitBounds, fontVersion } from '@graphspotlight/renderer/internal'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   hasCompleteNodeGeometry,
@@ -42,6 +42,7 @@ import {
 } from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
+import { hasFittedNodes } from './node-size.js'
 import { holdPicture } from './layout-transition.js'
 import { holdPins, pinnedPlaces } from './pins.js'
 import { invalidateRegion } from './engine-position-work.js'
@@ -291,6 +292,10 @@ export async function executeLayout<NodeData, EdgeData>(
         'superseded'
       )
   }
+  const fitted = nodeGeometryCapability !== 'ignored' && hasFittedNodes(runtime)
+  // A web font that has loaded since then gave these nodes other sizes.
+  if (fitted && runtime.layoutGeometryFonts !== fontVersion())
+    runtime.layoutGeometry = null
   const groups = describeOpenGroups(snapshot.groups)
   const measuresNodes =
     nodeGeometryCapability !== 'ignored' &&
@@ -300,6 +305,7 @@ export async function executeLayout<NodeData, EdgeData>(
           ({ attributes }) => getSourceNodeSize(attributes) !== undefined
         )))
   const wantsGeometry =
+    fitted ||
     runtime.nodeMeasurements.size > 0 ||
     (groups !== undefined && capabilities?.groups === true)
   const closedGroups = describeClosedGroups(snapshot)

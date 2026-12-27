@@ -176,7 +176,9 @@ export type {
 } from './region-selection.js'
 export { createGraphInputController } from './pointer-controller.js'
 export type {
+  GraphGroupDragArea,
   GraphInputPolicy,
+  SharedScrollOptions,
   GraphPointerInput,
   GraphInputController,
   GraphInputControllerOptions,
@@ -239,6 +241,7 @@ export type {
   GraphItemListHandle,
   GraphItemListHost,
   GraphItemListOptions,
+  GraphItemOrder,
   GraphListGroup,
   GraphListItem
 } from './item-list.js'

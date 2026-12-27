@@ -17,6 +17,7 @@ interface GraphPins {
     engineOptions(props: GraphPinProps): {
         readonly pinOnDrag: boolean;
         readonly pinnedNodeIds: readonly GraphId[];
+        readonly rerouteOnDrag: ObstacleRouterOptions | boolean;
     };
     attach<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): () => void;
     update(props: GraphPinProps): void;
@@ -121,6 +122,11 @@ function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeDat
 
 // updateGraphViewport
 function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { center, zoom, minZoom, maxZoom }: ViewportPartial): ViewportState | null;
+
+// withGroupBoxes @internal
+function withGroupBoxes<Policy extends {
+    readonly dragGroups?: GraphGroupBoxPadding | boolean;
+}>(policy: Policy, background: GraphGroupBoxPadding | boolean | undefined): Policy;
 ```
 
 ## Used by the exports, but not exported
@@ -130,5 +136,6 @@ function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, E
 interface GraphPinProps {
     readonly pinnedNodeIds?: readonly GraphId[] | undefined;
     readonly pinOnDrag?: boolean | undefined;
+    readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
 }
 ```

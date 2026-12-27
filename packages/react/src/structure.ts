@@ -319,6 +319,7 @@ export function useStructureLayers<NodeData, EdgeData>(
     if (!host?.layers || !hasGroups) return
     const { engine, layers } = host
     const snapshot = () => engine.viewSnapshot()
+    if (drawsGroups) engine.setGroupBoxPadding({ padding, nestedPadding })
     const handles = [
       drawsGroups &&
         layers.addLayer(

@@ -105,3 +105,13 @@ test('attaches the list in plain TypeScript', async ({ page }) => {
   await expect(page.getByLabel('Zoom', { exact: true })).toHaveText('125%')
   await expect(list).toBeFocused()
 })
+
+test('reads the picture instead of the data', async ({ page }) => {
+  await open(page, 'read-in-picture-order')
+  const graph = page.getByRole('group', { name: 'Release steps' })
+  const options = graph.getByRole('option')
+  await expect(options.first()).toHaveText('Commit')
+  await expect(options.nth(3)).toHaveText('Release')
+  await page.getByLabel('Screen readers hear').selectOption('data')
+  await expect(options.first()).toHaveText('Run tests')
+})

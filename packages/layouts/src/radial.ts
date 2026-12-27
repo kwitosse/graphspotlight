@@ -17,6 +17,7 @@ import {
   type StructuralLayoutOptions,
   type StructuralOptions
 } from './structural.js'
+import { withOutward } from './utils.js'
 import { placeWedges, type WedgeOptions } from './radial-wedges.js'
 
 export type RadialTraversal = 'undirected' | 'outgoing' | 'incoming'
@@ -24,9 +25,10 @@ export interface RadialLayoutOptions extends StructuralLayoutOptions {
   readonly rootId?: GraphId
   readonly traversal?: RadialTraversal
   /**
-   * Where the nodes of a ring go. `'even'` (default) spreads them evenly.
-   * `'subtree'` keeps the nodes below a node together in one wedge, so that the
-   * edges of a tree do not cross.
+   * Where the nodes of a ring go. `'even'` spreads them evenly. `'subtree'`
+   * keeps the nodes below a node together in one wedge, so that the edges of a
+   * tree do not cross. By default, a tree uses `'subtree'`, and any other graph
+   * uses `'even'`. Parts that are not connected decide for themselves.
    */
   readonly placement?: 'even' | 'subtree'
   readonly ringGap?: number
@@ -227,6 +229,32 @@ function placeSubtrees<N, E>(
   }
   return Object.freeze(records)
 }
+/** Whether no edges lead back to nodes that are already connected. */
+function isTree<N, E>(
+  graph: StructuralGraph<N, E>,
+  component: readonly string[]
+): boolean {
+  const ends = component.reduce(
+    (sum, key) => sum + graph.weak.get(key)!.length,
+    0
+  )
+  return ends === 2 * (component.length - 1)
+}
+function outwardFromCenters(
+  result: LayoutResult,
+  { components }: RadialLayoutDiagnostics,
+  /** The nodes with nothing behind them. */
+  ends: ReadonlySet<string>
+): LayoutResult {
+  const centers = new Map(
+    components.flatMap(({ nodeKeys, center }) =>
+      nodeKeys.map((key) => [key, center] as const)
+    )
+  )
+  return withOutward(result, (key) =>
+    ends.has(key) ? centers.get(key) : undefined
+  )
+}
 function rootKey<N, E>(
   graph: StructuralGraph<N, E>,
   component: readonly string[],
@@ -256,7 +284,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
   private readonly rings: RingOptions
   private readonly rootId: GraphId | undefined
   private readonly traversal: RadialTraversal
-  private readonly placement: NonNullable<RadialLayoutOptions['placement']>
+  private readonly placement: RadialLayoutOptions['placement']
   private diagnostics: RadialLayoutDiagnostics | null = null
   constructor(options: RadialLayoutOptions = {}) {
     this.rings = normalizeRings(options)
@@ -269,8 +297,12 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           (typeof this.rootId === 'number' && !Number.isFinite(this.rootId))))
     )
       throw new TypeError('Invalid radial root or traversal.')
-    this.placement = options.placement ?? 'even'
-    if (this.placement !== 'even' && this.placement !== 'subtree')
+    this.placement = options.placement
+    if (
+      this.placement !== undefined &&
+      this.placement !== 'even' &&
+      this.placement !== 'subtree'
+    )
       throw new TypeError('Radial placement must be "even" or "subtree".')
   }
   get configurationKey(): string {
@@ -303,7 +335,8 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
     )
     const positions = new Map<string, { x: number; y: number }>(),
       records: Array<Omit<RadialComponentDiagnostic, 'center'>> = [],
-      unreachable: string[] = []
+      unreachable: string[] = [],
+      ends = new Set<string>()
     for (const component of components) {
       const root =
         focused !== undefined && component.includes(focused)
@@ -330,6 +363,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
             queue.push(neighbor)
           }
       }
+      for (const [key, below] of children) if (!below.length) ends.add(key)
       const grouped = new Map<number, string[]>()
       for (const key of component) {
         const level = distance.get(key)
@@ -362,7 +396,8 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           rootKey: root,
           rootId: graph.byKey.get(root)!.source.id,
           rings:
-            this.placement === 'subtree'
+            (this.placement ??
+              (isTree(graph, component) ? 'subtree' : 'even')) === 'subtree'
               ? placeSubtrees(
                   graph,
                   { root, children },
@@ -396,7 +431,8 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
       pointNodeKeys: graph.pointNodeKeys,
       unreachableNodeKeys: Object.freeze(unreachable.sort(compareKeys))
     })
-    return finished.result
+    // Edges to the next ring leave the other nodes where a name would go.
+    return outwardFromCenters(finished.result, this.diagnostics, ends)
   }
 }
 
@@ -495,7 +531,10 @@ export class ConcentricLayout<N = unknown, E = unknown> implements GraphLayout<
       pointNodeKeys: graph.pointNodeKeys,
       unreachableNodeKeys: Object.freeze([])
     })
-    return finished.result
+    const ends = new Set(
+      records.flatMap(({ rings }) => rings.at(-1)?.nodeKeys ?? [])
+    )
+    return outwardFromCenters(finished.result, this.diagnostics, ends)
   }
 }
 

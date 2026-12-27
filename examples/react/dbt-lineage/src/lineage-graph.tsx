@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
-import { Graph, type GraphRef, type RawGraph } from '@graphspotlight/react'
+import {
+  Graph,
+  GraphRow,
+  type GraphRef,
+  type RawGraph
+} from '@graphspotlight/react'
 import {
   createAtlasTheme,
-  GRAPHORA_NODE_SIZE_ATTRIBUTE,
   type CanvasNodeVisual
 } from '@graphspotlight/renderer'
 import { kindNames, stateColors, stateNames } from './labels'
@@ -16,6 +20,11 @@ const layout = createHierarchicalLayout<Item>({
 })
 const layoutOptions = { measureNodes: { padding: 0 } }
 const fit = { padding: 32, extent: 'rendered', maxZoom: 1.1 } as const
+/** Tall boxes need room below the controls. */
+const columnFit = { ...fit, padding: 60 }
+const FONT = 'system-ui, sans-serif'
+/** More would make the boxes taller than the page. */
+const MOST_COLUMNS = 12
 /** Below this zoom nobody can read a card. */
 const READABLE = 0.6
 
@@ -25,6 +34,7 @@ export function LineageGraph({
   selected,
   highlighted,
   dark,
+  showsColumns,
   onSelect
 }: {
   lineage: Lineage
@@ -34,10 +44,15 @@ export function LineageGraph({
   /** Items that stay bright, or null to dim nothing. */
   highlighted: ReadonlySet<string> | null
   dark: boolean
+  /** Lists the columns and connects those with the same name. */
+  showsColumns: boolean
   onSelect(id: string): void
 }) {
   const view = useRef<GraphRef<Item>>(null)
-  const graph = useMemo(() => toGraph(lineage, visible), [lineage, visible])
+  const graph = useMemo(
+    () => toGraph(lineage, visible, showsColumns),
+    [lineage, visible, showsColumns]
+  )
   const cards = useMemo(() => createCards(dark), [dark])
   const highlight = useMemo(
     () =>
@@ -70,8 +85,11 @@ export function LineageGraph({
       graph={graph}
       layout={layout}
       layoutOptions={layoutOptions}
-      fitToViewOnLayout={fit}
+      fitToViewOnLayout={showsColumns ? columnFit : fit}
       {...cards}
+      renderNode={
+        showsColumns ? ({ data }) => <ColumnCard item={data!} /> : undefined
+      }
       highlight={highlight}
       selection={{ selectedNodeIds: selected ? [selected] : [] }}
       onSelectionChange={({ selectedNodeIds, selectedEdgeIds }) => {
@@ -84,33 +102,66 @@ export function LineageGraph({
   )
 }
 
+function ColumnCard({ item }: { item: Item }) {
+  const more = item.columns.length - MOST_COLUMNS
+  return (
+    <div className="column-card">
+      <strong>{item.title}</strong>
+      <small>
+        <i data-state={item.state} /> {describe(item)}
+      </small>
+      {item.columns.slice(0, MOST_COLUMNS).map((name) => (
+        <GraphRow key={name} id={name}>
+          {name}
+        </GraphRow>
+      ))}
+      {more > 0 && <small>and {more} more</small>}
+    </div>
+  )
+}
+
 function toGraph(
   { items, parents }: Lineage,
-  visible: ReadonlySet<string>
+  visible: ReadonlySet<string>,
+  showsColumns: boolean
 ): RawGraph<Item> {
   const shown = [...items.values()].filter(({ id }) => visible.has(id))
   return {
     nodes: shown.map((item) => ({
       id: item.id,
-      // The hidden list for keyboards and screen readers reads the label.
-      label: [item.title, kindNames[item.kind], stateNames[item.state]]
-        .filter(Boolean)
-        .join(', '),
-      data: item,
-      attributes: {
-        [GRAPHORA_NODE_SIZE_ATTRIBUTE]: {
-          width: Math.min(300, Math.max(150, item.title.length * 8 + 36)),
-          height: 48
-        }
-      }
+      // The card gets its size from these two lines. The hidden list for
+      // keyboards and screen readers reads them, too.
+      label: `${item.title},\n${describe(item)}`,
+      data: item
     })),
     edges: shown.flatMap(({ id: target }) =>
       parents
         .get(target)!
         .filter((source) => visible.has(source))
-        .map((source) => ({ id: `${source}->${target}`, source, target }))
+        .flatMap((source) => {
+          const edge = { id: `${source}->${target}`, source, target }
+          // dbt does not say which column comes from which, so names decide.
+          const shared = showsColumns
+            ? items
+                .get(source)!
+                .columns.filter((name) =>
+                  items.get(target)!.columns.includes(name)
+                )
+            : []
+          return shared.length === 0
+            ? [edge]
+            : shared.map((name) => ({
+                ...edge,
+                id: `${edge.id}.${name}`,
+                attributes: { sourceRow: name, targetRow: name }
+              }))
+        })
     )
   }
+}
+
+function describe({ kind, state }: Item): string {
+  return [kindNames[kind], stateNames[state]].filter(Boolean).join(', ')
 }
 
 function createCards(dark: boolean) {
@@ -131,12 +182,10 @@ function createCards(dark: boolean) {
       context.fillRect(left, -14, 5, 28)
       context.fillStyle = theme.label.fill
       context.textBaseline = 'middle'
-      context.font = '600 14px system-ui, sans-serif'
+      context.font = `600 14px ${FONT}`
       context.fillText(data.title, left + 13, -8, room)
-      context.font = '12px system-ui, sans-serif'
-      const state = stateNames[data.state]
-      const kind = kindNames[data.kind]
-      context.fillText(state ? `${kind}, ${state}` : kind, left + 13, 10, room)
+      context.font = `12px ${FONT}`
+      context.fillText(describe(data), left + 13, 10, room)
     },
     hitTest: () => true
   }
@@ -144,10 +193,20 @@ function createCards(dark: boolean) {
     theme: {
       ...theme,
       backgroundColor: dark ? '#0d1426' : '#fafbfe',
-      node: { ...theme.node, shape: 'rounded-rect' as const },
+      node: {
+        ...theme.node,
+        shape: 'rounded-rect' as const,
+        fitLabel: { padding: { x: 18, y: 7 }, maxWidth: 600, minWidth: 150 }
+      },
       edge: { ...theme.edge, shape: 'curve-horizontal' as const },
-      // The card draws its own text.
-      label: { ...theme.label, visible: false }
+      // The card draws its own text. Its size still follows this font.
+      label: {
+        ...theme.label,
+        visible: false,
+        fontFamily: FONT,
+        fontSize: 14,
+        fontWeight: '600'
+      }
     },
     interactionStyles,
     visuals: { node: () => card }

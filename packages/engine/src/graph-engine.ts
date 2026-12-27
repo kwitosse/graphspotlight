@@ -44,6 +44,7 @@ import type {
   ViewportSize,
   GraphRegionCaptureOptions,
   GraphRegionCaptureStart,
+  GraphGroupDragOptions,
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupStart
 } from '@graphspotlight/renderer'
@@ -135,6 +136,7 @@ import {
   animateViewport,
   startSimulation,
   captureRegionSelection,
+  startGroupDrag,
   startNodeDragGroup,
   cancelPositionWork
 } from './engine-position-work.js'
@@ -157,6 +159,11 @@ import type {
   GraphDiagnosticsReadOptions,
   GraphEngineDiagnostics
 } from './diagnostics.js'
+import {
+  readGroupBoxPadding,
+  type GraphGroupBoxPadding
+} from './group-box-padding.js'
+import { pickGroupBox } from './group-layer.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
@@ -170,6 +177,7 @@ import type {
   CustomGraphLayout,
   CustomLayoutResult,
   LayoutGeometrySnapshot,
+  ObstacleRouterOptions,
   SimulationSource
 } from '@graphspotlight/layouts'
 import {
@@ -195,6 +203,7 @@ import {
   type GraphItemIds
 } from './hidden-items.js'
 import { changePins, setPinnedNodeIds } from './pins.js'
+import { rerouteMovedEdges, setRerouteOnDrag } from './reroute-edges.js'
 import { hasMadeRoom } from './position-memory.js'
 import { prepareLayoutTransition } from './layout-transition.js'
 import type {
@@ -207,6 +216,7 @@ import type {
   GraphEngineLifecycleListener
 } from './lifecycle.js'
 import { EngineState } from './engine-state.js'
+import { listNodeSizes } from './node-size.js'
 
 /**
  * Creates a graph engine. Pass a `graph` and a `renderer`, then call `mount`
@@ -299,6 +309,7 @@ export class GraphEngine<
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
     this.state.pins.set(options.pinnedNodeIds ?? [])
     this.state.pinOnDrag = options.pinOnDrag ?? false
+    setRerouteOnDrag(this.state, options.rerouteOnDrag ?? false)
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
     this.state.lifecycleObserverErrorHandler =
@@ -798,6 +809,15 @@ export class GraphEngine<
     return this.state.nodeMeasurements.snapshot()
   }
 
+  /**
+   * The nodes that have a size of their own: set with the size attribute,
+   * measured in the page, or fitted to the label with `fitLabel`. Others are as
+   * large as the radius in their style.
+   */
+  getNodeSizes(): readonly GraphNodeMeasurement[] {
+    return listNodeSizes(this.state)
+  }
+
   updateNodeMeasurements(
     updates: readonly GraphNodeMeasurement[],
     options: GraphNodeMeasurementOptions = {}
@@ -1018,12 +1038,22 @@ export class GraphEngine<
   }
 
   /**
+   * Routes the edges of a node again after someone has moved it, and those that
+   * it now covers. Pass router options to change the distances.
+   */
+  setRerouteOnDrag(options: boolean | ObstacleRouterOptions): void {
+    setRerouteOnDrag(this.state, options)
+  }
+
+  /**
    * Input-host hook: a person has moved these nodes.
    *
    * @internal
    */
   nodesMoved(ids: readonly GraphId[]): void {
-    if (this.state.pinOnDrag && !this.state.destroyed) this.pinNodes(ids)
+    if (this.state.destroyed) return
+    if (this.state.pinOnDrag) this.pinNodes(ids)
+    void rerouteMovedEdges(this.state)
   }
 
   resize(size: ViewportSize): ViewportState {
@@ -1048,6 +1078,25 @@ export class GraphEngine<
       throw new TypeError('Edge anchor resolver must be a function or null.')
     if (resolver === this.state.edgeAnchors) return
     this.state.edgeAnchors = resolver
+    this.state.renderSnapshotCache = null
+    scheduleRenderIfMounted(this.state, 'manual')
+  }
+
+  /**
+   * The paddings of the group boxes that you draw. Edges to a group end at this
+   * box. They default to those of `createGroupBackgroundLayer`, and the
+   * framework components set them on their own.
+   */
+  setGroupBoxPadding(padding: GraphGroupBoxPadding): void {
+    assertActive(this.state)
+    const next = readGroupBoxPadding(padding)
+    const { groupBoxPadding: before } = this.state
+    if (
+      next.padding === before.padding &&
+      next.nestedPadding === before.nestedPadding
+    )
+      return
+    this.state.groupBoxPadding = next
     this.state.renderSnapshotCache = null
     scheduleRenderIfMounted(this.state, 'manual')
   }
@@ -1104,6 +1153,27 @@ export class GraphEngine<
     options: GraphNodeDragGroupOptions
   ): GraphNodeDragGroupStart {
     return startNodeDragGroup(this.state, options)
+  }
+
+  /**
+   * Input-host hook: a drag of all nodes in a view group. Hidden ones move along,
+   * and so does the node of a closed group.
+   */
+  startGroupDrag(options: GraphGroupDragOptions): GraphNodeDragGroupStart {
+    return startGroupDrag(this.state, options)
+  }
+
+  /**
+   * The id of the innermost open group whose box contains a point on the
+   * surface, or null. The name on the top border counts as well. The paddings
+   * default to those of `setGroupBoxPadding`.
+   */
+  pickGroup(
+    point: Readonly<ScreenPoint>,
+    options: GraphGroupBoxPadding = {}
+  ): string | null {
+    assertActive(this.state)
+    return pickGroupBox(this, point, options)?.id ?? null
   }
 
   /** Input-host hook: controlled/fixed nodes are rejected before a drag begins. */

@@ -313,12 +313,27 @@ for (const scheme of ['light', 'dark'] as const) {
           .filter((item) => item.id === 'color-contrast')
           .flatMap((item) => item.nodes.map((node) => node.target.join(' ')))
       )
-      const undecided = results.incomplete
-        .filter((item) => item.id !== 'color-contrast')
-        .map((item) => ({
-          id: item.id,
-          targets: item.nodes.map((node) => node.target.join(' '))
-        }))
+      // Rows of a card shrink with the graph, and the zoom button enlarges them.
+      // So their size at a zoom of 100 % counts.
+      const isLargeRow = (target: string) =>
+        page
+          .locator(target)
+          .evaluate(
+            (element) =>
+              element.matches('[data-graphspotlight-row]') &&
+              (element as HTMLElement).offsetHeight >= 24
+          )
+      const undecided: { id: string; targets: string[] }[] = []
+      for (const { id, nodes } of results.incomplete) {
+        if (id === 'color-contrast') continue
+        const targets: string[] = []
+        for (const node of nodes) {
+          const target = node.target.join(' ')
+          if (id !== 'target-size' || !(await isLargeRow(target)))
+            targets.push(target)
+        }
+        if (targets.length > 0) undecided.push({ id, targets })
+      }
       if (evidence)
         await writeFile(
           `${evidence}/${entry.name}-${scheme}.json`,
