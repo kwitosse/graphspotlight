@@ -48,7 +48,7 @@ export async function withBrowser(pageName, options, work) {
     args: ['--enable-unsafe-swiftshader', '--js-flags=--expose-gc']
   })
   try {
-    return await visit(
+    return await work(
       browser,
       `http://127.0.0.1:${server.address().port}/`,
       options
