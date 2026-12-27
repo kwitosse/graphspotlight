@@ -85,13 +85,11 @@ export async function run({ library, nodes, runs, budgetMs }) {
     warmup: 2,
     budgetMs
   })
-  global.gc()
-  global.gc()
-  const before = process.memoryUsage().heapUsed
-  const graph = adapter.load(input)
-  global.gc()
-  global.gc()
-  const heapMB = (process.memoryUsage().heapUsed - before) / 1e6
+  const { graph, heapMB } = measureHeap(
+    () => adapter.load(input),
+    // Five graphs with a million nodes need too much memory.
+    nodes < 1_000_000 ? 5 : 1
+  )
 
   const ids = Array.from({ length: Math.min(1000, nodes / 4) }, (_, i) => i)
   const { timing: batch } = await measure(() => adapter.batch(graph, ids), {
@@ -105,6 +103,28 @@ export async function run({ library, nodes, runs, budgetMs }) {
     operations[name] = eachMicros(operation, graph, nodes, runs * 5)
   }
   return { load, heapMB, operations, batch }
+}
+
+/**
+ * Memory of one graph. Garbage of earlier work can be freed late and hide a
+ * small graph, so this takes the middle of several.
+ */
+function measureHeap(load, rounds) {
+  const graphs = []
+  const sizes = []
+  for (let round = 0; round < rounds; round++) {
+    const before = heapUsed()
+    graphs.push(load())
+    sizes.push((heapUsed() - before) / 1e6)
+  }
+  sizes.sort((a, b) => a - b)
+  return { graph: graphs[0], heapMB: sizes[rounds >> 1] }
+}
+
+function heapUsed() {
+  global.gc()
+  global.gc()
+  return process.memoryUsage().heapUsed
 }
 
 /** Microseconds of single calls, each on another item. */
