@@ -1,0 +1,26 @@
+{
+  "name": "graphspotlight-sota-benchmarks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench": "node run.mjs",
+    "bench:quick": "node run.mjs --quick"
+  },
+  "devDependencies": {
+    "@antv/g6": "5.1.1",
+    "@dagrejs/dagre": "3.1.5",
+    "@viz-js/viz": "3.32.0",
+    "cytoscape": "3.35.1",
+    "d3-force": "3.0.0",
+    "elkjs": "0.12.2",
+    "esbuild": "0.25.12",
+    "graphology": "0.26.0",
+    "graphology-communities-louvain": "2.0.2",
+    "graphology-components": "1.5.4",
+    "graphology-layout-forceatlas2": "0.10.1",
+    "graphology-metrics": "2.4.2",
+    "graphology-shortest-path": "2.1.0",
+    "sigma": "4.1.4"
+  }
+}

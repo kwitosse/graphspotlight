@@ -1,0 +1,61 @@
+# Benchmarks against the state of the art
+
+One command measures the whole library and the best alternatives:
+
+```bash
+pnpm install && pnpm build
+npm ci --ignore-scripts --prefix benchmarks/sota
+node benchmarks/sota/run.mjs
+```
+
+It writes `results/latest.json` (raw data) and `results/latest.md` (report). The
+full run takes about an hour, `--quick` about a minute. `--areas core,layout`
+limits the areas and `--own` skips the other libraries.
+
+`SOTA_CHROMIUM=/path/to/chrome` picks a browser, `SOTA_CHANNEL=chrome` an
+installed one. `SOTA_HEADED=1` shows it, which real graphics cards may need.
+
+## What is measured
+
+| Area             | Cases                                                      | Compared with                                                        |
+| ---------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| `core`           | Load and change 100 to 1,000,000 nodes, memory             | graphology                                                           |
+| `layout-layered` | Time and quality of hierarchies                            | ELK, dagre, Graphviz `dot`                                           |
+| `layout-tree`    | Time and quality of trees                                  | ELK, dagre                                                           |
+| `layout-force`   | Time and quality of organic layouts                        | graphology ForceAtlas2, d3-force, Cytoscape.js, G6, Graphviz `neato` |
+| `routing`        | Edges around nodes                                         | The same picture with straight edges                                 |
+| `stability`      | 100 small changes: movement, quality against a fresh start | The own fresh layout                                                 |
+| `analysis`       | Time and correctness                                       | graphology                                                           |
+| `browser`        | First image, pan, zoom, hover, drag, idle work             | Sigma.js, Cytoscape.js, G6                                           |
+| `labels`         | Drawn labels that cover each other                         | None offers the boxes                                                |
+| `leak`           | Memory after 100 times create and destroy                  | None                                                                 |
+| `size`           | Download                                                   | See `../library-comparison`                                          |
+
+Graphs come from `graphs.mjs` with a fixed seed: trees, layered graphs,
+scale-free, grid, dense, clustered and many components. The four real graphs are
+in this repository: imports of [Hono](https://github.com/honojs/hono) (MIT),
+the AdventureWorks database schema (MIT, Microsoft), the packages behind
+`create-react-app` from the npm registry, and the imports of this repository.
+
+## Rules
+
+- Each case has its own process. A warm-up is thrown away, then up to 10 runs
+  follow within a time limit. The raw data lists every sample.
+- "script" is JavaScript time per frame and holds on any computer. "frame p95"
+  needs a real graphics card: without one, Chrome draws WebGL in software and the
+  value says nothing.
+- Crossings of graphs with more than 5,000 edges come from a sample.
+- All layouts get the same node sizes. ForceAtlas2 has no unit of length, so its
+  result is scaled to a mean edge length of 160.
+- libavoid is missing, because its license (LGPL) needs a decision first. yFiles
+  and Ogma are missing, because their licenses do not allow it.
+
+## Compare two versions
+
+```bash
+node benchmarks/sota/compare.mjs base.json head.json
+```
+
+This fails when a value that is the same on every computer gets more than 5 %
+worse, or a time more than 25 %. Pull requests run it with both versions on the
+same machine. For a time closer than that, use a quiet computer.

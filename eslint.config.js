@@ -23,5 +23,20 @@ export default tseslint.config(
     ]
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended
+  ...tseslint.configs.recommended,
+  {
+    // These run in Node.js, and `browser` in a page.
+    files: ['benchmarks/sota/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        global: 'readonly',
+        performance: 'readonly',
+        requestAnimationFrame: 'readonly',
+        setImmediate: 'readonly',
+        setTimeout: 'readonly',
+        window: 'readonly'
+      }
+    }
+  }
 )

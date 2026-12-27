@@ -1,0 +1,138 @@
+// Small changes one after another: how far do unchanged nodes move, and how
+// much worse than a fresh layout does the picture get?
+import { createGraph, createRandom } from '../graphs.mjs'
+import { measureMovement, measureQuality } from '../quality.mjs'
+import { summarize } from '../timing.mjs'
+import {
+  createStore,
+  layouts,
+  positionsOf,
+  routesOf,
+  runLayout
+} from './library.mjs'
+
+/** `next` lays out changed data with the picture before in hand. */
+const methods = {
+  /** What the framework components do when data changes. */
+  automatic: {
+    fresh: () => layouts.createInitialLayout(),
+    next: (positions) =>
+      layouts.createInitialLayout({ previousPositions: positions })
+  },
+  hierarchical: {
+    fresh: () => layouts.createHierarchicalLayout(),
+    next: () => layouts.createHierarchicalLayout()
+  },
+  'hierarchical-keep-order': {
+    fresh: () => layouts.createHierarchicalLayout({ keepOrder: true }),
+    next: () => layouts.createHierarchicalLayout({ keepOrder: true }),
+    context: (snapshot, positions) => ({
+      previousPositions: snapshot.nodes
+        .filter(({ id }) => positions.has(id))
+        .map(({ id, key }) => ({ id, key, position: positions.get(id) }))
+    })
+  },
+  incremental: {
+    fresh: () => layouts.createInitialLayout(),
+    next: (positions, added) =>
+      layouts.createIncrementalLayout({ movableNodeKeys: added }),
+    startsFromPositions: true
+  }
+}
+
+/** Removes and adds about half a percent of the nodes each. */
+function change(graph, random, step) {
+  const count = Math.max(1, Math.round(graph.nodes.length * 0.005))
+  const removed = new Set()
+  while (removed.size < count)
+    removed.add(graph.nodes[Math.floor(random() * graph.nodes.length)].id)
+  const nodes = graph.nodes.filter(({ id }) => !removed.has(id))
+  const edges = graph.edges.filter(
+    ({ source, target }) => !removed.has(source) && !removed.has(target)
+  )
+  const added = []
+  for (let index = 0; index < count; index++) {
+    const id = `new-${step}-${index}`
+    const near = nodes[Math.floor(random() * nodes.length)]
+    nodes.push({ id })
+    edges.push({ source: near.id, target: id })
+    added.push(id)
+  }
+  return { graph: { ...graph, nodes, edges }, added }
+}
+
+export async function run({ method: name, graph: graphName, steps }) {
+  const method = methods[name]
+  const random = createRandom(5)
+  let graph = createGraph(graphName)
+  const layOut = async (layout, data, positions, context) => {
+    const snapshot = createStore(data, positions).snapshot()
+    const before = performance.now()
+    const result = await runLayout(
+      layout,
+      data,
+      snapshot,
+      context?.(snapshot) ?? {}
+    )
+    return {
+      ms: performance.now() - before,
+      positions: positionsOf(result),
+      routes: routesOf(result)
+    }
+  }
+  let current = (await layOut(method.fresh(), graph)).positions
+  const start = current
+  const moves = []
+  const times = []
+  let last
+  for (let step = 0; step < steps; step++) {
+    const changed = change(graph, random, step)
+    graph = changed.graph
+    const known = new Map(
+      graph.nodes.flatMap(({ id }) =>
+        current.has(id) ? [[id, current.get(id)]] : []
+      )
+    )
+    last = await layOut(
+      method.next(known, changed.added),
+      graph,
+      method.startsFromPositions ? known : undefined,
+      method.context && ((snapshot) => method.context(snapshot, known))
+    )
+    times.push(last.ms)
+    const positions = new Map([...known, ...last.positions])
+    const edgeLength = meanLength(graph, positions)
+    moves.push(measureMovement(known, positions, edgeLength))
+    current = positions
+  }
+  const quality = measureQuality(graph, current, last.routes)
+  const fresh = await layOut(method.fresh(), graph)
+  const freshQuality = measureQuality(graph, fresh.positions, fresh.routes)
+  const mean = (field) =>
+    moves.reduce((sum, move) => sum + move[field], 0) / moves.length
+  const { median, p95 } = summarize(times)
+  return {
+    steps,
+    meanMove: mean('meanMove'),
+    p95Move: mean('p95Move'),
+    maxMove: Math.max(...moves.map(({ maxMove }) => maxMove)),
+    totalDrift: measureMovement(start, current, meanLength(graph, current))
+      .meanMove,
+    ms: { median, p95 },
+    quality,
+    freshQuality,
+    stressAgainstFresh: quality.stress / freshQuality.stress,
+    crossingsAgainstFresh:
+      (quality.crossings + 1) / (freshQuality.crossings + 1)
+  }
+}
+
+function meanLength(graph, positions) {
+  let sum = 0
+  for (const { source, target } of graph.edges) {
+    const a = positions.get(source)
+    const b = positions.get(target)
+    sum += Math.hypot(b.x - a.x, b.y - a.y)
+  }
+  return sum / graph.edges.length
+}
