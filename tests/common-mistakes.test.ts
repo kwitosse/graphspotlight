@@ -142,10 +142,11 @@ it('explains a layout object that refers to itself', async () => {
   const { createGraphEngine } = await import('@graphspotlight/engine')
   const layout: Record<string, unknown> = { name: 'mine' }
   layout.self = layout
-  const engine = createGraphEngine({ graph: services })
-  await expect(async () =>
-    engine.runLayout({ layout: layout as never })
-  ).rejects.toThrow(
+  const engine = createGraphEngine({
+    graph: services,
+    layout: layout as never
+  })
+  await expect(async () => engine.runLayout()).rejects.toThrow(
     'A layout must be an object such as createForceLayout(), not an object without run().'
   )
   engine.destroy()

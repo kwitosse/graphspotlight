@@ -2,7 +2,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createGridLayout, createObstacleRouter } from '@graphspotlight/layouts'
 
-import { mounts, settle, useFrameworks, type Mounted } from './helpers/frameworks.js'
+import {
+  mounts,
+  settle,
+  useFrameworks,
+  type Mounted
+} from './helpers/frameworks.js'
 
 // Without the browser condition, `svelte` is its server build.
 vi.mock(
