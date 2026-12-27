@@ -295,6 +295,8 @@ export interface NodePositionUpdatedEvent extends GraphEventBase {
 export interface NodePositionsUpdatedEvent extends GraphEventBase {
   readonly type: 'node:positions-updated'
   readonly updateCount: number
+  /** Set when a layout has moved the nodes, and not a person or the app. */
+  readonly source?: 'layout'
   readonly nodeIds: readonly GraphId[]
   readonly nodeKeys: readonly InternalGraphId[]
 }

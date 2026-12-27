@@ -1,4 +1,4 @@
-import type { GraphId, Point } from '@graphspotlight/core'
+import type { GraphId, NodePositionUpdate, Point } from '@graphspotlight/core'
 import type {
   EdgeAutoPanOptions,
   PickResult,
@@ -181,6 +181,11 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   canDragNode?(id: GraphId): boolean
   /** A person has moved these nodes and let go of them. */
   nodesMoved?(ids: readonly GraphId[]): void
+  /**
+   * Where nodes were before a person moved them, for an edit history. Also after
+   * a cancelled drag that leaves them in their new place.
+   */
+  reportMove?(from: readonly NodePositionUpdate[]): void
   startNodeDragGroup?(
     options: GraphNodeDragGroupOptions
   ): GraphNodeDragGroupStart
@@ -981,6 +986,18 @@ export function createGraphInputController<N, E>(
           (finalEvent.position.x !== origin.x ||
             finalEvent.position.y !== origin.y)
         try {
+          if (
+            hostActive &&
+            legacyStarted &&
+            moved &&
+            reason !== 'graph-updated'
+          )
+            host.reportMove?.(
+              finalGroup?.members.map(({ id, initialPosition }) => ({
+                id,
+                position: initialPosition
+              })) ?? [{ id: event.nodeId, position: origin }]
+            )
           if (hostActive && legacyStarted && reason === null && moved)
             host.nodesMoved?.(
               finalGroup?.members.map(({ id }) => id) ?? [event.nodeId]

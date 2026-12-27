@@ -1014,7 +1014,7 @@ motion see the result at once. See
 ## Edit the graph in React
 
 `@graphspotlight/editing` draws connections and keeps the steps for undo and redo.
-This editor moves, connects, adds and deletes nodes:
+This editor moves, connects, copies, adds and deletes nodes:
 
 <<< ../../apps/storybook/src/recipes/react-graph-editor.tsx
 
