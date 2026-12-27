@@ -46,6 +46,12 @@ function nodeCorner<N, E>(
   )
     return null
   const center = layer.worldToScreen(node.position)
+  // The corner of a large circle is outside of it and can cover other names.
+  if (
+    node.style.shape === 'ellipse' &&
+    Math.min(extent.x, extent.y) * zoom > TARGET_PIXELS
+  )
+    return { x: center.x, y: center.y - (extent.y * zoom) / 2 }
   // On a small node, the button moves outward so that the middle stays free. A
   // click there selects the node.
   const offset = (half: number) =>

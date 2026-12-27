@@ -468,6 +468,8 @@ class Example {
     filter.setInput('hideUnconnected', true)
     filter.setInput('labels', { filter: 'Filter services' })
     const details = outlet.createComponent(GraphDetailsComponent)
+    search.setInput('openGroups', true)
+    details.setInput('openGroups', true)
     details.setInput('engine', engine)
     details.setInput('labels', { connections: 'Calls' })
     const menu = outlet.createComponent(GraphContextMenuComponent)
@@ -489,6 +491,7 @@ class Example {
     const note = outlet.createComponent(GraphHiddenNoteComponent)
     note.setInput('engine', engine)
     note.setInput('labels', { showAll: 'Show every service' })
+    note.setInput('filtered', true)
     const picker = outlet.createComponent(GraphStylePickerComponent)
     picker.setInput('engine', engine)
     picker.setInput('fields', [
@@ -561,6 +564,7 @@ class Example {
           list.hideUnconnected() &&
           `${list.others()} the rest`,
         `${undo.labels()?.showAll} at the ${undo.position()}`,
+        undo.filtered() && 'counts filtered nodes',
         `${look.labels()?.color} at ${look.position()}`,
         look.defaultColorBy() === null &&
           look.defaultSizeBy() === null &&
@@ -568,6 +572,7 @@ class Example {
           `${look.fields().length} field, ${look.colors()?.length} colors, from ${look.gradient()?.[0]}`,
         `${panel.labels()?.connections} at ${panel.position()}`,
         panel.fields() && panel.connections() && 'fields and neighbors',
+        field.openGroups() && panel.openGroups() && 'opens groups',
         `menu for ${actions.labels()?.canvas}: ${
           actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }, engine)
             .length
