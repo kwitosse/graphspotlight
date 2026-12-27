@@ -165,10 +165,10 @@
     "storybook:test": "pnpm storybook:smoke"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.11.0",
+    "@axe-core/playwright": "4.14.1",
     "@changesets/cli": "2.29.7",
-    "@eslint/js": "^9.18.0",
-    "@playwright/test": "^1.61.1",
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "1.61.1",
     "@shikijs/transformers": "2.5.0",
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.31",
@@ -177,7 +177,7 @@
     "ajv": "6.15.0",
     "elkjs": "0.12.1",
     "esbuild": "0.21.5",
-    "eslint": "^9.18.0",
+    "eslint": "^10.17.0",
     "graphology": "0.26.0",
     "graphology-types": "0.24.8",
     "@angular/core": "20.3.0",
@@ -186,7 +186,7 @@
     "@angular/platform-browser": "20.3.0",
     "@sveltejs/vite-plugin-svelte": "4.0.4",
     "rxjs": "7.8.2",
-    "svelte": "5.59.2",
+    "svelte": "5.62.0",
     "happy-dom": "21.0.4",
     "neo4j-driver": "6.3.2",
     "pdf-lib": "1.17.1",
@@ -195,7 +195,7 @@
     "react-dom": "^18.3.1",
     "react-test-renderer": "^18.3.1",
     "rimraf": "^6.0.1",
-    "semver": "7.8.5",
+    "semver": "7.8.6",
     "shiki": "2.5.0",
     "typedoc": "^0.28.20",
     "typescript": "^5.7.0",
@@ -203,6 +203,6 @@
     "vite": "^5.4.21",
     "vitepress": "^1.6.4",
     "vitest": "^2.1.0",
-    "vue": "3.5.44"
+    "vue": "3.5.48"
   }
 }

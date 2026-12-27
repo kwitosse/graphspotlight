@@ -100,31 +100,37 @@ try {
           `http://127.0.0.1:${server.address().port}/${version}/index.html`
         )
         await page.waitForFunction(() => window.mountCustomization)
-        const result = await page.evaluate(
-          async ([customization, count, renderer, list, frames]) => {
-            const { play } = await window.mountCustomization(
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('Performance.enable')
+        const busy = async () => {
+          const { metrics } = await cdp.send('Performance.getMetrics')
+          return metrics.find((m) => m.name === 'TaskDuration').value * 1000
+        }
+        await page.evaluate(
+          async ([customization, count, renderer]) => {
+            window.mounted = await window.mountCustomization(
               customization,
               count,
               renderer
             )
-            const times = {}
-            for (const action of list)
-              times[action] = await play(action, frames)
-            return times
           },
-          [
-            name,
-            Number(options.nodes),
-            options.renderer,
-            actions,
-            Number(options.frames)
-          ]
+          [name, Number(options.nodes), options.renderer]
         )
+        const frames = Number(options.frames)
+        const known = ((samples[version] ??= {})[name] ??= {})
+        for (const action of actions) {
+          const before = await busy()
+          const times = await page.evaluate(
+            ([a, n]) => window.mounted.play(a, n),
+            [action, frames]
+          )
+          known[action] ??= { times: [], busy: [] }
+          known[action].times.push(...times)
+          // Each round plays five frames more to warm up.
+          known[action].busy.push(((await busy()) - before) / (frames + 5))
+        }
         await page.close()
         if (errors.length) throw new Error(`${name}: ${errors[0]}`)
-        const known = ((samples[version] ??= {})[name] ??= {})
-        for (const [action, times] of Object.entries(result))
-          (known[action] ??= []).push(...times)
       }
 } finally {
   await browser.close()
@@ -138,9 +144,17 @@ const results = Object.entries(samples).flatMap(([version, byName]) =>
     name,
     lines: lines[name] ?? 0,
     script: Object.fromEntries(
-      Object.entries(byAction).map(([action, times]) => {
+      Object.entries(byAction).map(([action, { times, busy }]) => {
         const { median, p95 } = summarize(times)
-        return [action, { median: round(median), p95: round(p95), times }]
+        return [
+          action,
+          {
+            median: round(median),
+            p95: round(p95),
+            busy: round(summarize(busy).median),
+            times
+          }
+        ]
       })
     )
   }))
@@ -167,11 +181,16 @@ process.stdout.write(
     ...results.map(
       ({ version, name, lines: count, script }) =>
         `| ${version} | ${name} | ${count || ''} | ${actions
-          .map((action) => `${script[action].median} (${script[action].p95})`)
+          .map(
+            (action) =>
+              `${script[action].median} (${script[action].p95}) ${script[action].busy}`
+          )
           .join(' | ')} |`
     ),
     '',
-    'Script time per frame in ms, median (p95).',
+    'Script time per frame in ms, median (p95), then all work of the main thread.',
+    'Without a graphics card that includes painting. A frame with very many',
+    'drawing commands paints within the script.',
     ''
   ].join('\n')
 )

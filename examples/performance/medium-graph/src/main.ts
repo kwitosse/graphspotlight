@@ -135,7 +135,17 @@ async function main(): Promise<void> {
     query.get('diagnostics') === 'pan' ? new PanRenderDiagnostics() : undefined
   const renderer = new MeasuredCanvasGraphRenderer(
     readable
-      ? { labels: { mode: 'placement', minZoom: 0, edgeMinZoom: 1.35 } }
+      ? {
+          labels: {
+            mode: 'placement',
+            minZoom: 0,
+            edgeMinZoom: 1.35,
+            // Without it, a slow browser stops placing labels after 12 ms.
+            ...(query.has('labelMs') && {
+              maxPlacementMs: readNonnegativeInteger(query, 'labelMs', 12)
+            })
+          }
+        }
       : undefined
   )
   const engineStartedAt = performance.now()
