@@ -74,7 +74,8 @@ node benchmarks/sota/customizations.mjs
 `--base ../other-checkout` measures the built packages of another checkout in
 turns with these. `--only charts,ownShape` and `--actions pan,zoom` limit the
 run. `--renderer webgl` measures the five that WebGL can draw. `update` changes the
-data of one node per frame. Without a graphics card the pictures take long, so the
+data of one node per frame. `--actions rules` evaluates all style rules anew, as
+at the start. Without a graphics card the pictures take long, so the
 full run needs a few minutes.
 
 ## Compare two versions
