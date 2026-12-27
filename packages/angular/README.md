@@ -14,70 +14,56 @@ installed version.
 ## Install
 
 ```sh
-npm install @graphspotlight/angular @graphspotlight/core @graphspotlight/engine \
-  @graphspotlight/layouts @graphspotlight/renderer
+npm install @graphspotlight/angular
 ```
 
-The example below needs the first three. `layouts` has the layouts, and `renderer`
-has the dark theme.
+Add `@graphspotlight/layouts` to choose a layout, and `@graphspotlight/renderer`
+for the dark theme.
 
 This is a public alpha. APIs can change between releases, so pin the exact version.
 
-## Render a graph
+## Draw a graph
 
-Add `ServiceGraphComponent` to your Angular app's standalone `imports` and
-render `<app-service-graph />`. The parent must have a nonzero width and height.
+Add `ServiceGraphComponent` to the `imports` of a component and write
+`<app-service-graph />` in its template.
 
 ```ts
 import { Component, signal } from '@angular/core'
 import { GraphComponent } from '@graphspotlight/angular'
-import type { RawGraph } from '@graphspotlight/core'
-import type { GraphEngine } from '@graphspotlight/engine'
 
 @Component({
   selector: 'app-service-graph',
-  standalone: true,
   imports: [GraphComponent],
   template: `
-    <div style="width: 100%; max-width: 36rem; height: 20rem;">
-      <graphspotlight-graph
-        [graph]="graph"
-        ariaLabel="Service dependencies"
-        (ready)="frameGraph($event)"
-        (selectionChange)="selected.set($event.selectedNodeIds.join(', '))"
-        (error)="message.set(formatError($event))"
-      />
-    </div>
-    <output aria-label="Selected nodes">{{ selected() || 'None' }}</output>
-    @if (message()) {
-      <p role="alert">{{ message() }}</p>
-    }
+    <graphspotlight-graph
+      style="height: 400px"
+      [graph]="graph"
+      ariaLabel="Service dependencies"
+      (selectionChange)="selected.set($event.selectedNodeIds.join(', '))"
+    />
+    <p>Selected: {{ selected() || 'nothing yet' }}</p>
   `
 })
 export class ServiceGraphComponent {
-  readonly graph: RawGraph = {
+  readonly graph = {
     nodes: [
-      { id: 'api', label: 'API', position: { x: 0, y: 0 } },
-      { id: 'worker', label: 'Worker', position: { x: 240, y: 0 } }
+      { id: 'gateway', label: 'Gateway' },
+      { id: 'orders', label: 'Orders' },
+      { id: 'database', label: 'Database' }
     ],
-    edges: [{ id: 'calls', source: 'api', target: 'worker' }]
+    edges: [
+      { id: 'a', source: 'gateway', target: 'orders', directed: true },
+      { id: 'b', source: 'orders', target: 'database', directed: true }
+    ]
   }
   readonly selected = signal('')
-  readonly message = signal('')
-
-  frameGraph(engine: GraphEngine) {
-    engine.onLifecycle('render:after', ({ reasons }) => {
-      if (reasons.includes('mount') || reasons.includes('resize')) {
-        engine.fitToView({ extent: 'rendered', padding: 24 })
-      }
-    })
-  }
-
-  formatError(cause: unknown): string {
-    return cause instanceof Error ? cause.message : String(cause)
-  }
 }
 ```
+
+Nodes without positions are arranged automatically. Give the graph or its parent a height, or the graph stays
+blank. Keep `graph` outside of values that change: a new object loads the data
+again. The [quickstart](https://graphspotlight.dev/docs/getting-started/angular.html)
+adds a layout and your own data.
 
 ## Inputs, outputs and lifecycle
 
@@ -86,10 +72,7 @@ replacement. Without a layout, the component
 arranges nodes that have no positions. If you supply positions, it brings
 the whole nodes into view. `fitToViewOnLayout` takes other fit options, or `false`
 to leave the camera alone. `followNewNodes` keeps new nodes of live data in view
-until a person moves the camera. The example uses the rendered bounds after
-mount and resize so the end nodes and labels stay visible. Allow more than
-48 px in each dimension for its 24 px padding on both sides. The listener
-ignores camera changes, so panning and zooming remain under user control.
+until a person moves the camera.
 `ariaLabel` names the graph region and defaults to
 `Graph`. Use `createLayout` to provide a factory that returns a fresh layout,
 such as an app-configured Worker layout.
