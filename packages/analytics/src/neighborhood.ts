@@ -43,7 +43,8 @@ export interface TraversalPath {
 /**
  * Discover a bounded neighborhood in BFS order, with minimum hop distances and
  * one exact parent edge per node. The first question about a snapshot reads all of
- * it, O(V + E); later ones only pay for the traversal. The limits bound result size and traversal work, not total elapsed time.
+ * it, O(V + E); later ones only pay for the traversal. The limits bound result
+ * size and traversal work, not total elapsed time.
  */
 export function traverseNeighborhood<NodeData = unknown, EdgeData = unknown>(
   graph: GraphSnapshot<NodeData, EdgeData>,
