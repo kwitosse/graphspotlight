@@ -171,6 +171,29 @@ test('the sidebar shows the same name as each story heading', async ({
   expect(different).toEqual([])
 })
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the selected sidebar entry stays readable under the pointer in ${colorScheme}`, async ({
+    page
+  }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/storybook/')
+    const entry = page.locator('.sidebar-item', { hasText: 'Choose a layout' })
+    await entry.getByRole('link').first().click()
+    await expect(entry).toHaveAttribute('data-selected', 'true')
+    const background = () =>
+      entry.evaluate((element) => getComputedStyle(element).backgroundColor)
+    await page.mouse.move(900, 500)
+    const calm = await background()
+    await entry.hover()
+    expect(await background()).toBe(calm)
+    const text = await entry
+      .getByRole('link')
+      .first()
+      .evaluate((element) => getComputedStyle(element).color)
+    expect(text).not.toBe(calm)
+  })
+}
+
 const shardCount = Math.ceil(stories.length / 42)
 for (let shard = 0; shard < shardCount; shard++) {
   test(
