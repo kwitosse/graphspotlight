@@ -1223,6 +1223,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/selection-tools.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'selection-tools--selection-tools',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Switch tools and select what lies beneath',
+    description:
+      'Give a graph a select tool, a hand tool and your own ones, step through overlapping nodes and select neighbors.',
+    search:
+      'createGraphInputModes GRAPH_INPUT_MODES hand tool space bar pan rectangle selection marquee selectBehind Alt click overlapping pickAll expandSelection neighbors React',
+    test: 'selection-tools.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/line-up-nodes.tsx',
   verifyTypeEvidence: true,
   story: claim({

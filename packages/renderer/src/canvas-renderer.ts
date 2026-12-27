@@ -103,6 +103,7 @@ import type {
   GraphItemAnchorResult,
   GraphItemLabel,
   PickResult,
+  GraphPickFilter,
   LabelPickResult,
   RenderEdge,
   RenderNode,
@@ -130,6 +131,13 @@ import {
 
 const NO_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
 const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
+
+/** An edge near a point, and how near in CSS pixels. */
+interface EdgeHit<EdgeData> {
+  readonly edge: RenderEdge<EdgeData>
+  readonly distance: number
+}
+
 // One more placement after the drawing has rested, longer than the 12 ms that a
 // moving frame may spend.
 const LABEL_RETRY_DELAY_MS = 100
@@ -172,6 +180,12 @@ export class SlimCanvasGraphRenderer<
   protected canvas: HTMLCanvasElement | null = null
   private context: CanvasRenderingContext2D | null = null
   private labelMetrics: CanvasLabelMetricsCache | null = null
+  /** Kept only while one caller looks beneath the found items. */
+  private edgesAtPoint: {
+    readonly snapshot: object
+    readonly point: ScreenPoint
+    readonly hits: readonly EdgeHit<EdgeData>[]
+  } | null = null
   /** @internal */
   protected size: ViewportSize = DEFAULT_SIZE
   private readonly pixelRatio: (() => number) | undefined
@@ -1464,7 +1478,8 @@ export class SlimCanvasGraphRenderer<
   pick(
     point: ScreenPoint,
     snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this
-      .lastSnapshot ?? undefined
+      .lastSnapshot ?? undefined,
+    skip?: GraphPickFilter
   ): PickResult<NodeData, EdgeData> {
     const worldPoint =
       snapshot === undefined
@@ -1473,7 +1488,7 @@ export class SlimCanvasGraphRenderer<
 
     if (snapshot !== undefined) {
       if (this.labelOptions.pickable) {
-        const label = this.pickLabel(point, snapshot)
+        const label = this.pickLabel(point, snapshot, skip)
         if (label) return label
       }
       const quick = this.quickCandidates(snapshot, worldPoint)
@@ -1482,11 +1497,13 @@ export class SlimCanvasGraphRenderer<
         ? NO_GEOMETRIES
         : (scene?.geometries ?? resolveEdgeGeometries(snapshot))
       const visuals = this.visuals.prepare(snapshot, geometries)
-      const nodeCandidates =
+      let nodeCandidates =
         quick?.nodes ??
         (scene === null
           ? snapshot.nodes
           : scene.nodes.query(point).map((index) => snapshot.nodes[index]))
+      if (skip)
+        nodeCandidates = nodeCandidates.filter(({ key }) => !skip('node', key))
       const { zoom } = snapshot.viewport
       const node =
         findPickedNode(nodeCandidates, worldPoint, (node, { x, y }) => {
@@ -1519,59 +1536,77 @@ export class SlimCanvasGraphRenderer<
           node: node.node
         }
       }
+      const findEdges = (): readonly EdgeHit<EdgeData>[] => {
+        const hits: EdgeHit<EdgeData>[] = []
+        const edges = quick?.edges() ?? {
+          source: snapshot.edges,
+          native: this.nativeSnapshot(snapshot, visuals).edges,
+          shape: (index: number) => geometries.get(snapshot.edges[index].key)
+        }
+        const edgeCandidates =
+          scene === null ? edges.source.keys() : scene.edges.query(point)
+        for (const index of edgeCandidates) {
+          const edge = edges.native[index]
+          const custom = visuals?.edges.get(edge.key)
+          if (
+            !edge.style.visible ||
+            edge.style.opacity <= 0 ||
+            (edge.style.strokeWidth <= 0 &&
+              !custom &&
+              edge.style.startMarker === undefined &&
+              edge.style.endMarker === undefined)
+          )
+            continue
+          const geometry = edges.shape(index)
+          if (geometry === undefined) continue
+          const crossing = scene?.crossingDisplays.get(edge.key)
+          const crossingHit =
+            crossing !== undefined &&
+            this.crossingContains?.(crossing, point, edge.style.strokeWidth)
+          const markerHit =
+            !custom &&
+            (
+              scene?.edgeMarkers.get(edge.key) ??
+              resolveEdgeMarkerGeometries(
+                edge,
+                geometry,
+                snapshot.displayDetail?.arrows ?? true
+              )
+            ).some((marker) => edgeMarkerContains(marker, point))
+          const next = custom
+            ? this.visuals.hitEdge(custom, point)
+            : markerHit || crossingHit
+              ? 0
+              : edge.style.strokeWidth > 0
+                ? distanceToEdgePath(point, geometry)
+                : Infinity
+          if (
+            next !== null &&
+            (custom || next <= Math.max(6, edge.style.strokeWidth / 2))
+          )
+            hits.push({ edge: edges.source[index], distance: next })
+        }
+        return hits
+      }
       let picked: RenderEdge<EdgeData> | null = null
       let distance = Number.POSITIVE_INFINITY
-      const edges = quick?.edges() ?? {
-        source: snapshot.edges,
-        native: this.nativeSnapshot(snapshot, visuals).edges,
-        shape: (index: number) => geometries.get(snapshot.edges[index].key)
+      const known = this.edgesAtPoint
+      const hits =
+        skip &&
+        known?.snapshot === snapshot &&
+        known.point.x === point.x &&
+        known.point.y === point.y
+          ? known.hits
+          : findEdges()
+      if (skip && known?.hits !== hits) {
+        this.edgesAtPoint = { snapshot, point: { ...point }, hits }
+        queueMicrotask(() => (this.edgesAtPoint = null))
       }
-      const edgeCandidates =
-        scene === null ? edges.source.keys() : scene.edges.query(point)
-      for (const index of edgeCandidates) {
-        const edge = edges.native[index]
-        const custom = visuals?.edges.get(edge.key)
-        if (
-          !edge.style.visible ||
-          edge.style.opacity <= 0 ||
-          (edge.style.strokeWidth <= 0 &&
-            !custom &&
-            edge.style.startMarker === undefined &&
-            edge.style.endMarker === undefined)
-        )
-          continue
-        const geometry = edges.shape(index)
-        if (geometry === undefined) continue
-        const crossing = scene?.crossingDisplays.get(edge.key)
-        const crossingHit =
-          crossing !== undefined &&
-          this.crossingContains?.(crossing, point, edge.style.strokeWidth)
-        const markerHit =
-          !custom &&
-          (
-            scene?.edgeMarkers.get(edge.key) ??
-            resolveEdgeMarkerGeometries(
-              edge,
-              geometry,
-              snapshot.displayDetail?.arrows ?? true
-            )
-          ).some((marker) => edgeMarkerContains(marker, point))
-        const next = custom
-          ? this.visuals.hitEdge(custom, point)
-          : markerHit || crossingHit
-            ? 0
-            : edge.style.strokeWidth > 0
-              ? distanceToEdgePath(point, geometry)
-              : Infinity
-        if (
-          next !== null &&
-          next <= distance &&
-          (custom || next <= Math.max(6, edge.style.strokeWidth / 2))
-        ) {
-          picked = edges.source[index]
-          distance = next
+      for (const hit of hits)
+        if (hit.distance <= distance && !skip?.('edge', hit.edge.key)) {
+          picked = hit.edge
+          distance = hit.distance
         }
-      }
       if (picked !== null) {
         return {
           type: 'edge',
@@ -1636,7 +1671,8 @@ export class SlimCanvasGraphRenderer<
   pickLabel(
     point: ScreenPoint,
     snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this
-      .lastSnapshot ?? undefined
+      .lastSnapshot ?? undefined,
+    skip?: GraphPickFilter
   ): LabelPickResult<NodeData, EdgeData> | null {
     this.assertActive()
     if (!snapshot || !this.context || !this.canvas) return null
@@ -1679,7 +1715,13 @@ export class SlimCanvasGraphRenderer<
         context.restore()
       }
     }
-    return pickRenderLabel(point, snapshot, labels)
+    return pickRenderLabel(
+      point,
+      snapshot,
+      skip
+        ? labels.filter(({ ownerType, ownerKey }) => !skip(ownerType, ownerKey))
+        : labels
+    )
   }
 
   /** @internal */

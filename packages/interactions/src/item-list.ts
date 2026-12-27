@@ -8,7 +8,11 @@ import {
   CARD_ATTRIBUTE
 } from '@graphspotlight/renderer/internal'
 import type { ExplorationHost } from './exploration.js'
-import type { GraphInputHost, GraphInputPolicy } from './pointer-controller.js'
+import {
+  DEFAULT_INPUT_POLICY,
+  type GraphInputHost,
+  type GraphInputPolicy
+} from './pointer-controller.js'
 import type { FollowKey, ListPlace } from './item-list-paths.js'
 import { createSelectionState, type SelectionState } from './selection.js'
 
@@ -356,15 +360,20 @@ export function attachGraphItemList<NodeData, EdgeData>(
     })
   }
 
-  function movedText(item: GraphListItem<NodeData, EdgeData>, offset: Point) {
+  function movedText(
+    item: GraphListItem<NodeData, EdgeData>,
+    offset: Point,
+    others: number
+  ) {
     if (texts.movedLabel) return texts.movedLabel(item, offset)
+    const name = labelOf(item) + (others > 0 ? ` and ${others} more` : '')
     const parts = [
       offset.x && `${Math.abs(offset.x)} ${offset.x > 0 ? 'right' : 'left'}`,
       offset.y && `${Math.abs(offset.y)} ${offset.y > 0 ? 'down' : 'up'}`
     ].filter(Boolean)
     return parts.length > 0
-      ? `${labelOf(item)} moved ${parts.join(', ')}`
-      : `${labelOf(item)} is back where it was`
+      ? `${name} moved ${parts.join(', ')}`
+      : `${name} ${others > 0 ? 'are' : 'is'} back where ${others > 0 ? 'they were' : 'it was'}`
   }
 
   function helpText(): string {
@@ -638,17 +647,72 @@ export function attachGraphItemList<NodeData, EdgeData>(
         : 0 + by * (Math.floor((by * from[axis]) / size[axis]) + 1) * size[axis]
     const x = next('x', dx)
     const y = next('y', dy)
+    const place = item.node.position
+    const together = moveSelection(item.node, {
+      x: x - place.x,
+      y: y - place.y
+    })
+    if (together === 0) return
     if (moved?.key !== item.node.key) moved = { key: item.node.key, from }
-    if (host.updateNodePosition) host.updateNodePosition(item.node.id, { x, y })
-    else host.store.updateNodePosition(item.node.id, { x, y })
-    host.reportMove?.([{ id: item.node.id, position: item.node.position }])
-    host.nodesMoved?.([item.node.id])
+    if (together === undefined) {
+      if (host.updateNodePosition)
+        host.updateNodePosition(item.node.id, { x, y })
+      else host.store.updateNodePosition(item.node.id, { x, y })
+      host.reportMove?.([{ id: item.node.id, position: place }])
+      host.nodesMoved?.([item.node.id])
+    }
     sync()
     showFocus()
-    status.textContent = movedText(item, {
-      x: x - moved.from.x,
-      y: y - moved.from.y
+    status.textContent = movedText(
+      item,
+      {
+        x: x - moved.from.x,
+        y: y - moved.from.y
+      },
+      (together ?? 1) - 1
+    )
+  }
+
+  /**
+   * Moves the whole selection, like a drag of one of its nodes. Returns how many
+   * nodes have moved, or undefined when only the focused node should.
+   */
+  function moveSelection(
+    node: GraphNode<NodeData>,
+    delta: Point
+  ): number | undefined {
+    const input = policy()
+    const { selectedNodeIds } = host.getInteractionState()
+    if (
+      !input.dragSelectedNodes ||
+      !host.startNodeDragGroup ||
+      selectedNodeIds.length < 2 ||
+      !selectedNodeIds.some((id) => String(id) === node.key)
+    )
+      return undefined
+    const { maxDragNodes, maxDragSelectionIds, maxDragViewNodes } = input
+    const started = host.startNodeDragGroup({
+      anchorId: node.id,
+      selectedNodeIds,
+      maxDragNodes: maxDragNodes ?? DEFAULT_INPUT_POLICY.maxDragNodes,
+      maxDragSelectionIds:
+        maxDragSelectionIds ?? DEFAULT_INPUT_POLICY.maxDragSelectionIds,
+      maxDragViewNodes:
+        maxDragViewNodes ?? DEFAULT_INPUT_POLICY.maxDragViewNodes
     })
+    if (!started.ok) return 0
+    const { session } = started
+    session.move(delta)
+    const { members } = session.getState()
+    session.end()
+    host.reportMove?.(
+      members.map(({ id, initialPosition }) => ({
+        id,
+        position: initialPosition
+      }))
+    )
+    host.nodesMoved?.(members.map(({ id }) => id))
+    return members.length
   }
 
   const onKeyDown = (event: KeyboardEvent) => {

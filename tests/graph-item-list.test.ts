@@ -310,6 +310,44 @@ describe('graph item list', () => {
     expect(engine!.snapshot().version).toBe(before)
   })
 
+  it('moves the whole selection where a drag does', () => {
+    const { list, press, surface } = mount({
+      policy: { dragSelectedNodes: true }
+    })
+    const places = () =>
+      engine!.snapshot().nodes.map(({ position }) => position)
+    const nodesMoved = vi.fn()
+    engine!.onLifecycle('nodes:moved', nodesMoved)
+    const before = places()
+    const ids = engine!.snapshot().nodes.map(({ id }) => id)
+    const select = (selectedNodeIds: typeof ids) =>
+      engine!.setInteractionState({
+        ...engine!.getInteractionState(),
+        selectedNodeIds
+      })
+    select(ids.slice(0, 2))
+    list.focus()
+    press('ArrowRight', { shiftKey: true })
+    const step = (index: number, x: number) => ({
+      x: before[index]!.x + x,
+      y: before[index]!.y
+    })
+    expect(places().slice(0, 3)).toEqual([step(0, 10), step(1, 10), before[2]])
+    expect(nodesMoved).toHaveBeenCalledOnce()
+    const status = surface.querySelector('[aria-live]')!
+    expect(status.textContent).toBe('Orders and 1 more moved 10 right')
+    press('ArrowLeft', { shiftKey: true })
+    expect(status.textContent).toBe(
+      'Orders and 1 more are back where they were'
+    )
+
+    // The focused node is not part of the selection, so it moves alone.
+    press('Home')
+    select([ids[1]!, ids[2]!])
+    press('ArrowRight', { shiftKey: true })
+    expect(places().slice(0, 3)).toEqual([step(0, 10), before[1], before[2]])
+  })
+
   it('moves a node from line to line of the drag grid', () => {
     const { list, press } = mount({
       policy: { snapDrag: { grid: { x: 25, y: 40 } } }

@@ -102,6 +102,52 @@ test('a dragged node lines up with its neighbor and shows a line', async ({
   expect((await state()).a).toEqual({ x: 100, y: 100 })
 })
 
+test('tools: the background selects, and the space bar or two fingers move', async ({
+  page
+}) => {
+  const { state, touch } = await open(page, 'tools')
+  const { mouse, keyboard } = page
+  // The rectangle loads on demand.
+  await expect
+    .poll(async () => {
+      await mouse.move(100, 100)
+      await mouse.down()
+      await mouse.move(300, 300, { steps: 4 })
+      await mouse.up()
+      return (await state()).selected
+    })
+    .toEqual(['a'])
+  expect(await state()).toMatchObject({ x: 0, y: 0, a: { x: -100, y: 0 } })
+
+  await mouse.click(500, 350)
+  await keyboard.down('Space')
+  await mouse.move(200, 200)
+  await mouse.down()
+  await mouse.move(240, 210, { steps: 4 })
+  await keyboard.up('Space')
+  await mouse.move(250, 220)
+  await mouse.up()
+  expect(await state()).toMatchObject({
+    x: -50,
+    y: -20,
+    a: { x: -100, y: 0 },
+    selected: [],
+    scroll: 0
+  })
+
+  // The graph is 50 pixels further right and 20 lower now.
+  await touch('touchStart', [350, 120])
+  for (const step of [50, 100, 200])
+    await touch('touchMove', [350 + step, 120 + step])
+  await touch('touchEnd')
+  expect((await state()).selected).toEqual(['b'])
+  await touch('touchStart', [250, 300], [350, 300])
+  for (const step of [20, 40])
+    await touch('touchMove', [250, 300 - step], [350, 300 - step])
+  await touch('touchEnd')
+  expect(await state()).toMatchObject({ x: -50, y: 20, scroll: 0 })
+})
+
 test('keys focus, select and move', async ({ page }) => {
   const { state } = await open(page)
   await page.keyboard.press('Tab')

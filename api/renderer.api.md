@@ -1246,7 +1246,7 @@ interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     exportSvg?(options?: GraphSvgExportOptions): GraphSvgExport;
     getRenderedFitViewport?(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: RenderedFitOptions, panExtent?: WorldRectangle): ViewportState | undefined;
     getLayerBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
-    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData>): PickResult<NodeData, EdgeData> | null;
+    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData>, skip?: GraphPickFilter): PickResult<NodeData, EdgeData> | null;
     getItemAnchor?(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
     getItemAnchorResult?(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, Readonly<{
@@ -2155,8 +2155,8 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
     getCustomNodeSelectionBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
-    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): PickResult<NodeData, EdgeData>;
-    pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): LabelPickResult<NodeData, EdgeData> | null;
+    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): PickResult<NodeData, EdgeData>;
+    pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): LabelPickResult<NodeData, EdgeData> | null;
 }
 
 // SlimCanvasGraphRendererOptions

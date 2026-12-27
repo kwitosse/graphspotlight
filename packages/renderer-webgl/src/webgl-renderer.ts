@@ -33,7 +33,8 @@ import {
   itemLabels,
   observeFontLoads,
   usesFont,
-  warnOnce
+  warnOnce,
+  type GraphPickFilter
 } from '@graphspotlight/renderer/internal'
 
 import { createColorResolver, type ColorResolver } from './color.js'
@@ -440,10 +441,11 @@ export class WebGLGraphRenderer<
   pick(
     point: ScreenPoint,
     snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this
-      .lastSnapshot ?? undefined
+      .lastSnapshot ?? undefined,
+    skip?: GraphPickFilter
   ): PickResult<NodeData, EdgeData> | null {
     this.assertActive()
-    return this.canvasRenderer.pick(point, snapshot)
+    return this.canvasRenderer.pick(point, snapshot, skip)
   }
 
   pickLabel(

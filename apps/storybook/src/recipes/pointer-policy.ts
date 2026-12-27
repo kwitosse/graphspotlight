@@ -179,6 +179,7 @@ export function mountPointerPolicy(
     setInteractionState: (state) => engine.setInteractionState(state),
     canDragNode: (id) => engine.canDragNode(id),
     pick: (point) => engine.pick(point),
+    pickAll: (point) => engine.pickAll(point),
     store: {
       updateNodePosition: (id, point) =>
         engine.store.updateNodePosition(id, point)
