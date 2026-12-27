@@ -14,7 +14,8 @@ import {
   GraphSearch
 } from '@graphspotlight/react'
 
-import { createOverviewGroups } from '@graphspotlight/analytics'
+// An older build that this one is compared with can lack a name.
+import * as analytics from '@graphspotlight/analytics'
 import { createGraphStore } from '@graphspotlight/core'
 
 import { createCompany, groupByTeam } from './company.mjs'
@@ -50,7 +51,7 @@ function App({ graph, ...grouping }) {
     element(GraphMinimap),
     element(GraphControls),
     element(GraphDetails, { openGroups: true }),
-    element(GraphHiddenNote),
+    element(GraphHiddenNote, { filtered: true }),
     element(GraphNeighborhood, { nodeId: near }),
     element(GraphContextMenu, {
       items: (target, engine) => [
@@ -69,6 +70,7 @@ function App({ graph, ...grouping }) {
 }
 
 window.bench = {
+  findsGroups: 'createOverviewGroups' in analytics,
   prepare(nodes) {
     graph = createCompany(nodes)
     return graph.nodes.length
@@ -103,7 +105,9 @@ window.bench = {
       const groups = groupByTeam(graph.nodes)
       grouping = { groups, defaultCollapsedGroupIds: groups.map((g) => g.id) }
     } else if (setup === 'overview')
-      grouping = createOverviewGroups(createGraphStore(graph).snapshot())
+      grouping = analytics.createOverviewGroups(
+        createGraphStore(graph).snapshot()
+      )
     createRoot(document.querySelector('#graph')).render(
       element(App, { graph, ...grouping })
     )

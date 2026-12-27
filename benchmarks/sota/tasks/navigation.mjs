@@ -145,7 +145,9 @@ async function once(browser, url, nodes) {
     const ids = await names()
     return failed.length > 0 && failed.every((id) => ids.includes(id))
   })
+  const findsGroups = await page.evaluate(() => window.bench.findsGroups)
   await page.close()
+  if (!findsGroups) return { tasks, errors }
 
   // The same data in an app that knows no groups.
   const bare = await load()

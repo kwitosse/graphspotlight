@@ -656,6 +656,10 @@ type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
 // GraphHiddenNote @experimental
 const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    filtered: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     labels: {
         type: PropType<GraphHiddenNoteTexts>;
     };
@@ -671,6 +675,10 @@ const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTy
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     hiddenItemsChange: (_items: GraphHiddenItems) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    filtered: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     labels: {
         type: PropType<GraphHiddenNoteTexts>;
     };
@@ -684,6 +692,7 @@ const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTy
 }>> & Readonly<{
     onHiddenItemsChange?: ((_items: Readonly<Required<import("@graphspotlight/engine").GraphItemIds>>) => any) | undefined;
 }>, {
+    filtered: boolean;
     position: "bottom" | Placement;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 

@@ -491,6 +491,7 @@ class Example {
     const note = outlet.createComponent(GraphHiddenNoteComponent)
     note.setInput('engine', engine)
     note.setInput('labels', { showAll: 'Show every service' })
+    note.setInput('filtered', true)
     const picker = outlet.createComponent(GraphStylePickerComponent)
     picker.setInput('engine', engine)
     picker.setInput('fields', [
@@ -563,6 +564,7 @@ class Example {
           list.hideUnconnected() &&
           `${list.others()} the rest`,
         `${undo.labels()?.showAll} at the ${undo.position()}`,
+        undo.filtered() && 'counts filtered nodes',
         `${look.labels()?.color} at ${look.position()}`,
         look.defaultColorBy() === null &&
           look.defaultSizeBy() === null &&

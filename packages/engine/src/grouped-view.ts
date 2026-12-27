@@ -54,9 +54,9 @@ export interface GraphViewGroup {
   summary?(nodes: readonly GraphNode[]): string
   /**
    * Shows how much the closed group stands for: the area of its node grows with
-   * the nodes inside, and the edge to another such group gets wider and
-   * darker with the edges in it. Items that a filter hides do not count. Defaults to false.
-   * Saved views do not store it.
+   * the nodes inside, and the edge to another such group gets wider and darker
+   * with the edges in it. Items that a filter hides do not count. Defaults to
+   * false. Saved views do not store it.
    */
   readonly showAmount?: boolean
 }
