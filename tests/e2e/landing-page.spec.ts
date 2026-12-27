@@ -150,7 +150,7 @@ test.describe('GraphSpotlight landing page', () => {
         href ?? manifest.examples.find((entry) => entry.id === id)!.previewPath
       const card = showcase.locator(`[data-showcase="${id}"]`)
       const link = card.getByRole('link', { name: title })
-      await expect(link).toHaveAttribute('href', path.replace('../', './'))
+      await expect(link).toHaveAttribute('href', path.replace(/^\.\.\//, './'))
       await expect(card).toContainText(text)
       for (const [mode, hidden] of [
         ['light', 'dark'],

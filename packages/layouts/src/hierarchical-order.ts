@@ -1,5 +1,6 @@
 import type { graphlib } from '@dagrejs/dagre'
 
+import { findOrder } from './hierarchical-crossings.js'
 import {
   keepPairs,
   neighbors,
@@ -14,6 +15,8 @@ const MAX_STARTS = 8
 /** Passes over all ranks without a better order before a start gives up. */
 const PATIENCE = 4
 const MAX_SWEEPS = 24
+/** Enough for a tree and other graphs that need no crossings. */
+const FIRST_SWEEPS = 4
 
 /** What the order of a rank depends on besides crossings. */
 export interface OrderRules {
@@ -71,14 +74,14 @@ export function orderRanks(
   })
   const above: Link[][] = keys.map(() => [])
   const below: Link[][] = keys.map(() => [])
-  let edgeCount = 0
+  const edges: [number, number, number][] = []
   for (const edge of graph.edges()) {
     const from = indexes.get(edge.v)!
     const to = indexes.get(edge.w)!
     const { weight }: { weight: number } = graph.edge(edge)
     below[from].push([to, weight])
     above[to].push([from, weight])
-    edgeCount++
+    edges.push([from, to, weight])
   }
 
   /** Neighbors on the same rank. */
@@ -109,7 +112,6 @@ export function orderRanks(
   )
   for (const links of below) links.sort(([a], [b]) => wanted[a] - wanted[b])
   let work = 0
-  let best: Candidate | undefined
   let random = 1
   if (previousPlace !== undefined) {
     const places = guessPlaces(graph, previousPlace)
@@ -128,25 +130,42 @@ export function orderRanks(
     write(settle(improve(ranks, false)))
     return
   }
-  for (let start = 0; start <= MAX_STARTS; start++) {
-    const found = improve(
-      start === 0 ? firstOrder(inputOrder) : firstOrder(shuffle(inputOrder)),
-      start % 2 === 1
-    )
-    if (best === undefined || found.crossings < best.crossings) best = found
-    // One more start costs about as much as the ones so far.
-    if (best.crossings === 0 || work + work / (start + 1) > MAX_WORK) break
-  }
+  const isFree = beside === undefined && fixed.size === 0
+  let best = improve(
+    firstOrder(inputOrder),
+    false,
+    isFree ? FIRST_SWEEPS : MAX_SWEEPS
+  )
+  if (isFree && best.crossings > 0) {
+    const ranks = findOrder({
+      count,
+      rankCount,
+      rankOf,
+      isPlace: keys.map((key) => graph.node(key).edgeObj !== undefined),
+      edges,
+      wanted
+    })
+    remember(ranks)
+    const crossings = countCrossings(ranks)
+    if (crossings < best.crossings) best = { ranks, crossings }
+  } else
+    // `findOrder` knows no rules, so more starts have to do.
+    for (let start = 1; start <= MAX_STARTS; start++) {
+      // One more start costs about as much as the ones so far.
+      if (best.crossings === 0 || work + work / start > MAX_WORK) break
+      const found = improve(firstOrder(shuffle(inputOrder)), start % 2 === 1)
+      if (found.crossings < best.crossings) best = found
+    }
   const mirrored = {
-    ...best!,
-    ranks: best!.ranks.map((rank) => {
+    ...best,
+    ranks: best.ranks.map((rank) => {
       const turned = [...rank].reverse()
       keepRules(turned)
       return turned
     })
   }
-  const candidates = [best!]
-  if (fixed.size === 0 || countCrossings(mirrored.ranks) <= best!.crossings)
+  const candidates = [best]
+  if (fixed.size === 0 || countCrossings(mirrored.ranks) <= best.crossings)
     candidates.push(mirrored)
   const chosen = candidates
     .map(settle)
@@ -193,14 +212,18 @@ export function orderRanks(
   }
 
   /** Sorts ranks by their neighbors, down and up, until nothing gets better. */
-  function improve(ranks: number[][], reverseTies: boolean): Candidate {
+  function improve(
+    ranks: number[][],
+    reverseTies: boolean,
+    maxSweeps = MAX_SWEEPS
+  ): Candidate {
     remember(ranks)
     let crossings = countCrossings(ranks)
     let found: Candidate = { ranks: ranks.map((rank) => [...rank]), crossings }
     let idle = 0
     for (
       let sweep = 0;
-      sweep < MAX_SWEEPS && idle < PATIENCE && found.crossings > 0;
+      sweep < maxSweeps && idle < PATIENCE && found.crossings > 0;
       sweep++
     ) {
       const down = sweep % 2 === 0
@@ -398,7 +421,7 @@ export function orderRanks(
 
   function countCrossings(ranks: readonly (readonly number[])[]): number {
     let total = 0
-    work += edgeCount
+    work += edges.length
     for (let index = 1; index < rankCount; index++) {
       const size = ranks[index].length
       const sums = new Float64Array(size + 1)

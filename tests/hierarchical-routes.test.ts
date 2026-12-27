@@ -238,13 +238,11 @@ describe('hierarchical layout edge routes', () => {
   })
 
   it.each([
-    ['LR', 7, 1.14],
-    ['TB', 7, 1.18],
-    ['LR', 9, 1.13],
-    ['TB', 9, 1.18]
-  ] as const)(
-    'keeps detours short in %s, graph %i',
-    (direction, seed, limit) => {
+    ['LR', 1.13],
+    ['TB', 1.18]
+  ] as const)('keeps detours short in %s', (direction, limit) => {
+    let detours = 0
+    for (let seed = 1; seed <= 25; seed += 1) {
       const laidOut = run(graphOf(dependencies(60, 60, seed)), { direction })
       let routed = 0
       let straight = 0
@@ -257,10 +255,12 @@ describe('hierarchical layout edge routes', () => {
         const end = points[points.length - 1]
         straight += Math.hypot(end.x - points[0].x, end.y - points[0].y)
       }
-      expect(routed / straight).toBeLessThan(limit)
+      detours += routed / straight
       expect(blockedEdges(laidOut, true)).toEqual([])
     }
-  )
+    // One graph alone says little: they reach from 1.09 to 1.24 in TB.
+    expect(detours / 25).toBeLessThan(limit)
+  })
 
   it.each(DIRECTIONS)(
     'draws self-loops where no edge arrives in %s',

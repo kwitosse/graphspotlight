@@ -151,6 +151,8 @@ export function routeRankedEdges(
   /** Edges inside a rank that have to go around a node. */
   const aside: LevelJob[] = []
   const bent: { readonly line: Line; readonly job: RouteJob }[] = []
+  /** Edges that pass a rank, with the way that the order of the ranks gave. */
+  const long: OwnWay[] = []
   for (const edge of edges) {
     if (!edge.points || edge.sourceKey === edge.targetKey) continue
     const [from, to] = [edge.sourceKey, edge.targetKey].map((key) =>
@@ -181,7 +183,8 @@ export function routeRankedEdges(
       source,
       target
     )
-    if (blocked === 0 || first < 0 || last < 0) continue
+    if (first < 0 || last < 0) continue
+    if (blocked === 0 && (options.moved || Math.abs(first - last) < 2)) continue
     const keys = siblings.get(pairKey(edge))!
     const job: RouteJob = {
       edge,
@@ -207,6 +210,8 @@ export function routeRankedEdges(
       reserved.push(...crossRank(job, index, across + job.lane))
     }
     reserved.push(rankSide(job, last, true), target.center)
+    if (Math.abs(first - last) > 1) long.push({ line, job, way: reserved })
+    if (blocked === 0) continue
     const route = cutCorners(reserved, job)
     if (route === undefined) continue
     line.route = routeOf(route)
@@ -227,17 +232,7 @@ export function routeRankedEdges(
   let added = 0
   for (const { line, job } of bent) {
     passRanks(line.route.points, false)
-    const rivals: Line[] = []
-    for (
-      let index = Math.min(job.first, job.last);
-      index <= Math.max(job.first, job.last);
-      index++
-    )
-      for (const other of linesByRank[index])
-        if (other !== line && other.seenBy !== line) {
-          other.seenBy = line
-          rivals.push(other)
-        }
+    const rivals = rivalsOf(line, job)
     const points = cutCorners(shortestWay(job), job)
     if (points !== undefined) {
       const route = routeOf(points)
@@ -258,8 +253,12 @@ export function routeRankedEdges(
     }
     passRanks(line.route.points, true)
   }
+  long.forEach(takeOwnWay)
+  const drawn = new Map(
+    [...bent, ...long].map(({ line, job }) => [line, job.edge])
+  )
   return new Map(
-    [...aside, ...bent.map(({ line, job }) => ({ line, edge: job.edge }))]
+    [...aside, ...Array.from(drawn, ([line, edge]) => ({ line, edge }))]
       .filter(({ line }) => line.route.points.length > 2)
       .map(({ line, edge }) => [
         edge.key,
@@ -268,6 +267,68 @@ export function routeRankedEdges(
         )
       ])
   )
+
+  /** All other edges that can meet this one. */
+  function rivalsOf(line: Line, { first, last }: RouteJob): Line[] {
+    const rivals: Line[] = []
+    const seen = {}
+    for (
+      let index = Math.min(first, last);
+      index <= Math.max(first, last);
+      index++
+    )
+      for (const other of linesByRank[index])
+        if (other !== line && other.seenBy !== seen) {
+          other.seenBy = seen
+          rivals.push(other)
+        }
+    return rivals
+  }
+
+  /**
+   * A shorter line can cross edges that the order of the ranks had kept apart.
+   * Where that costs more than the bends, the edge goes back to its own way.
+   */
+  function takeOwnWay({ line, job, way }: OwnWay): void {
+    const rivals = rivalsOf(line, job)
+    const now = countMeetings(line.route, rivals)
+    if (now.crossings * CROSSING_COST <= BEND_COST) return
+    let points = way.filter(
+      (point, at) =>
+        at === 0 ||
+        at === way.length - 1 ||
+        !isBetween(way[at - 1], point, way[at + 1])
+    )
+    let met = countMeetings(routeOf(points), rivals)
+    if ((now.crossings - met.crossings) * CROSSING_COST <= BEND_COST) return
+    for (let at = points.length - 2; at > 0; at--) {
+      if (
+        countBlocking(
+          ranks,
+          points[at - 1],
+          points[at + 1],
+          job.source,
+          job.target
+        ) > 0
+      )
+        continue
+      const fewer = points.filter((_, index) => index !== at)
+      const after = countMeetings(routeOf(fewer), rivals)
+      if (
+        after.shared > met.shared ||
+        routeCost(routeOf(fewer), after) > routeCost(routeOf(points), met)
+      )
+        continue
+      points = fewer
+      met = after
+    }
+    const route = routeOf(points)
+    if (
+      met.shared <= now.shared &&
+      routeCost(route, met) < routeCost(line.route, now)
+    )
+      line.route = route
+  }
 
   /**
    * Leads edges inside a rank through the space next to it, short ones closest
@@ -480,7 +541,7 @@ function routeOf(points: readonly Spot[]): Route {
 interface Line {
   route: Route
   /** The edge that last listed this one, so that each is listed once. */
-  seenBy?: Line
+  seenBy?: object
 }
 
 /** An edge whose straight line passes behind other nodes. */
@@ -493,6 +554,17 @@ interface RouteJob {
   readonly last: number
   /** Offset that keeps edges between the same two nodes side by side. */
   readonly lane: number
+}
+
+interface OwnWay {
+  readonly line: Line
+  readonly job: RouteJob
+  readonly way: readonly Spot[]
+}
+
+/** Whether a point lies on the straight line between two others. */
+function isBetween(a: Spot, point: Spot, b: Spot): boolean {
+  return Math.abs(acrossAt(a, b, point.along) - point.across) < 1e-6
 }
 
 function acrossAt(a: Spot, b: Spot, along: number): number {
