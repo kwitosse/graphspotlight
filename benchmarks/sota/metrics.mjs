@@ -70,7 +70,7 @@ export function flatten({ area, name, options, result }) {
         result.tasks
       )) {
         // Whether a button is covered can depend on the speed of a zoom.
-        push(`${name}, steps`, steps)
+        push(`${name}, steps`, steps, '')
         push(`${name}, unsolved`, solved ? 0 : 1, '', true)
         push(`${name}, waiting`, ms.median, 'ms')
       }
@@ -90,6 +90,14 @@ export function flatten({ area, name, options, result }) {
           push(`${action} frame p95`, values.frameMs?.p95, 'ms')
           if (action === 'idle') push('idle work', values.busyMs, 'ms/s')
         }
+      }
+      break
+    case 'input':
+      for (const [action, { delayMs, workMs }] of Object.entries(
+        result.actions
+      )) {
+        push(`${action} script p95`, workMs.p95, 'ms')
+        push(`${action} frame p95`, delayMs.p95, 'ms')
       }
       break
     case 'size':

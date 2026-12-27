@@ -100,6 +100,8 @@ import {
   handleGraphPointerDown,
   handleGraphWheel,
   attachSharedScroll,
+  DEFAULT_INPUT_POLICY,
+  resolveGraphInputPolicy,
   graphTouchAction,
   isGraphWheelTarget,
   isGraphKeyTarget,
@@ -295,58 +297,11 @@ interface Runtime {
   readonly cleanups: (() => void)[]
 }
 
-const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
-  hover: true,
-  click: true,
-  selection: true,
-  modifiedClickSelection: false,
-  drag: true,
-  dragCancelBehavior: 'keep',
-  dragGraphUpdate: 'cancel',
-  pan: true,
-  zoom: true,
-  wheelAction: 'zoom',
-  sharedScroll: false,
-  wheelZoomSensitivity: 0.002,
-  wheelZoomDuringGesture: false,
-  wheelLineHeightPx: 16,
-  wheelLineStepFactor: false,
-  pinchZoomSensitivity: 0.002,
-  middleButtonPan: false,
-  doubleClickZoom: false,
-  doubleClickZoomDurationMs: 0,
-  doubleClickZoomGraphUpdates: 'cancel',
-  edgeAutoPan: false,
-  touch: true,
-  touchOwnership: 'graph',
-  dragThresholdPx: 4,
-  longPressMs: 500,
-  dragSelectedNodes: false,
-  dragGroups: false,
-  maxDragNodes: 256,
-  maxDragSelectionIds: 4096,
-  maxDragViewNodes: 20000,
-  regionSelection: false
-})
-
 /** @experimental */
 export function resolveInteractionOptions(
   input: boolean | GraphInteractionOptions | undefined
 ): Required<GraphInputPolicy> {
-  if (input === false) {
-    return {
-      ...DEFAULT_INTERACTION_OPTIONS,
-      hover: false,
-      click: false,
-      selection: false,
-      drag: false,
-      pan: false,
-      zoom: false,
-      touch: false
-    }
-  }
-  if (input === true || input === undefined) return DEFAULT_INTERACTION_OPTIONS
-  return { ...DEFAULT_INTERACTION_OPTIONS, ...input }
+  return { ...DEFAULT_INPUT_POLICY, ...resolveGraphInputPolicy(input) }
 }
 
 // Vue components are not generic at runtime. Data-typed props and event
@@ -922,6 +877,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         current.engine,
         current.renderer,
         {
+          surface,
           policy: () => {
             const policy = withGroupBoxes(
               resolveInteractionOptions(props.interactive),
