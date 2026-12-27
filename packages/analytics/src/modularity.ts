@@ -47,9 +47,12 @@ interface Level {
 }
 
 const MAX_ROUNDS = 10
-/** Small graphs are cheap, so more visiting orders are tried and the best is kept. */
+/**
+ * Small graphs are cheap, so more visiting orders are tried and the best is kept.
+ * In large ones, that takes many times as long and hardly finds better groups.
+ */
 const MAX_STARTS = 10
-const MORE_STARTS_BELOW = 2_000_000
+const MORE_STARTS_BELOW = 200_000
 
 function invalid(field: string): never {
   throw new GraphError([

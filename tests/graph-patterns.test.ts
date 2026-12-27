@@ -74,6 +74,28 @@ describe('optimizeModularity', () => {
       expect(new Set(group.map((id) => Number(id) % 5)).size).toBe(1)
   })
 
+  it('finds the groups of a large graph without looking at it many times', () => {
+    let state = 1
+    const random = () => (state = (state * 48271) % 2147483647) / 2147483647
+    const ids = Array.from({ length: 10_000 }, (_, index) => index)
+    // Groups of 50, with every tenth link leading anywhere.
+    const links = ids.flatMap((id) =>
+      Array.from({ length: 3 }, (): Link => {
+        const first = id - (id % 50)
+        const other =
+          random() < 0.1
+            ? Math.floor(random() * ids.length)
+            : first + Math.floor(random() * 50)
+        return [id, other]
+      })
+    )
+    const result = optimizeModularity(snapshot(ids, links), undirected)
+    expect(result.status).toBe('converged')
+    expect(result.modularity).toBeGreaterThan(0.85)
+    // One start costs about 16 visits per link, so ten would be far above it.
+    expect(result.edgeVisits / links.length).toBeLessThan(40)
+  })
+
   it('returns connected groups, largest first, and keeps isolated nodes', () => {
     const graph = snapshot(
       ['lone', 'a', 'b', 'x', 'y', 'z', 1],
