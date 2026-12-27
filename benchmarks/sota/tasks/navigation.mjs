@@ -55,7 +55,9 @@ async function once(browser, url, nodes) {
     current.solved = await act()
     tasks[name] = current
   }
-  const button = (name) => page.getByRole('button', { name, exact: true })
+  // The button of a closed group also names the number of hidden nodes.
+  const button = (name) =>
+    page.getByRole('button', { name: new RegExp(`^${name}( \\+\\S+)?$`) })
   const press = (name) => step(() => button(name).click({ timeout: 60_000 }))
   /** Opens a group. A small one shows its button only after zooming in. */
   const isOpen = (name) => page.evaluate((id) => window.bench.isOpen(id), name)
