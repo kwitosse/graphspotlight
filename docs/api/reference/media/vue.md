@@ -368,9 +368,6 @@ suggestions, use [`GraphSearch`](../guides/explore.md) instead.
 
 ## Current limits
 
-`Graph` has no `visuals` prop. Pass a stable `rendererFactory` that returns
-`new CanvasGraphRenderer({ visuals })` instead.
-
 There is no Vue counterpart yet for the measured HTML node layer. Separate experimental [Svelte and Angular bindings](svelte-angular.md)
 share the same engine.
 
