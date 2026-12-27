@@ -16,15 +16,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Together the parts run every test exactly once. Opening all stories
-        # takes about as long as half of the other tests.
+        # Together the parts run every test exactly once.
         include:
           - part: stories
             tests: --grep "published stories batch"
+            browsers: chromium
           - part: features 1
             tests: --grep-invert "published stories batch" --shard 1/2
+            browsers: chromium firefox webkit
           - part: features 2
             tests: --grep-invert "published stories batch" --shard 2/2
+            browsers: chromium firefox webkit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,16 +40,18 @@ jobs:
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - name: Build the site and install browsers
         run: |
-          pnpm exec playwright install --with-deps chromium firefox webkit > "$RUNNER_TEMP/browsers.log" 2>&1 &
+          bash scripts/install-browsers.sh ${{ matrix.browsers }} > "$RUNNER_TEMP/browsers.log" 2>&1 &
           browsers=$!
           pnpm site:build
-          wait "$browsers" || { cat "$RUNNER_TEMP/browsers.log"; exit 1; }
+          wait "$browsers" || failed=1
+          cat "$RUNNER_TEMP/browsers.log"
+          exit "${failed:-0}"
       - run: pnpm storybook:smoke ${{ matrix.tests }}
       # The next checks read the packages and the site that were just built.
       - name: Check the public API against the reviewed snapshot
-        if: ${{ !cancelled() && matrix.part == 'stories' }}
+        if: ${{ !cancelled() && matrix.part == 'features 2' }}
         run: pnpm api:check
-      - if: ${{ !cancelled() && matrix.part == 'stories' }}
+      - if: ${{ !cancelled() && matrix.part == 'features 2' }}
         run: pnpm storybook:coverage
   consumer:
     name: Installed packages
@@ -65,7 +69,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: bash scripts/install-browsers.sh chromium
       - run: pnpm storybook:consumer:check
         env:
           GRAPHORA_PACKAGES_BUILT: '1'
