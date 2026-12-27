@@ -438,6 +438,10 @@ export async function executeLayout<NodeData, EdgeData>(
 
   let layoutPromise: Promise<CustomLayoutResult>
   try {
+    if (typeof layout.run !== 'function')
+      throw new TypeError(
+        `A layout must be an object such as createForceLayout(), not ${typeof layout === 'function' ? 'a function. Call it first' : JSON.stringify(layout)}.`
+      )
     layoutPromise = Promise.resolve(layout.run(snapshot, context))
   } catch (error) {
     finishLayoutError(runtime, run, error)

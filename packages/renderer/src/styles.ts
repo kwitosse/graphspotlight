@@ -21,6 +21,7 @@ import {
 import { isBuiltInNodeShape, isBuiltInEdgeShape } from './node-shapes.js'
 import { normalizeLabelInsets } from './label-layout.js'
 
+import { warnOnce } from './color-warning.js'
 import { parseOpaqueColor } from './opaque-color.js'
 import { normalizeNodeBadges } from './node-decorations.js'
 import { normalizeLabelFit } from './fitted-nodes.js'
@@ -322,6 +323,10 @@ const interactionMembershipCache = new WeakMap<
 >()
 
 export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
+  if (typeof input === 'string')
+    warnOnce(
+      `ignores the theme ${JSON.stringify(input)}. Pass an object such as GRAPHORA_DARK_THEME from @graphspotlight/renderer.`
+    )
   const backgroundColor =
     typeof input?.backgroundColor === 'string'
       ? input.backgroundColor

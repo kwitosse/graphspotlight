@@ -107,7 +107,9 @@ function object(value: unknown, label: string): Record<string, unknown> {
     typeof value !== 'object' ||
     ![Object.prototype, null].includes(Object.getPrototypeOf(value))
   )
-    throw new TypeError(`${label} must be a plain synchronous object.`)
+    throw new TypeError(
+      `${label} must be a plain synchronous object${Array.isArray(value) ? ', not a list' : ''}.`
+    )
   return value as Record<string, unknown>
 }
 const fields = {

@@ -22,6 +22,14 @@ function describeId(id: GraphId): string {
   return JSON.stringify(id)
 }
 
+/** Names the fields an item has instead, such as `name` or `from`. */
+function describeFields(item: object): string {
+  const names = Object.keys(item)
+  if (names.length === 0) return ' It is empty.'
+  const rest = names.length > 6 ? ' and more' : ''
+  return ` It has ${names.slice(0, 6).map(describeId).join(', ')}${rest}.`
+}
+
 // Attributes are nearly always shallow. A cycle always gets deeper than this,
 // so shallow values need no ancestor bookkeeping.
 const UNTRACKED_ATTRIBUTE_DEPTH = 8
@@ -119,16 +127,18 @@ function validateOptionalAttributes(
 function validatePosition(
   position: unknown,
   issues: GraphIssue[],
-  itemId: GraphId | undefined
+  itemId: GraphId | undefined,
+  index: number
 ): position is Point | undefined {
   if (position === undefined) {
     return true
   }
 
+  const check = ` Check node ${itemId === undefined ? `at index ${index}` : describeId(itemId)}.`
   if (!isRecord(position)) {
     issues.push({
       code: 'INVALID_POSITION',
-      message: 'Node position must be an object with finite x and y values.',
+      message: `Node position must be an object with finite x and y values.${check}`,
       itemType: 'node',
       itemId,
       field: 'position'
@@ -144,7 +154,7 @@ function validatePosition(
   ) {
     issues.push({
       code: 'INVALID_POSITION',
-      message: 'Node position x and y must be finite numbers.',
+      message: `Node position x and y must be finite numbers.${check}`,
       itemType: 'node',
       itemId,
       field: 'position'
@@ -175,13 +185,13 @@ function validateNode(
   if (!isValidGraphId(rawNode.id)) {
     issues.push({
       code: 'INVALID_NODE',
-      message: `Node at index ${index} must have a string or finite number id.`,
+      message: `Node at index ${index} must have a string or finite number id.${rawNode.id === undefined ? describeFields(rawNode) : ''}`,
       itemType: 'node',
       field: 'id'
     })
   }
 
-  validatePosition(rawNode.position, issues, itemId)
+  validatePosition(rawNode.position, issues, itemId, index)
   validateOptionalLabel(rawNode.label, issues, 'node', itemId, index)
   validateOptionalAttributes(
     rawNode.attributes,
@@ -224,7 +234,7 @@ function validateEdge(
   if (!isValidGraphId(rawEdge.source)) {
     issues.push({
       code: 'INVALID_EDGE',
-      message: `Edge at index ${index} must have a string or finite number source id.`,
+      message: `Edge at index ${index} must have a string or finite number source id.${rawEdge.source === undefined ? describeFields(rawEdge) : ''}`,
       itemType: 'edge',
       itemId,
       field: 'source'
@@ -234,7 +244,7 @@ function validateEdge(
   if (!isValidGraphId(rawEdge.target)) {
     issues.push({
       code: 'INVALID_EDGE',
-      message: `Edge at index ${index} must have a string or finite number target id.`,
+      message: `Edge at index ${index} must have a string or finite number target id.${rawEdge.target === undefined ? describeFields(rawEdge) : ''}`,
       itemType: 'edge',
       itemId,
       field: 'target'
@@ -298,7 +308,7 @@ export function readRawGraph<
     throw new GraphError([
       {
         code: 'INVALID_GRAPH',
-        message: 'Graph input must be an object.',
+        message: `Graph input must be an object with nodes and edges, not ${Array.isArray(graph) ? 'a list' : String(graph)}. While data loads, pass { nodes: [], edges: [] }.`,
         itemType: 'graph'
       }
     ])
@@ -307,7 +317,7 @@ export function readRawGraph<
   if (!Array.isArray(graph.nodes)) {
     issues.push({
       code: 'INVALID_GRAPH',
-      message: 'Graph input must include a nodes array.',
+      message: `Graph input must include a nodes array.${graph.nodes === undefined ? describeFields(graph) : ''}`,
       itemType: 'graph',
       field: 'nodes'
     })
@@ -344,7 +354,7 @@ export function readRawGraph<
     if (existingId !== undefined) {
       issues.push({
         code: 'DUPLICATE_NODE_ID',
-        message: `Node id ${describeId(rawNode.id)} duplicates existing node id ${describeId(existingId)} after normalization.`,
+        message: `Node id ${describeId(rawNode.id)} duplicates existing node id ${describeId(existingId)} after normalization. Give every node its own id.`,
         itemType: 'node',
         itemId: rawNode.id,
         field: 'id'

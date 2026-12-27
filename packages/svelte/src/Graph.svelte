@@ -14,6 +14,7 @@
   } from '@graphspotlight/engine'
   import {
     awaitsFirstLayout,
+    hasNoPlaces,
     centerGraphOnNode,
     createGraphPins,
     roomOptions,
@@ -440,7 +441,7 @@
     const anew =
       !first &&
       layoutChanged &&
-      graph.nodes.every(({ position }) => position === undefined)
+      hasNoPlaces(graph)
     let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
     try {
       if (appliedGraph !== graph) {
