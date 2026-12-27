@@ -367,6 +367,66 @@ describe('obstacle router', () => {
     }
   )
 
+  it('finds a way for every edge of a crowded picture without further options', async () => {
+    // Long edges in all directions, far more than a layout would leave.
+    const side = 12
+    const engine = engineFor({
+      nodes: Array.from({ length: side * side }, (_, at) => ({
+        id: `n${at}`,
+        position: { x: (at % side) * 120, y: Math.floor(at / side) * 110 }
+      })),
+      edges: Array.from({ length: 420 }, (_, at) => ({
+        id: `e${at}`,
+        source: `n${(at * 37) % (side * side)}`,
+        target: `n${(at * 61 + 29) % (side * side)}`
+      })).filter(({ source, target }) => source !== target)
+    })
+    const router = createObstacleRouter()
+    const context = { geometry: engine.getLayoutGeometry()! }
+    const result = await router.run(engine.snapshot(), context)
+    const { edges, visited } = router.getDiagnostics()!
+    expect(edges.filter(({ status }) => status !== 'routed')).toEqual([])
+    assertAvoidance(result, engine)
+    // A limit of the application still counts for all edges together.
+    const limited = createObstacleRouter({ maxVisited: 5000 })
+    await limited.run(engine.snapshot(), context)
+    expect(visited).toBeGreaterThan(5000)
+    expect(limited.getDiagnostics()!.visited).toBeLessThanOrEqual(5000)
+    engine.destroy()
+  })
+
+  it('counts each line that it crosses, also where several lie together', async () => {
+    // Above the wall, three edges come together. Below it, the way is free.
+    const engine = engineFor({
+      nodes: [
+        { id: 'a', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 600, y: 0 } },
+        ...[-40, 0, 40].map((y) => ({
+          id: `wall${y}`,
+          position: { x: 300, y }
+        })),
+        ...[1, 2, 3].map((at) => ({
+          id: `top${at}`,
+          position: { x: 300, y: -100 - at * 60 }
+        }))
+      ],
+      edges: [
+        { id: 'one', source: 'top1', target: 'wall-40' },
+        { id: 'two', source: 'top2', target: 'wall-40' },
+        { id: 'three', source: 'top3', target: 'wall-40' },
+        { id: 'long', source: 'a', target: 'b' }
+      ]
+    })
+    const result = await createObstacleRouter().run(engine.snapshot(), {
+      geometry: engine.getLayoutGeometry()!
+    })
+    assertAvoidance(result, engine)
+    const long = routes(result).find(({ key }) => key === 'long')!
+    expect(Math.max(...long.points.map(({ y }) => y))).toBeGreaterThan(40)
+    expect(Math.min(...long.points.map(({ y }) => y))).toBe(0)
+    engine.destroy()
+  })
+
   it('separates a new route from routes that stay after a node moved', async () => {
     const engine = engineFor(rows(8, 5, 1))
     const router = createObstacleRouter()

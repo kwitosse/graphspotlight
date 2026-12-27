@@ -332,6 +332,9 @@ const styleRules: GraphStyleRules<Service, Call> = {
 }
 ```
 
+Arrowheads grow with the line, up to 24 pixels. Return `arrow: { size: 8 }` with
+the width to keep them all the same size.
+
 Nodes and edges can share one `styleRules` object.
 
 ### Open a detail panel on click

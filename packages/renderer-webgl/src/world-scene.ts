@@ -391,14 +391,16 @@ export class WorldScene {
         : undefined
     const nodes = changed ? this.updateNodes(snapshot, changes) : []
     if (nodes === null) return null
-    if (reshaped) this.reshapeEdges(snapshot)
+    const rewritten = reshaped ? this.reshapeEdges(snapshot) : []
     const edges = this.updateEdges(snapshot, changes)
     if (edges === null) return null
     this.currentNodes = snapshot.nodes
     this.currentEdges = snapshot.edges
     return {
       nodes,
-      edges: reshaped ? [[0, this.writer.count]] : edges,
+      edges: rewritten
+        ? mergeRanges([...rewritten, ...edges])
+        : [[0, this.writer.count]],
       ...(changes?.complete && { changes })
     }
   }
@@ -559,9 +561,34 @@ export class WorldScene {
     return [...mergeRanges(written), [tail, writer.count]]
   }
 
-  /** Writes the zoom-dependent edges again and moves the others along. */
-  private reshapeEdges(snapshot: RenderSnapshot): void {
+  /**
+   * Writes the zoom-dependent edges again and returns where. If one of them
+   * needs more instances than it has, all edges move, and it returns null.
+   */
+  private reshapeEdges(snapshot: RenderSnapshot): InstanceRange[] | null {
     const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+    // With many of them, a second attempt would cost more than it saves.
+    const few = this.zoomPlaces.length < this.edgeBase.length / 8
+    if (few) {
+      const { writer, scratch, edgeStarts } = this
+      const written: InstanceRange[] = []
+      for (const place of this.zoomPlaces) {
+        scratch.count = 0
+        this.writeEdge(
+          scratch,
+          edgeAt(place),
+          shapeAt(place),
+          snapshot.viewport
+        )
+        const from = edgeStarts[place],
+          to = edgeStarts[place + 1]
+        if (scratch.count > to - from) break
+        writer.replace(from, scratch)
+        writer.clear(from + scratch.count, to)
+        written.push([from, to])
+      }
+      if (written.length === this.zoomPlaces.length) return written
+    }
     const { writer, edgeStarts } = this
     const next = new InstanceWriter(writer.count)
     const starts = new Uint32Array(edgeStarts.length)
@@ -577,14 +604,18 @@ export class WorldScene {
       keep(place)
       this.writeEdge(next, edgeAt(place), shapeAt(place), snapshot.viewport)
       const spare = edgeStarts[place + 1] - edgeStarts[place]
-      if (this.dirtyEdges.has(place) && next.count - starts[place] < spare)
-        next.pushEmpty(spare - (next.count - starts[place]))
+      const count = next.count - starts[place]
+      // Room for the next zoom levels, so that the others can stay.
+      const room = few ? 2 ** Math.ceil(Math.log2(count + 1)) : 0
+      const wanted = this.dirtyEdges.has(place) ? Math.max(room, spare) : room
+      if (count < wanted) next.pushEmpty(wanted - count)
       done = place + 1
       starts[done] = next.count
     }
     keep(edgeStarts.length - 1)
     this.writer = next
     this.edgeStarts = starts
+    return null
   }
 
   private writeNode(from: number, node: RenderNode): number {

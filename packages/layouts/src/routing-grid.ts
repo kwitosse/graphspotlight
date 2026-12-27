@@ -11,7 +11,21 @@ export interface RoutingBox {
 
 export class RoutingWorkLimit extends Error {}
 
+/** Memory that all searches of a run share, one after the other. */
+interface RoutingScratch {
+  readonly flags: Uint8Array
+  /** How many unrelated lines cover the way to the right or down. */
+  readonly usedRight: Int16Array
+  readonly usedDown: Int16Array
+  /** How many of them lie between two grid lines on that way. */
+  readonly betweenRight: Int16Array
+  readonly betweenDown: Int16Array
+  readonly distance: Float64Array
+  readonly previous: Int32Array
+}
+
 export interface RoutingBudget {
+  scratch?: RoutingScratch
   checks: number
   visited: number
   readonly maxChecks: number
@@ -22,7 +36,7 @@ export interface RoutingBudget {
 
 /** What a route accepts to save a bend or a crossing, in mean box sides. */
 const BEND_COST = 1
-const CROSSING_COST = 0.25
+const CROSSING_COST = 0.5
 /** After this many points, one search accepts a slightly worse route. */
 const PATIENCE = 1000
 const GREED = 2
@@ -135,7 +149,8 @@ export class BoxIndex {
     return [...found].map((at) => this.boxes[at])
   }
 
-  private visit(
+  /** Calls `use` with each cell that a rectangle touches. */
+  visit(
     left: number,
     top: number,
     right: number,
@@ -238,19 +253,68 @@ function isSamePair(a: RoutingEnds, b: RoutingEnds): boolean {
   )
 }
 
+/** The lines of a run by place, to look only at those close to a search. */
+export class UsedLines {
+  private readonly lines: UsedLine[] = []
+  private readonly cells = new Map<number, number[]>()
+  /** The search that last found each line, so that it counts once. */
+  private readonly foundBy: number[] = []
+  private searches = 0
+
+  constructor(private readonly index: BoxIndex) {}
+
+  add(line: UsedLine): void {
+    const { a, b } = line
+    const at = this.lines.push(line) - 1
+    this.foundBy.push(0)
+    this.index.visit(
+      Math.min(a.x, b.x),
+      Math.min(a.y, b.y),
+      Math.max(a.x, b.x),
+      Math.max(a.y, b.y),
+      (key) => {
+        const cell = this.cells.get(key)
+        if (cell) cell.push(at)
+        else this.cells.set(key, [at])
+      }
+    )
+  }
+
+  near(
+    left: number,
+    top: number,
+    right: number,
+    bottom: number
+  ): readonly UsedLine[] {
+    const search = ++this.searches
+    const found: UsedLine[] = []
+    this.index.visit(left, top, right, bottom, (key) => {
+      for (const at of this.cells.get(key) ?? [])
+        if (this.foundBy[at] !== search) {
+          this.foundBy[at] = search
+          found.push(this.lines[at])
+        }
+    })
+    return found
+  }
+}
+
 // One entry per grid point: the way to the right and the way down.
 const WALL_RIGHT = 1
 const WALL_DOWN = 2
-const USED_RIGHT = 4
-const USED_DOWN = 8
-const FIXED_RIGHT = 16
-const FIXED_DOWN = 32
+const FIXED_RIGHT = 4
+const FIXED_DOWN = 8
+/** A line of the search passes this point along or across. */
+const ALONG = 16
+const ACROSS = 32
+/** The route can enter its target here. */
+const GOAL = 64
 
 export interface RouteRequest {
   readonly source: RoutingBox
   readonly target: RoutingBox
   readonly boxes: BoxIndex
-  readonly used: readonly UsedLine[]
+  readonly used: UsedLines
   readonly budget: RoutingBudget
   /** Index among the self-loops of this node. */
   readonly lane: number
@@ -304,7 +368,7 @@ export async function searchRoute(
   const right = Math.max(source.right, target.right)
   const top = Math.min(source.top, target.top)
   const bottom = Math.max(source.bottom, target.bottom)
-  let margin = 2 * boxes.unit + (right - left + bottom - top) / 8
+  let margin = boxes.unit
   for (;;) {
     const area = {
       left: left - margin,
@@ -341,54 +405,25 @@ async function searchArea(
   near: readonly RoutingBox[],
   area: Pick<RoutingBox, 'left' | 'right' | 'top' | 'bottom'>
 ): Promise<readonly Point[] | null> {
-  const lines = (values: number[], low: number, high: number) =>
-    [...new Set(values)]
-      .filter((value) => value >= low && value <= high)
-      .sort((a, b) => a - b)
   const exits = [...starts, ...ends].map((exit) => exit.point)
-  const xs = lines(
-    [...near.flatMap((box) => [box.left, box.right]), ...exits.map((p) => p.x)],
-    area.left,
-    area.right
-  )
-  const ys = lines(
-    [...near.flatMap((box) => [box.top, box.bottom]), ...exits.map((p) => p.y)],
-    area.top,
-    area.bottom
-  )
+  const across: number[] = []
+  const along: number[] = []
+  for (const box of near) {
+    across.push(box.left, box.right)
+    along.push(box.top, box.bottom)
+  }
+  for (const { x, y } of exits) {
+    across.push(x)
+    along.push(y)
+  }
+  const xs = gridLines(across, area.left, area.right)
+  const ys = gridLines(along, area.top, area.bottom)
   const columns = xs.length
   const points = columns * ys.length
   if (points > budget.maxGridPoints) throw new RoutingWorkLimit()
-  const flags = new Uint8Array(points)
-  /** First grid line at or after a value, or strictly after it. */
-  const firstLine = (
-    values: readonly number[],
-    value: number,
-    after = false
-  ) => {
-    let low = 0,
-      high = values.length
-    while (low < high) {
-      const middle = (low + high) >> 1
-      if (after ? values[middle] > value : values[middle] >= value)
-        high = middle
-      else low = middle + 1
-    }
-    return low
-  }
-  // Marks the grid steps inside a box, or on a line that has no width.
-  const mark = (
-    x0: number,
-    x1: number,
-    y0: number,
-    y1: number,
-    right: number,
-    down: number
-  ) => {
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++)
-        flags[y * columns + x] |= (x < x1 ? right : 0) | (y < y1 ? down : 0)
-  }
+  const { flags, usedRight, usedDown, betweenRight, betweenDown, distance } =
+    prepareScratch(budget, points)
+  const { previous } = budget.scratch!
   for (const box of near) {
     spendCheck(budget)
     const x0 = firstLine(xs, box.left)
@@ -403,36 +438,100 @@ async function searchArea(
     for (let y = y0; y < y1; y++)
       for (let x = insideX; x < x1; x++) flags[y * columns + x] |= WALL_DOWN
   }
+  // A line matters only from its box to the next one. Without the rest, there
+  // are far fewer places to turn, and still a shortest way.
+  const openRow = (from: number, to: number, y: number) => {
+    const row = y * columns
+    while (from > 0 && !(flags[row + from - 1] & WALL_RIGHT)) from--
+    while (to + 1 < columns && !(flags[row + to] & WALL_RIGHT)) to++
+    for (let x = from; x <= to; x++) flags[row + x] |= ALONG
+  }
+  const openColumn = (x: number, from: number, to: number) => {
+    while (from > 0 && !(flags[(from - 1) * columns + x] & WALL_DOWN)) from--
+    while (to + 1 < ys.length && !(flags[to * columns + x] & WALL_DOWN)) to++
+    for (let y = from; y <= to; y++) flags[y * columns + x] |= ACROSS
+  }
+  for (const box of near) {
+    const x0 = firstLine(xs, box.left)
+    const x1 = Math.min(columns - 1, firstLine(xs, box.right))
+    const y0 = firstLine(ys, box.top)
+    const y1 = Math.min(ys.length - 1, firstLine(ys, box.bottom))
+    if (ys[y0] === box.top) openRow(x0, x1, y0)
+    if (ys[y1] === box.bottom) openRow(x0, x1, y1)
+    if (xs[x0] === box.left) openColumn(x0, y0, y1)
+    if (xs[x1] === box.right) openColumn(x1, y0, y1)
+  }
+  for (const { x, y } of exits) {
+    const column = firstLine(xs, x)
+    const row = firstLine(ys, y)
+    openRow(column, column, row)
+    openColumn(column, row, row)
+  }
+
   const pair = { sourceKey: source.key, targetKey: target.key }
   const pinned = sourceSide !== undefined || targetSide !== undefined
-  for (const line of used) {
-    if (mayShareLine(line.ends, pair)) continue
+  const [firstX, lastX] = [xs[0], xs[columns - 1]]
+  const [firstY, lastY] = [ys[0], ys[ys.length - 1]]
+  for (const line of used.near(firstX, firstY, lastX, lastY)) {
     const { a, b } = line
+    // Cells are larger than the area, so some lines are outside.
+    if (
+      (a.x < firstX && b.x < firstX) ||
+      (a.x > lastX && b.x > lastX) ||
+      (a.y < firstY && b.y < firstY) ||
+      (a.y > lastY && b.y > lastY) ||
+      mayShareLine(line.ends, pair)
+    )
+      continue
     // Two edges with the same given port cannot leave it on different lines.
     const fixed = line.fixed && !(pinned && isSamePair(line.ends, pair))
     if (a.y === b.y) {
+      const from = firstLine(xs, Math.min(a.x, b.x))
+      const to = firstLine(xs, Math.max(a.x, b.x), true) - 1
       const y = firstLine(ys, a.y)
-      if (ys[y] !== a.y) continue
-      mark(
-        firstLine(xs, Math.min(a.x, b.x)),
-        firstLine(xs, Math.max(a.x, b.x), true) - 1,
-        y,
-        y,
-        USED_RIGHT | (fixed ? FIXED_RIGHT : 0),
-        0
-      )
+      const isOn = ys[y] === a.y
+      if (!isOn && (y === 0 || y === ys.length)) continue
+      const row = (isOn ? y : y - 1) * columns
+      if (from > to) continue
+      if (!isOn) {
+        betweenDown[row + from]++
+        if (to + 1 < columns) betweenDown[row + to + 1]--
+      } else if (from < to) {
+        usedRight[row + from]++
+        usedRight[row + to]--
+        if (fixed)
+          for (let at = row + from; at < row + to; at++)
+            flags[at] |= FIXED_RIGHT
+      }
     } else {
+      const from = firstLine(ys, Math.min(a.y, b.y))
+      const to = firstLine(ys, Math.max(a.y, b.y), true) - 1
       const x = firstLine(xs, a.x)
-      if (xs[x] !== a.x) continue
-      mark(
-        x,
-        x,
-        firstLine(ys, Math.min(a.y, b.y)),
-        firstLine(ys, Math.max(a.y, b.y), true) - 1,
-        0,
-        USED_DOWN | (fixed ? FIXED_DOWN : 0)
-      )
+      const isOn = xs[x] === a.x
+      if (!isOn && (x === 0 || x === columns)) continue
+      if (from > to) continue
+      const first = from * columns + (isOn ? x : x - 1)
+      const last = first + (to - from) * columns
+      if (!isOn) {
+        betweenRight[first]++
+        if (to + 1 < ys.length) betweenRight[last + columns]--
+      } else if (from < to) {
+        usedDown[first]++
+        usedDown[last]--
+        if (fixed)
+          for (let at = first; at < last; at += columns) flags[at] |= FIXED_DOWN
+      }
     }
+  }
+  // Only the ends of each line are marked. The sums are the counts.
+  for (let row = 0; row < points; row += columns)
+    for (let at = row + 1; at < row + columns; at++) {
+      usedRight[at] += usedRight[at - 1]
+      betweenDown[at] += betweenDown[at - 1]
+    }
+  for (let at = columns; at < points; at++) {
+    usedDown[at] += usedDown[at - columns]
+    betweenRight[at] += betweenRight[at - columns]
   }
 
   // A state is a grid point and the direction of the line that reaches it:
@@ -441,8 +540,6 @@ async function searchArea(
   const crossing = boxes.unit * CROSSING_COST
   const goal = points * 2
   const begin = budget.visited
-  const distance = new Float64Array(goal + 1).fill(Infinity)
-  const previous = new Int32Array(goal + 1).fill(-1)
   const queue = new MinQueue()
   const { x: goalX, y: goalY } = target.center
   const reach = (state: number, cost: number, from: number) => {
@@ -471,9 +568,50 @@ async function searchArea(
     goals.set(state, Math.min(stub, goals.get(state) ?? Infinity))
     const turned = state ^ 1
     goals.set(turned, Math.min(stub + bend, goals.get(turned) ?? Infinity))
+    flags[state >> 1] |= GOAL
   }
   for (const start of starts)
     reach(stateOf(start), manhattan(source.center, start.point), -1)
+  /** Follows a line to the next place where the route can turn. */
+  const follow = (
+    state: number,
+    base: number,
+    place: number,
+    end: number,
+    direction: 1 | -1,
+    across: 0 | 1
+  ) => {
+    const stride = across ? 1 : columns
+    const values = across ? xs : ys
+    const [wall, fixedLine, open, turn] = across
+      ? [WALL_RIGHT, FIXED_RIGHT, ALONG, ACROSS]
+      : [WALL_DOWN, FIXED_DOWN, ACROSS, ALONG]
+    const covered = across ? usedRight : usedDown
+    const crossed = across ? usedDown : usedRight
+    const side = across ? columns : 1
+    const between = across ? betweenRight : betweenDown
+    let at = state >> 1
+    if (!(flags[at] & open)) return
+    let cost = base + ((state & 1) === across ? 0 : bend)
+    while (place !== end) {
+      const step = direction > 0 ? at : at - stride
+      const flag = flags[step]
+      if (flag & wall) return
+      cost +=
+        Math.abs(values[place + direction] - values[place]) *
+        (flag & fixedLine ? FIXED_LINE : covered[step] ? USED_LINE : 1)
+      place += direction
+      at += direction * stride
+      cost +=
+        (Math.max(crossed[at], at < side ? 0 : crossed[at - side]) +
+          between[step]) *
+        crossing
+      if (flags[at] & (turn | GOAL)) {
+        reach(at * 2 + across, cost, state)
+        return
+      }
+    }
+  }
   while (queue.size > 0) {
     if (budget.visited >= budget.maxVisited) throw new RoutingWorkLimit()
     const { index: state, cost } = queue.pop()!
@@ -491,72 +629,63 @@ async function searchArea(
     }
     const stub = goals.get(state)
     if (stub !== undefined) reach(goal, cost + stub, state)
-    const at = state >> 1
-    const x = at % columns
-    const y = Math.floor(at / columns)
-    const step = (
-      next: number,
-      across: number,
-      length: number,
-      flag: number,
-      wall: number,
-      usedLine: number,
-      fixedLine: number
-    ) => {
-      if (flag & wall) return
-      const crossed = flags[next] & (across ? USED_DOWN : USED_RIGHT)
-      reach(
-        next * 2 + across,
-        cost +
-          length *
-            (flag & fixedLine ? FIXED_LINE : flag & usedLine ? USED_LINE : 1) +
-          ((state & 1) === across ? 0 : bend) +
-          (crossed ? crossing : 0),
-        state
-      )
-    }
-    if (x > 0)
-      step(
-        at - 1,
-        1,
-        xs[x] - xs[x - 1],
-        flags[at - 1],
-        WALL_RIGHT,
-        USED_RIGHT,
-        FIXED_RIGHT
-      )
-    if (x + 1 < columns)
-      step(
-        at + 1,
-        1,
-        xs[x + 1] - xs[x],
-        flags[at],
-        WALL_RIGHT,
-        USED_RIGHT,
-        FIXED_RIGHT
-      )
-    if (y > 0)
-      step(
-        at - columns,
-        0,
-        ys[y] - ys[y - 1],
-        flags[at - columns],
-        WALL_DOWN,
-        USED_DOWN,
-        FIXED_DOWN
-      )
-    if (y + 1 < ys.length)
-      step(
-        at + columns,
-        0,
-        ys[y + 1] - ys[y],
-        flags[at],
-        WALL_DOWN,
-        USED_DOWN,
-        FIXED_DOWN
-      )
+    const x = (state >> 1) % columns
+    const y = Math.floor((state >> 1) / columns)
+    follow(state, cost, x, 0, -1, 1)
+    follow(state, cost, x, columns - 1, 1, 1)
+    follow(state, cost, y, 0, -1, 0)
+    follow(state, cost, y, ys.length - 1, 1, 0)
   }
   return null
+}
+
+/** Sorted places of the grid lines inside an area, each once. */
+function gridLines(values: number[], low: number, high: number): number[] {
+  values.sort((a, b) => a - b)
+  return values.filter(
+    (value, at) => value >= low && value <= high && value !== values[at - 1]
+  )
+}
+
+/** First grid line at or after a value, or strictly after it. */
+function firstLine(
+  values: readonly number[],
+  value: number,
+  after = false
+): number {
+  let low = 0,
+    high = values.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (after ? values[middle] > value : values[middle] >= value) high = middle
+    else low = middle + 1
+  }
+  return low
+}
+
+/** Clears the memory for a search, or gets more of it. */
+function prepareScratch(budget: RoutingBudget, points: number): RoutingScratch {
+  let { scratch } = budget
+  if (!scratch || scratch.flags.length < points) {
+    const size = points + (points >> 1)
+    scratch = budget.scratch = {
+      flags: new Uint8Array(size),
+      usedRight: new Int16Array(size),
+      usedDown: new Int16Array(size),
+      betweenRight: new Int16Array(size),
+      betweenDown: new Int16Array(size),
+      distance: new Float64Array(size * 2 + 1),
+      previous: new Int32Array(size * 2 + 1)
+    }
+  } else {
+    scratch.flags.fill(0, 0, points)
+    scratch.usedRight.fill(0, 0, points)
+    scratch.usedDown.fill(0, 0, points)
+    scratch.betweenRight.fill(0, 0, points)
+    scratch.betweenDown.fill(0, 0, points)
+  }
+  scratch.distance.fill(Infinity, 0, points * 2 + 1)
+  return scratch
 }
 
 export function simplifyRoute(points: readonly Point[]): readonly Point[] {
