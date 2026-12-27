@@ -95,7 +95,9 @@ export function* arrangeByMerging(
         collisionTicks: 0
       }
     )
-    const larger = levels.pop()!
+    // A part that is small already was never merged.
+    const larger = levels.pop()
+    if (!larger) break
     ;[atX, atY] = spreadOut(larger, atX, atY, level.radius, random)
     yield
     if (levels.length === 0) break

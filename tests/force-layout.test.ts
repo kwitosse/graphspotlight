@@ -461,6 +461,16 @@ describe('initial layout', () => {
       expect(closest(result)).toBeGreaterThan(60)
     })
 
+    it('arranges a second part of medium size', async () => {
+      const first = 45 * 45
+      const mesh = [
+        ...grid(45),
+        ...grid(30).map(([a, b]) => [first + a, first + b] as const)
+      ]
+      const result = await createInitialLayout().run(graphOf(first + 900, mesh))
+      expect(crossings(result, mesh.slice(-1000))).toBe(0)
+    })
+
     it('arranges graphs without links and with one busy node', async () => {
       const star = Array.from({ length: 2999 }, (_, id) => [0, id + 1] as const)
       for (const links of [[], star]) {
