@@ -69,8 +69,9 @@ function check(
   expect(new Set(ids).size).toBe(ids.length)
   if (groups.length > 0) expect(ids).toHaveLength(graph.nodes.length)
   const known = new Set<string | undefined>([undefined])
-  for (const { id, parentId } of groups) {
+  for (const { id, parentId, showAmount } of groups) {
     expect(known.has(parentId)).toBe(true)
+    expect(showAmount).toBe(true)
     known.add(id)
   }
   for (const parent of known)
@@ -138,7 +139,11 @@ describe('createOverviewGroups', () => {
 
   it('collects nodes without a name or an edge', () => {
     const graph = createRings(8, 30)
-    const found = check(graph, { maxGroupSize: 250 })
+    const found = check(graph, {
+      maxGroupSize: 250,
+      labels: { around: ({ id }) => `Rund um ${String(id)}` }
+    })
+    expect(inside(found)[0].label).toMatch(/^Rund um \d+$/)
     expect(inside(found).at(-1)).toMatchObject({ label: 'Other' })
     expect(inside(found).at(-1)?.nodeIds).toHaveLength(30)
     const named = check(graph, {
