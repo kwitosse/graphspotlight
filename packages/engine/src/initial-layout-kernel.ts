@@ -12,7 +12,7 @@ import type {
   GraphStructure,
   PreviousArrangement
 } from './arranged-nodes.js'
-import { groupViewNodeId, type GraphViewGroupSnapshot } from './grouped-view.js'
+import type { GraphViewGroupSnapshot } from './grouped-view.js'
 import { separateBoxes, type MovableBox } from './separate-boxes.js'
 
 /** Room for a node that does not have its own size. */
@@ -132,9 +132,10 @@ function openGroups(
 /** What the engine knows about the nodes on screen. */
 interface PictureNow {
   readonly arrangedTogether: Pick<ArrangedNodes, 'areMixed' | 'movedWithout'>
-  readonly viewRuntime: {
-    groupPlace(key: string): Point | null | undefined
-  }
+  /** Where closed groups are, or were before they opened. */
+  readonly groupPlaces: ReadonlyMap<string, Point | null>
+  /** Handed over, because an import would split the first download. */
+  readonly groupKey: (id: string) => string
 }
 
 /**
@@ -146,14 +147,14 @@ async function fitIntoPicture<NodeData, EdgeData>(
   input: LayoutInput<NodeData, EdgeData>,
   context: LayoutRunContext | undefined,
   open: readonly GraphViewGroupSnapshot[],
-  { arrangedTogether, viewRuntime }: PictureNow
+  { arrangedTogether, groupPlaces, groupKey }: PictureNow
 ): Promise<LayoutResult | undefined> {
   if (context?.fixedNodes) return undefined
   const nodes = new Map(input.nodes.map((node) => [node.key, node]))
   const opened = open.filter(({ id, visibleNodeKeys }) => {
-    const key = groupViewNodeId(id)
+    const key = groupKey(id)
     return (
-      viewRuntime.groupPlace(key) &&
+      groupPlaces.get(key) &&
       (visibleNodeKeys.every((member) => !nodes.get(member)?.position) ||
         arrangedTogether.movedWithout(key, visibleNodeKeys))
     )
@@ -213,7 +214,7 @@ async function fitIntoPicture<NodeData, EdgeData>(
       ),
       members
     )
-    const center = viewRuntime.groupPlace(groupViewNodeId(id))!
+    const center = groupPlaces.get(groupKey(id))!
     for (const [key, place] of turnToNeighbors(
       new Map(positions.map(({ key, position }) => [key, position])),
       center,
