@@ -298,7 +298,8 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
 ## Result list
 
 `GraphResultList` shows search hits, a path or other results as a list of
-buttons with messages for screen readers. It has the same props as in React.
+buttons with messages for screen readers. It has the same props as in React. It is
+new in `0.1.0-alpha.8`.
 Pressing a row emits `activate` with its node or edge, and your app decides what
 happens:
 

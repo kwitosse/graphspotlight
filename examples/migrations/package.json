@@ -12,9 +12,9 @@
   "devDependencies": {
     "@dagrejs/dagre": "3.1.5",
     "@playwright/test": "1.61.1",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
     "@types/events": "3.0.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@xyflow/react": "13.1.0",
     "cytoscape": "3.35.1",
     "graphology": "0.26.0",

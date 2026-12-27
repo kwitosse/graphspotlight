@@ -5,8 +5,9 @@ const open = (page: Page, story: string) =>
   page.goto(
     `/storybook/iframe.html?id=react-building-blocks--${story}&viewMode=story`
   )
+// The name of a closed group or branch ends with its number of hidden nodes.
 const button = (page: Page, name: string) =>
-  page.getByRole('button', { name, exact: true })
+  page.getByRole('button', { name: new RegExp(`^${name}( \\+\\d+)?$`) })
 
 test('zooms, fits and shows an overview', async ({ page }) => {
   await open(page, 'controls-and-minimap')
