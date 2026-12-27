@@ -101,9 +101,11 @@ export function NetworkWithoutCameras() {
     // Only outside the graph. Inside, use `position` for the corner.
     view,
     className: 'hidden-note',
+    filtered: true,
     style: { minHeight: 48 },
     labels: {
       hidden: (count) => `${count} ausgeblendet`,
+      filtered: (count, total) => `${count} von ${total} herausgefiltert`,
       undo: 'Rückgängig',
       showAll: 'Alle zeigen'
     },
