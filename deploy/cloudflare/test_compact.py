@@ -90,12 +90,14 @@ class CompactTests(unittest.TestCase):
                         b"npm install @graphspotlight/core \\\n  @graphspotlight/engine</code>",
                         b"npm install @graphspotlight/core@0.1.0-alpha.3</code>",
                         b"npm install --save-dev --save-exact @graphspotlight/core \\\n  yaml typescript @types/node@24</code>",
-                        b"npm install @graphspotlight/export-browser playwright@1.61.1\n</code>"):
+                        b"npm install @graphspotlight/export-browser playwright@1.61.1\n</code>",
+                        b"npm install @graphspotlight/react @graphspotlight/adapter-neo4j neo4j-driver</code>"):
             self.assertEqual(compact.mask_reviewed("docs/any.html", command).strip(), b"</code>")
         for command in (b"npm install @graphspotlight/unknown</code>", b"npm install @graphspotlight/reactive</code>",
                         b"npm install @graphspotlight/core@latest</code>",
                         b"npm install @graphspotlight/core@0.1.0-alpha.9</code>",
                         b"npm install @graphspotlight/core other-package</code>",
+                        b"npm install @graphspotlight/core neo4j-driver other-package</code>",
                         b"npm install @graphspotlight/core yaml typescript @types/node@24 other-package</code>",
                         b"npm install @graphspotlight/core\n@graphspotlight/unknown</code>",
                         b"npm install @graphspotlight/core\n@graphspotlight/engine@0.0.1</code>",
