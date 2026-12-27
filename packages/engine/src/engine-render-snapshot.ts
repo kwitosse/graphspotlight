@@ -403,7 +403,8 @@ function createEdgeRecord<NodeData, EdgeData>(
     ? resolveEdgeAnchors(runtime.edgeAnchors, {
         edge,
         source: anchorSource,
-        target: anchorTarget
+        target: anchorTarget,
+        ...(route === undefined ? {} : { route })
       })
     : undefined
   if (

@@ -38,8 +38,10 @@ takes seconds and nobody could read them.
 | `parent_map`, or `depends_on` without it | The connections                                        |
 | `description`, `config`, `meta.owner`    | Details of the selected item                           |
 
-- **Columns are missing.** The manifest describes dependencies between models. A
-  model further down may never read the column you want to change.
+- **Columns are matched by name.** Turn on **Columns** to list the columns that
+  your YAML files describe, and click one to follow it. The manifest does not say
+  which column comes from which. The page connects columns with the same name in two
+  dependent models, so a renamed column has no line, and a line is no proof.
 - **Unit tests are missing.** A failed one shows only through the models that dbt
   skips.
 - `run_results.json` describes the last command only. After `dbt test` it has no

@@ -12,7 +12,7 @@ what you like. The files belong to you after copying.
 | [Network plan](../../templates/index.html#network-plan)           | Devices, sites and links                     | See busy links and what a failure cuts off         |
 | [Fraud detection](../../templates/index.html#fraud-detection)     | Accounts and the phone, card or address used | Review groups of accounts that share details       |
 | [Company ownership](../../templates/index.html#company-ownership) | People, companies and percentages            | See each person's total share and how it adds up   |
-| [Database schema](../../templates/index.html#database-schema)     | Tables, columns and foreign keys             | Follow references, find and move tables            |
+| [Database schema](../../templates/index.html#database-schema)     | Tables, columns and foreign keys             | Follow a column or table, find and move tables     |
 
 ## Add a template
 

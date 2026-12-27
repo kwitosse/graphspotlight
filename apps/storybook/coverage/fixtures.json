@@ -23,6 +23,7 @@
   "data-interchange": "data",
   "dependency-analysis": "explore",
   "display-detail": "visuals",
+  "edge-anchor-route": "visuals",
   "edge-bundling": "visuals",
   "edge-hit-distance": "visuals",
   "edge-label-path-anchor": "visuals",

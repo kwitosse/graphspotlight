@@ -242,6 +242,9 @@ import {
 } from './node-content.js'
 export type { GraphTooltipRender } from './tooltip.js'
 export type { GraphNodeContent, GraphNodeRender } from './node-content.js'
+import type { GraphRowPath, GraphRowTarget } from './rows.js'
+export { GraphRow } from './rows.js'
+export type { GraphRowPath, GraphRowProps, GraphRowTarget } from './rows.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
 
 export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
@@ -374,6 +377,12 @@ export interface GraphProps<
    * pass `viewport`, `defaultViewport` or `fitToViewOnLayout={false}`.
    */
   readonly renderNode?: GraphNodeRender<NodeData>
+  /**
+   * The selected `GraphRow` in a card of `renderNode`, or null for none. Its path
+   * is highlighted instead of `highlight`. When set, the app decides: a click
+   * only calls `onSelectedRowChange`. Without it, the graph keeps track itself.
+   */
+  readonly selectedRow?: GraphRowTarget | null
   /**
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known
@@ -565,6 +574,14 @@ export interface GraphProps<
     selection: GraphSelectionState,
     proposal?: GraphRegionProposal
   ) => void
+  /**
+   * Someone selected a `GraphRow` or none. `path` names all rows, nodes and edges
+   * that lead to it and that it leads to.
+   */
+  readonly onSelectedRowChange?: (
+    row: GraphRowTarget | null,
+    path: GraphRowPath | null
+  ) => void
   /** Someone pinned or unpinned nodes. Receives all pinned nodes. */
   readonly onPinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void
   /**
@@ -743,6 +760,8 @@ interface Runtime<NodeData, EdgeData> {
     readonly nodeId: GraphId
     readonly options: GraphCenterOptions
   }
+  /** The cards of `renderNode`, which can have rows. */
+  readonly cards: NodeContentStore<NodeData>
   /** Continues with the first layout once the cards have their sizes. */
   awaitCards?: () => void
   /** Set when the graph's own positions decide the first camera. */
@@ -1003,6 +1022,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       interactionStyles: props.interactionStyles,
       interactionStyleMode: props.interactionStyleMode,
       layoutRun: null,
+      cards,
       follower: createNewNodeFollower(engine),
       structure: structureRef,
       work: Promise.resolve(),
@@ -1281,6 +1301,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
               preserve ? 'preserve' : 'replace'
             )
           : undefined
+      if (updated === 'applied') cards.keepSizes()
       const interruptsLayout =
         updated === 'applied' && runtime.layoutRun !== null
       // The new graph ends this run. That is not a failure to report.
@@ -1516,6 +1537,24 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     )
   }, [...engineKey, hasCards])
 
+  // Without dependencies: new data, filters and highlights change the path.
+  React.useEffect(() => {
+    if (!hasCards) return
+    const { selectedRow, onSelectedRowChange, highlight, interactive } = props
+    const { shape = 'line' } = props.theme?.edge ?? {}
+    cards.updateRows({
+      selectedRow,
+      onSelectedRowChange,
+      highlight,
+      isCurved: shape !== 'line',
+      selectable: resolveInteractionOptions(interactive).selection,
+      onReveal(viewport) {
+        const runtime = runtimeRef.current
+        if (runtime) reportUserMove(runtime, viewport)
+      }
+    })
+  })
+
   // The first frame came before the boxes around groups, so make room for them.
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -1581,6 +1620,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const input = runtimeRef.current?.input
     if (!input) return
+    cards.press(event.target)
     handleGraphPointerDown(
       event.currentTarget,
       input,
@@ -2258,7 +2298,10 @@ function createRuntimeInput<N, E>(
     onPanCancel: (reason) => latestProps(runtime).onPanCancel?.(reason),
     onHoverChange: (pick) => updateRuntimeHover(runtime, pick),
     onClick(pick, input) {
-      if (pick !== null) handleRuntimeClick(runtime, pick, input.nativeEvent!)
+      if (pick === null) return
+      handleRuntimeClick(runtime, pick, input.nativeEvent!)
+      if (runtime.active)
+        runtime.cards.click(pick.type === 'node' ? pick.nodeId : null)
     },
     onSelectionChange: (selection, proposal) =>
       selectRuntimeTarget(runtime, selection, proposal),
@@ -2443,6 +2486,9 @@ function selectRuntimeTarget<NodeData, EdgeData>(
   if (!resolveInteractionOptions(props.interactive).selection) {
     return
   }
+  runtime.cards
+    .currentRows()
+    ?.nodesSelected(createSelectionState(selection).selectedNodeIds)
 
   if (props.selection !== undefined) {
     if (proposal)

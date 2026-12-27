@@ -147,6 +147,57 @@ body[data-example-id] .chapter-footer {
 }
 
 /* Graph */
+.column-card {
+  width: max-content;
+  min-width: 150px;
+  max-width: 280px;
+  padding: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--raised);
+}
+.column-card > * {
+  display: block;
+  padding: 2px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.column-card strong {
+  font-size: 14px;
+}
+.column-card small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.column-card small i {
+  display: inline-block;
+}
+.column-card > div {
+  font-size: 13px;
+  cursor: pointer;
+}
+.column-card > div:hover,
+.column-card > div[data-on-path] {
+  background: var(--accent-soft);
+}
+.column-card > div[data-selected] {
+  font-weight: 600;
+}
+.column-card > div:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.column-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
 .stage {
   grid-area: stage;
   position: relative;
