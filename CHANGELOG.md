@@ -35,8 +35,11 @@ and fixes about 80 bugs.
 `0.1.0-alpha.5` was published on December 25, 2026. It brings a timeline, faster large
 graphs, better layouts and six breaking changes before the beta.
 
-`0.1.0-alpha.6` was published on December 26, 2026. It brings ready-made search, filter and
+`0.1.0-alpha.6` was published on December 27, 2026. It brings ready-made search, filter and
 menus, 19 layouts, node and edge styles, color themes and Mermaid import.
+
+`0.1.0-alpha.7` was also published on December 27, 2026. Layouts know the size of nodes, and
+it brings pinned nodes, a popover, rules for hierarchies, PDF export and Neo4j results.
 
 The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
 the history audit.
