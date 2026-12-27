@@ -172,6 +172,9 @@ export default defineConfig({
             link: '/getting-started/vanilla.html'
           },
           { text: 'React quickstart', link: '/getting-started/react.html' },
+          { text: 'Vue quickstart', link: '/getting-started/vue.html' },
+          { text: 'Svelte quickstart', link: '/getting-started/svelte.html' },
+          { text: 'Angular quickstart', link: '/getting-started/angular.html' },
           { text: 'Next.js', link: '/getting-started/nextjs.html' },
           { text: 'Nuxt', link: '/getting-started/nuxt.html' },
           { text: 'SvelteKit', link: '/getting-started/sveltekit.html' },

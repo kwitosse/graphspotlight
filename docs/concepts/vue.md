@@ -12,6 +12,8 @@ public engine, renderer and interaction contracts as the
 Use `Graph` when a Vue application wants GraphSpotlight to own the mounted graph view
 while the app owns data, selection state and the surrounding UI.
 
+For a first graph, follow the [Vue quickstart](../getting-started/vue.md).
+
 ## Install
 
 ```sh

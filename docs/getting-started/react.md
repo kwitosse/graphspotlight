@@ -1,6 +1,6 @@
 ---
 title: React Graph Visualization Quickstart
-description: Draw an interactive network graph in React with the Graph component. Three files to copy, node selection, and a starter that opens in StackBlitz.
+description: Draw an interactive network graph in React with the Graph component. Two files to copy, node selection, and a starter that opens in StackBlitz.
 ---
 
 # Your first React graph
@@ -10,33 +10,34 @@ replace the data with your own.
 
 ## 1. Install
 
-In an existing React app:
+For a new app, create one first. In an existing React app, skip this step:
+
+```sh
+npm create vite@latest my-graph -- --template react-ts
+cd my-graph
+```
+
+Then install two packages:
 
 ```sh
 npm install @graphspotlight/react @graphspotlight/layouts
 ```
-
-For a new app, run `npm create vite@latest my-graph -- --template react-ts`
-first and install the packages inside `my-graph`.
 
 [Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
 to try it without installing anything.
 
 ## 2. Draw the graph
 
-These three files are the whole example. Copy them into `src/`.
+These two files are the whole example. In a new app, replace `src/App.tsx`
+and add `src/graph.ts`.
 
-`src/main.tsx`:
+`src/App.tsx`:
 
-<<< ../../examples/starters/react/src/main.tsx
+<<< ../../examples/starters/react/src/App.tsx
 
 `src/graph.ts`:
 
 <<< ../../examples/starters/react/src/graph.ts
-
-`src/style.css`:
-
-<<< ../../examples/starters/react/src/style.css
 
 Run `npm run dev` and click a service. The text below the graph names the
 services it calls. If the graph stays blank, check that the element has a
