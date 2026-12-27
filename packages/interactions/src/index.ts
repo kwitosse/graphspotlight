@@ -246,6 +246,7 @@ export type {
   GraphItemListHost,
   GraphItemListOptions,
   GraphItemOrder,
+  GraphListConnection,
   GraphListGroup,
   GraphListItem
 } from './item-list.js'

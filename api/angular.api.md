@@ -1176,7 +1176,7 @@ interface GraphSvgExport {
 
 // GraphSvgExportOptions
 interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
-    readonly scale?: number;
+    readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;
     readonly maxBytes?: number;

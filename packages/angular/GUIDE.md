@@ -952,7 +952,7 @@ function download() {
 `scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
 the component from `viewChild(GraphComponent)`. For a vector file, call
-`exportSvg()` instead. It takes the same scope and padding, and its result also
+`exportSvg()` instead. It takes the same scope, scale and padding, and its result also
 has a `dataUrl`. For a PDF, see [PDF export](https://graphspotlight.dev/docs/concepts/pdf-export.html). In
 TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
