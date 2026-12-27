@@ -1,5 +1,8 @@
-import { getSourceNodeSize } from '@graphspotlight/core'
-import type { GraphSnapshot, InternalGraphId } from '@graphspotlight/core'
+import type {
+  GraphNode,
+  GraphSnapshot,
+  InternalGraphId
+} from '@graphspotlight/core'
 import type {
   LayoutGeometryProvenance,
   LayoutGeometrySnapshot,
@@ -39,8 +42,8 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
   options: CreateLayoutGeometryOptions = {},
   view?: LayoutViewIdentity,
   getBaseStyle?: (key: InternalGraphId) => NodeStyleInput | undefined,
-  getMeasurement?: (
-    key: InternalGraphId
+  getOwnSize?: (
+    node: GraphNode<NodeData>
   ) => { readonly width: number; readonly height: number } | undefined
 ): LayoutGeometrySnapshot {
   const padding = normalizePadding(options.padding)
@@ -62,8 +65,7 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
         attributes: node.attributes
       })
       const diameter = Math.max(0, style.radius) * 2
-      const measurement =
-        getSourceNodeSize(node.attributes) ?? getMeasurement?.(node.key)
+      const measurement = getOwnSize?.(node)
       return {
         id: node.id,
         key: node.key,

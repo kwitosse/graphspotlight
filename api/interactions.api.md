@@ -208,6 +208,12 @@ interface GraphExplorationOptions<NodeData = unknown, EdgeData = unknown> extend
     readonly singleSelection?: boolean;
 }
 
+// GraphGroupDragArea
+interface GraphGroupDragArea {
+    readonly padding?: number;
+    readonly nestedPadding?: number;
+}
+
 // GraphInputController
 interface GraphInputController {
     pointerDown(input: GraphPointerInput): boolean;
@@ -227,6 +233,7 @@ interface GraphInputController {
         readonly metaKey?: boolean;
         readonly mode: number;
         readonly pageHeight: number;
+        readonly trackpad?: boolean;
     }): boolean;
     doubleClick(point: Readonly<Point>, shift?: boolean, nativeEvent?: MouseEvent): boolean;
     dispose(options?: {
@@ -318,6 +325,8 @@ interface GraphInputHost<N = unknown, E = unknown> {
     canDragNode?(id: GraphId): boolean;
     nodesMoved?(ids: readonly GraphId[]): void;
     startNodeDragGroup?(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
+    pickGroup?(point: Readonly<Point>, area: GraphGroupDragArea): string | null;
+    startGroupDrag?(options: GraphGroupDragOptions): GraphNodeDragGroupStart;
     captureRegionSelection?(options: GraphRegionCaptureOptions): GraphRegionCaptureStart;
     updateNodePosition?(id: GraphId, position: Point): unknown;
     store: {
@@ -347,7 +356,8 @@ interface GraphInputPolicy {
     readonly dragGraphUpdate?: 'cancel' | 'defer';
     readonly pan?: boolean;
     readonly zoom?: boolean;
-    readonly wheelAction?: 'page' | 'pan' | 'zoom';
+    readonly wheelAction?: 'auto' | 'page' | 'pan' | 'zoom';
+    readonly sharedScroll?: SharedScrollOptions | boolean;
     readonly wheelZoomDuringGesture?: boolean;
     readonly wheelZoomSensitivity?: number;
     readonly wheelLineHeightPx?: number;
@@ -362,6 +372,7 @@ interface GraphInputPolicy {
     readonly dragThresholdPx?: number;
     readonly longPressMs?: number;
     readonly dragSelectedNodes?: boolean;
+    readonly dragGroups?: GraphGroupDragArea | boolean;
     readonly maxDragNodes?: number;
     readonly maxDragSelectionIds?: number;
     readonly maxDragViewNodes?: number;
@@ -392,6 +403,7 @@ type GraphItemListHost<NodeData = unknown, EdgeData = unknown> = GraphInputHost<
 
 // GraphItemListOptions
 interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly order?: GraphItemOrder<NodeData>;
     readonly label?: string;
     readonly nodesLabel?: string;
     readonly edgesLabel?: string;
@@ -400,6 +412,9 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly groupDescription?: (group: GraphListGroup) => string;
     readonly movedLabel?: (item: GraphListItem<NodeData, EdgeData>, offset: Point) => string;
 }
+
+// GraphItemOrder
+type GraphItemOrder<NodeData = unknown> = 'columns' | 'data' | 'rows' | ((a: GraphNode<NodeData>, b: GraphNode<NodeData>) => number);
 
 // GraphKeyboardCommand
 type GraphKeyboardCommand = 'clearFocus' | 'clearHighlight' | 'clearSelection' | 'fitFocused' | 'fitSelected' | 'focusNextNode' | 'focusPreviousNode' | 'toggleFocusedSelection';
@@ -884,6 +899,12 @@ type SelectionTarget = {
     readonly nodeId: GraphId;
     readonly type: 'node';
 };
+
+// SharedScrollOptions
+interface SharedScrollOptions {
+    readonly wheelHint?: string;
+    readonly touchHint?: string;
+}
 
 // TooltipEventBase
 interface TooltipEventBase extends ClickEventBase {

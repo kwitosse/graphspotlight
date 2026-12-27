@@ -3,6 +3,11 @@ export {
   GRAPHORA_NODE_SIZE_ATTRIBUTE,
   readAppNodeSize
 } from './node-size.js'
+export {
+  GRAPHORA_EDGE_GROUPS_ATTRIBUTE,
+  resolveEdgeGroups,
+  type EdgeGroups
+} from './edge-groups.js'
 export { GraphError } from './errors.js'
 export { createGraphStore, GraphStore } from './graph-store.js'
 export { validateRawGraph } from './validate.js'

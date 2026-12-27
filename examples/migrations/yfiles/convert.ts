@@ -1,4 +1,10 @@
-import type { GraphId, RawEdge, RawGraph, RawNode } from '@graphspotlight/core'
+import {
+  GRAPHORA_EDGE_GROUPS_ATTRIBUTE,
+  type GraphId,
+  type RawEdge,
+  type RawGraph,
+  type RawNode
+} from '@graphspotlight/core'
 import type { GraphViewGroup } from '@graphspotlight/engine'
 
 /** The parts of a yFiles `INode` that are read here. */
@@ -47,8 +53,10 @@ export function fromYFiles<Data, Node extends YFilesNode>(
   const nodes: RawNode<Data>[] = []
   const edges: RawEdge<unknown>[] = []
   const groups = new Map<Node, GraphViewGroup & { nodeIds: GraphId[] }>()
-  /** Edges that start or end at a group. GraphSpotlight has no such edges. */
+  /** Edges with a loose end, or between a group and its own content. */
   const skippedEdges: YFilesEdge<Node>[] = []
+
+  const members: Node[] = []
 
   const parentOf = (node: Node) => {
     const parent = source.getParent(node)
@@ -69,6 +77,7 @@ export function fromYFiles<Data, Node extends YFilesNode>(
 
   for (const node of source.nodes) {
     if (groups.has(node)) continue
+    members.push(node)
     const id = nodeId(node)
     const { x, y, width, height } = node.layout
     nodes.push({
@@ -84,13 +93,27 @@ export function fromYFiles<Data, Node extends YFilesNode>(
     if (parent) groups.get(parent)!.nodeIds.push(id)
   }
 
+  /** Whether a node is in this group, directly or in a group inside it. */
+  const isInside = (node: Node, group: Node | null) => {
+    let parent = parentOf(node)
+    while (parent && parent !== group) parent = parentOf(parent)
+    return parent !== null
+  }
+  /** An edge always connects nodes. For a group, any node in it will do. */
+  const nodeAt = (end: Node | null) =>
+    end && groups.has(end)
+      ? members.find((node) => isInside(node, end))
+      : (end ?? undefined)
+
   for (const edge of source.edges) {
-    const { sourceNode, targetNode } = edge
+    const [from, to] = [edge.sourceNode, edge.targetNode]
+    const sourceNode = nodeAt(from)
+    const targetNode = nodeAt(to)
     if (
       !sourceNode ||
       !targetNode ||
-      groups.has(sourceNode) ||
-      groups.has(targetNode)
+      isInside(sourceNode, to) ||
+      isInside(targetNode, from)
     ) {
       skippedEdges.push(edge)
       continue
@@ -101,7 +124,16 @@ export function fromYFiles<Data, Node extends YFilesNode>(
       source: nodeId(sourceNode),
       target: nodeId(targetNode),
       data: edge.tag,
-      ...(label !== undefined && { label })
+      ...(label !== undefined && { label }),
+      // The edge ends at the box of the group while it is open.
+      ...((groups.has(from!) || groups.has(to!)) && {
+        attributes: {
+          [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: {
+            ...(groups.has(from!) && { source: groups.get(from!)!.id }),
+            ...(groups.has(to!) && { target: groups.get(to!)!.id })
+          }
+        }
+      })
     })
   }
 

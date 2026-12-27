@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphspotlight/core'
+import {
+  createGraphStore,
+  GRAPHORA_EDGE_GROUPS_ATTRIBUTE
+} from '@graphspotlight/core'
 import {
   parseDot,
   parseMermaid,
@@ -150,18 +153,62 @@ end`)
     expect(groups[1]!.parentId).toBe('outer')
   })
 
-  it('gives links to a subgraph a node of their own', () => {
-    const { edges, members, nodes, issues } = mermaid(`a --> shop
+  it('ends links to a subgraph at its box', () => {
+    const { edges, graph, members, nodes, issues } = mermaid(`a -->|buys| shop
 subgraph shop [Shop]
-  b
+  b --> c --> d
+  subgraph inner
+    e
+  end
 end
 subgraph empty
 end
-empty --> a`)
-    expect(edges).toEqual(['a > shop', 'empty > a'])
+empty --> a
+shop ==> empty
+shop --> inner2
+subgraph inner2
+  f
+end`)
+    // An edge enters at the start of the flow in a group and leaves at its end.
+    expect(edges).toEqual([
+      'a > b (buys)',
+      'b > c',
+      'c > d',
+      'empty > a',
+      'd > empty',
+      'd > f'
+    ])
+    const groups = graph.edges!.map(
+      ({ attributes }) => attributes?.[GRAPHORA_EDGE_GROUPS_ATTRIBUTE]
+    )
+    expect(groups).toEqual([
+      { target: 'shop' },
+      undefined,
+      undefined,
+      undefined,
+      { source: 'shop' },
+      { source: 'shop', target: 'inner2' }
+    ])
+    expect(graph.edges![4]!.attributes![STYLE]).toBeDefined()
+    expect(graph.edges![0]).toMatchObject({ id: 'a-shop', label: 'buys' })
+    expect(members).toEqual({
+      Shop: ['b', 'c', 'd'],
+      inner: ['e'],
+      inner2: ['f']
+    })
+    expect(nodes.has('shop')).toBe(false)
+    expect(issues).toEqual([])
+  })
+
+  it('keeps a node for a group that is linked to its own content', () => {
+    const { edges, members, nodes, issues } = mermaid(`subgraph shop [Shop]
+  b --> shop
+end
+a --> shop`)
+    expect(edges).toEqual(['b > shop', 'a > shop'])
     expect(members).toEqual({ Shop: ['shop', 'b'] })
     expect(nodes.get('shop')!.label).toBe('Shop')
-    expect(issues).toMatchObject([{ code: 'DIAGRAM_CHANGED', line: 2 }])
+    expect(issues).toMatchObject([{ code: 'DIAGRAM_CHANGED', line: 3 }])
   })
 
   it('applies classes, styles and link styles in order', () => {
@@ -210,6 +257,33 @@ main@{ animate: true }`)
     expect(graph.edges!.map(({ id }) => id)).toEqual(['a-b', 'a-b-2', 'main'])
     expect(graph.nodes).toHaveLength(2)
     expect(issues).toHaveLength(1)
+  })
+
+  it('reads the directions of subgraphs apart from that of the diagram', () => {
+    const result = parseMermaid(`flowchart TB
+subgraph kitchen
+  direction LR
+  dough --> oven
+  subgraph ovens
+    direction BT
+    oven
+  end
+end
+subgraph empty
+  direction LR
+end
+kitchen2 --> dough`)
+    if (!result.ok) throw new Error('not read')
+    expect(result.document.direction).toBe('TB')
+    // An empty subgraph is a node.
+    expect(result.document.groupDirections).toEqual({
+      kitchen: 'LR',
+      ovens: 'BT'
+    })
+    expect(result.issues).toEqual([])
+    expect(parseMermaid('flowchart LR\nsubgraph a\nb\nend')).not.toHaveProperty(
+      'document.groupDirections'
+    )
   })
 
   it('skips settings and comments without moving lines', () => {
@@ -293,6 +367,23 @@ e`)
       undefined,
       'Web'
     ])
+  })
+
+  it('ends edges at clusters, as in Graphviz', () => {
+    const text = `subgraph cluster_a { a; b }
+c -> a [lhead=cluster_a]
+b -> c [ltail=cluster_a]
+a -> b [lhead=cluster_a]`
+    const groups = ({ graph }: ReturnType<typeof dot>) =>
+      graph.edges!.map(
+        ({ attributes }) => attributes?.[GRAPHORA_EDGE_GROUPS_ATTRIBUTE]
+      )
+    expect(groups(dot(`compound=true\n${text}`))).toEqual([
+      { target: 'cluster_a' },
+      { source: 'cluster_a' },
+      undefined
+    ])
+    expect(groups(dot(text))).toEqual([undefined, undefined, undefined])
   })
 
   it('reads clusters and plain subgraphs', () => {

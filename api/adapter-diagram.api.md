@@ -13,6 +13,7 @@ interface DiagramDocument {
     readonly graph: RawGraph<DiagramValues, DiagramValues>;
     readonly groups: readonly DiagramGroup[];
     readonly direction?: DiagramDirection;
+    readonly groupDirections?: Readonly<Record<string, DiagramDirection>>;
     readonly title?: string;
     readonly lines: {
         readonly edges: ReadonlyMap<string, number>;

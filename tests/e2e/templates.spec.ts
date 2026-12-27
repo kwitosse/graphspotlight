@@ -43,6 +43,24 @@ for (const [id, name, answer] of selections)
     expect(errors).toEqual([])
   })
 
+test('a column shows what it is linked with', async ({ page }) => {
+  await open(page, 'database-schema')
+  const orders = stage(page)
+    .locator('.database-schema-table')
+    .filter({ has: page.getByText('orders', { exact: true }) })
+  await orders.getByRole('button', { name: /^PK\s*id/ }).click()
+  await expect(
+    stage(page).getByText(
+      'orders.id is linked with shipments.order_id, payments.order_id and order_items.order_id.'
+    )
+  ).toBeVisible()
+  // The Escape key goes back to the references of the whole table.
+  await orders.getByRole('button', { name: /^PK\s*id/ }).press('Escape')
+  await expect(
+    stage(page).getByText('orders points to customers and addresses')
+  ).toBeVisible()
+})
+
 test('a search opens closed teams on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page, 'org-chart')

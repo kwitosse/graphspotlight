@@ -66,6 +66,27 @@ Svelte `itemList` and Angular `[itemList]`. In plain TypeScript, attach the list
 yourself with `attachGraphItemList`.
 <a href="/storybook/?path=/story/graph-item-list--use-the-keyboard" target="_self">Try the keyboard access</a>.
 
+### Reading order
+
+The list follows the order of your data. To read it as the picture looks, choose
+an order that fits your layout:
+
+| `order`     | Reads                                              | Fits                   |
+| ----------- | -------------------------------------------------- | ---------------------- |
+| `'data'`    | nodes and edges as in the graph data (default)     | data in a useful order |
+| `'rows'`    | from top to bottom, each row from left to right    | top-to-bottom layouts  |
+| `'columns'` | from left to right, each column from top to bottom | left-to-right layouts  |
+| a function  | your own order, like the function for `Array.sort` | names, dates, priority |
+
+```tsx
+<Graph graph={graph} itemList={{ order: 'columns' }} />
+```
+
+Edges follow their first node, then their second one. Nodes whose centers are at
+most 20 graph units apart share a row or column. When nodes move, the list is
+sorted again and the focused item stays the same. Keep a function outside the
+component or memoize it, because a new one sorts the list again.
+
 ### Turn it off
 
 Pass `itemList={false}` if your app already offers keyboard access to the graph

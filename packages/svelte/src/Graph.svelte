@@ -24,6 +24,7 @@
     reportFailedDataFilters,
     updateGraphPresentation,
     updateGraphViewport,
+    withGroupBoxes,
     type GraphPresentation
   } from '@graphspotlight/engine/internal'
   import type { GraphDomInputHandle, GraphItemListHandle, SelectionState } from '@graphspotlight/interactions'
@@ -110,7 +111,7 @@
     }
   })
 
-  const policy = () => resolveGraphInputPolicy(props.interactive)
+  const policy = () => withGroupBoxes(resolveGraphInputPolicy(props.interactive), props.groupBackground)
   const preserves = () => props.graphUpdatePolicy === 'preserve'
   const appOwnsCamera = () =>
     props.viewport !== undefined || props.defaultViewport !== undefined
@@ -234,7 +235,7 @@
       },
       ...(preserves() && { initialGraph: graph }),
       preparePreservedGraph(graph, live) {
-        positionMemory.capture(live, mounted.getNodeMeasurements())
+        positionMemory.capture(live, mounted.getNodeSizes())
         return awaitsLayout(graph)
           ? graph
           : positionMemory.prepare(graph, {
@@ -395,10 +396,10 @@
   })
 
   $effect(() => {
-    const { pinnedNodeIds, pinOnDrag } = props
+    const { pinnedNodeIds, pinOnDrag, rerouteOnDrag } = props
     untrack(() => {
       try {
-        pins.update({ pinnedNodeIds, pinOnDrag })
+        pins.update({ pinnedNodeIds, pinOnDrag, rerouteOnDrag })
       } catch (error) {
         report(error)
       }

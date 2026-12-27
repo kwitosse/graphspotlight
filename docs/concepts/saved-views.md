@@ -112,6 +112,22 @@ successful restore, so a failed restore retains the previous history cursor even
 when runtime recovery is necessary. Inspect the error and resolve its cause before
 retrying; do not label a partial failure as successful navigation.
 
+## Share a view by link
+
+Put only a random reference into the link and keep the view on your server. The
+server checks who asks, as for every other request, and then returns the graph
+and the view. Give someone without access the same answer as for an unknown
+reference. Then the link reveals nothing, not even that the view exists.
+
+Before you restore a view, remove filters whose codec your app does not know,
+because an unknown codec stops the restore. Tell people which parts were left
+out: the removed filters, and the `missingNodeIds` and `missingEdgeIds` of the
+result. Camera, groups, selection and the other filters still apply.
+
+<a href="/storybook/?path=/story/shared-view-link--open-a-colleagues-view" target="_self">Open the shared link recipe</a>.
+It plays both people and the server on one page. Replace its `createViewStore`
+with your own API.
+
 ## Share a sequence of views
 
 To hand an investigation to someone else as ordered steps with notes, see

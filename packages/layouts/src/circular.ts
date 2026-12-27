@@ -18,7 +18,8 @@ import {
   freezeLayoutResult,
   freezePoint,
   validateFiniteNumber,
-  validatePoint
+  validatePoint,
+  withOutward
 } from './utils.js'
 
 export const DEFAULT_CIRCULAR_LAYOUT_RADIUS = 100
@@ -66,6 +67,13 @@ export class CircularLayout<
   }
 
   run(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): LayoutResult {
+    return withOutward(this.place(snapshot, context), () => this.options.center)
+  }
+
+  private place(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
   ): LayoutResult {

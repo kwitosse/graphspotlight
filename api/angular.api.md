@@ -29,6 +29,7 @@ class GraphComponent {
     readonly makeRoom: import("@angular/core").InputSignal<boolean>;
     readonly pinnedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly pinOnDrag: import("@angular/core").InputSignal<boolean>;
+    readonly rerouteOnDrag: import("@angular/core").InputSignal<ObstacleRouterOptions | boolean>;
     readonly theme: import("@angular/core").InputSignal<RenderThemeInput | undefined>;
     readonly interactionStyles: import("@angular/core").InputSignal<InteractionStyleInput | undefined>;
     readonly interactionStyleMode: import("@angular/core").InputSignal<InteractionStyleMode | undefined>;
@@ -234,6 +235,11 @@ class GraphComponent {
         };
         "rendererFactory": {
             "alias": "rendererFactory";
+            "isSignal": true;
+            "required": false;
+        };
+        "rerouteOnDrag": {
+            "alias": "rerouteOnDrag";
             "isSignal": true;
             "required": false;
         };

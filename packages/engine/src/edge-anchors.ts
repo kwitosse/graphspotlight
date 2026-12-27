@@ -6,6 +6,11 @@ export interface GraphEdgeAnchorInput<NodeData = unknown, EdgeData = unknown> {
   readonly edge: GraphEdge<EdgeData>
   readonly source: RenderNode<NodeData>
   readonly target: RenderNode<NodeData>
+  /**
+   * The way that the layout found, from node center to node center. Missing
+   * without one, for example after someone has moved a node.
+   */
+  readonly route?: readonly WorldPoint[]
 }
 
 /**

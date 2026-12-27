@@ -1,3 +1,7 @@
+import {
+  GRAPHORA_EDGE_GROUPS_ATTRIBUTE,
+  type EdgeGroups
+} from '@graphspotlight/core'
 import type {
   GraphAttributes,
   GraphId,
@@ -74,6 +78,40 @@ const GROUP_NODE_PREFIX = '["graphora","group",'
 /** Whether a node key stands for a closed group instead of a source node. */
 export const isGroupViewNode = (key: string): boolean =>
   key.startsWith(GROUP_NODE_PREFIX)
+
+/** The group around each group. */
+export function groupParents({
+  groups
+}: GraphViewGrouping): ReadonlyMap<string, string | undefined> {
+  return new Map(groups.map(({ id, parentId }) => [id, parentId]))
+}
+
+/** The keys of the closed nodes of a group and of all groups around it. */
+export function groupKeysAround(
+  parents: ReadonlyMap<string, string | undefined>,
+  groupId: string
+): string[] {
+  const keys: string[] = []
+  for (
+    let id: string | undefined = groupId;
+    id !== undefined;
+    id = parents.get(id)
+  )
+    keys.push(groupViewNodeId(id))
+  return keys
+}
+
+/** The ids of all nodes in a group and in the groups inside it. */
+export function groupMemberIds(
+  grouping: GraphViewGrouping,
+  groupId: string
+): GraphId[] {
+  const key = groupViewNodeId(groupId)
+  const parents = groupParents(grouping)
+  return grouping.groups.flatMap(({ id, nodeIds }) =>
+    groupKeysAround(parents, id).includes(key) ? (nodeIds ?? []) : []
+  )
+}
 
 function freezeAttributes(
   attributes: Readonly<GraphAttributes>
@@ -452,7 +490,11 @@ export function evaluateGrouping<N, E>(
         : [...new Set(originals.flatMap(evidence))].sort(compareEdgeKeys)
     )
     let label = original?.label
-    let attributes = original?.attributes ?? emptyEdgeAttributes
+    let attributes = withSharedGroups(
+      original?.attributes ?? emptyEdgeAttributes,
+      originals,
+      ({ sourceKey }) => representative.get(sourceKey) !== bucket.source
+    )
     let summary
     if (aggregation) {
       const { config, guard } = aggregation
@@ -576,4 +618,36 @@ export function groupMembers(
   return groups
     .filter(({ id }) => inside.has(id))
     .flatMap(({ nodeIds = [] }) => nodeIds.map(String))
+}
+
+/**
+ * The attributes of a summary edge. It ends at an open group when all of its
+ * edges do. An undirected edge can run the other way than its summary.
+ */
+function withSharedGroups<E>(
+  attributes: GraphEdge<E>['attributes'],
+  edges: readonly GraphEdge<E>[],
+  isTurned: (edge: GraphEdge<E>) => boolean
+): GraphEdge<E>['attributes'] {
+  const named = edges.map((edge) => {
+    const value = edge.attributes[GRAPHORA_EDGE_GROUPS_ATTRIBUTE]
+    if (!value || typeof value !== 'object') return {}
+    const { source, target } = value as EdgeGroups
+    return isTurned(edge) ? { source: target, target: source } : value
+  }) as EdgeGroups[]
+  const shared = (end: keyof EdgeGroups) =>
+    named.every((groups) => groups[end] === named[0]?.[end])
+      ? named[0]?.[end]
+      : undefined
+  const [source, target] = [shared('source'), shared('target')]
+  const { [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: _before, ...others } = attributes
+  if (source === undefined && target === undefined)
+    return _before === undefined ? attributes : Object.freeze(others)
+  return Object.freeze({
+    ...others,
+    [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: Object.freeze({
+      ...(source !== undefined && { source }),
+      ...(target !== undefined && { target })
+    })
+  })
 }

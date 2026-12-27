@@ -487,6 +487,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         [makeRoom]="true"
         [(pinnedNodeIds)]="pinned"
         [pinOnDrag]="true"
+        [rerouteOnDrag]="true"
         [layout]="ring"
         [rendererFactory]="createRenderer"
         [defaultSelection]="startSelection"

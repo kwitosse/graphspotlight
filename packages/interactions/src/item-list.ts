@@ -28,8 +28,25 @@ export interface GraphListGroup {
   readonly nodeCount: number
 }
 
-/** Texts that assistive technology reads. The defaults are English. */
+/**
+ * The order of the nodes in the item list. `rows` reads the picture from top to
+ * bottom and each row from left to right. `columns` reads it from left to right
+ * and each column from top to bottom.
+ */
+export type GraphItemOrder<NodeData = unknown> =
+  | 'data'
+  | 'rows'
+  | 'columns'
+  | ((a: GraphNode<NodeData>, b: GraphNode<NodeData>) => number)
+
+/** Order and texts of the item list. The default texts are English. */
 export interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
+  /**
+   * Order of the nodes. Edges follow their first node, then their second one.
+   * The focused item stays the same when the order changes. Defaults to `data`,
+   * the order of the graph data, also for edges.
+   */
+  readonly order?: GraphItemOrder<NodeData>
   /** Name of the list. Defaults to "Nodes and edges". */
   readonly label?: string
   readonly nodesLabel?: string
@@ -91,6 +108,8 @@ const REFRESH_MS = 100
 const PAGE_STEP = 10
 const MOVE_STEP_PX = 10
 const REVEAL_MARGIN_PX = 24
+/** Nodes this close to the first one of a row, in graph units, belong to it. */
+const ROW_TOLERANCE = 20
 // Stays in the accessibility tree without taking space or pointer input.
 const HIDDEN_STYLE =
   'position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none'
@@ -164,8 +183,10 @@ export function attachGraphItemList<NodeData, EdgeData>(
   list.append(groups.node, groups.edge)
 
   let texts = resolveTexts(options)
-  let snapshot = host.snapshot()
-  snapshot = readSnapshot()
+  let source = host.snapshot()
+  source = readSnapshot()
+  let order = texts.order
+  let snapshot = arrange(source, order)
   let interaction: InteractionRenderState | undefined
   let renderedTexts: unknown
   let renderedHelp: string | undefined
@@ -182,7 +203,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
   function readSnapshot() {
     const view = host.getViewState()
     // Keep the last rows while the app resolves a filter error.
-    return view.status === 'current' ? view.snapshot : snapshot
+    return view.status === 'current' ? view.snapshot : source
   }
   const count = () => snapshot.nodes.length + snapshot.edges.length
   const policy = () => bindings.policy?.() ?? {}
@@ -361,8 +382,10 @@ export function attachGraphItemList<NodeData, EdgeData>(
     timer = undefined
     const next = readSnapshot()
     const state = host.getInteractionState()
-    if (next !== snapshot) {
-      snapshot = next
+    if (next !== source || texts.order !== order) {
+      source = next
+      order = texts.order
+      snapshot = arrange(source, order)
       nodesByKey = undefined
       groupsByKey = undefined
       if (activeKey !== undefined && keyAt(active) !== activeKey) {
@@ -597,6 +620,53 @@ export function attachGraphItemList<NodeData, EdgeData>(
       sync()
     }
   })
+}
+
+/** Sorts nodes as people read the picture, and edges by the nodes they join. */
+function arrange<
+  NodeData,
+  EdgeData,
+  Graph extends {
+    readonly nodes: readonly GraphNode<NodeData>[]
+    readonly edges: readonly GraphEdge<EdgeData>[]
+  }
+>(graph: Graph, order: GraphItemOrder<NodeData> = 'data'): Graph {
+  if (order === 'data') return graph
+  const nodes =
+    typeof order === 'function'
+      ? [...graph.nodes].sort(order)
+      : inLines(graph.nodes, order === 'rows' ? 'y' : 'x')
+  const places = new Map(nodes.map(({ key }, index) => [key, index]))
+  const place = (key: string) => places.get(key) ?? nodes.length
+  const edges = [...graph.edges].sort(
+    (a, b) =>
+      place(a.sourceKey) - place(b.sourceKey) ||
+      place(a.targetKey) - place(b.targetKey)
+  )
+  return { ...graph, nodes, edges }
+}
+
+function inLines<Node extends { readonly position: Point | null }>(
+  nodes: readonly Node[],
+  across: 'x' | 'y'
+): Node[] {
+  const along = across === 'y' ? 'x' : 'y'
+  const at = (node: Node, axis: 'x' | 'y') => node.position?.[axis] ?? Infinity
+  // Without a position there is no place in the picture, so these come last.
+  const compare = (axis: 'x' | 'y') => (a: Node, b: Node) =>
+    at(a, axis) === at(b, axis) ? 0 : at(a, axis) - at(b, axis)
+  const sorted = [...nodes].sort(compare(across))
+  const lines: Node[][] = []
+  let start = -Infinity
+  for (const node of sorted) {
+    const value = at(node, across)
+    if (lines.length === 0 || value - start > ROW_TOLERANCE) {
+      lines.push([])
+      start = value
+    }
+    lines.at(-1)!.push(node)
+  }
+  return lines.flatMap((line) => line.sort(compare(along)))
 }
 
 // One object, so that an unchanged default causes no work.

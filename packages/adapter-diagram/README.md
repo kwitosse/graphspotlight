@@ -29,13 +29,14 @@ fetched or drawn while reading.
 
 ## What you get
 
-| Field       | Content                                                                          |
-| ----------- | -------------------------------------------------------------------------------- |
-| `graph`     | Nodes and edges with labels, directions, shapes, colors and dash patterns        |
-| `groups`    | Subgraphs and clusters, ready for the `groups` prop or `engine.setViewGroups`    |
-| `direction` | `TB`, `BT`, `LR` or `RL` for `createHierarchicalLayout`, when the text names one |
-| `title`     | The title of the diagram, when it has one                                        |
-| `lines`     | The lines that mention each node and create each edge                            |
+| Field             | Content                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `graph`           | Nodes and edges with labels, directions, shapes, colors and dash patterns        |
+| `groups`          | Subgraphs and clusters, ready for the `groups` prop or `engine.setViewGroups`    |
+| `direction`       | `TB`, `BT`, `LR` or `RL` for `createHierarchicalLayout`, when the text names one |
+| `groupDirections` | Directions of Mermaid subgraphs with their own, for the option of the same name  |
+| `title`           | The title of the diagram, when it has one                                        |
+| `lines`           | The lines that mention each node and create each edge                            |
 
 `data` holds text values: `shape`, `link`, `tooltip` and `class` when the diagram
 sets them, and every DOT attribute that is not a drawing instruction, such as

@@ -72,8 +72,6 @@ export function fitClearOfCovers<NodeData, EdgeData>(
     runtime,
     options.nodeIds && visibleNodeKeys(runtime, options.nodeIds),
     result
-      ? new Map(result.positions.map(({ key, position }) => [key, position]))
-      : undefined
   )
   const { width, height } = runtime.viewport
   let reserved = options
@@ -156,15 +154,16 @@ function coversItem(
 ): boolean {
   return items.some((item) => {
     const label = item.labelBelow ?? { width: 0, height: 0 }
+    const { left = 0, right = 0, top = 0, bottom = 0 } = item.margin ?? {}
     const x = (item.center.x - center.x) * zoom + width / 2
     const y = (item.center.y - center.y) * zoom + height / 2
     const halfWidth = Math.max(item.halfWidth * zoom, label.width / 2)
     const halfHeight = item.halfHeight * zoom
     return (
-      x + halfWidth > area.left &&
-      x - halfWidth < area.right &&
-      y + halfHeight + label.height > area.top &&
-      y - halfHeight < area.bottom
+      x + halfWidth + right > area.left &&
+      x - halfWidth - left < area.right &&
+      y + halfHeight + label.height + bottom > area.top &&
+      y - halfHeight - top < area.bottom
     )
   })
 }

@@ -4,7 +4,7 @@ GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svel
 
 This file holds the rules, a complete starter for Angular and copyable recipes for this version. More documentation: https://graphspotlight.dev/docs/
 
-Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Angular · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
+Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Angular · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Route edges again after a drag · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
 
 ## Before you write code
 
@@ -30,12 +30,16 @@ Sections, to search for when the file is too long to read at once: Before you wr
 - To keep nodes in place through new layouts and data, use `pinOnDrag` or
   `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
   yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
+- With a hierarchical layout or `createObstacleRouter()`, set `rerouteOnDrag` so that
+  edges lead around nodes again after a drag. Do not run the layout again for that.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place. In Vue, Svelte and Angular, read the changing
   value before you build the predicate, as shown in the starter. The predicate
   runs later, so a value that is only read inside it does not count as used.
 - For cards made of your own React components, use `renderNode`. Do not build
-  layers or renderers for them.
+  layers or renderers for them. To connect edges to rows of a card, such as
+  table columns, wrap each row in `GraphRow id="…"` and set `sourceRow` and
+  `targetRow` in the `attributes` of the edge. Do not compute points yourself.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
@@ -77,6 +81,8 @@ Sections, to search for when the file is too long to read at once: Before you wr
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
+- On a circle, rings or a dendrogram, set `theme={{ label: { placement: 'outside' } }}`
+  so that names stand around it. Do not place or rotate labels yourself.
 - `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. `tooltip`
   alone shows nothing for a node whose name is visible. Pass a function for more. Add
   `highlightNeighborsOn="selection"` to keep it after a click. For a
@@ -784,6 +790,55 @@ the lifecycle event `pins:changed`. The example with a menu entry to pin and unp
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">in
 Storybook</a>.
 
+### Route edges again after a drag
+
+Layouts such as the hierarchical one lead edges around nodes. When someone moves a
+node, its edges become straight lines, and some then cross other nodes. With
+`rerouteOnDrag`, they get new routes as soon as the drag ends:
+
+```tsx
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
+
+const layout = createHierarchicalLayout()
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'payments', label: 'Payments' }
+  ],
+  edges: [
+    { id: 'a', source: 'gateway', target: 'orders', directed: true },
+    { id: 'b', source: 'orders', target: 'payments', directed: true },
+    { id: 'c', source: 'gateway', target: 'payments', directed: true }
+  ]
+}
+
+export function Services() {
+  return (
+    <Graph
+      graph={graph}
+      layout={layout}
+      rerouteOnDrag
+      style={{ height: 400 }}
+    />
+  )
+}
+```
+
+- A line that the moved node covers makes way too. It goes back once the node is gone.
+- No node moves, and all other lines stay as they are. Undo brings back the old lines.
+- The new lines look like those of the layout, with right angles or without.
+- Moving with the keyboard or with the button of `showMove` counts as well. Moves in
+  your own code do not.
+- A layout without edge routes, such as the force layout, keeps its straight lines.
+
+It works the same in all four frameworks, and `engine.setRerouteOnDrag(true)` turns it
+on without one. For other distances, pass
+[router options](https://graphspotlight.dev/docs/concepts/obstacle-routing.html#after-a-drag). Try it
+<a href="../../storybook/?path=/story/react-building-blocks--reroute-on-drag" target="_self">in
+Storybook</a>.
+
 ### Follow live data with the camera
 
 When new nodes can land outside the view, turn on `followNewNodes`. It works the
@@ -958,6 +1013,11 @@ const renderNode: GraphNodeRender<Service> = ({ label, data, selected }) => (
 - The layout knows the size of the cards, and the camera frames them. You need no
   `rendererFactory`, layer, size or `fitToViewOnLayout`.
 - A closed group stays a drawn node. An exported image has no cards.
+- To lead lines to single rows, such as the columns of a table, wrap each row in
+  `<GraphRow id="customer_id">` and give the edge
+  `attributes: { sourceRow: 'customer_id', targetRow: 'id' }`. A click on a row
+  highlights its path. See
+  [rows inside a card](https://graphspotlight.dev/docs/concepts/react.html#connect-edges-to-rows-inside-a-card).
 - It is made for up to a few hundred nodes. For more, draw the text on the Canvas as
   in the next recipe.
 

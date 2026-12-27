@@ -1,4 +1,4 @@
-import { getSourceNodeSize } from '@graphspotlight/core'
+import { ownNodeSize } from './node-size.js'
 import type { EngineState } from './engine-state.js'
 import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
 import type {
@@ -25,6 +25,8 @@ import {
   areFewChanges,
   denseEdgeStep,
   edgeEndPlaces,
+  fittedLabelStyle,
+  isFittedSize,
   prepareEdge,
   prepareLabel,
   prepareNode,
@@ -44,6 +46,11 @@ import {
   type EvaluatedStyles
 } from './style-rules.js'
 import { resolveEdgeAnchors } from './edge-anchors.js'
+import {
+  createEdgeBoxes,
+  hasEdgeBoxes,
+  type EdgeBoxes
+} from './edge-group-ends.js'
 import { projectGroupedInteraction } from './semantic-interaction.js'
 import type { AdditionalLabel } from './additional-labels.js'
 
@@ -193,9 +200,11 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     isSourceOnlyView(snapshot) ? NO_PROVENANCE : snapshot.provenance.edges,
     () => runtime.engine.store.snapshot().edges
   )
+  const boxes = createEdgeBoxes(runtime, snapshot, nodes)
   const edges = snapshot.edges.map((edge) =>
     createEdgeRecord(
       runtime,
+      boxes,
       edge,
       renderNodes.get(edge.sourceKey),
       renderNodes.get(edge.targetKey),
@@ -222,7 +231,9 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       runtime.additionalLabels
     ).map((label) => {
       const layoutCenter = placements.get(String(label.id))
-      return layoutCenter === undefined ? label : { ...label, layoutCenter }
+      const placed =
+        layoutCenter === undefined ? label : { ...label, layoutCenter }
+      return withOutward(runtime, placed)
     }),
     theme: runtime.theme,
     interaction,
@@ -232,6 +243,17 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     ...(runtime.blendedView === snapshot && { blend: true })
   })
   return cacheRenderSnapshot(runtime, snapshot, renderSnapshot)
+}
+
+/** Only labels that ask for it, so that others stay as they are. */
+function withOutward<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  label: RenderLabel
+): RenderLabel {
+  if (label.style.placement !== 'outside' || label.ownerType !== 'node')
+    return label
+  const outward = runtime.outward.get(label.ownerKey)
+  return outward === undefined ? label : { ...label, outward }
 }
 
 function cacheRenderSnapshot<NodeData, EdgeData>(
@@ -294,8 +316,7 @@ function createNodeRecord<NodeData, EdgeData>(
           pinned && theme.pin ? theme.pin : undefined
         )
 
-  const measurement =
-    getSourceNodeSize(node.attributes) ?? runtime.nodeMeasurements.get(node.key)
+  const measurement = ownNodeSize(runtime, node, styles)
   if (
     cached &&
     cached.record.position === position &&
@@ -317,14 +338,14 @@ function createNodeRecord<NodeData, EdgeData>(
       ? Math.max(measurement.width, measurement.height) / 2
       : style.radius,
     ...(measurement ? { boundary: 'rectangle' as const } : {}),
-    size: Object.freeze(
-      measurement
-        ? { width: measurement.width, height: measurement.height }
-        : {
-            width: style.radius * 2,
-            height: style.radius * 2
-          }
-    ),
+    size: !measurement
+      ? Object.freeze({ width: style.radius * 2, height: style.radius * 2 })
+      : isFittedSize(measurement)
+        ? measurement
+        : Object.freeze({
+            width: measurement.width,
+            height: measurement.height
+          }),
     label: node.label,
     data: node.data,
     attributes: node.attributes,
@@ -358,6 +379,8 @@ function markPinned(
 
 function createEdgeRecord<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
+  /** Null when no edge ends at a group. */
+  boxes: EdgeBoxes | null,
   edge: GraphEdge<EdgeData>,
   anchorSource: RenderNode<NodeData> | undefined,
   anchorTarget: RenderNode<NodeData> | undefined,
@@ -391,8 +414,8 @@ function createEdgeRecord<NodeData, EdgeData>(
           edgeCount
         })
 
-  const sourcePoint = anchorSource?.position ?? origin
-  const targetPoint = anchorTarget?.position ?? origin
+  const sourceCenter = anchorSource?.position ?? origin
+  const targetCenter = anchorTarget?.position ?? origin
   const resolveAnchors =
     runtime.edgeAnchors !== null &&
     provenance === undefined &&
@@ -402,11 +425,22 @@ function createEdgeRecord<NodeData, EdgeData>(
     ? resolveEdgeAnchors(runtime.edgeAnchors, {
         edge,
         source: anchorSource,
-        target: anchorTarget
+        target: anchorTarget,
+        ...(route === undefined ? {} : { route })
       })
     : undefined
+  const cut = boxes?.cut(edge, {
+    points: anchors?.waypoints
+      ? [sourceCenter, ...anchors.waypoints, targetCenter]
+      : (route ?? [sourceCenter, targetCenter]),
+    source: anchors?.sourceAnchor,
+    target: anchors?.targetAnchor
+  })
+  const sourcePoint = cut?.source ?? sourceCenter
+  const targetPoint = cut?.target ?? targetCenter
   if (
     cached &&
+    cut === undefined &&
     cached.record.sourcePoint === sourcePoint &&
     cached.record.targetPoint === targetPoint &&
     cached.record.provenance === provenance &&
@@ -438,15 +472,25 @@ function createEdgeRecord<NodeData, EdgeData>(
     attributes: edge.attributes,
     directed: edge.directed,
     ...(provenance === undefined ? {} : { provenance }),
-    ...(anchors?.waypoints
-      ? {
-          route: Object.freeze([sourcePoint, ...anchors.waypoints, targetPoint])
-        }
-      : route === undefined
-        ? {}
-        : { route }),
-    ...(anchors?.sourceAnchor ? { sourceAnchor: anchors.sourceAnchor } : {}),
-    ...(anchors?.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
+    ...(cut
+      ? cut.points.length > 2 && { route: cut.points }
+      : anchors?.waypoints
+        ? {
+            route: Object.freeze([
+              sourcePoint,
+              ...anchors.waypoints,
+              targetPoint
+            ])
+          }
+        : route === undefined
+          ? {}
+          : { route }),
+    ...((cut?.source ?? anchors?.sourceAnchor)
+      ? { sourceAnchor: cut?.source ?? anchors?.sourceAnchor }
+      : {}),
+    ...((cut?.target ?? anchors?.targetAnchor)
+      ? { targetAnchor: cut?.target ?? anchors?.targetAnchor }
+      : {}),
     style
   })
   cache.edges.set(edge, {
@@ -541,7 +585,8 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     cached.interactionStyles !== runtime.interactionStyles ||
     cached.layoutArtifacts !== currentLayoutArtifacts(runtime) ||
     runtime.edgeAnchors !== null ||
-    runtime.additionalLabels.length > 0
+    runtime.additionalLabels.length > 0 ||
+    hasEdgeBoxes(view)
   )
     return null
   const previous = cached.snapshot
@@ -622,6 +667,7 @@ function patchRenderSnapshot<NodeData, EdgeData>(
       prepareEdge(
         createEdgeRecord(
           runtime,
+          null,
           view.edges[place],
           newNodes.get(source) ?? previous.nodes[source],
           newNodes.get(target) ?? previous.nodes[target],
@@ -651,7 +697,10 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     const label = keepEqual(
       labelChanges.base[place],
       prepareLabel(
-        layoutCenter === undefined ? next : { ...next, layoutCenter }
+        withOutward(
+          runtime,
+          layoutCenter === undefined ? next : { ...next, layoutCenter }
+        )
       )
     )
     if (label !== old) newLabels.set(place, label)
@@ -947,6 +996,7 @@ function createNodeLabel<NodeData>(
     interactionStyles
   })
   if (!style.visible) return undefined
+  const { fitLabel: fit } = node.style
   return {
     id: `node:${node.key}:label`,
     ownerType: 'node',
@@ -954,7 +1004,9 @@ function createNodeLabel<NodeData>(
     ownerKey: node.key,
     text: node.label,
     position: node.position,
-    style
+    ...(fit && typeof fit === 'object' && isFittedSize(node.size)
+      ? { style: fittedLabelStyle(style, fit), scalesWithZoom: true }
+      : { style })
   }
 }
 

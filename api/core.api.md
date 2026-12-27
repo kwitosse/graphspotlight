@@ -16,6 +16,12 @@ interface EdgeAddedEvent<EdgeData = unknown> extends GraphEventBase {
     readonly edge: GraphEdge<EdgeData>;
 }
 
+// EdgeGroups
+type EdgeGroups = {
+    readonly source?: string;
+    readonly target?: string;
+};
+
 // EdgeRemovedEvent
 interface EdgeRemovedEvent extends GraphEventBase {
     readonly type: 'edge:removed';
@@ -38,6 +44,9 @@ interface EdgeUpdatedEvent<EdgeData = unknown> extends GraphEventBase {
 interface EdgesBetweenOptions {
     directed?: boolean;
 }
+
+// GRAPHORA_EDGE_GROUPS_ATTRIBUTE
+const GRAPHORA_EDGE_GROUPS_ATTRIBUTE = "graphora:edgeGroups";
 
 // GRAPHORA_NODE_SIZE_ATTRIBUTE
 const GRAPHORA_NODE_SIZE_ATTRIBUTE = "graphora:nodeSize";
@@ -618,6 +627,9 @@ const readAppNodeSize: typeof getSourceNodeSize;
 
 // reconcileGraph
 function reconcileGraph<N = unknown, E = unknown>(store: GraphReconciliationTarget<N, E>, input: RawGraphInput<N, E>, options?: GraphReconciliationOptions<N, E>): GraphReconciliationResult;
+
+// resolveEdgeGroups
+function resolveEdgeGroups(edge: Pick<GraphEdge, 'attributes' | 'sourceKey' | 'targetKey'>, nodeKeysOf: (groupId: string) => ReadonlySet<string> | undefined): EdgeGroups | undefined;
 
 // serializeRawGraph
 function serializeRawGraph<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>, options?: SerializeRawGraphOptions): string;

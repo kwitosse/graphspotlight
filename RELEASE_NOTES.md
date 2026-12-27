@@ -20,6 +20,9 @@ Saved positions stay as they are. Everything else can look different after the u
 - The hierarchical layout keeps siblings in the order of your data, crosses fewer
   edges, makes room for edge labels and node names, and arranges unconnected parts in
   rows. `packComponents: false` puts them side by side as before.
+- The radial layout keeps the branches of a tree together, so its edges no longer cross.
+  `placement: 'even'` spreads the nodes evenly as before. Graphs with cycles do not
+  change.
 - Bends of routed edges are rounded. The edge style `cornerRadius: 0` keeps them sharp.
 - Above 150 edges, edges without a style of their own become translucent and their
   arrows smaller. The theme option `denseEdge: false` turns that off.
@@ -43,6 +46,11 @@ Saved positions stay as they are. Everything else can look different after the u
   screen. Without it, React and Vue still start from the positions in your data.
 - New nodes prefer a free place whose edges cross no other node, so they can land
   elsewhere than before.
+- The node of a closed group moves along when all nodes inside move by the same
+  distance. Before, it stayed at its old place.
+- A `direction` inside a Mermaid subgraph is read. It no longer appears in `issues`.
+- A Mermaid link to a subgraph ends at its box. Before, the import added a node with
+  the name of the subgraph for it.
 - Setting `layout` back to `undefined` arranges the graph again if your data has no
   positions. Before, open groups could stay on top of each other.
 
@@ -54,6 +62,16 @@ Saved positions stay as they are. Everything else can look different after the u
   exported image leaves the components out.
 - **Groups in React:** `collapseOnClick` opens and closes a group with a click on its
   box. `rearrangeOnCollapse={false}` leaves the other nodes in place.
+- **Direction per group:** `groupDirections` of the hierarchical layout runs a group
+  from left to right inside a picture from top to bottom, for example. `parseMermaid`
+  returns the directions of subgraphs in the same form.
+- **Drag a group by its box:** `dragGroups` in the option `interactive` moves a group with
+  everything in it, in all four frameworks and with `attachGraphInput`. Closed groups
+  move by their node. Undo takes one step.
+- **Edges to groups:** an edge that names a group in the attribute `graphora:edgeGroups`
+  ends at the box of the open group. The hierarchical and the ELK layout route it, and
+  the Mermaid and Graphviz imports write it. The edge still connects two nodes, so
+  saved graphs stay valid.
 - **Go to a hidden node in React:** `centerOnNode(id, { reveal: true })` opens closed
   groups and branches first.
 - **Moving between layouts:** `animate: true` in `layoutOptions` moves nodes, bent
@@ -72,6 +90,15 @@ Saved positions stay as they are. Everything else can look different after the u
 - **Nodes:** the styles `icon`, `iconColor`, `image`, `imageFit` and `badges`, and
   labels inside a node with `placement: 'inside'`. They work in Canvas, WebGL, PNG and
   SVG.
+- **Nodes as large as their text:** the node style `fitLabel` measures the label and
+  sizes the node for it, with padding, a largest width and several lines. Layouts,
+  edges, clicks and exports use that size.
+- **Edges to rows of a card:** with `GraphRow` inside `renderNode`, an edge ends at one
+  row, for example a column of a table. Selecting a row highlights everything that leads
+  to it and that it leads to. In React.
+- **Names around a circle:** the label style `placement: 'outside'` turns the names of
+  circles, rings and dendrograms away from the middle, in Canvas, WebGL, PNG, SVG and
+  PDF. A layout of your own can set `outward` for each node.
 - **Legend:** `GraphLegend` explains colors, sizes and lines in all four frameworks.
   A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
 - **PDF in the browser:** `exportGraphPdf()` from `@graphspotlight/renderer/pdf` saves the
@@ -105,6 +132,9 @@ Saved positions stay as they are. Everything else can look different after the u
   the theme field `pin` changes it or turns it off. Saved views keep the pins.
 - **Room for new nodes:** with `makeRoom`, nearby nodes move aside when a new node
   finds no place next to its neighbor without crossing others.
+- **Edges after a drag:** with `rerouteOnDrag`, edges with routes lead around the nodes
+  again when someone has moved one. Lines that the node now covers make way, and undo
+  brings the old ones back. In all four frameworks and as `setRerouteOnDrag`.
 - **Time range:** with `selectSpan`, the timeline has two handles to choose a period,
   move it and play it. `compareSelection` turns the other bars gray. In all four
   frameworks and without one.
@@ -127,6 +157,13 @@ Saved positions stay as they are. Everything else can look different after the u
   it, then click the new place of the selected nodes.
 - **Groups for screen readers:** the item list names the group of a node. Translate it
   with `groupDescription` in `itemList`.
+- **Reading order for screen readers:** `order: 'rows'` or `'columns'` in
+  `itemList` reads the nodes in the order of the picture. The default stays the order of
+  the data.
+- **Graphs inside a long page:** with `sharedScroll`, the wheel and one finger scroll the
+  page, and Ctrl or Command with the wheel or two fingers zoom the graph. A short hint
+  explains it. `wheelAction: 'auto'` moves the graph for a trackpad and zooms for a mouse
+  wheel. Browsers do not name the device, so this is a guess.
 - **Your own layouts** can ask for node sizes, label sizes and the last picture with the
   capabilities `measuresNodes`, `labelRoom` and `previousPositions`.
 

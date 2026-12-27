@@ -15,6 +15,13 @@ import type {
   RenderThemeInput
 } from '@graphspotlight/renderer'
 import { CARD_ATTRIBUTE } from '@graphspotlight/renderer/internal'
+import {
+  CardContext,
+  rowIdAt,
+  type createGraphRows,
+  type GraphRows,
+  type RowProps
+} from './rows.js'
 
 /** What `renderNode` knows about the node it draws. */
 export interface GraphNodeContent<NodeData = unknown> {
@@ -49,6 +56,21 @@ export interface NodeContentStore<NodeData> {
   /** Called by the component after React has written the cards. */
   measured(cards: ReadonlyMap<string, HTMLElement>): void
   /**
+   * A new graph drops all sizes, but nothing measures cards that stay the same.
+   * Call it before a layout of that graph.
+   */
+  keepSizes(): void
+  /** The rows in the cards. The first row that is rendered brings the code. */
+  readonly rows: (create: typeof createGraphRows) => GraphRows
+  /** Null while no card has rows. */
+  currentRows(): GraphRows | null
+  /** Passes on the props of `Graph` after each render. */
+  updateRows(props: RowProps): void
+  /** Remembers what the pointer pressed, because the click comes from the graph. */
+  press(target: EventTarget | null): void
+  /** The graph was clicked. Null when it was not a node. */
+  click(nodeId: GraphId | null): void
+  /**
    * Connects the store to an engine. `onNewSizes` runs once the first cards
    * have their sizes, and again after nodes that came later were measured, so
    * that a layout can keep them apart.
@@ -71,6 +93,15 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   let engine: GraphEngine<NodeData, unknown> | null = null
   let onNewSizes: ((first: boolean) => void) | null = null
   let isFirst = true
+  let elements: ReadonlyMap<string, HTMLElement> = new Map()
+  const sizes = new Map<string, { width: number; height: number }>()
+  let rows: GraphRows | null = null
+  let rowProps: RowProps = {
+    isCurved: false,
+    selectable: false,
+    onReveal() {}
+  }
+  let pressed: EventTarget | null = null
   const listeners = new Set<() => void>()
 
   const publish = (next: readonly Card<NodeData>[]) => {
@@ -130,8 +161,24 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     )
   }
 
+  const keepSizes = () => {
+    if (!engine || sizes.size === 0) return
+    const known = new Set(
+      engine.getNodeMeasurements().map(({ id }) => String(id))
+    )
+    const { nodes } = engine.snapshot()
+    const keys = new Set(nodes.map(({ key }) => key))
+    for (const key of sizes.keys()) if (!keys.has(key)) sizes.delete(key)
+    const updates = nodes.flatMap(({ id, key }) => {
+      const size = sizes.get(key)
+      return size && !known.has(key) ? [{ id, ...size }] : []
+    })
+    if (updates.length > 0) engine.updateNodeMeasurements(updates)
+  }
+
   return {
     get: () => cards,
+    keepSizes,
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
@@ -140,8 +187,35 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       element = next
       if (element) element.style.transform = transform
     },
-    measured(elements) {
+    rows: (create) =>
+      (rows ??= create({
+        engine: () => engine as GraphEngine<unknown, unknown> | null,
+        props: () => rowProps,
+        elements: () => elements
+      })),
+    currentRows: () => rows,
+    updateRows(props) {
+      rowProps = props
+      rows?.update()
+    },
+    press(target) {
+      pressed = target
+    },
+    click(nodeId) {
+      if (!rows) return
+      const rowId = nodeId === null ? null : rowIdAt(pressed)
+      const isSelected =
+        rowId !== null && (rows.mark(String(nodeId), rowId) & 4) > 0
+      rows.select(
+        nodeId === null || rowId === null || isSelected
+          ? null
+          : { nodeId, rowId }
+      )
+    },
+    measured(next) {
+      elements = next
       if (!engine) return
+      rows?.measure()
       const ids = new Map(cards.map(({ key, id }) => [key, id]))
       const known = new Map(
         engine
@@ -174,6 +248,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       }
       const hasNew = updates.some(({ id }) => !known.has(String(id)))
       if (updates.length > 0) engine.updateNodeMeasurements(updates)
+      for (const { id, width, height } of updates)
+        sizes.set(String(id), { width, height })
       const first = isFirst
       isFirst = false
       if (first || hasNew) onNewSizes?.(first)
@@ -198,7 +274,12 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
         isFirst = false
         callback(true)
       } else nextEngine.render()
+      const stopListening = nextEngine.on('graph:loaded', () =>
+        // The engine drops the sizes after this event.
+        queueMicrotask(keepSizes)
+      )
       return () => {
+        stopListening()
         handle.dispose()
         if (engine !== nextEngine) return
         engine = null
@@ -269,10 +350,12 @@ export function useNodeContentLook<NodeData, EdgeData>(
 const CardView = React.memo(function CardView<NodeData>({
   card,
   render,
+  rows,
   observe
 }: {
   readonly card: Card<NodeData>
   readonly render: GraphNodeRender<NodeData>
+  readonly rows: NodeContentStore<NodeData>['rows']
   readonly observe: (key: string, element: HTMLElement | null) => void
 }) {
   const ref = React.useCallback(
@@ -280,6 +363,10 @@ const CardView = React.memo(function CardView<NodeData>({
     [observe, card.key]
   )
   const { id, label, data, selected, hovered, pinned } = card
+  const context = React.useMemo(
+    () => ({ id, nodeSelected: selected, rows }),
+    [id, selected, rows]
+  )
   return React.createElement(
     'div',
     {
@@ -304,12 +391,17 @@ const CardView = React.memo(function CardView<NodeData>({
         zIndex: selected || hovered ? 1 : undefined
       }
     },
-    render({ id, label, data, selected, hovered, pinned })
+    React.createElement(
+      CardContext.Provider,
+      { value: context },
+      render({ id, label, data, selected, hovered, pinned })
+    )
   )
 }) as <NodeData>(props: {
   readonly key: string
   readonly card: Card<NodeData>
   readonly render: GraphNodeRender<NodeData>
+  readonly rows: NodeContentStore<NodeData>['rows']
   readonly observe: (key: string, element: HTMLElement | null) => void
 }) => React.ReactElement
 
@@ -365,6 +457,11 @@ export function NodeContent<NodeData>({
   return React.createElement(
     'div',
     {
+      onScrollCapture: ({ target, currentTarget }: React.UIEvent) => {
+        // The browser scrolls to a focused element, but here the camera moves.
+        if (target === currentTarget) currentTarget.scrollTo(0, 0)
+        else store.currentRows()?.touch()
+      },
       style: {
         position: 'absolute',
         inset: 0,
@@ -390,6 +487,7 @@ export function NodeContent<NodeData>({
           key: card.key,
           card,
           render,
+          rows: store.rows,
           observe
         })
       )
