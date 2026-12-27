@@ -39,7 +39,10 @@ export function flatten({ area, name, options, result }) {
       quality(result.quality)
       break
     case 'routing':
-      push('time', result.ms.median, 'ms')
+      push('time', result.ms?.median, 'ms')
+      push('time again', result.againMs?.median, 'ms')
+      push('time after a drag', result.drag?.ms.median, 'ms')
+      push('without a way', result.edges - result.routed, '', true)
       push('sharedLength', result.sharedLength, '', true)
       quality(result.quality)
       break

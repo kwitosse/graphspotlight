@@ -106,10 +106,12 @@ async function sigma(host, graph, camera, options) {
   return {
     setCamera,
     hover(id) {
-      if (marked) data.removeNodeAttribute(marked, 'highlighted')
-      data.setNodeAttribute(id, 'highlighted', true)
+      // The way of Sigma itself. A changed attribute would process all items.
+      if (marked) renderer.setNodeState(marked, { isHovered: false })
+      renderer.setNodeState(id, { isHovered: true })
       marked = id
     },
+    // Sigma's own dragging changes the attributes, too.
     drag: (id, x, y) => data.mergeNodeAttributes(id, { x, y: -y }),
     destroy: () => renderer.kill()
   }

@@ -1,17 +1,18 @@
 import type { GraphId, Point } from '@graphspotlight/core'
 import type {
   ObstaclePortSide,
+  ObstacleRouterOptions,
   ResolvedObstacleRouterOptions
 } from './obstacle-router-options.js'
 import {
   RoutingWorkLimit,
+  UsedLines,
   searchRoute,
   validRoute,
   type BoxIndex,
   type RoutingBox,
   type RoutingBudget,
-  type RoutingEnds,
-  type UsedLine
+  type RoutingEnds
 } from './routing-grid.js'
 import { separateRoutes, type SeparableRoute } from './routing-lanes.js'
 import type { LayoutEdgeRoute, LayoutPadding, LayoutSize } from './types.js'
@@ -22,6 +23,13 @@ const sideNames: readonly ObstaclePortSide[] = [
   'bottom',
   'left'
 ]
+
+/** Without a limit of the application, each edge adds this much to the limits. */
+const VISITED_PER_EDGE = 1000
+const CHECKS_PER_EDGE = 5000
+
+/** Routes to finish between two looks at the clock. */
+const BATCH = 32
 
 /** Longest work between two chances for the page to respond. */
 const YIELD_MS = 8
@@ -122,6 +130,23 @@ export function createRoutingBox(
   return Object.freeze(box)
 }
 
+/** The work limits for this many edges, unless the application has set its own. */
+export function limitsFor(
+  resolved: ResolvedObstacleRouterOptions,
+  given: ObstacleRouterOptions,
+  edges: number
+): ResolvedObstacleRouterOptions {
+  return {
+    ...resolved,
+    maxVisited:
+      given.maxVisited ??
+      Math.max(resolved.maxVisited, edges * VISITED_PER_EDGE),
+    maxSegmentChecks:
+      given.maxSegmentChecks ??
+      Math.max(resolved.maxSegmentChecks, edges * CHECKS_PER_EDGE)
+  }
+}
+
 /** Counts the work of one run and lets the page respond in between. */
 export function createRoutingBudget(
   options: ResolvedObstacleRouterOptions,
@@ -174,14 +199,14 @@ export async function routeJobs(
   laneSpacing: number,
   budget: RoutingBudget
 ): Promise<void> {
-  const used: UsedLine[] = []
+  const used = new UsedLines(index)
   const use = ({ ends, points }: SeparableRoute) => {
     for (let at = 1; at < points.length; at++) {
       const a = points[at - 1],
         b = points[at]
       // The grid has no place for a slanted line.
       if (a.x !== b.x && a.y !== b.y) continue
-      used.push({ ends, a, b, fixed: at === 1 || at === points.length - 1 })
+      used.add({ ends, a, b, fixed: at === 1 || at === points.length - 1 })
     }
   }
   placed.forEach(use)
@@ -210,8 +235,15 @@ export async function routeJobs(
       found.push(route)
     })
   }
-  const separated = separateRoutes(found, placed, index, laneSpacing, budget)
-  found.forEach(({ job, points }, at) => {
+  const separated = await separateRoutes(
+    found,
+    placed,
+    index,
+    laneSpacing,
+    budget
+  )
+  for (const [at, { job, points }] of found.entries()) {
+    if (at % BATCH === 0) await budget.checkpoint()
     const { edge, source, target } = job
     let final = separated[at]
     try {
@@ -226,5 +258,5 @@ export async function routeJobs(
       kind: 'polyline',
       points: final
     })
-  })
+  }
 }
