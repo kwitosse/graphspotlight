@@ -183,6 +183,17 @@ after a paste, and pasting again places them further along. Without
 `systemClipboard`, copies stay in this graph. With it, people can also paste into
 another tab, so treat the data of pasted nodes as input from outside.
 
+More options of `createEditCommands`:
+
+| Option        | What it does                                                          |
+| ------------- | --------------------------------------------------------------------- |
+| `pasteOffset` | Distance between an original and its copy. Default `{ x: 40, y: 40 }` |
+| `createId`    | Chooses the ids of copies                                             |
+| `labels`      | Names of the steps in the history, for example to translate them      |
+| `recordMoves` | `false` leaves moved nodes out of the history                         |
+| `onSelect`    | Receives the new selection when your app owns it                      |
+| `onResult`    | Hears about every command, also about those that did nothing          |
+
 <a href="../../storybook/?path=/story/edit-commands--edit-commands" target="_self">Try the commands in Storybook</a>.
 
 Set `gestures: { delete: false }` in `createEdgeEditing`, because `delete` also

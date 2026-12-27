@@ -68,6 +68,8 @@ with these names.
   for example `+12/340`.
 - **Small graphs.** Up to `maxGroupSize` nodes, 200 by default, there are no
   groups and the picture stays as it is.
+- **Fewer groups side by side.** `maxGroups` limits the groups of each level, 24 by
+  default. `labels` translates the names "Around …" and "Other".
 
 ```ts
 import { createOverviewGroups } from '@graphspotlight/analytics'

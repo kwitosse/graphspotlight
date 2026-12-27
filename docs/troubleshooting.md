@@ -68,7 +68,8 @@ given to `createGraphEngine()`.
 
 A graph is an object with a `nodes` list and an `edges` list. While your data is
 still loading, pass an empty graph. The components also accept `undefined` or
-`null` and stay empty until a graph arrives.
+`null` and stay empty until a graph arrives. When you load data again, they keep the
+last graph in the meantime. To clear it, pass an empty graph.
 
 ```ts
 const empty = { nodes: [], edges: [] }

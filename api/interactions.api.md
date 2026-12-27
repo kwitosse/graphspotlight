@@ -451,6 +451,11 @@ type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
     readonly type: 'node';
 };
 
+// GraphLongPressEvent
+interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEventBase {
+    readonly target: PickResult<N, E> | null;
+}
+
 // GraphNodeClickEvent
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly nodeId: GraphId;

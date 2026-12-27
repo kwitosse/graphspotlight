@@ -94,6 +94,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: PropType<GraphItemListOptions<any, any> | boolean>;
     };
+    labels: {
+        type: PropType<AutomaticLabelOptions>;
+    };
     layout: {
         default: undefined;
         type: PropType<CustomGraphLayout<any, any> | null>;
@@ -137,6 +140,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
     viewport: {
         type: PropType<ViewportPartial>;
+    };
+    visuals: {
+        type: PropType<CanvasVisualsOptions<any, any>>;
     };
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
@@ -245,6 +251,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: PropType<GraphItemListOptions<any, any> | boolean>;
     };
+    labels: {
+        type: PropType<AutomaticLabelOptions>;
+    };
     layout: {
         default: undefined;
         type: PropType<CustomGraphLayout<any, any> | null>;
@@ -288,6 +297,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
     viewport: {
         type: PropType<ViewportPartial>;
+    };
+    visuals: {
+        type: PropType<CanvasVisualsOptions<any, any>>;
     };
 }>> & Readonly<{
     "onUpdate:collapsedGroupIds"?: ((_groupIds: readonly string[]) => any) | undefined;
@@ -840,6 +852,32 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly format?: (value: number | string | null) => string;
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
 }
+
+// GraphListConnection
+interface GraphListConnection {
+    readonly label: string;
+    readonly position: number;
+    readonly count: number;
+    readonly missing?: 'in' | 'out';
+}
+
+// GraphListGroup
+interface GraphListGroup {
+    readonly label: string;
+    readonly isClosed: boolean;
+    readonly nodeCount: number;
+}
+
+// GraphListItem
+type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
+    readonly edge: GraphEdge<EdgeData>;
+    readonly source: GraphNode<NodeData> | undefined;
+    readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
+} | {
+    readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
+};
 
 // GraphLoading @experimental
 const GraphLoading: import("vue").DefineComponent<import("vue").ExtractPropTypes<{

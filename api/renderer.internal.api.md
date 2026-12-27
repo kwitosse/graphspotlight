@@ -166,6 +166,12 @@ function colorOver(background: string, areas: readonly FilledArea[], point: {
 // constrainViewportToBounds
 function constrainViewportToBounds(viewport: ViewportState, rectangle: WorldRectangle): ViewportState;
 
+// createComponentRenderer
+function createComponentRenderer<N, E>(factory: (() => GraphRenderer<N, E>) | undefined, drawing: ComponentDrawing<N, E>): {
+    readonly renderer: GraphRenderer<N, E>;
+    update(next: ComponentDrawing<N, E>): void;
+};
+
 // createEdgeAutoPan @hidden
 function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
     stop(): void;
@@ -431,6 +437,9 @@ function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: num
 ## Used by the exports, but not exported
 
 ```ts
+// ComponentDrawing
+type ComponentDrawing<N, E> = Pick<CanvasGraphRendererOptions<N, E>, 'labels' | 'visuals'>;
+
 // Corner
 type Corner = readonly [
     number,

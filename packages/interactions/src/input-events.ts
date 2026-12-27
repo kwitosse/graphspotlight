@@ -1,6 +1,7 @@
 import type { GraphId, Point } from '@graphspotlight/core'
 import type {
   LabelHit,
+  PickResult,
   ScreenPoint,
   ViewportState,
   WorldPoint
@@ -11,7 +12,8 @@ import { hoverTargetFromPick, type HoverTarget } from './hover.js'
 import type {
   GraphInputControllerOptions,
   GraphInputDragEvent,
-  GraphInputPolicy
+  GraphInputPolicy,
+  GraphPointerInput
 } from './pointer-controller.js'
 import {
   clickEventFromPick,
@@ -61,6 +63,15 @@ export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
    * or a second finger. `position` is where the node is now.
    */
   readonly cancelReason?: string
+}
+
+/** A touch that stays in place on a node, an edge or the background. */
+export interface GraphLongPressEvent<
+  N = unknown,
+  E = unknown
+> extends GraphPointerEventBase {
+  /** Null on the empty background. */
+  readonly target: PickResult<N, E> | null
 }
 
 /**
@@ -149,6 +160,22 @@ export function createGraphInputEvents<N, E>(
     onDragStart: (drag) => listeners.onNodeDragStart?.(dragEvent(drag)),
     onDrag: (drag) => listeners.onNodeDrag?.(dragEvent(drag)),
     onDragEnd: (drag) => listeners.onNodeDragEnd?.(dragEvent(drag))
+  }
+}
+
+/** Turns a long press from the raw input into the event of a component. */
+export function createLongPressEvent<N, E>(
+  host: { getViewport(): ViewportState },
+  target: PickResult<N, E> | null,
+  input: GraphPointerInput
+): GraphLongPressEvent<N, E> {
+  const viewport = host.getViewport()
+  return {
+    screenPoint: input.point,
+    worldPoint: screenToWorld(viewport, input.point),
+    viewport,
+    nativeEvent: input.nativeEvent!,
+    target
   }
 }
 

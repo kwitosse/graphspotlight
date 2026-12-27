@@ -2,7 +2,10 @@ import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  createDoubleEdgeVisual
+} from '@graphspotlight/renderer'
 import {
   getGraphEngine,
   getHideMenuItems,
@@ -146,6 +149,8 @@ const teams: NonNullable<GraphProps['groups']> = [
   { id: 'cleo', label: "Cleo's team", nodeIds: ['Gus', 'Hana'] }
 ]
 
+const doubleLine = createDoubleEdgeVisual()
+
 /** The graph keeps track of what is closed. Without buttons it stays so. */
 export function fixedChart(
   children: Snippet,
@@ -161,6 +166,8 @@ export function fixedChart(
     collapsible: true,
     defaultCollapsedNodeIds: ['Emil'],
     collapseControls: false,
+    labels: { mode: 'all' },
+    visuals: { edge: () => doubleLine },
     children,
     onready,
     ariaLabel: 'Fixed org chart'
@@ -236,6 +243,9 @@ export function liveOrders(
     onnodeDragStart: ({ nodeId }) => report(`Picked up ${nodeId}`),
     onnodeDrag: ({ nodeId }) => report(`Dragging ${nodeId}`),
     onnodeDragEnd: ({ nodeId }) => report(`Dropped ${nodeId}`),
+    onlongPress: ({ target }) => report(`Held ${target?.type ?? 'background'}`),
+    onregionChange: ({ phase }) => report(`Region ${phase}`),
+    ondragGroupReject: (reason) => report(`Too many to drag: ${reason}`),
     oncontextMenu: (event) => {
       event.nativeEvent.preventDefault()
       report(

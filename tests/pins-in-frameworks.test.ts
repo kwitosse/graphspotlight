@@ -1,181 +1,20 @@
 // @vitest-environment happy-dom
-import '@angular/compiler'
-import { createComponent, provideZonelessChangeDetection } from '@angular/core'
-import { createApplication } from '@angular/platform-browser'
-import * as React from 'react'
-import { createRoot } from 'react-dom/client'
-import { mount, unmount } from 'svelte'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, shallowRef } from 'vue'
-import { GraphComponent } from '@graphspotlight/angular'
-import type { GraphEngine } from '@graphspotlight/engine'
+import { describe, expect, it, vi } from 'vitest'
 import { createGridLayout, createObstacleRouter } from '@graphspotlight/layouts'
-import { Graph as ReactGraph } from '@graphspotlight/react'
-import type { GraphProps } from '@graphspotlight/svelte'
-import { Graph as VueGraph } from '@graphspotlight/vue'
 
-import SvelteHost from './fixtures/SvelteGraphHost.svelte'
+import {
+  mounts,
+  settle,
+  useFrameworks,
+  type Mounted
+} from './helpers/frameworks.js'
 
 // Without the browser condition, `svelte` is its server build.
 vi.mock(
   'svelte',
   () => import('../node_modules/svelte/src/index-client.js' as string)
 )
-
-type Inputs = Partial<
-  Pick<
-    GraphProps,
-    | 'graph'
-    | 'graphUpdatePolicy'
-    | 'groups'
-    | 'layout'
-    | 'layoutOptions'
-    | 'makeRoom'
-    | 'pinnedNodeIds'
-    | 'pinOnDrag'
-    | 'rerouteOnDrag'
-  >
->
-interface Mounted {
-  readonly engine: () => GraphEngine
-  update(inputs: Inputs): Promise<void>
-}
-type Mount = (
-  inputs: Inputs,
-  onPins: (ids: readonly unknown[]) => void
-) => Promise<Mounted>
-
-let container: HTMLElement
-let cleanups: (() => void)[]
-const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
-
-const mountReact: Mount = async (initial, onPinnedNodesChange) => {
-  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
-  const root = createRoot(container)
-  let engine: GraphEngine | undefined
-  let props = initial
-  const update = async (inputs: Inputs) => {
-    props = { ...props, ...inputs }
-    await React.act(async () => {
-      root.render(
-        React.createElement(ReactGraph, {
-          graph: { nodes: [] },
-          ...props,
-          onPinnedNodesChange,
-          onReady: (api) => (engine = api.getEngine()!)
-        })
-      )
-      await settle()
-    })
-  }
-  cleanups.push(() => React.act(() => root.unmount()))
-  await update({})
-  return { engine: () => engine!, update }
-}
-
-const mountVue: Mount = async (initial, onPins) => {
-  const props = shallowRef(initial)
-  let engine: GraphEngine | undefined
-  const app = createApp(() =>
-    h(VueGraph, {
-      graph: { nodes: [] },
-      ...props.value,
-      'onUpdate:pinnedNodeIds': onPins,
-      onReady: (api: { getEngine(): GraphEngine | null }) =>
-        (engine = api.getEngine()!)
-    })
-  )
-  app.mount(container)
-  cleanups.push(() => app.unmount())
-  await settle()
-  return {
-    engine: () => engine!,
-    async update(inputs) {
-      props.value = { ...props.value, ...inputs }
-      await settle()
-    }
-  }
-}
-
-const mountSvelte: Mount = async (initial, onpinnedNodesChange) => {
-  let engine: GraphEngine | undefined
-  const host = mount(SvelteHost, {
-    target: container,
-    props: {
-      initial: {
-        ...initial,
-        onpinnedNodesChange,
-        onready: (ready: GraphEngine) => (engine = ready)
-      }
-    }
-  }) as { update(inputs: Inputs): void }
-  cleanups.push(() => void unmount(host))
-  await settle()
-  return {
-    engine: () => engine!,
-    async update(inputs) {
-      host.update(inputs)
-      await settle()
-    }
-  }
-}
-
-const mountAngular: Mount = async (initial, onPins) => {
-  const app = await createApplication({
-    providers: [provideZonelessChangeDetection()]
-  })
-  const view = createComponent(GraphComponent, {
-    environmentInjector: app.injector,
-    hostElement: container.appendChild(document.createElement('div'))
-  })
-  let engine: GraphEngine | undefined
-  view.instance.ready.subscribe((ready) => (engine = ready))
-  view.instance.pinnedNodeIdsChange.subscribe(onPins)
-  const set = (inputs: Inputs) => {
-    for (const [name, value] of Object.entries(inputs))
-      view.setInput(name, value)
-  }
-  set(initial)
-  app.attachView(view.hostView)
-  cleanups.push(() => app.destroy())
-  await settle()
-  return {
-    engine: () => engine!,
-    async update(inputs) {
-      set(inputs)
-      await settle()
-    }
-  }
-}
-
-beforeEach(() => {
-  cleanups = []
-  // happy-dom has no Canvas. Any call and any property is fine here.
-  const context: unknown = new Proxy(
-    {},
-    {
-      get: (_, key) =>
-        key === 'measureText'
-          ? (text: string) => ({ width: text.length * 6 })
-          : () => undefined,
-      set: () => true
-    }
-  )
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => context as never
-  )
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 600, 400)
-  )
-  container = document.body.appendChild(document.createElement('div'))
-})
-afterEach(() => {
-  for (const cleanup of cleanups) cleanup()
-  container.remove()
-  vi.restoreAllMocks()
-})
+useFrameworks()
 
 const nodes = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id }))
 const edges = [
@@ -185,12 +24,7 @@ const edges = [
 const placeOf = (graph: Mounted, id: string) =>
   graph.engine().store.getNode(id)!.position!
 
-describe.each<[string, Mount]>([
-  ['React', mountReact],
-  ['Vue', mountVue],
-  ['Svelte', mountSvelte],
-  ['Angular', mountAngular]
-])('pins in %s', (_name, mountGraph) => {
+describe.each(mounts)('pins in %s', (_name, mountGraph) => {
   it('follows the prop and reports what people pin', async () => {
     const onPins = vi.fn()
     const graph = await mountGraph(
@@ -199,7 +33,7 @@ describe.each<[string, Mount]>([
         layout: createGridLayout(),
         pinnedNodeIds: ['a']
       },
-      onPins
+      { pins: onPins }
     )
     expect(graph.engine().getPinnedNodeIds()).toEqual(['a'])
     expect(onPins).not.toHaveBeenCalled()

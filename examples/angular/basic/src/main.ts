@@ -253,6 +253,15 @@ class Example {
     graph.nodeDragEnd.subscribe(({ nodeId }) =>
       this.lastInput.set(`drop ${nodeId}`)
     )
+    graph.longPress.subscribe(({ target }) =>
+      this.lastInput.set(`held ${target?.type ?? 'background'}`)
+    )
+    graph.regionChange.subscribe(({ phase }) =>
+      this.lastInput.set(`region ${phase}`)
+    )
+    graph.dragGroupReject.subscribe((reason) =>
+      this.lastInput.set(`too many to drag: ${reason}`)
+    )
     graph.contextMenu.subscribe(({ type }) => this.lastInput.set(type))
     graph.collapsedGroupIdsChange.subscribe((ids) =>
       this.closedGroups.set(ids.join(', ') || 'None')
@@ -426,6 +435,8 @@ class Example {
         graph.pinOnDrag() || 'dragging does not pin',
         graph.rerouteOnDrag() || 'dragging keeps the routes',
         graph.makeRoom() || 'known nodes stay',
+        graph.labels()?.mode ?? 'labels where they fit',
+        graph.visuals() ? 'own drawings' : 'built-in drawings',
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
         buttons.showZoom() && buttons.showFitToView() && 'all buttons',
         buttons.showMove() && 'move button',
