@@ -9,7 +9,8 @@ import * as esbuild from 'esbuild'
 const here = fileURLToPath(new URL('.', import.meta.url))
 const packages = path.resolve(here, '../../packages')
 
-const workspace = {
+/** Finds the built packages of a checkout. */
+export const workspacePackages = (packages) => ({
   name: 'workspace-packages',
   setup(build) {
     build.onResolve({ filter: /^@graphspotlight\// }, ({ path: specifier }) => {
@@ -24,7 +25,7 @@ const workspace = {
       return { path: path.join(directory, entry.import ?? entry.default) }
     })
   }
-}
+})
 
 export async function buildPages(outdir) {
   await esbuild.build({
@@ -38,7 +39,7 @@ export async function buildPages(outdir) {
     minify: true,
     target: 'es2022',
     define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [workspace],
+    plugins: [workspacePackages(packages)],
     logLevel: 'error'
   })
 }
