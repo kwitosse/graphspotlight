@@ -12,7 +12,7 @@ or analyze graphs. No library is best everywhere, and GraphSpotlight is not eith
 The authors of GraphSpotlight wrote the tests and ran them. Repeat them with
 your own data before you decide.
 
-Measured on 2026-12-27 with the source at commit `fd6ba289`, which
+Measured on 2026-12-27 with the source at commit `5914b024`, which
 can be newer than the version on npm.
 
 ## Who is ahead
@@ -23,21 +23,21 @@ Canvas renderer.
 
 | What                                | GraphSpotlight ahead | About equal | Another library ahead |
 | ----------------------------------- | -------------------: | ----------: | --------------------- |
-| Layered layout, time                |               0 of 8 |           0 | 8 (Graphviz)          |
-| Layered layout, edge crossings      |               0 of 8 |           1 | 7 (Graphviz)          |
+| Layered layout, time                |               4 of 8 |           1 | 3 (Graphviz)          |
+| Layered layout, edge crossings      |               0 of 8 |           2 | 6 (Graphviz)          |
 | Layered layout, edges through nodes |               1 of 8 |           7 | 0                     |
 | Tree layout, time                   |               2 of 2 |           0 | 0                     |
-| Organic layout, time                |             12 of 21 |           0 | 9 (ForceAtlas2)       |
+| Organic layout, time                |             11 of 21 |           0 | 10 (ForceAtlas2)      |
 | Organic layout, edge crossings      |              2 of 21 |           5 | 14 (ForceAtlas2, G6)  |
 | Organic layout, nodes that overlap  |             12 of 21 |           9 | 0                     |
-| Load a graph                        |               3 of 3 |           0 | 0                     |
-| Move one node                       |               0 of 3 |           0 | 3 (graphology)        |
-| Remove one node                     |               0 of 3 |           0 | 3 (graphology)        |
-| Read the neighbors of a node        |               0 of 3 |           0 | 3 (graphology)        |
-| Analysis, time                      |              4 of 13 |           0 | 9 (graphology)        |
+| Load a graph                        |               3 of 5 |           1 | 1 (graphology)        |
+| Move one node                       |               0 of 5 |           0 | 5 (graphology)        |
+| Remove one node                     |               0 of 5 |           0 | 5 (graphology)        |
+| Read the neighbors of a node        |               0 of 5 |           0 | 5 (graphology)        |
+| Analysis, time                      |              7 of 13 |           0 | 6 (graphology)        |
 | First image                         |               3 of 3 |           0 | 0                     |
-| Pan, script time                    |               1 of 3 |           1 | 1 (Sigma.js)          |
-| Zoom, script time                   |               2 of 3 |           0 | 1 (Sigma.js)          |
+| Pan, script time                    |               1 of 3 |           0 | 2 (Sigma.js)          |
+| Zoom, script time                   |               1 of 3 |           0 | 2 (Sigma.js)          |
 | Hover, script time                  |               1 of 3 |           0 | 2 (Sigma.js)          |
 | Drag a node, script time            |               2 of 3 |           0 | 1 (Sigma.js)          |
 
@@ -71,25 +71,25 @@ For dependencies and flows. The time in ms until all nodes and edges have a plac
 
 | Time, ms                         | GraphSpotlight |  ELK | dagre | Graphviz |
 | -------------------------------- | -------------: | ---: | ----: | -------: |
-| Layered graph, 100 nodes         |           40.7 | 63.9 |  37.1 | **15.9** |
-| Layered graph, 1,000 nodes       |            390 |  825 | 5,705 |  **292** |
-| Tree, 1,000 nodes                |            410 |  220 |   219 |  **128** |
-| Few hubs, many leaves, 100 nodes |           64.5 | 98.1 |  66.4 | **41.6** |
-| Many separate parts, 1,000 nodes |            282 |  389 |   800 |  **243** |
-| Imports of Hono                  |            268 |  366 |   241 |  **198** |
-| Database schema                  |           41.5 | 62.5 |  41.5 | **15.6** |
-| npm packages                     |             31 |   65 |  30.7 |   **11** |
+| Layered graph, 100 nodes         |           19.3 | 46.2 |  25.3 | **12.9** |
+| Layered graph, 1,000 nodes       |        **167** |  600 | 4,467 |      237 |
+| Tree, 1,000 nodes                |         **30** |  167 |   166 |      119 |
+| Few hubs, many leaves, 100 nodes |       **35.5** | 85.5 |  51.5 |     37.3 |
+| Many separate parts, 1,000 nodes |       **89.9** |  276 |   556 |      211 |
+| Imports of Hono                  |        **114** |  254 |   176 |      177 |
+| Database schema                  |           23.6 | 44.4 |  16.7 | **10.6** |
+| npm packages                     |           14.8 | 35.2 |  14.5 | **9.49** |
 
 Crossing edges make a picture hard to read:
 
 | Edge crossings                   | GraphSpotlight |   ELK | dagre |  Graphviz |
 | -------------------------------- | -------------: | ----: | ----: | --------: |
-| Layered graph, 100 nodes         |             56 |    69 |    81 |    **48** |
-| Layered graph, 1,000 nodes       |          1,106 | 1,610 | 2,556 | **1,000** |
+| Layered graph, 100 nodes         |             54 |    69 |    81 |    **48** |
+| Layered graph, 1,000 nodes       |          1,095 | 1,610 | 2,556 | **1,000** |
 | Tree, 1,000 nodes                |          **0** | **0** | **0** |     **0** |
-| Few hubs, many leaves, 100 nodes |            818 |   667 | 1,034 |   **450** |
-| Many separate parts, 1,000 nodes |          1,519 | 1,549 | 2,340 | **1,174** |
-| Imports of Hono                  |          3,938 | 5,793 | 5,018 | **2,856** |
+| Few hubs, many leaves, 100 nodes |            671 |   667 | 1,034 |   **450** |
+| Many separate parts, 1,000 nodes |          1,486 | 1,549 | 2,340 | **1,174** |
+| Imports of Hono                  |          3,685 | 5,793 | 5,018 | **2,856** |
 | Database schema                  |             49 |    74 |   138 |    **38** |
 | npm packages                     |             30 |    29 |    46 |    **26** |
 
@@ -112,15 +112,15 @@ them at once.
 
 | Layout quality index | GraphSpotlight |  ELK | dagre | Graphviz |
 | -------------------- | -------------: | ---: | ----: | -------: |
-| Lower is better      |            1.1 | 1.65 |  2.64 |    0.679 |
+| Lower is better      |          0.995 | 1.65 |  2.64 |    0.679 |
 
 ## Tree layout
 
 | Time, ms           | GraphSpotlight |  ELK | dagre |
 | ------------------ | -------------: | ---: | ----: |
-| Tree, 100 nodes    |       **1.69** | 28.5 |  20.4 |
-| Tree, 1,000 nodes  |       **14.6** |  319 |   304 |
-| Tree, 10,000 nodes |            162 |    – |     – |
+| Tree, 100 nodes    |       **1.41** | 27.4 |  12.5 |
+| Tree, 1,000 nodes  |       **9.45** |  192 |   165 |
+| Tree, 10,000 nodes |            110 |    – |     – |
 
 | Layout quality index | GraphSpotlight |  ELK | dagre |
 | -------------------- | -------------: | ---: | ----: |
@@ -133,62 +133,62 @@ uses `neato`, Cytoscape.js `cose` and G6 its ForceAtlas2:
 
 | Time, ms                             | GraphSpotlight | ForceAtlas2 | d3-force | Graphviz | Cytoscape.js |     G6 |
 | ------------------------------------ | -------------: | ----------: | -------: | -------: | -----------: | -----: |
-| Tree, 100 nodes                      |           26.6 |    **19.6** |     78.8 |     39.7 |          211 |   89.6 |
-| Tree, 1,000 nodes                    |        **285** |         888 |    1,463 |    2,649 |       24,417 |  6,280 |
-| Layered graph, 100 nodes             |           35.7 |    **18.1** |     88.9 |       45 |          282 |    109 |
-| Layered graph, 1,000 nodes           |        **282** |         950 |    1,800 |    3,221 |       23,363 | 14,237 |
-| Few hubs, many leaves, 100 nodes     |           34.4 |    **16.2** |     80.1 |     61.3 |          253 |   80.9 |
-| Few hubs, many leaves, 1,000 nodes   |        **256** |       1,004 |    1,630 |    5,948 |       23,841 | 15,418 |
-| Grid, 100 nodes                      |           22.6 |    **16.2** |     67.3 |     24.8 |          198 |   79.7 |
-| Grid, 1,000 nodes                    |        **197** |         886 |    1,643 |    1,052 |       24,932 | 14,599 |
-| Dense graph, 100 nodes               |           25.8 |    **20.3** |     72.1 |     93.1 |          262 |    110 |
-| Dense graph, 1,000 nodes             |        **269** |         954 |    1,585 |    5,196 |       29,845 | 16,021 |
-| Clusters, 100 nodes                  |           22.2 |      **17** |     61.7 |     38.8 |          200 |   77.4 |
-| Clusters, 1,000 nodes                |        **210** |         911 |    1,378 |    1,995 |       22,442 | 14,607 |
-| Many separate parts, 100 nodes       |       **14.7** |        16.4 |     64.6 |     20.4 |         74.8 |   73.4 |
-| Many separate parts, 1,000 nodes     |        **319** |         934 |    1,484 |      823 |        5,683 | 10,607 |
-| Clusters, 10,000 nodes               |        **372** |      21,822 |   33,006 |        – |            – |      – |
-| Few hubs, many leaves, 10,000 nodes  |        **385** |      20,242 |   33,540 |        – |            – |      – |
-| Grid, 10,000 nodes                   |        **313** |      17,876 |   26,607 |        – |            – |      – |
-| Few hubs, many leaves, 100,000 nodes |          3,015 |           – |        – |        – |            – |      – |
-| Clusters, 100,000 nodes              |          3,856 |           – |        – |        – |            – |      – |
-| Imports of Hono                      |           52.9 |    **39.2** |      141 |      144 |          699 |    699 |
-| Database schema                      |           15.3 |     **7.8** |     45.8 |     21.8 |         99.2 |   36.6 |
-| npm packages                         |           12.2 |    **6.84** |       44 |     19.9 |         88.4 |     33 |
-| Files of this repository             |        **179** |         259 |      506 |      731 |        2,019 |  3,157 |
+| Tree, 100 nodes                      |           18.8 |    **14.2** |     66.3 |     35.6 |          185 |   65.3 |
+| Tree, 1,000 nodes                    |        **213** |         821 |    1,204 |    2,386 |       18,680 |  4,675 |
+| Layered graph, 100 nodes             |           19.5 |    **15.5** |     69.3 |     35.3 |          175 |   69.2 |
+| Layered graph, 1,000 nodes           |        **188** |         876 |    1,210 |    2,749 |       15,917 | 10,448 |
+| Few hubs, many leaves, 100 nodes     |           19.9 |    **15.2** |     66.6 |       54 |          203 |   70.9 |
+| Few hubs, many leaves, 1,000 nodes   |        **188** |         954 |    1,126 |    5,258 |       20,201 | 13,148 |
+| Grid, 100 nodes                      |             20 |    **15.3** |       63 |     23.9 |          178 |   69.7 |
+| Grid, 1,000 nodes                    |        **155** |         828 |    1,108 |    1,025 |       13,369 | 11,639 |
+| Dense graph, 100 nodes               |           21.7 |      **19** |       67 |       87 |          235 |    106 |
+| Dense graph, 1,000 nodes             |        **216** |         920 |    1,296 |    4,522 |       20,141 | 15,078 |
+| Clusters, 100 nodes                  |             21 |      **16** |     61.9 |     38.5 |          195 |   71.7 |
+| Clusters, 1,000 nodes                |        **184** |         873 |    1,115 |    1,913 |       18,361 | 11,509 |
+| Many separate parts, 100 nodes       |       **10.6** |        14.2 |     55.8 |     16.8 |         62.4 |   62.8 |
+| Many separate parts, 1,000 nodes     |        **263** |         787 |      997 |      776 |        4,116 |  8,322 |
+| Clusters, 10,000 nodes               |        **333** |      18,363 |   18,938 |        – |            – |      – |
+| Few hubs, many leaves, 10,000 nodes  |        **306** |      15,663 |   23,208 |        – |            – |      – |
+| Grid, 10,000 nodes                   |        **275** |      17,509 |   22,466 |        – |            – |      – |
+| Few hubs, many leaves, 100,000 nodes |          2,556 |           – |        – |        – |            – |      – |
+| Clusters, 100,000 nodes              |          2,934 |           – |        – |        – |            – |      – |
+| Imports of Hono                      |           46.2 |    **36.9** |      133 |      139 |          414 |    647 |
+| Database schema                      |           11.2 |    **7.71** |     42.8 |     21.4 |         89.9 |   33.1 |
+| npm packages                         |           10.4 |    **6.72** |     39.5 |     16.3 |         81.9 |   31.3 |
+| Files of this repository             |            169 |     **152** |      350 |      601 |        1,910 |  2,417 |
 
 | Edge crossings                       | GraphSpotlight |   ForceAtlas2 |  d3-force |  Graphviz | Cytoscape.js |            G6 |
 | ------------------------------------ | -------------: | ------------: | --------: | --------: | -----------: | ------------: |
-| Tree, 100 nodes                      |              9 |         **6** |        36 |        13 |           15 |             7 |
-| Tree, 1,000 nodes                    |          2,121 |           208 |     1,298 |     2,489 |          764 |        **41** |
-| Layered graph, 100 nodes             |             53 |        **50** |       170 |        58 |           67 |            61 |
-| Layered graph, 1,000 nodes           |      **1,016** |         2,103 |     8,886 |     1,050 |        2,740 |         1,341 |
-| Few hubs, many leaves, 100 nodes     |            505 |       **367** |       750 |       558 |          694 |           428 |
-| Few hubs, many leaves, 1,000 nodes   |         73,333 |        59,700 |    66,844 |    95,932 |       84,568 |    **58,245** |
-| Grid, 100 nodes                      |          **0** |         **0** |       212 |     **0** |            8 |         **0** |
-| Grid, 1,000 nodes                    |          **0** |         2,240 |     9,151 |     **0** |        2,855 |           901 |
-| Dense graph, 100 nodes               |         66,448 |        60,661 |    83,905 |    66,700 |       65,982 |    **60,459** |
-| Dense graph, 1,000 nodes             |      7,216,090 |     5,616,440 | 6,762,060 | 6,611,440 |    6,568,360 | **5,598,360** |
-| Clusters, 100 nodes                  |            123 |       **107** |       192 |       140 |          156 |           113 |
-| Clusters, 1,000 nodes                |          3,139 |         2,353 |     6,748 |     3,329 |        3,531 |     **1,726** |
-| Many separate parts, 100 nodes       |              4 |         **2** |        30 |         5 |           22 |         **2** |
-| Many separate parts, 1,000 nodes     |            676 |           629 |     1,169 |       840 |        1,077 |       **487** |
+| Tree, 100 nodes                      |              9 |         **6** |        36 |        13 |           18 |             7 |
+| Tree, 1,000 nodes                    |          2,121 |           208 |     1,298 |     2,489 |        1,055 |        **41** |
+| Layered graph, 100 nodes             |             53 |        **50** |       170 |        58 |           68 |            61 |
+| Layered graph, 1,000 nodes           |      **1,016** |         2,103 |     8,886 |     1,050 |        2,623 |         1,341 |
+| Few hubs, many leaves, 100 nodes     |            505 |       **367** |       750 |       558 |          620 |           428 |
+| Few hubs, many leaves, 1,000 nodes   |         73,333 |        59,700 |    66,844 |    95,932 |       81,149 |    **58,245** |
+| Grid, 100 nodes                      |          **0** |         **0** |       212 |     **0** |          100 |         **0** |
+| Grid, 1,000 nodes                    |          **0** |         2,240 |     9,151 |     **0** |        2,522 |           901 |
+| Dense graph, 100 nodes               |         66,448 |        60,661 |    83,905 |    66,700 |       67,689 |    **60,459** |
+| Dense graph, 1,000 nodes             |      7,216,090 |     5,616,440 | 6,762,060 | 6,611,440 |    6,405,190 | **5,598,360** |
+| Clusters, 100 nodes                  |            123 |       **107** |       192 |       140 |          157 |           113 |
+| Clusters, 1,000 nodes                |          3,139 |         2,353 |     6,748 |     3,329 |        4,194 |     **1,726** |
+| Many separate parts, 100 nodes       |              4 |         **2** |        30 |         5 |           13 |         **2** |
+| Many separate parts, 1,000 nodes     |            676 |           629 |     1,169 |       840 |          987 |       **487** |
 | Clusters, 10,000 nodes               |     **27,642** |       150,162 |   319,937 |         – |            – |             – |
 | Few hubs, many leaves, 10,000 nodes  |      7,286,600 | **6,416,230** | 6,509,170 |         – |            – |             – |
 | Grid, 10,000 nodes                   |         **63** |       273,754 | 1,064,550 |         – |            – |             – |
 | Few hubs, many leaves, 100,000 nodes |    741,042,000 |             – |         – |         – |            – |             – |
 | Clusters, 100,000 nodes              |        340,777 |             – |         – |         – |            – |             – |
-| Imports of Hono                      |          2,264 |         1,761 |     3,468 |     2,740 |        2,554 |     **1,683** |
-| Database schema                      |             27 |        **16** |        93 |        25 |           37 |            19 |
-| npm packages                         |             21 |        **17** |        77 |        32 |           28 |            26 |
-| Files of this repository             |         22,265 |        15,371 |    17,423 |    27,962 |       24,747 |    **13,497** |
+| Imports of Hono                      |          2,264 |         1,761 |     3,468 |     2,740 |        2,802 |     **1,683** |
+| Database schema                      |             27 |        **16** |        93 |        25 |           33 |            19 |
+| npm packages                         |             21 |        **17** |        77 |        32 |           40 |            26 |
+| Files of this repository             |         22,265 |        15,371 |    17,423 |    27,962 |       26,588 |    **13,497** |
 
 This index compares crossings, overlaps, edges through nodes, stress and equal edge
 lengths:
 
 | Layout quality index | GraphSpotlight | ForceAtlas2 | d3-force | Graphviz | Cytoscape.js |  G6 |
 | -------------------- | -------------: | ----------: | -------: | -------: | -----------: | --: |
-| Lower is better      |          0.615 |        2.15 |     1.63 |     1.08 |         2.54 | 2.5 |
+| Lower is better      |          0.614 |        2.15 |     1.63 |     1.07 |         2.74 | 2.5 |
 
 Zero overlaps cost space and sometimes crossings. If nodes may overlap in your
 picture, look at the crossings alone.
@@ -199,36 +199,39 @@ Times to load and change a graph, compared with graphology:
 
 | Task                              | GraphSpotlight | graphology |
 | --------------------------------- | -------------: | ---------: |
-| Load 1,000 nodes, ms              |       **1.54** |       1.83 |
-| Move a node among 1,000, µs       |           2.76 |   **0.49** |
-| Remove a node among 1,000, µs     |            454 |   **3.25** |
-| Load 10,000 nodes, ms             |       **14.2** |       39.1 |
-| Move a node among 10,000, µs      |           10.8 |  **0.483** |
-| Remove a node among 10,000, µs    |          7,471 |   **6.42** |
-| Load 100,000 nodes, ms            |        **228** |        623 |
-| Move a node among 100,000, µs     |            326 |  **0.635** |
-| Remove a node among 100,000, µs   |        155,086 |   **11.4** |
-| Load 1,000,000 nodes, ms          |              – |     10,645 |
-| Move a node among 1,000,000, µs   |              – |        1.5 |
-| Remove a node among 1,000,000, µs |              – |       21.2 |
+| Load 100 nodes, ms                |          0.297 |  **0.207** |
+| Move a node among 100, µs         |           2.07 |   **0.63** |
+| Remove a node among 100, µs       |           8.95 |   **3.02** |
+| Load 1,000 nodes, ms              |           1.31 |   **1.28** |
+| Move a node among 1,000, µs       |           2.88 |  **0.477** |
+| Remove a node among 1,000, µs     |           15.9 |   **4.11** |
+| Load 10,000 nodes, ms             |       **14.9** |       36.1 |
+| Move a node among 10,000, µs      |           1.74 |  **0.524** |
+| Remove a node among 10,000, µs    |           15.8 |   **6.96** |
+| Load 100,000 nodes, ms            |        **218** |        613 |
+| Move a node among 100,000, µs     |           2.55 |   **0.54** |
+| Remove a node among 100,000, µs   |           22.5 |   **10.7** |
+| Load 1,000,000 nodes, ms          |      **4,038** |      9,250 |
+| Move a node among 1,000,000, µs   |           3.36 |  **0.655** |
+| Remove a node among 1,000,000, µs |           35.6 |   **14.7** |
 
 ## Analysis
 
 | Time, ms                                           | GraphSpotlight | graphology |
 | -------------------------------------------------- | -------------: | ---------: |
-| Components: Few hubs, many leaves, 1,000 nodes     |       **1.07** |       2.48 |
-| Components: Few hubs, many leaves, 10,000 nodes    |       **11.2** |       21.9 |
-| Components: Clusters, 100,000 nodes                |        **185** |        249 |
-| PageRank: Few hubs, many leaves, 1,000 nodes       |           2.57 |   **1.22** |
-| PageRank: Few hubs, many leaves, 10,000 nodes      |           12.3 |   **10.4** |
-| PageRank: Clusters, 100,000 nodes                  |            355 |    **193** |
-| Betweenness: Few hubs, many leaves, 1,000 nodes    |       **86.3** |        108 |
-| Communities: Few hubs, many leaves, 1,000 nodes    |           21.9 |   **4.91** |
-| Communities: Few hubs, many leaves, 10,000 nodes   |            119 |   **45.9** |
-| Communities: Clusters, 100,000 nodes               |            487 |    **256** |
-| Shortest path: Few hubs, many leaves, 1,000 nodes  |          0.619 | **0.0184** |
-| Shortest path: Few hubs, many leaves, 10,000 nodes |           6.08 | **0.0485** |
-| Shortest path: Clusters, 100,000 nodes             |            154 | **0.0195** |
+| Components: Few hubs, many leaves, 1,000 nodes     |      **0.159** |       2.02 |
+| Components: Few hubs, many leaves, 10,000 nodes    |      **0.711** |         16 |
+| Components: Clusters, 100,000 nodes                |        **9.9** |        257 |
+| PageRank: Few hubs, many leaves, 1,000 nodes       |      **0.329** |       1.62 |
+| PageRank: Few hubs, many leaves, 10,000 nodes      |       **4.31** |        8.5 |
+| PageRank: Clusters, 100,000 nodes                  |        **121** |        184 |
+| Betweenness: Few hubs, many leaves, 1,000 nodes    |       **84.6** |        101 |
+| Communities: Few hubs, many leaves, 1,000 nodes    |           21.5 |   **3.29** |
+| Communities: Few hubs, many leaves, 10,000 nodes   |           95.7 |   **28.9** |
+| Communities: Clusters, 100,000 nodes               |            377 |    **218** |
+| Shortest path: Few hubs, many leaves, 1,000 nodes  |         0.0295 | **0.0147** |
+| Shortest path: Few hubs, many leaves, 10,000 nodes |         0.0766 | **0.0493** |
+| Shortest path: Clusters, 100,000 nodes             |         0.0837 | **0.0161** |
 
 ## Drawing in the browser
 
@@ -236,23 +239,28 @@ The first image, and the JavaScript time per frame while someone pans, zooms,
 moves the mouse over nodes or drags one. A frame has 16.7 ms at 60 frames per
 second, and drawing itself comes on top.
 
-| Time, ms                  | GraphSpotlight | GraphSpotlight, WebGL |  Sigma.js | Cytoscape.js |    G6 |
-| ------------------------- | -------------: | --------------------: | --------: | -----------: | ----: |
-| First image, 100 nodes    |       **33.5** |                   237 |       405 |          113 |   138 |
-| Pan, 100 nodes            |          0.642 |                 0.828 |      1.15 |    **0.624** |   2.8 |
-| Zoom, 100 nodes           |      **0.523** |                 0.709 |     0.711 |         1.91 |  2.55 |
-| Hover, 100 nodes          |           7.08 |             **0.762** |      1.12 |         4.22 |  2.85 |
-| Drag, 100 nodes           |       **0.88** |                 0.988 |      1.11 |         3.17 |  2.68 |
-| First image, 1,000 nodes  |       **78.9** |                   221 |       436 |          255 |   411 |
-| Pan, 1,000 nodes          |           1.57 |             **0.282** |     0.517 |         4.19 |  23.6 |
-| Zoom, 1,000 nodes         |           1.56 |                 0.699 | **0.498** |         3.75 |  26.3 |
-| Hover, 1,000 nodes        |           2.67 |              **1.12** |      2.03 |         14.8 |  19.6 |
-| Drag, 1,000 nodes         |            2.3 |              **1.27** |      1.77 |         14.5 |  23.7 |
-| First image, 10,000 nodes |        **303** |                     – |         – |        2,295 | 3,461 |
-| Pan, 10,000 nodes         |       **7.64** |                     – |         – |         60.6 |   314 |
-| Zoom, 10,000 nodes        |       **7.33** |                     – |         – |          109 |   381 |
-| Hover, 10,000 nodes       |       **27.1** |                     – |         – |          282 |   321 |
-| Drag, 10,000 nodes        |       **27.6** |                     – |         – |          286 |   303 |
+| Time, ms                   | GraphSpotlight | GraphSpotlight, WebGL |  Sigma.js | Cytoscape.js |    G6 |
+| -------------------------- | -------------: | --------------------: | --------: | -----------: | ----: |
+| First image, 100 nodes     |       **33.5** |                   158 |       314 |         63.6 |  77.8 |
+| Pan, 100 nodes             |          0.507 |             **0.233** |     0.385 |         0.44 |  1.48 |
+| Zoom, 100 nodes            |          0.477 |                 0.415 | **0.349** |         1.14 |  1.34 |
+| Hover, 100 nodes           |           5.37 |              **0.41** |     0.438 |         1.61 |  1.39 |
+| Drag, 100 nodes            |          0.581 |             **0.441** |     0.506 |         1.62 |  1.26 |
+| First image, 1,000 nodes   |       **50.7** |                   181 |       404 |          256 |   374 |
+| Pan, 1,000 nodes           |           0.92 |             **0.257** |     0.447 |         4.58 |  16.9 |
+| Zoom, 1,000 nodes          |          0.949 |                 0.569 |  **0.45** |         3.45 |  18.2 |
+| Hover, 1,000 nodes         |          0.765 |             **0.431** |     0.607 |         14.1 |  16.6 |
+| Drag, 1,000 nodes          |           1.14 |             **0.506** |      1.83 |         13.6 |  16.9 |
+| First image, 10,000 nodes  |        **226** |                   678 |         – |        1,630 | 2,958 |
+| Pan, 10,000 nodes          |           6.62 |             **0.291** |         – |         51.3 |   272 |
+| Zoom, 10,000 nodes         |           6.06 |             **0.749** |         – |         85.9 |   313 |
+| Hover, 10,000 nodes        |           3.75 |             **0.449** |         – |          250 |   282 |
+| Drag, 10,000 nodes         |           6.03 |             **0.802** |         – |          248 |   278 |
+| First image, 100,000 nodes |              – |                 5,765 |         – |            – |     – |
+| Pan, 100,000 nodes         |              – |                 0.454 |         – |            – |     – |
+| Zoom, 100,000 nodes        |              – |                  3.59 |         – |            – |     – |
+| Hover, 100,000 nodes       |              – |                 0.524 |         – |            – |     – |
+| Drag, 100,000 nodes        |              – |                   2.3 |         – |            – |     – |
 
 ### On a computer with a graphics card
 
@@ -284,14 +292,9 @@ size of GraphSpotlight and for a smaller component.
 A dash in a table means that a library was not run at this size, because it would take
 too long, or that it did not finish:
 
-- GraphSpotlight, graph data, 100 nodes: failed
-- graphology, graph data, 100 nodes: failed
-- GraphSpotlight, graph data, 1,000,000 nodes: stopped after 180 seconds
 - GraphSpotlight, stress layout, organic layout, few hubs, many leaves, 100,000 nodes: stopped after 180 seconds
 - GraphSpotlight, ForceAtlas layout, organic layout, few hubs, many leaves, 100,000 nodes: stopped after 180 seconds
-- GraphSpotlight, WebGL, browser, 10,000 nodes: stopped after 180 seconds
 - Sigma.js, browser, 10,000 nodes: stopped after 180 seconds
-- GraphSpotlight, WebGL, browser, 100,000 nodes: stopped after 180 seconds
 - Sigma.js, browser, 100,000 nodes: stopped after 180 seconds
 
 ## Method
@@ -327,7 +330,7 @@ node benchmarks/sota/run.mjs --areas core,layout,analysis,browser
 ```
 
 It takes about an hour and writes a report with every metric. The
-[raw data of this page](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/results/2026-12-27-baseline-cloud.json)
+[raw data of this page](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/results/2026-12-27-final-cloud.json)
 and the [rules of each test](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/README.md)
 are in the repository. If you find an unfair setting for a library, please
 [open an issue](https://github.com/kwitosse/graphspotlight/issues).
