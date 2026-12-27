@@ -127,7 +127,6 @@ function findSteps<Item extends { readonly key: string }>(
   if (!areFewChanges(after.length - kept, before.length)) return null
   return { removed, removedKeys, added: after.slice(kept), items }
 }
-}
 
 /** Items behind a removed one are new objects with another `index`. */
 function isSameNode(a: GraphNode, b: GraphNode): boolean {
