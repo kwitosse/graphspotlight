@@ -1,0 +1,183 @@
+// Runs in the browser: changes a graph at random and compares each partly
+// painted picture with a complete one.
+import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  CanvasGraphRenderer,
+  GRAPHORA_STYLE_ATTRIBUTE as STYLE,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
+
+import { hasNear } from './pixels'
+
+export interface PartialPaintResult {
+  readonly steps: number
+  /** Steps that painted only a part of the page. */
+  readonly partial: number
+  /** Most pixels of one step that differ clearly from a complete picture. */
+  readonly wrong: number
+}
+
+interface Options {
+  readonly seed: number
+  readonly shape: 'line' | 'mixed'
+  readonly raise: boolean
+  readonly labels: boolean
+  readonly pixelRatio: number
+}
+
+function run({ seed, shape, raise, labels, pixelRatio }: Options) {
+  let state = seed
+  const next = () =>
+    (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32
+  const below = (limit: number) => Math.floor(next() * limit)
+  const pick = <T>(values: readonly T[]) => values[below(values.length)]
+  const place = () => ({ x: below(2000) - 1000, y: below(1500) - 750 })
+
+  const nodes = Array.from({ length: 900 }, (_, index) => ({
+    id: `n${index}`,
+    position: place(),
+    ...(labels && next() < 0.5 ? { label: `Node ${index}` } : {}),
+    attributes: {
+      [STYLE]: {
+        radius: 5 + below(14),
+        opacity: pick([1, 1, 0.6]),
+        fill: pick(['#2563eb', '#f97316', '#16a34a']),
+        shape: pick(['circle', 'square', 'hexagon', 'diamond'] as const),
+        ...(next() < 0.1 ? { badges: [{ text: '3' }] } : {})
+      }
+    }
+  }))
+  const edges = Array.from({ length: 1500 }, (_, index) => ({
+    id: `e${index}`,
+    source: `n${below(900)}`,
+    target: `n${below(shape === 'line' ? 900 : 300)}`,
+    attributes: {
+      [STYLE]: {
+        strokeWidth: 0.5 + below(4),
+        opacity: pick([1, 0.5]),
+        shape: shape === 'line' ? 'line' : pick(['line', 'line', 'curve']),
+        ...(next() < 0.1 ? { strokeDash: [6, 4] } : {}),
+        endMarker: {
+          shape: pick(['triangle', 'circle', 'diamond', 'bar'] as const),
+          size: 6 + below(8)
+        }
+      }
+    }
+  }))
+
+  // Reading pixels makes Chrome change to another rasterizer in the middle.
+  const getContext = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    type: string
+  ) {
+    return getContext.call(this, type, { willReadFrequently: true })
+  } as typeof getContext
+
+  const host = document.querySelector<HTMLElement>('#graph')!
+  const renderer = new CanvasGraphRenderer({ pixelRatio: () => pixelRatio })
+  let latest: RenderSnapshot | undefined
+  const render = renderer.render.bind(renderer)
+  renderer.render = (snapshot, frame) => {
+    latest = snapshot as RenderSnapshot
+    render(snapshot, frame)
+  }
+  let scheduled: (() => void) | undefined
+  const engine = createGraphEngine({
+    graph: { directed: true, nodes, edges },
+    renderer,
+    raiseActiveItems: raise,
+    renderScheduler: {
+      schedule(callback) {
+        scheduled = callback
+        return 1
+      },
+      cancel() {
+        scheduled = undefined
+      }
+    },
+    viewport: {
+      width: host.clientWidth,
+      height: host.clientHeight,
+      center: { x: 0, y: 0 },
+      zoom: 0.6,
+      minZoom: 0.1,
+      maxZoom: 8
+    },
+    interactionStyles: {
+      hover: { node: { radius: 26 }, label: { fontSize: 18 } }
+    }
+  })
+  engine.mount(host)
+  const flush = () => {
+    while (scheduled) {
+      const run = scheduled
+      scheduled = undefined
+      run()
+    }
+  }
+  flush()
+  const canvas = host.querySelector('canvas')!
+  const context = canvas.getContext('2d')!
+  const read = () => context.getImageData(0, 0, canvas.width, canvas.height)
+
+  // Only a partial paint clips to several tiles.
+  let clips = 0
+  const rect = context.rect.bind(context)
+  context.rect = (...box) => {
+    clips++
+    rect(...box)
+  }
+
+  const result = { steps: 50, partial: 0, wrong: 0 }
+  for (let step = 0; step < result.steps; step++) {
+    const node = pick(nodes)
+    const action = next()
+    if (action < 0.35) engine.updateNodePosition(node.id, place())
+    if (action > 0.9)
+      engine.setViewport({
+        ...engine.getViewport(),
+        zoom: 0.4 + next(),
+        center: { x: below(400) - 200, y: below(300) - 150 }
+      })
+    engine.setInteractionState({
+      hoveredNodeId: next() < 0.6 ? pick(nodes).id : null,
+      hoveredEdgeId: next() < 0.3 ? pick(edges).id : null,
+      selectedNodeIds: next() < 0.2 ? [pick(nodes).id, node.id] : []
+    })
+    clips = 0
+    flush()
+    if (clips === 0) continue
+    result.partial++
+    const actual = read()
+    // As after a loaded image, but without a request for another frame.
+    ;(renderer as unknown as { repaintAll: boolean }).repaintAll = true
+    render(latest!)
+    const expected = read()
+    let wrong = 0
+    for (let y = 0; y < canvas.height; y++)
+      for (let x = 0; x < canvas.width; x++) {
+        const at = (y * canvas.width + x) * 4
+        if (
+          [0, 1, 2].some(
+            (channel) =>
+              Math.abs(
+                actual.data[at + channel] - expected.data[at + channel]
+              ) >= 40
+          ) &&
+          (!hasNear(actual, expected, x, y) || !hasNear(expected, actual, x, y))
+        )
+          wrong++
+      }
+    result.wrong = Math.max(result.wrong, wrong)
+  }
+  engine.destroy()
+  return result
+}
+
+declare global {
+  interface Window {
+    partialPaint: (options: Options) => PartialPaintResult
+  }
+}
+window.partialPaint = run

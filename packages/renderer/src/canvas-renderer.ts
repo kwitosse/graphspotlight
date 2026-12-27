@@ -26,7 +26,11 @@ import {
   createWorldStrokeScaler,
   type WorldStrokeOptions
 } from './world-strokes.js'
-import { InteractionFade } from './interaction-fade.js'
+import {
+  InteractionFade,
+  MAX_FADE_ITEMS,
+  sameFrame
+} from './interaction-fade.js'
 import { itemLabels, pickRenderLabel } from './label-picking.js'
 import type { PresentationEnvironment } from './presentation-environment.js'
 import { observeFontLoads, raiseFontVersion, usesFont } from './font-loads.js'
@@ -52,7 +56,18 @@ import {
   type MovedEdges
 } from './camera-scene.js'
 import { largeGraphTools } from './large-graphs.js'
-import { createRecordFilter, recordChanges } from './record-changes.js'
+import {
+  createRecordFilter,
+  differentEdges,
+  differentPlaces,
+  eachInOrder,
+  recordChanges
+} from './record-changes.js'
+import {
+  addChangedLabels,
+  labelPaintBounds,
+  RepaintArea
+} from './repaint-area.js'
 import { CanvasItemPainter } from './item-painter.js'
 import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
 import { isTransparentEdgePaint } from './edge-paths.js'
@@ -78,6 +93,7 @@ import {
 } from './viewport-raster.js'
 import {
   createSpatialScene,
+  edgeScreenBounds,
   MIN_NODE_HIT_SIZE,
   nodeScreenBounds,
   inViewport,
@@ -137,6 +153,8 @@ const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
 // moving frame may spend.
 const LABEL_RETRY_DELAY_MS = 100
 const LABEL_RETRY_MS = 60
+/** With more changed nodes and edges than this, everything is painted. */
+const MAX_PARTIAL_PAINT_ITEMS = 2_000
 const DEFAULT_INTERACTION_FADE_MS = 140
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 const UNKNOWN_ANCHOR = Object.freeze({ status: 'unknown' } as const)
@@ -225,6 +243,8 @@ export class SlimCanvasGraphRenderer<
   private readonly interactionFade: InteractionFade
   /** What the canvas shows, or fades to, until the next paint or resize. */
   private shownSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
+  /** Something besides the snapshot changed, such as a loaded image. */
+  private repaintAll = true
   private readonly cameraScene = new CameraScene<NodeData, EdgeData>()
   /** @internal */
   protected lastNativePaint: {
@@ -387,6 +407,7 @@ export class SlimCanvasGraphRenderer<
 
   /** @internal */
   protected invalidateLayers(): void {
+    this.repaintAll = true
     if (this.destroyed || !this.container || !this.lastSnapshot) return
     if (this.invalidationHandler) {
       this.invalidationHandler()
@@ -423,6 +444,8 @@ export class SlimCanvasGraphRenderer<
     canvas.style.width = `${this.size.width}px`
     canvas.style.height = `${this.size.height}px`
     canvas.setAttribute('data-graphora-renderer', 'canvas-2d')
+    // A lost bitmap comes back empty, so nothing of it can be kept.
+    canvas.addEventListener?.('contextrestored', () => this.invalidateLayers())
     container.appendChild(canvas)
 
     this.container = container
@@ -580,6 +603,7 @@ export class SlimCanvasGraphRenderer<
     const context = this.context,
       surface = this.canvas
     this.interactionFade.capture(surface, this.shownSnapshot, snapshot)
+    const shown = this.shownSnapshot
     this.shownSnapshot = null
     const rasterEligible =
       snapshot.nodes.length + snapshot.edges.length >=
@@ -610,6 +634,12 @@ export class SlimCanvasGraphRenderer<
       this.context,
       this.canvas
     ))
+    const last = this.lastNativePaint
+    const before =
+      shown !== null && shown === last?.snapshot && !this.repaintAll
+        ? last
+        : null
+    this.repaintAll = false
     let painted: ReturnType<typeof this.paintSnapshot>
     let painting = false
     try {
@@ -622,7 +652,8 @@ export class SlimCanvasGraphRenderer<
         flow: this.edgeFlow?.capture(),
         live: true,
         frame,
-        metrics
+        metrics,
+        before
       })
     } catch (error) {
       if (painting) {
@@ -720,6 +751,11 @@ export class SlimCanvasGraphRenderer<
       live?: boolean
       frame?: GraphRenderFrame
       styleSample?: StylePaintSample | null
+      /** What the canvas shows, if all of it can stay that does not change. */
+      before?: {
+        readonly snapshot: RenderSnapshot<NodeData, EdgeData>
+        readonly labels: readonly PositionedRenderLabel[]
+      } | null
     }
   ): {
     placements: LabelPlacementReport | null
@@ -738,8 +774,51 @@ export class SlimCanvasGraphRenderer<
     const width = snapshot.viewport.width
     const height = snapshot.viewport.height
 
+    const movable = options.live === true && this.canMoveEdges(snapshot)
+    const moved = movable
+      ? this.cameraScene.move(snapshot, (strokeWidth) =>
+          this.nativeStrokeWidth(strokeWidth, snapshot.viewport.zoom)
+        )
+      : null
+    const layoutLabels = (
+      native: RenderSnapshot<NodeData, EdgeData>,
+      geometries: ReadonlyMap<string, EdgePathGeometry>,
+      scene: SpatialScene | null
+    ) =>
+      resolveRenderLabelLayouts(
+        native,
+        options.metrics.createPass(true),
+        options.live && this.retryingLabels
+          ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
+          : this.labelOptions,
+        geometries,
+        scene?.labelContext
+      )
+
     context.save()
     try {
+      const partial =
+        moved &&
+        options.before &&
+        canKeepPicture(options.before.snapshot, snapshot) &&
+        !this.layers.hasEnabledLayers()
+          ? {
+              area: new RepaintArea(width, height, options.ratio),
+              labels: layoutLabels(snapshot, NO_GEOMETRIES, null)
+            }
+          : null
+      const area =
+        partial &&
+        this.addChanges(partial.area, options.before!.snapshot, snapshot) &&
+        addChangedLabels(
+          partial.area,
+          options.before!.labels,
+          partial.labels.labels
+        ) &&
+        !partial.area.isLarge
+          ? partial.area
+          : null
+      area?.clip(context)
       context.setTransform(
         options.ratio,
         0,
@@ -757,12 +836,6 @@ export class SlimCanvasGraphRenderer<
       }
 
       this.layers.drawCanvas('background', context, snapshot, options.layerIds)
-      const movable = options.live === true && this.canMoveEdges(snapshot)
-      const moved = movable
-        ? this.cameraScene.move(snapshot, (strokeWidth) =>
-            this.nativeStrokeWidth(strokeWidth, snapshot.viewport.zoom)
-          )
-        : null
       const scene = moved ? null : this.spatialScene(snapshot)
       if (movable && scene) this.cameraScene.remember(snapshot, scene)
       const geometries = moved
@@ -797,7 +870,8 @@ export class SlimCanvasGraphRenderer<
         height
       )
       const imageNodes = this.imageNodesOf(snapshot.nodes)
-      this.decorations.images.beginFrame()
+      // A partial paint keeps the images that the rest of the page shows.
+      if (!area) this.decorations.images.beginFrame()
       for (const { style } of imageNodes) {
         // Loads images outside the view too, so that an export has them.
         const url = nodeImageUrl(style)
@@ -832,7 +906,7 @@ export class SlimCanvasGraphRenderer<
       const arrows = snapshot.displayDetail?.arrows ?? true
       const painter = new CanvasItemPainter(context)
       painter.begin()
-      if (moved) this.drawMovedEdges(painter, snapshot, moved, arrows)
+      if (moved) this.drawMovedEdges(painter, snapshot, moved, arrows, area)
       else
         native.edges.forEach((edge, index) => {
           if (
@@ -877,15 +951,11 @@ export class SlimCanvasGraphRenderer<
         )
           return
         const center = project(node.position)
-        if (
-          moved &&
-          !inViewport(
-            nodeScreenBounds(node, center, snapshot.viewport.zoom),
-            width,
-            height
-          )
-        )
-          return
+        if (moved) {
+          const bounds = nodeScreenBounds(node, center, snapshot.viewport.zoom)
+          if (area ? !area.touches(bounds) : !inViewport(bounds, width, height))
+            return
+        }
         this.drawNode(
           painter,
           center,
@@ -899,20 +969,16 @@ export class SlimCanvasGraphRenderer<
       painter.end()
 
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
-      const resolved = resolveRenderLabelLayouts(
-        native,
-        options.metrics.createPass(true),
-        options.live && this.retryingLabels
-          ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
-          : this.labelOptions,
-        geometries,
-        scene?.labelContext
-      )
+      const resolved =
+        partial?.labels ?? layoutLabels(native, geometries, scene)
       report = resolved.placementReport
       paintedLabels = resolved.labels
       const behind = this.layers.labelBackground(snapshot, options.layerIds)
       for (const label of resolved.labels)
-        if (labelInViewport(label, width, height))
+        if (
+          labelInViewport(label, width, height) &&
+          (!area || area.touches(labelPaintBounds(label)))
+        )
           this.drawLabel(context, label, behind(label))
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
@@ -1711,35 +1777,101 @@ export class SlimCanvasGraphRenderer<
       : width
   }
 
+  /**
+   * Adds what the nodes and edges that differ cover in both snapshots. Returns
+   * false if they cannot be compared.
+   */
+  private addChanges(
+    area: RepaintArea,
+    before: RenderSnapshot<NodeData, EdgeData>,
+    after: RenderSnapshot<NodeData, EdgeData>
+  ): boolean {
+    const nodes = [
+      recordChanges(before.nodes),
+      recordChanges(after.nodes)
+    ] as const
+    const nodePlaces = differentPlaces(...nodes)
+    const edgePlaces =
+      nodePlaces &&
+      differentEdges(
+        nodes,
+        [recordChanges(before.edges), recordChanges(after.edges)],
+        nodePlaces
+      )
+    if (
+      !edgePlaces ||
+      nodePlaces.size + edgePlaces.size > MAX_PARTIAL_PAINT_ITEMS
+    )
+      return false
+    const project = createScreenProjector(after.viewport)
+    const { zoom } = after.viewport
+    for (const { base, changed } of nodes)
+      for (const place of nodePlaces) {
+        const node = changed.get(place) ?? base[place]
+        area.add(nodeScreenBounds(node, project(node.position), zoom))
+      }
+    if (edgePlaces.size > 0)
+      for (const snapshot of [before, after]) {
+        const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+        const arrows = snapshot.displayDetail?.arrows ?? true
+        for (const place of edgePlaces)
+          addEdge(
+            area,
+            this.withNativeStroke(edgeAt(place), zoom),
+            shapeAt(place),
+            arrows
+          )
+      }
+    return true
+  }
+
+  private withNativeStroke(
+    edge: RenderEdge<EdgeData>,
+    zoom: number
+  ): RenderEdge<EdgeData> {
+    const { style } = edge
+    const strokeWidth =
+      style.strokeWidth > 0
+        ? this.nativeStrokeWidth(style.strokeWidth, zoom)
+        : style.strokeWidth
+    return strokeWidth === style.strokeWidth
+      ? edge
+      : { ...edge, style: { ...style, strokeWidth } }
+  }
+
   private drawMovedEdges(
     painter: CanvasItemPainter,
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    moved: MovedEdges<EdgeData>,
-    arrows: boolean
+    moved: MovedEdges,
+    arrows: boolean,
+    /** Only edges that can show here are drawn. */
+    area: RepaintArea | null
   ): void {
     const { width, height, zoom } = snapshot.viewport
-    const { scene, scale, reshaped } = moved
+    const { scene, scale, reshaped, margin } = moved
     const view = new MovedViewport(moved, width, height)
+    const toPage = (point: ScreenPoint) => ({
+      x: point.x * scale + moved.x,
+      y: point.y * scale + moved.y
+    })
     painter.move(moved)
-    for (let index = 0; index < snapshot.edges.length; index++) {
-      const edge = snapshot.edges[index]
+    eachInOrder(recordChanges(snapshot.edges), (edge, place) => {
       // Old bounds say nothing about edges that change shape with the zoom.
-      if (!reshaped?.has(edge) && !view.shows(scene.edgeBounds[index])) continue
+      const geometry = reshaped.get(place)
+      if (!geometry && !view.shows(moved.bounds[place])) return
       const { style } = edge
-      if (!style.visible || style.opacity <= 0) continue
-      const strokeWidth =
-        style.strokeWidth > 0
-          ? this.nativeStrokeWidth(style.strokeWidth, zoom)
-          : style.strokeWidth
-      if (reshaped?.has(edge)) {
-        const geometry = reshaped.get(edge)
-        if (!geometry) continue
-        const painted =
-          strokeWidth === style.strokeWidth
-            ? edge
-            : { ...edge, style: { ...style, strokeWidth } }
-        painter.move(null)
+      if (!style.visible || style.opacity <= 0) return
+      if (!geometry && area && !area.isClose(movedBounds(moved, place))) return
+      if (geometry) {
+        const painted = this.withNativeStroke(edge, zoom)
+        const { strokeWidth } = painted.style
         const markers = resolveEdgeMarkerGeometries(painted, geometry, arrows)
+        if (
+          area &&
+          !area.touches(edgeScreenBounds(painted.style, geometry, markers))
+        )
+          return
+        painter.move(null)
         painter.edge(
           style,
           strokeWidth,
@@ -1753,8 +1885,20 @@ export class SlimCanvasGraphRenderer<
           geometry.kind === 'line' &&
           !view.crosses(geometry.source, geometry.target)
         )
-          continue
+          return
         const markers = scene.edgeMarkers.get(edge.key) ?? NO_MARKERS
+        if (
+          area &&
+          !(geometry.kind === 'line'
+            ? area.touchesLine(
+                toPage(geometry.source),
+                toPage(geometry.target),
+                margin
+              )
+            : area.touches(movedBounds(moved, place)))
+        )
+          return
+        const { strokeWidth } = this.withNativeStroke(edge, zoom).style
         painter.edge(
           style,
           strokeWidth,
@@ -1773,7 +1917,7 @@ export class SlimCanvasGraphRenderer<
           true
         )
       }
-    }
+    })
     painter.move(null)
   }
 
@@ -2030,6 +2174,63 @@ export class SlimCanvasGraphRenderer<
     if (this.destroyed) {
       throw new Error('CanvasGraphRenderer has been destroyed.')
     }
+  }
+}
+
+/**
+ * Whether two snapshots show the same page, so that only changed items need
+ * paint. Smaller graphs fade between two complete pictures instead.
+ */
+function canKeepPicture(before: RenderSnapshot, after: RenderSnapshot) {
+  const a = before.displayDetail,
+    b = after.displayDetail
+  return (
+    after.nodes.length + after.edges.length > MAX_FADE_ITEMS &&
+    sameFrame(before, after) &&
+    before.theme.label.fontFamily === after.theme.label.fontFamily &&
+    (a?.nodeVisuals ?? a?.nodeLabels) === (b?.nodeVisuals ?? b?.nodeLabels) &&
+    // Then an unchanged node can show or hide its icon.
+    (b?.nodeVisuals ?? b?.nodeLabels) !== 'important'
+  )
+}
+
+function addEdge(
+  area: RepaintArea,
+  edge: RenderEdge,
+  geometry: EdgePathGeometry,
+  arrows: boolean
+): void {
+  const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
+  if (geometry.kind !== 'line') {
+    area.add(edgeScreenBounds(edge.style, geometry, markers))
+    return
+  }
+  // The bounds of a long diagonal line would cover most of the page.
+  const { strokeWidth, haloWidth = 0 } = edge.style
+  area.addLine(
+    geometry.source,
+    geometry.target,
+    strokeWidth / 2 + haloWidth + 1
+  )
+  for (const { bounds } of markers)
+    area.add({
+      minX: bounds.minX - 1 - strokeWidth / 2,
+      minY: bounds.minY - 1 - strokeWidth / 2,
+      maxX: bounds.maxX + 1 + strokeWidth / 2,
+      maxY: bounds.maxY + 1 + strokeWidth / 2
+    })
+}
+
+function movedBounds(
+  { bounds, scale, x, y, margin }: MovedEdges,
+  place: number
+): ScreenBounds {
+  const box = bounds[place]
+  return {
+    minX: box.minX * scale + x - margin,
+    minY: box.minY * scale + y - margin,
+    maxX: box.maxX * scale + x + margin,
+    maxY: box.maxY * scale + y + margin
   }
 }
 

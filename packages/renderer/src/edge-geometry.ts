@@ -271,7 +271,9 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
 }
 
 /**
- * Whether zooming changes the shape itself, see zoomDependentEdges.
+ * Whether zooming changes the shape itself. Straight lines and routes keep
+ * theirs, because node bodies scale too. Curves, loops, anchor stubs and bar
+ * markers have sizes in CSS pixels.
  *
  * @hidden
  */
@@ -287,38 +289,6 @@ export function isZoomDependentEdge(
     edge.style.startMarker?.shape === 'bar' ||
     edge.style.endMarker?.shape === 'bar'
   )
-}
-
-/**
- * Edges whose shape changes with the zoom level. Straight lines and routes keep
- * theirs, because node bodies scale too. Curves, loops, anchor stubs and bar
- * markers have sizes in CSS pixels. Edges between the same nodes share one fan,
- * so they stay together.
- *
- * @hidden
- */
-export function zoomDependentEdges<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>,
-  geometries: ReadonlyMap<string, EdgePathGeometry>
-): ReadonlySet<RenderEdge<EdgeData>> {
-  const result = new Set<RenderEdge<EdgeData>>()
-  for (const edge of snapshot.edges)
-    if (isZoomDependentEdge(edge, geometries.get(edge.key)?.kind))
-      result.add(edge)
-  if (result.size === 0 || result.size === snapshot.edges.length) return result
-  const partners = new Map<string, Set<string>>()
-  const connect = (from: string, to: string) => {
-    const known = partners.get(from)
-    if (known) known.add(to)
-    else partners.set(from, new Set([to]))
-  }
-  for (const { sourceKey, targetKey } of result) {
-    connect(sourceKey, targetKey)
-    connect(targetKey, sourceKey)
-  }
-  for (const edge of snapshot.edges)
-    if (partners.get(edge.sourceKey)?.has(edge.targetKey)) result.add(edge)
-  return result
 }
 
 function edgePath<NodeData, EdgeData>(

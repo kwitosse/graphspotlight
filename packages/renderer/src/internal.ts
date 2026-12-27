@@ -24,8 +24,7 @@ export {
 export {
   createEdgeShaper,
   isZoomDependentEdge,
-  selfLoopExtents,
-  zoomDependentEdges
+  selfLoopExtents
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
 export { observeFontLoads, usesFont } from './font-loads.js'
