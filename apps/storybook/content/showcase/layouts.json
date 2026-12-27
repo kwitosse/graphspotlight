@@ -37,7 +37,7 @@
     "task": "layout",
     "title": "Set rules for layers and order",
     "description": "Keep the main path straight, put endings into the last layer and choose the order of nodes side by side.",
-    "search": "hierarchical layered layout constraints first last same layer rank order sequence mainPath firstLayer lastLayer sameLayer nodeOrder process flowchart straight critical path"
+    "search": "hierarchical layered layout constraints first last same layer rank order sequence mainPath firstLayer lastLayer sameLayer nodeOrder process flowchart straight critical path conflict impossible rule findLayoutRuleConflicts"
   },
   {
     "id": "fold-layers--fit-long-shapes",
