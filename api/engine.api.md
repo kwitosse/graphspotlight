@@ -409,6 +409,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     pinNodes(ids: readonly GraphId[]): boolean;
     unpinNodes(ids?: readonly GraphId[]): boolean;
     setPinOnDrag(enabled: boolean): void;
+    setRerouteOnDrag(options: ObstacleRouterOptions | boolean): void;
     // @internal
     nodesMoved(ids: readonly GraphId[]): void;
     resize(size: ViewportSize): ViewportState;
@@ -593,6 +594,7 @@ interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
     raiseActiveItems?: boolean;
     pinnedNodeIds?: readonly GraphId[];
     pinOnDrag?: boolean;
+    rerouteOnDrag?: ObstacleRouterOptions | boolean;
     renderScheduler?: GraphEngineRenderScheduler;
     resizeObserverFactory?: GraphEngineResizeObserverFactory | null;
     lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;

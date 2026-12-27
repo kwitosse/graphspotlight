@@ -209,7 +209,11 @@ import {
   isGraphWheelTarget,
   type GraphHoverEffects
 } from '@graphspotlight/interactions/internal'
-import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
+import type {
+  CustomGraphLayout,
+  GraphLayout,
+  ObstacleRouterOptions
+} from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import type {
   CanvasGraphRenderer,
@@ -441,6 +445,12 @@ export interface GraphProps<
   readonly pinnedNodeIds?: readonly GraphId[]
   /** Pins each node that someone drags or moves with the keyboard. */
   readonly pinOnDrag?: boolean
+  /**
+   * After someone moves a node, routes its edges again, and those that it now
+   * covers. It needs a layout with edge routes, such as the hierarchical one.
+   * Pass router options to change the distances. Off by default.
+   */
+  readonly rerouteOnDrag?: boolean | ObstacleRouterOptions
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /**
@@ -1211,12 +1221,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     try {
       pins.update({
         pinnedNodeIds: props.pinnedNodeIds,
-        pinOnDrag: props.pinOnDrag
+        pinOnDrag: props.pinOnDrag,
+        rerouteOnDrag: props.rerouteOnDrag
       })
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
-  }, [props.pinnedNodeIds, props.pinOnDrag])
+  }, [props.pinnedNodeIds, props.pinOnDrag, props.rerouteOnDrag])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current

@@ -22,6 +22,8 @@
 - To keep nodes in place through new layouts and data, use `pinOnDrag` or
   `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
   yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
+- With a hierarchical layout or `createObstacleRouter()`, set `rerouteOnDrag` so that
+  edges lead around nodes again after a drag. Do not run the layout again for that.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place. In Vue, Svelte and Angular, read the changing
   value before you build the predicate, as shown in the starter. The predicate

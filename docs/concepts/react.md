@@ -454,6 +454,8 @@ See [layout animation](layout-animation.md) for what moves and when nothing does
   count instead. `layout={null}` leaves everything where it is.
 - A [pinned node](../guides/common-tasks.md#pin-nodes-so-that-they-stay-in-place)
   stays in place in every layout.
+- With `rerouteOnDrag`, [edges lead around nodes again](../guides/common-tasks.md#route-edges-again-after-a-drag)
+  after someone has dragged one.
 - To run the same layout again, call `ref.current.runLayout()`. Without a
   `layout`, this runs the automatic one, which can move every node.
 - A layout or simulation that you start in `onReady` replaces the first run of

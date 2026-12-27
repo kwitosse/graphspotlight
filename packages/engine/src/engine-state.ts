@@ -37,6 +37,7 @@ import { ArrangedNodes } from './arranged-nodes.js'
 import type { ClearItems } from './clear-items.js'
 import { HiddenItems } from './hidden-items.js'
 import { PinnedNodes } from './pins.js'
+import type { RerouteHistory, RoutedPicture } from './reroute-edges.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
@@ -46,8 +47,10 @@ import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type {
   CustomGraphLayout,
+  LayoutEdgeRoute,
   LayoutResult,
-  LayoutGeometrySnapshot
+  LayoutGeometrySnapshot,
+  ResolvedObstacleRouterOptions
 } from '@graphspotlight/layouts'
 import { RenderRecordCache } from './render-record-cache.js'
 import type { RenderSnapshotCache } from './engine-render-snapshot.js'
@@ -112,6 +115,14 @@ export class EngineState<NodeData, EdgeData> {
   readonly pins = new PinnedNodes()
   /** Pins what a person moves. */
   pinOnDrag = false
+  /** Routes edges again after a person has moved nodes. Null turns it off. */
+  rerouteOnDrag: ResolvedObstacleRouterOptions | null = null
+  /** The nodes and sizes for which the layout made its routes. */
+  routedFor: RoutedPicture | null = null
+  /** The routes since then, for each arrangement of the nodes. */
+  reroutes: RerouteHistory | null = null
+  /** Old routes with new ends, until the new routes are ready. */
+  heldRoutes: ReadonlyMap<string, LayoutEdgeRoute> | null = null
 
   viewRuntime!: GraphViewRuntime<NodeData, EdgeData>
 

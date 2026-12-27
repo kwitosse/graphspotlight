@@ -111,6 +111,9 @@ Saved positions stay as they are. Everything else can look different after the u
   the theme field `pin` changes it or turns it off. Saved views keep the pins.
 - **Room for new nodes:** with `makeRoom`, nearby nodes move aside when a new node
   finds no place next to its neighbor without crossing others.
+- **Edges after a drag:** with `rerouteOnDrag`, edges with routes lead around the nodes
+  again when someone has moved one. Lines that the node now covers make way, and undo
+  brings the old ones back. In all four frameworks and as `setRerouteOnDrag`.
 - **Time range:** with `selectSpan`, the timeline has two handles to choose a period,
   move it and play it. `compareSelection` turns the other bars gray. In all four
   frameworks and without one.

@@ -106,7 +106,10 @@ import {
   type GraphHoverEffects,
   type GraphSourceUpdates
 } from '@graphspotlight/interactions/internal'
-import type { CustomGraphLayout } from '@graphspotlight/layouts'
+import type {
+  CustomGraphLayout,
+  ObstacleRouterOptions
+} from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import type {
   GraphRegionProposal,
@@ -466,6 +469,15 @@ const graphProps = {
   pinnedNodeIds: { type: Array as PropType<readonly GraphId[]> },
   /** Pins each node that someone drags or moves with the keyboard. */
   pinOnDrag: { type: Boolean, default: false },
+  /**
+   * After someone moves a node, routes its edges again, and those that it now
+   * covers. It needs a layout with edge routes, such as the hierarchical one.
+   * Pass router options to change the distances. Off by default.
+   */
+  rerouteOnDrag: {
+    type: [Boolean, Object] as PropType<boolean | ObstacleRouterOptions>,
+    default: false
+  },
   /**
    * Nodes whose branches are closed. Pair with `v-model:collapsed-node-ids`.
    */
@@ -1584,7 +1596,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(
-      () => [[...(props.pinnedNodeIds ?? [])], props.pinOnDrag],
+      () => [
+        [...(props.pinnedNodeIds ?? [])],
+        props.pinOnDrag,
+        typeof props.rerouteOnDrag === 'object'
+          ? { ...props.rerouteOnDrag }
+          : props.rerouteOnDrag
+      ],
       () => {
         try {
           pins.update(props)
