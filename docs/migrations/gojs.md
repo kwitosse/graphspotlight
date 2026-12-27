@@ -26,7 +26,6 @@ the next section first.
   [layouts](../concepts/diagram-layouts.md) exist here too.
 - **Links connect to groups or to other links.** In GraphSpotlight, an edge
   connects two nodes. A group only gets edges while it is collapsed.
-- **You drag groups as one unit.** Our groups are frames that cannot be dragged.
 - **You need a contract or a long release history.** GraphSpotlight is a public
   alpha without paid support. Northwoods sells support with its licenses.
 
@@ -61,7 +60,7 @@ both as well, with a keyboard mode that you turn on.
 | `TreeLayout`                                   | `createTreeLayout()`                                                                                                                                           |
 | `ForceDirectedLayout`                          | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                              |
 | `CircularLayout`, `GridLayout`                 | Circular and grid [layouts](../guides/layouts.md)                                                                                                              |
-| `Group.layout`, one layout for each group      | No counterpart. One layout places all nodes, with or without groups.                                                                                           |
+| `Group.layout`, one layout for each group      | One layout places all nodes. The hierarchical one takes a [direction per group](../concepts/nested-groups.md#turn-a-group).                                    |
 | `isOngoing: false`                             | The default. A layout only runs when you call `engine.runLayout()`. `<Graph>` arranges new graphs on its own.                                                  |
 | `ChangedSelection`, `ObjectSingleClicked`      | `onSelectionChange`, `onClick` in [`attachGraphInput`](../guides/interactions.md)                                                                              |
 | `toolTip`, `contextMenu`                       | [`tooltip`](../concepts/interactions.md#tooltips), [`onContextMenu`](../concepts/interactions.md#context-menus) or the [ready-made menu](../guides/explore.md) |
@@ -212,8 +211,8 @@ draws [groups](../concepts/react.md#group-nodes) with a button to close them. Th
 - **Groups.** A group is a frame around its members, not a node. Only the
   hierarchical and the automatic layout
   [keep frames apart](../concepts/nested-groups.md#layouts-and-open-groups). To
-  move the members together, select them and use
-  [`dragSelectedNodes`](../concepts/interactions.md#moving-a-selected-group).
+  move the members together, let people
+  [drag a group by its box](../concepts/nested-groups.md#drag-a-group-by-its-box).
 - **IDs.** `1` and `"1"` are the same ID. GoJS treats them as two keys.
 
 ## Checked versions

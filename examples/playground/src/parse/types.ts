@@ -56,8 +56,6 @@ export interface Parsed {
   issues: Issue[]
   /** Direction written into the data, for example `flowchart LR`. */
   direction?: 'LR' | 'TB' | 'RL' | 'BT'
-  /** Groups that run in a direction of their own, by id. */
-  groupDirections?: Readonly<Record<string, 'LR' | 'TB' | 'RL' | 'BT'>>
   columns?: TableColumns
   /** The reader for this format is still on its way. */
   isPending?: boolean

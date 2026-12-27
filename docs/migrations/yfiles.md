@@ -211,8 +211,8 @@ draws [groups](../concepts/react.md#group-nodes) with a button to close them. Th
   graphs. Call `engine.runLayout()` for a fresh arrangement, which can move
   every node.
 - **Groups.** A group is a frame around its members, not a node. It has no size
-  of its own and cannot be dragged. To move its members together, select them and
-  use [`dragSelectedNodes`](../concepts/interactions.md#moving-a-selected-group).
+  of its own. To move its members together, let people
+  [drag a group by its box](../concepts/nested-groups.md#drag-a-group-by-its-box).
   Only the hierarchical and the automatic layout
   [keep frames apart](../concepts/nested-groups.md#layouts-and-open-groups).
 - **Edge labels.** Only the hierarchical layout makes room for them. In the others,

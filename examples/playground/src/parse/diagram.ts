@@ -25,7 +25,7 @@ export function readDiagram(text: string, format: 'mermaid' | 'dot'): Parsed {
       nodeLines: new Map(),
       edgeLines: new Map()
     }
-  const { graph, groups, direction, groupDirections, lines } = result.document
+  const { graph, groups, direction, lines } = result.document
   const groupOf = new Map(
     groups.flatMap(({ label, nodeIds }) =>
       nodeIds.map((id) => [id, label] as const)
@@ -58,7 +58,6 @@ export function readDiagram(text: string, format: 'mermaid' | 'dot'): Parsed {
     ),
     issues,
     ...(direction ? { direction } : {}),
-    ...(groupDirections ? { groupDirections } : {}),
     nodeLines: new Map([...lines.nodes].map(([id, at]) => [id, [...at]])),
     edgeLines: new Map(lines.edges)
   })
