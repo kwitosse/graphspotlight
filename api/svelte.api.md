@@ -241,6 +241,32 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
 }
 
+// GraphListConnection
+interface GraphListConnection {
+    readonly label: string;
+    readonly position: number;
+    readonly count: number;
+    readonly missing?: 'in' | 'out';
+}
+
+// GraphListGroup
+interface GraphListGroup {
+    readonly label: string;
+    readonly isClosed: boolean;
+    readonly nodeCount: number;
+}
+
+// GraphListItem
+type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
+    readonly edge: GraphEdge<EdgeData>;
+    readonly source: GraphNode<NodeData> | undefined;
+    readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
+} | {
+    readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
+};
+
 // GraphLoading @experimental
 const GraphLoading: Component<GraphLoadingProps>;
 
@@ -249,6 +275,11 @@ interface GraphLoadingProps extends GraphLoadingOptions {
     readonly engine?: GraphEngine<any, any> | null;
     readonly class?: string;
     readonly children?: Snippet;
+}
+
+// GraphLongPressEvent
+interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEventBase {
+    readonly target: PickResult<N, E> | null;
 }
 
 // GraphMenuEntry
@@ -373,6 +404,8 @@ interface GraphProps {
     readonly defaultSelection?: SelectionStateInput;
     readonly viewport?: ViewportPartial;
     readonly defaultViewport?: ViewportPartial;
+    readonly labels?: AutomaticLabelOptions;
+    readonly visuals?: CanvasVisualsOptions<any, any>;
     readonly rendererFactory?: () => GraphRenderer<any, any>;
     readonly styleRules?: GraphStyleRules<any, any>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<any, any> | null;
@@ -404,12 +437,31 @@ interface GraphProps {
     readonly onnodeDrag?: (event: GraphNodeDragEvent<any>) => void;
     readonly onnodeDragEnd?: (event: GraphNodeDragEvent<any>) => void;
     readonly oncontextMenu?: (event: GraphContextMenuRequest<any, any>) => void;
+    readonly onlongPress?: (event: GraphLongPressEvent<any, any>) => void;
+    readonly ondragGroupReject?: (reason: string) => void;
+    readonly onregionChange?: (event: GraphRegionEvent) => void;
     readonly onselectionChange?: (selection: SelectionState) => void;
     readonly onpinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void;
     readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void;
     readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;
     readonly onviewportChange?: (viewport: ViewportState, source?: GraphViewportChangeSource) => void;
     readonly onerror?: (error: unknown) => void;
+}
+
+// GraphRegionEvent
+interface GraphRegionEvent {
+    readonly regionId: number;
+    readonly phase: 'accepted' | 'applied' | 'cancelled' | 'invalidated' | 'proposed' | 'rejected' | 'started' | 'unchanged' | 'updated';
+    readonly state?: LassoState;
+    readonly viewport?: ViewportState;
+    readonly reason?: string;
+    readonly selection?: GraphRegionSelection;
+    readonly proposal?: GraphRegionProposal;
+    readonly proposalSent?: boolean;
+    readonly nodeHits?: number;
+    readonly edgeHits?: number;
+    readonly checks?: number;
+    readonly selectionOutcome?: 'applied' | 'none' | 'proposed' | 'unknown';
 }
 
 // GraphSearch @experimental

@@ -324,7 +324,7 @@ export class GraphEngine<
       this.store.loadGraph(options.graph)
     }
     if (options.graph) warnIgnoredFields(options.graph)
-    else if ('graph' in options) warnMissingGraph()
+    else if ('graph' in options && !options.store) warnMissingGraph()
 
     this.state.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,

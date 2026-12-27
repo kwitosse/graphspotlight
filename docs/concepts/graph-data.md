@@ -97,7 +97,7 @@ Mutations are strict and versioned:
 - `updateEdgeData`
 - `updateNodeAttributes`
 - `updateEdgeAttributes`
-- `updateNodePosition`
+- `updateNodePosition`, or `updateNodePositions` for many nodes in one step
 
 Successful mutations return `{ ok: true, version }`, increment the version once,
 emit granular events, then emit one `graph:changed` event. Invalid mutations

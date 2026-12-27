@@ -69,6 +69,7 @@ export {
   loadRegionGesture
 } from './pointer-controller.js'
 export {
+  createLongPressEvent,
   createGraphInputEvents,
   resolveGraphInputPolicy
 } from './input-events.js'

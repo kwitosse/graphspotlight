@@ -101,6 +101,7 @@ export {
 } from './contract.js'
 export { SlimCanvasGraphRenderer } from './canvas-renderer.js'
 export { OnDemandCanvasGraphRenderer } from './on-demand-canvas-renderer.js'
+export { createComponentRenderer } from './component-renderer.js'
 export {
   GRAPHORA_STYLE_ATTRIBUTE,
   mergeInteractionRenderState,

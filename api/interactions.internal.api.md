@@ -135,6 +135,11 @@ function createHighlightState(input?: HighlightStateInput): HighlightState;
 // createHoverState
 function createHoverState(target?: HoverTarget): HoverState;
 
+// createLongPressEvent
+function createLongPressEvent<N, E>(host: {
+    getViewport(): ViewportState;
+}, target: PickResult<N, E> | null, input: GraphPointerInput): GraphLongPressEvent<N, E>;
+
 // createSelectionState
 function createSelectionState(input?: SelectionStateInput): SelectionState;
 

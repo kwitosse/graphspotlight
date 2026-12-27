@@ -440,7 +440,7 @@ export async function executeLayout<NodeData, EdgeData>(
   try {
     if (typeof layout.run !== 'function')
       throw new TypeError(
-        `A layout must be an object such as createForceLayout(), not ${typeof layout === 'function' ? 'a function. Call it first' : JSON.stringify(layout)}.`
+        `A layout must be an object such as createForceLayout(), not ${typeof layout === 'function' ? 'a function. Call it first' : typeof layout === 'string' ? JSON.stringify(layout) : 'an object without run()'}.`
       )
     layoutPromise = Promise.resolve(layout.run(snapshot, context))
   } catch (error) {

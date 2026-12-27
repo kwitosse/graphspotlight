@@ -799,10 +799,18 @@ const useCommittedEffect =
     : React.useEffect
 
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
-  ownProps: GraphProps<NodeData, EdgeData>,
+  givenProps: GraphProps<NodeData, EdgeData>,
   ref: React.ForwardedRef<GraphRef<NodeData, EdgeData>>,
   DefaultRenderer: typeof SlimCanvasGraphRenderer
 ): React.ReactElement {
+  const lastGraphRef = React.useRef<RawGraphInput<NodeData, EdgeData> | null>(
+    null
+  )
+  // An app that loads its data again has none for a moment. The graph stays.
+  const ownProps = {
+    ...givenProps,
+    graph: givenProps.graph ?? lastGraphRef.current ?? givenProps.graph
+  }
   const structure = useGraphStructure(ownProps)
   const hasCards = ownProps.renderNode !== undefined
   const props: ResolvedProps<NodeData, EdgeData> = {
@@ -823,9 +831,6 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const cardsRef = React.useRef<NodeContentStore<NodeData> | null>(null)
   cardsRef.current ??= createNodeContentStore<NodeData>()
   const cards = cardsRef.current
-  const lastGraphRef = React.useRef<RawGraphInput<NodeData, EdgeData> | null>(
-    null
-  )
   const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
   const retiredSelectionRef = React.useRef<{
     graph: RawGraphInput<NodeData, EdgeData> | null
