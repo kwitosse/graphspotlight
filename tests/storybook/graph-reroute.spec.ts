@@ -55,14 +55,14 @@ test('routes the edges of a dragged node again and undoes it', async ({
     throw new Error('Expected a node in the middle of the graph.')
   }
 
-  const routed = await drag()
-  expect(routed).not.toBe(start)
+  await again.uncheck()
+  const straight = await drag()
+  expect(straight).not.toBe(start)
   await undo.click()
   await expect.poll(() => pictureSettled(canvas)).toBe(start)
 
-  await again.uncheck()
-  const straight = await drag()
-  expect(straight).not.toBe(routed)
+  await again.check()
+  expect(await drag()).not.toBe(straight)
   await undo.click()
   await expect.poll(() => pictureSettled(canvas)).toBe(start)
   expect(errors).toEqual([])
