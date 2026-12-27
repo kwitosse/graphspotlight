@@ -35,7 +35,9 @@ Sections, to search for when the file is too long to read at once: Before you wr
   value before you build the predicate, as shown in the starter. The predicate
   runs later, so a value that is only read inside it does not count as used.
 - For cards made of your own React components, use `renderNode`. Do not build
-  layers or renderers for them.
+  layers or renderers for them. To connect edges to rows of a card, such as
+  table columns, wrap each row in `GraphRow id="…"` and set `sourceRow` and
+  `targetRow` in the `attributes` of the edge. Do not compute points yourself.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
@@ -948,6 +950,11 @@ const renderNode: GraphNodeRender<Service> = ({ label, data, selected }) => (
 - The layout knows the size of the cards, and the camera frames them. You need no
   `rendererFactory`, layer, size or `fitToViewOnLayout`.
 - A closed group stays a drawn node. An exported image has no cards.
+- To lead lines to single rows, such as the columns of a table, wrap each row in
+  `<GraphRow id="customer_id">` and give the edge
+  `attributes: { sourceRow: 'customer_id', targetRow: 'id' }`. A click on a row
+  highlights its path. See
+  [rows inside a card](https://graphspotlight.dev/docs/concepts/react.html#connect-edges-to-rows-inside-a-card).
 - It is made for up to a few hundred nodes. For more, draw the text on the Canvas as
   in the next recipe.
 
