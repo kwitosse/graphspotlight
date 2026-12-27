@@ -147,12 +147,22 @@ export function limitsFor(
   }
 }
 
+/** Browsers wait 4 ms for each timer, so newer ones offer a way without that. */
+function letPageRespond(): Promise<void> {
+  const { scheduler } = globalThis as {
+    scheduler?: { yield?: () => Promise<void> }
+  }
+  return (
+    scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0))
+  )
+}
+
 /** Counts the work of one run and lets the page respond in between. */
 export function createRoutingBudget(
   options: ResolvedObstacleRouterOptions,
   check: () => void
 ): RoutingBudget {
-  let yielded = 0
+  let yielded = performance.now()
   return {
     checks: 0,
     visited: 0,
@@ -162,7 +172,7 @@ export function createRoutingBudget(
     checkpoint: async () => {
       check()
       if (performance.now() - yielded < YIELD_MS) return
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      await letPageRespond()
       yielded = performance.now()
       check()
     }

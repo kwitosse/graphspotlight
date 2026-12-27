@@ -54,7 +54,9 @@ export async function separateRoutes(
   budget: RoutingBudget
 ): Promise<readonly (readonly Point[])[]> {
   const all = [...routes, ...placed]
-  const moved = all.map(({ points }) => points.map((point) => ({ ...point })))
+  const moved = all.map(({ points }, at) =>
+    at < routes.length ? points.map((point) => ({ ...point })) : points
+  )
   if (spacing > 0 && routes.length > 0)
     try {
       for (const across of ['x', 'y', 'x', 'y'] as const) {
@@ -70,8 +72,9 @@ export async function separateRoutes(
         for (const { lane, place } of await placeLanes(lanes, spacing, budget))
           for (const { route, at } of lane.members)
             if (route < routes.length && lane.low < lane.high) {
-              moved[route][at][across] = place
-              moved[route][at + 1][across] = place
+              const points = moved[route] as { x: number; y: number }[]
+              points[at][across] = place
+              points[at + 1][across] = place
             }
       }
     } catch (error) {
@@ -94,6 +97,8 @@ async function collectLanes(
   const lanes: Lane[] = []
   const shared: { lane: Lane; keys: string[] }[] = []
   const popularity = new Map<string, number>()
+  /** Where the lines are that can move. Others matter only close to them. */
+  let near: ((place: number, from: number, to: number) => boolean) | undefined
   for (const [route, { ends }] of routes.entries()) {
     if (route % BATCH === 0) await budget.checkpoint()
     const points = moved[route]
@@ -103,6 +108,10 @@ async function collectLanes(
         b = points[at + 1]
       if (a[across] !== b[across] || a[along] === b[along]) continue
       const place = a[across]
+      if (route >= movable) {
+        near ??= findNear(lanes, reach * 2 + reach / REACH)
+        if (!near(place, a[along], b[along])) continue
+      }
       const turn = (point: Point | undefined) =>
         point === undefined ? 0 : Math.sign(point[across] - place)
       const before = points[at - 1],
@@ -133,7 +142,7 @@ async function collectLanes(
         if (other < place) lane.low = Math.max(lane.low, limit)
         else lane.high = Math.min(lane.high, limit)
       }
-      const near =
+      const boxesNear =
         across === 'x'
           ? boxes.near(lane.low, lane.from, lane.high, lane.to)
           : boxes.near(lane.from, lane.low, lane.to, lane.high)
@@ -141,7 +150,7 @@ async function collectLanes(
         across === 'x'
           ? (['left', 'right', 'top', 'bottom'] as const)
           : (['top', 'bottom', 'left', 'right'] as const)
-      for (const box of near) {
+      for (const box of boxesNear) {
         spendCheck(budget)
         if (box[first] >= lane.to || box[second] <= lane.from) continue
         if (box[end] <= place) lane.low = Math.max(lane.low, box[end])
@@ -190,6 +199,37 @@ async function collectLanes(
   return lanes.filter((lane) => !merged.has(lane))
 }
 
+/** Tells whether a line comes close enough to one of these lanes. */
+function findNear(
+  lanes: readonly Lane[],
+  reach: number
+): (place: number, a: number, b: number) => boolean {
+  const movable = [...lanes]
+  let [first, last, start, end] = [Infinity, -Infinity, Infinity, -Infinity]
+  for (const { place, from, to } of movable) {
+    first = Math.min(first, place - reach)
+    last = Math.max(last, place + reach)
+    start = Math.min(start, from)
+    end = Math.max(end, to)
+  }
+  return (place, a, b) => {
+    const from = Math.min(a, b)
+    const to = Math.max(a, b)
+    return (
+      place >= first &&
+      place <= last &&
+      from < end &&
+      to > start &&
+      movable.some(
+        (lane) =>
+          lane.from < to &&
+          from < lane.to &&
+          Math.abs(lane.place - place) <= reach
+      )
+    )
+  }
+}
+
 /** Finds a new place for each lane with the least movement. */
 async function placeLanes(
   lanes: Lane[],
@@ -208,18 +248,23 @@ async function placeLanes(
   const reach = spacing * (2 * REACH + 1)
   /** Lanes before each one that need a distance from it. */
   const neighbors: number[][] = []
+  /** Two lanes that both have to stay need no look at each other. */
+  const every: number[] = []
+  const movable: number[] = []
   for (const [at, lane] of order.entries()) {
     if (at % BATCH === 0) await budget.checkpoint()
+    const canMove = lane.low < lane.high
+    const before = canMove ? every : movable
     const found: number[] = []
-    for (
-      let other = at - 1;
-      other >= 0 && lane.place - order[other].place <= reach;
-      other--
-    ) {
+    for (let index = before.length - 1; index >= 0; index--) {
+      const other = before[index]
+      if (lane.place - order[other].place > reach) break
       spendCheck(budget)
       if (conflicts(order[other], lane)) found.push(other)
     }
     neighbors.push(found)
+    every.push(at)
+    if (canMove) movable.push(at)
   }
   for (const lane of order) lane.spacing = spacing
   const gap = (a: number, b: number) =>
