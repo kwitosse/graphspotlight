@@ -104,4 +104,19 @@ describe('dense Canvas viewport preview', () => {
     vi.runAllTimers()
     expect(repaint).not.toHaveBeenCalled()
   })
+
+  it('moves the picture of few items when they are slow to draw', () => {
+    vi.useFakeTimers()
+    const raster = new CanvasViewportRaster()
+    const { surface, context, snapshot } = fixture(1_000)
+    const viewport = { ...snapshot.viewport, center: { x: 10, y: 0 } }
+    const next = { ...snapshot, viewport }
+    expect(raster.preview(surface, context, snapshot, next, vi.fn())).toBe(
+      false
+    )
+    expect(
+      raster.preview(surface, context, snapshot, next, vi.fn(), true)
+    ).toBe(true)
+    raster.clear()
+  })
 })

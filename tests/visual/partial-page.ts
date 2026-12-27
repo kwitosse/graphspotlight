@@ -4,6 +4,7 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE as STYLE,
+  type CanvasNodeVisual,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
@@ -12,7 +13,7 @@ import { hasNear } from './pixels'
 
 export interface PartialPaintResult {
   readonly steps: number
-  /** Steps that painted only a part of the page. */
+  /** Steps that painted only a part of the page, or drawings of the app. */
   readonly partial: number
   /** Most pixels of one step that differ clearly from a complete picture. */
   readonly wrong: number
@@ -24,9 +25,12 @@ interface Options {
   readonly raise: boolean
   readonly labels: boolean
   readonly pixelRatio: number
+  /** Give every third node a drawing of the app, far outside its circle. */
+  readonly own?: boolean
 }
 
-async function run({ seed, shape, raise, labels, pixelRatio }: Options) {
+async function run(options: Options) {
+  const { seed, shape, raise, labels, pixelRatio, own } = options
   await loadLargeGraphTools()
   let state = seed
   const next = () =>
@@ -77,7 +81,24 @@ async function run({ seed, shape, raise, labels, pixelRatio }: Options) {
   } as typeof getContext
 
   const host = document.querySelector<HTMLElement>('#graph')!
-  const renderer = new CanvasGraphRenderer({ pixelRatio: () => pixelRatio })
+  const flag: CanvasNodeVisual = {
+    body: () => ({}),
+    hitTest: () => false,
+    bounds: () => ({ minX: 0, minY: -70, maxX: 60, maxY: 0 }),
+    draw(context, { node }) {
+      context.fillStyle = node.style.fill
+      context.fillRect(20, -65, 35, 20)
+      context.fillRect(20, -65, 4, 65)
+    }
+  }
+  const renderer = new CanvasGraphRenderer({
+    pixelRatio: () => pixelRatio,
+    ...(own && {
+      visuals: {
+        node: ({ id }) => (Number(id.slice(1)) % 3 ? undefined : flag)
+      }
+    })
+  })
   let latest: RenderSnapshot | undefined
   const render = renderer.render.bind(renderer)
   renderer.render = (snapshot, frame) => {

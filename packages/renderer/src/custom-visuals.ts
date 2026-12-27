@@ -254,6 +254,11 @@ export class CanvasVisualRuntime<N, E> {
     return this.options.node !== undefined || this.options.edge !== undefined
   }
 
+  /** Whether edges can have a drawing of their own, which needs their shapes. */
+  drawsEdges(): boolean {
+    return this.options.edge !== undefined
+  }
+
   /** Continue the motion by some time. */
   advance(elapsedMs: number): void {
     this.frame = { timeMs: this.frame.timeMs + elapsedMs }
@@ -345,9 +350,8 @@ export class CanvasVisualRuntime<N, E> {
     const edges = new Map<string, EdgeEntry<N, E>>()
     const moving: ScreenBounds[] = []
     const invalidate = () => this.invalidate()
-    for (const node of snapshot.nodes) {
-      if (!node.style.visible || node.style.opacity <= 0 || !this.options.node)
-        continue
+    for (const node of this.options.node ? snapshot.nodes : []) {
+      if (!node.style.visible || node.style.opacity <= 0) continue
       const resolved = this.call(() => this.options.node!(node, snapshot))
       const chosen = reduced(snapshot, 'node', node.id)
         ? resolved?.simplified
@@ -378,9 +382,8 @@ export class CanvasVisualRuntime<N, E> {
         screenBounds
       })
     }
-    for (const edge of snapshot.edges) {
-      if (!edge.style.visible || edge.style.opacity <= 0 || !this.options.edge)
-        continue
+    for (const edge of this.options.edge ? snapshot.edges : []) {
+      if (!edge.style.visible || edge.style.opacity <= 0) continue
       const resolved = this.call(() => this.options.edge!(edge, snapshot))
       const chosen = reduced(snapshot, 'edge', edge.id)
         ? resolved?.simplified
