@@ -33,6 +33,9 @@ updates:
       - dependency-name: playwright
       # Has to stay on the version of playwright.
       - dependency-name: '@playwright/test'
+      # Has to stay on the version that Vite brings. A newer one refuses the
+      # browsers that Vite asks for.
+      - dependency-name: esbuild
       # Must not be newer than the oldest VS Code that the extension supports.
       - dependency-name: '@types/vscode'
       # The types follow the Node version that the repository runs on.

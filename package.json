@@ -173,7 +173,7 @@
     "@types/react-test-renderer": "^18.3.1",
     "ajv": "6.15.0",
     "elkjs": "0.12.1",
-    "esbuild": "0.28.2",
+    "esbuild": "0.21.5",
     "eslint": "^10.17.0",
     "graphology": "0.26.0",
     "graphology-types": "0.24.8",
