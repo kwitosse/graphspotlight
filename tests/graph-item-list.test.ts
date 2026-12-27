@@ -64,6 +64,83 @@ describe('graph item list', () => {
     expect(document.getElementById(help)!.textContent).toContain('arrow keys')
   })
 
+  describe('order', () => {
+    // A top-to-bottom tree, in an order that no person would read.
+    const tree: RawGraph = {
+      nodes: [
+        { id: 'z', position: { x: 200, y: 104 } },
+        { id: 'm', position: { x: 0, y: 200 } },
+        { id: 'a', position: { x: 0, y: 100 } },
+        { id: 'root', position: { x: 100, y: 0 } }
+      ],
+      edges: [
+        { source: 'a', target: 'm', directed: true },
+        { source: 'root', target: 'z', directed: true },
+        { source: 'root', target: 'a', directed: true }
+      ]
+    }
+    const texts = (rows: () => readonly Element[]) =>
+      rows().map((row) => row.textContent)
+
+    it('follows the data without the option', () => {
+      const { rows } = mount({ graph: tree })
+      expect(texts(rows).slice(0, 5)).toEqual(['z', 'm', 'a', 'root', 'a → m'])
+    })
+
+    it('reads rows, and edges by their nodes', () => {
+      const { rows } = mount({ graph: tree, options: { order: 'rows' } })
+      expect(texts(rows)).toEqual([
+        'root',
+        'a',
+        'z',
+        'm',
+        'root → a',
+        'root → z',
+        'a → m'
+      ])
+    })
+
+    it('reads columns or an own order, and changes it later', () => {
+      const { rows, handle } = mount({
+        graph: tree,
+        options: { order: 'columns' }
+      })
+      expect(texts(rows).slice(0, 4)).toEqual(['a', 'm', 'root', 'z'])
+      handle.update({ order: (a, b) => a.key.localeCompare(b.key) })
+      expect(texts(rows).slice(0, 4)).toEqual(['a', 'm', 'root', 'z'])
+      handle.update({ order: (a, b) => b.key.localeCompare(a.key) })
+      expect(texts(rows).slice(0, 4)).toEqual(['z', 'root', 'm', 'a'])
+      handle.update()
+      expect(texts(rows).slice(0, 4)).toEqual(['z', 'm', 'a', 'root'])
+    })
+
+    it('keeps its place when a node moves', () => {
+      const { list, press, active, rows } = mount({
+        graph: tree,
+        options: { order: 'rows' }
+      })
+      list.focus()
+      press('ArrowDown')
+      expect(active()).toBe('a')
+      engine!.updateNodePosition('a', { x: 0, y: 400 })
+      settle()
+      expect(texts(rows).slice(0, 4)).toEqual(['root', 'z', 'm', 'a'])
+      expect(active()).toBe('a')
+      press('ArrowUp')
+      expect(active()).toBe('m')
+    })
+
+    it('puts nodes without a position last', () => {
+      const { rows } = mount({
+        graph: {
+          nodes: [{ id: 'new' }, { id: 'old', position: { x: 0, y: 0 } }]
+        },
+        options: { order: 'rows' }
+      })
+      expect(texts(rows)).toEqual(['old', 'new'])
+    })
+  })
+
   it('names items with an empty label by their ID', () => {
     const { rows } = mount({
       graph: { nodes: [{ id: 'a', label: '' }, { id: 'b' }] }

@@ -322,6 +322,209 @@ describe('hierarchical layout with open groups', () => {
   })
 })
 
+/** Edges whose line passes behind a node that is not one of its ends. */
+function hiddenEdges(engine: GraphEngine): string[] {
+  const { nodes } = picture(engine)
+  const { edges } = engine.viewSnapshot()
+  const routes = new Map(
+    engine
+      .getLayoutArtifacts()
+      .edgeRoutes?.map(({ key, points }) => [key, points])
+  )
+  const centers = new Map(
+    engine.viewSnapshot().nodes.map(({ key, position }) => [key, position!])
+  )
+  return edges.flatMap(({ key: edge, sourceKey, targetKey }) => {
+    if (sourceKey === targetKey) return []
+    const points = routes.get(edge) ?? [
+      centers.get(sourceKey)!,
+      centers.get(targetKey)!
+    ]
+    return [...nodes].flatMap(([key, box]) => {
+      if (key === sourceKey || key === targetKey) return []
+      const isHit = points.slice(1).some((to, at) => {
+        const from = points[at]!
+        return Array.from({ length: 41 }, (_, step) => step / 40).some(
+          (share) => {
+            const x = from.x + (to.x - from.x) * share
+            const y = from.y + (to.y - from.y) * share
+            return (
+              x > box.left && x < box.right && y > box.top && y < box.bottom
+            )
+          }
+        )
+      })
+      return isHit ? [`${edge} is behind ${key}`] : []
+    })
+  })
+}
+
+describe('a direction of its own for a group', () => {
+  it.each(['direct', 'orthogonal'] as const)(
+    'keeps everything apart in 150 random graphs with %s edges',
+    async (edgeRouting) => {
+      for (let seed = 1; seed <= 150; seed++) {
+        const { graph, groups } = randomGraph(seed)
+        const direction = directions[(seed >> 1) % 4]!
+        const engine = await arrange(
+          graph,
+          groups,
+          createHierarchicalLayout({
+            direction,
+            edgeRouting,
+            groupDirections: Object.fromEntries(
+              groups.flatMap(({ id }, index) =>
+                (seed + index) % 3 === 0
+                  ? []
+                  : [[id, directions[(seed + index) % 4]!]]
+              )
+            )
+          })
+        )
+        expect(problems(engine), `seed ${seed}`).toEqual([])
+        expect(hiddenEdges(engine), `seed ${seed}`).toEqual([])
+        engine.destroy()
+      }
+    },
+    60_000
+  )
+
+  /** Three stages from top to bottom, and the second one has three steps. */
+  const stages: RawGraph = {
+    nodes: ['start', 'build', 'test', 'pack', 'end'].map((id) => ({ id })),
+    edges: [
+      ['start', 'build'],
+      ['build', 'test'],
+      ['test', 'pack'],
+      ['pack', 'end']
+    ].map(([source, target]) => ({
+      id: `${source}-${target}`,
+      source: source!,
+      target: target!,
+      directed: true
+    }))
+  }
+  const steps = [{ id: 'steps', nodeIds: ['build', 'test', 'pack'] }]
+  const placesOf = (engine: GraphEngine) =>
+    Object.fromEntries(
+      engine.viewSnapshot().nodes.map(({ key, position }) => [key, position!])
+    )
+
+  it('runs from left to right inside a picture from top to bottom', async () => {
+    const engine = await arrange(
+      stages,
+      steps,
+      createHierarchicalLayout({ groupDirections: { steps: 'LR' } })
+    )
+    const { start, build, test, pack, end } = placesOf(engine)
+    expect(new Set([build!.y, test!.y, pack!.y]).size).toBe(1)
+    expect(build!.x).toBeLessThan(test!.x)
+    expect(test!.x).toBeLessThan(pack!.x)
+    expect(start!.y).toBeLessThan(build!.y)
+    expect(end!.y).toBeGreaterThan(pack!.y)
+    // The edges end at the steps and not at the middle of the box.
+    const routes = engine.getLayoutArtifacts().edgeRoutes!
+    const entry = routes.find(({ key }) => key === 'start-build')!.points
+    expect(entry[entry.length - 1]).toEqual(build)
+    expect(entry[entry.length - 2]!.x).toBe(build!.x)
+    engine.destroy()
+  })
+
+  it('leaves the picture as it was without a matching open group', async () => {
+    const plain = createHierarchicalLayout()
+    const turned = createHierarchicalLayout({
+      groupDirections: { steps: 'LR', unknown: 'BT' }
+    })
+    for (const [layout, collapsed] of [
+      [turned, ['steps']],
+      [createHierarchicalLayout({ groupDirections: { steps: 'TB' } }), []]
+    ] as const) {
+      const engines = await Promise.all(
+        [plain, layout].map((layout) =>
+          arrange(stages, steps, layout, [...collapsed])
+        )
+      )
+      expect(placesOf(engines[1]!)).toEqual(placesOf(engines[0]!))
+      for (const engine of engines) engine.destroy()
+    }
+  })
+
+  it('is followed by the groups inside, unless they have their own', async () => {
+    const nested = [
+      { id: 'outer', nodeIds: ['start'] },
+      { id: 'inner', parentId: 'outer', nodeIds: ['build', 'test', 'pack'] }
+    ]
+    const both = async (groupDirections: Record<string, 'LR' | 'TB'>) => {
+      const engine = await arrange(
+        stages,
+        nested,
+        createHierarchicalLayout({ groupDirections })
+      )
+      expect(problems(engine)).toEqual([])
+      const { start, build, test } = placesOf(engine)
+      engine.destroy()
+      return [
+        start!.x < build!.x ? 'LR' : 'TB',
+        build!.x < test!.x ? 'LR' : 'TB'
+      ]
+    }
+    expect(await both({ outer: 'LR' })).toEqual(['LR', 'LR'])
+    expect(await both({ inner: 'LR' })).toEqual(['TB', 'LR'])
+    expect((await both({ outer: 'LR', inner: 'TB' }))[1]).toBe('TB')
+  })
+
+  it('keeps the order and the place of a picture before', async () => {
+    const layout = createHierarchicalLayout({
+      keepOrder: true,
+      groupDirections: { steps: 'LR' }
+    })
+    const engine = await arrange(stages, steps, layout)
+    const before = placesOf(engine)
+    await engine.startLayout(layout).finished
+    const after = placesOf(engine)
+    for (const [key, { x, y }] of Object.entries(before)) {
+      expect(after[key]!.x).toBeCloseTo(x, 6)
+      expect(after[key]!.y).toBeCloseTo(y, 6)
+    }
+    engine.destroy()
+  })
+
+  it('works without measured nodes and centers the picture', () => {
+    const snapshot = createGraphStore(stages).snapshot()
+    const padding = { top: 40, right: 28, bottom: 28, left: 28 }
+    const { positions, bounds, provenance } = createHierarchicalLayout({
+      center: { x: 100, y: 50 },
+      groupDirections: { steps: 'LR' }
+    }).run(snapshot, {
+      groups: [{ id: 'steps', nodeKeys: ['build', 'test', 'pack'], padding }]
+    })
+    expect(positions.map(({ key }) => key)).toEqual(
+      snapshot.nodes.map(({ key }) => key)
+    )
+    expect((bounds!.minX + bounds!.maxX) / 2).toBeCloseTo(100, 6)
+    expect((bounds!.minY + bounds!.maxY) / 2).toBeCloseTo(50, 6)
+    expect(provenance).toBeUndefined()
+  })
+
+  it('rejects unknown directions and compares the same ones as equal', () => {
+    expect(() =>
+      createHierarchicalLayout({ groupDirections: { steps: 'left' as never } })
+    ).toThrow(/group "steps" must be one of/)
+    expect(() =>
+      createHierarchicalLayout({ groupDirections: 'LR' as never })
+    ).toThrow(TypeError)
+    const key = (groupDirections: Record<string, 'LR' | 'TB'>) =>
+      createHierarchicalLayout({ groupDirections }).configurationKey
+    expect(key({ a: 'LR', b: 'TB' })).toBe(key({ b: 'TB', a: 'LR' }))
+    expect(key({ a: 'LR' })).not.toBe(key({ a: 'TB' }))
+    expect(key({})).toBe(createHierarchicalLayout().configurationKey)
+    const { options } = createHierarchicalLayout({
+      groupDirections: { a: 'LR' }
+    })
+    expect(options.groupDirections).toEqual({ a: 'LR' })
+  })
+})
+
 describe('open groups in the context of a layout', () => {
   const nested = [
     { id: 'outer', nodeIds: ['a'] },

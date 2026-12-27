@@ -27,7 +27,23 @@ export {
   selfLoopExtents
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
-export { observeFontLoads, usesFont } from './font-loads.js'
+export {
+  fontVersion,
+  observeFontLoads,
+  raiseFontVersion,
+  usesFont
+} from './font-loads.js'
+export {
+  fitNodeToLabel,
+  fittedLabelStyle,
+  isFittedSize,
+  normalizeLabelFit
+} from './fitted-nodes.js'
+export {
+  isOutside,
+  outsideLabelFrame,
+  type OutsideLabelFrame
+} from './outside-labels.js'
 export { loadLargeGraphTools } from './large-graphs.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'

@@ -587,10 +587,19 @@ describe('subtree wedges in the radial layout', () => {
         direction: seed % 2 ? 'clockwise' : 'counterclockwise'
       } as const
       crossingsBefore += countCrossings(
-        lines(snapshot, createRadialLayout(options).run(snapshot, { geometry }))
+        lines(
+          snapshot,
+          createRadialLayout({ ...options, placement: 'even' }).run(snapshot, {
+            geometry
+          })
+        )
       )
       const layout = createRadialLayout({ ...options, placement: 'subtree' })
       const result = layout.run(snapshot, { geometry })
+      // A tree does the same without the option.
+      expect(createRadialLayout(options).run(snapshot, { geometry })).toEqual(
+        result
+      )
       const edges = lines(snapshot, result)
       expect(countCrossings(edges)).toBe(0)
       expect(countOverlaps(result, geometry)).toBe(0)

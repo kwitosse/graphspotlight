@@ -4,6 +4,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { readTopology } from './topology.js'
 import { createSeededRandom, isSeed } from './seeded-random.js'
 
 export interface BetweennessEstimateOptions {
@@ -165,27 +166,21 @@ function readArcs(
   graph: GraphSnapshot,
   direction: TraversalDirection
 ): { offsets: Int32Array; targets: Int32Array } {
-  const size = graph.nodes.length
-  const indices = new Map(graph.nodes.map(({ key }, index) => [key, index]))
-  const neighbors: number[][] = Array.from({ length: size }, () => [])
-  for (const edge of graph.edges) {
-    const source = indices.get(edge.sourceKey)
-    const target = indices.get(edge.targetKey)
-    if (source === undefined || target === undefined || source === target)
-      continue
-    if (direction !== 'in' || !edge.directed) neighbors[source].push(target)
-    if (direction !== 'out' || !edge.directed) neighbors[target].push(source)
-  }
+  const { size, arcs } = readTopology(graph)
+  const all = arcs(direction)
   const offsets = new Int32Array(size + 1)
-  const targets: number[] = []
+  const targets = new Int32Array(all.targets.length)
   const seen = new Int32Array(size).fill(-1)
-  neighbors.forEach((list, node) => {
-    for (const target of list) {
+  let end = 0
+  for (let node = 0; node < size; node += 1) {
+    seen[node] = node
+    for (let i = all.offsets[node]; i < all.offsets[node + 1]; i += 1) {
+      const target = all.targets[i]
       if (seen[target] === node) continue
       seen[target] = node
-      targets.push(target)
+      targets[end++] = target
     }
-    offsets[node + 1] = targets.length
-  })
-  return { offsets, targets: Int32Array.from(targets) }
+    offsets[node + 1] = end
+  }
+  return { offsets, targets }
 }

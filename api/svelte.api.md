@@ -364,6 +364,7 @@ interface GraphProps {
     readonly makeRoom?: boolean;
     readonly pinnedNodeIds?: readonly GraphId[];
     readonly pinOnDrag?: boolean;
+    readonly rerouteOnDrag?: ObstacleRouterOptions | boolean;
     readonly theme?: RenderThemeInput;
     readonly interactionStyles?: InteractionStyleInput;
     readonly interactionStyleMode?: InteractionStyleMode;

@@ -69,6 +69,7 @@ export function openDiagram(format: DiagramFormat, text: string) {
       groups: document.groups,
       groupNames: document.groups.map(describeGroup),
       direction,
+      groupDirections: document.groupDirections,
       /** Where the text mentions something, to jump there from the graph. */
       lineOfNode: (id: string) => document.lines.nodes.get(id)?.[0],
       lineOfEdge: (id: string) => document.lines.edges.get(id)

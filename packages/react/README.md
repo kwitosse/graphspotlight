@@ -150,7 +150,8 @@ boxes and buttons need the default Canvas renderer. See
 ```
 
 The graph measures the content and keeps the cards apart. Cards can be dragged, and
-their buttons and links keep working.
+their buttons and links keep working. Wrap a row in `GraphRow`, and an edge can
+connect to it, for example from column to column in a database schema.
 
 ## Search, filter and inspect
 

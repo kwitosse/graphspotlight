@@ -5,6 +5,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { Community } from './ranking.js'
+import { readTopology } from './topology.js'
 import { createSeededRandom, isSeed } from './seeded-random.js'
 
 export interface ModularityOptions<EdgeData = unknown> {
@@ -136,17 +137,16 @@ function readGraph<N, E>(
   graph: GraphSnapshot<N, E>,
   weight: ((edge: GraphEdge<E>) => number) | undefined
 ): Level {
-  const indices = new Map(graph.nodes.map(({ key }, index) => [key, index]))
+  const { sources, targets } = readTopology(graph)
   const ends: number[] = []
   const values: number[] = []
   let largest = 0
-  for (const edge of graph.edges) {
-    const value = weight ? weight(edge) : 1
+  for (let edge = 0; edge < sources.length; edge += 1) {
+    const value = weight ? weight(graph.edges[edge]) : 1
     if (!Number.isFinite(value) || value < 0) invalid('weight')
-    const source = indices.get(edge.sourceKey)
-    const target = indices.get(edge.targetKey)
-    if (source === undefined || target === undefined || source === target)
-      continue
+    const source = sources[edge]
+    const target = targets[edge]
+    if (source === -1 || source === target) continue
     ends.push(source, target)
     values.push(value)
     largest = Math.max(largest, value)

@@ -12,6 +12,7 @@ import {
   type Lineage
 } from './manifest'
 import { Details, Overview } from './panel'
+import { sampleColumns } from './sample-columns'
 import { Search } from './search'
 
 /** Above this size the page starts with one item and what is around it. */
@@ -21,6 +22,8 @@ const MOST = 300
 const STEPS = [1, 2, 3, Infinity]
 
 const sample = readLineage(sampleManifest, sampleResults)
+for (const [id, columns] of sampleColumns)
+  sample.items.get(id)!.columns = columns
 
 export function App() {
   const [lineage, setLineage] = useState<Lineage>(sample)
@@ -32,6 +35,7 @@ export function App() {
   )
   /** Stays in place while nothing is selected. */
   const [center, setCenter] = useState(selected)
+  const [showsColumns, setShowsColumns] = useState(false)
   const [problem, setProblem] = useState('')
   const panel = useRef<HTMLElement>(null)
   const page = document.documentElement
@@ -45,12 +49,18 @@ export function App() {
       steps === null
         ? new Set(lineage.items.keys())
         : around(lineage, center, steps),
-    [lineage, center, steps]
+    // The whole project stays as it is when the selection changes.
+    [lineage, steps === null ? '' : center, steps]
   )
   const highlighted = useMemo(
     () =>
       selected && steps === null ? around(lineage, selected, Infinity) : null,
     [lineage, selected, steps]
+  )
+
+  const hasColumns = useMemo(
+    () => [...lineage.items.values()].some(({ columns }) => columns.length > 0),
+    [lineage]
   )
 
   function select(id: string) {
@@ -127,6 +137,9 @@ export function App() {
             selected={selected}
             highlighted={highlighted}
             dark={dark}
+            // The boxes are different ones, so the graph starts again.
+            key={String(hasColumns && showsColumns)}
+            showsColumns={hasColumns && showsColumns}
             onSelect={select}
           />
         ) : (
@@ -157,7 +170,23 @@ export function App() {
           <output>
             {visible.size} of {lineage.items.size}
           </output>
+          {hasColumns && (
+            <label title="Lines connect columns with the same name">
+              <input
+                type="checkbox"
+                checked={showsColumns}
+                onChange={({ target }) => setShowsColumns(target.checked)}
+              />{' '}
+              Columns
+            </label>
+          )}
         </div>
+        {hasColumns && showsColumns && (
+          <p className="column-hint">
+            Lines connect columns with the same name. Click a column to follow
+            it.
+          </p>
+        )}
         {problem && (
           <div className="problem" role="alert">
             <p>{problem}</p>

@@ -1,3 +1,7 @@
+import {
+  DEFAULT_GROUP_BOX_PADDING,
+  type GraphGroupBoxPadding
+} from './group-box-padding.js'
 import type { EngineMount } from './engine-lifecycle.js'
 import type { GraphEngine } from './graph-engine.js'
 import type {
@@ -37,6 +41,7 @@ import { ArrangedNodes } from './arranged-nodes.js'
 import type { ClearItems } from './clear-items.js'
 import { HiddenItems } from './hidden-items.js'
 import { PinnedNodes } from './pins.js'
+import type { RerouteHistory, RoutedPicture } from './reroute-edges.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
@@ -46,8 +51,10 @@ import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type {
   CustomGraphLayout,
+  LayoutEdgeRoute,
   LayoutResult,
-  LayoutGeometrySnapshot
+  LayoutGeometrySnapshot,
+  ResolvedObstacleRouterOptions
 } from '@graphspotlight/layouts'
 import { RenderRecordCache } from './render-record-cache.js'
 import type { RenderSnapshotCache } from './engine-render-snapshot.js'
@@ -57,6 +64,7 @@ import type {
   InteractionStylePalettes,
   PendingRender
 } from './engine-rendering.js'
+import type { FittedNodes } from './node-size.js'
 import {
   type GraphLayoutArtifacts,
   EMPTY_LAYOUT_ARTIFACTS
@@ -94,6 +102,9 @@ export class EngineState<NodeData, EdgeData> {
   styleGeometryRevision = 0
 
   readonly nodeMeasurements = new NodeMeasurementRegistry()
+  readonly fittedNodes: FittedNodes = new Map()
+  /** The fonts that sizes in `layoutGeometry` were measured with. */
+  layoutGeometryFonts = 0
 
   additionalLabels!: readonly AdditionalLabel[]
 
@@ -103,11 +114,22 @@ export class EngineState<NodeData, EdgeData> {
 
   raiseActiveItems = false
 
+  /** Of the group boxes on screen. Edges to a group end at them. */
+  groupBoxPadding: Required<GraphGroupBoxPadding> = DEFAULT_GROUP_BOX_PADDING
+
   readonly hiddenItems = new HiddenItems()
 
   readonly pins = new PinnedNodes()
   /** Pins what a person moves. */
   pinOnDrag = false
+  /** Routes edges again after a person has moved nodes. Null turns it off. */
+  rerouteOnDrag: ResolvedObstacleRouterOptions | null = null
+  /** The nodes and sizes for which the layout made its routes. */
+  routedFor: RoutedPicture | null = null
+  /** The routes since then, for each arrangement of the nodes. */
+  reroutes: RerouteHistory | null = null
+  /** Old routes with new ends, until the new routes are ready. */
+  heldRoutes: ReadonlyMap<string, LayoutEdgeRoute> | null = null
 
   viewRuntime!: GraphViewRuntime<NodeData, EdgeData>
 
@@ -251,6 +273,9 @@ export class EngineState<NodeData, EdgeData> {
   routesCheckedIn: object | null = null
   /** The layout artifacts without the routes that do not fit this view. */
   shownArtifacts: GraphLayoutArtifacts | null = null
+
+  /** Where the names of circles and trees have room, see `outward` in a layout. */
+  outward: ReadonlyMap<string, number> = new Map()
 
   layoutGeometry: LayoutGeometrySnapshot | null = null
   /** The current geometry, if a layout and not the application asked for it. */

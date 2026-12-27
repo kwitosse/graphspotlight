@@ -127,7 +127,10 @@ export function freezeLayoutResult(
         Object.freeze({
           id: nodePosition.id,
           key: nodePosition.key,
-          position: freezePoint(nodePosition.position)
+          position: freezePoint(nodePosition.position),
+          ...(nodePosition.outward === undefined
+            ? {}
+            : { outward: nodePosition.outward })
         })
       )
     ),
@@ -135,6 +138,30 @@ export function freezeLayoutResult(
     ...(provenance === undefined
       ? {}
       : { provenance: freezeLayoutGeometryProvenance(provenance) })
+  })
+}
+
+/**
+ * Adds the direction away from a center to each node that has one. A node in the
+ * center has no direction.
+ */
+export function withOutward(
+  result: LayoutResult,
+  centerOf: (key: string) => Point | undefined
+): LayoutResult {
+  return Object.freeze({
+    ...result,
+    positions: Object.freeze(
+      result.positions.map((node) => {
+        const center = centerOf(node.key)
+        if (!center) return node
+        const x = node.position.x - center.x,
+          y = node.position.y - center.y
+        return Math.hypot(x, y) < 1e-6
+          ? node
+          : Object.freeze({ ...node, outward: Math.atan2(y, x) })
+      })
+    )
   })
 }
 

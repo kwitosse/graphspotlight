@@ -1,9 +1,10 @@
-import type {
-  GraphId,
-  Point,
-  RawEdge,
-  RawGraph,
-  RawNode
+import {
+  GRAPHORA_EDGE_GROUPS_ATTRIBUTE,
+  type GraphId,
+  type Point,
+  type RawEdge,
+  type RawGraph,
+  type RawNode
 } from '@graphspotlight/core'
 import type { GraphViewGroup } from '@graphspotlight/engine'
 
@@ -40,10 +41,13 @@ export function fromGoJS<Node extends GoJSNodeData, Link extends GoJSLinkData>(
   const nodes: RawNode<Node>[] = []
   const edges: RawEdge<Link>[] = []
   const groups = new Map<GraphId, GraphViewGroup & { nodeIds: GraphId[] }>()
-  /** Links with a loose end or a group at one end. They cannot be drawn. */
+  /** Links with a loose end, or between a group and its own content. */
   const skippedLinks: Link[] = []
 
+  const groupOf = new Map<GraphId, GraphId>()
+
   for (const { key, text, isGroup, group } of nodeData) {
+    if (group !== undefined) groupOf.set(key!, group)
     if (!isGroup) continue
     groups.set(key!, {
       id: String(key),
@@ -66,13 +70,27 @@ export function fromGoJS<Node extends GoJSNodeData, Link extends GoJSLinkData>(
       groups.get(data.group)?.nodeIds.push(data.key!)
   }
 
+  /** Whether a node is in this group, directly or in a group inside it. */
+  const isInside = (node: GraphId, key: GraphId | undefined) => {
+    let group = groupOf.get(node)
+    while (group !== undefined && group !== key) group = groupOf.get(group)
+    return group !== undefined
+  }
+  /** An edge always connects nodes. For a group, any node in it will do. */
+  const nodeAt = (key: GraphId | undefined) =>
+    key !== undefined && groups.has(key)
+      ? nodes.find(({ id }) => isInside(id, key))?.id
+      : key
+
   for (const data of linkData) {
     const { key, from, to, text } = data
+    const source = nodeAt(from)
+    const target = nodeAt(to)
     if (
-      from === undefined ||
-      to === undefined ||
-      groups.has(from) ||
-      groups.has(to)
+      source === undefined ||
+      target === undefined ||
+      isInside(source, to) ||
+      isInside(target, from)
     ) {
       skippedLinks.push(data)
       continue
@@ -80,10 +98,19 @@ export function fromGoJS<Node extends GoJSNodeData, Link extends GoJSLinkData>(
     edges.push({
       // Without an ID, GraphSpotlight generates one from the endpoints.
       ...(key !== undefined && { id: key }),
-      source: from,
-      target: to,
+      source,
+      target,
       data,
-      ...(text !== undefined && { label: text })
+      ...(text !== undefined && { label: text }),
+      // The edge ends at the box of the group while it is open.
+      ...((groups.has(from!) || groups.has(to!)) && {
+        attributes: {
+          [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: {
+            ...(groups.has(from!) && { source: String(from) }),
+            ...(groups.has(to!) && { target: String(to) })
+          }
+        }
+      })
     })
   }
 

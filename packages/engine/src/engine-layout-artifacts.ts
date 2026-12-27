@@ -1,4 +1,5 @@
-import { getSourceNodeSize } from '@graphspotlight/core'
+import { fontVersion } from '@graphspotlight/renderer/internal'
+import { ownNodeSize } from './node-size.js'
 import type { EngineState } from './engine-state.js'
 import {
   type CreateLayoutGeometryOptions,
@@ -82,7 +83,7 @@ export function createLayoutGeometry<NodeData, EdgeData>(
     },
     snapshot.view,
     (key) => styles.nodes.get(key)?.node,
-    (key) => runtime.nodeMeasurements.get(key)
+    (node) => ownNodeSize(runtime, node, styles)
   )
   if (!options.measureLabels) return geometry
   const generation = runtime.layoutGeometryGeneration
@@ -124,7 +125,10 @@ export function estimateLabelSizes<NodeData, EdgeData>(
   const measured = new Map(
     runtime.layoutGeometry?.labels.map((label) => [label.id, label])
   )
-  const { labels } = createArtifactRepairSnapshot(runtime)
+  // The size of a fitted node already has room for its label.
+  const labels = createArtifactRepairSnapshot(runtime).labels.filter(
+    ({ scalesWithZoom }) => !scalesWithZoom
+  )
   if (labels.length === 0) return undefined
   return Object.freeze(
     labels.map((label) =>
@@ -165,10 +169,9 @@ export function setLayoutGeometry<NodeData, EdgeData>(
         )
   if (nextGeometry !== null) {
     const nodes = new Map(nextGeometry.nodes.map((node) => [node.key, node]))
+    const styles = getEvaluatedStyles(runtime, viewSnapshot)
     for (const node of viewSnapshot.nodes) {
-      const measurement =
-        getSourceNodeSize(node.attributes) ??
-        runtime.nodeMeasurements.get(node.key)
+      const measurement = ownNodeSize(runtime, node, styles)
       const supplied = nodes.get(node.key)
       if (
         measurement &&
@@ -182,6 +185,7 @@ export function setLayoutGeometry<NodeData, EdgeData>(
     }
   }
   runtime.layoutGeometry = nextGeometry
+  runtime.layoutGeometryFonts = fontVersion()
   runtime.layoutGeometryGeneration += 1
   releaseLayoutArtifacts(runtime)
   invalidateActiveLayoutsForGeometryChange(runtime)
@@ -271,6 +275,11 @@ export function applyLayoutResult<NodeData, EdgeData>(
     runtime.renderSuppressionDepth += 1
     runtime.viewportGeneration++
     runtime.viewport = constrainCamera(runtime, nextViewport)
+    runtime.outward = outwardAfter(
+      runtime,
+      result,
+      result.positions.length < snapshotBefore.nodes.length
+    )
     // A result for some of the nodes, such as an insertion, is no new layout.
     if (result.positions.length === snapshotBefore.nodes.length)
       clearLayoutArtifacts(runtime)
@@ -337,9 +346,17 @@ export function applyLayoutResult<NodeData, EdgeData>(
           artifactUpdates,
           runtime.layoutGeometry?.provenance ?? null
         )
-        if (artifactUpdates.edgeRoutes !== undefined)
+        if (artifactUpdates.edgeRoutes !== undefined) {
           runtime.keepsUnmovedRoutes =
-            geometryBefore === null || ownLayout?.keepsUnmovedRoutes === true
+            geometryBefore === null ||
+            ownLayout?.keepsUnmovedRoutes === true ||
+            runtime.rerouteOnDrag !== null
+          runtime.reroutes = null
+          runtime.routedFor = {
+            nodes: runtime.engine.viewSnapshot().nodes,
+            geometry: runtime.layoutGeometry
+          }
+        }
         runtime.renderSnapshotCache = null
       } else if (
         geometryBefore !== null &&
@@ -371,9 +388,24 @@ export function applyLayoutResult<NodeData, EdgeData>(
   })
 }
 
+/** The directions of names once this result applies. */
+export function outwardAfter<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  { positions }: LayoutResult,
+  partial: boolean
+): ReadonlyMap<string, number> {
+  const next = new Map(partial ? runtime.outward : [])
+  for (const { key, outward } of positions)
+    if (outward === undefined) next.delete(key)
+    else next.set(key, outward)
+  return next
+}
+
 export function clearLayoutArtifacts<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
+  runtime.heldRoutes = null
+  runtime.reroutes = null
   if (runtime.layoutArtifacts === EMPTY_LAYOUT_ARTIFACTS) return
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.renderSnapshotCache = null
@@ -383,9 +415,11 @@ export function clearLayoutArtifacts<NodeData, EdgeData>(
 function releaseLayoutArtifacts<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
-  const { edgeRoutes } = runtime.layoutArtifacts
+  const { reroutes, layoutArtifacts } = runtime
+  const { edgeRoutes } = layoutArtifacts
   clearLayoutArtifacts(runtime)
   if (!runtime.keepsUnmovedRoutes || edgeRoutes === null) return
+  runtime.reroutes = reroutes
   runtime.layoutArtifacts = Object.freeze({
     ...EMPTY_LAYOUT_ARTIFACTS,
     edgeRoutes
@@ -402,15 +436,28 @@ export function currentLayoutArtifacts<NodeData, EdgeData>(
   if (!runtime.keepsUnmovedRoutes) return runtime.layoutArtifacts
   const state = runtime.viewRuntime.getState()
   if (state.status === 'stale') return EMPTY_LAYOUT_ARTIFACTS
-  const { layoutArtifacts: placed } = runtime
   if (
     runtime.shownArtifacts === null ||
     runtime.routesCheckedFor !== state.snapshot ||
-    runtime.routesCheckedIn !== placed
+    runtime.routesCheckedIn !== runtime.layoutArtifacts
   ) {
+    // After undo, the nodes are back where they already had routes.
+    if (runtime.reroutes !== null)
+      runtime.layoutArtifacts =
+        runtime.reroutes.find(state.snapshot) ?? runtime.layoutArtifacts
+    const { layoutArtifacts: placed, heldRoutes: held } = runtime
     runtime.routesCheckedFor = state.snapshot
     runtime.routesCheckedIn = placed
-    runtime.shownArtifacts = keepUnmovedRoutes(placed, state.snapshot)
+    const kept = keepUnmovedRoutes(placed, state.snapshot)
+    runtime.shownArtifacts = held
+      ? Object.freeze({
+          ...kept,
+          edgeRoutes: Object.freeze([
+            ...(kept.edgeRoutes ?? []),
+            ...held.values()
+          ])
+        })
+      : kept
   }
   return runtime.shownArtifacts
 }
@@ -557,6 +604,12 @@ export function validateLayoutResultForView<NodeData, EdgeData>(
     throw new TypeError('Layout result positions must be an array.')
   }
   validateLayoutBounds(result.bounds)
+  if (
+    result.positions.some(
+      (node) => node?.outward !== undefined && !Number.isFinite(node.outward)
+    )
+  )
+    throw new TypeError('The outward angle of a node must be finite.')
   const seenKeys = new Set<InternalGraphId>()
   const nodesByKey = new Map(snapshot.nodes.map((node) => [node.key, node]))
 

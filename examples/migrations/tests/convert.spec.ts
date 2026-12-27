@@ -119,10 +119,10 @@ test('yFiles nodes, nested groups and edges convert', () => {
     labels: [{ text: 'calls' }],
     tag: { n: 1 }
   })
-  const toGroup = edge(b, team)
+  const inside = edge(a, company)
   const source = {
     nodes: [a, company, team, b],
-    edges: [edge(a, b), toGroup],
+    edges: [edge(a, b), edge(b, team), inside],
     isGroupNode: (item: YFilesNode) => item === company || item === team,
     getParent: (item: YFilesNode) => parents.get(item) ?? null
   }
@@ -134,13 +134,22 @@ test('yFiles nodes, nested groups and edges convert', () => {
       { id: 'a', label: 'A', data: { id: 'a' }, position: { x: 120, y: 20 } },
       { id: 'b', label: 'b', data: { id: 'b' }, position: { x: 220, y: 20 } }
     ],
-    edges: [{ source: 'a', target: 'b', label: 'calls', data: { n: 1 } }]
+    edges: [
+      { source: 'a', target: 'b', label: 'calls', data: { n: 1 } },
+      {
+        source: 'b',
+        target: 'a',
+        label: 'calls',
+        data: { n: 1 },
+        attributes: { 'graphora:edgeGroups': { target: 'team' } }
+      }
+    ]
   })
   expect(result.groups).toEqual([
     { id: 'company', label: 'Company', nodeIds: [] },
     { id: 'team', parentId: 'company', nodeIds: ['a'] }
   ])
-  expect(result.skippedEdges).toEqual([toGroup])
+  expect(result.skippedEdges).toEqual([inside])
 
   const other = fromYFiles(source, { nodeId, edgeId: () => 'e' })
   expect(other.graph.nodes[0]).not.toHaveProperty('position')
@@ -158,7 +167,8 @@ test('GoJS model arrays convert to nodes, groups and edges', () => {
     { key: 'e', from: 1, to: -2, text: 'calls' },
     { from: -2, to: 1 },
     { from: 1, to: 'team' },
-    { from: 1 }
+    { from: 1 },
+    { from: 'company', to: -2 }
   ]
   const result = fromGoJS(nodes, links, {
     position: ({ key }) => (key === 1 ? { x: 5, y: 0 } : undefined)
@@ -170,7 +180,13 @@ test('GoJS model arrays convert to nodes, groups and edges', () => {
     ],
     edges: [
       { id: 'e', source: 1, target: -2, label: 'calls', data: links[0] },
-      { source: -2, target: 1, data: links[1] }
+      { source: -2, target: 1, data: links[1] },
+      {
+        source: 1,
+        target: -2,
+        data: links[4],
+        attributes: { 'graphora:edgeGroups': { source: 'company' } }
+      }
     ]
   })
   expect(result.groups).toEqual([

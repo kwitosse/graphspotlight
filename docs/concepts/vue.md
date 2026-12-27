@@ -258,7 +258,7 @@ All options are in [search, filter and inspect](../guides/explore.md).
 
 Props mirror the React `GraphProps` without the callback props: `graph`,
 `graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`,
-`followNewNodes`, `makeRoom`, `pinnedNodeIds`, `pinOnDrag`, `theme`,
+`followNewNodes`, `makeRoom`, `pinnedNodeIds`, `pinOnDrag`, `rerouteOnDrag`, `theme`,
 `interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
 `viewFilters`, `groups`, `collapsedGroupIds`, `defaultCollapsedGroupIds`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,

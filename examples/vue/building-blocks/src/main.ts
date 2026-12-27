@@ -657,6 +657,7 @@ const PinnedGraph = defineComponent(() => {
       graphUpdatePolicy: 'preserve',
       makeRoom: true,
       pinOnDrag: true,
+      rerouteOnDrag: true,
       // In a template: v-model:pinned-node-ids="pinned"
       pinnedNodeIds: pinned.value,
       'onUpdate:pinnedNodeIds': (ids: readonly GraphId[]) => {
