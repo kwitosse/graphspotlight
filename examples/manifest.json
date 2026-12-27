@@ -830,6 +830,45 @@
       ]
     },
     {
+      "id": "react-dbt-lineage",
+      "title": "Open your dbt project as a lineage graph",
+      "section": "react",
+      "task": "explore",
+      "description": "Open manifest.json from your own dbt project. See what depends on a model, which tests failed and what is slow. The file stays in your browser.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "selection",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/dbt-lineage",
+      "sourcePath": "examples/react/dbt-lineage/src/lineage-graph.tsx",
+      "previewPath": "../react/dbt-lineage/index.html",
+      "buildScript": "examples:build:react-dbt-lineage",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/dbt-lineage.html",
+      "prompt": "Select a model to see what depends on it, or open your own manifest.json.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A small sample project from dbt Labs with additions of ours. One test fails on purpose."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Layouts API",
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
+        }
+      ]
+    },
+    {
       "id": "react-npm-time-machine",
       "title": "See how npm installs grew and shrank",
       "section": "react",

@@ -17,9 +17,10 @@ the Inter and DejaVu Sans Mono fonts, and Playwright's Chromium. Pass
 | Result                                                                                | Size        |
 | ------------------------------------------------------------------------------------- | ----------- |
 | `launch-video.mp4`, no sound                                                          | 1920 x 1080 |
-| `stable-update-loop.mp4`, the first scene as a loop                                   | 1280 x 720  |
+| `stable-update-loop.mp4`, one scene as a loop                                         | 1280 x 720  |
 | `still-1-stable-update.png`, `still-2-service-map.png`, `still-3-knowledge-graph.png` | 1920 x 1080 |
-| `poster.png`                                                                          | 1920 x 1080 |
+| `still-4-agent-replay.png`                                                            | 1920 x 1080 |
+| `poster.png`, the graph of the start page                                             | 1920 x 1080 |
 | `social-card.png`                                                                     | 1200 x 630  |
 
 ## Change something
@@ -31,5 +32,7 @@ the Inter and DejaVu Sans Mono fonts, and Playwright's Chromium. Pass
   card. Add `--compose-only` to see a change there without filming.
 - [recorder.mjs](recorder.mjs) stops the page's clock and takes one screenshot
   for each 1/30 second, so a slow computer gives the same video.
+
+The run in the agent replay is staged. Never call it a recording.
 
 Look at the result before you use it, at full size and at 640 pixels wide.

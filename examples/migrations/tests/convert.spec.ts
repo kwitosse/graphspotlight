@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
 import cytoscape, { type ElementDefinition } from 'cytoscape'
 import { fromCytoscape } from '../cytoscape/convert'
+import { fromGoJS } from '../gojs/convert'
 import { fromReactFlow } from '../react-flow/convert'
 import { fromVisNetwork } from '../vis-network/convert'
+import { fromYFiles, type YFilesNode } from '../yfiles/convert'
 
 test('React Flow positions become centers in graph coordinates', () => {
   const nodes = [
@@ -94,4 +96,86 @@ test('vis-network positions are kept on request', () => {
     { id: 1, label: '1', data: nodes[0], position: { x: 5, y: 0 } },
     { id: 2, label: '2', data: nodes[1] }
   ])
+})
+
+// yFiles needs a license, so this graph only has the members that are read.
+test('yFiles nodes, nested groups and edges convert', () => {
+  const node = (id: string, x: number, text?: string): YFilesNode => ({
+    layout: { x, y: 10, width: 40, height: 20 },
+    labels: text === undefined ? [] : [{ text }],
+    tag: { id }
+  })
+  const company = node('company', 0, 'Company')
+  const team = node('team', 0)
+  const a = node('a', 100, 'A')
+  const b = node('b', 200)
+  const parents = new Map([
+    [team, company],
+    [a, team]
+  ])
+  const edge = (sourceNode: YFilesNode, targetNode: YFilesNode) => ({
+    sourceNode,
+    targetNode,
+    labels: [{ text: 'calls' }],
+    tag: { n: 1 }
+  })
+  const toGroup = edge(b, team)
+  const source = {
+    nodes: [a, company, team, b],
+    edges: [edge(a, b), toGroup],
+    isGroupNode: (item: YFilesNode) => item === company || item === team,
+    getParent: (item: YFilesNode) => parents.get(item) ?? null
+  }
+  const nodeId = ({ tag }: YFilesNode) => (tag as { id: string }).id
+
+  const result = fromYFiles(source, { nodeId, keepPositions: true })
+  expect(result.graph).toEqual({
+    nodes: [
+      { id: 'a', label: 'A', data: { id: 'a' }, position: { x: 120, y: 20 } },
+      { id: 'b', label: 'b', data: { id: 'b' }, position: { x: 220, y: 20 } }
+    ],
+    edges: [{ source: 'a', target: 'b', label: 'calls', data: { n: 1 } }]
+  })
+  expect(result.groups).toEqual([
+    { id: 'company', label: 'Company', nodeIds: [] },
+    { id: 'team', parentId: 'company', nodeIds: ['a'] }
+  ])
+  expect(result.skippedEdges).toEqual([toGroup])
+
+  const other = fromYFiles(source, { nodeId, edgeId: () => 'e' })
+  expect(other.graph.nodes[0]).not.toHaveProperty('position')
+  expect(other.graph.edges![0]!.id).toBe('e')
+})
+
+test('GoJS model arrays convert to nodes, groups and edges', () => {
+  const nodes = [
+    { key: 1, text: 'One', group: 'team' },
+    { key: 'team', text: 'Team', isGroup: true, group: 'company' },
+    { key: 'company', isGroup: true },
+    { key: -2 }
+  ]
+  const links = [
+    { key: 'e', from: 1, to: -2, text: 'calls' },
+    { from: -2, to: 1 },
+    { from: 1, to: 'team' },
+    { from: 1 }
+  ]
+  const result = fromGoJS(nodes, links, {
+    position: ({ key }) => (key === 1 ? { x: 5, y: 0 } : undefined)
+  })
+  expect(result.graph).toEqual({
+    nodes: [
+      { id: 1, label: 'One', data: nodes[0], position: { x: 5, y: 0 } },
+      { id: -2, label: '-2', data: nodes[3] }
+    ],
+    edges: [
+      { id: 'e', source: 1, target: -2, label: 'calls', data: links[0] },
+      { source: -2, target: 1, data: links[1] }
+    ]
+  })
+  expect(result.groups).toEqual([
+    { id: 'team', label: 'Team', parentId: 'company', nodeIds: [1] },
+    { id: 'company', nodeIds: [] }
+  ])
+  expect(result.skippedLinks).toEqual([links[2], links[3]])
 })

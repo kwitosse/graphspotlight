@@ -100,6 +100,37 @@ describe('verified family publication', () => {
     expect(publish.mock.calls).toEqual([[engine]])
   })
 
+  it('publishes the rest when npm refuses one package, and then fails', async () => {
+    const adapter = {
+      name: '@graphspotlight/adapter-new',
+      integrity: 'sha512-adapter',
+      dependencies: [core.name]
+    }
+    const view = {
+      name: '@graphspotlight/view',
+      integrity: 'sha512-view',
+      dependencies: [adapter.name]
+    }
+    const family = [core, adapter, view, engine]
+    const registry = new Map<string, string>()
+    let isAllowed = false
+    const publish = vi.fn(({ name, integrity }: typeof core) => {
+      if (name === adapter.name && !isAllowed) throw new Error('ENEEDAUTH')
+      registry.set(name, integrity)
+    })
+    const lookup = ({ name }: typeof core) => registry.get(name)
+
+    await expect(
+      publishVerifiedFamily(family, lookup, publish)
+    ).rejects.toThrow(`Not published: ${adapter.name}, ${view.name}.`)
+    expect([...registry.keys()]).toEqual([core.name, engine.name])
+
+    isAllowed = true
+    await expect(
+      publishVerifiedFamily(family, lookup, publish)
+    ).resolves.toEqual({ published: [adapter.name, view.name], reused: 2 })
+  })
+
   it('never publishes any missing package if an existing version differs', async () => {
     const publish = vi.fn()
     const lookup = ({ name }: typeof core) =>

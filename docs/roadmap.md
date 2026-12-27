@@ -10,8 +10,8 @@ what we are still deciding. It is a plan, not a promise, and it has no dates.
 
 ## Next
 
-- Mermaid and Graphviz diagrams as graphs
-- Smoother dragging and hover in very large graphs
+- Your own React components as nodes
+- Neo4j results as graphs, and a legend that filters
 - Fixes for problems we find while testing
 
 The [project status](./project-status.html) lists what is already available.

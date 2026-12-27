@@ -37,7 +37,7 @@ npm install @graphspotlight/react @graphspotlight/layouts
 
 The TypeScript quickstart lists its own command. The
 [installation guide](./isolated-consumers.md) also covers Next.js, workers and a
-content security policy. All 23 SDK packages are available on npm as `0.1.0-alpha.5`.
+content security policy. All 24 SDK packages are available on npm as `0.1.0-alpha.6`.
 
 ## What GraphSpotlight does for you
 
@@ -59,7 +59,7 @@ parts, and [project status](../project-status.md) lists the current limits.
 6. [Browse the examples](../examples/) or
    [open the dependency explorer](../../react/explorer/index.html).
 
-Coming from React Flow, Cytoscape.js or vis-network? [Move your graph](../migrations/).
+Coming from React Flow, Cytoscape.js, vis-network, yFiles or GoJS? [Move your graph](../migrations/).
 Still choosing a library? [Compare graph libraries](../compare/). Working with a
 coding agent? [Point it at the installed packages](./agent-start.md).
 

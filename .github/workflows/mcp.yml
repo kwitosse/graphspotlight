@@ -9,6 +9,9 @@ on:
       - '.github/workflows/mcp.yml'
 permissions:
   contents: read
+concurrency:
+  group: mcp-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest

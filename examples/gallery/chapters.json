@@ -89,6 +89,7 @@
       "react-agent-replay",
       "react-npm-time-machine",
       "react-fraud-investigation",
+      "react-dbt-lineage",
       "vanilla-bounded-traversal",
       "vanilla-hop-rings",
       "vanilla-investigations",

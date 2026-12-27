@@ -10,7 +10,15 @@ const packages = [
   'interactions',
   'react'
 ]
-const libraries = ['react-flow', 'cytoscape', 'vis-network']
+const pages = [
+  ...['react-flow', 'cytoscape', 'vis-network'].flatMap((library) => [
+    `${library}/before`,
+    `${library}/after`
+  ]),
+  // yFiles and GoJS need a license, so this repository does not install them.
+  'yfiles/after',
+  'gojs/after'
+]
 
 export default defineConfig({
   base: './',
@@ -37,12 +45,7 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: Object.fromEntries(
-        libraries.flatMap((library) =>
-          ['before', 'after'].map((page) => [
-            `${library}-${page}`,
-            local(`./${library}/${page}.html`)
-          ])
-        )
+        pages.map((page) => [page.replace('/', '-'), local(`./${page}.html`)])
       )
     }
   },

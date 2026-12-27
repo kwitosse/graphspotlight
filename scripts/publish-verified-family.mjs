@@ -6,6 +6,12 @@ import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
+/**
+ * Publish every missing package in dependency order. npm can refuse a single
+ * package, for example a new one without a trusted publisher. Then only the
+ * packages that depend on it are left out, so the others stay on one version.
+ * The run still fails, and running it again publishes the rest.
+ */
 export async function publishVerifiedFamily(packages, lookup, publish) {
   const missing = []
   for (const entry of packages) {
@@ -18,12 +24,32 @@ export async function publishVerifiedFamily(packages, lookup, publish) {
         entry.name + ' already exists with different registry integrity'
       )
   }
-  for (const entry of missing) await publish(entry)
-  for (const entry of packages)
+  const absent = new Set()
+  const errors = []
+  for (const entry of missing) {
+    const blocker = entry.dependencies?.find((name) => absent.has(name))
+    try {
+      if (blocker) throw new Error(`${entry.name} needs ${blocker}`)
+      await publish(entry)
+    } catch (error) {
+      absent.add(entry.name)
+      errors.push(error)
+    }
+  }
+  for (const entry of packages) {
+    if (absent.has(entry.name)) continue
     assert.equal(
       await lookup(entry),
       entry.integrity,
       entry.name + ' registry integrity verification failed'
+    )
+  }
+  if (errors.length)
+    throw new AggregateError(
+      errors,
+      'Not published: ' +
+        [...absent].join(', ') +
+        '. All other packages are published and verified.'
     )
   return {
     published: missing.map((entry) => entry.name),
@@ -74,7 +100,14 @@ export async function prepareVerifiedFamily(directory, candidate) {
       entry.version,
       name + ' archive version mismatch'
     )
-    packages.push({ ...entry, archive })
+    packages.push({
+      ...entry,
+      archive,
+      dependencies: Object.keys({
+        ...packed.dependencies,
+        ...packed.peerDependencies
+      })
+    })
   }
   const fingerprint = createHash('sha256')
     .update(

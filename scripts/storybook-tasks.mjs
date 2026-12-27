@@ -72,6 +72,7 @@ const topics = {
     'react-agent-replay': 'Paths and routes',
     'react-npm-time-machine': 'Version comparison',
     'react-fraud-investigation': 'Paths and routes',
+    'react-dbt-lineage': 'Dependencies',
     'vanilla-bounded-traversal': 'Dependencies',
     'vanilla-hop-rings': 'Dependencies',
     'vanilla-investigations': 'Paths and routes',

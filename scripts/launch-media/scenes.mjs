@@ -1,4 +1,4 @@
-/* global CanvasRenderingContext2D, navigator, scrollTo, scrollY, window -- inside the page */
+/* global CanvasRenderingContext2D, document, navigator, scrollTo, scrollY, window -- inside the page */
 /**
  * What the video shows. Every scene uses a real page of the site, with a real
  * pointer and keyboard. Positions come from the page itself, so small changes
@@ -66,6 +66,47 @@ const toTop = (locator) =>
   locator.evaluate((element) =>
     scrollTo(0, element.getBoundingClientRect().top + scrollY)
   )
+
+const shopMap = {
+  name: 'shop-map',
+  path: '/index.html',
+  viewport: { width: 1000, height: 489 },
+  scale: 2.6,
+  async prepare({ page }) {
+    await page.locator('#hero-tour').click()
+    // The start page's graph alone. It fits itself into the room it gets.
+    await page.locator('#hero-graph').evaluate((element) => {
+      Object.assign(element.style, {
+        position: 'fixed',
+        inset: '0',
+        zIndex: '1000',
+        width: '1000px',
+        height: '489px',
+        background: '#f8faff'
+      })
+      document.body.append(element)
+    })
+    await page.waitForTimeout(800)
+  },
+  async play(film) {
+    const { page } = film
+    film.camera({ x: 0, y: 0, width: 1000 })
+    film.caption('Point at a service. See its calls.')
+    const orders = await nodeAt(page, 'Orders')
+    const api = await nodeAt(page, 'API')
+    // The map reacts to every service on the way, so keep to empty places.
+    await film.showCursor(orders[0] + 190, orders[1] - 30)
+    await film.wait(1.2)
+    film.picture('shop-map', { x: 0, y: 0, width: 1000 })
+    await film.moveTo(...orders, 0.7)
+    await film.wait(1.5)
+    await film.moveTo(...api, 0.9)
+    await film.wait(0.8)
+    await film.moveTo(api[0] + 50, api[1] + 75, 0.6)
+    film.hideCursor()
+    await film.wait(1.3)
+  }
+}
 
 const stableUpdate = {
   name: 'stable-update',
@@ -196,6 +237,44 @@ const knowledgeGraph = {
   }
 }
 
+const agentReplay = {
+  name: 'agent-replay',
+  path: '/react/agent-replay/index.html',
+  viewport: { width: 1200, height: 587 },
+  scale: 2.4,
+  async prepare({ page }) {
+    await page.locator('.app').evaluate((element) => {
+      element.style.height = '100vh'
+    })
+    await toTop(page.locator('.app'))
+    await page.getByRole('button', { name: 'Pause' }).click()
+    await page.waitForTimeout(500)
+  },
+  async play(film) {
+    const { page } = film
+    film.camera({ x: 0, y: 0, width: 1200 })
+    film.caption('Replay a run, step by step.')
+    const range = page.locator('input[type=range]').first()
+    const thumb = (share) => film.at(range, 0.01 + share * 0.98)
+    const value = await range.evaluate(
+      ({ value, min, max }) => (value - min) / (max - min)
+    )
+    const start = await thumb(value)
+    await film.showCursor(start[0] + 120, start[1] - 110)
+    await film.wait(0.5)
+    await film.moveTo(...start, 0.6)
+    await film.press()
+    await film.moveTo(...(await thumb(0.45)), 2.6)
+    await film.moveTo(...(await thumb(1)), 2.6)
+    await film.release()
+    film.hideCursor()
+    await film.wait(0.5)
+    const graph = await page.locator('.graph').boundingBox()
+    film.camera({ x: 0, y: graph.y + 15, width: graph.width }, 1)
+    await film.wait(2.6)
+  }
+}
+
 const list = `Web shop -> API
 Mobile app -> API
 API -> Catalog
@@ -246,5 +325,12 @@ const playground = {
   }
 }
 
-export const scenes = [stableUpdate, serviceMap, knowledgeGraph, playground]
+export const scenes = [
+  shopMap,
+  stableUpdate,
+  serviceMap,
+  knowledgeGraph,
+  agentReplay,
+  playground
+]
 export { rememberDrawings }

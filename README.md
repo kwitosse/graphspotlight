@@ -107,9 +107,12 @@ Coming from another library? See the [migration guides](docs/migrations/index.md
 
 ## More demos
 
+- [Repository map](https://graphspotlight.dev/react/repo-map/): files, imports and import cycles of a public GitHub repository
 - [Service map](https://graphspotlight.dev/react/service-map/) from OpenTelemetry traces
 - [Knowledge graph](https://graphspotlight.dev/react/knowledge-graph/) that grows as you explore it
+- [npm time machine](https://graphspotlight.dev/react/npm-time-machine/): what `npm install webpack` brought in, month by month
 - [Playground](https://graphspotlight.dev/playground/) for your own CSV or JSON
+- [Templates](https://graphspotlight.dev/templates/): six React views to copy, such as an org chart and a database schema
 
 <details>
 <summary>Compare link utilization</summary>
@@ -160,11 +163,11 @@ See [all demos](https://graphspotlight.dev/gallery/), the
 
 ## Project status
 
-GraphSpotlight is in public alpha. All 23 packages are on npm as `0.1.0-alpha.5`. The
+GraphSpotlight is in public alpha. All 24 packages are on npm as `0.1.0-alpha.6`. The
 API can still change, so pin an exact version. [Project status](docs/project-status.md)
 lists what is experimental and which browsers are tested.
 
-[Roadmap](docs/roadmap.md) · [Release notes](RELEASE_NOTES.md) · [API reference](docs/api/README.md)
+[Questions companies ask](docs/guides/company-questions.md) · [Roadmap](docs/roadmap.md) · [Release notes](RELEASE_NOTES.md) · [API reference](docs/api/README.md)
 
 ## Contribute
 

@@ -4,7 +4,7 @@ search: false
 
 # Releases
 
-The public npm alpha is `0.1.0-alpha.5`. Install it with the
+The public npm alpha is `0.1.0-alpha.6`. Install it with the
 [starter guide](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 That package family was built from revision
 `f5f19d37e4fa35d4a2d460bb81dadff50b3af539`. The examples and docs also record
@@ -74,7 +74,7 @@ Every user-visible change adds a changeset (`pnpm changeset`). To rehearse the
 next fixed-family prerelease from a clean checkout of the committed revision:
 
 ```sh
-pnpm release:candidate -- --expect 0.1.0-alpha.6
+pnpm release:candidate -- --expect 0.1.0-alpha.7
 ```
 
 The output in `dist/release-candidate/` holds the tarballs, their hashes, the
@@ -115,6 +115,14 @@ published under `latest`, so an install without a tag gets the newest version.
    contents stop the run before anything is published.
 4. Check the `latest` tag, integrity and provenance on npm, then update the
    published state and docs as described above.
+5. Add the bill of materials to `release/sbom/`. The candidate contains it as
+   `<version>.cdx.json`, but the workflow packs the archives again, so create it
+   from the published ones. Do this on the published revision, because the
+   third-party versions come from its lockfile. Get the archives with `npm pack`.
+
+   ```sh
+   node scripts/sbom.mjs <tarballs> <revision> release/sbom/<version>.cdx.json
+   ```
 
 The build job checks the archives in installed consumers. A separate job, which
 installs no project dependencies, publishes those same bytes in dependency order.
@@ -141,19 +149,25 @@ confirms the last command with two-factor authentication.
      --repo kwitosse/graphspotlight --allow-publish
    ```
 
-4. Reject the staged `0.0.0` with `npm stage reject <stage-id>`, then dispatch the
-   workflow as described above.
+4. Dispatch the workflow as described above.
+5. When the new version is on npm, reject the staged `0.0.0` with
+   `npm stage reject <stage-id>`. Never do this earlier: while `0.0.0-stage` is the
+   only version, npm also removed the package after the rejection.
+
+If npm refuses one package, the run publishes all others that do not depend on it
+and then fails. Fix the cause and re-run only the failed job.
 
 ## Recorded release policy
 
 - Library-owned implementation: MIT; preserved third-party licenses and notices
   apply to their own code/assets. Research/reference exports are not relicensed.
-- Package namespace: `@graphspotlight/*`. All 23 packages were first published on
-  December 15, 2026 as the fixed family `0.1.0-alpha.0`.
+- Package namespace: `@graphspotlight/*`. The first 23 packages were published on
+  December 15, 2026 as the fixed family `0.1.0-alpha.0`. `adapter-diagram` followed
+  with `0.1.0-alpha.6`.
 - Development versions stay `0.0.0`. `0.1.0-alpha.1` and `0.1.0-alpha.2`
   were published on December 23, 2026, `0.1.0-alpha.3`
-  and `0.1.0-alpha.4` on December 24, and `0.1.0-alpha.5` on December 25. The
-  next registry candidate is `0.1.0-alpha.6`.
+  and `0.1.0-alpha.4` on December 24, `0.1.0-alpha.5` on December 25, and
+  `0.1.0-alpha.6` on December 27. The next registry candidate is `0.1.0-alpha.7`.
 - The root MIT notice retains its original contributor attribution. Verify the
   author and repository fields in each packed manifest against the approved
   public source and retained notices before release.
