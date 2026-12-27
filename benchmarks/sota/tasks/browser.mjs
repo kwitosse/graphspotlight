@@ -53,13 +53,25 @@ export async function run(options) {
   }
 }
 
-async function open(browser, url, { nodes, edges = nodes * 2 }) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+async function open(browser, url, options) {
+  const { nodes, edges = nodes * 2, labels } = options
+  const rows = labels === 'all'
+  // Only a large screen has room for thousands of names.
+  const size = rows
+    ? { width: 3840, height: 2160 }
+    : { width: 1280, height: 800 }
+  const page = await browser.newPage({ viewport: size })
   const errors = []
   page.on('pageerror', ({ message }) => errors.push(message))
   await page.goto(url)
   await page.waitForFunction(() => window.bench)
-  await page.evaluate(([n, e]) => window.bench.prepare(n, e), [nodes, edges])
+  if (rows) {
+    await page.addStyleTag({
+      content: '#graph{width:3840px!important;height:2160px!important}'
+    })
+    await page.evaluate((n) => window.bench.prepareRows(n), nodes)
+  } else
+    await page.evaluate(([n, e]) => window.bench.prepare(n, e), [nodes, edges])
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
   // `script` leaves out waiting for a slow software GPU.
@@ -108,7 +120,8 @@ async function work(browser, url, options) {
         (z) => window.bench.labelOverlaps(z),
         zoom
       )
-    return { overlaps, errors }
+    const { lost } = await page.evaluate(() => window.bench.labelsLost(60))
+    return { overlaps, lost, errors }
   }
   const actions = {}
   for (const action of options.actions) {

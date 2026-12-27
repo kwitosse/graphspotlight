@@ -66,10 +66,11 @@ export function flatten({ area, name, options, result }) {
       }
       break
     case 'browser':
-      if (options.mode === 'labels')
+      if (options.mode === 'labels') {
         for (const [zoom, { overlaps }] of Object.entries(result.overlaps))
           push(`overlaps at ${zoom}`, overlaps, '', true)
-      else if (options.mode === 'leak')
+        push('lost while zooming in', result.lost, '', true)
+      } else if (options.mode === 'leak')
         push('per create and destroy', Math.max(0, result.perCycleKB), 'KB')
       else {
         push('first image', result.firstMs.median, 'ms')

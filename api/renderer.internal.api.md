@@ -205,6 +205,9 @@ function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, option
 // denseEdgeStep
 function denseEdgeStep(edgeCount: number): number;
 
+// drawLabels @hidden
+function drawLabels(context: CanvasRenderingContext2D, labels: Iterable<PositionedRenderLabel>, behind: (label: PositionedRenderLabel) => string): void;
+
 // edgeAnchorInView @hidden
 function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): GraphItemAnchor | undefined;
 

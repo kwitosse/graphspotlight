@@ -198,6 +198,15 @@ export function createPlan({ quick }) {
     })
   }
   for (const library of [OWN, `${OWN}-webgl`])
+    add('browser-labels', '10000 in view', 'browser', {
+      library,
+      nodes: 10_000,
+      labels: 'all',
+      firstRuns: 1,
+      frames: quick ? 10 : 30,
+      actions: ['pan-little', 'zoom-little']
+    })
+  for (const library of [OWN, `${OWN}-webgl`])
     if (!quick)
       add('leak', library, 'browser', { mode: 'leak', library, nodes: 200 })
   add('size', 'download', 'size', {})
