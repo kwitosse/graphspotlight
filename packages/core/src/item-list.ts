@@ -1,0 +1,172 @@
+import type { InternalGraphId } from './types.js'
+
+interface ListedItem {
+  readonly key: InternalGraphId
+  readonly index: number
+}
+
+/**
+ * The nodes or edges of one graph in order. Changes to single items cost the
+ * same in a small and a large graph: they edit a private array, and the array
+ * that readers get is copied on the next read. Removed items leave a hole until
+ * then, so the items behind it get their new `index` once for all removals.
+ */
+export abstract class ItemList<Item extends ListedItem> {
+  /** Every item sits at its own `index`. */
+  private readonly slots: (Item | undefined)[]
+  private published: readonly Item[] | undefined
+  private firstHole = Infinity
+  private count: number
+
+  /** Takes over `items` and `records`. Missing records are built on demand. */
+  constructor(
+    items: Item[] = [],
+    private records?: Map<InternalGraphId, Item>
+  ) {
+    this.slots = items
+    this.count = items.length
+  }
+
+  /** A frozen copy of an item with another `index`. */
+  abstract renumber(item: Item, index: number): Item
+
+  get size(): number {
+    return this.count
+  }
+
+  /** The `index` that an appended item has to have. */
+  get nextIndex(): number {
+    return this.slots.length
+  }
+
+  has(key: InternalGraphId): boolean {
+    return this.byKey().has(key)
+  }
+
+  /** An item as readers see it. */
+  get(key: InternalGraphId): Item | undefined {
+    this.closeHoles()
+    return this.byKey().get(key)
+  }
+
+  /** An item whose `index` may still count removed items in front of it. */
+  find(key: InternalGraphId): Item | undefined {
+    return this.byKey().get(key)
+  }
+
+  /** All items as a frozen array that later changes leave alone. */
+  read(): readonly Item[] {
+    this.closeHoles()
+    this.published ??= Object.freeze([...(this.slots as Item[])])
+    return this.published
+  }
+
+  /** Replaces the item with the same key and `index`. */
+  replace(item: Item): void {
+    this.slots[item.index] = item
+    this.records?.set(item.key, item)
+    this.published = undefined
+  }
+
+  append(item: Item): void {
+    this.slots.push(item)
+    this.records?.set(item.key, item)
+    this.count += 1
+    this.published = undefined
+  }
+
+  remove(item: Item): void {
+    this.slots[item.index] = undefined
+    this.records?.delete(item.key)
+    this.firstHole = Math.min(this.firstHole, item.index)
+    this.count -= 1
+    this.published = undefined
+  }
+
+  /** Gives all items behind a removed one their new `index`. */
+  closeHoles(): void {
+    if (this.firstHole === Infinity) return
+    let next = this.firstHole
+    for (let slot = next + 1; slot < this.slots.length; slot += 1) {
+      const item = this.slots[slot]
+      if (item === undefined) continue
+      const moved = this.renumber(item, next)
+      this.slots[next] = moved
+      this.records?.set(moved.key, moved)
+      next += 1
+    }
+    this.slots.length = next
+    this.firstHole = Infinity
+  }
+
+  private byKey(): Map<InternalGraphId, Item> {
+    if (this.records === undefined) {
+      this.records = new Map()
+      for (const item of this.slots)
+        if (item !== undefined) this.records.set(item.key, item)
+    }
+    return this.records
+  }
+}
+
+/**
+ * Changes to a list that a batch collects before it applies them all at once,
+ * or none of them.
+ */
+export class ItemDraft<Item extends ListedItem> {
+  private readonly removed = new Set<InternalGraphId>()
+  private readonly changed = new Map<InternalGraphId, Item>()
+  private readonly added = new Map<InternalGraphId, Item>()
+
+  constructor(private readonly list: ItemList<Item>) {}
+
+  get(key: InternalGraphId): Item | undefined {
+    const added = this.added.get(key)
+    if (added !== undefined || this.removed.has(key)) return added
+    return this.changed.get(key) ?? this.list.find(key)
+  }
+
+  has(key: InternalGraphId): boolean {
+    return this.get(key) !== undefined
+  }
+
+  /** An item that is added again after its removal moves to the end. */
+  add(item: Item): void {
+    this.added.set(item.key, item)
+  }
+
+  replace(item: Item): void {
+    ;(this.added.has(item.key) ? this.added : this.changed).set(item.key, item)
+  }
+
+  remove(key: InternalGraphId): void {
+    if (this.added.delete(key)) return
+    this.changed.delete(key)
+    this.removed.add(key)
+  }
+
+  /** Applies all changes and calls back for each one, in this order. */
+  apply(on: {
+    removed?(items: readonly Item[]): void
+    replaced?(before: Item, after: Item): void
+    added?(item: Item): void
+  }): void {
+    const { list } = this
+    if (this.removed.size > 0) {
+      const items = [...this.removed].map((key) => list.find(key)!)
+      for (const item of items) list.remove(item)
+      on.removed?.(items)
+    }
+    for (const item of this.changed.values()) {
+      const before = list.find(item.key)!
+      list.replace(item)
+      on.replaced?.(before, item)
+    }
+    for (const item of this.added.values()) {
+      const index = list.nextIndex
+      const placed = item.index === index ? item : list.renumber(item, index)
+      list.append(placed)
+      on.added?.(placed)
+    }
+  }
+}
