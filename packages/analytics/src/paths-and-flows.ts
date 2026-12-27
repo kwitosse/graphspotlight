@@ -5,6 +5,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { readTopology } from './topology.js'
 import type { WeightedPath } from './dependencies.js'
 import type { TraversalPath } from './neighborhood.js'
 
@@ -104,12 +105,6 @@ export function positiveInteger(
   return result
 }
 
-interface Arc {
-  readonly target: number
-  readonly edge: number
-  readonly weight: number
-}
-
 /** Minimal binary heap ordered by cost, then insertion order for determinism. */
 function createHeap() {
   const heap: { node: number; cost: number; order: number }[] = []
@@ -179,36 +174,30 @@ export function kShortestPaths<N = unknown, E = unknown>(
     'maxEdgeVisits'
   )
   const weight = options.weight ?? (() => 1)
-  const index = new Map(graph.nodes.map((node, i) => [node.key, i]))
-  const arcs: Arc[][] = graph.nodes.map(() => [])
+  const { size, positions, sources, targets, arcs } = readTopology(graph)
+  const weights = new Float64Array(graph.edges.length)
   let totalWeight = 0
-  for (let e = 0; e < graph.edges.length; e++) {
-    const edge = graph.edges[e]
-    const cost = weight(edge)
+  for (let edge = 0; edge < weights.length; edge++) {
+    const cost = weight(graph.edges[edge])
     if (!Number.isFinite(cost) || cost < 0)
       invalid('weight', 'Edge weights must be finite and nonnegative.')
-    const s = index.get(edge.sourceKey)
-    const t = index.get(edge.targetKey)
-    if (s === undefined || t === undefined || s === t) continue
-    totalWeight += cost
-    if (direction !== 'in' || !edge.directed)
-      arcs[s].push({ target: t, edge: e, weight: cost })
-    if (direction !== 'out' || !edge.directed)
-      arcs[t].push({ target: s, edge: e, weight: cost })
+    weights[edge] = cost
+    if (sources[edge] !== targets[edge]) totalWeight += cost
   }
   // Any loopless route costs at most the sum of all edge weights.
   if (!Number.isFinite(totalWeight))
     invalid('weight', 'Total edge weight exceeds finite numeric range.')
-  const source = index.get(String(sourceId))
-  const target = index.get(String(targetId))
+  const source = positions.get(String(sourceId))
+  const target = positions.get(String(targetId))
   if (source === undefined || target === undefined) return null
+  const rows = arcs(direction)
 
   let edgeVisits = 0
   let budgetHit = false
-  const distance = new Float64Array(graph.nodes.length)
-  const parentNode = new Int32Array(graph.nodes.length)
-  const parentEdge = new Int32Array(graph.nodes.length)
-  const settled = new Uint8Array(graph.nodes.length)
+  const distance = new Float64Array(size)
+  const parentNode = new Int32Array(size)
+  const parentEdge = new Int32Array(size)
+  const settled = new Uint8Array(size)
 
   /** Dijkstra from `from` to target, avoiding banned nodes and banned (node, edge) departures. */
   const search = (
@@ -243,20 +232,25 @@ export function kShortestPaths<N = unknown, E = unknown>(
           cost: current.cost
         }
       }
-      for (const arc of arcs[current.node]) {
+      const end = rows.offsets[current.node + 1]
+      for (let i = rows.offsets[current.node]; i < end; i++) {
+        const next = rows.targets[i]
+        const edge = rows.edges[i]
+        // Loops are never part of a route and cost no work.
+        if (next === current.node) continue
         if (edgeVisits >= maxEdgeVisits) {
           budgetHit = true
           return null
         }
         edgeVisits++
-        if (bannedNodes.has(arc.target) || settled[arc.target]) continue
-        if (current.node === from && bannedDepartures.has(arc.edge)) continue
-        const cost = current.cost + arc.weight
-        if (cost < distance[arc.target]) {
-          distance[arc.target] = cost
-          parentNode[arc.target] = current.node
-          parentEdge[arc.target] = arc.edge
-          heap.push(arc.target, cost)
+        if (bannedNodes.has(next) || settled[next]) continue
+        if (current.node === from && bannedDepartures.has(edge)) continue
+        const cost = current.cost + weights[edge]
+        if (cost < distance[next]) {
+          distance[next] = cost
+          parentNode[next] = current.node
+          parentEdge[next] = edge
+          heap.push(next, cost)
         }
       }
     }
@@ -294,8 +288,7 @@ export function kShortestPaths<N = unknown, E = unknown>(
       const tail = search(spur, bannedNodes, bannedDepartures)
       if (!tail) continue
       let rootCost = 0
-      for (const edge of rootEdges)
-        rootCost += weight(graph.edges[edge] as GraphEdge<E>)
+      for (const edge of rootEdges) rootCost += weights[edge]
       const candidate = {
         nodes: [...rootNodes.slice(0, -1), ...tail.nodes],
         edges: [...rootEdges, ...tail.edges],
