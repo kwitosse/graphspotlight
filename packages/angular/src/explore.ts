@@ -173,6 +173,8 @@ export class GraphSearchComponent {
   readonly maxResults = input<number>()
   /** Zooms in at least this far when it moves to a result. Defaults to 1. */
   readonly zoom = input<number>()
+  /** Opens the closed groups around a result instead of leading to them. */
+  readonly openGroups = input(false)
   /** Translate the texts. */
   readonly labels = input<GraphSearchTexts>()
   /** A person chose this result. */
@@ -188,6 +190,7 @@ export class GraphSearchComponent {
       edges: this.edges(),
       maxResults: this.maxResults(),
       zoom: this.zoom(),
+      openGroups: this.openGroups(),
       labels: this.labels(),
       onResult: (item) => this.run(() => this.result.emit(item))
     }),
@@ -462,6 +465,8 @@ export class GraphDetailsComponent {
   readonly fields = input(true)
   /** Lists the neighbors as buttons that lead to them. */
   readonly connections = input(true)
+  /** Names the neighbors inside closed groups and opens these on a press. */
+  readonly openGroups = input(false)
   /** Translate the texts. */
   readonly labels = input<GraphDetailsTexts>()
   /** The item for your own content. Null when the panel closes. */
@@ -478,6 +483,7 @@ export class GraphDetailsComponent {
         position: this.position(),
         fields: this.fields(),
         connections: this.connections(),
+        openGroups: this.openGroups(),
         labels: this.labels(),
         onItemChange: (item) => this.run(() => this.itemChange.emit(item))
       }),

@@ -11,7 +11,11 @@ import {
   type GraphViewGroup,
   type GraphViewGrouping
 } from '@graphspotlight/engine'
-import { groupBoxAt, isSameGroup } from '@graphspotlight/engine/internal'
+import {
+  groupBoxAt,
+  isSameGroup,
+  setGroupOpener
+} from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 
 import { reportMissingLayers } from './view.js'
@@ -82,6 +86,7 @@ export interface GraphStructure<NodeData, EdgeData> {
   readonly collapsedNodeIds: readonly GraphId[] | null
   readonly toggleGroup: (groupId: string) => void
   readonly toggleNode: (nodeId: GraphId) => void
+  readonly openGroups: (isOpened: (groupId: string) => boolean) => boolean
   /** Opens the groups and branches around a node. False when none is closed. */
   readonly reveal: (
     nodeId: GraphId,
@@ -284,6 +289,7 @@ export function useGraphStructure<NodeData, EdgeData>(
     collapsedNodeIds,
     toggleGroup,
     toggleNode,
+    openGroups,
     reveal
   }
 }
@@ -301,7 +307,7 @@ export function useStructureLayers<NodeData, EdgeData>(
   engineKey: readonly unknown[]
 ): void {
   const { groupBackground, collapseControls = true } = props
-  const { toggleGroup, toggleNode, collapsedNodeIds } = structure
+  const { toggleGroup, toggleNode, openGroups, collapsedNodeIds } = structure
   const background = groupBackground === false ? null : (groupBackground ?? {})
   const { padding = 28, nestedPadding = 24, fill, stroke } = background ?? {}
   const hasGroups = structure.viewGroups !== undefined
@@ -355,6 +361,12 @@ export function useStructureLayers<NodeData, EdgeData>(
     fill,
     stroke
   ])
+
+  React.useEffect(() => {
+    const host = getHost()
+    if (!host) return
+    return setGroupOpener(host.engine, (ids) => openGroups((id) => ids.has(id)))
+  }, engineKey)
 
   const latestCollapsed = React.useRef(collapsedNodeIds ?? NONE)
   latestCollapsed.current = collapsedNodeIds ?? NONE

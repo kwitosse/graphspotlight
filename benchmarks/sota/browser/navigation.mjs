@@ -45,11 +45,11 @@ function App({ graph, ...grouping }) {
       onReady: (view) => (engine = view.getEngine()),
       style: { width: 1280, height: 800 }
     },
-    element(GraphSearch),
+    element(GraphSearch, { openGroups: true }),
     element(GraphFilter, { facets }),
     element(GraphMinimap),
     element(GraphControls),
-    element(GraphDetails, { position: 'bottom-left' }),
+    element(GraphDetails, { openGroups: true }),
     element(GraphHiddenNote),
     element(GraphNeighborhood, { nodeId: near }),
     element(GraphContextMenu, {

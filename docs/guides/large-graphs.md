@@ -99,6 +99,11 @@ page for that time. The result is plain data, so you can
 `groupBy`, a graph whose nodes all link to one center, or to nothing, has no
 groups to find and stays one picture.
 
+To find a node without opening groups by hand, add
+[`<GraphSearch openGroups />` and `<GraphDetails openGroups />`](./explore.md#search).
+The search then leads through all closed groups to the node, and the panel names
+its neighbors in other groups.
+
 For groups of your own, set `showAmount: true` on each
 [group](../concepts/nested-groups.md#show-how-much-a-closed-group-holds) to get
 the same sizes and widths.

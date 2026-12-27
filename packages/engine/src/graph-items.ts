@@ -13,6 +13,7 @@ import type {
 import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
+import { openGroupsAround } from './group-opener.js'
 
 /** A node, or an edge with its two nodes. */
 export type GraphItem<NodeData = unknown, EdgeData = unknown> =
@@ -113,6 +114,51 @@ export function showItem<N, E>(
     zoom: Math.max(current.zoom, Math.min(zoom, current.maxZoom))
   }
   void moveCamera(engine, target, { onViewportChange })
+}
+
+/** Longer than any layout takes. An app can also refuse to open a group. */
+const OPENING_MS = 10_000
+
+/**
+ * Opens the closed groups around a node. Once the node has its place, selects
+ * it and moves the camera there. Returns how to stop waiting, or undefined when
+ * no group can be opened.
+ */
+export function openItem<N, E>(
+  engine: GraphEngine<N, E>,
+  key: string,
+  options: GraphItemControlOptions,
+  zoom?: number
+): (() => void) | undefined {
+  if (!openGroupsAround(engine, key)) return undefined
+  const until = performance.now() + OPENING_MS
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const check = () => {
+    timer = undefined
+    if (performance.now() > until) return stop()
+    const view = engine.getViewState()
+    if (
+      view.status !== 'current' ||
+      engine.getDiagnostics().runtime.activeLayouts > 0
+    )
+      return
+    const node = view.snapshot.nodes.find((node) => node.key === key)
+    if (!node || node.needsLayout) return
+    stop()
+    const item: GraphItem<N, E> = { type: 'node', node }
+    selectItem(engine, item, options)
+    showItem(engine, item, options, zoom)
+  }
+  const listening = engine.onAnyLifecycle(({ type }) => {
+    if (type === 'engine:destroyed') stop()
+    // The layout ends after its event, and one frame can bring several.
+    else timer ??= setTimeout(check)
+  })
+  const stop = () => {
+    listening()
+    clearTimeout(timer)
+  }
+  return stop
 }
 
 /** Moves the camera, at once for people who want less motion. */

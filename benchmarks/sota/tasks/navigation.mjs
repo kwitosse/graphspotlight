@@ -58,10 +58,10 @@ async function once(browser, url, nodes) {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const press = (name) => step(() => button(name).click({ timeout: 60_000 }))
   /** Opens a group. A small one shows its button only after zooming in. */
+  const isOpen = (name) => page.evaluate((id) => window.bench.isOpen(id), name)
   const openGroup = async (name) => {
-    const isOpen = () => page.evaluate((id) => window.bench.isOpen(id), name)
     // A closed department remembers which of its teams were open.
-    if (await isOpen()) return
+    if (await isOpen(name)) return
     for (let tries = 0; tries < 8 && !(await button(name).count()); tries++)
       await step(async () => {
         const { x, y } = await page.evaluate(
@@ -72,10 +72,14 @@ async function once(browser, url, nodes) {
         await page.mouse.wheel(0, -400)
       })
     await press(name)
-    if (!(await isOpen())) errors.push(`${name} did not open.`)
+    if (!(await isOpen(name))) errors.push(`${name} did not open.`)
   }
   /** Closes a department. The button of its team can cover its own. */
   const closeGroups = async ({ data }) => {
+    if (!(await isOpen(data.department))) return
+    // After a search, the camera is close to one node.
+    if (!(await button(data.department).count()))
+      await press('Show whole graph')
     const free = await button(data.department)
       .click({ trial: true, timeout: 500 })
       .then(
