@@ -203,6 +203,9 @@ import {
   handleGraphPointerDown,
   createGraphHoverEffects,
   handleGraphWheel,
+  attachSharedScroll,
+  graphTouchAction,
+  isGraphWheelTarget,
   type GraphHoverEffects
 } from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
@@ -764,6 +767,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   pan: true,
   zoom: true,
   wheelAction: 'zoom',
+  sharedScroll: false,
   wheelZoomSensitivity: 0.002,
   wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
@@ -870,6 +874,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
   }, [])
   useCommittedEffect(() => fillRef.current?.update())
+  const sharedScrollRef = React.useRef<ReturnType<
+    typeof attachSharedScroll
+  > | null>(null)
+  React.useEffect(() => sharedScrollRef.current?.sync())
 
   React.useImperativeHandle(
     ref,
@@ -1061,6 +1069,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         latestPropsRef.current.onViewportChange?.(viewport, 'layout')
     })
     const removeWheel = listenRuntimeWheel(runtime.input, container)
+    const sharedScroll = attachSharedScroll(
+      container,
+      () => resolveInteractionOptions(latestPropsRef.current.interactive),
+      (target) => isGraphWheelTarget(container, target)
+    )
+    sharedScrollRef.current = sharedScroll
 
     function retireRuntime(hostDestroyed: boolean) {
       if (!runtime.active) return
@@ -1099,6 +1113,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       }
       release(offDestroy)
       release(removeWheel)
+      release(() => sharedScroll.dispose())
       release(() => runtime.follower.dispose())
       release(() => runtime.input.dispose({ hostDestroyed }))
       release(() => runtime.hoverEffects.dispose())
@@ -2460,9 +2475,10 @@ function screenPointFromEvent(
   return graphScreenPoint(event.currentTarget, event)
 }
 
-function touchActionOf(input: GraphProps['interactive']): 'none' | 'auto' {
-  const { touch, touchOwnership } = resolveInteractionOptions(input)
-  return touch && touchOwnership === 'graph' ? 'none' : 'auto'
+function touchActionOf(
+  input: GraphProps['interactive']
+): ReturnType<typeof graphTouchAction> {
+  return graphTouchAction(resolveInteractionOptions(input))
 }
 
 function resolveInteractionOptions(

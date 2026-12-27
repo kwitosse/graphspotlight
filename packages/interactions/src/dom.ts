@@ -5,6 +5,11 @@ import type {
   ScreenPoint
 } from '@graphspotlight/renderer'
 import {
+  attachSharedScroll,
+  graphTouchAction,
+  isTrackpadScroll
+} from './shared-scroll.js'
+import {
   graphScreenPoint,
   resolveGraphItemAnchor,
   screenToWorld,
@@ -102,7 +107,8 @@ export function handleGraphWheel(
         mode,
         pageHeight: surface.clientHeight,
         deltaX: event.deltaX,
-        metaKey: event.metaKey
+        metaKey: event.metaKey,
+        trackpad: isTrackpadScroll(surface, event)
       }
     )
   )
@@ -253,17 +259,18 @@ export function attachGraphInput<N, E>(
   let graphTouchMenu = false
   let disposed = false
   const syncTouchAction = () => {
+    if (!disposed) sharedScroll.sync()
     if (disposed || (writtenTouchAction !== undefined && !ownsTouchAction()))
       return
     const policy = resolvePolicy()
-    const action =
-      policy.touchOwnership === 'page' || policy.touch === false
-        ? 'auto'
-        : 'none'
+    const action = graphTouchAction(policy)
     if (writtenTouchAction === action) return
     surface.style.setProperty('touch-action', action)
     writtenTouchAction = action
   }
+  const sharedScroll = attachSharedScroll(surface, resolvePolicy, (target) =>
+    isGraphWheelTarget(surface, target)
+  )
   let suppressRightMenu = false
   let preventLateRightMenu = false
   const deferSecondaryMenu =
@@ -732,6 +739,7 @@ export function attachGraphInput<N, E>(
         controller.dispose()
       } finally {
         hoverEffects.dispose()
+        sharedScroll.dispose()
         if (ownsTouchAction())
           surface.style.setProperty(
             'touch-action',

@@ -22,7 +22,8 @@ export const HoverAndWheel = {
       <p>
         Point at a service to see its details and its direct neighbors, or
         highlight the neighbors of the service you click. Choose what the mouse
-        wheel does. Pinching or Ctrl with the wheel always zooms.
+        wheel does. Pinching or Ctrl with the wheel always zooms. With the hint,
+        one finger scrolls the page and two fingers move the graph.
       </p>
       <ServiceExplorer />
       <Source source={source} />

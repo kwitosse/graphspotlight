@@ -98,6 +98,9 @@ import {
   createGraphSourceUpdates,
   handleGraphPointerDown,
   handleGraphWheel,
+  attachSharedScroll,
+  graphTouchAction,
+  isGraphWheelTarget,
   isGraphKeyTarget,
   type GraphHoverEffects,
   type GraphSourceUpdates
@@ -299,6 +302,7 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   pan: true,
   zoom: true,
   wheelAction: 'zoom',
+  sharedScroll: false,
   wheelZoomSensitivity: 0.002,
   wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
@@ -605,6 +609,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     const engine = shallowRef<AnyEngine | null>(null)
     const positionMemory: GraphPositionMemory = createGraphPositionMemory()
     let runtime: Runtime | null = null
+    let sharedScroll: ReturnType<typeof attachSharedScroll> | undefined
     /** The graph prop that the engine shows. */
     let lastGraph: AnyGraph | null = null
     /** The graph prop that was handled last. A drag can delay showing it. */
@@ -1091,6 +1096,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
       ]
       for (const [type, listener, options] of listeners)
         surface.addEventListener(type, listener, options)
+      const shared = attachSharedScroll(
+        surface,
+        () => resolveInteractionOptions(props.interactive),
+        (target) => isGraphWheelTarget(surface, target)
+      )
+      sharedScroll = shared
+      current.cleanups.push(() => shared.dispose())
       current.cleanups.push(() => {
         for (const [type, listener, options] of listeners)
           surface.removeEventListener(type, listener, options)
@@ -1401,10 +1413,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
     expose(exposed)
     provide(graphViewKey, exposed)
 
-    const touchAction = () => {
-      const policy = resolveInteractionOptions(props.interactive)
-      return policy.touch && policy.touchOwnership === 'graph' ? 'none' : 'auto'
-    }
+    const touchAction = () =>
+      graphTouchAction(resolveInteractionOptions(props.interactive))
     let fill: ParentFill | undefined
     onMounted(() => {
       // Before the engine mounts, so that it starts with the final size.
@@ -1415,7 +1425,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
       start(false)
     })
-    onUpdated(() => fill?.update())
+    onUpdated(() => {
+      fill?.update()
+      sharedScroll?.sync()
+    })
     onBeforeUnmount(() => {
       unmounted = true
       fill?.dispose()

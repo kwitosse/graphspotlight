@@ -177,6 +177,7 @@ export type {
 export { createGraphInputController } from './pointer-controller.js'
 export type {
   GraphInputPolicy,
+  SharedScrollOptions,
   GraphPointerInput,
   GraphInputController,
   GraphInputControllerOptions,

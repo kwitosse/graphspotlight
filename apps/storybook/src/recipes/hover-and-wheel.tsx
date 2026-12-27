@@ -43,8 +43,9 @@ const describe: GraphTooltipRender<Service> = (
 }
 
 export function ServiceExplorer() {
-  const [wheelAction, setWheelAction] =
-    useState<GraphInteractionOptions['wheelAction']>('page')
+  const [wheelAction, setWheelAction] = useState<
+    NonNullable<GraphInteractionOptions['wheelAction']> | 'shared'
+  >('page')
   const [ownTooltip, setOwnTooltip] = useState(true)
   const [neighbors, setNeighbors] = useState<
     HighlightNeighborsTrigger | 'never'
@@ -64,6 +65,8 @@ export function ServiceExplorer() {
           <option value="page">scrolls the page</option>
           <option value="pan">moves the graph</option>
           <option value="zoom">zooms the graph</option>
+          <option value="auto">zooms, a trackpad moves the graph</option>
+          <option value="shared">scrolls the page, with a hint</option>
         </select>
       </label>{' '}
       <label>
@@ -106,7 +109,9 @@ export function ServiceExplorer() {
             ? { backgroundColor: '#0f172a', label: { fill: '#f8fafc' } }
             : { backgroundColor: '#ffffff' }
         }
-        interactive={{ wheelAction }}
+        interactive={
+          wheelAction === 'shared' ? { sharedScroll: true } : { wheelAction }
+        }
         highlightNeighbors={neighbors !== 'never'}
         highlightNeighborsOn={neighbors === 'never' ? 'hover' : neighbors}
         cursorFeedback
