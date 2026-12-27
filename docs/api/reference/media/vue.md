@@ -307,9 +307,6 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
 
 ## Current limits
 
-`Graph` has no `visuals` prop. Pass a stable `rendererFactory` that returns
-`new CanvasGraphRenderer({ visuals })` instead.
-
 There are no Vue counterparts yet for `GraphResultList` or the measured HTML
 node layer. Use the framework-independent presenters from
 `@graphspotlight/interactions` directly. Separate experimental [Svelte and Angular bindings](svelte-angular.md)
