@@ -150,7 +150,7 @@ whose source is stale or whose edges are hidden stays visible for reference and
 is disabled. The example computes the routes when requested and uses the current
 projection to decide whether they can be activated.
 
-## Native and React result lists
+## Result lists
 
 Visible-scope analysis can explicitly return synthetic group IDs. Their rows
 carry `origin: 'visible'` and a visible-only description; projected highlights
@@ -176,7 +176,8 @@ disabling a focused row moves focus to the result group. Unrelated focus is neve
 captured. Dispose removes owned DOM/listeners, leaving engine/application state
 alone. Applications own explicit `pending`, `error` and `idle` states.
 
-`GraphResultList` from React binds that same native presenter:
+`GraphResultList` from React binds that same native presenter, and so does the
+one [from Vue](vue.md#result-list):
 
 ```tsx
 <GraphResultList state={display} onActivate={(target) => inspect(target)} />

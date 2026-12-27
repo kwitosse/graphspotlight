@@ -2792,6 +2792,21 @@ targets.push({
     test: 'viewport-readout.spec.ts#viewport-readout'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/vue-result-list.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'vue-result-list--find-services',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Show results as a list in Vue',
+    description:
+      'List search results beside a graph in Vue and select a node from them.',
+    search:
+      'vue GraphResultList activate result list search hits buttons keyboard screen reader unavailable hidden filter',
+    test: 'vue-result-list.spec.ts'
+  })
+})
 for (const [binding, filename] of [
   ['React', 'react-event-bridge.tsx'],
   ['Vue', 'vue-event-bridge.ts']

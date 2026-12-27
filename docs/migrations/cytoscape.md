@@ -17,9 +17,10 @@ analysis.
   [keep both](#keep-cytoscape-js-for-analysis).
 - Your styles are one large stylesheet with selectors, classes and `mapData`.
   Each rule has to be rewritten as a function.
-- You use compound nodes that people drag as one unit. GraphSpotlight draws
-  [groups](../concepts/nested-groups.md) as a background around their members,
-  and that background cannot be dragged.
+- You use compound nodes with their own styles, classes and events. GraphSpotlight
+  draws [groups](../concepts/nested-groups.md) as a box around their members.
+  People can [drag the box](../concepts/nested-groups.md#drag-a-group-by-its-box),
+  but it is not a node.
 - You need a library with a long release history. GraphSpotlight is a public
   alpha.
 
