@@ -8,7 +8,10 @@ import {
 } from '@graphspotlight/engine'
 import {
   createHierarchicalLayout,
-  createObstacleRouter
+  createObstacleRouter,
+  isRightAngledPicture,
+  rerouteEdges,
+  resolveObstacleRouterOptions
 } from '@graphspotlight/layouts'
 import type { RenderSnapshot } from '@graphspotlight/renderer'
 
@@ -163,7 +166,13 @@ describe('rerouteOnDrag', () => {
   it('keeps the bends of a line that a key press moves', async () => {
     const drawn: RenderSnapshot[] = []
     const engine = await routed({
-      renderer: { render: (snapshot) => void drawn.push(snapshot) }
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        pick: () => null,
+        render: (snapshot) => void drawn.push(snapshot)
+      }
     })
     engine.render()
     const { ab } = routesOf(engine)
@@ -319,3 +328,44 @@ function randomGraph(seed: number): RawGraphInput {
     })
   }
 }
+
+describe('the routes after a move', () => {
+  it('lead around the moved node, with right angles where the picture has them', async () => {
+    const places = { a: { x: 0, y: 0 }, b: { x: 300, y: 0 } }
+    const nodes = Object.entries({ ...places, moved: { x: 150, y: 0 } }).map(
+      ([key, position]) => ({
+        key,
+        position,
+        size: { width: 40, height: 40 },
+        padding: { top: 0, right: 0, bottom: 0, left: 0 }
+      })
+    )
+    const edge = { id: 'ab', key: 'ab', sourceKey: 'a', targetKey: 'b' }
+    const straight = {
+      id: 'ab',
+      key: 'ab',
+      kind: 'polyline',
+      points: [places.a, places.b]
+    } as const
+    const slanted = {
+      ...straight,
+      points: [places.a, { x: 150, y: 80 }, places.b]
+    }
+    expect(isRightAngledPicture(nodes, [edge], [straight])).toBe(true)
+    expect(isRightAngledPicture(nodes, [edge], [slanted])).toBe(false)
+
+    const { routes, earlier } = await rerouteEdges({
+      nodes,
+      edges: [edge],
+      routes: [straight],
+      movedKeys: new Set(['moved']),
+      earlier: new Map(),
+      rightAngled: true,
+      options: resolveObstacleRouterOptions(),
+      check: () => {}
+    })
+    expect(earlier.get('ab')).toBe(straight)
+    expect(routes[0]!.points.length).toBeGreaterThan(2)
+    expect(routes[0]!.points.some(({ y }) => Math.abs(y) >= 28)).toBe(true)
+  })
+})
