@@ -59,7 +59,8 @@ import {
   roomOptions,
   updateGraphPresentation,
   updateGraphViewport,
-  type GraphPresentation
+  type GraphPresentation,
+  withGroupBoxes
 } from '@graphspotlight/engine/internal'
 import type {
   GraphCanvasClickEvent,
@@ -880,7 +881,7 @@ export class GraphComponent {
     const detach = attachGraphInput(surface, engine, renderer, {
       // A long press only opens a menu when the app has one.
       policy: () => {
-        const policy = interactive()
+        const policy = withGroupBoxes(interactive(), this.groupBackground())
         return this.menuListeners() > 0 ? policy : { ...policy, longPressMs: 0 }
       },
       get cursorFeedback() {

@@ -569,6 +569,7 @@ type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal';
 // HierarchicalLayoutOptions
 interface HierarchicalLayoutOptions {
     readonly direction?: HierarchicalLayoutDirection;
+    readonly groupDirections?: Readonly<Record<string, HierarchicalLayoutDirection>>;
     readonly rankSpacing?: number;
     readonly nodeSpacing?: number;
     readonly edgeSpacing?: number;
@@ -1418,6 +1419,7 @@ interface ResolvedHierarchicalLayoutOptions {
     readonly maxLeavesPerLayer?: number;
     readonly maxLayersPerRow?: number;
     readonly direction: HierarchicalLayoutDirection;
+    readonly groupDirections?: Readonly<Record<string, HierarchicalLayoutDirection>>;
     readonly rankSpacing: number;
     readonly nodeSpacing: number;
     readonly edgeSpacing: number;

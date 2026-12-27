@@ -21,6 +21,7 @@ export type {
   AdditionalLabelReportEntry
 } from './additional-labels.js'
 export type {
+  GraphGroupDragOptions,
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
   GraphNodeDragGroupStart,
@@ -130,7 +131,10 @@ export type {
   SavedViewRecordOptions,
   SavedViewHistory
 } from './saved-view.js'
-export { createGroupBackgroundLayer } from './group-layer.js'
+export {
+  createGroupBackgroundLayer,
+  type GraphGroupBoxPadding
+} from './group-layer.js'
 export type { GraphGroupStyle } from './group-style.js'
 export { createOutlineLayer } from './outline-layer.js'
 export type { GraphOutline, OutlineLayerOptions } from './outline-layer.js'

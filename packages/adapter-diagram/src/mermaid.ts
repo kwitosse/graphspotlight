@@ -308,9 +308,10 @@ class MermaidReader {
     if (word === 'direction') {
       if (!Object.hasOwn(DIRECTIONS, rest))
         this.fail(`Unknown direction ${JSON.stringify(rest)}.`, start)
-      if (this.subgraphs.length)
-        this.unsupported('A subgraph cannot have its own direction.', line)
-      else this.out.direction = DIRECTIONS[rest]!
+      const direction = DIRECTIONS[rest]!
+      const subgraph = this.subgraphs.at(-1)
+      if (subgraph) this.out.groupDirections.set(subgraph.id, direction)
+      else this.out.direction = direction
       return
     }
     if (!target || (!value && word !== 'classDef'))

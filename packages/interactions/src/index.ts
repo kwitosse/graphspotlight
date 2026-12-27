@@ -176,6 +176,7 @@ export type {
 } from './region-selection.js'
 export { createGraphInputController } from './pointer-controller.js'
 export type {
+  GraphGroupDragArea,
   GraphInputPolicy,
   GraphPointerInput,
   GraphInputController,

@@ -73,6 +73,45 @@ test('film crew: every arrangement keeps departments together', async ({
   }
 })
 
+test('pizza night: the kitchen turns, moves by its box and goes back', async ({
+  page
+}) => {
+  const surface = await open(page, 'pizza-night--turn-and-move')
+  const status = page.locator('p.status')
+  // The button of a group sits on the corner of its box.
+  const corner = async () =>
+    (await page
+      .getByRole('button', { name: 'Kitchen', exact: true })
+      .boundingBox())!
+  const before = await corner()
+  const others = await page
+    .getByRole('button', { name: 'Street', exact: true })
+    .boundingBox()
+  const [x, y] = [before.x + 60, before.y + 26]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y + 10, { steps: 6 })
+  await page.mouse.move(x + 90, y + 20, { steps: 6 })
+  await page.mouse.up()
+  await expect(status).toHaveText('Moved Kitchen.')
+  const after = await corner()
+  expect(after.x - before.x).toBeCloseTo(90, 0)
+  expect(after.y - before.y).toBeCloseTo(20, 0)
+  expect(
+    await page
+      .getByRole('button', { name: 'Street', exact: true })
+      .boundingBox()
+  ).toEqual(others)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(status).toHaveText('Moved back in one step.')
+  await expect.poll(async () => (await corner()).x).toBeCloseTo(before.x, 0)
+
+  const across = await surface.screenshot()
+  await page.getByRole('radio', { name: 'Top to bottom' }).check()
+  await page.waitForTimeout(800)
+  expect(await surface.screenshot()).not.toEqual(across)
+})
+
 test('summary edges: a click lists the trains behind the edge', async ({
   page
 }) => {

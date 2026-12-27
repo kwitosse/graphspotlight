@@ -1,3 +1,4 @@
+import type { Point } from '@graphspotlight/core'
 import type {
   CanvasGraphLayer,
   GraphLayerBounds,
@@ -6,6 +7,7 @@ import type {
 } from '@graphspotlight/renderer'
 import {
   colorOver,
+  screenToWorld,
   textDirection,
   type FilledArea
 } from '@graphspotlight/renderer/internal'
@@ -125,6 +127,54 @@ export function groupBoxAt<N, E>(
   return found?.group
 }
 
+/** Room around the nodes of a group that belongs to its box. */
+export interface GraphGroupBoxPadding {
+  /** Defaults to 16. */
+  readonly padding?: number
+  /** Extra room for every level of open groups inside. Defaults to 0. */
+  readonly nestedPadding?: number
+}
+
+/** The innermost open group at a point on the surface. */
+export function pickGroupBox<N, E>(
+  engine: GraphEngine<N, E>,
+  point: Readonly<Point>,
+  { padding = 16, nestedPadding = 0 }: GraphGroupBoxPadding
+): GraphViewGroupSnapshot | undefined {
+  const viewport = engine.getViewport()
+  const { x, y } = screenToWorld(viewport, point)
+  const at = (y: number) => groupBoxAt(engine, { x, y }, padding, nestedPadding)
+  return at(y) ?? at(y + GROUP_NAME_REACH / viewport.zoom)
+}
+
+/**
+ * Gives the option that lets people drag groups the paddings of the boxes that a
+ * framework component draws. Without boxes there is nothing to drag.
+ *
+ * @internal
+ */
+export function withGroupBoxes<
+  Policy extends { readonly dragGroups?: boolean | GraphGroupBoxPadding }
+>(
+  policy: Policy,
+  background: boolean | GraphGroupBoxPadding | undefined
+): Policy {
+  if (!policy.dragGroups) return policy
+  if (background === false) return { ...policy, dragGroups: false }
+  const own = typeof policy.dragGroups === 'object' ? policy.dragGroups : {}
+  const drawn = typeof background === 'object' ? background : {}
+  return {
+    ...policy,
+    dragGroups: {
+      padding: own.padding ?? drawn.padding ?? GROUP_PADDING,
+      nestedPadding:
+        own.nestedPadding ?? drawn.nestedPadding ?? NESTED_GROUP_PADDING
+    }
+  }
+}
+
+/** How far the name on the top border reaches over it, in CSS pixels. */
+const GROUP_NAME_REACH = 8
 /** Leaves room for the button of `createGroupControlLayer`, in CSS pixels. */
 const GROUP_LABEL_INSET = 28
 const GROUP_LABEL_SIZE = 12

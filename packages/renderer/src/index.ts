@@ -18,6 +18,7 @@ export type {
   GraphRegionCaptureStart
 } from './region-contract.js'
 export type {
+  GraphGroupDragOptions,
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupMember,
   GraphNodeDragGroupState,

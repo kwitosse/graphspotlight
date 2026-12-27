@@ -208,6 +208,12 @@ interface GraphExplorationOptions<NodeData = unknown, EdgeData = unknown> extend
     readonly singleSelection?: boolean;
 }
 
+// GraphGroupDragArea
+interface GraphGroupDragArea {
+    readonly padding?: number;
+    readonly nestedPadding?: number;
+}
+
 // GraphInputController
 interface GraphInputController {
     pointerDown(input: GraphPointerInput): boolean;
@@ -318,6 +324,8 @@ interface GraphInputHost<N = unknown, E = unknown> {
     canDragNode?(id: GraphId): boolean;
     nodesMoved?(ids: readonly GraphId[]): void;
     startNodeDragGroup?(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
+    pickGroup?(point: Readonly<Point>, area: GraphGroupDragArea): string | null;
+    startGroupDrag?(options: GraphGroupDragOptions): GraphNodeDragGroupStart;
     captureRegionSelection?(options: GraphRegionCaptureOptions): GraphRegionCaptureStart;
     updateNodePosition?(id: GraphId, position: Point): unknown;
     store: {
@@ -362,6 +370,7 @@ interface GraphInputPolicy {
     readonly dragThresholdPx?: number;
     readonly longPressMs?: number;
     readonly dragSelectedNodes?: boolean;
+    readonly dragGroups?: GraphGroupDragArea | boolean;
     readonly maxDragNodes?: number;
     readonly maxDragSelectionIds?: number;
     readonly maxDragViewNodes?: number;

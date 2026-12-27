@@ -145,7 +145,8 @@ import {
   updateGraphPresentation,
   moveGraphCamera,
   type GraphPresentation,
-  type ParentFill
+  type ParentFill,
+  withGroupBoxes
 } from '@graphspotlight/engine/internal'
 import {
   warnOnce,
@@ -779,6 +780,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   dragThresholdPx: 4,
   longPressMs: 500,
   dragSelectedNodes: false,
+  dragGroups: false,
   maxDragNodes: 256,
   maxDragSelectionIds: 4096,
   maxDragViewNodes: 20000,
@@ -2229,7 +2231,10 @@ function createRuntimeInput<N, E>(
   return createGraphInputController(runtime.engine, runtime.renderer, {
     policy: () => {
       const props = latestProps(runtime),
-        policy = resolveInteractionOptions(props.interactive)
+        policy = withGroupBoxes(
+          resolveInteractionOptions(props.interactive),
+          props.groupBackground
+        )
       return {
         ...policy,
         longPressMs: props.onLongPress === undefined ? 0 : policy.longPressMs
