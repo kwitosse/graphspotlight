@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import {
   DEFAULT_RENDER_THEME,
   freezeRenderSnapshot,
@@ -9,6 +9,7 @@ import {
   type RenderNode,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 
 const TEXTS = [
   'node',
@@ -127,6 +128,8 @@ const POLICIES: readonly RenderLabelLayoutOptions[] = [
 ]
 
 describe('labels of large graphs', () => {
+  beforeAll(loadLargeGraphTools)
+
   it.each(POLICIES)(
     'draws what measuring every label would draw, with %j',
     (options) => {

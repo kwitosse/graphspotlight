@@ -75,6 +75,9 @@ const packages = [
 const links = [
   ['getting-started/react', 'React quickstart'],
   ['getting-started/vanilla', 'TypeScript quickstart'],
+  ['getting-started/vue', 'Vue quickstart'],
+  ['getting-started/svelte', 'Svelte quickstart'],
+  ['getting-started/angular', 'Angular quickstart'],
   ['getting-started/nextjs', 'Next.js'],
   ['getting-started/nuxt', 'Nuxt'],
   ['getting-started/sveltekit', 'SvelteKit'],

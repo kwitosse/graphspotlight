@@ -14,7 +14,11 @@ import type { GraphPdfSource } from '@graphspotlight/renderer/pdf'
 export async function downloadPdf(graph: GraphPdfSource) {
   // Loads the code for PDF files with the first download.
   const { exportGraphPdf } = await import('@graphspotlight/renderer/pdf')
-  const pdf = await exportGraphPdf(graph, { scope: 'graph', padding: 24 })
+  const pdf = await exportGraphPdf(graph, {
+    scope: 'graph',
+    scale: 'fit',
+    padding: 24
+  })
 
   const link = document.createElement('a')
   link.href = URL.createObjectURL(pdf.blob)
@@ -30,10 +34,58 @@ has no export.
 
 <a href="/storybook/?path=/story/tour-pdf--download-as-pdf" target="_self">Try the PDF download</a>.
 
-The file has one page of the size of the drawing. One CSS pixel is 0.75 points.
+Without `pages`, the file has one page of the size of the drawing. One CSS pixel is 0.75 points.
 `scope`, `padding`, `backgroundColor`, `scale`, `layers` and the limits work as in
-the [SVG export](svg-export.md). On a dark page, pass a `backgroundColor` that
+the [SVG export](svg-export.md). With `scale: 'fit'`, the file is the same at every zoom of
+the live view. On a dark page, pass a `backgroundColor` that
 fits the label color. `title` is the name that PDF viewers show.
+
+## Print on several pages
+
+Pass `pages` to get paper sizes that a printer takes. A large graph continues on
+the next page:
+
+```ts
+import {
+  exportGraphPdf,
+  type GraphPdfSource
+} from '@graphspotlight/renderer/pdf'
+
+export async function printablePdfs(graph: GraphPdfSource) {
+  const options = {
+    scope: 'graph',
+    scale: 1,
+    backgroundColor: 'white'
+  } as const
+  return {
+    // As many A4 pages as the graph needs, to glue together.
+    poster: await exportGraphPdf(graph, {
+      ...options,
+      pages: { format: 'a4' }
+    }),
+    // The whole graph on one page.
+    sheet: await exportGraphPdf(graph, {
+      ...options,
+      pages: { format: 'a4', maxPages: 1 }
+    })
+  }
+}
+```
+
+| `pages`       | Meaning                                                                          | Default |
+| ------------- | -------------------------------------------------------------------------------- | ------- |
+| `format`      | `a3`, `a4`, `a5`, `letter`, `legal`, `tabloid`, or `{ width, height }` in points | `a4`    |
+| `orientation` | `portrait`, `landscape` or `auto`, which takes the one with fewer pages          | `auto`  |
+| `margin`      | Empty border of every page in points                                             | 28      |
+| `overlap`     | What two neighbors both show, in points, so that you can glue them together      | 14      |
+| `maxPages`    | Makes the drawing smaller until so many pages are enough. It never gets larger   | none    |
+| `marks`       | Prints the place of the page into the border: B2 is the second column and row    | on      |
+
+Pages follow each other row by row. `columns` and `rows` in the result say how many there are.
+More than 100 pages are an error. A larger `scale` moves the nodes further apart,
+and names and lines keep their size. The drawing itself stays within
+`maxDimension`, at most 8,192 CSS pixels per side. Print with 100 % size, not
+"fit to page", so that the pages match.
 
 ## Fonts
 
@@ -54,6 +106,7 @@ export async function brandedPdf(graph: GraphPdfSource) {
   const load = async (url: string) => (await fetch(url)).arrayBuffer()
   return exportGraphPdf(graph, {
     scope: 'graph',
+    scale: 'fit',
     fonts: [
       { data: await load('/fonts/Inter-Medium.ttf'), family: 'Inter' },
       { data: await load('/fonts/NotoSansJP-Regular.ttf') }
@@ -96,6 +149,8 @@ change that. HTML layers are left out and listed in `omittedLayerIds`.
 - Outlined labels are drawn twice. Firefox finds and copies them twice.
 - The file is not tagged for screen readers and is not PDF/A. Without font files,
   it relies on the fonts of the viewer, which some print shops refuse.
-- To print a wide graph on several sheets, see
+- A name on the border between two pages is cut there. The overlap repeats only a
+  narrow strip. Pages without any part of the graph are still in the file.
+- To cut a graph at a place that you choose and refer to the other sheet, see
   [printing on two sheets](../guides/two-sheet-print.md). To make files on a
   server, see [export from Node.js](../guides/headless-export.md).

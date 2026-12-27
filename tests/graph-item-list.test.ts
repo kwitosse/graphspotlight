@@ -183,7 +183,7 @@ describe('graph item list', () => {
     expect(press('ArrowDown').defaultPrevented).toBe(true)
     expect(press('f').defaultPrevented).toBe(false)
     expect(press('Tab').defaultPrevented).toBe(false)
-    expect(press('ArrowDown', { altKey: true }).defaultPrevented).toBe(false)
+    expect(press('ArrowDown', { ctrlKey: true }).defaultPrevented).toBe(false)
     expect(press('Escape').defaultPrevented).toBe(false)
     press('Enter')
     expect(press('Escape').defaultPrevented).toBe(true)
@@ -310,6 +310,61 @@ describe('graph item list', () => {
     expect(engine!.snapshot().version).toBe(before)
   })
 
+  it('moves the whole selection where a drag does', () => {
+    const { list, press, surface } = mount({
+      policy: { dragSelectedNodes: true }
+    })
+    const places = () =>
+      engine!.snapshot().nodes.map(({ position }) => position)
+    const nodesMoved = vi.fn()
+    engine!.onLifecycle('nodes:moved', nodesMoved)
+    const before = places()
+    const ids = engine!.snapshot().nodes.map(({ id }) => id)
+    const select = (selectedNodeIds: typeof ids) =>
+      engine!.setInteractionState({
+        ...engine!.getInteractionState(),
+        selectedNodeIds
+      })
+    select(ids.slice(0, 2))
+    list.focus()
+    press('ArrowRight', { shiftKey: true })
+    const step = (index: number, x: number) => ({
+      x: before[index]!.x + x,
+      y: before[index]!.y
+    })
+    expect(places().slice(0, 3)).toEqual([step(0, 10), step(1, 10), before[2]])
+    expect(nodesMoved).toHaveBeenCalledOnce()
+    const status = surface.querySelector('[aria-live]')!
+    expect(status.textContent).toBe('Orders and 1 more moved 10 right')
+    press('ArrowLeft', { shiftKey: true })
+    expect(status.textContent).toBe(
+      'Orders and 1 more are back where they were'
+    )
+
+    // The focused node is not part of the selection, so it moves alone.
+    press('Home')
+    select([ids[1]!, ids[2]!])
+    press('ArrowRight', { shiftKey: true })
+    expect(places().slice(0, 3)).toEqual([step(0, 10), before[1], before[2]])
+  })
+
+  it('moves a node from line to line of the drag grid', () => {
+    const { list, press } = mount({
+      policy: { snapDrag: { grid: { x: 25, y: 40 } } }
+    })
+    const place = () => engine!.snapshot().nodes[0]!.position
+    engine!.store.updateNodePosition('gateway', { x: 3, y: -3 })
+    list.focus()
+    press('ArrowRight', { shiftKey: true })
+    expect(place()).toEqual({ x: 25, y: -3 })
+    press('ArrowRight', { shiftKey: true })
+    press('ArrowDown', { shiftKey: true })
+    expect(place()).toEqual({ x: 50, y: 0 })
+    press('ArrowLeft', { shiftKey: true })
+    press('ArrowUp', { shiftKey: true })
+    expect(place()).toEqual({ x: 25, y: -40 })
+  })
+
   it('respects switched-off selection, dragging and panning', () => {
     const { list, press, rows, selections, onViewportChange } = mount({
       policy: { selection: false, drag: false, pan: false }
@@ -318,7 +373,9 @@ describe('graph item list', () => {
       list.getAttribute('aria-describedby')!
     )!
     expect(help.textContent).toBe(
-      'Use the arrow keys to move through nodes and edges.'
+      'Use the arrow keys to move through nodes and edges. ' +
+        'Alt with an arrow key follows the connections of a node. ' +
+        'Type the start of a name to find a node.'
     )
     expect(rows()[0]!.hasAttribute('aria-selected')).toBe(false)
     list.focus()
@@ -419,6 +476,161 @@ describe('graph item list', () => {
     engine = undefined
     settle()
     expect(surface.children).toHaveLength(0)
+  })
+})
+
+describe('ways through the item list', () => {
+  const shop: RawGraph = {
+    nodes: [
+      { id: 'gateway', label: 'Gateway' },
+      { id: 'orders', label: 'Orders' },
+      { id: 'oslo', label: 'Ösl office' },
+      { id: 'mail', label: 'Mail' }
+    ].map((node, x) => ({ ...node, position: { x: x * 50, y: 0 } })),
+    edges: [
+      { id: '1', source: 'gateway', target: 'orders', directed: true },
+      { id: '2', source: 'mail', target: 'orders', directed: false },
+      { id: '3', source: 'orders', target: 'oslo', directed: true },
+      { id: '4', source: 'gateway', target: 'mail', directed: true }
+    ]
+  }
+  const alt = { altKey: true }
+  /** With the code that loads on the first focus. */
+  async function open(input: Parameters<typeof mount>[0] = {}) {
+    await import('../packages/interactions/src/item-list-paths.js')
+    const result = mount({ graph: shop, ...input })
+    result.list.focus()
+    await vi.waitFor(() => {
+      result.press('ArrowDown', alt)
+      expect(result.active()).toContain('→')
+    })
+    result.press('Home')
+    return {
+      ...result,
+      description: () =>
+        document
+          .getElementById(result.list.getAttribute('aria-activedescendant')!)!
+          .getAttribute('aria-description')
+    }
+  }
+
+  it('walks with and against the direction of the edges', async () => {
+    const { press, active, surface } = await open()
+    const event = press('ArrowRight', alt)
+    expect(event.defaultPrevented).toBe(true)
+    expect(active()).toBe('Gateway → Orders')
+    press('ArrowRight', alt)
+    expect(active()).toBe('Orders')
+    // The edge without a direction counts for both.
+    press('ArrowRight', alt)
+    expect(active()).toBe('Mail — Orders')
+    press('ArrowRight', alt)
+    expect(active()).toBe('Mail')
+    press('ArrowLeft', alt)
+    press('ArrowRight', alt)
+    expect(active()).toBe('Orders')
+    press('ArrowLeft', alt)
+    expect(active()).toBe('Gateway → Orders')
+    press('ArrowLeft', alt)
+    expect(active()).toBe('Gateway')
+    press('ArrowLeft', alt)
+    expect(active()).toBe('Gateway')
+    expect(surface.querySelector('[aria-live]')!.textContent).toBe(
+      'Gateway has no incoming connections'
+    )
+  })
+
+  it('steps through all connections of a node and tells the place', async () => {
+    const { press, active, description } = await open()
+    press('ArrowDown')
+    expect(active()).toBe('Orders')
+    expect(description()).toBe('3 connections')
+    const seen = Array.from({ length: 4 }, () => {
+      press('ArrowDown', alt)
+      return `${active()}: ${description()}`
+    })
+    expect(seen).toEqual([
+      'Gateway → Orders: Connection 1 of 3 of Orders',
+      'Mail — Orders: Connection 2 of 3 of Orders',
+      'Orders → Ösl office: Connection 3 of 3 of Orders',
+      'Gateway → Orders: Connection 1 of 3 of Orders'
+    ])
+    press('ArrowUp', alt)
+    expect(active()).toBe('Orders → Ösl office')
+    // An edge that was reached in the list has no such place.
+    press('ArrowUp')
+    expect(description()).toBeNull()
+  })
+
+  it('translates or drops what it says about connections', async () => {
+    const { press, description, handle, surface } = await open()
+    handle.update({
+      connectionDescription: ({ label, position, count, missing }) =>
+        `${label} ${position}/${count} ${missing ?? ''}`.trim()
+    })
+    expect(description()).toBe('Gateway 0/2')
+    press('ArrowLeft', alt)
+    expect(surface.querySelector('[aria-live]')!.textContent).toBe(
+      'Gateway 0/0 in'
+    )
+    handle.update({ itemLabel: () => 'Dienst' })
+    expect(description()).toBeNull()
+    press('ArrowLeft', alt)
+    expect(surface.querySelector('[aria-live]')!.textContent).toBe('')
+  })
+
+  it('finds nodes by the start of their name', async () => {
+    const { press, active, selected } = await open()
+    press('m')
+    expect(active()).toBe('Mail')
+    vi.advanceTimersByTime(1000)
+    press('Ö')
+    press('s')
+    expect(active()).toBe('Ösl office')
+    press('l')
+    // A space belongs to the name while a person types.
+    press(' ')
+    press('o')
+    expect(active()).toBe('Ösl office')
+    expect(selected()).toEqual([])
+    vi.advanceTimersByTime(1000)
+    press('o')
+    expect(active()).toBe('Orders')
+    press('o')
+    expect(active()).toBe('Ösl office')
+    vi.advanceTimersByTime(1000)
+    press('x')
+    expect(active()).toBe('Ösl office')
+    press(' ')
+    expect(selected()).toEqual(['Ösl office'])
+  })
+
+  it('leaves letters to shortcuts of the app', async () => {
+    const { press, active, surface } = await open()
+    surface.addEventListener('keydown', (event) => {
+      if (event.key === 'm') event.preventDefault()
+    })
+    press('m')
+    expect(active()).toBe('Gateway')
+    expect(press('o', { ctrlKey: true }).defaultPrevented).toBe(false)
+    expect(press('+').defaultPrevented).toBe(false)
+    expect(press('q').defaultPrevented).toBe(false)
+    expect(active()).toBe('Gateway')
+  })
+
+  it('selects a range with Shift and Space', async () => {
+    const { press, selected, selections } = await open()
+    press(' ')
+    press('ArrowDown')
+    press('ArrowDown')
+    press(' ', { shiftKey: true })
+    expect(selected()).toEqual(['Gateway', 'Orders', 'Ösl office'])
+    press('End')
+    press(' ', { shiftKey: true })
+    expect(selections.at(-1)).toMatchObject({
+      selectedNodeIds: ['gateway', 'orders', 'oslo', 'mail'],
+      selectedEdgeIds: ['1', '2', '3', '4']
+    })
   })
 })
 

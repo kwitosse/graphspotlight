@@ -20,6 +20,7 @@ file. `exportGraphSvg(renderer, options)` rejects unsupported renderers clearly.
 ```ts
 const image = renderer.exportSvg({
   scope: 'graph',
+  scale: 'fit',
   padding: 24,
   unsupportedVisuals: 'raster',
   layers: 'all'
@@ -35,15 +36,18 @@ and labels are vectors. Collapsed groups use their visible node bodies;
 Group/layer painting can extend beyond known graph crop bounds and is reported
 in `unboundedLayerIds`.
 
-For a camera-independent graph or selection export, pass a positive finite
-`scale` in SVG units per world unit. For example, `{ scope: 'graph', scale: 0.3 }`
+For a graph or selection export that does not depend on the camera, pass
+`scale: 'fit'`. It uses scale 1, or the largest smaller scale that stays within
+`maxDimension` and `maxPixels`. Or pass a positive finite `scale` in SVG units per
+world unit. For example, `{ scope: 'graph', scale: 0.3 }`
 draws 1,000 world units across 300 SVG units before strokes, labels and padding.
 The result reports the effective `scale`. Omitting the option uses the live zoom.
 Viewport scope always crops the live view and rejects an explicit scale. The
 same dimension and pixel limits apply, so reduce the requested scale if the
-export exceeds them. Auto display detail uses full geometry and labels for an
-explicit scale, while the arrow setting and manual display-detail modes still
-apply. Label visibility rules still apply at the export scale. Graph scope
+export exceeds them. With auto [display detail](display-detail.md), graph and
+selection exports show every label and icon that the live view leaves out. If that
+exceeds a limit, they show what the live view does. The arrow setting and manual
+display-detail modes still apply. Label visibility rules still apply at the export scale. Graph scope
 continues to use the current visible snapshot, including any grouping already
 applied.
 
@@ -73,13 +77,14 @@ browsers draw them, but some desktop SVG editors do not.
 Without a hook, `unsupportedVisuals: 'omit'` reports the omitted custom owner in
 `omittedVisuals`; `'error'` rejects. `'raster'` paints that individual custom visual
 into a bounded detached PNG and embeds it, preserving the rest of the document
-as vectors. `rasterVisualIds` and `containsRasterImages` identify raster content.
+as vectors. The picture has 3 pixels per CSS pixel, or fewer if many pictures would
+exceed a limit. `rasterVisualIds` and `containsRasterImages` identify raster content.
 Ring, meter, icon and badge presets provide vector hooks. Images can use this
 explicit raster policy. Unsafe origin-unclean drawing rejects encoding.
 
 Icons and badges from [node styles](../guides/styling.md#add-icons-images-and-badges)
-are exported as vectors. Node style images are embedded as PNG and listed in
-`rasterVisualIds`. An image that cannot be embedded is listed in `omittedVisuals`.
+are exported as vectors. Node style images are embedded as PNG, up to 512 pixels
+wide or high, and listed in `rasterVisualIds`. An image that cannot be embedded is listed in `omittedVisuals`.
 
 Image primitives accept only embedded base64 PNG/JPEG/WebP/GIF with validated
 header dimensions. Repeated payloads share one definition within the SVG and

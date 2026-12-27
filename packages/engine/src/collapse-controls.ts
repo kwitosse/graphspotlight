@@ -46,6 +46,12 @@ function nodeCorner<N, E>(
   )
     return null
   const center = layer.worldToScreen(node.position)
+  // The corner of a large circle is outside of it and can cover other names.
+  if (
+    node.style.shape === 'ellipse' &&
+    Math.min(extent.x, extent.y) * zoom > TARGET_PIXELS
+  )
+    return { x: center.x, y: center.y - (extent.y * zoom) / 2 }
   // On a small node, the button moves outward so that the middle stays free. A
   // click there selects the node.
   const offset = (half: number) =>
@@ -161,7 +167,7 @@ export function createGroupControlLayer<N = unknown, E = unknown>(options: {
   return createCollapseControlLayer<string, N, E>(
     options.id ?? 'graphora-group-controls',
     function* (layer) {
-      const groups = options.snapshot().groups ?? []
+      const { groups = [], provenance } = options.snapshot()
       if (groups.length === 0) return
       const nodes = new Map(
         layer.snapshot.nodes.map((node) => [node.key, node])
@@ -171,11 +177,16 @@ export function createGroupControlLayer<N = unknown, E = unknown>(options: {
           (rectangle) => [rectangle.group.id, rectangle]
         )
       )
+      const shown = new Map(
+        provenance.nodes.map((node) => [node.visibleKey, node.sourceNodeKeys])
+      )
       for (const { id, label, collapsed, sourceNodeKeys } of groups) {
         const rectangle = open.get(id)
         const node = collapsed ? nodes.get(groupViewNodeId(id)) : undefined
         const corner = node && nodeCorner(layer, node)
         const control = { id, key: id, name: label, collapsed }
+        const all = sourceNodeKeys.length
+        const visible = shown.get(groupViewNodeId(id))?.length ?? all
         if (
           rectangle &&
           !nodes.get(rectangle.group.visibleNodeKeys[0]!)?.needsLayout
@@ -191,7 +202,8 @@ export function createGroupControlLayer<N = unknown, E = unknown>(options: {
         } else if (corner)
           yield {
             ...control,
-            text: `+${sourceNodeKeys.length}`,
+            // A filter can hide some of the nodes inside.
+            text: `+${visible < all ? `${visible}/` : ''}${all}`,
             ...corner,
             align: 'center'
           }

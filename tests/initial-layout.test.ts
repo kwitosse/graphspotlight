@@ -418,6 +418,77 @@ describe('automatic layout of cards and groups', () => {
     engine.destroy()
   })
 
+  it.each([
+    ['without groups', undefined, false],
+    [
+      'with open groups',
+      { groups: [{ id: 'row', nodeIds: ['0', '1'] }] },
+      false
+    ],
+    ['with hidden nodes', undefined, true]
+  ])('moves only what is near a new link %s', async (_, view, hidesNodes) => {
+    const { engine } = mounted()
+    const chain = Array.from(
+      { length: 80 },
+      (_, index) => [`${index}`, `${index + 1}`] as const
+    )
+    const hidden = Array.from(
+      { length: 80 },
+      (_, index) => ['80', `hidden${index}`] as const
+    )
+    const links = hidesNodes ? [...chain, ...hidden] : chain
+    engine.loadGraph(cards(links))
+    if (hidesNodes) {
+      await startInitialLayout(engine)!.finished
+      engine.setViewFilters([
+        {
+          id: 'hide',
+          kind: 'node-filter',
+          predicate: ({ key }) => !key.startsWith('hidden')
+        }
+      ])
+      // The next layout only sees the others, but the hidden nodes have places.
+      engine.loadGraph(cards(links.slice(1)))
+    }
+    engine.setViewGroups(view)
+    await startInitialLayout(engine)!.finished
+    const before = placesIn(engine)
+    engine.loadGraph(cards([...links, ['1', '4']]))
+    await startInitialLayout(engine)!.finished
+    const after = placesIn(engine)
+    expect(after.get('4')).not.toEqual(before.get('4'))
+    expect(after.get('60')).toEqual(before.get('60'))
+    engine.destroy()
+  })
+
+  it('leaves far nodes in place when a filter shows another node', async () => {
+    const { engine } = mounted()
+    const chain = Array.from(
+      { length: 40 },
+      (_, index) => [`${index}`, `${index + 1}`] as const
+    )
+    engine.loadGraph(cards([...chain, ['0', 'late']]))
+    const view: GraphPresentation = {
+      viewFilters: [
+        {
+          id: 'hide',
+          kind: 'node-filter',
+          predicate: ({ key }) => key !== 'late'
+        }
+      ]
+    }
+    engine.setViewFilters(view.viewFilters)
+    await startInitialLayout(engine)!.finished
+    const before = placesIn(engine)
+    const { needsLayout } = updateGraphPresentation(engine, view, {})
+    expect(needsLayout).toBe(true)
+    await startInitialLayout(engine, { rearrange: true })!.finished
+    const after = placesIn(engine)
+    expect(after.get('late')).toBeTruthy()
+    expect(after.get('30')).toEqual(before.get('30'))
+    engine.destroy()
+  })
+
   it('leaves every node in place when only its data changed', async () => {
     const { engine } = mounted()
     engine.loadGraph(cards())
@@ -454,5 +525,164 @@ describe('automatic layout of cards and groups', () => {
     await startInitialLayout(engine)!.finished
     expect(placesIn(engine)).toEqual(first)
     engine.destroy()
+  })
+
+  describe('when a group opens', () => {
+    const teams = Array.from({ length: 9 }, (_, team) => ({
+      id: `team${team}`,
+      label: `Team ${team}`,
+      nodeIds: Array.from({ length: 6 }, (_, member) => `${team}-${member}`)
+    }))
+    const teamLinks = teams.flatMap(({ nodeIds }, team) => [
+      ...nodeIds.slice(1).map((id) => [nodeIds[0]!, id] as const),
+      [nodeIds[1]!, `${(team + 1) % 9}-2`] as const,
+      [nodeIds[3]!, `${(team * 2 + 3) % 9}-4`] as const
+    ])
+    type Groups = NonNullable<GraphPresentation['viewGroups']>
+    const viewWith = (
+      groups: Groups['groups'],
+      open: readonly string[]
+    ): GraphPresentation => ({
+      viewGroups: {
+        groups,
+        collapsedGroupIds: groups
+          .map(({ id }) => id)
+          .filter((id) => !open.includes(String(id)))
+      }
+    })
+    const shown = (engine: ReturnType<typeof mounted>['engine']) => {
+      const { nodes } = engine.viewSnapshot()
+      return new Map(nodes.map(({ key, position }) => [key, position!]))
+    }
+    const closedKey = (
+      engine: ReturnType<typeof mounted>['engine'],
+      id: string
+    ) => engine.viewSnapshot().nodes.find((node) => node.key.includes(id))!.key
+    const start = async (groups: Groups['groups']) => {
+      const { engine } = mounted()
+      engine.loadGraph(cards(teamLinks))
+      let view = viewWith(groups, [])
+      engine.setViewGroups(view.viewGroups)
+      await startInitialLayout(engine)!.finished
+      const open = async (...ids: string[]) => {
+        const next = viewWith(groups, ids)
+        const { needsLayout } = updateGraphPresentation(engine, view, next)
+        view = next
+        if (needsLayout)
+          await startInitialLayout(engine, { rearrange: true })!.finished
+        return needsLayout
+      }
+      return { engine, open }
+    }
+
+    it('keeps the order of all others and overlaps nothing', async () => {
+      const { engine, open } = await start(teams)
+      const before = shown(engine)
+      expect(await open('team4')).toBe(true)
+      const after = shown(engine)
+      const both = [...before].flatMap(([key, was]) => {
+        const now = after.get(key)
+        return now ? [{ was, now }] : []
+      })
+      expect(both).toHaveLength(8)
+      let pairs = 0
+      let swapped = 0
+      for (const [index, a] of both.entries())
+        for (const b of both.slice(index + 1))
+          for (const axis of ['x', 'y'] as const) {
+            const gap = a.was[axis] - b.was[axis]
+            if (Math.abs(gap) < 30) continue
+            pairs++
+            if (gap * (a.now[axis] - b.now[axis]) < 0) swapped++
+          }
+      expect(swapped / pairs).toBeLessThan(0.15)
+
+      const members = teams[4]!.nodeIds.map((id) => after.get(id)!)
+      expect(overlaps(members.map((point) => boxAround([point])))).toBe(0)
+      const box = boxAround(members, 16)
+      for (const { now } of both)
+        expect(overlaps([box, boxAround([now])])).toBe(0)
+      engine.destroy()
+    })
+
+    it('opens where the closed group was', async () => {
+      const { engine, open } = await start(teams)
+      const before = shown(engine)
+      const place = before.get(closedKey(engine, 'team4'))!
+      await open('team4')
+      const after = shown(engine)
+      const { left, right, top, bottom } = boxAround(
+        teams[4]!.nodeIds.map((id) => after.get(id)!)
+      )
+      expect(place.x).toBeGreaterThan(left - 1)
+      expect(place.x).toBeLessThan(right + 1)
+      expect(place.y).toBeGreaterThan(top - 1)
+      expect(place.y).toBeLessThan(bottom + 1)
+      engine.destroy()
+    })
+
+    it('gives the page a turn while many groups open', async () => {
+      const { engine } = mounted()
+      const many = Array.from({ length: 80 }, (_, team) => ({
+        id: `team${team}`,
+        label: `Team ${team}`,
+        nodeIds: Array.from({ length: 12 }, (_, member) => `${team}-${member}`)
+      }))
+      engine.loadGraph(
+        cards(
+          many.flatMap(({ nodeIds }, team) => [
+            ...nodeIds.slice(1).map((id) => [nodeIds[0]!, id] as const),
+            [nodeIds[1]!, `${(team + 1) % 80}-2`] as const
+          ])
+        )
+      )
+      const closed = viewWith(many, [])
+      engine.setViewGroups(closed.viewGroups)
+      await startInitialLayout(engine)!.finished
+      updateGraphPresentation(
+        engine,
+        closed,
+        viewWith(
+          many,
+          // One stays closed, so there is a picture to fit them into.
+          many.slice(1).map(({ id }) => id)
+        )
+      )
+      let turns = 0
+      const timer = setInterval(() => turns++, 0)
+      await startInitialLayout(engine, { rearrange: true })!.finished
+      clearInterval(timer)
+      expect(turns).toBeGreaterThan(3)
+      engine.destroy()
+    })
+
+    it('opens a group inside another one', async () => {
+      const nested = [
+        ...teams.map((team, index) =>
+          index < 3 ? { ...team, parentId: 'area' } : team
+        ),
+        { id: 'area', label: 'Area', nodeIds: [] }
+      ]
+      const { engine, open } = await start(nested)
+      await open('area')
+      await open('area', 'team1')
+      const after = shown(engine)
+      expect([...after.values()].every(Boolean)).toBe(true)
+      expect(after.size).toBe(6 + 2 + 6)
+      const inner = boxAround(
+        teams[1]!.nodeIds.map((id) => after.get(id)!),
+        16
+      )
+      // A closed group is drawn smaller than the cards.
+      const closed = [...after].filter(([key]) => !key.startsWith('1-'))
+      for (const [, { x, y }] of closed)
+        expect(
+          overlaps([
+            inner,
+            { left: x - 20, right: x + 20, top: y - 20, bottom: y + 20 }
+          ])
+        ).toBe(0)
+      engine.destroy()
+    })
   })
 })

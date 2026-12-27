@@ -13,6 +13,7 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 
 interface Data {
   weight: number
@@ -267,6 +268,37 @@ describe('data-driven style rules', () => {
     engine.render()
     expect(frame().nodes).toHaveLength(1)
     expect(appearance).toHaveBeenCalledTimes(7)
+    engine.destroy()
+  })
+
+  it('checks a result again when it is no longer plain data', async () => {
+    await loadLargeGraphTools()
+    class Paint {
+      fill = '#00ff00'
+    }
+    let node: object = { fill: '#00ff00' }
+    const { engine, frame } = harness({
+      nodes: [{ id: 'paint', appearance: () => ({ node }) }]
+    })
+    // Large enough to remember what the rules returned.
+    engine.store.applyBatch(
+      Array.from({ length: 300 }, (_, index) => ({
+        type: 'add-node' as const,
+        node: { id: `more${index}`, data: { weight: 1 } }
+      }))
+    )
+    engine.render()
+    expect(frame().nodes[0].style.fill).toBe('#00ff00')
+    node = new Paint()
+    engine.store.updateNodeData('a', { weight: 3 })
+    expect(() => engine.render()).toThrow('Style rule "paint" failed')
+    node = { fill: 7 }
+    engine.store.updateNodeData('a', { weight: 4 })
+    expect(() => engine.render()).toThrow('Style rule "paint" failed')
+    node = { fill: '7' }
+    engine.store.updateNodeData('a', { weight: 5 })
+    engine.render()
+    expect(frame().nodes[0].style.fill).toBe('7')
     engine.destroy()
   })
 

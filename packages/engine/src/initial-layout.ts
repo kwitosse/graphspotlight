@@ -1,5 +1,7 @@
 import type { GraphLayout } from '@graphspotlight/layouts'
 
+import type { GraphStructure } from './arranged-nodes.js'
+import { groupViewNodeId } from './grouped-view.js'
 import {
   awaitsHostSize,
   FIT_MAX_ZOOM,
@@ -66,7 +68,9 @@ export function startInitialLayout<NodeData, EdgeData>(
   }: GraphEngineScopedLayoutOptions & { readonly rearrange?: boolean } = {}
 ): GraphInitialLayoutHandle | undefined {
   const state = engine['state']
-  const layout: GraphLayout<NodeData, EdgeData> & { structure?: number } = {
+  const layout: GraphLayout<NodeData, EdgeData> & {
+    structure?: GraphStructure
+  } = {
     name: 'force',
     capabilities: {
       abortSignal: true,
@@ -89,7 +93,12 @@ export function startInitialLayout<NodeData, EdgeData>(
         .createFirstLayout<NodeData, EdgeData>(
           groups,
           state.arrangedTogether.previous,
-          layout.structure
+          layout.structure,
+          {
+            arrangedTogether: state.arrangedTogether,
+            groupPlaces: state.viewRuntime['syntheticPositions'],
+            groupKey: groupViewNodeId
+          }
         )
         .run(input, context)
     }

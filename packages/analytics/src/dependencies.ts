@@ -5,6 +5,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { readTopology } from './topology.js'
 import type { TraversalPath } from './neighborhood.js'
 
 export interface WeightedPathOptions<EdgeData = unknown> {
@@ -24,20 +25,28 @@ function invalid(field: string, message: string): never {
   ])
 }
 
+function validateDirection(direction: TraversalDirection): void {
+  if (!['out', 'in', 'both'].includes(direction))
+    invalid('direction', 'Invalid traversal direction.')
+}
+
+function validWeight(cost: number): number {
+  if (!Number.isFinite(cost) || cost < 0)
+    invalid('weight', 'Edge weights must be finite and nonnegative.')
+  return cost
+}
+
 function adjacency<N, E>(
   graph: GraphSnapshot<N, E>,
   direction: TraversalDirection,
   weight: (edge: GraphEdge<E>) => number
 ) {
-  if (!['out', 'in', 'both'].includes(direction))
-    invalid('direction', 'Invalid traversal direction.')
+  validateDirection(direction)
   const result = new Map<string, Arc[]>(
     graph.nodes.map((node) => [node.key, []])
   )
   for (const edge of graph.edges) {
-    const cost = weight(edge)
-    if (!Number.isFinite(cost) || cost < 0)
-      invalid('weight', 'Edge weights must be finite and nonnegative.')
+    const cost = validWeight(weight(edge))
     if (!result.has(edge.sourceKey) || !result.has(edge.targetKey)) continue
     if (direction !== 'in' || !edge.directed)
       result
@@ -58,24 +67,27 @@ export function weightedShortestPath<N = unknown, E = unknown>(
   targetId: GraphId,
   options: WeightedPathOptions<E> = {}
 ): WeightedPath | null {
-  const arcs = adjacency(
-    graph,
-    options.direction ?? 'out',
-    options.weight ?? (() => 1)
+  const { direction = 'out', weight = () => 1 } = options
+  validateDirection(direction)
+  const weights = Float64Array.from(graph.edges, (edge) =>
+    validWeight(weight(edge))
   )
-  const ids = new Map(graph.nodes.map((node) => [node.key, node.id]))
-  const source = String(sourceId),
-    target = String(targetId)
-  if (!ids.has(source) || !ids.has(target)) return null
-  const distances = new Map([[source, 0]])
-  const parents = new Map<string, { node: string; edgeId: GraphId }>()
-  const overflowTargets = new Set<string>()
-  const heap: { key: string; cost: number; order: number }[] = []
+  const { size, positions, arcs } = readTopology(graph)
+  const { offsets, targets, edges } = arcs(direction)
+  const source = positions.get(String(sourceId))
+  const target = positions.get(String(targetId))
+  if (source === undefined || target === undefined) return null
+  const distances = new Float64Array(size).fill(Infinity)
+  distances[source] = 0
+  const parentNodes = new Int32Array(size)
+  const parentEdges = new Int32Array(size)
+  const overflowTargets = new Set<number>()
+  const heap: { node: number; cost: number; order: number }[] = []
   let sequence = 0
   const less = (a: (typeof heap)[number], b: (typeof heap)[number]) =>
     a.cost < b.cost || (a.cost === b.cost && a.order < b.order)
-  const push = (key: string, cost: number) => {
-    const entry = { key, cost, order: sequence++ }
+  const push = (node: number, cost: number) => {
+    const entry = { node, cost, order: sequence++ }
     heap.push(entry)
     let i = heap.length - 1
     while (i > 0) {
@@ -106,49 +118,45 @@ export function weightedShortestPath<N = unknown, E = unknown>(
   push(source, 0)
   while (heap.length) {
     const current = pop()
-    if (current.cost !== distances.get(current.key)) continue
-    if (current.key === target) {
+    if (current.cost !== distances[current.node]) continue
+    if (current.node === target) {
       const nodeIds: GraphId[] = [],
         edgeIds: GraphId[] = []
-      let key = target
-      while (key !== source) {
-        nodeIds.push(ids.get(key)!)
-        const parent = parents.get(key)!
-        edgeIds.push(parent.edgeId)
-        key = parent.node
+      let node = target
+      while (node !== source) {
+        nodeIds.push(graph.nodes[node].id)
+        edgeIds.push(graph.edges[parentEdges[node]].id)
+        node = parentNodes[node]
       }
-      nodeIds.push(ids.get(source)!)
+      nodeIds.push(graph.nodes[source].id)
       return Object.freeze({
         nodeIds: Object.freeze(nodeIds.reverse()),
         edgeIds: Object.freeze(edgeIds.reverse()),
         totalWeight: current.cost
       })
     }
-    for (const arc of arcs.get(current.key)!) {
-      const cost = current.cost + arc.weight
+    for (let i = offsets[current.node]; i < offsets[current.node + 1]; i++) {
+      const next = targets[i]
+      const cost = current.cost + weights[edges[i]]
       if (!Number.isFinite(cost)) {
-        overflowTargets.add(arc.target)
+        overflowTargets.add(next)
         continue
       }
-      if (cost >= (distances.get(arc.target) ?? Infinity)) continue
-      distances.set(arc.target, cost)
-      parents.set(arc.target, { node: current.key, edgeId: arc.edgeId })
-      push(arc.target, cost)
+      if (cost >= distances[next]) continue
+      distances[next] = cost
+      parentNodes[next] = current.node
+      parentEdges[next] = edges[i]
+      push(next, cost)
     }
   }
   // Ignore irrelevant overflow branches; distinguish overflow-only routes from
   // genuinely disconnected targets with one finite iterative reachability walk.
-  const overflowQueue = [...overflowTargets]
-  for (let i = 0; i < overflowQueue.length; i++) {
-    const key = overflowQueue[i]
-    if (key === target)
+  // A set also visits the members that are added on the way.
+  for (const node of overflowTargets) {
+    if (node === target)
       invalid('weight', 'Shortest path weight exceeds finite numeric range.')
-    for (const arc of arcs.get(key)!) {
-      if (!overflowTargets.has(arc.target)) {
-        overflowTargets.add(arc.target)
-        overflowQueue.push(arc.target)
-      }
-    }
+    for (let i = offsets[node]; i < offsets[node + 1]; i++)
+      overflowTargets.add(targets[i])
   }
   return null
 }

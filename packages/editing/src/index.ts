@@ -89,6 +89,15 @@ export type {
   PasteSubgraphOptions,
   SubgraphClipboard
 } from './clipboard.js'
+export { createEditCommands } from './commands.js'
+export type {
+  EditCommand,
+  EditCommandKeys,
+  EditCommandResult,
+  EditCommands,
+  EditCommandsOptions,
+  EditSelection
+} from './commands.js'
 export { attachNodePalette, createDiagramTools } from './tools.js'
 export type {
   DiagramToolEvent,

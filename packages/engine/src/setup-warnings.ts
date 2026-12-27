@@ -15,7 +15,8 @@ const LOOK_FIELDS = [
   'width',
   'height'
 ]
-const EDGE_ENDS = { from: 'source', to: 'target' }
+/** Text that other libraries draw. A node without a label shows no name here. */
+const NAME_FIELDS = ['name', 'title', 'caption']
 /** Graphs are uniform, so a few items are enough and cost nothing. */
 const CHECKED_ITEMS = 20
 
@@ -25,8 +26,19 @@ const CHECKED_ITEMS = 20
  * visible reason.
  */
 export function warnIgnoredFields(graph: RawGraphInput): void {
+  if ('links' in graph && graph.edges === undefined)
+    warnOnce(
+      'ignores the field "links" of the graph. The list of edges is called "edges".'
+    )
   check('node', graph.nodes)
   check('edge', graph.edges)
+}
+
+/** An app often mounts the graph while its data is still loading. */
+export function warnMissingGraph(): void {
+  warnOnce(
+    'got no graph and stays empty until it gets one. Pass graph={{ nodes, edges }}, and { nodes: [], edges: [] } while data loads.'
+  )
 }
 
 function check(kind: 'node' | 'edge', items: unknown): void {
@@ -46,10 +58,9 @@ function check(kind: 'node' | 'edge', items: unknown): void {
           field,
           'Put your own fields into "data" and set the look with style rules (styleRules).'
         )
-    if (kind === 'edge')
-      for (const [field, name] of Object.entries(EDGE_ENDS))
-        if (field in item && !(name in item))
-          warn(field, `The field is called "${name}".`)
+    if (!('label' in item))
+      for (const field of NAME_FIELDS)
+        if (field in item) warn(field, 'The text to show is called "label".')
   }
 }
 

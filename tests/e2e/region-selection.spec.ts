@@ -27,7 +27,14 @@ for (const binding of ['vanilla', 'react'] as const) {
     const controls = page.getByRole('group', {
       name: 'Region selection controls'
     })
+    // The components load the code when the pointer first reaches the graph.
+    const code =
+      binding === 'react'
+        ? page.waitForResponse(/\/region-gesture-[^/]*\.js$/)
+        : undefined
     await controls.getByLabel('Region selection', { exact: true }).check()
+    await surface.hover({ position: { x: 4, y: 4 } })
+    await (await code)?.finished()
     await controls.getByLabel('Region operation').selectOption('add')
     await expect(host).toHaveAttribute('data-positions', /.+/)
     const nodes = JSON.parse(

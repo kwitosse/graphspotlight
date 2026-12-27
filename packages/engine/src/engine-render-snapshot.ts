@@ -27,6 +27,7 @@ import {
   edgeEndPlaces,
   fittedLabelStyle,
   isFittedSize,
+  largeGraphTools,
   prepareEdge,
   prepareLabel,
   prepareNode,
@@ -42,6 +43,7 @@ import { getEvaluatedStyles } from './engine-rendering.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import {
+  collectRestyled,
   GraphStyleEvaluationError,
   type EvaluatedStyles
 } from './style-rules.js'
@@ -56,6 +58,8 @@ import type { AdditionalLabel } from './additional-labels.js'
 
 const origin = Object.freeze({ x: 0, y: 0 })
 const NO_PROVENANCE = Object.freeze([])
+/** Making the records of a smaller graph again takes about a millisecond. */
+const MIN_KEPT_ITEMS = 1_000
 
 export function createPresentationSnapshot<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -132,7 +136,8 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   if (
     runtime.renderSnapshotCache?.view === snapshot &&
     runtime.renderSnapshotCache.interaction === runtime.interaction &&
-    runtime.renderSnapshotCache.interactionStyles === interactionStyles
+    runtime.renderSnapshotCache.interactionStyles === interactionStyles &&
+    runtime.remeasured.size === 0
   ) {
     if (runtime.renderSnapshotCache.viewport !== runtime.viewport) {
       const { snapshot, presentation } = runtime.renderSnapshotCache
@@ -264,6 +269,7 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
   const presentation = runtime.raiseActiveItems
     ? raiseActiveItems(snapshot)
     : undefined
+  runtime.remeasured.clear()
   runtime.renderSnapshotCache = {
     view,
     viewport: runtime.viewport,
@@ -271,6 +277,7 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
     interactionStyles: runtime.interactionStyles,
     layoutArtifacts: currentLayoutArtifacts(runtime),
     atRest: isAtRest(runtime),
+    styles: getEvaluatedStyles(runtime, view),
     snapshot,
     ...(presentation && { presentation })
   }
@@ -519,6 +526,7 @@ export interface RenderSnapshotCache<NodeData, EdgeData> {
   readonly layoutArtifacts: GraphLayoutArtifacts
   /** Whether the nodes were at their own positions, see isAtRest. */
   readonly atRest: boolean
+  readonly styles: EvaluatedStyles
   readonly snapshot: RenderSnapshot<NodeData, EdgeData>
   readonly presentation?: RenderSnapshot<NodeData, EdgeData>
 }
@@ -589,26 +597,60 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     hasEdgeBoxes(view)
   )
     return null
-  const previous = cached.snapshot
+  let previous = cached.snapshot
   const nodePlaces = new Set<number>()
   const edgePlaces = new Set<number>()
-  if (
-    cached.view !== view &&
-    (!cached.atRest ||
+  if (cached.view !== view) {
+    if (
+      !cached.atRest ||
       !isAtRest(runtime) ||
       !isSourceOnlyView(cached.view) ||
-      !isSourceOnlyView(view) ||
-      runtime.styleRules.nodes.length > 0 ||
-      runtime.styleRules.edges.length > 0 ||
-      !collectReplaced(cached.view.nodes, view.nodes, nodePlaces) ||
-      !collectReplaced(cached.view.edges, view.edges, edgePlaces))
-  )
-    return null
+      !isSourceOnlyView(view)
+    )
+      return null
+    const collect = (
+      items: Pick<GraphViewSnapshot<NodeData, EdgeData>, 'nodes' | 'edges'>
+    ) =>
+      collectReplaced(items.nodes, view.nodes, nodePlaces) &&
+      collectReplaced(items.edges, view.edges, edgePlaces)
+    const aligned = collect(cached.view)
+    if (!aligned) {
+      const kept = keepSnapshotRecords(runtime, cached, view, interaction)
+      nodePlaces.clear()
+      edgePlaces.clear()
+      if (!kept || !collect(kept.items)) return null
+      previous = { ...previous, ...kept.records }
+    }
+    const styles = getEvaluatedStyles(runtime, view)
+    collectRestyled(
+      'nodes',
+      cached.styles,
+      styles,
+      view.nodes,
+      aligned,
+      nodePlaces
+    )
+    collectRestyled(
+      'edges',
+      cached.styles,
+      styles,
+      view.edges,
+      aligned,
+      edgePlaces
+    )
+  }
 
   const before = previous.interaction
   if (hasHighlight(before) !== hasHighlight(interaction)) return null
   const nodeChanges = recordChanges(previous.nodes)
   const edgeChanges = recordChanges(previous.edges)
+  if (runtime.remeasured.size > 0) {
+    const places = recordPlaces(nodeChanges)
+    for (const key of runtime.remeasured) {
+      const place = places.get(key)
+      if (place !== undefined) nodePlaces.add(place)
+    }
+  }
   const strict = !isSourceOnlyView(view)
   if (
     !collectActive(
@@ -738,6 +780,56 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     version: view.sourceVersion,
     sourceVersion: view.sourceVersion,
     ...(view.view === undefined ? {} : { view: view.view })
+  })
+}
+
+/** Records for a large graph that lost or got a few items, see keepRecords. */
+function keepSnapshotRecords<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  {
+    snapshot,
+    view: before,
+    layoutArtifacts
+  }: RenderSnapshotCache<NodeData, EdgeData>,
+  view: GraphViewSnapshot<NodeData, EdgeData>,
+  interaction: InteractionRenderState
+) {
+  if (
+    before.nodes.length + before.edges.length < MIN_KEPT_ITEMS ||
+    denseEdgeStep(before.edges.length) !== denseEdgeStep(view.edges.length) ||
+    layoutArtifacts.edgeRoutes !== null ||
+    layoutArtifacts.labelPlacements !== null
+  )
+    return null
+  const styles = getEvaluatedStyles(runtime, view)
+  const { theme, interactionStyles } = runtime
+  return largeGraphTools()?.keepRecords(snapshot, before, view, {
+    node: (node) => createNodeRecord(runtime, node, interaction, styles),
+    edge: (edge, source, target) =>
+      createEdgeRecord(
+        runtime,
+        null,
+        edge,
+        source,
+        target,
+        undefined,
+        undefined,
+        interaction,
+        styles,
+        view.edges.length
+      ),
+    nodeLabel(node) {
+      const label = createNodeLabel(
+        node,
+        theme,
+        interaction,
+        interactionStyles,
+        styles
+      )
+      return label && withOutward(runtime, label)
+    },
+    edgeLabel: (edge) =>
+      createEdgeLabel(edge, theme, interaction, interactionStyles, styles)
   })
 }
 

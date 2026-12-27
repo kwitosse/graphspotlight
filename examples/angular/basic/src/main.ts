@@ -253,6 +253,15 @@ class Example {
     graph.nodeDragEnd.subscribe(({ nodeId }) =>
       this.lastInput.set(`drop ${nodeId}`)
     )
+    graph.longPress.subscribe(({ target }) =>
+      this.lastInput.set(`held ${target?.type ?? 'background'}`)
+    )
+    graph.regionChange.subscribe(({ phase }) =>
+      this.lastInput.set(`region ${phase}`)
+    )
+    graph.dragGroupReject.subscribe((reason) =>
+      this.lastInput.set(`too many to drag: ${reason}`)
+    )
     graph.contextMenu.subscribe(({ type }) => this.lastInput.set(type))
     graph.collapsedGroupIdsChange.subscribe((ids) =>
       this.closedGroups.set(ids.join(', ') || 'None')
@@ -426,6 +435,8 @@ class Example {
         graph.pinOnDrag() || 'dragging does not pin',
         graph.rerouteOnDrag() || 'dragging keeps the routes',
         graph.makeRoom() || 'known nodes stay',
+        graph.labels()?.mode ?? 'labels where they fit',
+        graph.visuals() ? 'own drawings' : 'built-in drawings',
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
         buttons.showZoom() && buttons.showFitToView() && 'all buttons',
         buttons.showMove() && 'move button',
@@ -468,6 +479,8 @@ class Example {
     filter.setInput('hideUnconnected', true)
     filter.setInput('labels', { filter: 'Filter services' })
     const details = outlet.createComponent(GraphDetailsComponent)
+    search.setInput('openGroups', true)
+    details.setInput('openGroups', true)
     details.setInput('engine', engine)
     details.setInput('labels', { connections: 'Calls' })
     const menu = outlet.createComponent(GraphContextMenuComponent)
@@ -489,6 +502,7 @@ class Example {
     const note = outlet.createComponent(GraphHiddenNoteComponent)
     note.setInput('engine', engine)
     note.setInput('labels', { showAll: 'Show every service' })
+    note.setInput('filtered', true)
     const picker = outlet.createComponent(GraphStylePickerComponent)
     picker.setInput('engine', engine)
     picker.setInput('fields', [
@@ -561,6 +575,7 @@ class Example {
           list.hideUnconnected() &&
           `${list.others()} the rest`,
         `${undo.labels()?.showAll} at the ${undo.position()}`,
+        undo.filtered() && 'counts filtered nodes',
         `${look.labels()?.color} at ${look.position()}`,
         look.defaultColorBy() === null &&
           look.defaultSizeBy() === null &&
@@ -568,6 +583,7 @@ class Example {
           `${look.fields().length} field, ${look.colors()?.length} colors, from ${look.gradient()?.[0]}`,
         `${panel.labels()?.connections} at ${panel.position()}`,
         panel.fields() && panel.connections() && 'fields and neighbors',
+        field.openGroups() && panel.openGroups() && 'opens groups',
         `menu for ${actions.labels()?.canvas}: ${
           actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }, engine)
             .length

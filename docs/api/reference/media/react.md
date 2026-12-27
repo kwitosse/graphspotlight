@@ -234,6 +234,8 @@ const groups = [
   `layout={createHierarchicalLayout()}`. Wrap other layouts in
   [`createGroupedLayout`](nested-groups.md#layouts-and-open-groups), otherwise
   boxes can overlap.
+- A group opens where its closed node was. The others only make room and keep
+  their order. The same is true when a filter shows a few more nodes.
 - `style` on a group gives it its own color, border and text. `summary` adds a
   second line to the closed group, for example a total. See
   [the look of a group](nested-groups.md#give-a-group-its-own-look).
@@ -412,10 +414,10 @@ view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 300 })
 view.current?.centerOnNode('orders-db', { reveal: true })
 
 // `dataUrl` holds a PNG of the whole graph.
-const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
+const image = view.current?.exportImage({ scope: 'graph', scale: 'fit' })
 
 // `svg` holds the same picture as a vector document.
-const vector = view.current?.exportSvg({ scope: 'graph', padding: 32 })
+const vector = view.current?.exportSvg({ scope: 'graph', scale: 'fit' })
 ```
 
 Pass `reducedMotion: true` to skip the animation for people who prefer less
@@ -445,7 +447,7 @@ See [layout animation](layout-animation.md) for what moves and when nothing does
   `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
   `graph`. With `"preserve"` it starts from the current ones.
 - Without a `layout`, new data keeps the picture recognizable: nodes stay close
-  to where they were.
+  to where they were. After a small change, only nodes near it move.
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.

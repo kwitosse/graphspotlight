@@ -14,6 +14,7 @@
   } from '@graphspotlight/engine'
   import {
     awaitsFirstLayout,
+    hasNoPlaces,
     centerGraphOnNode,
     createGraphPins,
     roomOptions,
@@ -28,10 +29,10 @@
     type GraphPresentation
   } from '@graphspotlight/engine/internal'
   import type { GraphDomInputHandle, GraphItemListHandle, SelectionState } from '@graphspotlight/interactions'
-  import { attachGraphInput, attachGraphItemList, createGraphInputEvents, createHighlightState, createSelectionState, highlightToInteractionRenderState, resolveGraphInputPolicy, selectionToInteractionRenderState } from '@graphspotlight/interactions/internal'
+  import { attachGraphInput, attachGraphItemList, createGraphInputEvents, createHighlightState, createLongPressEvent, createSelectionState, highlightToInteractionRenderState, resolveGraphInputPolicy, selectionToInteractionRenderState } from '@graphspotlight/interactions/internal'
   import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
   import type { GraphRenderer, ViewportState } from '@graphspotlight/renderer'
-  import { OnDemandCanvasGraphRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphspotlight/renderer/internal'
+  import { createComponentRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphspotlight/renderer/internal'
   import { graphHosts, setGraphEngine } from './host.js'
   import type { GraphHandle, GraphProps } from './props.js'
 
@@ -39,6 +40,7 @@
   let surface = $state<HTMLDivElement>()
   let engine = $state.raw<GraphEngine | null>(null)
   let mountedRenderer: GraphRenderer | null = null
+  let updateDrawing: ReturnType<typeof createComponentRenderer>['update'] | undefined
   let input = $state.raw<GraphDomInputHandle | null>(null)
   /** The `graph` prop that was handled last. A drag can delay showing it. */
   let appliedGraph: RawGraphInput | undefined
@@ -47,7 +49,12 @@
   let handledLayoutRequest = 0
   let listHandle = $state.raw<GraphItemListHandle | null>(null)
   // Unchanged values must not rerun effects when a parent spreads its props.
-  const graph = $derived(props.graph)
+  let keptGraph: RawGraphInput | undefined
+  const graph = $derived.by(() => {
+    // An app that loads its data again has none for a moment. The graph stays.
+    keptGraph = props.graph ?? keptGraph
+    return keptGraph!
+  })
   const createLayout = $derived(props.createLayout)
   let previousLayout: GraphProps['layout']
   const layoutProp = $derived.by(() => {
@@ -171,14 +178,14 @@
 
   function start(factory: GraphProps['rendererFactory']) {
     if (!surface) return
-    const graph = props.graph
     let renderer: ReturnType<NonNullable<typeof factory>>
     let mounted: GraphEngine
     const camera = keptViewport
     keptViewport = null
     framing = undefined
     try {
-      renderer = factory?.() ?? new OnDemandCanvasGraphRenderer()
+      const { labels, visuals } = props
+      ;({ renderer, update: updateDrawing } = createComponentRenderer(factory, { labels, visuals }))
       applied = presentation()
       appliedTheme = theme
       appliedStyles = [interactionStyles, interactionStyleMode]
@@ -218,9 +225,9 @@
     appliedGraph = graph
     reportFailedDataFilters(mounted, report)
     const detach = attachGraphInput(surface, mounted, renderer, {
-      // A long press only opens a menu when the app has one.
+      // Without a menu or a listener, a long press stays a click.
       policy: () =>
-        props.oncontextMenu ? policy() : { ...policy(), longPressMs: 0 },
+        props.oncontextMenu || props.onlongPress ? policy() : { ...policy(), longPressMs: 0 },
       get cursorFeedback() {
         return props.cursorFeedback ?? true
       },
@@ -234,14 +241,14 @@
         return props.tooltip
       },
       ...(preserves() && { initialGraph: graph }),
-      preparePreservedGraph(graph, live) {
+      preparePreservedGraph(next, live) {
         positionMemory.capture(live, mounted.getNodeSizes())
-        return awaitsLayout(graph)
-          ? graph
-          : positionMemory.prepare(graph, {
+        return awaitsLayout(next)
+          ? next
+          : positionMemory.prepare(next, {
               groups: presentation().viewGroups,
               view: mounted.viewSnapshot(),
-              ...roomOptions(mounted, props.graph, props.makeRoom)
+              ...roomOptions(mounted, graph, props.makeRoom)
             })
       },
       onDeferredGraphUpdateError: report,
@@ -255,6 +262,10 @@
         onNodeDragEnd: (event) => props.onnodeDragEnd?.(event)
       }),
       onContextMenu: (event) => void props.oncontextMenu?.(event),
+      onLongPress: (target, input) =>
+        props.onlongPress?.(createLongPressEvent(mounted, target, input)),
+      onDragGroupReject: (reason) => props.ondragGroupReject?.(reason),
+      onRegionChange: (event) => props.onregionChange?.(event),
       onSelectionChange: (selection) => select(mounted, selection),
       get onNodeDoubleClick() {
         return props.onnodeDoubleClick
@@ -434,7 +445,7 @@
     const anew =
       !first &&
       layoutChanged &&
-      graph.nodes.every(({ position }) => position === undefined)
+      hasNoPlaces(graph)
     let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
     try {
       if (appliedGraph !== graph) {
@@ -547,6 +558,19 @@
       report(error)
     }
   }
+
+  $effect(() => {
+    const { labels, visuals } = props
+    // Also notices a change inside a reactive `labels` object.
+    if (!engine || JSON.stringify(labels) === null) return
+    untrack(() => {
+      try {
+        updateDrawing?.({ labels, visuals })
+      } catch (error) {
+        report(error)
+      }
+    })
+  })
 
   $effect(() => {
     const mounted = engine

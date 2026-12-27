@@ -84,6 +84,9 @@ function groupBoxAt<N, E>(engine: GraphEngine<N, E>, point: {
     readonly y: number;
 }, padding?: number, nestedPadding?: number): GraphViewGroupSnapshot | undefined;
 
+// hasNoPlaces
+function hasNoPlaces(graph: RawGraphInput | undefined): boolean;
+
 // isArranging
 function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): boolean;
 
@@ -117,6 +120,9 @@ function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>
 // runGraphLayout
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
 
+// setGroupOpener @internal
+function setGroupOpener(engine: object, open: OpenGroups): () => void;
+
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
 
@@ -138,4 +144,7 @@ interface GraphPinProps {
     readonly pinOnDrag?: boolean | undefined;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
 }
+
+// OpenGroups
+type OpenGroups = (ids: ReadonlySet<string>) => void;
 ```

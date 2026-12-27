@@ -1,4 +1,8 @@
-import type { GraphId } from '@graphspotlight/core'
+import type {
+  GraphId,
+  GraphSnapshot,
+  NeighborDirection
+} from '@graphspotlight/core'
 import type { InteractionRenderState } from '@graphspotlight/renderer'
 import { DEFAULT_INTERACTION_RENDER_STATE } from '@graphspotlight/renderer/internal'
 
@@ -93,6 +97,41 @@ export function replaceSelection(
 
 export function clearSelection(state: SelectionState): SelectionStateUpdate {
   return replaceSelection(state, DEFAULT_SELECTION_STATE)
+}
+
+/**
+ * Adds the neighbors of the selected nodes and the edges to them. A selected
+ * edge adds both of its ends. Every call goes one step further. Pass
+ * `engine.viewSnapshot()` to follow only what filters and groups show, or
+ * `engine.snapshot()` for the whole graph. Edges without a direction count both
+ * ways.
+ */
+export function expandSelection(
+  graph: Pick<GraphSnapshot, 'edges'>,
+  state: SelectionState,
+  options: { readonly direction?: NeighborDirection } = {}
+): SelectionStateUpdate {
+  const { direction = 'both' } = options
+  // Ids 1 and '1' name the same item, and the selection keeps its own form.
+  const nodes = new Map(state.selectedNodeIds.map((id) => [String(id), id]))
+  const edges = new Map(state.selectedEdgeIds.map((id) => [String(id), id]))
+  const add = (items: Map<string, GraphId>, key: string, id: GraphId) => {
+    if (!items.has(key)) items.set(key, id)
+  }
+  const from = new Set(nodes.keys())
+  for (const edge of graph.edges) {
+    const leads =
+      (from.has(edge.sourceKey) && (direction !== 'in' || !edge.directed)) ||
+      (from.has(edge.targetKey) && (direction !== 'out' || !edge.directed))
+    if (!leads && !edges.has(edge.key)) continue
+    add(edges, edge.key, edge.id)
+    add(nodes, edge.sourceKey, edge.source)
+    add(nodes, edge.targetKey, edge.target)
+  }
+  return replaceSelection(state, {
+    selectedNodeIds: [...nodes.values()],
+    selectedEdgeIds: [...edges.values()]
+  })
 }
 
 /**

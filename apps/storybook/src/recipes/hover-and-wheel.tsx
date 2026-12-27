@@ -57,6 +57,7 @@ export function ServiceExplorer() {
   const [neighbors, setNeighbors] = useState<
     HighlightNeighborsTrigger | 'never'
   >('hover')
+  const [glide, setGlide] = useState(false)
   const [dark, setDark] = useState(false)
 
   return (
@@ -101,6 +102,14 @@ export function ServiceExplorer() {
       <label>
         <input
           type="checkbox"
+          checked={glide}
+          onChange={(event) => setGlide(event.target.checked)}
+        />{' '}
+        Glide on after moving the graph
+      </label>{' '}
+      <label>
+        <input
+          type="checkbox"
           checked={dark}
           onChange={(event) => setDark(event.target.checked)}
         />{' '}
@@ -118,8 +127,8 @@ export function ServiceExplorer() {
         }
         interactive={
           wheelAction === 'shared'
-            ? { sharedScroll: scrollHints }
-            : { wheelAction }
+            ? { sharedScroll: scrollHints, panInertia: glide }
+            : { wheelAction, panInertia: glide }
         }
         highlightNeighbors={neighbors !== 'never'}
         highlightNeighborsOn={neighbors === 'never' ? 'hover' : neighbors}

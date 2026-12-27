@@ -94,6 +94,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: PropType<GraphItemListOptions<any, any> | boolean>;
     };
+    labels: {
+        type: PropType<AutomaticLabelOptions>;
+    };
     layout: {
         default: undefined;
         type: PropType<CustomGraphLayout<any, any> | null>;
@@ -137,6 +140,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
     viewport: {
         type: PropType<ViewportPartial>;
+    };
+    visuals: {
+        type: PropType<CanvasVisualsOptions<any, any>>;
     };
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
@@ -245,6 +251,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: PropType<GraphItemListOptions<any, any> | boolean>;
     };
+    labels: {
+        type: PropType<AutomaticLabelOptions>;
+    };
     layout: {
         default: undefined;
         type: PropType<CustomGraphLayout<any, any> | null>;
@@ -288,6 +297,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
     viewport: {
         type: PropType<ViewportPartial>;
+    };
+    visuals: {
+        type: PropType<CanvasVisualsOptions<any, any>>;
     };
 }>> & Readonly<{
     "onUpdate:collapsedGroupIds"?: ((_groupIds: readonly string[]) => any) | undefined;
@@ -452,6 +464,10 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
     labels: {
         type: PropType<GraphDetailsTexts>;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<GraphDetailsPosition>;
@@ -475,6 +491,10 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
     labels: {
         type: PropType<GraphDetailsTexts>;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<GraphDetailsPosition>;
@@ -487,6 +507,7 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
 }>, {
     connections: boolean;
     fields: boolean;
+    openGroups: boolean;
     position: GraphDetailsPosition;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -650,6 +671,10 @@ type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
 // GraphHiddenNote @experimental
 const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    filtered: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     labels: {
         type: PropType<GraphHiddenNoteTexts>;
     };
@@ -665,6 +690,10 @@ const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTy
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     hiddenItemsChange: (_items: GraphHiddenItems) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    filtered: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     labels: {
         type: PropType<GraphHiddenNoteTexts>;
     };
@@ -678,6 +707,7 @@ const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTy
 }>> & Readonly<{
     onHiddenItemsChange?: ((_items: Readonly<Required<import("@graphspotlight/engine").GraphItemIds>>) => any) | undefined;
 }>, {
+    filtered: boolean;
     position: "bottom" | Placement;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -822,6 +852,32 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly format?: (value: number | string | null) => string;
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
 }
+
+// GraphListConnection
+interface GraphListConnection {
+    readonly label: string;
+    readonly position: number;
+    readonly count: number;
+    readonly missing?: 'in' | 'out';
+}
+
+// GraphListGroup
+interface GraphListGroup {
+    readonly label: string;
+    readonly isClosed: boolean;
+    readonly nodeCount: number;
+}
+
+// GraphListItem
+type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
+    readonly edge: GraphEdge<EdgeData>;
+    readonly source: GraphNode<NodeData> | undefined;
+    readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
+} | {
+    readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
+};
 
 // GraphLoading @experimental
 const GraphLoading: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -1165,6 +1221,10 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     maxResults: {
         type: NumberConstructor;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<Placement>;
@@ -1193,6 +1253,10 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     maxResults: {
         type: NumberConstructor;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<Placement>;
@@ -1210,6 +1274,7 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     onResult?: ((_item: Item) => any) | undefined;
 }>, {
     edges: boolean;
+    openGroups: boolean;
     position: Placement;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -1365,7 +1430,7 @@ interface GraphSvgExport {
 
 // GraphSvgExportOptions
 interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
-    readonly scale?: number;
+    readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;
     readonly maxBytes?: number;
@@ -1539,6 +1604,7 @@ interface GraphViewGroup {
     readonly attributes?: Readonly<GraphAttributes>;
     readonly style?: GraphGroupStyle;
     summary?(nodes: readonly GraphNode[]): string;
+    readonly showAmount?: boolean;
 }
 
 // HighlightNeighborsTrigger

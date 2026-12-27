@@ -299,10 +299,9 @@ export class CanvasLayerRuntime<N, E> {
       attempt(() => entry.handle.dispose(), errors)
     throwErrors(errors)
   }
-  hasEnabledLayers(): boolean {
-    for (const entry of this.entries.values()) {
-      if (entry.enabled && !entry.disposed) return true
-    }
+  hasEnabledLayers(type?: 'canvas' | 'html'): boolean {
+    for (const { enabled, disposed, layer } of this.entries.values())
+      if (enabled && !disposed && (!type || layer.type === type)) return true
     return false
   }
 

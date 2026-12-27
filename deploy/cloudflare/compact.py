@@ -25,7 +25,7 @@ APP_CARD = re.compile(rb'<article class="[^"]*" data-showcase="([^"]*)">.*?<h3><
 REPOSITORY = "https://github.com/kwitosse/graphspotlight"
 IDEAS = REPOSITORY + "/discussions/categories/ideas"
 STARTERS = {f"https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/{name}"
-            for name in ("react", "vanilla")}
+            for name in ("react", "vanilla", "vue", "svelte", "angular")}
 CONTRIBUTING = "docs/contributing.html"
 ROADMAP = "docs/roadmap.html"
 MIGRATIONS = "docs/migrations/index.html"
@@ -197,6 +197,9 @@ REPOSITORY_LINKS = {
     **{name: {url for url in urls if "/kwitosse/" in url} for name, urls in EXTERNAL.items()},
     "docs/getting-started/react.html": STARTERS,
     "docs/getting-started/vanilla.html": STARTERS,
+    "docs/getting-started/vue.html": STARTERS,
+    "docs/getting-started/svelte.html": STARTERS,
+    "docs/getting-started/angular.html": STARTERS,
     "docs/guides/layouts.html": {REPOSITORY + "/tree/main/examples/performance"},
     "docs/guides/layout-guidance.html": {REPOSITORY + "/tree/main/examples/performance"},
     "docs/troubleshooting.html": {REPOSITORY + "/issues"},

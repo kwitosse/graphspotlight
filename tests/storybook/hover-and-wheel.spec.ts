@@ -9,12 +9,17 @@ function digest(element: Element) {
   return hash
 }
 
+// The page has to be able to scroll on, also after the graph was brought into
+// view at its very end.
+const roomBelow = 'body { padding-bottom: 400px !important }'
+
 test('shows hover feedback, keeps the view and hands the wheel to the page', async ({
   page
 }) => {
   await page.goto(
     '/storybook/iframe.html?id=hover-and-wheel--hover-and-wheel&viewMode=story'
   )
+  await page.addStyleTag({ content: roomBelow })
   const graph = page.getByRole('group', { name: 'Services' })
   await graph.scrollIntoViewIfNeeded()
   await expect(graph.locator('canvas').first()).toBeVisible()
@@ -178,6 +183,7 @@ test.describe('shared scrolling', () => {
     await page.goto(
       '/storybook/iframe.html?id=hover-and-wheel--hover-and-wheel&viewMode=story'
     )
+    await page.addStyleTag({ content: roomBelow })
     await page.getByLabel('Mouse wheel').selectOption('shared')
     const graph = page.getByRole('group', { name: 'Services' })
     await graph.scrollIntoViewIfNeeded()
@@ -224,4 +230,27 @@ test.describe('shared scrolling', () => {
     await expect.poll(image).not.toBe(before)
     expect(await scroll()).toBe(from)
   })
+})
+
+test('the graph glides on after a quick move', async ({ page }) => {
+  await page.goto(
+    '/storybook/iframe.html?id=hover-and-wheel--hover-and-wheel&viewMode=story'
+  )
+  const graph = page.getByRole('group', { name: 'Services' })
+  await page.getByLabel('Glide on after moving the graph').check()
+  await graph.scrollIntoViewIfNeeded()
+  const canvas = graph.locator('canvas').first()
+  await pictureSettled(canvas)
+  const box = (await graph.boundingBox())!
+  await page.mouse.move(box.x + 20, box.y + 20)
+  await page.mouse.down()
+  for (let x = 40; x <= 200; x += 20) {
+    await page.mouse.move(box.x + x, box.y + 20)
+    await page.waitForTimeout(8)
+  }
+  // The hand rests nowhere: the picture goes on moving after the release.
+  await page.mouse.up()
+  const released = await canvas.evaluate(digest)
+  await expect.poll(() => canvas.evaluate(digest)).not.toBe(released)
+  await pictureSettled(canvas)
 })

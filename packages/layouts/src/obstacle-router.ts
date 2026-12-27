@@ -12,7 +12,9 @@ import {
   createRouteJob,
   createRoutingBox,
   createRoutingBudget,
+  limitsFor,
   pairOf,
+  readFixedRoute,
   readRoutedEdge,
   routeJobs,
   type RouteJob
@@ -44,6 +46,9 @@ export interface ObstacleRoutingDiagnostics {
   readonly segmentChecks: number
   readonly visited: number
 }
+/** Edges to prepare or finish between two looks at the clock. */
+const BATCH = 256
+
 interface CachedRoute {
   readonly identity: string
   readonly route: LayoutEdgeRoute
@@ -64,6 +69,7 @@ export class ObstacleRouter<
   })
   readonly options: ResolvedObstacleRouterOptions
   private activeRun?: { stopped?: LayoutAbortReason }
+  private readonly given: ObstacleRouterOptions
   private disposed = false
   private cache = new Map<string, CachedRoute>()
   private groups = new Map<string, readonly string[]>()
@@ -71,6 +77,7 @@ export class ObstacleRouter<
 
   constructor(options: ObstacleRouterOptions = {}) {
     this.options = resolveObstacleRouterOptions(options)
+    this.given = { ...options }
   }
 
   getDiagnostics(): ObstacleRoutingDiagnostics | null {
@@ -152,10 +159,18 @@ export class ObstacleRouter<
     const edges = snapshot.edges
       .map((edge) => readRoutedEdge(edge, this.options))
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    const fixed = new Map<string, LayoutEdgeRoute>()
     const groups = new Map<string, string[]>()
     for (const edge of edges) {
       if (!byKey.has(edge.sourceKey) || !byKey.has(edge.targetKey))
         throw new Error('Routing edge has unknown endpoint.')
+      const kept = readFixedRoute(
+        edge,
+        byKey.get(edge.sourceKey)!.center,
+        byKey.get(edge.targetKey)!.center,
+        this.options
+      )
+      if (kept) fixed.set(edge.key, kept)
       const pair = pairOf(edge)
       const group = groups.get(pair) ?? []
       group.push(edge.key)
@@ -172,11 +187,16 @@ export class ObstacleRouter<
           : Object.freeze(keys)
       )
     }
-    const budget = createRoutingBudget(this.options, check)
-    const jobs = edges.map((edge) => {
+    const budget = createRoutingBudget(
+      limitsFor(this.options, this.given, edges.length),
+      check
+    )
+    const jobs: (RouteJob & { readonly identity: string })[] = []
+    for (const [count, edge] of edges.entries()) {
+      if (count % BATCH === 0) await budget.checkpoint()
       const source = byKey.get(edge.sourceKey)!,
         target = byKey.get(edge.targetKey)!
-      return {
+      jobs.push({
         ...createRouteJob(edge, source, target, nextGroups.get(pairOf(edge))!),
         identity: JSON.stringify([
           edge.id,
@@ -185,16 +205,24 @@ export class ObstacleRouter<
           edge.sourceSide,
           edge.targetSide
         ])
-      }
-    })
+      })
+    }
     await budget.checkpoint()
     // Accepted routes stay where they are. New routes go around them.
     const open: RouteJob[] = []
     const placed: SeparableRoute[] = []
     for (const [count, job] of jobs.entries()) {
       const { edge, source, target } = job
+      const kept = fixed.get(edge.key)
       const cached = this.cache.get(edge.key)
-      if (cached?.identity === job.identity && cached.siblings === job.siblings)
+      if (kept) {
+        job.route = kept
+        job.status = 'reused'
+        placed.push({ ends: edge, points: kept.points })
+      } else if (
+        cached?.identity === job.identity &&
+        cached.siblings === job.siblings
+      )
         await attemptRoute(job, budget, () => {
           if (!validRoute(cached.route.points, source, target, index, budget))
             return
@@ -205,15 +233,19 @@ export class ObstacleRouter<
       if (!job.route) open.push(job)
       if (count % 16 === 15) await budget.checkpoint()
     }
-    await routeJobs(open, placed, index, this.options.laneSpacing, budget)
+    await routeJobs(open, placed, index, this.options, budget)
     const nextCache = new Map<string, CachedRoute>()
     const diagnostics: ObstacleEdgeDiagnostic[] = []
     const routes: LayoutEdgeRoute[] = []
-    for (const { edge, identity, siblings, route, status } of jobs) {
+    for (const [count, job] of jobs.entries()) {
+      if (count % BATCH === 0) await budget.checkpoint()
+      const { edge, identity, siblings, route, status } = job
       diagnostics.push(Object.freeze({ id: edge.id, key: edge.key, status }))
       if (!route) continue
       routes.push(route)
-      nextCache.set(edge.key, { identity, route, siblings })
+      // Without its fixed bends, the edge looks for a way of its own again.
+      if (!fixed.has(edge.key))
+        nextCache.set(edge.key, { identity, route, siblings })
     }
     const bounds =
       snapshot.bounds === null ? null : Object.freeze({ ...snapshot.bounds })

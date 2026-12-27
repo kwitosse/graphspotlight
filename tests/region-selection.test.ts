@@ -898,6 +898,32 @@ describe('live proposal validity and shared pointer lifetime', () => {
     next.end()
     test.cleanup()
   })
+  it('takes a background press that stays in place as a click', () => {
+    const still = (region: RegionSelectionPolicy, shiftKey = false) => {
+      const test = setup(region)
+      const { engine, controller } = test
+      engine.setInteractionState({
+        ...engine.getInteractionState(),
+        selectedNodeIds: ['a']
+      })
+      controller.pointerDown(point(300, 40, { shiftKey }))
+      controller.pointerUp(point(301, 40, { shiftKey }))
+      const clicked = test.click.mock.calls.map(([picked]) => picked.type)
+      const selected = engine.getInteractionState().selectedNodeIds
+      test.cleanup()
+      return { clicked, selected }
+    }
+    expect(still({ activation: 'background' })).toEqual({
+      clicked: ['canvas'],
+      selected: []
+    })
+    // It adds nothing, so what is selected stays.
+    expect(still({ activation: 'background', operation: 'add' })).toEqual({
+      clicked: ['canvas'],
+      selected: ['a']
+    })
+    expect(still({}, true)).toEqual({ clicked: [], selected: ['a'] })
+  })
   it('cancels a touch region before the existing pinch transition without a click', () => {
     const test = setup({ activation: 'background' })
     test.controller.pointerDown(point(80, 70, { pointerType: 'touch' }))

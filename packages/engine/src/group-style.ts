@@ -1,4 +1,7 @@
-import type { GraphAttributes } from '@graphspotlight/core'
+import {
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  type GraphAttributes
+} from '@graphspotlight/core'
 import type { ResolvedTheme } from '@graphspotlight/renderer'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
@@ -88,18 +91,45 @@ export function groupTint(
 /** The attributes of the node of a closed group, which takes its color. */
 export function closedGroupAttributes(
   attributes: Readonly<GraphAttributes> = Object.freeze({}),
-  style: GraphGroupStyle | undefined
+  style: GraphGroupStyle | undefined,
+  /** The number of nodes inside, when the node shows it. */
+  amount?: number
 ): Readonly<GraphAttributes> {
-  if (style?.color === undefined) return attributes
+  if (style?.color === undefined && !amount) return attributes
+  // The layouts keep room for this size.
+  const side = Math.max(24, 4 * Math.sqrt(amount ?? 0))
   const own = attributes[GRAPHORA_STYLE_ATTRIBUTE]
   return Object.freeze({
+    ...(amount && {
+      [GRAPHORA_NODE_SIZE_ATTRIBUTE]: Object.freeze({
+        width: side,
+        height: side
+      })
+    }),
     ...attributes,
     [GRAPHORA_STYLE_ATTRIBUTE]: Object.freeze({
-      fill: style.color,
+      ...(style?.color && { fill: style.color }),
+      ...(amount && { shape: 'ellipse' }),
       ...(typeof own === 'object' && own !== null && !Array.isArray(own) && own)
     })
   })
 }
+
+/** The width of an edge that shows for how many it stands. */
+export const mergedEdgeAttributes = (
+  attributes: Readonly<GraphAttributes>,
+  count: number,
+  /** The number of edges in the strongest one. */
+  most: number
+): Readonly<GraphAttributes> =>
+  Object.freeze({
+    [GRAPHORA_STYLE_ATTRIBUTE]: Object.freeze({
+      strokeWidth: Math.min(6, 1 + Math.log2(count) / 2),
+      // Weak ones stay in the background of a dense picture.
+      opacity: 0.15 + 0.45 * Math.sqrt(count / most)
+    }),
+    ...attributes
+  })
 
 /** What a name stands on. A see-through graph uses the paper of its labels. */
 export function namePaper(theme: ResolvedTheme): string {

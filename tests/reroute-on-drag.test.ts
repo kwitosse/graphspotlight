@@ -131,6 +131,45 @@ describe('rerouteOnDrag', () => {
     engine.destroy()
   })
 
+  it('keeps fixed bends and gives the other edges their own lines', async () => {
+    const options = {
+      ends: 'separate',
+      fixedBends: (id: GraphId) =>
+        id === 'cd'
+          ? [
+              { x: 40, y: 260 },
+              { x: 260, y: 230 }
+            ]
+          : undefined
+    } as const
+    const graph = {
+      nodes: wall.nodes,
+      edges: [...wall.edges, { id: 'ab2', source: 'a', target: 'b' }]
+    }
+    const engine = await routed({
+      graph,
+      layout: createObstacleRouter(options),
+      rerouteOnDrag: options
+    })
+    const bends = options.fixedBends('cd')!
+    expect(routesOf(engine).cd.slice(1, -1)).toEqual(bends)
+    await drop(engine, 'c', { x: -60, y: 170 })
+    const { cd } = routesOf(engine)
+    expect(cd).toEqual([{ x: -60, y: 170 }, ...bends, { x: 300, y: 200 }])
+
+    await drop(engine, 'a', { x: 0, y: -90 })
+    const { ab, ab2 } = routesOf(engine)
+    expect(routesOf(engine).cd).toEqual(cd)
+    // Still right angles, although the fixed edge has slanted lines.
+    for (const points of [ab, ab2])
+      for (let at = 1; at < points.length; at++)
+        expect(
+          points[at].x === points[at - 1].x || points[at].y === points[at - 1].y
+        ).toBe(true)
+    expect(ab).not.toEqual(ab2)
+    engine.destroy()
+  })
+
   it('leads an edge around a node that now covers it, and back', async () => {
     const engine = await routed()
     const before = routesOf(engine)

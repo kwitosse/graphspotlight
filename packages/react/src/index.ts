@@ -133,6 +133,7 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  hasNoPlaces,
   centerGraphOnNode,
   createGraphPins,
   fillParent,
@@ -173,6 +174,7 @@ import type {
   GraphNodeDoubleClickEvent,
   GraphItemListHandle,
   GraphItemListOptions,
+  GraphListConnection,
   GraphListGroup,
   GraphListItem,
   GraphPointerInput,
@@ -205,6 +207,8 @@ import {
   createGraphHoverEffects,
   handleGraphWheel,
   attachSharedScroll,
+  DEFAULT_INPUT_POLICY,
+  resolveGraphInputPolicy,
   graphTouchAction,
   isGraphWheelTarget,
   type GraphHoverEffects
@@ -277,6 +281,7 @@ export type {
   GraphSvgExportOptions,
   CustomGraphLayout,
   GraphLayout,
+  GraphListConnection,
   GraphListGroup,
   GraphListItem,
   GraphStyleRules,
@@ -786,40 +791,6 @@ interface Runtime<NodeData, EdgeData> {
 
 type ResolvedInteractionOptions = Required<GraphInputPolicy>
 
-const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
-  hover: true,
-  click: true,
-  selection: true,
-  modifiedClickSelection: false,
-  drag: true,
-  dragCancelBehavior: 'keep',
-  dragGraphUpdate: 'cancel',
-  pan: true,
-  zoom: true,
-  wheelAction: 'zoom',
-  sharedScroll: false,
-  wheelZoomSensitivity: 0.002,
-  wheelZoomDuringGesture: false,
-  wheelLineHeightPx: 16,
-  wheelLineStepFactor: false,
-  pinchZoomSensitivity: 0.002,
-  middleButtonPan: false,
-  doubleClickZoom: false,
-  doubleClickZoomDurationMs: 0,
-  doubleClickZoomGraphUpdates: 'cancel',
-  edgeAutoPan: false,
-  touch: true,
-  touchOwnership: 'graph',
-  dragThresholdPx: 4,
-  longPressMs: 500,
-  dragSelectedNodes: false,
-  dragGroups: false,
-  maxDragNodes: 256,
-  maxDragSelectionIds: 4096,
-  maxDragViewNodes: 20000,
-  regionSelection: false
-})
-
 // Refresh callback props before parent layout effects in a browser. Inspect
 // the realm without invoking a window/document getter in SSR consumers.
 const useCommittedEffect =
@@ -828,10 +799,18 @@ const useCommittedEffect =
     : React.useEffect
 
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
-  ownProps: GraphProps<NodeData, EdgeData>,
+  givenProps: GraphProps<NodeData, EdgeData>,
   ref: React.ForwardedRef<GraphRef<NodeData, EdgeData>>,
   DefaultRenderer: typeof SlimCanvasGraphRenderer
 ): React.ReactElement {
+  const lastGraphRef = React.useRef<RawGraphInput<NodeData, EdgeData> | null>(
+    null
+  )
+  // An app that loads its data again has none for a moment. The graph stays.
+  const ownProps = {
+    ...givenProps,
+    graph: givenProps.graph ?? lastGraphRef.current ?? givenProps.graph
+  }
   const structure = useGraphStructure(ownProps)
   const hasCards = ownProps.renderNode !== undefined
   const props: ResolvedProps<NodeData, EdgeData> = {
@@ -852,9 +831,6 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const cardsRef = React.useRef<NodeContentStore<NodeData> | null>(null)
   cardsRef.current ??= createNodeContentStore<NodeData>()
   const cards = cardsRef.current
-  const lastGraphRef = React.useRef<RawGraphInput<NodeData, EdgeData> | null>(
-    null
-  )
   const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
   const retiredSelectionRef = React.useRef<{
     graph: RawGraphInput<NodeData, EdgeData> | null
@@ -2094,10 +2070,6 @@ function awaitsFirstLayout(
   return layout !== null && memory.size === 0 && hasNoPlaces(graph)
 }
 
-function hasNoPlaces(graph: RawGraphInput<unknown, unknown>): boolean {
-  return graph.nodes.every((node) => node.position === undefined)
-}
-
 function runLayoutForProps<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   props: GraphProps<NodeData, EdgeData>,
@@ -2295,6 +2267,7 @@ function createRuntimeInput<N, E>(
       : { cancelReason: drag.cancelReason })
   })
   return createGraphInputController(runtime.engine, runtime.renderer, {
+    surface: container,
     policy: () => {
       const props = latestProps(runtime),
         policy = withGroupBoxes(
@@ -2546,27 +2519,7 @@ function touchActionOf(
 function resolveInteractionOptions(
   input: GraphProps['interactive']
 ): ResolvedInteractionOptions {
-  if (input === false) {
-    return {
-      ...DEFAULT_INTERACTION_OPTIONS,
-      hover: false,
-      click: false,
-      selection: false,
-      drag: false,
-      pan: false,
-      zoom: false,
-      touch: false
-    }
-  }
-
-  if (input === true || input === undefined) {
-    return DEFAULT_INTERACTION_OPTIONS
-  }
-
-  return {
-    ...DEFAULT_INTERACTION_OPTIONS,
-    ...input
-  }
+  return { ...DEFAULT_INPUT_POLICY, ...resolveGraphInputPolicy(input) }
 }
 
 function latestProps<NodeData, EdgeData>(

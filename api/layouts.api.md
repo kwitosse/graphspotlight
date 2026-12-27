@@ -78,6 +78,7 @@ interface BrowserWorkerLayoutOptions<N = unknown, E = unknown> {
     readonly nodeFields?: (node: GraphNode<N>) => LayoutWorkerFields;
     readonly edgeFields?: (edge: GraphEdge<E>) => LayoutWorkerFields;
     readonly nodeGeometry?: LayoutCapabilities['nodeGeometry'];
+    readonly capabilities?: Omit<LayoutCapabilities, 'abortSignal' | 'nodeGeometry'>;
     readonly protectedNodeKeys?: readonly string[];
 }
 
@@ -654,6 +655,7 @@ interface IndentedLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
 // InitialLayoutOptions
 interface InitialLayoutOptions {
     readonly previousPositions?: ReadonlyMap<string, Point>;
+    readonly changedNodeKeys?: Iterable<string>;
 }
 
 // LAYOUT_WORKER_PROTOCOL
@@ -969,6 +971,13 @@ interface LayoutResult {
 // LayoutRevision
 type LayoutRevision = number | string;
 
+// LayoutRuleConflict
+interface LayoutRuleConflict {
+    readonly rule: 'mainPath' | 'nodeOrder';
+    readonly nodeIds: readonly GraphId[];
+    readonly message: string;
+}
+
 // LayoutRunContext
 interface LayoutRunContext {
     readonly geometry?: LayoutGeometrySnapshot;
@@ -1010,6 +1019,7 @@ interface LayoutWorkerEdgeDto {
     readonly targetKey: InternalGraphId;
     readonly directed: boolean;
     readonly fields?: LayoutWorkerFields;
+    readonly groups?: EdgeGroups;
 }
 
 // LayoutWorkerFields
@@ -1025,6 +1035,8 @@ interface LayoutWorkerInput {
     readonly groups?: readonly LayoutGroup[];
     readonly previousPositions?: readonly LayoutNodePosition[];
     readonly closedGroups?: readonly LayoutClosedGroup[];
+    readonly labelSizes?: readonly LayoutLabelGeometry[];
+    readonly fixedNodes?: readonly LayoutNodePosition[];
     readonly output?: LayoutOutputRequest;
     readonly options?: LayoutWorkerPlainValue;
 }
@@ -1269,6 +1281,8 @@ class ObstacleRouter<NodeData = unknown, EdgeData = unknown> implements GraphLay
 // ObstacleRouterOptions
 interface ObstacleRouterOptions {
     readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined;
+    readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined;
+    readonly ends?: 'separate' | 'shared';
     readonly clearance?: number;
     readonly laneSpacing?: number;
     readonly maxGridPoints?: number;
@@ -1431,7 +1445,7 @@ interface ResolvedHierarchicalLayoutOptions {
 }
 
 // ResolvedObstacleRouterOptions
-type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'portSides'>> & Pick<ObstacleRouterOptions, 'portSides'>;
+type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>> & Pick<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>;
 
 // ScatterLayout
 interface ScatterLayout<N = unknown, E = unknown> extends DirectLayout<N, E> {
@@ -1798,7 +1812,7 @@ function createIncrementalLayout<N = unknown, E = unknown>(options?: Incremental
 function createIndentedLayout<N = unknown, E = unknown>(options?: IndentedLayoutOptions<N>): DirectLayout<N, E>;
 
 // createInitialLayout
-function createInitialLayout<NodeData = unknown, EdgeData = unknown>({ previousPositions }?: InitialLayoutOptions): GraphLayout<NodeData, EdgeData>;
+function createInitialLayout<NodeData = unknown, EdgeData = unknown>({ previousPositions, changedNodeKeys }?: InitialLayoutOptions): GraphLayout<NodeData, EdgeData>;
 
 // createLayoutAbortError
 function createLayoutAbortError(message: string, reason: LayoutAbortReason, options?: ErrorOptions): LayoutAbortError;
@@ -1862,6 +1876,9 @@ function createWorkerLayout<NodeData = unknown, EdgeData = unknown>(options: Wor
 
 // diagnoseLayout
 function diagnoseLayout(input: LayoutDiagnosticsInput, options?: LayoutDiagnosticsOptions): LayoutDiagnosticsReport;
+
+// findLayoutRuleConflicts
+function findLayoutRuleConflicts(options: Pick<HierarchicalLayoutOptions, 'direction' | 'groupDirections' | 'mainPath' | 'maxLayersPerRow' | 'nodeOrder'>, positions: readonly LayoutNodePosition[]): readonly LayoutRuleConflict[];
 
 // freezeLayoutGeometryProvenance
 function freezeLayoutGeometryProvenance(provenance: LayoutGeometryProvenance): LayoutGeometryProvenance;

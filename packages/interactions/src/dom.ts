@@ -2,7 +2,8 @@ import type { GraphId, RawGraphInput } from '@graphspotlight/core'
 import type {
   GraphRenderer,
   PickResult,
-  ScreenPoint
+  ScreenPoint,
+  ViewportState
 } from '@graphspotlight/renderer'
 import {
   attachSharedScroll,
@@ -12,18 +13,19 @@ import {
 import {
   graphScreenPoint,
   resolveGraphItemAnchor,
+  panBy,
   screenToWorld,
   CARD_ATTRIBUTE,
   focusFromPointer,
   isCardTarget
 } from '@graphspotlight/renderer/internal'
 import { isGraphKeyTarget } from './item-list.js'
+import type { createRegionGesture } from './region-gesture.js'
 import {
   createGraphHoverEffects,
   type GraphHoverEffectHost,
   type GraphHoverEffectOptions
 } from './hover-effects.js'
-import { startPan, updatePan, type PanState } from './pan-zoom.js'
 import {
   contextMenuEventFromPick,
   isClickWithinDragThreshold,
@@ -88,6 +90,9 @@ export function isGraphWheelTarget(
   )
 }
 
+/** The pointer that pressed a graph last. */
+const pressed = new WeakMap<HTMLElement, number>()
+
 /** Apply a DOM wheel event to the graph, or leave it to the page. */
 export function handleGraphWheel(
   surface: HTMLElement,
@@ -96,6 +101,10 @@ export function handleGraphWheel(
 ): void {
   if (event.defaultPrevented || !isGraphWheelTarget(surface, event.target))
     return
+  // The page must not scroll away under the item that a person holds.
+  const holder = pressed.get(surface)
+  if (holder !== undefined && surface.hasPointerCapture?.(holder))
+    event.preventDefault()
   // Firefox can normalize legacy delta getters until deltaMode is read.
   const mode = event.deltaMode
   if (
@@ -192,6 +201,7 @@ export function handleGraphPointerDown(
   )
     return
   if (!controller.pointerDown(input)) return
+  pressed.set(surface, input.pointerId)
   const press = input.nativeEvent
     ? (Reflect.get(input.nativeEvent, nodeBodyPressKey) as
         { releaseViewerPress?: () => void } | undefined)
@@ -244,7 +254,8 @@ export function attachGraphInput<N, E>(
     GraphRenderer<N, E>,
     'pick' | 'getItemAnchor' | 'getItemAnchorResult'
   >,
-  options: GraphDomInputOptions<N, E> = {}
+  options: GraphDomInputOptions<N, E> = {},
+  regionGesture?: typeof createRegionGesture
 ): GraphDomInputHandle<N, E> {
   const resolvePolicy = () =>
     typeof options.policy === 'function'
@@ -293,8 +304,11 @@ export function attachGraphInput<N, E>(
     readonly id: number
     readonly point: ScreenPoint
     readonly panEnabled: boolean
+    /** Where the pointer moved the camera to. */
+    last: ScreenPoint
     moved?: boolean
-    pan?: PanState
+    /** The camera when the pan began. */
+    pan?: ViewportState
     releaseMotion?: () => void
     menu?: MouseEvent
     handledMenu?: 'accepted' | 'declined'
@@ -344,55 +358,65 @@ export function attachGraphInput<N, E>(
       nativeEvent.preventDefault()
     return accepted
   }
-  const controller = createGraphInputController(host, renderer, {
-    ...options,
-    // Bindings pass a getter, because this handler can change after mounting.
-    get onNodeDoubleClick() {
-      return options.onNodeDoubleClick
-    },
-    get onPanLifecycle() {
-      return options.cursorFeedback || options.onPanLifecycle
-        ? publishPan
-        : undefined
-    },
-    onHoverChange(picked) {
-      hoverEffects.hover(picked)
-      options.onHoverChange?.(picked)
-    },
-    onViewportChange(viewport) {
-      hoverEffects.hideTooltip()
-      options.onViewportChange?.(viewport)
-    },
-    onClick(picked, input) {
-      lastItem =
-        picked?.type === 'node' || picked?.type === 'edge'
-          ? {
-              type: picked.type,
-              id: picked.type === 'node' ? picked.nodeId : picked.edgeId
+  const controller = createGraphInputController(
+    host,
+    renderer,
+    {
+      surface,
+      ...options,
+      // Bindings pass a getter, because this handler can change after mounting.
+      get onNodeDoubleClick() {
+        return options.onNodeDoubleClick
+      },
+      get onPanLifecycle() {
+        return options.cursorFeedback || options.onPanLifecycle
+          ? publishPan
+          : undefined
+      },
+      onHoverChange(picked) {
+        hoverEffects.hover(picked)
+        options.onHoverChange?.(picked)
+      },
+      onViewportChange(viewport) {
+        hoverEffects.hideTooltip()
+        options.onViewportChange?.(viewport)
+      },
+      onClick(picked, input) {
+        lastItem =
+          picked?.type === 'node' || picked?.type === 'edge'
+            ? {
+                type: picked.type,
+                id: picked.type === 'node' ? picked.nodeId : picked.edgeId
+              }
+            : null
+        options.onClick?.(picked, input)
+      },
+      onLongPress:
+        options.onLongPress || options.onContextMenu
+          ? (picked, input) => {
+              options.onLongPress?.(picked, input)
+              if (!disposed && input.nativeEvent)
+                graphTouchMenu = publishMenu(
+                  picked,
+                  input.nativeEvent,
+                  'pointer'
+                )
             }
-          : null
-      options.onClick?.(picked, input)
-    },
-    onLongPress:
-      options.onLongPress || options.onContextMenu
-        ? (picked, input) => {
-            options.onLongPress?.(picked, input)
-            if (!disposed && input.nativeEvent)
-              graphTouchMenu = publishMenu(picked, input.nativeEvent, 'pointer')
-          }
-        : undefined,
-    onCapture(id, active) {
-      if (active) {
-        captured.add(id)
-        surface.setPointerCapture?.(id)
-      } else {
-        captured.delete(id)
-        if (surface.hasPointerCapture?.(id)) surface.releasePointerCapture(id)
+          : undefined,
+      onCapture(id, active) {
+        if (active) {
+          captured.add(id)
+          surface.setPointerCapture?.(id)
+        } else {
+          captured.delete(id)
+          if (surface.hasPointerCapture?.(id)) surface.releasePointerCapture(id)
+        }
+        if (!active) updates?.captureReleased()
+        options.onCapture?.(id, active)
       }
-      if (!active) updates?.captureReleased()
-      options.onCapture?.(id, active)
-    }
-  })
+    },
+    regionGesture
+  )
   const updates = hasGraphSource(host)
     ? createGraphSourceUpdates(host, controller, {
         initialGraph: options.initialGraph,
@@ -497,11 +521,7 @@ export function attachGraphInput<N, E>(
       }
       host.setViewport(host.getViewport())
       if (rightPress !== press) return
-      const initialPan = startPan({
-        pointerId: press.id,
-        screenPoint: press.point,
-        viewport: host.getViewport()
-      }).state
+      const initialPan = host.getViewport()
       const release = host.acquireMotion?.('pan')
       if (rightPress !== press) {
         release?.()
@@ -512,15 +532,12 @@ export function attachGraphInput<N, E>(
       publishPan({ phase: 'started' })
       if (rightPress !== press) return
     }
-    const update = updatePan(press.pan, {
-      pointerId: press.id,
-      screenPoint: at
-    })
-    press.pan = update.state
-    if (update.changed && update.viewport) {
-      host.setViewport(update.viewport)
-      options.onViewportChange?.(host.getViewport())
-    }
+    if (at.x === press.last.x && at.y === press.last.y) return
+    press.last = at
+    host.setViewport(
+      panBy(press.pan, { x: at.x - press.point.x, y: at.y - press.point.y })
+    )
+    options.onViewportChange?.(host.getViewport())
   }
   const down = (event: PointerEvent) => {
     if (rightPress) return
@@ -539,7 +556,8 @@ export function attachGraphInput<N, E>(
       event.button === 2 &&
       isGraphInputTarget(surface, event.target)
     ) {
-      rightPress = { id: event.pointerId, point: point(event), panEnabled }
+      const at = point(event)
+      rightPress = { id: event.pointerId, point: at, panEnabled, last: at }
       if (!panEnabled) return
       if (options.focusOnPointerDown !== false) focusFromPointer(surface)
       else event.preventDefault()
@@ -698,7 +716,8 @@ export function attachGraphInput<N, E>(
     event.stopImmediatePropagation()
   }
   const wheel = (event: WheelEvent) => {
-    if (!rightPress) handleGraphWheel(surface, controller, event)
+    if (rightPress?.pan) event.preventDefault()
+    else if (!rightPress) handleGraphWheel(surface, controller, event)
   }
   const doubleClick = (event: MouseEvent) => {
     if (

@@ -25,6 +25,26 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // These run in Node.js, and `browser` in a page.
+    files: ['benchmarks/sota/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        HTMLElement: 'readonly',
+        MessageChannel: 'readonly',
+        WebGL2RenderingContext: 'readonly',
+        addEventListener: 'readonly',
+        document: 'readonly',
+        global: 'readonly',
+        performance: 'readonly',
+        queueMicrotask: 'readonly',
+        requestAnimationFrame: 'readonly',
+        setImmediate: 'readonly',
+        setTimeout: 'readonly',
+        window: 'readonly'
+      }
+    }
+  },
+  {
     // New in the recommended set of ESLint 10. The code does not follow them
     // yet, so they need a change of their own.
     rules: {

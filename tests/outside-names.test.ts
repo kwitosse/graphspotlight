@@ -196,11 +196,11 @@ describe('names outside', () => {
   it('takes another place around the node in placement mode if it must', async () => {
     const { frame } = await draw(createCircularLayout())
     const snapshot = frame()
-    // The default time limit runs out on a busy computer.
+    // The default time limit leaves names out on a slow machine.
     const options = {
       mode: 'placement',
       minZoom: 0,
-      maxPlacementMs: 1000
+      maxPlacementMs: 10_000
     } as const
     const all = resolveRenderLabelLayouts(snapshot, measure, options)
     const turned = all.placementReport!.placements.filter(

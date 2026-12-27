@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 const starterSource = readFileSync(
-  new URL('../../examples/starters/react/src/main.tsx', import.meta.url),
+  new URL('../../examples/starters/react/src/App.tsx', import.meta.url),
   'utf8'
 )
 

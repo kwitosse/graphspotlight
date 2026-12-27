@@ -11,6 +11,8 @@ interface GraphPdfExport extends Omit<GraphSvgExport, SvgOnly> {
     readonly blob: Blob;
     readonly width: number;
     readonly height: number;
+    readonly columns: number;
+    readonly rows: number;
     readonly embeddedFonts: readonly string[];
     readonly textPictures: readonly GraphPdfTextPicture[];
 }
@@ -19,6 +21,7 @@ interface GraphPdfExport extends Omit<GraphSvgExport, SvgOnly> {
 interface GraphPdfExportOptions extends GraphSvgExportOptions {
     readonly fonts?: readonly GraphPdfFont[];
     readonly textFallback?: 'error' | 'image';
+    readonly pages?: GraphPdfPageOptions;
     readonly title?: string;
 }
 
@@ -27,6 +30,22 @@ interface GraphPdfFont {
     readonly data: ArrayBuffer | Uint8Array;
     readonly family?: string;
     readonly weight?: number;
+}
+
+// GraphPdfPageFormat
+type GraphPdfPageFormat = 'a3' | 'a4' | 'a5' | 'legal' | 'letter' | 'tabloid' | {
+    readonly height: number;
+    readonly width: number;
+};
+
+// GraphPdfPageOptions
+interface GraphPdfPageOptions {
+    readonly format?: GraphPdfPageFormat;
+    readonly orientation?: 'auto' | 'landscape' | 'portrait';
+    readonly margin?: number;
+    readonly overlap?: number;
+    readonly maxPages?: number;
+    readonly marks?: boolean;
 }
 
 // GraphPdfSource

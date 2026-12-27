@@ -14,6 +14,7 @@ import {
   addIncidentEdges,
   areFewChanges,
   createEdgeShaper,
+  createRecordFilter,
   edgeEndPlaces,
   isZoomDependentEdge,
   prepareEdge,
@@ -157,5 +158,69 @@ describe('render record changes', () => {
       resolveLabelStyle({ ownerType: 'node', ownerId: 'a', baseStyle })
     expect(resolve().fontSize).toBe(18)
     expect(resolve()).toBe(resolve())
+  })
+})
+
+describe('createRecordFilter', () => {
+  const prepared = (keys: string) =>
+    freezeRenderSnapshot({
+      nodes: [...keys].map((key, index) => node(key, index)),
+      edges: [],
+      labels: [],
+      viewport: createViewport({ width: 100, height: 100 }),
+      theme: DEFAULT_RENDER_THEME,
+      interaction: mergeInteractionRenderState({})
+    }).nodes
+  const setup = () => {
+    const tested: string[] = []
+    const large = createRecordFilter<RenderNode>(({ key, radius }) => {
+      tested.push(key)
+      return radius > 10
+    })
+    return { tested, large }
+  }
+
+  it('matches a plain filter after random changes', () => {
+    const { large } = setup()
+    const base = prepared('abcdefghijklmnop')
+    let seed = 7
+    const random = (limit: number) =>
+      (seed = (seed * 16_807) % 2_147_483_647) % limit
+    let records = base
+    for (let step = 0; step < 200; step++) {
+      const place = random(base.length)
+      const record = random(4)
+        ? prepareNode(node(base[place].key, step, 5 + random(10)))
+        : base[place]
+      records = replaceRecords(records, new Map([[place, record]]))
+      const first = random(base.length)
+      const shown = random(2)
+        ? raiseRecords(records, [...new Set([first, random(base.length)])])
+        : records
+      expect(large(shown)).toEqual(shown.filter(({ radius }) => radius > 10))
+    }
+  })
+
+  it('tests only changed records again', () => {
+    const { tested, large } = setup()
+    const base = prepared('abcdefgh')
+    large(base)
+    expect(tested).toHaveLength(8)
+    tested.length = 0
+    const next = replaceRecords(
+      base,
+      new Map([[2, prepareNode(node('c', 2, 20))]])
+    )
+    expect(large(next)).toEqual([next[2]])
+    expect(large(next)).toBe(large(next))
+    expect(tested).toEqual(['c'])
+  })
+
+  it('searches arrays that can still change every time', () => {
+    const { large } = setup()
+    const nodes = [node('a', 0, 20)]
+    expect(large(nodes)).toHaveLength(1)
+    nodes.push(node('b', 1, 20))
+    expect(large(nodes)).toHaveLength(2)
   })
 })

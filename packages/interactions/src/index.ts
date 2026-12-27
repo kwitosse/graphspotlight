@@ -99,6 +99,7 @@ export {
   toggleSelection,
   replaceSelection,
   clearSelection,
+  expandSelection,
   selectionToInteractionRenderState
 } from './selection.js'
 export type {
@@ -132,7 +133,7 @@ export type {
   FitNodeInput
 } from './pan-zoom.js'
 
-export { attachGraphInput } from './dom.js'
+export { attachGraphInput } from './input-controller.js'
 export type { GraphDomInputHandle, GraphDomInputOptions } from './dom.js'
 export {
   defaultGraphTooltip,
@@ -158,8 +159,15 @@ export {
   isGraphWheelTarget,
   isGraphGestureEscape
 } from './dom.js'
+export type { GraphSnapDragPolicy } from './snap-policy.js'
+export { createGraphInputModes, GRAPH_INPUT_MODES } from './input-modes.js'
+export type {
+  GraphInputModeKeys,
+  GraphInputModes,
+  GraphInputModesOptions
+} from './input-modes.js'
+export { resolveRegionSelectionPolicy } from './region-policy.js'
 export {
-  resolveRegionSelectionPolicy,
   queryRegionSelection,
   applyRegionSelection,
   RegionSelectionError
@@ -170,11 +178,13 @@ export type {
   RegionSelectionPolicy,
   RegionNodeMatch,
   ResolvedRegionSelectionPolicy,
-  RegionSelectionOperation,
+  RegionSelectionOperation
+} from './region-policy.js'
+export type {
   RegionSelectionHits,
   GraphRegionEvent
 } from './region-selection.js'
-export { createGraphInputController } from './pointer-controller.js'
+export { createGraphInputController } from './input-controller.js'
 export type {
   GraphGroupDragArea,
   GraphInputPolicy,
@@ -198,6 +208,7 @@ export type {
   GraphContextMenuRequest,
   GraphEdgeClickEvent,
   GraphInputEventListeners,
+  GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDragEvent,
   GraphPointerEventBase
@@ -242,6 +253,7 @@ export type {
   GraphItemListHost,
   GraphItemListOptions,
   GraphItemOrder,
+  GraphListConnection,
   GraphListGroup,
   GraphListItem
 } from './item-list.js'

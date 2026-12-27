@@ -35,6 +35,7 @@ import {
   separateGroups,
   type GroupBranch
 } from './hierarchical-groups.js'
+import { layoutLayers } from './hierarchical-layers.js'
 import {
   createLeafBlocks,
   enterBlock,
@@ -637,20 +638,12 @@ export class HierarchicalLayout<
             [dagreKey(sourceKey), dagreKey(targetKey)] as const
         )
     }
-    if (nodes.length > 1 || groups !== undefined)
-      runDagreLayout(graph, {
+    if (groups !== undefined)
+      runDagreLayout(
+        graph,
         // Groups restrict the order, and Dagre keeps to that.
-        ...(groups === undefined
+        previousPlace || orderRules
           ? {
-              customOrder: (ranked: unknown) =>
-                orderRanks(
-                  ranked as graphlib.Graph,
-                  inputIndex,
-                  previousPlace,
-                  orderRules
-                )
-            }
-          : (previousPlace || orderRules) && {
               customOrder: (
                 ranked: unknown,
                 orderLikeDagre: (graph: never) => void
@@ -661,7 +654,14 @@ export class HierarchicalLayout<
                 else orderLikeDagre(graph as never)
                 if (orderRules) keepGroupedRules(graph, orderRules.order)
               }
-            })
+            }
+          : {}
+      )
+    else if (nodes.length > 1)
+      layoutLayers(graph, {
+        rank: (ranked) => rankNodes(ranked, rankRules),
+        order: (ranked) =>
+          orderRanks(ranked, inputIndex, previousPlace, orderRules)
       })
     else {
       const only = graph.node(dagreKey(nodes[0].key))

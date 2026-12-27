@@ -120,41 +120,45 @@ replace the data with your own.
 
 ### 1. Install
 
-In an existing React app:
+For a new app, create one first. In an existing React app, skip this step:
+
+```sh
+npm create vite@latest my-graph -- --template react-ts
+cd my-graph
+```
+
+Then install two packages:
 
 ```sh
 npm install @graphspotlight/react @graphspotlight/layouts
 ```
-
-For a new app, run `npm create vite@latest my-graph -- --template react-ts`
-first and install the packages inside `my-graph`.
 
 [Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
 to try it without installing anything.
 
 ### 2. Draw the graph
 
-These three files are the whole example. Copy them into `src/`.
+These two files are the whole example. In a new app, replace `src/App.tsx`
+and add `src/graph.ts`.
 
-`src/main.tsx`:
+`src/App.tsx`:
 
 ```tsx
-import { StrictMode, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { useState } from 'react'
 import { Graph } from '@graphspotlight/react'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import { describe, graph } from './graph'
-import './style.css'
 
 // The layout runs again only when its options change.
 const layout = createHierarchicalLayout({ nodeSpacing: 100 })
 
-function App() {
+export default function App() {
   const [details, setDetails] = useState(describe([]))
   return (
     <>
+      {/* The graph needs a height. Without one it stays blank. */}
       <Graph
-        className="graph"
+        style={{ height: '70vh' }}
         graph={graph}
         layout={layout}
         fitToViewOnLayout={{ padding: 32, extent: 'rendered' }}
@@ -163,18 +167,10 @@ function App() {
           setDetails(describe(selectedNodeIds))
         }
       />
-      <p className="details" aria-live="polite">
-        {details}
-      </p>
+      <p aria-live="polite">{details}</p>
     </>
   )
 }
-
-createRoot(document.querySelector('#root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-)
 ```
 
 `src/graph.ts`:
@@ -221,25 +217,6 @@ export function describe(selectedIds: readonly unknown[]): string {
       return `${label(id)} calls ${calls.join(' and ') || 'no other service'}.`
     })
     .join(' ')
-}
-```
-
-`src/style.css`:
-
-```css
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-}
-
-/* The graph needs a height. Without one the canvas stays blank. */
-.graph {
-  width: 100%;
-  height: 70vh;
-}
-
-.details {
-  padding: 1rem;
 }
 ```
 
@@ -304,6 +281,9 @@ const styleRules: GraphStyleRules<Service, Call> = {
   ]
 }
 ```
+
+Arrowheads grow with the line, up to 24 pixels. Return `arrow: { size: 8 }` with
+the width to keep them all the same size.
 
 Nodes and edges can share one `styleRules` object.
 
@@ -966,7 +946,7 @@ function download() {
 `scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
 the component from `viewChild(GraphComponent)`. For a vector file, call
-`exportSvg()` instead. It takes the same scope and padding, and its result also
+`exportSvg()` instead. It takes the same scope, scale and padding, and its result also
 has a `dataUrl`. For a PDF, see [PDF export](https://graphspotlight.dev/docs/concepts/pdf-export.html). In
 TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
@@ -1119,6 +1099,11 @@ const itemList = {
 />
 ```
 
+`Graph` in Vue, Svelte and Angular takes the same `visuals`. With an engine, pass them
+to `new CanvasGraphRenderer({ visuals })`. For
+cards made of HTML, with links or inputs inside, see
+[measured HTML nodes](https://graphspotlight.dev/docs/concepts/measured-html-nodes.html).
+
 ### Glide from one layout to another
 
 Set `animate` in `layoutOptions`. Nodes move from where they are to their new
@@ -1157,21 +1142,17 @@ motion see the result at once. See
 ### Edit the graph in React
 
 `@graphspotlight/editing` draws connections and keeps the steps for undo and redo.
-This editor moves, connects, adds and deletes nodes:
+This editor moves, connects, copies, adds and deletes nodes:
 
 ```tsx
+import { Graph, useGraphSelector, type GraphRef } from '@graphspotlight/react'
 import {
-  Graph,
-  useGraphSelector,
-  type GraphNodeDragLifecycleEvent,
-  type GraphRef
-} from '@graphspotlight/react'
-import {
-  bindHistoryKeys,
   createEdgeEditing,
+  createEditCommands,
   createEditHistory,
-  type EditHistory,
-  type EditTransaction
+  type EditCommand,
+  type EditCommands,
+  type EditHistory
 } from '@graphspotlight/editing'
 import { installGraphExtension } from '@graphspotlight/engine'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
@@ -1190,12 +1171,18 @@ const steps = {
     { id: 'check-pay', source: 'check', target: 'pay', directed: true }
   ]
 }
+const buttons: readonly (readonly [EditCommand, string])[] = [
+  ['undo', 'Undo'],
+  ['redo', 'Redo'],
+  ['duplicate', 'Duplicate'],
+  ['delete', 'Delete']
+]
 const layout = createHierarchicalLayout({ direction: 'LR', rankSpacing: 160 })
 
 export function GraphEditor() {
   const [view, setView] = useState<GraphRef | null>(null)
   const history = useRef<EditHistory | null>(null)
-  const drag = useRef<EditTransaction | null>(null)
+  const commands = useRef<EditCommands | null>(null)
 
   // The engine holds the edited graph. Read it from there, for example to save.
   const engine = view?.getEngine() ?? null
@@ -1218,49 +1205,28 @@ export function GraphEditor() {
         gestures: {
           // Shift and drag from one node to another draws a connection.
           createFromNode: (_node, event) => event.shiftKey,
-          // The Delete key below also removes nodes.
+          // The commands below remove nodes and connections.
           delete: false
         }
       }),
       { enabled: true }
     )
-    // Ctrl or Cmd+Z, Ctrl or Cmd+Shift+Z.
-    const unbindKeys = bindHistoryKeys(document.body, edits)
+    // Records every move, and copies, pastes and deletes what is selected.
+    const edit = createEditCommands(engine, {
+      history: edits,
+      pasteOffset: { x: 0, y: 70 }
+    })
+    commands.current = edit
+    // Ctrl or Cmd with Z, Y, C, X, V, D and A, and Delete.
+    edit.bindKeys(document.body)
     return () => {
-      unbindKeys()
+      edit.dispose()
       editing.dispose()
+      commands.current = null
       edits.dispose()
       history.current = null
     }
   }, [view, engine])
-
-  // One drag is one step to undo.
-  function recordDrag({ phase }: GraphNodeDragLifecycleEvent) {
-    if (phase === 'started')
-      drag.current = history.current?.begin('Move') ?? null
-    else {
-      drag.current?.end()
-      drag.current = null
-    }
-  }
-
-  function removeSelection() {
-    if (!view || !engine || drag.current) return
-    const { selectedNodeIds, selectedEdgeIds } = view.getSelection()
-    const nodes = new Set(selectedNodeIds)
-    const edges = engine.store
-      .getEdges()
-      .filter(
-        ({ id, source, target }) =>
-          selectedEdgeIds.includes(id) || nodes.has(source) || nodes.has(target)
-      )
-    if (nodes.size + edges.length === 0) return
-    history.current?.apply('Delete', [
-      ...edges.map(({ id }) => ({ type: 'remove-edge' as const, id })),
-      ...[...nodes].map((id) => ({ type: 'remove-node' as const, id }))
-    ])
-    view.clearSelection()
-  }
 
   function addStep() {
     const center = view?.getViewport()?.center
@@ -1280,20 +1246,19 @@ export function GraphEditor() {
   }
 
   return (
-    <div
-      onKeyDown={({ key }) => {
-        if (key === 'Delete' || key === 'Backspace') removeSelection()
-      }}
-    >
+    <div>
       <button type="button" onClick={addStep}>
         Add step
       </button>
-      <button type="button" onClick={() => history.current?.undo()}>
-        Undo
-      </button>
-      <button type="button" onClick={() => history.current?.redo()}>
-        Redo
-      </button>
+      {buttons.map(([command, name]) => (
+        <button
+          key={command}
+          type="button"
+          onClick={() => commands.current?.run(command)}
+        >
+          {name}
+        </button>
+      ))}
       <output>
         {nodeCount} steps, {edgeCount} connections
       </output>
@@ -1303,7 +1268,6 @@ export function GraphEditor() {
         layout={layout}
         fitToViewOnLayout={{ padding: 32, extent: 'rendered', maxZoom: 1.25 }}
         onReady={setView}
-        onNodeDragLifecycle={recordDrag}
         style={{ height: 420 }}
       />
     </div>
@@ -1327,11 +1291,16 @@ room. Labels are wide, so what helps is space from left to right:
 - `createHierarchicalLayout({ nodeSpacing: 100 })` when they run from top to bottom.
   `nodeSpacing` is the distance inside a layer.
 
-You can also draw all labels, even where they overlap. In React, set `labels`:
+You can also draw all labels, even where they overlap. Set `labels`:
 
 ```tsx
 <Graph graph={graph} labels={{ mode: 'all' }} style={{ height: 400 }} />
 ```
+
+It is `:labels` in Vue, `labels` in Svelte and `[labels]` in Angular. With an engine,
+pass the same options to the renderer, as in
+`new CanvasGraphRenderer({ labels: { mode: 'all' } })`, and change them later with
+`renderer.setLabels()`.
 
 ### Draw a tree or an org chart
 

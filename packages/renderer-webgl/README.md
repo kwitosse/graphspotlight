@@ -23,7 +23,8 @@ What runs where:
   drawn as instances of the shared `@graphspotlight/renderer` geometry. Pans and zooms reuse
   the uploaded buffers.
 - **Canvas pass:** labels use the shared label layout and collision policy and
-  are painted on a Canvas 2D overlay. Call `renderer.invalidateLabels()`
+  are painted on a Canvas 2D overlay. From 1,000 visible labels on, each one is
+  painted once into a texture, which WebGL then moves. Call `renderer.invalidateLabels()`
   after fonts load, as with the default renderer. Picking, PNG and SVG export use the internal
   `CanvasGraphRenderer`. Export renders the snapshot on Canvas rather than
   copying pixels from the WebGL framebuffer.

@@ -7,6 +7,9 @@ Entry point: @internal
 ## Exports
 
 ```ts
+// DEFAULT_INPUT_POLICY
+const DEFAULT_INPUT_POLICY: Required<GraphInputPolicy>;
+
 // GraphHoverEffectHooks
 interface GraphHoverEffectHooks<N = unknown, E = unknown> {
     readonly onTooltip?: (item: GraphTooltipItem<N, E> | null, place?: GraphTooltipPlace, look?: GraphTooltipLook) => void;
@@ -87,7 +90,7 @@ function attachGraphCompanion(container: HTMLElement, controller: GraphExplorati
 }): () => void;
 
 // attachGraphInput
-function attachGraphInput<N, E>(surface: HTMLElement, host: GraphInputHost<N, E>, renderer: Pick<GraphRenderer<N, E>, 'getItemAnchor' | 'getItemAnchorResult' | 'pick'>, options?: GraphDomInputOptions<N, E>): GraphDomInputHandle<N, E>;
+function attachGraphInput<N, E>(surface: HTMLElement, host: GraphInputHost<N, E>, renderer: Pick<GraphRenderer<N, E>, 'getItemAnchor' | 'getItemAnchorResult' | 'pick'>, options?: GraphDomInputOptions<N, E>, regionGesture?: typeof createRegionGesture): GraphDomInputHandle<N, E>;
 
 // attachGraphItemList
 function attachGraphItemList<NodeData, EdgeData>(surface: HTMLElement, host: GraphItemListHost<NodeData, EdgeData>, bindings: GraphItemListBindings, options?: GraphItemListOptions<NodeData, EdgeData> | boolean): GraphItemListHandle<NodeData, EdgeData>;
@@ -116,7 +119,7 @@ function createGraphHoverEffects<N, E>(surface: HTMLElement, host: GraphHoverEff
 // createGraphInputController
 function createGraphInputController<N, E>(host: GraphInputHost<N, E>, renderer: {
     pick(point: Readonly<Point>): PickResult<N, E> | null;
-}, options?: GraphInputControllerOptions<N, E>): GraphInputController;
+}, options?: GraphInputControllerOptions<N, E>, regionGesture?: typeof createRegionGesture): GraphInputController;
 
 // createGraphInputEvents
 function createGraphInputEvents<N, E>(host: {
@@ -131,6 +134,11 @@ function createHighlightState(input?: HighlightStateInput): HighlightState;
 
 // createHoverState
 function createHoverState(target?: HoverTarget): HoverState;
+
+// createLongPressEvent
+function createLongPressEvent<N, E>(host: {
+    getViewport(): ViewportState;
+}, target: PickResult<N, E> | null, input: GraphPointerInput): GraphLongPressEvent<N, E>;
 
 // createSelectionState
 function createSelectionState(input?: SelectionStateInput): SelectionState;
@@ -165,6 +173,9 @@ function isGraphWheelTarget(surface: HTMLElement, target: EventTarget | null): b
 // loadGraphHoverDetails
 function loadGraphHoverDetails(): Promise<void>;
 
+// loadRegionGesture
+function loadRegionGesture(): Promise<void>;
+
 // loadSharedScroll
 function loadSharedScroll(): Promise<void>;
 
@@ -192,4 +203,38 @@ interface GraphSharedScroll {
     sync(): void;
     dispose(): void;
 }
+
+// RegionGesture
+interface RegionGesture {
+    readonly active: boolean;
+    readonly pendingOwner: object | null | undefined;
+    begin(input: GraphPointerInput, settings: RegionSelectionPolicy, alreadyCaptured: boolean): boolean;
+    pointerMove(input: GraphPointerInput, policy: Required<GraphInputPolicy>): boolean;
+    finish(input: GraphPointerInput): boolean;
+    cancel(reason: string, keepPointers?: boolean): void;
+    cancelAll(reason: string): void;
+    invalidatePending(reason: string): void;
+    beforeCamera(): ((input: GraphPointerInput) => boolean) | undefined;
+}
+
+// RegionGestureOwner
+interface RegionGestureOwner<N, E> {
+    readonly host: GraphInputHost<N, E>;
+    readonly options: GraphInputControllerOptions<N, E>;
+    readonly pointers: Map<number, GraphPointerInput>;
+    policy(): Required<GraphInputPolicy>;
+    canTouch(input: GraphPointerInput, policy: Required<GraphInputPolicy>): boolean;
+    isDisposed(): boolean;
+    revision(): number;
+    owner(): object | null;
+    clearHover(): void;
+    clearTimer(): void;
+    endPress(): void;
+    endMotion(): void;
+    click(input: GraphPointerInput, keepsSelection: boolean): void;
+    autoPan(point: Readonly<Point>, settings: EdgeAutoPanOptions | false): void;
+}
+
+// createRegionGesture
+function createRegionGesture<N, E>(gesture: RegionGestureOwner<N, E>): RegionGesture;
 ```

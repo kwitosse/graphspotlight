@@ -235,6 +235,7 @@ interface GraphDetailsOptions<NodeData = unknown, EdgeData = unknown> extends Gr
     readonly position?: GraphDetailsPosition;
     readonly fields?: boolean;
     readonly connections?: boolean;
+    readonly openGroups?: boolean;
     readonly labels?: GraphDetailsTexts;
     readonly onItemChange?: (item: GraphItem<NodeData, EdgeData> | null) => void;
 }
@@ -359,6 +360,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setViewFilterEnabled(id: string, enabled: boolean): GraphViewRefreshResult<NodeData, EdgeData>;
     refreshView(): GraphViewRefreshResult<NodeData, EdgeData>;
     pick(point: ScreenPoint): GraphViewPickResult<NodeData, EdgeData> | null;
+    pickAll(point: ScreenPoint): readonly GraphViewPickResult<NodeData, EdgeData>[];
     getItemPlace(item: GraphItemRef): GraphItemPlace | null;
     pickFocused(fallback?: GraphItemRef, useRenderedAnchor?: boolean): PickResult<NodeData, EdgeData> | null;
     getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData>;
@@ -412,6 +414,8 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setRerouteOnDrag(options: ObstacleRouterOptions | boolean): void;
     // @internal
     nodesMoved(ids: readonly GraphId[]): void;
+    // @internal
+    reportMove(from: readonly NodePositionUpdate[]): void;
     resize(size: ViewportSize): ViewportState;
     getEdgeAnchors(): GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
     setEdgeAnchors(resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null): void;
@@ -565,7 +569,7 @@ interface GraphEngineLayoutStartedEvent extends GraphEngineLayoutEventBase {
 }
 
 // GraphEngineLifecycleEvent
-type GraphEngineLifecycleEvent = GraphEngineDestroyedEvent | GraphEngineHiddenChangedEvent | GraphEngineLayoutCancelledEvent | GraphEngineLayoutCompletedEvent | GraphEngineLayoutErrorEvent | GraphEngineLayoutStaleEvent | GraphEngineLayoutStartedEvent | GraphEnginePinsChangedEvent | GraphEngineRenderAfterEvent | GraphEngineRenderBeforeEvent | GraphEngineRenderErrorEvent | GraphEngineRenderScheduledEvent | GraphEngineSimulationEvent | GraphEngineViewChangedEvent | GraphEngineViewErrorEvent;
+type GraphEngineLifecycleEvent = GraphEngineDestroyedEvent | GraphEngineHiddenChangedEvent | GraphEngineLayoutCancelledEvent | GraphEngineLayoutCompletedEvent | GraphEngineLayoutErrorEvent | GraphEngineLayoutStaleEvent | GraphEngineLayoutStartedEvent | GraphEngineNodesMovedEvent | GraphEnginePinsChangedEvent | GraphEngineRenderAfterEvent | GraphEngineRenderBeforeEvent | GraphEngineRenderErrorEvent | GraphEngineRenderScheduledEvent | GraphEngineSimulationEvent | GraphEngineViewChangedEvent | GraphEngineViewErrorEvent;
 
 // GraphEngineLifecycleEventType
 type GraphEngineLifecycleEventType = GraphEngineLifecycleEvent['type'];
@@ -575,6 +579,13 @@ type GraphEngineLifecycleListener = (event: GraphEngineLifecycleEvent) => void;
 
 // GraphEngineLifecycleObserverErrorHandler
 type GraphEngineLifecycleObserverErrorHandler = (error: unknown, event: GraphEngineLifecycleEvent) => void;
+
+// GraphEngineNodesMovedEvent
+interface GraphEngineNodesMovedEvent {
+    readonly type: 'nodes:moved';
+    readonly snapshotVersion: number;
+    readonly from: readonly NodePositionUpdate[];
+}
 
 // GraphEngineOptions
 interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
@@ -849,6 +860,7 @@ interface GraphHiddenNoteHandle {
 
 // GraphHiddenNoteOptions
 interface GraphHiddenNoteOptions {
+    readonly filtered?: boolean;
     readonly labels?: GraphHiddenNoteTexts;
     readonly onHiddenItemsChange?: (items: GraphHiddenItems) => void;
 }
@@ -856,6 +868,7 @@ interface GraphHiddenNoteOptions {
 // GraphHiddenNoteTexts
 interface GraphHiddenNoteTexts {
     readonly hidden?: (count: number) => string;
+    readonly filtered?: (count: number, total: number) => string;
     readonly undo?: string;
     readonly showAll?: string;
 }
@@ -1226,6 +1239,7 @@ interface GraphSearchControlOptions<NodeData = unknown, EdgeData = unknown> exte
     readonly edges?: boolean;
     readonly maxResults?: number;
     readonly zoom?: number;
+    readonly openGroups?: boolean;
     readonly labels?: GraphSearchTexts;
     readonly onResult?: (item: GraphItem<NodeData, EdgeData>) => void;
 }
@@ -1544,6 +1558,7 @@ interface GraphViewGroup {
     readonly attributes?: Readonly<GraphAttributes>;
     readonly style?: GraphGroupStyle;
     summary?(nodes: readonly GraphNode[]): string;
+    readonly showAmount?: boolean;
 }
 
 // GraphViewGroupSnapshot

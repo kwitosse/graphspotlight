@@ -45,6 +45,9 @@ interface FilledArea {
 // GRAPHORA_STYLE_ATTRIBUTE
 const GRAPHORA_STYLE_ATTRIBUTE = "graphora:style";
 
+// GraphPickFilter
+type GraphPickFilter = (type: RenderItemKind, key: string) => boolean;
+
 // MAX_STROKE_DASH_ENTRIES
 const MAX_STROKE_DASH_ENTRIES = 32;
 
@@ -147,8 +150,8 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
     getCustomNodeSelectionBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
-    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): PickResult<NodeData, EdgeData>;
-    pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): LabelPickResult<NodeData, EdgeData> | null;
+    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): PickResult<NodeData, EdgeData>;
+    pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): LabelPickResult<NodeData, EdgeData> | null;
 }
 
 // addIncidentEdges @hidden
@@ -165,6 +168,12 @@ function colorOver(background: string, areas: readonly FilledArea[], point: {
 
 // constrainViewportToBounds
 function constrainViewportToBounds(viewport: ViewportState, rectangle: WorldRectangle): ViewportState;
+
+// createComponentRenderer
+function createComponentRenderer<N, E>(factory: (() => GraphRenderer<N, E>) | undefined, drawing: ComponentDrawing<N, E>): {
+    readonly renderer: GraphRenderer<N, E>;
+    update(next: ComponentDrawing<N, E>): void;
+};
 
 // createEdgeAutoPan @hidden
 function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
@@ -186,6 +195,9 @@ function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData,
 // createHtmlNodeLayer
 function createHtmlNodeLayer<N = unknown, E = unknown>(options: HtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// createRecordFilter @hidden
+function createRecordFilter<T extends object>(passes: (record: T) => boolean): (records: readonly T[]) => readonly T[];
+
 // createViewport
 function createViewport(partial?: ViewportPartial): ViewportState;
 
@@ -201,6 +213,9 @@ function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, option
 
 // denseEdgeStep
 function denseEdgeStep(edgeCount: number): number;
+
+// drawLabels @hidden
+function drawLabels(context: CanvasRenderingContext2D, labels: Iterable<PositionedRenderLabel>, behind: (label: PositionedRenderLabel) => string): void;
 
 // edgeAnchorInView @hidden
 function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): GraphItemAnchor | undefined;
@@ -270,6 +285,9 @@ function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | 
 
 // itemLabels @hidden
 function itemLabels(item: GraphItemRef, labels: readonly PositionedRenderLabel[], { width, height }: ViewportSize): readonly GraphItemLabel[];
+
+// largeGraphTools
+function largeGraphTools(): LargeGraphTools | undefined;
 
 // loadLargeGraphTools
 function loadLargeGraphTools(): Promise<void>;
@@ -417,14 +435,14 @@ function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
 
 // zoomAt
 function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: number): ViewportState;
-
-// zoomDependentEdges @hidden
-function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
 ```
 
 ## Used by the exports, but not exported
 
 ```ts
+// ComponentDrawing
+type ComponentDrawing<N, E> = Pick<CanvasGraphRendererOptions<N, E>, 'labels' | 'visuals'>;
+
 // Corner
 type Corner = readonly [
     number,
@@ -438,6 +456,9 @@ interface EdgeFans {
     readonly count: Uint32Array;
     readonly centerable: Uint8Array;
 }
+
+// LargeGraphTools
+type LargeGraphTools = typeof import('./large-graph-tools.js');
 
 // NodeImages
 class NodeImages {

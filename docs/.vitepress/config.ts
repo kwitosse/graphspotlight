@@ -69,7 +69,7 @@ export default defineConfig({
     /(?:blog|vanilla|react|vue|svelte|angular|performance)\/[^/]+\/index$/,
     /source\//
   ],
-  srcExclude: ['api/reference/**', 'task-plans/**'],
+  srcExclude: ['api/reference/**', 'task-plans/**', 'sota/**'],
   head: [
     ['script', {}, appearanceHead('docs')],
     ['meta', { name: 'theme-color', content: '#324fe5' }],
@@ -172,6 +172,9 @@ export default defineConfig({
             link: '/getting-started/vanilla.html'
           },
           { text: 'React quickstart', link: '/getting-started/react.html' },
+          { text: 'Vue quickstart', link: '/getting-started/vue.html' },
+          { text: 'Svelte quickstart', link: '/getting-started/svelte.html' },
+          { text: 'Angular quickstart', link: '/getting-started/angular.html' },
           { text: 'Next.js', link: '/getting-started/nextjs.html' },
           { text: 'Nuxt', link: '/getting-started/nuxt.html' },
           { text: 'SvelteKit', link: '/getting-started/sveltekit.html' },
@@ -554,6 +557,7 @@ export default defineConfig({
       },
       // Keep a following item so the preview overlay can strip the comma-terminated entry.
       { text: 'Compare', link: '/compare/' },
+      { text: 'Benchmarks', link: '/compare/benchmarks.html' },
       { text: 'Project status', link: '/project-status.html' },
       {
         text: 'Questions companies ask',

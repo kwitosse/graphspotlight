@@ -14,6 +14,7 @@ import {
   createRoutingBox,
   createRoutingBudget,
   pairOf,
+  readFixedRoute,
   readRoutedEdge,
   routeJobs,
   type RouteJob
@@ -126,20 +127,18 @@ export async function rerouteEdges({
   const siblings = new Map<string, string[]>()
   const open: RerouteEdge[] = []
 
-  for (const edge of edges) {
-    const pair = pairOf(edge)
-    const keys = siblings.get(pair)
-    if (keys) keys.push(edge.key)
-    else siblings.set(pair, [edge.key])
-  }
-  for (const keys of siblings.values()) keys.sort()
-
   await budget.checkpoint()
   for (const edge of edges) {
     const { key, sourceKey, targetKey } = edge
     const source = byKey.get(sourceKey)
     const target = byKey.get(targetKey)
     if (!source || !target) continue
+    const fixed = readFixedRoute(edge, source.center, target.center, options)
+    if (fixed) {
+      next.set(key, fixed)
+      earlier.delete(key)
+      continue
+    }
     const isLoop = source === target
     const hasMoved = movedKeys.has(sourceKey) || movedKeys.has(targetKey)
     const direct = [source.center, target.center]
@@ -180,6 +179,16 @@ export async function rerouteEdges({
     open.push(edge)
   }
 
+  const ends = new Set(open.flatMap((edge) => [edge.sourceKey, edge.targetKey]))
+  for (const edge of edges) {
+    if (!ends.has(edge.sourceKey) || !ends.has(edge.targetKey)) continue
+    const pair = pairOf(edge)
+    const keys = siblings.get(pair)
+    if (keys) keys.push(edge.key)
+    else siblings.set(pair, [edge.key])
+  }
+  for (const keys of siblings.values()) keys.sort()
+
   let left = open
   for (const clearance of new Set([
     options.clearance,
@@ -202,7 +211,13 @@ export async function rerouteEdges({
       const route = waiting.has(edge.key) ? undefined : next.get(edge.key)
       return route ? [{ ends: edge, points: route.points }] : []
     })
-    await routeJobs([...jobs], placed, index, options.laneSpacing, budget)
+    await routeJobs(
+      [...jobs],
+      placed,
+      index,
+      rightAngled ? options : { laneSpacing: options.laneSpacing },
+      budget
+    )
     for (const job of jobs) {
       if (!job.route) continue
       const points = rightAngled

@@ -76,4 +76,5 @@ The same service graph is available in the
 [Vanilla and React starters](../getting-started/). The
 [migration guides](../migrations/) show how to move an existing graph from React
 Flow, Cytoscape.js, vis-network, yFiles, GoJS or Graphology. The vendor capabilities are based on public documentation.
-The comparisons provide no cross-library benchmark.
+The [benchmarks](benchmarks.md) measure open source libraries, and say where they are
+faster than GraphSpotlight.

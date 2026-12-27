@@ -247,7 +247,7 @@ The current built-in layouts are:
 - circular layout for deterministic snapshot-order placement
 - bounded force layout backed by `d3-force`
 - deterministic grid layout and an optional no-overlap pass
-- hierarchical/DAG layout backed by Dagre, with top-to-bottom,
+- hierarchical/DAG layout with the method of Dagre, with top-to-bottom,
   bottom-to-top, left-to-right, and right-to-left rank flow
 
 Hierarchical layout is intended for dependency-style directed graphs. It

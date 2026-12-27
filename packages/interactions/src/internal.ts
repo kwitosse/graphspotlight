@@ -63,8 +63,13 @@ export {
   isGraphGestureEscape
 } from './dom.js'
 export { attachGraphResultList } from './result-list.js'
-export { createGraphInputController } from './pointer-controller.js'
 export {
+  createGraphInputController,
+  DEFAULT_INPUT_POLICY,
+  loadRegionGesture
+} from './pointer-controller.js'
+export {
+  createLongPressEvent,
   createGraphInputEvents,
   resolveGraphInputPolicy
 } from './input-events.js'

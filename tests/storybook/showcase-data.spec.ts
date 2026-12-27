@@ -331,3 +331,24 @@ test('the exported file follows the format', async ({ page }) => {
   await expect(image).toHaveAttribute('src', /^data:image\/png/)
   await expect(status).toHaveText(/^PNG/)
 })
+
+test('the world tour fits one page or continues on the next ones', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=tour-pdf--download-as-pdf&viewMode=story'
+  )
+  for (const [paper, pages] of [
+    ['One A4 page', 1],
+    ['Poster of A4 pages', 4]
+  ] as const) {
+    await page.getByLabel('Paper').selectOption({ label: paper })
+    const waiting = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Download PDF' }).click()
+    const file = await readFile(await (await waiting).path())
+    const latin = file.toString('latin1')
+    expect(latin.match(/\/Type\/Page\//g)).toHaveLength(pages)
+    expect(latin).toContain('/MediaBox[0 0 841.89 595.28]')
+    await expect(page.getByRole('status')).toContainText(`pages: ${pages}.`)
+  }
+})

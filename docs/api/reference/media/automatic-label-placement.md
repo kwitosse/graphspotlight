@@ -48,6 +48,15 @@ Without a mode, the label of a hovered, focused, selected or dragged item always
 shows. Labels of highlighted neighbors come next, followed by all others. They
 show where they do not cover an earlier label.
 
+Names below their nodes stay calm while the camera moves. A name that shows once
+stays while you zoom in, and panning does not change which names show. For this,
+a name waits until there is room for it beside every more important one, so a
+crowded picture shows somewhat fewer names than would fit. This applies to the
+default and the automatic mode with up to 10,000 labels. Names that grow with the
+zoom (`worldSize`, or `sizeToNode` with `basis: 'screen'`) are chosen anew in
+every frame. A label on an edge keeps its place along the edge while that is
+free.
+
 When names compete for the same place, the larger node wins, then the node with
 more edges. A higher `label.priority` in a style or style rule goes before both:
 

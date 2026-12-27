@@ -12,6 +12,8 @@ public engine, renderer and interaction contracts as the
 Use `Graph` when a Vue application wants GraphSpotlight to own the mounted graph view
 while the app owns data, selection state and the surrounding UI.
 
+For a first graph, follow the [Vue quickstart](../getting-started/vue.md).
+
 ## Install
 
 ```sh
@@ -365,9 +367,6 @@ suggestions, use [`GraphSearch`](../guides/explore.md) instead.
   the scope.
 
 ## Current limits
-
-`Graph` has no `visuals` prop. Pass a stable `rendererFactory` that returns
-`new CanvasGraphRenderer({ visuals })` instead.
 
 There is no Vue counterpart yet for the measured HTML node layer. Separate experimental [Svelte and Angular bindings](svelte-angular.md)
 share the same engine.

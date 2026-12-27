@@ -153,6 +153,19 @@ test('pipes find a new way around the pond', async ({ page }) => {
   await expect.poll(picture).not.toBe(before)
 })
 
+test('edges with lines of their own look different', async ({ page }) => {
+  const { picture } = await open(page, 'pipe-routing--tell-lines-apart')
+  const pictures = page.locator('.surface canvas')
+  await expect(
+    page.getByRole('heading', { name: 'A line for each edge' })
+  ).toBeVisible()
+  expect(
+    await pictures
+      .last()
+      .evaluate((element: HTMLCanvasElement) => element.toDataURL())
+  ).not.toBe(await picture())
+})
+
 // Clicking a sample names its function.
 for (const [id, name, x, y] of [
   ['node-styles--pick-node-style', 'createProgressRingVisual', 42.6, 36],

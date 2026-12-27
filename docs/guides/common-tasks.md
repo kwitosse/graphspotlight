@@ -64,6 +64,9 @@ const styleRules: GraphStyleRules<Service, Call> = {
 }
 ```
 
+Arrowheads grow with the line, up to 24 pixels. Return `arrow: { size: 8 }` with
+the width to keep them all the same size.
+
 Nodes and edges can share one `styleRules` object.
 
 ## Open a detail panel on click
@@ -815,7 +818,7 @@ function download() {
 `scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
 the component from `viewChild(GraphComponent)`. For a vector file, call
-`exportSvg()` instead. It takes the same scope and padding, and its result also
+`exportSvg()` instead. It takes the same scope, scale and padding, and its result also
 has a `dataUrl`. For a PDF, see [PDF export](../concepts/pdf-export.md). In
 TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
@@ -968,8 +971,8 @@ const itemList = {
 />
 ```
 
-With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. `Graph` in
-Vue has no `visuals` prop. Create that renderer in its `rendererFactory`. For
+`Graph` in Vue, Svelte and Angular takes the same `visuals`. With an engine, pass them
+to `new CanvasGraphRenderer({ visuals })`. For
 cards made of HTML, with links or inputs inside, see
 [measured HTML nodes](../concepts/measured-html-nodes.md).
 
@@ -1011,7 +1014,7 @@ motion see the result at once. See
 ## Edit the graph in React
 
 `@graphspotlight/editing` draws connections and keeps the steps for undo and redo.
-This editor moves, connects, adds and deletes nodes:
+This editor moves, connects, copies, adds and deletes nodes:
 
 <<< ../../apps/storybook/src/recipes/react-graph-editor.tsx
 
@@ -1031,16 +1034,16 @@ room. Labels are wide, so what helps is space from left to right:
 - `createHierarchicalLayout({ nodeSpacing: 100 })` when they run from top to bottom.
   `nodeSpacing` is the distance inside a layer.
 
-You can also draw all labels, even where they overlap. In React, set `labels`:
+You can also draw all labels, even where they overlap. Set `labels`:
 
 ```tsx
 <Graph graph={graph} labels={{ mode: 'all' }} style={{ height: 400 }} />
 ```
 
-With an engine, pass the same options to the renderer, as in
-`new CanvasGraphRenderer({ labels: { mode: 'all' } })`. Change them later with
-`renderer.setLabels()`. In Vue, Svelte and Angular, create that renderer in a
-stable `rendererFactory`.
+It is `:labels` in Vue, `labels` in Svelte and `[labels]` in Angular. With an engine,
+pass the same options to the renderer, as in
+`new CanvasGraphRenderer({ labels: { mode: 'all' } })`, and change them later with
+`renderer.setLabels()`.
 
 ## Draw a tree or an org chart
 

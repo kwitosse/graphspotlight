@@ -14,63 +14,50 @@ installed version.
 ## Install
 
 ```sh
-npm install @graphspotlight/svelte @graphspotlight/core @graphspotlight/engine \
-  @graphspotlight/layouts @graphspotlight/renderer
+npm install @graphspotlight/svelte
 ```
 
-The example below needs the first three. `layouts` has the layouts, and `renderer`
-has the dark theme.
+Add `@graphspotlight/layouts` to choose a layout, and `@graphspotlight/renderer`
+for the dark theme.
 
 This is a public alpha. APIs can change between releases, so pin the exact version.
 
-## Render a graph
+## Draw a graph
 
-Use this as `App.svelte` in a Svelte 5 application. The parent must have a
-nonzero width and height.
+Use this as `App.svelte` in a Svelte 5 app.
 
 ```svelte
 <script lang="ts">
   import { Graph } from '@graphspotlight/svelte'
-  import type { RawGraph } from '@graphspotlight/core'
-  import type { GraphEngine } from '@graphspotlight/engine'
 
-  const graph: RawGraph = {
+  const graph = {
     nodes: [
-      { id: 'api', label: 'API', position: { x: 0, y: 0 } },
-      { id: 'worker', label: 'Worker', position: { x: 240, y: 0 } }
+      { id: 'gateway', label: 'Gateway' },
+      { id: 'orders', label: 'Orders' },
+      { id: 'database', label: 'Database' }
     ],
-    edges: [{ id: 'calls', source: 'api', target: 'worker' }]
+    edges: [
+      { id: 'a', source: 'gateway', target: 'orders', directed: true },
+      { id: 'b', source: 'orders', target: 'database', directed: true }
+    ]
   }
   let selected = $state('')
-  let message = $state('')
-
-  function frameGraph(engine: GraphEngine) {
-    engine.onLifecycle('render:after', ({ reasons }) => {
-      if (reasons.includes('mount') || reasons.includes('resize')) {
-        engine.fitToView({ extent: 'rendered', padding: 24 })
-      }
-    })
-  }
-
-  function report(cause: unknown) {
-    message = cause instanceof Error ? cause.message : String(cause)
-  }
 </script>
 
-<div style="width: 100%; max-width: 36rem; height: 20rem;">
+<div style="height: 400px">
   <Graph
     {graph}
     ariaLabel="Service dependencies"
-    onready={frameGraph}
     onselectionChange={(state) => (selected = state.selectedNodeIds.join(', '))}
-    onerror={report}
   />
 </div>
-<output aria-label="Selected nodes">{selected || 'None'}</output>
-{#if message}
-  <p role="alert">{message}</p>
-{/if}
+<p>Selected: {selected || 'nothing yet'}</p>
 ```
+
+Nodes without positions are arranged automatically. Give the parent of `Graph` a height, or the graph stays
+blank. Keep `graph` outside of values that change: a new object loads the data
+again. The [quickstart](https://graphspotlight.dev/docs/getting-started/svelte.html)
+adds a layout and your own data.
 
 ## Props, callbacks and lifecycle
 
@@ -79,10 +66,7 @@ replacement. Without a layout, the component
 arranges nodes that have no positions. If you supply positions, it brings
 the whole nodes into view. `fitToViewOnLayout` takes other fit options, or `false`
 to leave the camera alone. `followNewNodes` keeps new nodes of live data in view
-until a person moves the camera. The example uses the rendered bounds after
-mount and resize so the end nodes and labels stay visible. Allow more than
-48 px in each dimension for its 24 px padding on both sides. The listener
-ignores camera changes, so panning and zooming remain under user control.
+until a person moves the camera.
 `ariaLabel` names the graph region and defaults to
 `Graph`. Use `createLayout` to provide a factory that returns a fresh layout,
 such as an app-configured Worker layout.

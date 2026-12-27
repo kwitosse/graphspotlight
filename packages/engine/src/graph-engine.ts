@@ -1,4 +1,4 @@
-import { warnIgnoredFields } from './setup-warnings.js'
+import { warnIgnoredFields, warnMissingGraph } from './setup-warnings.js'
 import type {
   GraphEngineOptions,
   GraphEngineFitOptions,
@@ -93,7 +93,7 @@ import {
   unmount,
   destroy
 } from './engine-lifecycle.js'
-import { assertActive } from './engine-lifecycle-events.js'
+import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   GraphViewRuntime,
   isSourceOnlyView,
@@ -117,6 +117,7 @@ import {
   setViewFilterEnabled,
   refreshView,
   pick,
+  pickAll,
   setInteractionState
 } from './engine-view.js'
 import {
@@ -273,7 +274,7 @@ export class GraphEngine<
     this.state.displayDetail = normalizeDisplayDetailOptions(
       options.displayDetail
     )
-    this.store = options.store ?? createGraphStore(options.graph)
+    this.store = options.store ?? createGraphStore(options.graph ?? undefined)
     this.state.renderer = options.renderer
     this.state.layout = options.layout
     this.state.viewportConstraints =
@@ -323,6 +324,7 @@ export class GraphEngine<
       this.store.loadGraph(options.graph)
     }
     if (options.graph) warnIgnoredFields(options.graph)
+    else if ('graph' in options && !options.store) warnMissingGraph()
 
     this.state.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,
@@ -645,6 +647,17 @@ export class GraphEngine<
     // Until the first layout is ready, every node sits unseen at the origin.
     if (this.state.concealment !== null) return null
     return pick(this.state, point)
+  }
+
+  /**
+   * Every node and edge at a point, the topmost first, for example for a list
+   * of what lies on top of each other. Holds at most 50 items.
+   */
+  pickAll(
+    point: ScreenPoint
+  ): readonly GraphViewPickResult<NodeData, EdgeData>[] {
+    if (this.state.concealment !== null) return []
+    return pickAll(this.state, point)
   }
 
   /**
@@ -1054,6 +1067,20 @@ export class GraphEngine<
     if (this.state.destroyed) return
     if (this.state.pinOnDrag) this.pinNodes(ids)
     void rerouteMovedEdges(this.state)
+  }
+
+  /**
+   * Input-host hook: where nodes were before a person moved them.
+   *
+   * @internal
+   */
+  reportMove(from: readonly NodePositionUpdate[]): void {
+    if (this.state.destroyed) return
+    emitLifecycle(this.state, {
+      type: 'nodes:moved',
+      snapshotVersion: this.store.getVersion(),
+      from
+    })
   }
 
   resize(size: ViewportSize): ViewportState {

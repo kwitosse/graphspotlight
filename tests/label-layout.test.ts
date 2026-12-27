@@ -107,6 +107,31 @@ describe('bounded plain-text label layout', () => {
       texts(layoutLabelText('e\u0301👨‍👩‍👧‍👦Z', { ...style, maxWidth: 10 }, metrics))
     ).toEqual(['e\u0301', '👨‍👩‍👧‍👦', 'Z'])
   })
+  it.each([
+    [
+      'closing marks stay with their word',
+      '東京都庁舎。新宿区',
+      50,
+      '東京都庁|舎。新宿区'
+    ],
+    [
+      'opening marks go to the next line',
+      '開始「東京」終了',
+      30,
+      '開始|「東|京」終|了'
+    ],
+    ['hyphens end a line', 'payment-gateway', 100, 'payment-|gateway'],
+    ['a minus stays with its number', 'range 5-10 abc', 70, 'range|5-10|abc'],
+    ['Thai breaks between words', 'ระบบชำระเงิน', 50, 'ระบบ|ชำระ|เงิน'],
+    ['no line starts with a space', '서울 특별시 중구', 60, '서울 특별시|중구']
+  ])('%s', (_, text, maxWidth, lines) => {
+    const segmenter = new Intl.Segmenter()
+    const letters = (part: string) => ({
+      width: [...segmenter.segment(part)].length * 10
+    })
+    const layout = layoutLabelText(text, { ...style, maxWidth }, letters)
+    expect(texts(layout).join('|')).toBe(lines)
+  })
   it('fits ellipsis and reports truncation at line limits and impossible widths', () => {
     const text = 'abcdefghi'
     const result = layoutLabelText(

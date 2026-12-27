@@ -24,8 +24,7 @@ export {
 export {
   createEdgeShaper,
   isZoomDependentEdge,
-  selfLoopExtents,
-  zoomDependentEdges
+  selfLoopExtents
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
 export {
@@ -45,7 +44,7 @@ export {
   outsideLabelFrame,
   type OutsideLabelFrame
 } from './outside-labels.js'
-export { loadLargeGraphTools } from './large-graphs.js'
+export { largeGraphTools, loadLargeGraphTools } from './large-graphs.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
@@ -57,6 +56,7 @@ export {
 export {
   addIncidentEdges,
   areFewChanges,
+  createRecordFilter,
   edgeEndPlaces,
   raiseRecords,
   recordChanges,
@@ -73,6 +73,7 @@ export {
   type OpaqueRgb
 } from './opaque-color.js'
 export { textDirection } from './label-layout.js'
+export { drawLabels } from './label-painter.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export { focusFromPointer } from './pointer-focus.js'
 export { denseEdgeStep } from './styles.js'
@@ -100,6 +101,7 @@ export {
 } from './contract.js'
 export { SlimCanvasGraphRenderer } from './canvas-renderer.js'
 export { OnDemandCanvasGraphRenderer } from './on-demand-canvas-renderer.js'
+export { createComponentRenderer } from './component-renderer.js'
 export {
   GRAPHORA_STYLE_ATTRIBUTE,
   mergeInteractionRenderState,
@@ -136,3 +138,4 @@ export { placeRenderLabels } from './label-placement.js'
 export { MAX_STROKE_DASH_ENTRIES } from './edge-decorations.js'
 export { resolveDisplayDetail } from './display-detail.js'
 export { parseGraphAnnotations } from './annotations.js'
+export type { GraphPickFilter } from './contract.js'

@@ -40,7 +40,7 @@ to check the copied recipe against installed SDK archives.
 
 | Reader's task                                | Start with                                                                                                                                                                                                     | Boundary to check                                                                                            |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                                                                                                      | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
+| Trace upstream/downstream dependencies       | Hierarchical, with measured cards and a direction                                                                                                                                                              | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
 | Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                                                                                                 | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
 | Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                                                                                                        | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
 | Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                                                                                                            | Parents need the computed radius in their style. Edges do not influence positions.                           |
@@ -167,8 +167,10 @@ result with forces. This leaves fewer folds and crossings than
 positions are its starting point. Use `createForceLayout()` to tune distances.
 
 When new data replaces a graph that was arranged automatically, the nodes stay
-close to where they were. Changes to names or other data move nothing. To get
-the same with your own `createInitialLayout()`, pass the old positions:
+close to where they were. If up to about a fifth of the nodes are new, gone
+or linked differently, only nodes near a change move, and all others keep their exact place. Changes to
+names or other data move nothing. To get the same with your own
+`createInitialLayout()`, pass the old positions:
 
 ```ts
 const previousPositions = new Map(
@@ -178,6 +180,10 @@ const previousPositions = new Map(
 )
 const layout = createInitialLayout({ previousPositions })
 ```
+
+The layout finds new and removed nodes by itself. If links or sizes of the other
+nodes changed too, name these nodes in `changedNodeKeys`. When nothing else
+changed and you leave that out, all nodes may move a little.
 
 The work is split into short slices on the main thread, so the page keeps
 responding. It needs no worker file. Above 2,000 nodes it merges neighbors into
@@ -297,9 +303,25 @@ names end up in one picture, even when no edge connects them. Ids that are not i
 the graph have no effect. Rules that contradict each other throw an error when
 you create the layout.
 
-With open groups, a group stays in one piece. A rule for the order or the main
-path that would tear a group apart has no effect. The picture can have more
-crossings than one without rules. An edge label inside a layer gets no extra room.
+Two rules can also fail because of the data: a main path cannot be straight when
+two of its nodes share a layer, and an open group stays in one piece even when
+the main path or the order would tear it apart. Ask for such conflicts after a
+run:
+
+```ts
+import { findLayoutRuleConflicts } from '@graphspotlight/layouts'
+
+const { positions } = layout.run(engine.snapshot())
+for (const { rule, nodeIds, message } of findLayoutRuleConflicts(
+  layout.options,
+  positions
+))
+  console.warn(rule, nodeIds, message)
+```
+
+With `maxLayersPerRow` or `groupDirections`, only the main path is checked.
+
+The picture can have more crossings than one without rules. An edge label inside a layer gets no extra room.
 <a href="/storybook/?path=/story/layer-rules--set-rules" target="_self">Try the rules in Storybook</a>.
 
 ### Long chains and many leaves
@@ -433,6 +455,24 @@ Worker files. The application owns that layout and must call its
 `dispose()` method when finished; destroying an engine does not dispose a layout
 that may be shared.
 
+## Run the hierarchical layout in a Worker
+
+From about 500 nodes on, the hierarchical layout keeps the page busy for more
+than 50 ms. `createBrowserWorkerHierarchicalLayout()` takes the same options and
+gives the same picture, but computes it in a bundled module Worker:
+
+```ts
+import { createBrowserWorkerHierarchicalLayout } from '@graphspotlight/layouts/browser'
+
+const layout = createBrowserWorkerHierarchicalLayout({ direction: 'LR' })
+// Later, when no graph uses the layout any more:
+layout.dispose()
+```
+
+In Chromium, a run with 1,000 nodes stopped the page for 8 ms at most, instead
+of the whole run. A new Worker starts for every run. With
+`ownership: 'shared'`, one Worker stays ready until `dispose()`.
+
 ## Run custom and incremental layouts in a Worker
 
 `createBrowserWorkerIncrementalLayout()` runs the same solver as
@@ -469,6 +509,10 @@ serveLayoutWorker(self, (input) => ({
   bounds: null
 }))
 ```
+
+Without `capabilities`, the engine gives your layout neither groups nor label
+sizes nor the last picture. Name what it reads, such as
+`capabilities: { groups: true, edgeRoutes: true }`, and pass the fields on.
 
 The Worker receives a plain DTO: source ids and keys, finite positions,
 `needsLayout`, edge endpoints, measured geometry when the layout declares it,

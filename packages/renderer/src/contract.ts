@@ -49,9 +49,15 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   getLayerBounds?(
     snapshot: RenderSnapshot<NodeData, EdgeData>
   ): readonly GraphLayerBounds[]
+  /**
+   * The topmost item at a point. `skip` leaves items out, to find what lies
+   * beneath them. A renderer that ignores it still works, but
+   * `engine.pickAll` then finds only the topmost item.
+   */
   pick(
     point: ScreenPoint,
-    snapshot?: RenderSnapshot<NodeData, EdgeData>
+    snapshot?: RenderSnapshot<NodeData, EdgeData>,
+    skip?: GraphPickFilter
   ): PickResult<NodeData, EdgeData> | null
   /** Visible native item geometry from the latest complete paint, in CSS pixels. */
   getItemAnchor?(
@@ -455,6 +461,10 @@ export interface ResolvedEdgeStyle {
 
 export interface RenderArrowStyle {
   readonly end: boolean
+  /**
+   * Length in CSS pixels. By default 8, and on wider lines three times the
+   * stroke width, up to 24.
+   */
   readonly size: number
 }
 
@@ -510,6 +520,13 @@ export interface GraphItemRef {
   readonly type: RenderItemKind
   readonly id: GraphId
 }
+
+/**
+ * True for the nodes and edges that a pick leaves out.
+ *
+ * @inline
+ */
+export type GraphPickFilter = (type: RenderItemKind, key: string) => boolean
 
 /** A menu or tooltip landmark in visible viewport CSS pixels. */
 export type GraphItemAnchor =

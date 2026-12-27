@@ -72,9 +72,11 @@ export type {
   GraphCanvasClickEvent,
   GraphContextMenuRequest as GraphContextMenuEvent,
   GraphEdgeClickEvent,
+  GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
-  GraphNodeDragEvent
+  GraphNodeDragEvent,
+  GraphRegionEvent
 } from '@graphspotlight/interactions'
 // Types that the props use, so that an app needs no second import.
 export type { GraphId, RawGraph, RawGraphInput } from '@graphspotlight/core'
@@ -87,6 +89,9 @@ export type {
   GraphViewGroup
 } from '@graphspotlight/engine'
 export type {
+  GraphListConnection,
+  GraphListGroup,
+  GraphListItem,
   GraphTooltipContent,
   GraphTooltipItem,
   HighlightNeighborsTrigger,

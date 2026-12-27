@@ -23,7 +23,9 @@ export const UseTheKeyboard = {
         <h1>Use a graph with the keyboard</h1>
         <p>
           Press Tab until the graph has the focus. Arrow keys move the focus
-          ring, Space selects, and Shift with an arrow key moves a node.
+          ring, Space selects, and Shift with an arrow key moves a node. Alt
+          with an arrow key follows the connections. Type a letter to jump to a
+          node.
         </p>
         <div className="catalog-controls">
           <label>

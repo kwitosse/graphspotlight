@@ -8,7 +8,12 @@ import {
   CARD_ATTRIBUTE
 } from '@graphspotlight/renderer/internal'
 import type { ExplorationHost } from './exploration.js'
-import type { GraphInputHost, GraphInputPolicy } from './pointer-controller.js'
+import {
+  DEFAULT_INPUT_POLICY,
+  type GraphInputHost,
+  type GraphInputPolicy
+} from './pointer-controller.js'
+import type { FollowKey, ListPlace } from './item-list-paths.js'
 import { createSelectionState, type SelectionState } from './selection.js'
 
 export type GraphListItem<NodeData = unknown, EdgeData = unknown> =
@@ -62,6 +67,13 @@ export interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
    */
   readonly groupDescription?: (group: GraphListGroup) => string
   /**
+   * Describes the connections of the focused node, and the place of an edge that
+   * a person reached from a node. Defaults to "3 connections", "Connection 2 of
+   * 3 of Orders" or "Orders has no outgoing connections", and to nothing when
+   * you supply `itemLabel`. An empty string removes it.
+   */
+  readonly connectionDescription?: (connection: GraphListConnection) => string
+  /**
    * Announces a node that moved with the keyboard. `offset` is its total
    * distance in graph units since the list reached it. Positive `x` is right
    * and positive `y` is down. Defaults to "Orders moved 20 right, 10 up".
@@ -70,6 +82,23 @@ export interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     item: GraphListItem<NodeData, EdgeData>,
     offset: Point
   ) => string
+}
+
+/** The connections of a node, while a person follows them in the item list. */
+export interface GraphListConnection {
+  /** Name of the node. */
+  readonly label: string
+  /**
+   * The place of the focused edge among the connections of the node, from 1. 0
+   * when the node itself has the focus.
+   */
+  readonly position: number
+  readonly count: number
+  /**
+   * Only when `count` is 0 because the node has no connection that leaves it
+   * (`out`) or arrives at it (`in`).
+   */
+  readonly missing?: 'out' | 'in'
 }
 
 /** GraphEngine satisfies this. */
@@ -113,6 +142,11 @@ const ROW_TOLERANCE = 20
 // Stays in the accessibility tree without taking space or pointer input.
 const HIDDEN_STYLE =
   'position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none'
+
+type Paths = typeof import('./item-list-paths.js')
+
+// Loads with the first focus. Kept, so that other lists have it at once.
+let paths: Paths | undefined
 
 let nextListId = 0
 
@@ -199,6 +233,11 @@ export function attachGraphItemList<NodeData, EdgeData>(
   let moved: { readonly key: string; readonly from: Point } | undefined
   let nodesByKey: Map<string, GraphNode<NodeData>> | undefined
   let groupsByKey: Map<string, GraphListGroup> | undefined
+  /** Set while the active item was reached along the edges. */
+  let place: ListPlace | undefined
+  /** Where Shift with Space starts to select. */
+  let anchor: string | undefined
+  let typeAhead: ReturnType<Paths['createTypeAhead']> | undefined
 
   function readSnapshot() {
     const view = host.getViewState()
@@ -286,21 +325,63 @@ export function attachGraphItemList<NodeData, EdgeData>(
     return `Closed group, ${nodeCount} ${nodeCount === 1 ? 'node' : 'nodes'}`
   }
 
-  function movedText(item: GraphListItem<NodeData, EdgeData>, offset: Point) {
+  function connectionText(connection: GraphListConnection): string | undefined {
+    if (texts.connectionDescription)
+      return texts.connectionDescription(connection)
+    if (texts.itemLabel) return undefined
+    const { label, position, count, missing } = connection
+    if (position > 0) return `Connection ${position} of ${count} of ${label}`
+    if (missing)
+      return `${label} has no ${missing === 'out' ? 'outgoing' : 'incoming'} connections`
+    return count === 0
+      ? 'No connections'
+      : `${count} ${count === 1 ? 'connection' : 'connections'}`
+  }
+
+  /** Only for the focused item, because it takes a pass over all edges. */
+  function activeText(): string | undefined {
+    if (!focused || !paths) return undefined
+    const node = snapshot.nodes[active]
+    if (node)
+      return connectionText({
+        label: labelOf({ type: 'node', node }),
+        position: 0,
+        count: paths.connectionsOf(snapshot, node.key).length
+      })
+    const pivot =
+      place?.pivot !== undefined
+        ? itemAt(indexOf('node', place.pivot))
+        : undefined
+    if (!pivot) return undefined
+    return connectionText({
+      label: labelOf(pivot),
+      position: place!.position,
+      count: place!.total
+    })
+  }
+
+  function movedText(
+    item: GraphListItem<NodeData, EdgeData>,
+    offset: Point,
+    others: number
+  ) {
     if (texts.movedLabel) return texts.movedLabel(item, offset)
+    const name = labelOf(item) + (others > 0 ? ` and ${others} more` : '')
     const parts = [
       offset.x && `${Math.abs(offset.x)} ${offset.x > 0 ? 'right' : 'left'}`,
       offset.y && `${Math.abs(offset.y)} ${offset.y > 0 ? 'down' : 'up'}`
     ].filter(Boolean)
     return parts.length > 0
-      ? `${labelOf(item)} moved ${parts.join(', ')}`
-      : `${labelOf(item)} is back where it was`
+      ? `${name} moved ${parts.join(', ')}`
+      : `${name} ${others > 0 ? 'are' : 'is'} back where ${others > 0 ? 'they were' : 'it was'}`
   }
 
   function helpText(): string {
     if (texts.instructions !== undefined) return texts.instructions
     return [
       'Use the arrow keys to move through nodes and edges.',
+      'Alt with an arrow key follows the connections of a node.',
+      'Type the start of a name to find a node.',
       isSelectable() && 'Space or Enter selects.',
       policy().drag !== false && 'Shift with an arrow key moves a node.'
     ]
@@ -330,11 +411,13 @@ export function attachGraphItemList<NodeData, EdgeData>(
       setAttribute(row, 'aria-posinset', String(index + 1))
       setAttribute(row, 'aria-setsize', String(count()))
       const { key } = item.type === 'node' ? item.node : item.edge
-      setAttribute(
-        row,
-        'aria-description',
-        item.type === 'node' ? groupText(key) : null
-      )
+      const description = [
+        item.type === 'node' && groupText(key),
+        index === active && activeText()
+      ]
+        .filter(Boolean)
+        .join('. ')
+      setAttribute(row, 'aria-description', description || null)
       setAttribute(
         row,
         'aria-selected',
@@ -388,6 +471,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
       snapshot = arrange(source, order)
       nodesByKey = undefined
       groupsByKey = undefined
+      place = undefined
       if (activeKey !== undefined && keyAt(active) !== activeKey) {
         const [type, ...key] = activeKey.split(':')
         const index = indexOf(type as 'node' | 'edge', key.join(':'))
@@ -445,8 +529,9 @@ export function attachGraphItemList<NodeData, EdgeData>(
     }
   }
 
-  function moveTo(index: number) {
+  function moveTo(index: number, next?: ListPlace) {
     moved = undefined
+    place = next
     active = Math.max(0, Math.min(index, count() - 1))
     activeKey = keyAt(active)
     showFocus()
@@ -465,6 +550,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
     const remove = others.length < ids.length
     const keep = additive || remove
     const next = remove ? others : [...(keep ? others : []), itemId]
+    anchor = activeKey
     bindings.onSelectionChange(
       createSelectionState({
         selectedNodeIds: isNode ? next : keep ? selectedNodeIds : [],
@@ -472,6 +558,66 @@ export function attachGraphItemList<NodeData, EdgeData>(
       })
     )
     sync()
+  }
+
+  /** Selects from the last selected item to this one. */
+  function selectRange() {
+    if (!isSelectable() || count() === 0) return
+    const [type, ...key] = (anchor ?? '').split(':')
+    const from = indexOf(type as 'node' | 'edge', key.join(':'))
+    if (from < 0) return select(true)
+    const start = Math.min(from, active)
+    const end = Math.max(from, active) + 1
+    const nodes = snapshot.nodes.length
+    bindings.onSelectionChange(
+      createSelectionState({
+        selectedNodeIds: snapshot.nodes.slice(start, end).map(({ id }) => id),
+        selectedEdgeIds: snapshot.edges
+          .slice(Math.max(0, start - nodes), Math.max(0, end - nodes))
+          .map(({ id }) => id)
+      })
+    )
+    sync()
+  }
+
+  async function loadPaths(): Promise<Paths | undefined> {
+    try {
+      paths ??= await import('./item-list-paths.js')
+    } catch {
+      // Tried again with the next focus or key.
+    }
+    return paths
+  }
+
+  function follow(key: FollowKey) {
+    if (!paths) {
+      const start = activeKey
+      void loadPaths().then((loaded) => {
+        if (loaded && !signal.aborted && focused && start === activeKey)
+          follow(key)
+      })
+      return
+    }
+    const next = paths.followConnection(
+      snapshot,
+      { index: active, pivot: place?.pivot },
+      key
+    )
+    if (next) {
+      status.textContent = ''
+      moveTo(next.index, next)
+      return
+    }
+    const item = itemAt(active)
+    if (item?.type !== 'node') return
+    const isSideways = key === 'ArrowRight' || key === 'ArrowLeft'
+    status.textContent =
+      connectionText({
+        label: labelOf(item),
+        position: 0,
+        count: 0,
+        ...(isSideways && { missing: key === 'ArrowRight' ? 'out' : 'in' })
+      }) ?? ''
   }
 
   function moveNode(dx: number, dy: number) {
@@ -491,37 +637,111 @@ export function attachGraphItemList<NodeData, EdgeData>(
       x: Math.round(item.node.position.x),
       y: Math.round(item.node.position.y)
     }
-    const x = from.x + dx * step
-    const y = from.y + dy * step
+    const { snapDrag } = policy()
+    const grid = typeof snapDrag === 'object' && snapDrag.grid
+    const size = typeof grid === 'number' ? { x: grid, y: grid } : grid
+    /** One step, or as far as the next line of the grid. */
+    const next = (axis: 'x' | 'y', by: number): number =>
+      by === 0 || !size
+        ? from[axis] + by * step
+        : 0 + by * (Math.floor((by * from[axis]) / size[axis]) + 1) * size[axis]
+    const x = next('x', dx)
+    const y = next('y', dy)
+    const place = item.node.position
+    const together = moveSelection(item.node, {
+      x: x - place.x,
+      y: y - place.y
+    })
+    if (together === 0) return
     if (moved?.key !== item.node.key) moved = { key: item.node.key, from }
-    if (host.updateNodePosition) host.updateNodePosition(item.node.id, { x, y })
-    else host.store.updateNodePosition(item.node.id, { x, y })
-    host.nodesMoved?.([item.node.id])
+    if (together === undefined) {
+      if (host.updateNodePosition)
+        host.updateNodePosition(item.node.id, { x, y })
+      else host.store.updateNodePosition(item.node.id, { x, y })
+      host.reportMove?.([{ id: item.node.id, position: place }])
+      host.nodesMoved?.([item.node.id])
+    }
     sync()
     showFocus()
-    status.textContent = movedText(item, {
-      x: x - moved.from.x,
-      y: y - moved.from.y
+    status.textContent = movedText(
+      item,
+      {
+        x: x - moved.from.x,
+        y: y - moved.from.y
+      },
+      (together ?? 1) - 1
+    )
+  }
+
+  /**
+   * Moves the whole selection, like a drag of one of its nodes. Returns how many
+   * nodes have moved, or undefined when only the focused node should.
+   */
+  function moveSelection(
+    node: GraphNode<NodeData>,
+    delta: Point
+  ): number | undefined {
+    const input = policy()
+    const { selectedNodeIds } = host.getInteractionState()
+    if (
+      !input.dragSelectedNodes ||
+      !host.startNodeDragGroup ||
+      selectedNodeIds.length < 2 ||
+      !selectedNodeIds.some((id) => String(id) === node.key)
+    )
+      return undefined
+    const { maxDragNodes, maxDragSelectionIds, maxDragViewNodes } = input
+    const started = host.startNodeDragGroup({
+      anchorId: node.id,
+      selectedNodeIds,
+      maxDragNodes: maxDragNodes ?? DEFAULT_INPUT_POLICY.maxDragNodes,
+      maxDragSelectionIds:
+        maxDragSelectionIds ?? DEFAULT_INPUT_POLICY.maxDragSelectionIds,
+      maxDragViewNodes:
+        maxDragViewNodes ?? DEFAULT_INPUT_POLICY.maxDragViewNodes
     })
+    if (!started.ok) return 0
+    const { session } = started
+    session.move(delta)
+    const { members } = session.getState()
+    session.end()
+    host.reportMove?.(
+      members.map(({ id, initialPosition }) => ({
+        id,
+        position: initialPosition
+      }))
+    )
+    host.nodesMoved?.(members.map(({ id }) => id))
+    return members.length
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (
       event.defaultPrevented ||
       event.isComposing ||
-      event.altKey ||
       event.ctrlKey ||
       event.metaKey
     )
       return
+    const { key, shiftKey, altKey } = event
+    // A space inside of a name that a person types.
+    if (key === ' ' && !shiftKey && typeAhead?.isTyping(Date.now())) return
+    if (altKey) {
+      if (shiftKey || !/^Arrow(Up|Down|Left|Right)$/.test(key)) return
+      sync()
+      follow(key as FollowKey)
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     sync()
-    const { key, shiftKey } = event
     const dx = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0
     const dy = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0
     if (dx || dy) {
       if (shiftKey) moveNode(dx, dy)
       else moveTo(active + dx + dy)
-    } else if (shiftKey) return
+    } else if (shiftKey && key === ' ') selectRange()
+    else if (shiftKey) return
     else if (key === 'Home') moveTo(0)
     else if (key === 'End') moveTo(count() - 1)
     else if (key === 'PageDown') moveTo(active + PAGE_STEP)
@@ -543,8 +763,58 @@ export function attachGraphItemList<NodeData, EdgeData>(
     event.preventDefault()
     event.stopPropagation()
   }
+  /** Goes to the next node whose name starts with the typed letters. */
+  function jump(letter: string): boolean {
+    typeAhead ??= paths!.createTypeAhead()
+    sync()
+    const index = typeAhead.find(
+      letter,
+      Date.now(),
+      snapshot.nodes,
+      active,
+      (at) => labelOf(itemAt(at)!)
+    )
+    if (index >= 0) moveTo(index)
+    return index >= 0
+  }
+
+  /**
+   * Letters that no handler of the page used, so shortcuts of the app win. This
+   * is why it listens on the document.
+   */
+  const onType = (event: KeyboardEvent) => {
+    const { key } = event
+    if (
+      !focused ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      !/^[\p{L}\p{N} ]$/u.test(key) ||
+      event.composedPath()[0] !== list
+    )
+      return
+    if (!paths) {
+      // Someone types as soon as the graph has the focus.
+      void loadPaths().then((loaded) => {
+        if (loaded && !signal.aborted && focused && key !== ' ') jump(key)
+      })
+      return
+    }
+    if (key === ' ' && !typeAhead?.isTyping(Date.now())) return
+    if (!jump(key)) {
+      if (key !== ' ') return
+      select(true)
+    }
+    event.preventDefault()
+  }
   const onFocus = () => {
     focused = true
+    if (!paths)
+      void loadPaths().then((loaded) => {
+        if (loaded && !signal.aborted && focused) render()
+      })
     // The browser only scrolled to the hidden list at the top of the graph.
     surface.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     sync()
@@ -584,6 +854,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
   const listeners = new AbortController()
   const { signal } = listeners
   list.addEventListener('keydown', onKeyDown, { signal })
+  document.addEventListener('keydown', onType, { signal })
   list.addEventListener('focus', onFocus, { signal })
   list.addEventListener('blur', onBlur, { signal })
   list.addEventListener('click', onClick, { signal })
@@ -617,6 +888,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
   return Object.assign(detach, {
     update(next?: boolean | GraphItemListOptions<NodeData, EdgeData>) {
       texts = resolveTexts(next)
+      typeAhead?.reset()
       sync()
     }
   })

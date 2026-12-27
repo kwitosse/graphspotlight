@@ -37,9 +37,9 @@ authored common span. The recipe runs the stock router every time.
 On the open fixture, independent routes have two proper crossings, both
 between retry and receipt. These two share the bottom ports of the same nodes,
 and the router draws them on separate lines. The shared candidate has six
-crossings and adds 48 rectangle checks to the router's 314 checks. In the
-blocked fixture, 12 candidate checks detect the gate; the 332 checks in the
-independent router yield four routes with two proper crossings. A host adopting
+crossings and adds 48 rectangle checks to the router's roughly 300 checks. In the
+blocked fixture, 12 candidate checks detect the gate. The independent router
+needs slightly more checks than before and yields four routes with two proper crossings. A host adopting
 this policy needs to decide whether the common span is worth the added
 intersections.
 

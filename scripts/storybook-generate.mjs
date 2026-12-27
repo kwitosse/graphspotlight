@@ -1156,9 +1156,9 @@ targets.push({
     task: 'edit',
     title: 'Edit a graph in React',
     description:
-      'Move, connect, add and delete nodes in React, with undo and redo.',
+      'Move, connect, copy, add and delete nodes in React, with undo and redo.',
     search:
-      'React editor getRenderer getElement createEdgeEditing undo redo delete node Shift drag connect',
+      'React editor getRenderer getElement createEdgeEditing createEditCommands undo redo copy paste cut duplicate select all delete node keyboard shortcuts Shift drag connect',
     test: 'react-graph-editor.spec.ts'
   })
 })
@@ -1208,6 +1208,51 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/edit-commands.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'edit-commands--edit-commands',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Copy, paste, delete and undo',
+    description:
+      'Give a graph the usual editing keys, record every move and undo it, also after a layout.',
+    search:
+      'createEditCommands bindKeys keyboard shortcuts copy cut paste duplicate delete select all clipboard undo redo recordMove nodes:moved read-only locked',
+    test: 'edit-commands.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/selection-tools.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'selection-tools--selection-tools',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Switch tools and select what lies beneath',
+    description:
+      'Give a graph a select tool, a hand tool and your own ones, step through overlapping nodes and select neighbors.',
+    search:
+      'createGraphInputModes GRAPH_INPUT_MODES hand tool space bar pan rectangle selection marquee selectBehind Alt click overlapping pickAll expandSelection neighbors React',
+    test: 'selection-tools.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/line-up-nodes.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'line-up-nodes--line-up-nodes',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Line up nodes while dragging',
+    description:
+      'Snap dragged nodes to edges, centers, equal gaps or a grid, with lines that show why.',
+    search:
+      'snapDrag alignment guides helper lines smart guides snap to grid spacing distribute drag React',
+    test: 'line-up-nodes.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/hover-and-wheel.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -1218,7 +1263,7 @@ targets.push({
     description:
       'Show a tooltip, highlight neighbors on hover or selection and choose what the wheel does.',
     search:
-      'React tooltip highlightNeighbors highlightNeighborsOn selection cursorFeedback wheelAction page scroll trackpad pan hover inline layout theme',
+      'React tooltip highlightNeighbors highlightNeighborsOn selection cursorFeedback wheelAction panInertia glide page scroll trackpad pan hover inline layout theme',
     test: 'hover-and-wheel.spec.ts'
   })
 })

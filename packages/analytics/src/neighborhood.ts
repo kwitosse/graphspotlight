@@ -3,6 +3,7 @@ import {
   type GraphId,
   type GraphSnapshot
 } from '@graphspotlight/core'
+import { readTopology } from './topology.js'
 
 export interface NeighborhoodTraversalOptions {
   /** Directed-edge orientation. Undirected edges can always be crossed both ways. */
@@ -39,12 +40,11 @@ export interface TraversalPath {
   readonly edgeIds: readonly GraphId[]
 }
 
-type Arc = { readonly targetKey: string; readonly edgeId: GraphId }
-
 /**
  * Discover a bounded neighborhood in BFS order, with minimum hop distances and
- * one exact parent edge per node. Input index construction still costs O(V + E);
- * limits bound result size and traversal work, not total elapsed time.
+ * one exact parent edge per node. The first question about a snapshot reads all of
+ * it, O(V + E); later ones only pay for the traversal. The limits bound result
+ * size and traversal work, not total elapsed time.
  */
 export function traverseNeighborhood<NodeData = unknown, EdgeData = unknown>(
   graph: GraphSnapshot<NodeData, EdgeData>,
@@ -53,15 +53,17 @@ export function traverseNeighborhood<NodeData = unknown, EdgeData = unknown>(
 ): NeighborhoodTraversalResult {
   const { direction, maxDepth, maxNodes, maxEdgeVisits } =
     validateOptions(options)
-  const nodes = new Map(graph.nodes.map((node) => [node.key, node]))
-  const root = validId(startNodeId) ? nodes.get(String(startNodeId)) : undefined
+  const { positions, arcs } = readTopology(graph)
+  const start = validId(startNodeId)
+    ? positions.get(String(startNodeId))
+    : undefined
   const visits: NeighborhoodVisit[] = []
   const limits = new Set<TraversalLimitReason>()
   let edgeVisits = 0
   const finish = (): NeighborhoodTraversalResult =>
     Object.freeze({
       graphVersion: graph.version,
-      rootId: root?.id ?? null,
+      rootId: start === undefined ? null : graph.nodes[start].id,
       visits: Object.freeze(visits),
       edgeVisits,
       truncated: limits.size > 0,
@@ -71,51 +73,30 @@ export function traverseNeighborhood<NodeData = unknown, EdgeData = unknown>(
         )
       )
     })
-  if (root === undefined) return finish()
+  if (start === undefined) return finish()
 
-  const adjacency = new Map<string, Arc[]>(
-    graph.nodes.map((node) => [node.key, []])
-  )
-  for (const edge of graph.edges) {
-    const source = nodes.get(edge.sourceKey)
-    const target = nodes.get(edge.targetKey)
-    if (source === undefined || target === undefined) continue
-    if (source.key === target.key) {
-      adjacency
-        .get(source.key)
-        ?.push({ targetKey: target.key, edgeId: edge.id })
-      continue
-    }
-    if (direction !== 'in' || !edge.directed) {
-      adjacency
-        .get(source.key)
-        ?.push({ targetKey: target.key, edgeId: edge.id })
-    }
-    if (direction !== 'out' || !edge.directed) {
-      adjacency
-        .get(target.key)
-        ?.push({ targetKey: source.key, edgeId: edge.id })
-    }
-  }
-
+  const { offsets, targets, edges } = arcs(direction)
   visits.push(
     Object.freeze({
-      nodeId: root.id,
+      nodeId: graph.nodes[start].id,
       depth: 0,
       parentNodeId: null,
       parentEdgeId: null
     })
   )
-  const discovered = new Set([root.key])
-  for (let cursor = 0; cursor < visits.length; cursor += 1) {
+  const queue = [start]
+  const discovered = new Set(queue)
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const node = queue[cursor]
     const current = visits[cursor]
-    for (const arc of adjacency.get(String(current.nodeId)) ?? []) {
+    for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
       if (edgeVisits === maxEdgeVisits) {
         limits.add('edges')
         return finish()
       }
       edgeVisits += 1
-      if (discovered.has(arc.targetKey)) continue
+      const target = targets[i]
+      if (discovered.has(target)) continue
       if (current.depth === maxDepth) {
         limits.add('depth')
         continue
@@ -124,15 +105,14 @@ export function traverseNeighborhood<NodeData = unknown, EdgeData = unknown>(
         limits.add('nodes')
         return finish()
       }
-      const target = nodes.get(arc.targetKey)
-      if (target === undefined) continue
-      discovered.add(target.key)
+      discovered.add(target)
+      queue.push(target)
       visits.push(
         Object.freeze({
-          nodeId: target.id,
+          nodeId: graph.nodes[target].id,
           depth: current.depth + 1,
           parentNodeId: current.nodeId,
-          parentEdgeId: arc.edgeId
+          parentEdgeId: graph.edges[edges[i]].id
         })
       )
     }

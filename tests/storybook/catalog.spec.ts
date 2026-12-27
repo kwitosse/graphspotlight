@@ -1028,6 +1028,7 @@ test('layout Worker exchange verifies typed DTO, cancellation and ownership', as
   await workerRoute.selectOption('layouts')
   await expect(result).toContainText('incrementally add audit')
   await expect(result).toContainText('"customIncrementalWorkers": 1')
+  await expect(result).toContainText('"name": "hierarchy"')
   await page.getByLabel('Use custom force Worker').check()
   await expect(result).toContainText('"abortSignal": true')
   await expect(result).toContainText('"audit"')

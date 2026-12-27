@@ -100,6 +100,13 @@ synchronous invalidation inside callbacks throw to prevent render feedback
 loops. Callbacks must be synchronous and must not manipulate Canvas save/restore
 ownership; the renderer scopes its own save/restore and clip on failures.
 
+From 1,000 drawings of your own in view, panning and zooming move the last
+picture, and the drawings run again once the camera has rested for a moment or
+has moved far. Until then, text and lines scale with the picture and the margin
+that comes into view is empty. This does not apply while a visual with
+`animated: true` is in view, or with canvas layers, edge flow, style transitions
+or crossing jumps.
+
 Custom Canvas drawings are included in viewport bitmap export. Normal browser
 image-origin restrictions still apply: external image content may taint a
 Canvas. [Managed image assets](managed-visual-assets.md) provide shared loading,

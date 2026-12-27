@@ -20,19 +20,23 @@ const METRIC_FIELDS = [
   'fontBoundingBoxAscent',
   'fontBoundingBoxDescent'
 ] as const
-interface TextState {
-  font: string
-  direction: string
-  align: string
-  baseline: string
-  kerning: string | undefined
-  stretch: string | undefined
-  variant: string | undefined
-  letter: string | undefined
-  word: string | undefined
-  rendering: string | undefined
-  language: string | undefined
-}
+/** What the app may have set on the canvas. */
+const ENVIRONMENT_FIELDS = [
+  'fontKerning',
+  'fontStretch',
+  'fontVariantCaps',
+  'letterSpacing',
+  'wordSpacing',
+  'textRendering',
+  'lang'
+] as const
+const STATE_FIELDS = [
+  'font',
+  'direction',
+  'textAlign',
+  'textBaseline',
+  ...ENVIRONMENT_FIELDS
+] as const
 
 function inheritedLanguage(canvas: HTMLCanvasElement): string {
   let element: Element | null = canvas
@@ -72,18 +76,12 @@ export class CanvasLabelMetricsCache {
 
   /** Resolve inherited language once, and serialize state only when it changes. */
   createPass(visibleOnly = false): LabelMeasure {
-    const context = this.context
+    const context = this.context as CanvasRenderingContext2D & { lang?: string }
     const canvasLanguage = inheritedLanguage(this.canvas)
     const documentLanguage =
       this.canvas.ownerDocument?.documentElement?.lang ?? ''
     const environment = JSON.stringify([
-      context.fontKerning,
-      context.fontStretch,
-      context.fontVariantCaps,
-      context.letterSpacing,
-      context.wordSpacing,
-      context.textRendering,
-      (context as CanvasRenderingContext2D & { lang?: string }).lang,
+      ...ENVIRONMENT_FIELDS.map((field) => context[field]),
       canvasLanguage,
       documentLanguage
     ])
@@ -92,7 +90,7 @@ export class CanvasLabelMetricsCache {
       this.layouts = new WeakMap()
     }
     let prefix: string | null = null
-    let previous: TextState | undefined
+    let previous: readonly unknown[] = []
     const measure = (text: string, label: RenderLabel): LabelTextMetrics => {
       context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
       context.textAlign = 'center'
@@ -100,61 +98,14 @@ export class CanvasLabelMetricsCache {
       context.direction = textDirection(label.text, label.style.direction)
       // Oversize strings are measured exactly, without constructing an oversized key.
       if (text.length > MAX_SINGLE_KEY_UNITS) return this.readMetrics(text)
-      const font = context.font,
-        direction = context.direction,
-        align = context.textAlign,
-        baseline = context.textBaseline,
-        kerning = context.fontKerning,
-        stretch = context.fontStretch,
-        variant = context.fontVariantCaps,
-        letter = context.letterSpacing,
-        word = context.wordSpacing,
-        rendering = context.textRendering,
-        language = (context as CanvasRenderingContext2D & { lang?: string })
-          .lang
+      const state = STATE_FIELDS.map((field) => context[field])
       if (
-        !previous ||
-        font !== previous.font ||
-        direction !== previous.direction ||
-        align !== previous.align ||
-        baseline !== previous.baseline ||
-        kerning !== previous.kerning ||
-        stretch !== previous.stretch ||
-        variant !== previous.variant ||
-        letter !== previous.letter ||
-        word !== previous.word ||
-        rendering !== previous.rendering ||
-        language !== previous.language
+        previous.length === 0 ||
+        state.some((value, index) => value !== previous[index])
       ) {
-        previous = {
-          font,
-          direction,
-          align,
-          baseline,
-          kerning,
-          stretch,
-          variant,
-          letter,
-          word,
-          rendering,
-          language
-        }
+        previous = state
         prefix = this.statePrefix(
-          JSON.stringify([
-            font,
-            direction,
-            align,
-            baseline,
-            kerning,
-            stretch,
-            variant,
-            letter,
-            word,
-            rendering,
-            language,
-            canvasLanguage,
-            documentLanguage
-          ])
+          JSON.stringify([...state, canvasLanguage, documentLanguage])
         )
       }
       if (prefix === null) return this.readMetrics(text)

@@ -47,6 +47,7 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  hasNoPlaces,
   createGraphPins,
   fillParent,
   finishLayout,
@@ -100,6 +101,8 @@ import {
   handleGraphPointerDown,
   handleGraphWheel,
   attachSharedScroll,
+  DEFAULT_INPUT_POLICY,
+  resolveGraphInputPolicy,
   graphTouchAction,
   isGraphWheelTarget,
   isGraphKeyTarget,
@@ -120,6 +123,8 @@ import type {
   GraphRenderer,
   InteractionStyleInput,
   InteractionStyleMode,
+  AutomaticLabelOptions,
+  CanvasVisualsOptions,
   LabelHit,
   PickResult,
   RenderThemeInput,
@@ -129,7 +134,7 @@ import type {
   WorldPoint
 } from '@graphspotlight/renderer'
 import {
-  OnDemandCanvasGraphRenderer,
+  createComponentRenderer,
   createViewport,
   exportGraphImage,
   exportGraphSvg,
@@ -272,6 +277,9 @@ export interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
 type AnyGraph = RawGraphInput<unknown, unknown>
 type AnyEngine = GraphEngine<unknown, unknown>
 type AnyRenderer = GraphRenderer<unknown, unknown>
+type Drawing = Parameters<
+  ReturnType<typeof createComponentRenderer>['update']
+>[0]
 type AnyPick = PickResult<unknown, unknown>
 
 interface Runtime {
@@ -279,6 +287,7 @@ interface Runtime {
   readonly engine: AnyEngine
   readonly follower: GraphNewNodeFollower
   readonly renderer: AnyRenderer
+  updateDrawing(drawing: Drawing): void
   selection: SelectionState
   hover: HoverState
   input: GraphInputController | null
@@ -295,58 +304,11 @@ interface Runtime {
   readonly cleanups: (() => void)[]
 }
 
-const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
-  hover: true,
-  click: true,
-  selection: true,
-  modifiedClickSelection: false,
-  drag: true,
-  dragCancelBehavior: 'keep',
-  dragGraphUpdate: 'cancel',
-  pan: true,
-  zoom: true,
-  wheelAction: 'zoom',
-  sharedScroll: false,
-  wheelZoomSensitivity: 0.002,
-  wheelZoomDuringGesture: false,
-  wheelLineHeightPx: 16,
-  wheelLineStepFactor: false,
-  pinchZoomSensitivity: 0.002,
-  middleButtonPan: false,
-  doubleClickZoom: false,
-  doubleClickZoomDurationMs: 0,
-  doubleClickZoomGraphUpdates: 'cancel',
-  edgeAutoPan: false,
-  touch: true,
-  touchOwnership: 'graph',
-  dragThresholdPx: 4,
-  longPressMs: 500,
-  dragSelectedNodes: false,
-  dragGroups: false,
-  maxDragNodes: 256,
-  maxDragSelectionIds: 4096,
-  maxDragViewNodes: 20000,
-  regionSelection: false
-})
-
 /** @experimental */
 export function resolveInteractionOptions(
   input: boolean | GraphInteractionOptions | undefined
 ): Required<GraphInputPolicy> {
-  if (input === false) {
-    return {
-      ...DEFAULT_INTERACTION_OPTIONS,
-      hover: false,
-      click: false,
-      selection: false,
-      drag: false,
-      pan: false,
-      zoom: false,
-      touch: false
-    }
-  }
-  if (input === true || input === undefined) return DEFAULT_INTERACTION_OPTIONS
-  return { ...DEFAULT_INTERACTION_OPTIONS, ...input }
+  return { ...DEFAULT_INPUT_POLICY, ...resolveGraphInputPolicy(input) }
 }
 
 // Vue components are not generic at runtime. Data-typed props and event
@@ -359,7 +321,8 @@ const graphProps = {
    * record goes in `data`. A new object loads the data again.
    */
   graph: {
-    type: Object as PropType<RawGraphInput<any, any>>,
+    // Checked by the engine. Vue would complain about data that still loads.
+    type: null as unknown as PropType<RawGraphInput<any, any>>,
     required: true as const
   },
   /**
@@ -542,6 +505,15 @@ const graphProps = {
     default: undefined
   },
   /**
+   * When and how the default Canvas renderer draws labels. By default, labels
+   * that would cover each other are hidden until you zoom in.
+   * `{ mode: 'all' }` always draws all of them. With a `rendererFactory`, pass
+   * these options to that renderer instead.
+   */
+  labels: { type: Object as PropType<AutomaticLabelOptions> },
+  /** Your own drawings for nodes and edges, for the default Canvas renderer. */
+  visuals: { type: Object as PropType<CanvasVisualsOptions<any, any>> },
+  /**
    * Draws the graph with another renderer, for example WebGL. Keep the
    * function stable, because a new one builds the graph view again.
    */
@@ -626,6 +598,12 @@ export const Graph = /* @__PURE__ */ defineComponent({
     let sharedScroll: ReturnType<typeof attachSharedScroll> | undefined
     /** The graph prop that the engine shows. */
     let lastGraph: AnyGraph | null = null
+    let keptGraph: AnyGraph | undefined
+    /** An app that loads its data again has none for a moment. The graph stays. */
+    const shownGraph = () => {
+      keptGraph = props.graph ?? keptGraph
+      return keptGraph!
+    }
     /** The graph prop that was handled last. A drag can delay showing it. */
     let handledGraph: AnyGraph | null = null
     let preservedViewport: ViewportState | null = null
@@ -906,6 +884,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
     }
 
+    const drawing = (): Drawing => ({
+      labels: props.labels,
+      visuals: props.visuals
+    })
+
     function attachInput(
       current: Runtime,
       surface: HTMLDivElement
@@ -922,6 +905,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         current.engine,
         current.renderer,
         {
+          surface,
           policy: () => {
             const policy = withGroupBoxes(
               resolveInteractionOptions(props.interactive),
@@ -1205,22 +1189,24 @@ export const Graph = /* @__PURE__ */ defineComponent({
       failed = false
       const firstLayout = awaitsFirstLayout(
         positionMemory,
-        props.graph,
+        shownGraph(),
         currentLayout()
       )
       const keptViewport = preserve ? preservedViewport : null
       let current: Runtime | null = null
       try {
-        const renderer = (props.rendererFactory?.() ??
-          new OnDemandCanvasGraphRenderer()) as AnyRenderer
+        const { renderer, update: updateDrawing } = createComponentRenderer(
+          props.rendererFactory as (() => AnyRenderer) | undefined,
+          drawing()
+        )
         const presentation = presentationProps()
         const created = createGraphEngine<unknown, unknown>({
           graph:
             preserve && !firstLayout
-              ? positionMemory.prepare(props.graph, {
+              ? positionMemory.prepare(shownGraph(), {
                   groups: presentation.viewGroups
                 })
-              : props.graph,
+              : shownGraph(),
           renderer,
           ...pins.engineOptions(props),
           layout: currentLayout() ?? undefined,
@@ -1241,6 +1227,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           active: true,
           engine: created,
           renderer,
+          updateDrawing,
           selection,
           hover: createHoverState(),
           input: null,
@@ -1254,8 +1241,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
         }
         current = next
         runtime = next
-        lastGraph = props.graph
-        handledGraph = props.graph
+        lastGraph = shownGraph()
+        handledGraph = shownGraph()
         next.cleanups.push(() => next.follower.dispose())
         reportFailedDataFilters(created, (error) => report(error, next))
         onLayoutFit(created, (viewport) => {
@@ -1268,8 +1255,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
         )
         next.input = attachInput(next, surface)
         next.sourceUpdates = createGraphSourceUpdates(created, next.input, {
-          initialGraph: props.graph,
-          isCurrent: (graph) => next.active && props.graph === graph,
+          initialGraph: shownGraph(),
+          isCurrent: (graph) => next.active && shownGraph() === graph,
           preparePreservedGraph(graph, live) {
             positionMemory.capture(live, created.getNodeSizes())
             return awaitsFirstLayout(positionMemory, graph, currentLayout())
@@ -1277,7 +1264,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
               : positionMemory.prepare(graph, {
                   groups: presentationProps().viewGroups,
                   view: created.viewSnapshot(),
-                  ...roomOptions(created, props.graph, props.makeRoom)
+                  ...roomOptions(created, shownGraph(), props.makeRoom)
                 })
           },
           onPublished: (graph) => {
@@ -1456,7 +1443,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       () => props.rendererFactory,
       () => {
         const keepSelection =
-          props.graphUpdatePolicy === 'preserve' && lastGraph === props.graph
+          props.graphUpdatePolicy === 'preserve' && lastGraph === shownGraph()
         if (runtime !== null) retire(runtime, false)
         start(keepSelection)
       }
@@ -1464,7 +1451,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
 
     watch(
       () => [
-        props.graph,
+        shownGraph(),
         currentLayout(),
         props.theme,
         props.styleRules,
@@ -1475,6 +1462,16 @@ export const Graph = /* @__PURE__ */ defineComponent({
         if (failed) start(false)
       }
     )
+
+    watch(drawing, (next) => {
+      const current = runtime
+      if (current === null) return
+      try {
+        current.updateDrawing(next)
+      } catch (error) {
+        report(error, current)
+      }
+    })
 
     watch(
       () => props.theme,
@@ -1500,7 +1497,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       },
       () => {
         // A new graph applies them itself, after the old one is gone.
-        if (runtime !== null && handledGraph === props.graph)
+        if (runtime !== null && handledGraph === shownGraph())
           updatePresentation(runtime, true)
       }
     )
@@ -1519,7 +1516,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(
-      () => [props.graph, currentLayout()] as const,
+      () => [shownGraph(), currentLayout()] as const,
       ([graph, layout]) => {
         const current = runtime
         if (current === null) return
@@ -1579,9 +1576,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           if (graphChanged || layoutChanged)
             updatePresentation(current, !runsLayout)
           // The positions of the old layout are no reason to keep them.
-          const anew =
-            layoutChanged &&
-            graph.nodes.every(({ position }) => position === undefined)
+          const anew = layoutChanged && hasNoPlaces(graph)
           if (runsLayout) void runPropsLayout(current, false, false, anew)
         } catch (error) {
           report(error, current)
@@ -1727,9 +1722,5 @@ function awaitsFirstLayout(
   graph: AnyGraph,
   layout: unknown
 ): boolean {
-  return (
-    layout !== null &&
-    memory.size === 0 &&
-    graph.nodes.every((node) => node.position === undefined)
-  )
+  return layout !== null && memory.size === 0 && hasNoPlaces(graph)
 }

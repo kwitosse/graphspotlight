@@ -3,6 +3,7 @@ import type { RawGraph } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createObstacleRouter,
+  diagnoseLayout,
   resolveObstacleRouterOptions,
   type ObstaclePortSides,
   type LayoutResult,
@@ -366,6 +367,255 @@ describe('obstacle router', () => {
       engine.destroy()
     }
   )
+
+  it('finds a way for every edge of a crowded picture without further options', async () => {
+    // Long edges in all directions, far more than a layout would leave.
+    const side = 12
+    const engine = engineFor({
+      nodes: Array.from({ length: side * side }, (_, at) => ({
+        id: `n${at}`,
+        position: { x: (at % side) * 120, y: Math.floor(at / side) * 110 }
+      })),
+      edges: Array.from({ length: 420 }, (_, at) => ({
+        id: `e${at}`,
+        source: `n${(at * 37) % (side * side)}`,
+        target: `n${(at * 61 + 29) % (side * side)}`
+      })).filter(({ source, target }) => source !== target)
+    })
+    const router = createObstacleRouter()
+    const context = { geometry: engine.getLayoutGeometry()! }
+    const result = await router.run(engine.snapshot(), context)
+    const { edges, visited } = router.getDiagnostics()!
+    expect(edges.filter(({ status }) => status !== 'routed')).toEqual([])
+    assertAvoidance(result, engine)
+    // A limit of the application still counts for all edges together.
+    const limited = createObstacleRouter({ maxVisited: 5000 })
+    await limited.run(engine.snapshot(), context)
+    expect(visited).toBeGreaterThan(5000)
+    expect(limited.getDiagnostics()!.visited).toBeLessThanOrEqual(5000)
+    engine.destroy()
+  })
+
+  it('gives each edge its own line and place at a node on request', async () => {
+    const engine = engineFor(rows(8, 5, 1))
+    const router = createObstacleRouter({ ends: 'separate' })
+    const context = { geometry: engine.getLayoutGeometry()! }
+    const result = await router.run(engine.snapshot(), context)
+    const items = routes(result)
+    expect(items).toHaveLength(engine.snapshot().edges.length)
+    const nodes = new Map(
+      context.geometry.nodes.map(({ key, size }) => [
+        key,
+        {
+          ...engine.snapshot().nodes.find((node) => node.key === key)!
+            .position!,
+          halfWidth: size.width / 2,
+          halfHeight: size.height / 2
+        }
+      ])
+    )
+    const edges = new Map(
+      engine.snapshot().edges.map((edge) => [edge.key, edge])
+    )
+    /** The lines outside the two nodes of the edge. */
+    const drawn = items.flatMap(({ key, points }) => {
+      const { sourceKey, targetKey } = edges.get(key)!
+      const isInside = (at: number, end: string) => {
+        const { x, y, halfWidth, halfHeight } = nodes.get(end)!
+        return (
+          Math.abs(points[at].x - x) < halfWidth &&
+          Math.abs(points[at].y - y) < halfHeight
+        )
+      }
+      return points
+        .slice(1)
+        .flatMap((to, at) =>
+          (at === 0 && isInside(1, sourceKey)) ||
+          (at === points.length - 2 && isInside(at, targetKey))
+            ? []
+            : [{ key, from: points[at], to }]
+        )
+    })
+    const together = drawn.flatMap((a, at) =>
+      drawn.slice(at + 1).filter((b) =>
+        (['x', 'y'] as const).some((axis) => {
+          const along = axis === 'x' ? 'y' : 'x'
+          return (
+            a.key !== b.key &&
+            a.from[axis] === a.to[axis] &&
+            b.from[axis] === b.to[axis] &&
+            Math.abs(a.from[axis] - b.from[axis]) < 2 &&
+            Math.min(
+              Math.max(a.from[along], a.to[along]),
+              Math.max(b.from[along], b.to[along])
+            ) -
+              Math.max(
+                Math.min(a.from[along], a.to[along]),
+                Math.min(b.from[along], b.to[along])
+              ) >
+              1
+          )
+        })
+      )
+    )
+    expect(together).toEqual([])
+    // Fewer bends than with shared lines, because small steps are left out.
+    const shared = routes(
+      await createObstacleRouter().run(engine.snapshot(), context)
+    )
+    const bends = drawn.length - items.length
+    expect(bends).toBeLessThan(
+      shared.reduce((sum, { points }) => sum + points.length - 2, 0)
+    )
+    // The diagnosis knows that an edge first goes to its place in the node.
+    const report = diagnoseLayout({
+      expectedProvenance: context.geometry.provenance,
+      positions: engine.snapshot().nodes.map(({ id, key, position }) => ({
+        id,
+        key,
+        position: position!
+      })),
+      geometry: context.geometry,
+      routes: {
+        provenance: context.geometry.provenance,
+        items: items.map((route) => {
+          const { sourceKey, targetKey } = edges.get(route.key)!
+          return { route, sourceKey, targetKey }
+        })
+      }
+    })
+    expect(report.edgeBody).toMatchObject({
+      status: 'satisfied',
+      violations: 0
+    })
+    // A second run keeps the routes, and the engine accepts them.
+    expect(routes(await router.run(engine.snapshot(), context))).toEqual(items)
+    engine.applyLayoutResult(result)
+    expect(engine.getLayoutArtifacts().edgeRoutes).toHaveLength(items.length)
+    engine.destroy()
+  })
+
+  it('draws a straight edge between nodes that almost face each other', async () => {
+    const engine = engineFor({
+      nodes: [
+        { id: 'a', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 10, y: 200 } },
+        { id: 'c', position: { x: 10, y: 400 } }
+      ],
+      edges: [
+        { id: 'ab', source: 'a', target: 'b' },
+        { id: 'bc', source: 'b', target: 'c' }
+      ]
+    })
+    const run = async (portSides?: () => ObstaclePortSides) =>
+      routes(
+        await createObstacleRouter({
+          ends: 'separate',
+          ...(portSides ? { portSides } : {})
+        }).run(engine.snapshot(), { geometry: engine.getLayoutGeometry()! })
+      ).map(({ points }) => points)
+    const [ab, bc] = await run()
+    expect(ab).toEqual([
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 5, y: 200 },
+      { x: 10, y: 200 }
+    ])
+    expect(bc).toEqual([
+      { x: 10, y: 200 },
+      { x: 10, y: 400 }
+    ])
+    // A side that the application chooses keeps its middle.
+    const [fixed] = await run(() => ({ source: 'bottom', target: 'top' }))
+    expect(fixed[1].x).toBe(0)
+    expect(fixed.at(-2)!.x).toBe(10)
+    expect(() => createObstacleRouter({ ends: 'other' as 'shared' })).toThrow(
+      'ends must be shared or separate.'
+    )
+    engine.destroy()
+  })
+
+  it('keeps fixed bends exactly and leads other edges beside them', async () => {
+    const engine = engineFor(rows(6, 4, 1))
+    const context = { geometry: engine.getLayoutGeometry()! }
+    const free = routes(
+      await createObstacleRouter().run(engine.snapshot(), context)
+    )
+    const { id, key, points } = free.find(({ points }) => points.length > 3)!
+    // Through nodes and with a slanted line, as a person has drawn it.
+    const bends = [
+      { x: points[0].x + 7, y: points[0].y + 60 },
+      { x: points[0].x + 333, y: points[0].y + 60 }
+    ]
+    let fixed: typeof bends | undefined = bends
+    const router = createObstacleRouter({
+      ends: 'separate',
+      fixedBends: (edge) => (edge === id ? fixed : undefined)
+    })
+    const run = async () => {
+      const items = routes(await router.run(engine.snapshot(), context))
+      return items.find((route) => route.key === key)!.points
+    }
+    const expected = [points[0], ...bends, points.at(-1)]
+    expect(await run()).toEqual(expected)
+    expect(await run()).toEqual(expected)
+    const others = routes(await router.run(engine.snapshot(), context)).filter(
+      (route) => route.key !== key
+    )
+    const y = bends[0].y
+    for (const { points: line } of others)
+      for (let at = 1; at < line.length; at++)
+        if (line[at].y === line[at - 1].y && Math.abs(line[at].y - y) < 1)
+          expect(
+            Math.min(
+              Math.max(line[at].x, line[at - 1].x),
+              Math.max(bends[0].x, bends[1].x)
+            )
+          ).toBeLessThanOrEqual(
+            Math.max(
+              Math.min(line[at].x, line[at - 1].x),
+              Math.min(bends[0].x, bends[1].x)
+            )
+          )
+    // Released, the edge finds a way around the nodes again.
+    fixed = undefined
+    expect(await run()).not.toEqual(expected)
+    fixed = [{ x: NaN, y: 0 }]
+    await expect(run()).rejects.toThrow('Fixed bends must be finite points.')
+    engine.destroy()
+  })
+
+  it('counts each line that it crosses, also where several lie together', async () => {
+    // Above the wall, three edges come together. Below it, the way is free.
+    const engine = engineFor({
+      nodes: [
+        { id: 'a', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 600, y: 0 } },
+        ...[-40, 0, 40].map((y) => ({
+          id: `wall${y}`,
+          position: { x: 300, y }
+        })),
+        ...[1, 2, 3].map((at) => ({
+          id: `top${at}`,
+          position: { x: 300, y: -100 - at * 60 }
+        }))
+      ],
+      edges: [
+        { id: 'one', source: 'top1', target: 'wall-40' },
+        { id: 'two', source: 'top2', target: 'wall-40' },
+        { id: 'three', source: 'top3', target: 'wall-40' },
+        { id: 'long', source: 'a', target: 'b' }
+      ]
+    })
+    const result = await createObstacleRouter().run(engine.snapshot(), {
+      geometry: engine.getLayoutGeometry()!
+    })
+    assertAvoidance(result, engine)
+    const long = routes(result).find(({ key }) => key === 'long')!
+    expect(Math.max(...long.points.map(({ y }) => y))).toBeGreaterThan(40)
+    expect(Math.min(...long.points.map(({ y }) => y))).toBe(0)
+    engine.destroy()
+  })
 
   it('separates a new route from routes that stay after a node moved', async () => {
     const engine = engineFor(rows(8, 5, 1))

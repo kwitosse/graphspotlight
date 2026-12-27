@@ -1,0 +1,102 @@
+name: Benchmarks
+on:
+  pull_request:
+    paths:
+      - 'packages/**'
+      - 'benchmarks/sota/**'
+      - 'tests/visual/**'
+      - 'playwright.visual.config.ts'
+      - '.github/workflows/benchmarks.yml'
+  # GitHub runs a schedule only from the default branch.
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: benchmarks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    name: Quick benchmarks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge commit and its first parent, the base branch.
+          fetch-depth: 2
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - run: npm install --global pnpm@11.7.0
+      - name: Build both versions
+        run: |
+          git worktree add ../base HEAD^1
+          rm -rf ../base/benchmarks/sota
+          cp -r benchmarks/sota ../base/benchmarks/sota
+          for directory in . ../base; do
+            (
+              cd "$directory"
+              pnpm install --frozen-lockfile
+              pnpm build
+              npm ci --ignore-scripts --prefix benchmarks/sota
+            )
+          done
+      - run: pnpm exec playwright install --with-deps chromium
+      # Taking turns spreads slow phases of the runner over both versions.
+      - name: Measure
+        run: |
+          for round in 1 2 3; do
+            node ../base/benchmarks/sota/run.mjs --quick --own --out "$RUNNER_TEMP/base-$round"
+            node benchmarks/sota/run.mjs --quick --own --out "$RUNNER_TEMP/head-$round"
+          done
+      - name: Compare
+        run: |
+          set -o pipefail
+          node benchmarks/sota/compare.mjs \
+            "$RUNNER_TEMP/base-1.json,$RUNNER_TEMP/base-2.json,$RUNNER_TEMP/base-3.json" \
+            "$RUNNER_TEMP/head-1.json,$RUNNER_TEMP/head-2.json,$RUNNER_TEMP/head-3.json" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+  visual:
+    name: Visual comparison
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - run: npm install --global pnpm@11.7.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:visual
+  full:
+    name: Full benchmarks
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - run: npm install --global pnpm@11.7.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: npm ci --ignore-scripts --prefix benchmarks/sota
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node benchmarks/sota/run.mjs --out "$RUNNER_TEMP/full"
+      - if: ${{ !cancelled() }}
+        run: cat "$RUNNER_TEMP/full.md" >> "$GITHUB_STEP_SUMMARY"
+      # The quickstarts in new apps from today's templates of each framework.
+      - if: ${{ !cancelled() }}
+        run: node scripts/first-own-graph.mjs

@@ -227,6 +227,7 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly instructions?: string;
     readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string;
     readonly groupDescription?: (group: GraphListGroup) => string;
+    readonly connectionDescription?: (connection: GraphListConnection) => string;
     readonly movedLabel?: (item: GraphListItem<NodeData, EdgeData>, offset: Point) => string;
 }
 
@@ -279,6 +280,14 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly edgeValue?: (edge: GraphEdge<EdgeData>) => unknown;
     readonly format?: (value: number | string | null) => string;
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
+}
+
+// GraphListConnection
+interface GraphListConnection {
+    readonly label: string;
+    readonly position: number;
+    readonly count: number;
+    readonly missing?: 'in' | 'out';
 }
 
 // GraphListGroup
@@ -660,7 +669,7 @@ interface GraphSvgExport {
 
 // GraphSvgExportOptions
 interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
-    readonly scale?: number;
+    readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;
     readonly maxBytes?: number;
@@ -735,6 +744,7 @@ interface GraphViewGroup {
     readonly attributes?: Readonly<GraphAttributes>;
     readonly style?: GraphGroupStyle;
     summary?(nodes: readonly GraphNode[]): string;
+    readonly showAmount?: boolean;
 }
 
 // GraphViewportChangeSource
