@@ -14,6 +14,7 @@ import {
   createRoutingBudget,
   limitsFor,
   pairOf,
+  readFixedRoute,
   readRoutedEdge,
   routeJobs,
   type RouteJob
@@ -158,10 +159,18 @@ export class ObstacleRouter<
     const edges = snapshot.edges
       .map((edge) => readRoutedEdge(edge, this.options))
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    const fixed = new Map<string, LayoutEdgeRoute>()
     const groups = new Map<string, string[]>()
     for (const edge of edges) {
       if (!byKey.has(edge.sourceKey) || !byKey.has(edge.targetKey))
         throw new Error('Routing edge has unknown endpoint.')
+      const kept = readFixedRoute(
+        edge,
+        byKey.get(edge.sourceKey)!.center,
+        byKey.get(edge.targetKey)!.center,
+        this.options
+      )
+      if (kept) fixed.set(edge.key, kept)
       const pair = pairOf(edge)
       const group = groups.get(pair) ?? []
       group.push(edge.key)
@@ -204,8 +213,16 @@ export class ObstacleRouter<
     const placed: SeparableRoute[] = []
     for (const [count, job] of jobs.entries()) {
       const { edge, source, target } = job
+      const kept = fixed.get(edge.key)
       const cached = this.cache.get(edge.key)
-      if (cached?.identity === job.identity && cached.siblings === job.siblings)
+      if (kept) {
+        job.route = kept
+        job.status = 'reused'
+        placed.push({ ends: edge, points: kept.points })
+      } else if (
+        cached?.identity === job.identity &&
+        cached.siblings === job.siblings
+      )
         await attemptRoute(job, budget, () => {
           if (!validRoute(cached.route.points, source, target, index, budget))
             return
@@ -226,7 +243,9 @@ export class ObstacleRouter<
       diagnostics.push(Object.freeze({ id: edge.id, key: edge.key, status }))
       if (!route) continue
       routes.push(route)
-      nextCache.set(edge.key, { identity, route, siblings })
+      // Without its fixed bends, the edge looks for a way of its own again.
+      if (!fixed.has(edge.key))
+        nextCache.set(edge.key, { identity, route, siblings })
     }
     const bounds =
       snapshot.bounds === null ? null : Object.freeze({ ...snapshot.bounds })

@@ -535,6 +535,56 @@ describe('obstacle router', () => {
     engine.destroy()
   })
 
+  it('keeps fixed bends exactly and leads other edges beside them', async () => {
+    const engine = engineFor(rows(6, 4, 1))
+    const context = { geometry: engine.getLayoutGeometry()! }
+    const free = routes(
+      await createObstacleRouter().run(engine.snapshot(), context)
+    )
+    const { id, key, points } = free.find(({ points }) => points.length > 3)!
+    // Through nodes and with a slanted line, as a person has drawn it.
+    const bends = [
+      { x: points[0].x + 7, y: points[0].y + 60 },
+      { x: points[0].x + 333, y: points[0].y + 60 }
+    ]
+    let fixed: typeof bends | undefined = bends
+    const router = createObstacleRouter({
+      ends: 'separate',
+      fixedBends: (edge) => (edge === id ? fixed : undefined)
+    })
+    const run = async () => {
+      const items = routes(await router.run(engine.snapshot(), context))
+      return items.find((route) => route.key === key)!.points
+    }
+    const expected = [points[0], ...bends, points.at(-1)]
+    expect(await run()).toEqual(expected)
+    expect(await run()).toEqual(expected)
+    const others = routes(await router.run(engine.snapshot(), context)).filter(
+      (route) => route.key !== key
+    )
+    const y = bends[0].y
+    for (const { points: line } of others)
+      for (let at = 1; at < line.length; at++)
+        if (line[at].y === line[at - 1].y && Math.abs(line[at].y - y) < 1)
+          expect(
+            Math.min(
+              Math.max(line[at].x, line[at - 1].x),
+              Math.max(bends[0].x, bends[1].x)
+            )
+          ).toBeLessThanOrEqual(
+            Math.max(
+              Math.min(line[at].x, line[at - 1].x),
+              Math.min(bends[0].x, bends[1].x)
+            )
+          )
+    // Released, the edge finds a way around the nodes again.
+    fixed = undefined
+    expect(await run()).not.toEqual(expected)
+    fixed = [{ x: NaN, y: 0 }]
+    await expect(run()).rejects.toThrow('Fixed bends must be finite points.')
+    engine.destroy()
+  })
+
   it('counts each line that it crosses, also where several lie together', async () => {
     // Above the wall, three edges come together. Below it, the way is free.
     const engine = engineFor({

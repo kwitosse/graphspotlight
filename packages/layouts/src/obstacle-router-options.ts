@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphId, Point } from '@graphspotlight/core'
 
 export type ObstaclePortSide = 'top' | 'right' | 'bottom' | 'left'
 
@@ -10,6 +10,13 @@ export interface ObstaclePortSides {
 export interface ObstacleRouterOptions {
   /** Resolve application-owned constraints once per edge at the start of each run. */
   readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined
+  /**
+   * Bends that a person or the application has set for an edge, from source to
+   * target. The edge keeps exactly these, and other edges keep a distance from
+   * them. An empty list is a straight line. Read once per edge at the start of
+   * each run.
+   */
+  readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined
   /**
    * `shared` lets edges of one node use the same line near it. `separate` gives
    * each edge its own line and its own place on the side of the node. Sides from
@@ -24,9 +31,9 @@ export interface ObstacleRouterOptions {
 }
 
 export type ResolvedObstacleRouterOptions = Required<
-  Omit<ObstacleRouterOptions, 'portSides' | 'ends'>
+  Omit<ObstacleRouterOptions, 'portSides' | 'fixedBends' | 'ends'>
 > &
-  Pick<ObstacleRouterOptions, 'portSides' | 'ends'>
+  Pick<ObstacleRouterOptions, 'portSides' | 'fixedBends' | 'ends'>
 
 /**
  * Applies the router defaults and rejects invalid limits.

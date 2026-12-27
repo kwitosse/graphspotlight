@@ -120,6 +120,25 @@ effect. For `rerouteOnDrag`, repeat the option there. The points of a route stil
 start and end at the middle of its nodes. If an edge uses another place, the second
 point lies inside the node, where the node covers the line.
 
+## Keep bends that a person has set
+
+`fixedBends` returns the bends of an edge from its source to its target. The router
+keeps exactly these, whatever is in between, and leads new edges beside them:
+
+```ts
+import type { GraphId, Point } from '@graphspotlight/core'
+
+const saved = new Map<GraphId, Point[]>([['calls', [{ x: 150, y: -90 }]]])
+const router = createObstacleRouter({ fixedBends: (id) => saved.get(id) })
+```
+
+An empty list is a straight line. The callback runs once per edge at the start of
+each run. Diagnostics report such an edge as `reused`. When its node moves, the
+bends stay and only the end follows, also with `rerouteOnDrag` if you repeat the
+option there. Without an entry, the edge looks for its own way again in the next run.
+A route that was there before does not move aside for new fixed bends. Slanted lines
+between fixed bends do not count when the router avoids crossings.
+
 ## Work limits and cancellation
 
 Each search may use 40,000 grid points. A whole run may visit 100,000 search

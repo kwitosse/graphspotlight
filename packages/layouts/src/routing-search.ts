@@ -80,6 +80,29 @@ export function readRoutedEdge(
   }
 }
 
+/** The route over the bends that the application has set, if there are any. */
+export function readFixedRoute(
+  { id, key }: Pick<RoutedEdge, 'id' | 'key'>,
+  source: Point,
+  target: Point,
+  { fixedBends }: Pick<ResolvedObstacleRouterOptions, 'fixedBends'>
+): LayoutEdgeRoute | undefined {
+  const bends = fixedBends?.(id)
+  // A loop without bends would be a point.
+  if (!bends || (source === target && bends.length === 0)) return undefined
+  const points = [source, ...bends, target].map(({ x, y }) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      throw new RangeError('Fixed bends must be finite points.')
+    return Object.freeze({ x, y })
+  })
+  return Object.freeze({
+    id,
+    key,
+    kind: 'polyline',
+    points: Object.freeze(points)
+  })
+}
+
 /** The same key for all edges between two nodes, in both directions. */
 export function pairOf({ sourceKey, targetKey }: RoutingEnds): string {
   return JSON.stringify([sourceKey, targetKey].sort())
