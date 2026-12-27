@@ -133,11 +133,13 @@ esac
                          dict(GITHUB_REPOSITORY_ID="0"), dict(GITHUB_REPOSITORY="other/repo"),
                          dict(RUNNER_DEBUG="1"), dict(release=dict(draft=True)),
                          dict(release=dict(tag_name="site-other")), dict(release=dict(assets=[
-                             dict(name="checked.gcm", state="uploaded", size=54525985)]))]:
+                             dict(name="checked.gcm", state="uploaded", size=71303201)]))]:
             self.fetch(pins, ["checked.gcm"], **mismatch)
         for names in [[], [ZIP, SUMS], ["checked.gcm", ZIP], ["checked.gcm"] * 2]:
             self.fetch(pins, names)
-        self.fetch(pins, ["checked.gcm"], True)
+        # The largest file that sealed.mjs can write must also download.
+        self.fetch(pins, ["checked.gcm"], True, release=dict(assets=[
+            dict(name="checked.gcm", state="uploaded", size=71303200)]))
         self.assertEqual((self.root / "step").read_text(), "sealed=true\n")
         self.decrypt(pins, self.key, True, self.root / "sealed/checked.gcm")
 

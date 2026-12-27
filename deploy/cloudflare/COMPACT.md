@@ -27,7 +27,7 @@ The operator-owned upstream filter must supply these additional inputs.
    citation links in the output, including the Sigma changelog.
 3. Keep the external links listed in `compact.EXTERNAL`. Home links to
    the repository, the feature ideas and the two online starters, never to source files.
-   The docs home links to the repository and the feature ideas in its footer. `compact.APPS` lists the ten
+   The docs home links to the repository and the feature ideas in its footer. `compact.APPS` lists the eleven
    app cards of the Gallery page in order. Home shows the first five and three
    published blog posts.
    The Gallery page and the blog link to the repository and the feature ideas.
