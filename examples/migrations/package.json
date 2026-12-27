@@ -22,7 +22,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sigma": "4.1.4",
-    "typescript": "5.7.3",
+    "typescript": "7.1.2",
     "vis-data": "8.0.6",
     "vis-network": "10.3.1",
     "vite": "5.4.21"
