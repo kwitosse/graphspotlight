@@ -33,6 +33,22 @@ async function useFont(base64: string, weight: number): Promise<void> {
   fonts.push({ data, family: FONT, weight })
 }
 
+/**
+ * Some machines move the parts of letters to whole pixels, differently on a
+ * canvas than in an SVG. Exact letters leave only what the export changes.
+ */
+const context2d = CanvasRenderingContext2D.prototype
+for (const method of ['fillText', 'strokeText', 'measureText'] as const) {
+  const original = context2d[method] as (...args: unknown[]) => unknown
+  Object.assign(context2d, {
+    [method](this: CanvasRenderingContext2D, ...args: unknown[]) {
+      // Each time, because a new canvas size resets it.
+      this.textRendering = 'geometricPrecision'
+      return original.apply(this, args)
+    }
+  })
+}
+
 function draw(name: ExportSceneName, backend: 'canvas' | 'webgl'): void {
   const scene = exportScenes[name]
   const { theme } = scene.options
@@ -75,10 +91,13 @@ async function exported(format: ExportFormat): Promise<string> {
   const context = canvas.getContext('2d')!
   if (format === 'svg') {
     const image = new Image()
-    image.src = renderer.exportSvg!({
+    const { svg } = renderer.exportSvg!({
       ...options,
       unsupportedVisuals: 'raster'
-    }).dataUrl
+    })
+    image.src = `data:image/svg+xml,${encodeURIComponent(
+      svg.replace('<svg ', '<svg text-rendering="geometricPrecision" ')
+    )}`
     await image.decode()
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
   } else {

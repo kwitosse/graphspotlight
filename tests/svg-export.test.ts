@@ -1094,10 +1094,12 @@ describe('standalone vector export', () => {
     const originalPush = canvases.push.bind(canvases)
     canvases.push = (...added) => {
       for (const canvas of added)
-        canvas.toDataURL = () => {
-          encoded.push(canvas.width, canvas.height)
-          return png
-        }
+        Object.assign(canvas, {
+          toDataURL: () => {
+            encoded.push(canvas.width, canvas.height)
+            return png
+          }
+        })
       return originalPush(...added)
     }
     const { svg } = renderer.exportSvg({
