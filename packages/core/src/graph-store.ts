@@ -14,7 +14,6 @@ import {
   sequenceAfterEdgeId
 } from './ids.js'
 import {
-  calculateBounds,
   createGraphEdge,
   createGraphNode,
   createGraphStoreState,
@@ -23,6 +22,7 @@ import {
   type GraphStoreState
 } from './normalize.js'
 import type { EdgeListIndex } from './edge-indexes.js'
+import { ItemDraft } from './item-list.js'
 import { GraphError, type GraphIssue } from './errors.js'
 import type {
   AttributeUpdateMode,
@@ -112,8 +112,19 @@ function createSnapshot<NodeData, EdgeData>(
   version: number,
   { nodes, edges, bounds }: GraphStoreState<NodeData, EdgeData>
 ): GraphSnapshot<NodeData, EdgeData> {
-  return Object.freeze({ version, nodes, edges, bounds })
+  return Object.freeze({
+    version,
+    nodes: nodes.read(),
+    edges: edges.read(),
+    bounds: bounds.read()
+  })
 }
+
+/**
+ * After removals, only records that leave the store need their final `index`.
+ * Without it, a removal and the next change stay cheap in a large graph.
+ */
+type IndexNeed = 'any-index' | 'final-index'
 
 type GraphEventListener<NodeData, EdgeData> = (
   event: GraphEvent<NodeData, EdgeData>
@@ -126,142 +137,6 @@ interface ObserverFailure {
 type GraphEventFactory<NodeData, EdgeData> = (
   version: number
 ) => GraphEvent<NodeData, EdgeData>
-
-function createEmptySnapshot<
-  NodeData = unknown,
-  EdgeData = unknown
->(): GraphStoreState<NodeData, EdgeData> {
-  return createGraphStoreState<NodeData, EdgeData>([], [])
-}
-
-// Node updates keep topology. Same ownership rule as appends: patch the private
-// key index in place instead of rebuilding it for a few records.
-function withUpdatedNodes<NodeData, EdgeData>(
-  state: GraphStoreState<NodeData, EdgeData>,
-  replacements: readonly GraphNode<NodeData>[]
-): GraphStoreState<NodeData, EdgeData> {
-  const nodes = [...state.nodes]
-  const nodeByKey = state.nodeByKey as Map<InternalGraphId, GraphNode<NodeData>>
-  let bounds = state.bounds
-  // Extending the bounds per node only pays off for a few nodes.
-  let recalculate = replacements.length * 8 > nodes.length
-  for (const node of replacements) {
-    const before = state.nodes[node.index].position
-    nodes[node.index] = node
-    nodeByKey.set(node.key, node)
-    if (before === node.position || recalculate) continue
-    recalculate = before !== null && isOnBounds(before, bounds)
-    bounds = extendBounds(bounds, node.position)
-  }
-  return {
-    ...state,
-    nodes: Object.freeze(nodes),
-    bounds: recalculate ? calculateBounds(nodes) : bounds
-  }
-}
-
-// Only a node on the edge of the bounds can shrink them by moving.
-function isOnBounds(position: Point, bounds: GraphBounds | null): boolean {
-  return (
-    bounds === null ||
-    position.x <= bounds.minX ||
-    position.x >= bounds.maxX ||
-    position.y <= bounds.minY ||
-    position.y >= bounds.maxY
-  )
-}
-
-// Appends reuse the replaced state's private indices instead of rebuilding
-// every map. The store owns `state` exclusively and never reads a replaced
-// state again, so only callers that validated the whole mutation may use these.
-function extendBounds(
-  bounds: GraphBounds | null,
-  position: Point | null | undefined
-): GraphBounds | null {
-  if (!position) return bounds
-  const minX = bounds === null ? position.x : Math.min(bounds.minX, position.x)
-  const minY = bounds === null ? position.y : Math.min(bounds.minY, position.y)
-  const maxX = bounds === null ? position.x : Math.max(bounds.maxX, position.x)
-  const maxY = bounds === null ? position.y : Math.max(bounds.maxY, position.y)
-  return Object.freeze({
-    minX,
-    minY,
-    maxX,
-    maxY,
-    width: maxX - minX,
-    height: maxY - minY
-  })
-}
-
-function withAppendedNode<NodeData, EdgeData>(
-  state: GraphStoreState<NodeData, EdgeData>,
-  node: GraphNode<NodeData>
-): GraphStoreState<NodeData, EdgeData> {
-  ;(state.nodeByKey as Map<InternalGraphId, GraphNode<NodeData>>).set(
-    node.key,
-    node
-  )
-  return {
-    ...state,
-    nodes: Object.freeze([...state.nodes, node]),
-    bounds: extendBounds(state.bounds, node.position)
-  }
-}
-
-function withAppendedEdge<NodeData, EdgeData>(
-  state: GraphStoreState<NodeData, EdgeData>,
-  edge: GraphEdge<EdgeData>
-): GraphStoreState<NodeData, EdgeData> {
-  state.edgeIndexes.append(edge)
-  return { ...state, edges: Object.freeze([...state.edges, edge]) }
-}
-
-function reindexed<
-  Item extends { readonly key: InternalGraphId; readonly index: number }
->(
-  items: readonly Item[],
-  removed: ReadonlySet<InternalGraphId>,
-  replace: (item: Item) => void
-): readonly Item[] {
-  const next: Item[] = []
-  for (const item of items) {
-    if (removed.has(item.key)) continue
-    const index = next.length
-    const record =
-      item.index === index ? item : Object.freeze({ ...item, index })
-    if (record !== item) replace(record)
-    next.push(record)
-  }
-  return Object.freeze(next)
-}
-
-// Removals edit the indices of the replaced state in place, with the same
-// ownership rule as appends. Records after a removed item get a new index.
-function withRemovedItems<NodeData, EdgeData>(
-  state: GraphStoreState<NodeData, EdgeData>,
-  removedNodeKeys: ReadonlySet<InternalGraphId>,
-  removedEdges: readonly GraphEdge<EdgeData>[]
-): GraphStoreState<NodeData, EdgeData> {
-  const removedEdgeKeys = new Set(removedEdges.map((edge) => edge.key))
-  state.edgeIndexes.remove(removedEdges, removedEdgeKeys)
-  const nodeByKey = state.nodeByKey as Map<InternalGraphId, GraphNode<NodeData>>
-  for (const key of removedNodeKeys) nodeByKey.delete(key)
-  const nodes =
-    removedNodeKeys.size === 0
-      ? state.nodes
-      : reindexed(state.nodes, removedNodeKeys, (node) =>
-          nodeByKey.set(node.key, node)
-        )
-  const edges = reindexed(state.edges, removedEdgeKeys, (edge) =>
-    state.edgeIndexes.replace(edge)
-  )
-  return {
-    ...state,
-    nodes,
-    edges,
-    bounds: removedNodeKeys.size === 0 ? state.bounds : calculateBounds(nodes)
-  }
-}
 
 function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -431,7 +306,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   constructor(graph?: RawGraphInput<NodeData, EdgeData>) {
-    this.state = createEmptySnapshot()
+    this.state = createGraphStoreState()
 
     if (graph !== undefined) {
       this.loadGraph(graph)
@@ -444,7 +319,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       this.nextGeneratedEdgeSequence,
       graph.edges?.length ?? 0
     )
-    for (const edge of nextState.edges)
+    for (const edge of nextState.edges.read())
       nextGeneratedEdgeSequence = sequenceAfterEdgeId(
         nextGeneratedEdgeSequence,
         edge.id
@@ -458,8 +333,8 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         (version) => ({
           type: 'graph:loaded',
           version,
-          nodeCount: this.state.nodes.length,
-          edgeCount: this.state.edges.length
+          nodeCount: this.state.nodes.size,
+          edgeCount: this.state.edges.size
         })
       ],
       'load'
@@ -467,7 +342,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   clear(): GraphMutationResult {
-    this.state = createEmptySnapshot()
+    this.state = createGraphStoreState()
 
     return this.commit(
       [
@@ -505,7 +380,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     const key = normalizeGraphId(node.id)
 
-    if (this.state.nodeByKey.has(key)) {
+    if (this.state.nodes.has(key)) {
       throwGraphError({
         code: 'DUPLICATE_NODE_ID',
         message: `Node id ${JSON.stringify(node.id)} already exists after normalization.`,
@@ -515,9 +390,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       })
     }
 
-    const nextNode = createGraphNode(node, this.state.nodes.length)
-
-    this.state = withAppendedNode(this.state, nextNode)
+    this.state.nodes.closeHoles()
+    const nextNode = createGraphNode(node, this.state.nodes.nextIndex)
+    this.state.nodes.append(nextNode)
+    this.state.bounds.move(null, nextNode.position)
 
     return this.commit(
       [
@@ -577,7 +453,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     const sourceKey = normalizeGraphId(edge.source)
     const targetKey = normalizeGraphId(edge.target)
 
-    if (!this.state.nodeByKey.has(sourceKey)) {
+    if (!this.state.nodes.has(sourceKey)) {
       throwGraphError({
         code: 'MISSING_EDGE_SOURCE',
         message: missingEdgeEndMessage('source', edge),
@@ -587,7 +463,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       })
     }
 
-    if (!this.state.nodeByKey.has(targetKey)) {
+    if (!this.state.nodes.has(targetKey)) {
       throwGraphError({
         code: 'MISSING_EDGE_TARGET',
         message: missingEdgeEndMessage('target', edge),
@@ -607,7 +483,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       )
     const edgeKey = normalizeGraphId(edgeId)
 
-    if (this.edgeByKey().has(edgeKey)) {
+    if (this.state.edges.has(edgeKey)) {
       throwGraphError({
         code: generatedId ? 'GENERATED_EDGE_ID_COLLISION' : 'DUPLICATE_EDGE_ID',
         message: generatedId
@@ -619,13 +495,15 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       })
     }
 
-    const nextEdge = createGraphEdge(edge, this.state.edges.length, {
+    this.state.edges.closeHoles()
+    const nextEdge = createGraphEdge(edge, this.state.edges.nextIndex, {
       id: edgeId,
       generatedId,
       generatedSequence: this.nextGeneratedEdgeSequence
     })
 
-    this.state = withAppendedEdge(this.state, nextEdge)
+    this.state.edges.append(nextEdge)
+    this.state.edgeIndexes.append(nextEdge)
 
     this.nextGeneratedEdgeSequence = sequenceAfterEdgeId(
       this.nextGeneratedEdgeSequence,
@@ -647,14 +525,17 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   removeNode(id: GraphId): GraphMutationResult {
-    const node = this.getRequiredNode(id)
-    const removedEdges = this.state.edges.filter(
-      (edge) => edge.sourceKey === node.key || edge.targetKey === node.key
-    )
+    const node = this.getRequiredNode(id, 'any-index')
+    const { nodes, edges, edgeIndexes, bounds } = this.state
+    const removedEdges = edgeIndexes
+      .keys('incident', node.key)
+      .map((key) => edges.find(key)!)
     const removedEdgeIds = Object.freeze(
       removedEdges.map((edge) => edge.id)
     ) as readonly GraphId[]
-    this.state = withRemovedItems(this.state, new Set([node.key]), removedEdges)
+    nodes.remove(node)
+    bounds.move(node.position, null)
+    this.removeEdges(removedEdges)
 
     return this.commit(
       [
@@ -682,9 +563,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   removeEdge(id: GraphId): GraphMutationResult {
-    const edge = this.getRequiredEdge(id)
+    const edge = this.getRequiredEdge(id, 'any-index')
 
-    this.state = withRemovedItems(this.state, new Set(), [edge])
+    this.removeEdges([edge])
 
     return this.commit(
       [
@@ -754,7 +635,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   updateNodePosition(id: GraphId, position: Point | null): GraphMutationResult {
-    const node = this.getRequiredNode(id)
+    const node = this.getRequiredNode(id, 'any-index')
     validatePoint(position, node.id, { allowNull: true })
 
     const nextPosition =
@@ -765,7 +646,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       needsLayout: nextPosition === null
     })
 
-    this.state = withUpdatedNodes(this.state, [nextNode])
+    this.replaceNodes([nextNode])
 
     return this.commit(
       [
@@ -802,7 +683,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         })
       }
 
-      const node = this.getRequiredNode(update.id)
+      const node = this.getRequiredNode(update.id, 'any-index')
       validatePoint(update.position, node.id, { allowNull: true })
 
       if (nextNodes.has(node.key)) {
@@ -827,7 +708,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       nodeKeys.push(node.key)
     }
 
-    this.state = withUpdatedNodes(this.state, [...nextNodes.values()])
+    this.replaceNodes(nextNodes.values())
 
     const frozenNodeIds = Object.freeze(nodeIds)
     const frozenNodeKeys = Object.freeze(nodeKeys)
@@ -912,13 +793,12 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     }
 
     const original = this.state
-    const draftNodes = new Map(original.nodeByKey)
-    const draftEdges = new Map(original.edgeIndexes.byKey(original.edges))
+    const draftNodes = new ItemDraft(original.nodes)
+    const draftEdges = new ItemDraft(original.edges)
     const draftIncidentEdgeKeys = new Map<
       InternalGraphId,
       Set<InternalGraphId>
     >()
-    let topologyChanged = false
     let generatedEdgeSequence = this.nextGeneratedEdgeSequence
     const affectedNodeIds: GraphId[] = []
     const affectedEdgeIds: GraphId[] = []
@@ -946,7 +826,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       }
     }
     const originalIncident = (key: InternalGraphId) =>
-      original.edgeIndexes.keys('incident', key, original.edges)
+      original.edgeIndexes.keys('incident', key)
     // Clone incident membership only for endpoints written by this batch.
     const incidentDraft = (key: InternalGraphId): Set<InternalGraphId> => {
       let draft = draftIncidentEdgeKeys.get(key)
@@ -957,20 +837,18 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       return draft
     }
     const attachDraftEdge = (edge: GraphEdge<EdgeData>): void => {
-      topologyChanged = true
       incidentDraft(edge.sourceKey).add(edge.key)
       if (edge.sourceKey !== edge.targetKey)
         incidentDraft(edge.targetKey).add(edge.key)
     }
     const detachDraftEdge = (edge: GraphEdge<EdgeData>): void => {
-      topologyChanged = true
       if (draftNodes.has(edge.sourceKey))
         incidentDraft(edge.sourceKey).delete(edge.key)
       if (edge.sourceKey !== edge.targetKey && draftNodes.has(edge.targetKey))
         incidentDraft(edge.targetKey).delete(edge.key)
     }
     const removeDraftEdge = (edge: GraphEdge<EdgeData>): void => {
-      draftEdges.delete(edge.key)
+      draftEdges.remove(edge.key)
       detachDraftEdge(edge)
     }
     const requiredNode = (id: GraphId): GraphNode<NodeData> => {
@@ -1055,10 +933,12 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
               field: 'id'
             })
           }
-          const node = createGraphNode<NodeData>(rawNode, draftNodes.size)
-          draftNodes.set(key, node)
+          const node = createGraphNode<NodeData>(
+            rawNode,
+            original.nodes.nextIndex
+          )
+          draftNodes.add(node)
           draftIncidentEdgeKeys.set(key, new Set())
-          topologyChanged = true
           affectNode(node)
           addReason('node:add')
           break
@@ -1160,12 +1040,16 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
               field: 'id'
             })
           }
-          const edge = createGraphEdge<EdgeData>(rawEdge, draftEdges.size, {
-            id: edgeId,
-            generatedId: generatingId || restoreGeneratedId === true,
-            generatedSequence: generatedEdgeSequence
-          })
-          draftEdges.set(edgeKey, edge)
+          const edge = createGraphEdge<EdgeData>(
+            rawEdge,
+            original.edges.nextIndex,
+            {
+              id: edgeId,
+              generatedId: generatingId || restoreGeneratedId === true,
+              generatedSequence: generatedEdgeSequence
+            }
+          )
+          draftEdges.add(edge)
           attachDraftEdge(edge)
           generatedEdgeSequence = sequenceAfterEdgeId(
             generatedEdgeSequence,
@@ -1177,12 +1061,11 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         }
         case 'remove-node': {
           const node = requiredNode(operation.id)
-          draftNodes.delete(node.key)
+          draftNodes.remove(node.key)
           affectNode(node)
           addReason('node:remove')
           const incidentEdgeKeys =
             draftIncidentEdgeKeys.get(node.key) ?? originalIncident(node.key)
-          topologyChanged = true
           draftIncidentEdgeKeys.delete(node.key)
           for (const edgeKey of incidentEdgeKeys) {
             const edge = draftEdges.get(edgeKey)
@@ -1203,10 +1086,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-node-label': {
           const node = requiredNode(operation.id)
           validateLabel(operation.label, 'node', node.id)
-          draftNodes.set(
-            node.key,
-            Object.freeze({ ...node, label: operation.label })
-          )
+          draftNodes.replace(Object.freeze({ ...node, label: operation.label }))
           affectNode(node)
           addReason('node:update')
           break
@@ -1214,10 +1094,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-edge-label': {
           const edge = requiredEdge(operation.id)
           validateLabel(operation.label, 'edge', edge.id)
-          draftEdges.set(
-            edge.key,
-            Object.freeze({ ...edge, label: operation.label })
-          )
+          draftEdges.replace(Object.freeze({ ...edge, label: operation.label }))
           affectEdge(edge)
           addReason('edge:update')
           break
@@ -1238,7 +1115,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           // Rewire in place: the edge keeps its identity and its position in
           // edge order (draw order, indexes, undo snapshots).
           detachDraftEdge(edge)
-          draftEdges.set(edge.key, next)
+          draftEdges.replace(next)
           attachDraftEdge(next)
           affectEdge(edge)
           addReason('edge:update')
@@ -1246,20 +1123,14 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         }
         case 'update-node-data': {
           const node = requiredNode(operation.id)
-          draftNodes.set(
-            node.key,
-            Object.freeze({ ...node, data: operation.data })
-          )
+          draftNodes.replace(Object.freeze({ ...node, data: operation.data }))
           affectNode(node)
           addReason('node:update')
           break
         }
         case 'update-edge-data': {
           const edge = requiredEdge(operation.id)
-          draftEdges.set(
-            edge.key,
-            Object.freeze({ ...edge, data: operation.data })
-          )
+          draftEdges.replace(Object.freeze({ ...edge, data: operation.data }))
           affectEdge(edge)
           addReason('edge:update')
           break
@@ -1273,8 +1144,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
             mode === 'merge'
               ? { ...node.attributes, ...operation.attributes }
               : operation.attributes
-          draftNodes.set(
-            node.key,
+          draftNodes.replace(
             Object.freeze({
               ...node,
               attributes: Object.freeze({ ...attributes })
@@ -1293,8 +1163,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
             mode === 'merge'
               ? { ...edge.attributes, ...operation.attributes }
               : operation.attributes
-          draftEdges.set(
-            edge.key,
+          draftEdges.replace(
             Object.freeze({
               ...edge,
               attributes: Object.freeze({ ...attributes })
@@ -1314,8 +1183,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
                   x: operation.position.x,
                   y: operation.position.y
                 })
-          draftNodes.set(
-            node.key,
+          draftNodes.replace(
             Object.freeze({
               ...node,
               position,
@@ -1339,24 +1207,25 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     const frozenNodeIds = Object.freeze(affectedNodeIds)
     const frozenEdgeIds = Object.freeze(affectedEdgeIds)
     const frozenReasons = Object.freeze(reasons)
-    if (topologyChanged) {
-      this.state = createGraphStoreState(
-        [...draftNodes.values()],
-        [...draftEdges.values()]
-      )
-    } else {
-      const nodes = Object.freeze([...draftNodes.values()])
-      original.edgeIndexes.replaceAll(draftEdges)
-      this.state = {
-        ...original,
-        nodes,
-        edges: Object.freeze([...draftEdges.values()]),
-        nodeByKey: draftNodes,
-        bounds: reasonSet.has('position:update')
-          ? calculateBounds(nodes)
-          : original.bounds
-      }
-    }
+    const { bounds, edgeIndexes } = original
+    draftNodes.apply({
+      removed: (nodes) => {
+        for (const node of nodes) bounds.move(node.position, null)
+      },
+      replaced: (before, after) => bounds.move(before.position, after.position),
+      added: (node) => bounds.move(null, node.position)
+    })
+    draftEdges.apply({
+      removed: (edges) => edgeIndexes.remove(edges),
+      replaced: (before, after) => {
+        if (
+          before.sourceKey !== after.sourceKey ||
+          before.targetKey !== after.targetKey
+        )
+          edgeIndexes.rewire(before, after)
+      },
+      added: (edge) => edgeIndexes.append(edge)
+    })
     this.nextGeneratedEdgeSequence = generatedEdgeSequence
     const batch = {
       batchId,
@@ -1403,7 +1272,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       return undefined
     }
 
-    return this.state.nodeByKey.get(normalizeGraphId(id))
+    return this.state.nodes.get(normalizeGraphId(id))
   }
 
   getEdge(id: GraphId): GraphEdge<EdgeData> | undefined {
@@ -1411,7 +1280,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       return undefined
     }
 
-    return this.edgeByKey().get(normalizeGraphId(id))
+    return this.state.edges.get(normalizeGraphId(id))
   }
 
   nodes(ids?: readonly GraphId[]): GraphNodeCollection<NodeData, EdgeData> {
@@ -1435,11 +1304,11 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   getNodes(): readonly GraphNode<NodeData>[] {
-    return this.state.nodes
+    return this.state.nodes.read()
   }
 
   getEdges(): readonly GraphEdge<EdgeData>[] {
-    return this.state.edges
+    return this.state.edges.read()
   }
 
   getOutgoingEdges(nodeId: GraphId): readonly GraphEdge<EdgeData>[] {
@@ -1464,7 +1333,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     const nodeKey = normalizeGraphId(nodeId)
 
-    if (!this.state.nodeByKey.has(nodeKey)) {
+    if (!this.state.nodes.has(nodeKey)) {
       return []
     }
 
@@ -1494,7 +1363,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     return Object.freeze(
       neighborKeys
-        .map((key) => this.state.nodeByKey.get(key))
+        .map((key) => this.state.nodes.get(key))
         .filter((node): node is GraphNode<NodeData> => node !== undefined)
     )
   }
@@ -1511,10 +1380,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     const sourceKey = normalizeGraphId(sourceId)
     const targetKey = normalizeGraphId(targetId)
 
-    if (
-      !this.state.nodeByKey.has(sourceKey) ||
-      !this.state.nodeByKey.has(targetKey)
-    ) {
+    if (!this.state.nodes.has(sourceKey) || !this.state.nodes.has(targetKey)) {
       return []
     }
 
@@ -1532,7 +1398,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   getBounds(): GraphBounds | null {
-    return this.state.bounds
+    return this.state.bounds.read()
   }
 
   getVersion(): number {
@@ -1551,15 +1417,11 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     return createSnapshot(this.version, this.state)
   }
 
-  private edgeByKey(): ReadonlyMap<InternalGraphId, GraphEdge<EdgeData>> {
-    return this.state.edgeIndexes.byKey(this.state.edges)
-  }
-
   private edgeKeys(
     index: EdgeListIndex,
     key: string
   ): readonly InternalGraphId[] {
-    return this.state.edgeIndexes.keys(index, key, this.state.edges)
+    return this.state.edgeIndexes.keys(index, key)
   }
 
   private getEdgesForNode(
@@ -1572,7 +1434,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     const nodeKey = normalizeGraphId(nodeId)
 
-    if (!this.state.nodeByKey.has(nodeKey)) {
+    if (!this.state.nodes.has(nodeKey)) {
       return []
     }
 
@@ -1582,15 +1444,32 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   private resolveEdges(
     edgeKeys: readonly InternalGraphId[]
   ): readonly GraphEdge<EdgeData>[] {
-    const edgeByKey = this.edgeByKey()
+    const { edges } = this.state
     return Object.freeze(
       edgeKeys
-        .map((key) => edgeByKey.get(key))
+        .map((key) => edges.get(key))
         .filter((edge): edge is GraphEdge<EdgeData> => edge !== undefined)
     )
   }
 
-  private getRequiredNode(id: GraphId): GraphNode<NodeData> {
+  private replaceNodes(replacements: Iterable<GraphNode<NodeData>>): void {
+    const { nodes, bounds } = this.state
+    for (const node of replacements) {
+      const before = nodes.find(node.key)!.position
+      nodes.replace(node)
+      bounds.move(before, node.position)
+    }
+  }
+
+  private removeEdges(removed: readonly GraphEdge<EdgeData>[]): void {
+    for (const edge of removed) this.state.edges.remove(edge)
+    this.state.edgeIndexes.remove(removed)
+  }
+
+  private getRequiredNode(
+    id: GraphId,
+    index: IndexNeed = 'final-index'
+  ): GraphNode<NodeData> {
     if (!isValidGraphId(id)) {
       throwGraphError({
         code: 'UNKNOWN_NODE_ID',
@@ -1600,7 +1479,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       })
     }
 
-    const node = this.state.nodeByKey.get(normalizeGraphId(id))
+    const key = normalizeGraphId(id)
+    const { nodes } = this.state
+    const node = index === 'any-index' ? nodes.find(key) : nodes.get(key)
 
     if (!node) {
       throwGraphError({
@@ -1614,7 +1495,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     return node
   }
 
-  private getRequiredEdge(id: GraphId): GraphEdge<EdgeData> {
+  private getRequiredEdge(
+    id: GraphId,
+    index: IndexNeed = 'final-index'
+  ): GraphEdge<EdgeData> {
     if (!isValidGraphId(id)) {
       throwGraphError({
         code: 'UNKNOWN_EDGE_ID',
@@ -1624,7 +1508,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       })
     }
 
-    const edge = this.edgeByKey().get(normalizeGraphId(id))
+    const key = normalizeGraphId(id)
+    const { edges } = this.state
+    const edge = index === 'any-index' ? edges.find(key) : edges.get(key)
 
     if (!edge) {
       throwGraphError({
@@ -1642,7 +1528,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     node: GraphNode<NodeData>,
     change: 'data' | 'attributes'
   ): GraphMutationResult {
-    this.state = withUpdatedNodes(this.state, [node])
+    this.replaceNodes([node])
 
     return this.commit(
       [
@@ -1663,17 +1549,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     edge: GraphEdge<EdgeData>,
     change: 'data' | 'attributes'
   ): GraphMutationResult {
-    const current = this.edgeByKey().get(edge.key)
-    if (current !== undefined) {
-      const edges = [...this.state.edges]
-      const replacement =
-        current.index === edge.index
-          ? edge
-          : Object.freeze({ ...edge, index: current.index })
-      edges[current.index] = replacement
-      this.state.edgeIndexes.replace(replacement)
-      this.state = { ...this.state, edges: Object.freeze(edges) }
-    }
+    this.state.edges.replace(edge)
 
     return this.commit(
       [
