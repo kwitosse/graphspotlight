@@ -1,0 +1,1140 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-27T15:47:16.000Z",
+    "component": {
+      "type": "library",
+      "bom-ref": "graphspotlight@0.1.0-alpha.7",
+      "name": "graphspotlight",
+      "version": "0.1.0-alpha.7",
+      "description": "All npm packages of GraphSpotlight 0.1.0-alpha.7",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40dagrejs/dagre@3.1.1",
+      "name": "@dagrejs/dagre",
+      "version": "3.1.1",
+      "description": "Graph layout for JavaScript",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ceba1907574538588682fe1772b9f50dc901d68e1a3a290fa83d8d0d03d5d1633ffc25c6712eb1883d2b364a879b0e85120e2d69bb789f13cbc200964fe55bd8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40dagrejs/dagre@3.1.1"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40dagrejs/graphlib@4.0.5",
+      "name": "@dagrejs/graphlib",
+      "version": "4.0.5",
+      "description": "A directed and undirected multi-graph library",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ef1ac14ea22db37a3e3cc5195fdef049cfbb4d46d6fbfad42f318d0933faca8a0d5435dbcf0e16bad83f1ffc4ebad4c1fdcfe4d18a8e01abe03e1e3f664f4f14"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40dagrejs/graphlib@4.0.5"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40federicocarboni/saxe@0.8.0",
+      "name": "@federicocarboni/saxe",
+      "version": "0.8.0",
+      "description": "Light-weight and efficient SAX-style XML parser",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "97728f23e8ecf4fddb9595314f158e203ccc6ec79d7e7470601cee2921b945bb18440245d2d3a66caf699a2e3eb3eef01a2bf80648ec7b25982cb9b761109387"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40federicocarboni/saxe@0.8.0"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/adapter-csv@0.1.0-alpha.7",
+      "name": "@graphspotlight/adapter-csv",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: CSV and TSV graph data import",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b7fb41b82bfe8b01d61916aaa2dfbf9697145b3ad4f7e473e31ff732c871ead6b64e9f7f5b9a381e63dc316c707f2e6cbdfbd4cb9fd492b620ab45aa009c4328"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/adapter-csv@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/adapter-diagram@0.1.0-alpha.7",
+      "name": "@graphspotlight/adapter-diagram",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Mermaid flowchart and Graphviz DOT import",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "03d5b0d427ff5b9418c9bfee1e9573ede83e8d1f8d80cb8b2017031bb94cfb180f0dc6a661ea4263856dfece9a6e8b37f32c82a20d8bb5ba7e7a251158cbf6c4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/adapter-diagram@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/adapter-gexf@0.1.0-alpha.7",
+      "name": "@graphspotlight/adapter-gexf",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: GEXF graph data import and export",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "058b33546fe98ad69a78fbaf9220e85b6ac6322a184a37ce6bab401fa5e00f0e63107eef47c0903f2b18f860006ba8c287c458d14c57cbf54d94f02816d82929"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/adapter-gexf@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/adapter-graphml@0.1.0-alpha.7",
+      "name": "@graphspotlight/adapter-graphml",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: GraphML graph data import and export",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dec30d49279332c71775eeb56ea7519eeb89118dc2b57a86a3917fbb160ba907d546d07cee06798f621c821b1bd08506b354506bd58b1f66d4aa10e0b606f91d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/adapter-graphml@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/adapter-graphology@0.1.0-alpha.7",
+      "name": "@graphspotlight/adapter-graphology",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Structural Graphology graph adapter",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "39475ce52b1f941234e17aabe23897db28a7cb276a43db768f5a32062cd39c2b58d5c87dc40ea3f4ce41e7558e0fc15122dde82e084160190559291e2ba60a95"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/adapter-graphology@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/adapter-maplibre@0.1.0-alpha.7",
+      "name": "@graphspotlight/adapter-maplibre",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Geographic graph anchors and scoped MapLibre presentation",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c7fcf563b7b04fb9838dbcad67ea59b3fb9824b8e47d6882e8af6bdbc606c57a73998f42fb172db1f906cb77f8d4bbae094a5f2bf85b9cc373d39b14af2bb480"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/adapter-maplibre@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ],
+      "properties": [
+        {
+          "name": "graphspotlight:peerDependency:maplibre-gl",
+          "value": "6.19.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/adapter-neo4j@0.1.0-alpha.7",
+      "name": "@graphspotlight/adapter-neo4j",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Neo4j and Cypher query results to graph data",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "14c77ec5da36d55ce1fadc01eb5130c4df1093215fe6e2f3dd806877d1b418f9b2c3deed306fc15d7bece84451468eabfbcbb34e1c328a71701bea932e51372b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/adapter-neo4j@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/analytics@0.1.0-alpha.7",
+      "name": "@graphspotlight/analytics",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Pure graph analysis over public graph snapshots",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5f109a91abe5aab74aabb0968824ebad27baa907bf6d2bd8237c6588287ae4b646805c5728322ba2895322c583cae137001c7df8cbb558c678c937b9e31737eb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/analytics@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/angular@0.1.0-alpha.7",
+      "name": "@graphspotlight/angular",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: optional angular package",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6092e30707b540db3520a78f9922b802ba426265b7054b8e18c8c0e06ed17fc734492d5823874ffc2eb07c13e93dfc153caac704cf29dbbd8c8ab2baf28d410a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/angular@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ],
+      "properties": [
+        {
+          "name": "graphspotlight:peerDependency:@angular/core",
+          "value": "^20.3.0 || ^21.0.0 || ^22.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+      "name": "@graphspotlight/core",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Graph model, snapshots, mutations and serialization",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e2cb81edfe3d9b30b069fafdf135b2339c52747151fe5122e2d0f299944b582509a023660da90211db212ee6fea6a38c4bba3e71b76f6776a5a8dc556234cfc5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/editing@0.1.0-alpha.7",
+      "name": "@graphspotlight/editing",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Optional ports and validated edge editing gestures",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1b8e1c2cd3852828ac1954ffc7b0e7e5b8b593f3a8d252ec2c96830af7b1f07949443414cb7731a9fb2b5b48bf284083e26e70fe46e2c8239e23fb5ff7589deb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/editing@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+      "name": "@graphspotlight/engine",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e3329189a5b8ca97f135be83a07bdfe40dade675a107fa75e5b41f05dc807c6d3afc3f6397e429fed5b102d4456eb19eb33e9ff7ac4de3e1e9600b8d960bc41f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/export-browser@0.1.0-alpha.7",
+      "name": "@graphspotlight/export-browser",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Explicit bounded Chromium PNG, SVG and PDF graph export jobs",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fa394cde5c562b912ebc744f3007fc2f90f59ce8fae3266b56f0c8764f918bdd12b157b62b3863af6aba37766354e19e55c91b7e9dbbb514cc009ca2b925138c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/export-browser@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ],
+      "properties": [
+        {
+          "name": "graphspotlight:peerDependency:playwright",
+          "value": "1.61.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+      "name": "@graphspotlight/interactions",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Graph pointer, keyboard and exploration interactions",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "31b913177f71575ae217b6f8d3bffa0ebdec92609b133411240951f65a94496164e653479463725fbe7a062651d31e7b725800c4eb26a1a9208e5372905cffe0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/layer-density@0.1.0-alpha.7",
+      "name": "@graphspotlight/layer-density",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Derived density overview layer for dense graphs",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6b2e425cda84588eb34a4905c590b270fac33d569197df9bc3f41c123592f48a71727f68cc4cbe4e1f4eda89a551bb593f31437310b2e574e5d8d410f7b4bb01"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/layer-density@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/layer-minimap@0.1.0-alpha.7",
+      "name": "@graphspotlight/layer-minimap",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Interactive graph overview minimap layer",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "86aead0f1d3779252d3614ce90cd9f981f2ca55af40ff17544552df0a377664e9d7afd0954b20f7f09aade1a3d818b12afcfbbb309e2b6a323c6b28ab438fe04"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/layer-minimap@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/layout-elk@0.1.0-alpha.7",
+      "name": "@graphspotlight/layout-elk",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Optional ELK Layered adapter for measured directed graphs",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4f0f6b61b106cb2b700190302d2f387136e3c87eaa04b331d43f1c7478b8b235a3ad522af33baaa67eff9b843ca3089b1d1e0f3546144a43a1a1a1af340889b5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/layout-elk@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ],
+      "properties": [
+        {
+          "name": "graphspotlight:peerDependency:elkjs",
+          "value": ">=0.11.0 <0.13.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/layout-webgl@0.1.0-alpha.7",
+      "name": "@graphspotlight/layout-webgl",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Optional WebGL2 force layout with CPU fallback",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3b749cefd0541ef9a288a7fb20dec3ae4438f425153c10ec2306efb9efa608f9c171abd1de63f9fba1ae9f63abb244e9b281dc4ffb6acbc9a51c6933a9e6b570"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/layout-webgl@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+      "name": "@graphspotlight/layouts",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: CPU graph layouts and browser worker adapters",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a538b4b5127847ac7657b906e45711ab3a994dae87ec172527136208becb0680e567b1d5d727de87b2935e9a15cff5f9359ba6cf9095c69891e7961933c06608"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/react@0.1.0-alpha.7",
+      "name": "@graphspotlight/react",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Thin React bindings for the GraphSpotlight engine",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e2211b4dcd90eb50a6ac22826836f8f94c30404f477ed2895818c0d9aba58f1a1fb1984c3da54cf68598eb5131105e693d3d7d10c4b632a4e78e5b53370e8a0c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/react@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ],
+      "properties": [
+        {
+          "name": "graphspotlight:peerDependency:react",
+          "value": "^18.3.1 || ^19.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/renderer-webgl@0.1.0-alpha.7",
+      "name": "@graphspotlight/renderer-webgl",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Optional WebGL2 graph renderer with Canvas fallback",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b826de48e70bb6a78e18d666ac9804a571fd9557358a9e68dacb3e13db7dd36beeadac44983330a8d64736859827d0a3931981b778235d6ddc8f6ed1265cab00"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/renderer-webgl@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7",
+      "name": "@graphspotlight/renderer",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Canvas graph rendering, picking and PDF/SVG/image export",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5c1395541b813dd8b60c6d3624aea33e8d4c6f72a122b1432d8d75161613d82f29e04d3551a9886163f0418de731ce2aa260f808109a38f12d958a9d3541c4bc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/spatial@0.1.0-alpha.7",
+      "name": "@graphspotlight/spatial",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b5f8f04285d9d392af164cf6eac6cade0ec1746892dffab79c9cf879f41baafd0a78b811af8fe23171d7db4b23e4c8fd0b01c8fe1683f21c0fd1989a645dc224"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/spatial@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ],
+      "properties": [
+        {
+          "name": "graphspotlight:peerDependency:react",
+          "value": ">=18"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/svelte@0.1.0-alpha.7",
+      "name": "@graphspotlight/svelte",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: optional svelte package",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6dd961635bae0c5f006dd1b4439847f4e24a7fc7564929aae14ba3bbbdea4faa634cb8aa0c6759c0a6758d5feb683772a97ad1a0b14fe69189ad70e734737d8f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/svelte@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ],
+      "properties": [
+        {
+          "name": "graphspotlight:peerDependency:svelte",
+          "value": "^5.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40graphspotlight/vue@0.1.0-alpha.7",
+      "name": "@graphspotlight/vue",
+      "version": "0.1.0-alpha.7",
+      "description": "GraphSpotlight: Thin Vue 3 bindings for the GraphSpotlight engine",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a1e2ec537f9e425d23829c825ae19ea32f9114f36f89adb6a32fafe7db5f6f58e98869cd53e7396a56a098ba8783d147b50c55ed38e379abcc29e09e6b6710cb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40graphspotlight/vue@0.1.0-alpha.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kwitosse/graphspotlight/tree/a11b5b4c1fa9b1f0fb3a97bd8a5534f4c5beaa89"
+        }
+      ],
+      "properties": [
+        {
+          "name": "graphspotlight:peerDependency:vue",
+          "value": ">=3.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/d3-dispatch@3.0.1",
+      "name": "d3-dispatch",
+      "version": "3.0.1",
+      "description": "Register named callbacks and call them with arguments.",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "af35323d4fd2eebc147e53322dcd444c37818f4351b8728a01cbee928cf086c86bea0e9ce5df338787368108d8d9b6747577862d67353c5d7be0fdad56f2a17e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/d3-dispatch@3.0.1"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/d3-force@3.0.0",
+      "name": "d3-force",
+      "version": "3.0.0",
+      "description": "Force-directed graph layout using velocity Verlet integration.",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cf157f4ac03e538cad7bcd39d4fe040b27630ff4bea9e62d9da23202cf6d8070aa7e0ba66bf6804038e8f3903d67a10a8418ab1d12475c88095257df4f8c1d2e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/d3-force@3.0.0"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/d3-quadtree@3.0.1",
+      "name": "d3-quadtree",
+      "version": "3.0.1",
+      "description": "Two-dimensional recursive spatial subdivision.",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d38c43af14130d3085c0fe47ea1461b1171bf71c6fd91ce472cca01739a4488389cb73de4493fbb0d93755121b297728839eb53fda14d3fad51fabc344e02053"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/d3-quadtree@3.0.1"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/d3-timer@3.0.1",
+      "name": "d3-timer",
+      "version": "3.0.1",
+      "description": "An efficient queue capable of managing thousands of concurrent animations.",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9dd7c9fc9c7131dde7c37d6ec8aa18da76a2bc5fabdbd57e2dcd2cbd9c5ed49bef2119a2f2152caccbdd3b0812d68eae0479a2cfdd60790d3294f3f46a3d5550"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/d3-timer@3.0.1"
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "graphspotlight@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/adapter-csv@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/adapter-diagram@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/adapter-gexf@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/adapter-graphml@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/adapter-graphology@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/adapter-maplibre@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/adapter-neo4j@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/analytics@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/angular@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/editing@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/export-browser@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layer-density@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layer-minimap@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layout-elk@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layout-webgl@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/react@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer-webgl@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/spatial@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/svelte@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/vue@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40dagrejs/dagre@3.1.1",
+      "dependsOn": ["pkg:npm/%40dagrejs/graphlib@4.0.5"]
+    },
+    {
+      "ref": "pkg:npm/%40dagrejs/graphlib@4.0.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/%40federicocarboni/saxe@0.8.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/adapter-csv@0.1.0-alpha.7",
+      "dependsOn": ["pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/adapter-diagram@0.1.0-alpha.7",
+      "dependsOn": ["pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/adapter-gexf@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40federicocarboni/saxe@0.8.0",
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/adapter-graphml@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40federicocarboni/saxe@0.8.0",
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/adapter-graphology@0.1.0-alpha.7",
+      "dependsOn": ["pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/adapter-maplibre@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/adapter-neo4j@0.1.0-alpha.7",
+      "dependsOn": ["pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/analytics@0.1.0-alpha.7",
+      "dependsOn": ["pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/angular@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layer-minimap@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/editing@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/export-browser@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/layer-density@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/layer-minimap@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/layout-elk@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/layout-webgl@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40dagrejs/dagre@3.1.1",
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/d3-force@3.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/react@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layer-minimap@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/renderer-webgl@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7",
+      "dependsOn": ["pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/spatial@0.1.0-alpha.7",
+      "dependsOn": ["pkg:npm/%40graphspotlight/core@0.1.0-alpha.7"]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/svelte@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layer-minimap@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40graphspotlight/vue@0.1.0-alpha.7",
+      "dependsOn": [
+        "pkg:npm/%40graphspotlight/core@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/engine@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/interactions@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layer-minimap@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/layouts@0.1.0-alpha.7",
+        "pkg:npm/%40graphspotlight/renderer@0.1.0-alpha.7"
+      ]
+    },
+    {
+      "ref": "pkg:npm/d3-dispatch@3.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/d3-force@3.0.0",
+      "dependsOn": [
+        "pkg:npm/d3-dispatch@3.0.1",
+        "pkg:npm/d3-quadtree@3.0.1",
+        "pkg:npm/d3-timer@3.0.1"
+      ]
+    },
+    {
+      "ref": "pkg:npm/d3-quadtree@3.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/d3-timer@3.0.1",
+      "dependsOn": []
+    }
+  ]
+}

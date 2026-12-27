@@ -170,10 +170,10 @@ export const layouts = {
     group: 'Trees',
     label: 'Tree',
     create: 'createTreeLayout',
-    options: ({ width, height }) => ({
+    options: ({ below, beside }) => ({
       direction: 'LR',
-      nodeGap: height,
-      levelGap: width + 90
+      nodeGap: below,
+      levelGap: beside + 60
     })
   },
   'mind-map': {
@@ -186,10 +186,10 @@ export const layouts = {
     group: 'Trees',
     label: 'Rings',
     create: 'createRadialLayout',
-    options: ({ width }) => ({
+    options: ({ beside }) => ({
       rootId: root,
       placement: 'subtree',
-      ringGap: width + 40
+      ringGap: beside + 30
     })
   },
   balloon: {
@@ -220,10 +220,10 @@ export const layouts = {
     group: 'Steps and time',
     label: 'Layers',
     create: 'createHierarchicalLayout',
-    options: ({ width, height }) => ({
+    options: ({ below, beside }) => ({
       direction: 'LR',
-      rankSpacing: width + 90,
-      nodeSpacing: height
+      rankSpacing: beside + 60,
+      nodeSpacing: below
     })
   },
   swimlanes: {

@@ -256,6 +256,39 @@ describe('records after adding and removing items', () => {
     engine.destroy()
   })
 
+  it('follow measured sizes', () => {
+    const random = randomizer(6)
+    const { engine, frame } = createRecorder({ graph: randomGraph(random) })
+    let last = frame()
+    let kept = 0
+    for (let step = 0; step < 50; step++) {
+      if (random.next() < 0.5) change(random, engine)
+      const nodes = engine.store.getNodes()
+      const { id } = nodes[random.below(nodes.length)]
+      engine.updateNodeMeasurements([
+        { id, width: 20 + random.below(80), height: 20 + random.below(40) }
+      ])
+      if (random.next() < 0.3) {
+        const measured = engine.getNodeMeasurements()
+        engine.clearNodeMeasurements([
+          measured[random.below(measured.length)].id
+        ])
+      }
+      if (step === 40) engine.clearNodeMeasurements()
+      const updated = frame()
+      if (sharedShare(last, updated) > 0.9) kept++
+      last = updated
+
+      const other = createRecorder({ graph: engine.store.snapshot() })
+      other.engine.setInteractionState(engine.getInteractionState())
+      other.engine.updateNodeMeasurements(engine.getNodeMeasurements())
+      expectSameRecords(updated, other.frame())
+      other.engine.destroy()
+    }
+    expect(kept).toBeGreaterThan(20)
+    engine.destroy()
+  })
+
   it.each(['hidden items', 'collapsed groups', 'open groups'])(
     'equal those of a new engine with %s',
     (kind) => {

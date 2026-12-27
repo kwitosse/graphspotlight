@@ -496,12 +496,15 @@ export function invalidateLayoutGeometry<NodeData, EdgeData>(
 }
 
 export function invalidateNodeMeasurementGeometry<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
+  runtime: EngineState<NodeData, EdgeData>,
+  /** The nodes that may have another size now. Any node if left out. */
+  ids?: readonly GraphId[]
 ): void {
   runtime.layoutGeometry = null
   runtime.layoutGeometryGeneration++
   releaseLayoutArtifacts(runtime)
-  runtime.renderSnapshotCache = null
+  if (ids) for (const id of ids) runtime.remeasured.add(String(id))
+  else runtime.renderSnapshotCache = null
   if (runtime.layoutCameraTakeover !== null) runtime.animation?.cancel()
   invalidateActiveLayoutsForGeometryChange(runtime)
   scheduleRenderIfMounted(runtime, 'manual')

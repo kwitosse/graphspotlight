@@ -171,7 +171,7 @@ for (const [type, width] of [
     )
     await expect(page.locator('.home-posts article')).toHaveCount(3)
     await page.goto('/gallery/')
-    await expect(cards).toHaveCount(10)
+    await expect(cards).toHaveCount(11)
     await page.goto('/')
     await page.getByRole('link', { name: 'MIT license · npm alpha' }).click()
     await expect(page.locator('main h1')).toHaveText(/Project status/)
@@ -179,7 +179,7 @@ for (const [type, width] of [
       'GraphSpotlight is in public alpha.'
     )
     if (alpha) {
-      await expect(page.locator('main')).toContainText('0.1.0-alpha.6')
+      await expect(page.locator('main')).toContainText('0.1.0-alpha.7')
       await checkStarter(page, 'Vanilla')
       await checkStarter(page, 'React')
     } else {
