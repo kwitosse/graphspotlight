@@ -439,6 +439,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly children?: React.ReactNode;
     readonly graph: RawGraphInput<NodeData, EdgeData>;
     readonly renderNode?: GraphNodeRender<NodeData>;
+    readonly selectedRow?: GraphRowTarget | null;
     readonly graphUpdatePolicy?: GraphUpdatePolicy;
     readonly layout?: CustomGraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null;
     readonly layoutOptions?: GraphEngineLayoutOptions;
@@ -479,6 +480,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly onDoubleClickZoomLifecycle?: (event: GraphInputDoubleClickZoomEvent) => void;
     readonly onPanCancel?: (reason: string) => void;
     readonly onSelectionChange?: (selection: GraphSelectionState, proposal?: GraphRegionProposal) => void;
+    readonly onSelectedRowChange?: (row: GraphRowTarget | null, path: GraphRowPath | null) => void;
     readonly onPinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void;
     readonly onRegionChange?: (event: GraphRegionEvent) => void;
     readonly onHoverChange?: (target: GraphHoverTarget | null) => void;
@@ -527,6 +529,29 @@ function GraphResultList(props: GraphResultListProps): React.ReactElement;
 interface GraphResultListProps extends GraphResultListOptions {
     readonly state: GraphResultListState;
     readonly className?: string;
+}
+
+// GraphRow
+function GraphRow({ id, selectable, children, onKeyDown, onFocus, ...props }: GraphRowProps): React.ReactElement;
+
+// GraphRowPath
+interface GraphRowPath {
+    readonly rows: readonly GraphRowTarget[];
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphRowProps
+interface GraphRowProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'id'> {
+    readonly id: string;
+    readonly selectable?: boolean;
+    readonly children?: React.ReactNode;
+}
+
+// GraphRowTarget
+interface GraphRowTarget {
+    readonly nodeId: GraphId;
+    readonly rowId: string;
 }
 
 // GraphSearch

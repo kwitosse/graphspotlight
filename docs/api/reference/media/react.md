@@ -151,7 +151,8 @@ export function TeamMap(props: {
   belong to the default renderer. With your own `rendererFactory`, pass them to that
   renderer. An object written inline is fine here.
 - `edgeAnchors` returns the points where an edge starts and ends, for example
-  ports.
+  ports. For rows of a card, use
+  [`GraphRow`](#connect-edges-to-rows-inside-a-card) instead.
 - `onNodeDoubleClick` runs after the two `onNodeClick` calls of the same double
   click.
 
@@ -315,6 +316,87 @@ cards without overlaps and ends the edges at their border:
   [Image export](bitmap-export.md) leaves the cards out.
 - It needs the Canvas renderer. For cards without React, or with full control over
   the layer, see [measured HTML nodes](measured-html-nodes.md).
+
+### Connect edges to rows inside a card
+
+For a database schema or the columns of a data pipeline, lead each line from row to
+row. Wrap the rows in `GraphRow`, and name them in the attributes of the edge:
+
+```tsx
+import { Graph, GraphRow } from '@graphspotlight/react'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+interface Table {
+  columns: string[]
+}
+
+const layout = createHierarchicalLayout<Table>({
+  direction: 'LR',
+  edgeRouting: 'orthogonal'
+})
+const graph = {
+  nodes: [
+    { id: 'orders', data: { columns: ['id', 'customer_id'] } },
+    { id: 'customers', data: { columns: ['id', 'name'] } }
+  ],
+  edges: [
+    {
+      source: 'orders',
+      target: 'customers',
+      attributes: { sourceRow: 'customer_id', targetRow: 'id' }
+    }
+  ]
+}
+
+export const Schema = () => (
+  <Graph<Table>
+    graph={graph}
+    layout={layout}
+    renderNode={({ id, data }) => (
+      <div className="table">
+        <strong>{id}</strong>
+        {data?.columns.map((name) => (
+          <GraphRow key={name} id={name} className="column">
+            {name}
+          </GraphRow>
+        ))}
+      </div>
+    )}
+    style={{ height: 600 }}
+  />
+)
+```
+
+- A line ends at the side of the card, beside its row. It follows when the card
+  changes its size, when rows move, and when the content of a card scrolls. If a row
+  is not there, for example in a closed card, the line ends at the border of the card.
+- The rows are at the left and right sides, so the directions `LR` and `RL` suit them
+  best. Lines have right angles. With the edge shape `curve-horizontal`, they bend.
+- A click on a row highlights everything that leads to it and everything that it leads
+  to, across all cards. A second click, the Escape key or a click elsewhere ends that.
+  Rows on the path have the attribute `data-on-path`, and the selected one has
+  `data-selected`. `GraphRow` has no look of its own, so style them:
+
+  ```css
+  .column[data-on-path] {
+    background: #e0e7ff;
+  }
+  .column[data-selected] {
+    font-weight: 700;
+  }
+  ```
+
+- `onSelectedRowChange(row, path)` tells your app which rows, nodes and edges are on
+  the path. With `selectedRow`, your app decides which row is selected. The path is
+  highlighted instead of the `highlight` prop.
+- With the keyboard, select the card first. The Tab key then reaches its rows, and
+  Enter selects one. `selectable={false}` makes a row only a place for lines.
+- `edgeAnchors` still wins for the edges that it returns points for.
+
+<a href="../../storybook/?path=/story/card-rows--columns-of-tables" target="_self">The
+Storybook example</a> closes and opens tables. The
+[database schema template](../../templates/index.html#database-schema) is a finished
+view to copy.
 
 ## Center a node and save an image
 

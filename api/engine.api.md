@@ -312,6 +312,7 @@ interface GraphEdgeAnchorInput<NodeData = unknown, EdgeData = unknown> {
     readonly edge: GraphEdge<EdgeData>;
     readonly source: RenderNode<NodeData>;
     readonly target: RenderNode<NodeData>;
+    readonly route?: readonly WorldPoint[];
 }
 
 // GraphEdgeAnchorResolver
