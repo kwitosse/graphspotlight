@@ -54,6 +54,22 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
 - libavoid is missing, because its license (LGPL) needs a decision first. yFiles
   and Ogma are missing, because their licenses do not allow it.
 
+## Customizations
+
+`browser/customizations.ts` makes ten typical changes to the look and behavior,
+each with the public packages only. One command counts their lines and measures
+the script time per frame with 10,000 nodes and 20,000 edges:
+
+```bash
+node benchmarks/sota/customizations.mjs
+```
+
+`--base ../other-checkout` measures the built packages of another checkout in
+turns with these. `--only charts,ownShape` and `--actions pan,zoom` limit the
+run. `--renderer webgl` measures the five that WebGL can draw. `update` changes the
+data of one node per frame. Without a graphics card the pictures take long, so the
+full run needs a few minutes.
+
 ## Compare two versions
 
 ```bash
