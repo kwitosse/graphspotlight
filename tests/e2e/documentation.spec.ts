@@ -497,7 +497,7 @@ for (const width of [320, 390]) {
       await copy.tap()
       await expect
         .poll(() => readClipboard(page, browserName))
-        .toContain('createRoot')
+        .toContain('<Graph')
       await page.locator('h1').first().scrollIntoViewIfNeeded()
       await page.screenshot({
         path: testInfo.outputPath(`first-graph-${width}.png`)
