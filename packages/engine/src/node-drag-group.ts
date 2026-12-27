@@ -1,4 +1,4 @@
-import type { Point } from '@graphspotlight/core'
+import type { GraphNode, Point } from '@graphspotlight/core'
 import type {
   GraphNodeDragGroupMember,
   GraphNodeDragGroupOptions,
@@ -12,6 +12,7 @@ interface Host {
   snapshot(): RenderSnapshot
   sourceVersion(): number
   sourceKey(key: string, index: number): boolean
+  sourceNode(key: string): GraphNode | undefined
   canDrag(id: string | number): boolean
   selection(): readonly (string | number)[]
   valid(): boolean
@@ -27,6 +28,7 @@ const retiredHost: Host = {
   },
   sourceVersion: () => 0,
   sourceKey: () => false,
+  sourceNode: () => undefined,
   canDrag: () => false,
   selection: () => [],
   valid: () => false,
@@ -35,7 +37,18 @@ const retiredHost: Host = {
   freeze() {},
   publish: () => false
 }
-export function dragGroupLimits(options: GraphNodeDragGroupOptions) {
+/** Dragging a view group instead of the selection. */
+interface ViewGroup {
+  readonly id: string
+  /** Hidden nodes move along, so that they are in the box when they appear. */
+  readonly movesHidden: boolean
+}
+/** People see a box, and not how many nodes it holds. */
+const MAX_GROUP_NODES = 2048
+
+export function dragGroupLimits(
+  options: Omit<GraphNodeDragGroupOptions, 'anchorId'>
+) {
   const limit = (
     key: 'maxDragNodes' | 'maxDragSelectionIds' | 'maxDragViewNodes',
     fallback: number,
@@ -54,9 +67,19 @@ export function dragGroupLimits(options: GraphNodeDragGroupOptions) {
 }
 export function createNodeDragGroup(
   host: Host,
-  options: GraphNodeDragGroupOptions
+  options: Omit<GraphNodeDragGroupOptions, 'anchorId'> & {
+    /** Left out for a view group, which takes its first member. */
+    readonly anchorId?: GraphNodeDragGroupOptions['anchorId']
+  },
+  viewGroup?: ViewGroup
 ): GraphNodeDragGroupStart {
-  const limits = dragGroupLimits(options)
+  const limits = viewGroup
+    ? {
+        ...dragGroupLimits(options),
+        nodes: MAX_GROUP_NODES,
+        selection: Infinity
+      }
+    : dragGroupLimits(options)
   if (
     !Array.isArray(options.selectedNodeIds) ||
     options.selectedNodeIds.length > limits.selection
@@ -72,13 +95,16 @@ export function createNodeDragGroup(
     selected.add(String(id))
   }
   if (
+    !viewGroup &&
     typeof options.anchorId !== 'string' &&
     (typeof options.anchorId !== 'number' || !Number.isFinite(options.anchorId))
   )
     throw new TypeError('Invalid drag anchor ID.')
   const anchor = String(options.anchorId)
-  if (!selected.has(anchor)) return { ok: false, reason: 'anchor-unselected' }
+  if (!viewGroup && !selected.has(anchor))
+    return { ok: false, reason: 'anchor-unselected' }
   const selectionMatches = () => {
+    if (viewGroup) return true
     const ids = host.selection()
     if (ids.length > limits.selection) return false
     const actual = [...new Set(ids.map(String))]
@@ -124,15 +150,35 @@ export function createNodeDragGroup(
       )
       capturedIndices.set(node.key, index)
     }
+    if (viewGroup?.movesHidden)
+      for (const key of selected) {
+        const node = found.has(key) ? undefined : host.sourceNode(key)
+        if (!node?.position || !finite(node.position)) continue
+        if (result.length >= limits.nodes) return 'member-budget'
+        found.add(key)
+        const position = Object.freeze({ ...node.position })
+        result.push(
+          Object.freeze({
+            id: node.id,
+            key,
+            initialPosition: position,
+            position
+          })
+        )
+      }
     skipped['filtered-or-missing'] = selected.size - found.size
-    return result.some((node) => node.key === anchor)
-      ? result
-      : 'anchor-ineligible'
+    return viewGroup
+      ? result.length > 0
+        ? result
+        : 'anchor-ineligible'
+      : result.some((node) => node.key === anchor)
+        ? result
+        : 'anchor-ineligible'
   }
   const preflight = capture()
   if (typeof preflight === 'string') return { ok: false, reason: preflight }
   if (!host.valid()) return { ok: false, reason: 'owner-changed' }
-  host.freeze(options.anchorId)
+  host.freeze(options.anchorId ?? preflight[0]!.id)
   if (!host.valid() || !selectionMatches())
     return { ok: false, reason: 'owner-changed' }
   const members = capture()
@@ -146,7 +192,8 @@ export function createNodeDragGroup(
   let state: GraphNodeDragGroupState = Object.freeze({
     members: Object.freeze(members),
     delta: Object.freeze({ x: 0, y: 0 }),
-    skipped: Object.freeze(skipped)
+    skipped: Object.freeze(skipped),
+    ...(viewGroup && { groupId: viewGroup.id })
   })
   const valid = () => {
     if (
@@ -159,6 +206,11 @@ export function createNodeDragGroup(
     const snapshot = host.snapshot()
     if (snapshot.nodes.length > limits.view) return false
     for (const member of members) {
+      if (!capturedIndices.has(member.key)) {
+        const position = host.sourceNode(member.key)?.position
+        if (!position || !finite(position)) return false
+        continue
+      }
       const index = capturedIndices.get(member.key)!,
         node = snapshot.nodes[index]
       if (

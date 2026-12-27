@@ -35,7 +35,7 @@ and apply the result with `engine.applyLayoutResult`. The engine validates curre
 source/view/geometry provenance before accepting artifacts. Automatic measurements
 cover base node bodies; use padding for persistent strokes and decorations.
 
-After dragging, run the router again. It validates
+After a change in your own code, run the router again. It validates
 cached paths against current obstacles and reuses valid unrelated routes. Moving
 an endpoint or changing its size/padding, sibling membership, or a blocking
 rectangle reroutes affected paths. The engine clears old artifacts immediately on
@@ -48,6 +48,35 @@ edge's endpoints. During remeasurement the renderer shows its ordinary fallback.
 After the host has measured the updated cards, run the router again.
 The same router can reuse a path after validating it against the current
 obstacles. Results from runs started before the edit cannot restore a stale path.
+
+## After a drag
+
+With `rerouteOnDrag`, the engine does this by itself when someone has moved a node:
+
+```ts
+import type { GraphId } from '@graphspotlight/core'
+
+const portSides = (id: GraphId) =>
+  id === 'calls' ? ({ source: 'right' } as const) : undefined
+
+const engine = createGraphEngine({
+  graph: positionedGraph,
+  renderer,
+  layout: createObstacleRouter({ clearance: 12, portSides }),
+  rerouteOnDrag: { clearance: 12, portSides }
+})
+```
+
+`true` uses the default distances. Repeat the options of your router here, because
+the engine does not read them from the layout. It routes only the edges of moved
+nodes and those that a moved node now covers. All other routes stay, also during the
+drag and after other changes to the data. If you change node sizes or labels, run the
+router again.
+
+It also works after the hierarchical layout and after your own layouts that return
+edge routes. Where the clearance leaves no way between two nodes, it tries again with
+2 units. An edge that still has no way becomes a straight line. `getDiagnostics()` of
+your router does not include these runs.
 
 ## How lines are chosen
 

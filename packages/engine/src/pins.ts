@@ -228,6 +228,7 @@ export function asideNodes<NodeData, EdgeData>(
     const size =
       getSourceNodeSize(attributes) ??
       runtime.nodeMeasurements.get(key) ??
+      runtime.fittedNodes.get(key)?.size ??
       measured.get(key) ??
       DEFAULT_SIZE
     return {
@@ -236,7 +237,7 @@ export function asideNodes<NodeData, EdgeData>(
       y: place.y,
       width: size.width,
       height: size.height,
-      below: label ? LABEL_ROOM : 0,
+      below: label && !runtime.fittedNodes.has(key) ? LABEL_ROOM : 0,
       groups: groups.get(key)
     }
   })

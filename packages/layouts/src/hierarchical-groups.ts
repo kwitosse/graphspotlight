@@ -15,6 +15,11 @@ export interface GroupedBox {
   y: number
   readonly width: number
   readonly height: number
+  /**
+   * For a group that is one box here: the room for its border, which the box
+   * includes. The groups around it have room for that border as well.
+   */
+  readonly room?: LayoutPadding
 }
 
 /** An open group with at least one node, or the space around all groups. */
@@ -245,8 +250,16 @@ export function separateGroups(
     const first = Math.min(...units.map((unit) => unit.first))
     const last = Math.max(...units.map((unit) => unit.last))
     const { padding } = branch
-    ranks[first].before = Math.max(ranks[first].before, padding[start])
-    ranks[last].after = Math.max(ranks[last].after, padding[end])
+    /** What the boxes of a rank do not include yet. */
+    const missing = (rank: number, side: typeof start | typeof end) =>
+      Math.max(
+        ...nodes.flatMap(({ box, rank: own }) =>
+          own === rank ? padding[side] - (box.room?.[side] ?? 0) : []
+        ),
+        0
+      )
+    ranks[first].before = Math.max(ranks[first].before, missing(first, start))
+    ranks[last].after = Math.max(ranks[last].after, missing(last, end))
     let from = Infinity
     let to = -Infinity
     for (const unit of units) {
@@ -255,8 +268,15 @@ export function separateGroups(
     }
     // Boxes are measured from their nodes, not from the boxes inside them.
     for (const { box } of nodes) {
-      from = Math.min(from, box[across] - box[breadth] / 2 - padding[low])
-      to = Math.max(to, box[across] + box[breadth] / 2 + padding[high])
+      const { room = NO_ROOM } = box
+      from = Math.min(
+        from,
+        box[across] - box[breadth] / 2 - Math.max(0, padding[low] - room[low])
+      )
+      to = Math.max(
+        to,
+        box[across] + box[breadth] / 2 + Math.max(0, padding[high] - room[high])
+      )
     }
     return {
       id: branch,

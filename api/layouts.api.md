@@ -569,6 +569,7 @@ type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal';
 // HierarchicalLayoutOptions
 interface HierarchicalLayoutOptions {
     readonly direction?: HierarchicalLayoutDirection;
+    readonly groupDirections?: Readonly<Record<string, HierarchicalLayoutDirection>>;
     readonly rankSpacing?: number;
     readonly nodeSpacing?: number;
     readonly edgeSpacing?: number;
@@ -851,6 +852,7 @@ interface LayoutNodePosition {
     readonly id: GraphId;
     readonly key: InternalGraphId;
     readonly position: Point;
+    readonly outward?: number;
 }
 
 // LayoutOutputRequest
@@ -1418,6 +1420,7 @@ interface ResolvedHierarchicalLayoutOptions {
     readonly maxLeavesPerLayer?: number;
     readonly maxLayersPerRow?: number;
     readonly direction: HierarchicalLayoutDirection;
+    readonly groupDirections?: Readonly<Record<string, HierarchicalLayoutDirection>>;
     readonly rankSpacing: number;
     readonly nodeSpacing: number;
     readonly edgeSpacing: number;
@@ -1872,11 +1875,17 @@ function isLayoutAbortError(error: unknown): error is LayoutAbortError;
 // isLayoutWorkerResponse
 function isLayoutWorkerResponse(value: unknown): value is LayoutWorkerResponseMessage;
 
+// isRightAngledPicture @internal
+function isRightAngledPicture(nodes: readonly ReroutePlace[], edges: readonly RerouteEdge[], routes: readonly LayoutEdgeRoute[]): boolean;
+
 // isSameLayoutConfiguration
 function isSameLayoutConfiguration(a: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined, b: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined): boolean;
 
 // packCircles
 function packCircles(items: readonly CirclePackItem[], options?: CirclePackSpacing): readonly PackedCircle[];
+
+// rerouteEdges @internal
+function rerouteEdges({ nodes, edges, routes, movedKeys, earlier: before, rightAngled, options, check }: RerouteInput): Promise<RerouteResult>;
 
 // resolveObstacleRouterOptions @internal
 function resolveObstacleRouterOptions(options?: ObstacleRouterOptions): ResolvedObstacleRouterOptions;
@@ -1886,4 +1895,50 @@ function serveLayoutWorker(scope: LayoutWorkerScope, handler: LayoutWorkerHandle
 
 // validateSimulationFrame @internal
 function validateSimulationFrame(frame: SimulationFrame, expected: ReadonlyMap<InternalGraphId, LayoutNodePosition['id']>, sequence: number, previousTick: number, maximumTick: number): void;
+```
+
+## Used by the exports, but not exported
+
+```ts
+// RerouteEdge @internal
+interface RerouteEdge extends RoutingEnds {
+    readonly id: GraphId;
+    readonly key: string;
+}
+
+// RerouteInput @internal
+interface RerouteInput {
+    readonly nodes: readonly RerouteNode[];
+    readonly edges: readonly RerouteEdge[];
+    readonly routes: readonly LayoutEdgeRoute[];
+    readonly movedKeys: ReadonlySet<string>;
+    readonly earlier: ReadonlyMap<string, LayoutEdgeRoute | null>;
+    readonly rightAngled: boolean;
+    readonly options: ResolvedObstacleRouterOptions;
+    readonly check: () => void;
+}
+
+// RerouteNode @internal
+interface RerouteNode extends ReroutePlace {
+    readonly size: LayoutSize;
+    readonly padding: LayoutPadding;
+}
+
+// ReroutePlace @internal
+interface ReroutePlace {
+    readonly key: string;
+    readonly position: Point;
+}
+
+// RerouteResult @internal
+interface RerouteResult {
+    readonly routes: readonly LayoutEdgeRoute[];
+    readonly earlier: ReadonlyMap<string, LayoutEdgeRoute | null>;
+}
+
+// RoutingEnds
+interface RoutingEnds {
+    readonly sourceKey: string;
+    readonly targetKey: string;
+}
 ```

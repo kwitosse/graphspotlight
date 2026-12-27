@@ -124,7 +124,8 @@ describe('circular layout', () => {
     expect(result.positions[0]).toEqual({
       id: 'a',
       key: 'a',
-      position: { x: 1, y: 2 }
+      position: { x: 1, y: 2 },
+      outward: Math.atan2(2, 1)
     })
     expectPointCloseTo(result.positions[1].position, {
       x: -DEFAULT_CIRCULAR_LAYOUT_RADIUS,

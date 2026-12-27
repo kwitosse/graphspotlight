@@ -28,12 +28,16 @@ import {
   normalizeDisplayDetailOptions,
   type SceneExtentItem,
   fitSceneExtents,
-  selfLoopExtents
+  selfLoopExtents,
+  isOutside
 } from '@graphspotlight/renderer/internal'
 import type { GraphId, Point } from '@graphspotlight/core'
 import { measureContainer } from './engine-lifecycle.js'
 import { invalidateRegion } from './engine-position-work.js'
-import { estimateNodeLabelBlock } from './node-label-block.js'
+import {
+  estimateNodeLabelBlock,
+  outsideLabelExtent
+} from './node-label-block.js'
 import type {
   GraphEngineFitOptions,
   GraphEngineLayoutOptions
@@ -410,12 +414,14 @@ export function fitViewport<NodeData, EdgeData>(
     const fit = { ...options, maxZoom: options.maxZoom ?? FIT_MAX_ZOOM }
     const scene = createRenderSnapshot(runtime)
     const keys = visibleNodeKeys(runtime, nodeIds)
-    const items = sceneExtentItems(runtime, keys, positions, scene)
+    const items = sceneExtentItems(runtime, keys, result, scene)
     if (items.length === 0) return viewport
     return fitSceneExtents(
       viewport,
       options.extent === 'positions'
-        ? items.map(({ center }) => ({ center, halfWidth: 0, halfHeight: 0 }))
+        ? items.flatMap(({ center, margin }) =>
+            margin ? [] : [{ center, halfWidth: 0, halfHeight: 0 }]
+          )
         : [...items, ...loopExtentItems(scene, items)],
       fit
     )
@@ -427,7 +433,7 @@ export function fitViewport<NodeData, EdgeData>(
       options
     )
   const scene = createRenderSnapshot(runtime)
-  const bodies = sceneExtentItems(runtime, undefined, positions, scene)
+  const bodies = sceneExtentItems(runtime, undefined, result, scene)
   const items: SceneExtentItem[] = [
     ...bodies,
     ...loopExtentItems(scene, bodies)
@@ -513,14 +519,18 @@ function pointBounds(points: readonly Point[]): SceneExtentItem | undefined {
 export function sceneExtentItems<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   keys?: ReadonlySet<string>,
-  positions?: ReadonlyMap<string, Point>,
+  /** A layout that is about to apply. */
+  result?: LayoutResult | null,
   render = createRenderSnapshot(runtime)
 ): (SceneExtentItem & { readonly key: string })[] {
+  const placed = new Map(result?.positions.map((node) => [node.key, node]))
   const labels = new Map(
     render.labels
       .filter(
         (label) =>
-          label.ownerType === 'node' && label.layoutCenter === undefined
+          label.ownerType === 'node' &&
+          label.layoutCenter === undefined &&
+          !label.scalesWithZoom
       )
       .map((label) => [label.ownerKey, label])
   )
@@ -529,14 +539,25 @@ export function sceneExtentItems<NodeData, EdgeData>(
     if (
       !node.style.visible ||
       (keys &&
-        (!keys.has(node.key) ||
-          (node.needsLayout && !positions?.has(node.key))))
+        (!keys.has(node.key) || (node.needsLayout && !placed.has(node.key))))
     )
       continue
-    const label = labels.get(node.key)
+    const own = placed.get(node.key)
+    const center = own?.position ?? node.position
+    let label = labels.get(node.key)
+    if (label?.style.placement === 'outside') {
+      if (own) label = { ...label, outward: own.outward }
+      if (isOutside(label)) {
+        items.push({
+          key: node.key,
+          ...outsideLabelExtent(label, node, center)
+        })
+        label = undefined
+      }
+    }
     items.push({
       key: node.key,
-      center: positions?.get(node.key) ?? node.position,
+      center,
       halfWidth: node.size.width / 2,
       halfHeight: node.size.height / 2,
       ...(label

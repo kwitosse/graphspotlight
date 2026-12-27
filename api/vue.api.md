@@ -112,6 +112,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
     };
+    rerouteOnDrag: {
+        default: boolean;
+        type: PropType<ObstacleRouterOptions | boolean>;
+    };
     selection: {
         type: PropType<GraphSelectionInput>;
     };
@@ -259,6 +263,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
     };
+    rerouteOnDrag: {
+        default: boolean;
+        type: PropType<ObstacleRouterOptions | boolean>;
+    };
     selection: {
         type: PropType<GraphSelectionInput>;
     };
@@ -315,6 +323,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     layout: CustomGraphLayout<any, any> | null;
     makeRoom: boolean;
     pinOnDrag: boolean;
+    rerouteOnDrag: ObstacleRouterOptions | boolean;
     tooltip: GraphTooltipContent<any, any> | boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 

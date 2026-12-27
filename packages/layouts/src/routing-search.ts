@@ -1,0 +1,230 @@
+import type { GraphId, Point } from '@graphspotlight/core'
+import type {
+  ObstaclePortSide,
+  ResolvedObstacleRouterOptions
+} from './obstacle-router-options.js'
+import {
+  RoutingWorkLimit,
+  searchRoute,
+  validRoute,
+  type BoxIndex,
+  type RoutingBox,
+  type RoutingBudget,
+  type RoutingEnds,
+  type UsedLine
+} from './routing-grid.js'
+import { separateRoutes, type SeparableRoute } from './routing-lanes.js'
+import type { LayoutEdgeRoute, LayoutPadding, LayoutSize } from './types.js'
+
+const sideNames: readonly ObstaclePortSide[] = [
+  'top',
+  'right',
+  'bottom',
+  'left'
+]
+
+/** Longest work between two chances for the page to respond. */
+const YIELD_MS = 8
+
+function sideIndex(side: ObstaclePortSide | undefined): number | undefined {
+  if (side === undefined) return undefined
+  const index = sideNames.indexOf(side)
+  if (index < 0) throw new RangeError('Unknown obstacle port side.')
+  return index
+}
+
+export interface RoutedEdge extends RoutingEnds {
+  readonly id: GraphId
+  readonly key: string
+  readonly sourceSide: number | undefined
+  readonly targetSide: number | undefined
+}
+
+/** One edge that needs a route, and what became of it. */
+export interface RouteJob {
+  readonly edge: RoutedEdge
+  readonly source: RoutingBox
+  readonly target: RoutingBox
+  /** All edges between the same two nodes, in a fixed order. */
+  readonly siblings: readonly string[]
+  readonly length: number
+  status: 'routed' | 'reused' | 'no-path' | 'work-limit'
+  route: LayoutEdgeRoute | undefined
+}
+
+/** The edge with its fixed sides, which the application may choose. */
+export function readRoutedEdge(
+  { id, key, sourceKey, targetKey }: Omit<RoutedEdge, `${string}Side`>,
+  { portSides }: Pick<ResolvedObstacleRouterOptions, 'portSides'>
+): RoutedEdge {
+  const sides = portSides?.(id)
+  return {
+    sourceSide: sideIndex(sides?.source),
+    targetSide: sideIndex(sides?.target),
+    id,
+    key,
+    sourceKey,
+    targetKey
+  }
+}
+
+/** The same key for all edges between two nodes, in both directions. */
+export function pairOf({ sourceKey, targetKey }: RoutingEnds): string {
+  return JSON.stringify([sourceKey, targetKey].sort())
+}
+
+export function createRouteJob(
+  edge: RoutedEdge,
+  source: RoutingBox,
+  target: RoutingBox,
+  siblings: readonly string[]
+): RouteJob {
+  return {
+    edge,
+    source,
+    target,
+    siblings,
+    length:
+      Math.abs(source.center.x - target.center.x) +
+      Math.abs(source.center.y - target.center.y),
+    status: 'no-path',
+    route: undefined
+  }
+}
+
+/** The measured node with its padding and the clearance around it. */
+export function createRoutingBox(
+  node: {
+    readonly key: string
+    readonly position: Point
+    readonly size: LayoutSize
+    readonly padding: LayoutPadding
+  },
+  clearance: number
+): RoutingBox {
+  const { key, position, size, padding } = node
+  const box = {
+    key,
+    center: Object.freeze({ ...position }),
+    left: position.x - size.width / 2 - padding.left - clearance,
+    right: position.x + size.width / 2 + padding.right + clearance,
+    top: position.y - size.height / 2 - padding.top - clearance,
+    bottom: position.y + size.height / 2 + padding.bottom + clearance
+  }
+  if (
+    ![box.left, box.right, box.top, box.bottom].every(Number.isFinite) ||
+    (size.width + padding.left + padding.right + clearance * 2 > 0 &&
+      box.left === box.right) ||
+    (size.height + padding.top + padding.bottom + clearance * 2 > 0 &&
+      box.top === box.bottom)
+  )
+    throw new RangeError('Routing bounds are not representable.')
+  return Object.freeze(box)
+}
+
+/** Counts the work of one run and lets the page respond in between. */
+export function createRoutingBudget(
+  options: ResolvedObstacleRouterOptions,
+  check: () => void
+): RoutingBudget {
+  let yielded = 0
+  return {
+    checks: 0,
+    visited: 0,
+    maxChecks: options.maxSegmentChecks,
+    maxVisited: options.maxVisited,
+    maxGridPoints: options.maxGridPoints,
+    checkpoint: async () => {
+      check()
+      if (performance.now() - yielded < YIELD_MS) return
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      yielded = performance.now()
+      check()
+    }
+  }
+}
+
+/** Runs one step for an edge, which misses out when the work limit is reached. */
+export async function attemptRoute(
+  job: RouteJob,
+  budget: RoutingBudget,
+  work: () => void | Promise<void>
+): Promise<void> {
+  try {
+    if (
+      budget.checks >= budget.maxChecks ||
+      budget.visited >= budget.maxVisited
+    )
+      throw new RoutingWorkLimit()
+    await work()
+  } catch (error) {
+    if (!(error instanceof RoutingWorkLimit)) throw error
+    job.status = 'work-limit'
+  }
+}
+
+/**
+ * Finds a way for each of these edges around the boxes. Routes that are already
+ * `placed` stay where they are, and the new ones keep a distance from them.
+ */
+export async function routeJobs(
+  open: RouteJob[],
+  placed: readonly SeparableRoute[],
+  index: BoxIndex,
+  laneSpacing: number,
+  budget: RoutingBudget
+): Promise<void> {
+  const used: UsedLine[] = []
+  const use = ({ ends, points }: SeparableRoute) => {
+    for (let at = 1; at < points.length; at++) {
+      const a = points[at - 1],
+        b = points[at]
+      // The grid has no place for a slanted line.
+      if (a.x !== b.x && a.y !== b.y) continue
+      used.push({ ends, a, b, fixed: at === 1 || at === points.length - 1 })
+    }
+  }
+  placed.forEach(use)
+  // Short edges have the fewest ways to go, so they choose first.
+  open.sort((a, b) => a.length - b.length)
+  const found: (SeparableRoute & { readonly job: RouteJob })[] = []
+  for (const job of open) {
+    const { edge, source, target, siblings } = job
+    job.status = 'no-path'
+    await budget.checkpoint()
+    await attemptRoute(job, budget, async () => {
+      const points = await searchRoute({
+        source,
+        target,
+        boxes: index,
+        used,
+        budget,
+        lane: siblings.indexOf(edge.key),
+        sourceSide: edge.sourceSide,
+        targetSide: edge.targetSide
+      })
+      if (!points || !validRoute(points, source, target, index, budget)) return
+      job.status = 'routed'
+      const route = { job, ends: edge, points }
+      use(route)
+      found.push(route)
+    })
+  }
+  const separated = separateRoutes(found, placed, index, laneSpacing, budget)
+  found.forEach(({ job, points }, at) => {
+    const { edge, source, target } = job
+    let final = separated[at]
+    try {
+      if (!validRoute(final, source, target, index, budget)) final = points
+    } catch (error) {
+      if (!(error instanceof RoutingWorkLimit)) throw error
+      final = points
+    }
+    job.route = Object.freeze({
+      id: edge.id,
+      key: edge.key,
+      kind: 'polyline',
+      points: final
+    })
+  })
+}

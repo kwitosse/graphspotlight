@@ -59,6 +59,9 @@ Hidden, filtered, synthetic and fixed/controlled simulation nodes are excluded;
 the terminal group report explains exclusions. Nodes outside the viewport can
 still belong to the visible view. Core numeric/string ID aliases share one owner.
 
+To drag a [view group](nested-groups.md#drag-a-group-by-its-box) by its box, use
+`dragGroups`. It needs no selection.
+
 All members use one cumulative world delta from the initial pointer grab and
 the current camera, preserving relative positions during pan/zoom. Each changed
 movement publishes one atomic position batch, including a final distinct pointer
@@ -251,8 +254,45 @@ The React, Vue, Svelte and Angular components show these cursors by default. Set
 | `'zoom'` | zooms at the pointer (default)   | full-screen graphs              |
 | `'pan'`  | moves the graph                  | diagram editors, trackpad users |
 | `'page'` | scrolls the page                 | a graph inside a longer page    |
+| `'auto'` | trackpad moves, mouse zooms      | people with either device       |
 
 Pinching and Ctrl or Command with the wheel zoom in every mode.
+
+`'auto'` guesses the device from the size and direction of the steps, because
+browsers do not name it. Some mice report small, smooth steps and then move the
+graph. Offer your users a setting if that matters.
+
+## A graph inside a page that scrolls
+
+Set `sharedScroll: true` when people scroll past the graph. It replaces
+`wheelAction` and `touchOwnership`:
+
+| Input                         | What happens                        |
+| ----------------------------- | ----------------------------------- |
+| Mouse wheel, one finger       | scrolls the page                    |
+| Ctrl or Command and the wheel | zooms the graph                     |
+| Two fingers                   | move and zoom the graph             |
+| Tap                           | selects, as before                  |
+| Dragging with the mouse       | moves the graph or a node as before |
+
+Whoever scrolls over the graph sees a short hint. Translate it, or pass an empty
+string for no hint:
+
+```tsx
+<Graph
+  graph={graph}
+  interactive={{
+    sharedScroll: {
+      wheelHint: 'Strg + Mausrad vergrößert den Graphen',
+      touchHint: 'Den Graphen mit zwei Fingern bewegen'
+    }
+  }}
+/>
+```
+
+Style the hint with the class `graphspotlight-scroll-hint` or the CSS variables
+`--graphspotlight-scroll-hint-background`, `-color` and `-font`. One finger does
+not move nodes in this mode.
 
 ## Highlight neighbors on hover
 

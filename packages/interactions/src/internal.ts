@@ -6,7 +6,11 @@
  * @internal
  */
 
-export { handleGraphPointerDown, handleGraphWheel } from './dom.js'
+export {
+  handleGraphPointerDown,
+  handleGraphWheel,
+  isGraphWheelTarget
+} from './dom.js'
 export {
   createGraphSourceUpdates,
   type GraphSourceUpdateHost,
@@ -25,6 +29,11 @@ export {
 } from './hover-effects.js'
 export { updateHover } from './hover.js'
 export { isGraphKeyTarget } from './item-list.js'
+export {
+  attachSharedScroll,
+  graphTouchAction,
+  loadSharedScroll
+} from './shared-scroll.js'
 export { sameLabelHit } from './label-hit.js'
 
 // Also in the root entry. The packages that every graph loads take them from

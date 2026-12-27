@@ -954,6 +954,12 @@ interface GraphColorTheme {
     };
 }
 
+// GraphGroupDragOptions
+interface GraphGroupDragOptions {
+    readonly groupId: string;
+    readonly maxDragViewNodes?: number;
+}
+
 // GraphImageAssetFallback
 interface GraphImageAssetFallback {
     readonly ownerType: 'edge' | 'node';
@@ -1139,6 +1145,7 @@ type GraphNodeDragGroupStart = {
 // GraphNodeDragGroupState
 interface GraphNodeDragGroupState {
     readonly members: readonly GraphNodeDragGroupMember[];
+    readonly groupId?: string;
     readonly delta: Readonly<Point>;
     readonly skipped: Readonly<Record<string, number>>;
     readonly reason?: string;
@@ -1674,6 +1681,18 @@ interface NodeBadge {
 // NodeBadgePosition
 type NodeBadgePosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
 
+// NodeLabelFit
+interface NodeLabelFit {
+    readonly padding?: number | {
+        readonly x?: number;
+        readonly y?: number;
+    };
+    readonly maxWidth?: number;
+    readonly maxLines?: number;
+    readonly minWidth?: number;
+    readonly minHeight?: number;
+}
+
 // NodeLabelPresentationOptions
 interface NodeLabelPresentationOptions {
     readonly avoidNodeOverlap?: boolean;
@@ -1846,7 +1865,9 @@ interface RenderLabel {
     readonly text: string;
     readonly layoutCenter?: WorldPoint;
     readonly position: WorldPoint;
+    readonly outward?: number;
     readonly screenOffset?: ScreenPoint;
+    readonly scalesWithZoom?: boolean;
     readonly pathAnchor?: EdgeLabelPathAnchor;
     readonly style: ResolvedLabelStyle;
 }
@@ -1875,6 +1896,7 @@ interface RenderLabelPlacement {
     readonly worldCenter: WorldPoint | null;
     readonly bounds: LabelRectangle | null;
     readonly fallback?: 'owner';
+    readonly rotation?: number;
 }
 
 // RenderNode
@@ -2037,7 +2059,7 @@ interface ResolvedInteractionStyleSet {
 
 // ResolvedLabelStyle
 interface ResolvedLabelStyle {
-    readonly placement?: 'below' | 'inside';
+    readonly placement?: 'below' | 'inside' | 'outside';
     readonly priority?: number;
     readonly maxWidth?: number;
     readonly maxLines?: number;
@@ -2074,6 +2096,7 @@ interface ResolvedNodeStyle {
     readonly image?: string;
     readonly imageFit?: 'contain' | 'cover';
     readonly badges?: readonly NodeBadge[];
+    readonly fitLabel?: NodeLabelFit | boolean;
 }
 
 // ResolvedTheme
