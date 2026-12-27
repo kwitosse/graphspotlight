@@ -84,6 +84,9 @@ function groupBoxAt<N, E>(engine: GraphEngine<N, E>, point: {
     readonly y: number;
 }, padding?: number, nestedPadding?: number): GraphViewGroupSnapshot | undefined;
 
+// hasNoPlaces
+function hasNoPlaces(graph: RawGraphInput | undefined): boolean;
+
 // isArranging
 function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): boolean;
 

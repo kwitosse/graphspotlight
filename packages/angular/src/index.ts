@@ -49,6 +49,7 @@ import {
 } from '@graphspotlight/engine'
 import {
   awaitsFirstLayout,
+  hasNoPlaces,
   centerGraphOnNode,
   createGraphPins,
   finishLayout,
@@ -1013,10 +1014,7 @@ export class GraphComponent {
     let needsLayout =
       !preserve || (first && !this.restored) || requested || layoutChanged
     // The positions of an old layout are no reason to keep them.
-    const anew =
-      !first &&
-      layoutChanged &&
-      graph.nodes.every(({ position }) => position === undefined)
+    const anew = !first && layoutChanged && hasNoPlaces(graph)
     try {
       if (this.appliedGraph !== graph) {
         if (this.applied.viewFilters !== this.presentation().viewFilters) {
