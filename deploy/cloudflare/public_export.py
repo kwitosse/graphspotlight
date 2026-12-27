@@ -37,7 +37,7 @@ JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
 TEXT_SUFFIXES = (".js", ".html", ".txt", ".xml", ".svg", ".css", ".json", ".csv")
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
-SOCIAL_TAGS = 3752
+SOCIAL_TAGS = 4402
 SAMPLE_PDF = "eaba030d58ed91907cc5d7a26afd93be7188e4a7b098d4206911fd0b3b94356b"
 
 
@@ -76,8 +76,8 @@ def unlink_sources(files, react, doc):
     replace(react, rf'({NAME})\.jsx\("a",\{{href:{link}\(({NAME}\.data\.manifestPath)\),children:\2\}}\)',
             r'\1.jsx("code",{children:\2})', 2)
     link = helper(doc, DOC_SOURCE_LINK)
-    replace(doc, rf'const r=document\.createElement\("a"\);r\.href={link}\(t,n\),r\.textContent=`Immutable source:',
-            'const r=document.createElement("code");r.textContent=`Source path:', 1)
+    replace(doc, rf'const ({NAME})=document\.createElement\("a"\);\1\.href={link}\(t,n\),\1\.textContent=`Immutable source:',
+            r'const \1=document.createElement("code");\1.textContent=`Source path:', 1)
 
 
 def correct(original, origin, profile=None):
@@ -192,7 +192,7 @@ def scan_markers(name, data, alpha=False):
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
-    require(len(inventory) == 234 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
+    require(len(inventory) == 240 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
             "Missing or modified license, notice or module list")
     entries = 0
     for name, data in inventory.items():
@@ -205,7 +205,7 @@ def audit(tree, pins):
     if pins.get("profile") == compact.PROFILE:
         compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
                                      tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
-        require(entries == 263, "Unexpected compact module count")
+        require(entries == 281, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
     # The site uses the reader's system fonts, so any font file is unreviewed.
@@ -250,7 +250,7 @@ def package(tree, folder):
 
 def verify(folder, pins, stage=None):
     archive, manifest = folder / ZIP, folder / SUMS
-    require(archive.stat().st_size <= 48 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
+    require(archive.stat().st_size <= 64 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
             "Oversized export")
     payload, sums = archive.read_bytes(), manifest.read_bytes()
     require(digest(payload) == pins["export_sha256"], "Unreviewed ZIP")

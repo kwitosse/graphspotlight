@@ -23,8 +23,36 @@ updates:
     # Keep the ranges that apps see unless a new version is outside of them.
     versioning-strategy: increase-if-necessary
     open-pull-requests-limit: 5
+    ignore:
+      # The notices we ship name the exact ELK source of this version. Raise it
+      # by hand together with scripts/third-party/elkjs-*.txt.
+      - dependency-name: elkjs
+      # Packages of ours ask for exactly this version, so a new one is a change
+      # for apps. It needs its own tests, guides and release note.
+      - dependency-name: maplibre-gl
+      - dependency-name: playwright
+      # Has to stay on the version of playwright.
+      - dependency-name: '@playwright/test'
+      # Has to stay on the version that Vite brings. A newer one refuses the
+      # browsers that Vite asks for.
+      - dependency-name: esbuild
+      # Must not be newer than the oldest VS Code that the extension supports.
+      - dependency-name: '@types/vscode'
+      # The types follow the Node version that the repository runs on.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # These only work when all packages of the family have the same major
+      # version, so a pull request for one of them can never pass.
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: storybook
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@storybook/*'
+        update-types: ['version-update:semver-major']
     # Major versions come one by one, because each needs its own look.
     groups:
+      eslint:
+        patterns: [eslint, '@eslint/js']
       minor-and-patch:
         patterns: ['*']
         update-types: [minor, patch]

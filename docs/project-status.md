@@ -86,8 +86,8 @@ obstacle router is available when node positions are already supplied.
 [Obstacle routing](./concepts/obstacle-routing.html)
 
 The MIT adapter installs Core and Layouts. In the repository lockfile, Layouts
-brings Dagre 3.1.1 with Graphlib 4.0.5, and d3-force 3.0.0 with d3-dispatch,
-d3-quadtree and d3-timer 3.0.1. The optional peer in the examples is elkjs
+brings Dagre 3.1.5 with Graphlib 4.1.0, and d3-force 3.0.1 with d3-dispatch,
+d3-quadtree and d3-timer 3.0.2. The optional peer in the examples is elkjs
 0.12.1 (EPL-2.0 OR GPL-3.0-or-later). A browser worker that bundles elkjs ships
 its own upstream code and needs the corresponding source and attribution notices.
 The adapter tarball excludes elkjs. WebGL rendering and GPU force layout remain

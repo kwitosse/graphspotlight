@@ -48,6 +48,7 @@ does not affect, such as captions or page titles, are left out.
 | 2.4.7 Focus Visible              | AA    | Covered      | The focused node or edge gets a ring. Buttons keep the focus style of your page                                |
 | 2.4.11 Focus Not Obscured        | AA    | Covered      | The view moves to a focused item that is outside of it or under a minimap, buttons or a panel                  |
 | 2.5.1 Pointer Gestures           | A     | With buttons | Add `GraphControls`, so that nobody has to pinch                                                               |
+| 2.5.3 Label in Name              | A     | Covered      | Found by the automated rules. The button of a closed group or branch also says how many nodes it hides         |
 | 2.5.7 Dragging Movements         | AA    | With buttons | A click on the minimap moves the view. To move nodes, add `showMove` to `GraphControls`                        |
 | 2.5.8 Target Size (Minimum)      | AA    | Partly       | Covered for the buttons and the timeline. Nodes can get smaller than 24 pixels when zoomed out                 |
 | 4.1.2 Name, Role, Value          | A     | Covered      | Found by the automated rules and in the accessibility tree of Chromium                                         |
