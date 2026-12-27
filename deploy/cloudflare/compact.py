@@ -67,6 +67,7 @@ CITATIONS = {
         "https://www.yfiles.com/pricing",
         "https://docs.yworks.com/yfiles-html/dguide/license_registering/",
         "https://www.yworks.com/products/yfiles-for-html/sla",
+        "https://www.yworks.com/blog/label/Case-Studies",
     },
     "cytoscape": {
         "https://js.cytoscape.org/" + fragment for fragment in
@@ -216,11 +217,11 @@ PUBLISHED = (
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"
 SDK_VERSION = rb"(?:@0\.1\.0-alpha\.[1-" + ALPHA_VERSION[-1:] + rb"])?"
 # A complete command that names nothing but published packages and versions. The README
-# diagram tutorial and the headless export guide each add their reviewed packages. A line
+# diagram tutorial, the headless export guide and the Neo4j guide each add their reviewed packages. A line
 # may only wrap after a backslash, and the next line must not look like another package.
 SDK_COMMAND = re.compile(
     rb"npm install(?: --save-(?:exact|dev))*(?:(?:[ \t\\]|(?<=\\)\r?\n|\\n|<br/>)+" + SDK_PACKAGE + SDK_VERSION + rb")+"
-    rb"(?:[ \t\\\r\n]+(?:yaml typescript @types/node@24|playwright@1\.61\.1))?"
+    rb"(?:[ \t\\\r\n]+(?:yaml typescript @types/node@24|playwright@1\.61\.1|neo4j-driver))?"
     rb"(?=\s*</code>|[`\"]|\n(?:```|(?:npm|npx|rm|mkdir) |\s*\n))")
 
 
