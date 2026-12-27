@@ -418,6 +418,49 @@ describe('automatic layout of cards and groups', () => {
     engine.destroy()
   })
 
+  it.each([
+    ['without groups', undefined, false],
+    [
+      'with open groups',
+      { groups: [{ id: 'row', nodeIds: ['0', '1'] }] },
+      false
+    ],
+    ['with hidden nodes', undefined, true]
+  ])('moves only what is near a new link %s', async (_, view, hidesNodes) => {
+    const { engine } = mounted()
+    const chain = Array.from(
+      { length: 80 },
+      (_, index) => [`${index}`, `${index + 1}`] as const
+    )
+    const hidden = Array.from(
+      { length: 80 },
+      (_, index) => ['80', `hidden${index}`] as const
+    )
+    const links = hidesNodes ? [...chain, ...hidden] : chain
+    engine.loadGraph(cards(links))
+    if (hidesNodes) {
+      await startInitialLayout(engine)!.finished
+      engine.setViewFilters([
+        {
+          id: 'hide',
+          kind: 'node-filter',
+          predicate: ({ key }) => !key.startsWith('hidden')
+        }
+      ])
+      // The next layout only sees the others, but the hidden nodes have places.
+      engine.loadGraph(cards(links.slice(1)))
+    }
+    engine.setViewGroups(view)
+    await startInitialLayout(engine)!.finished
+    const before = placesIn(engine)
+    engine.loadGraph(cards([...links, ['1', '4']]))
+    await startInitialLayout(engine)!.finished
+    const after = placesIn(engine)
+    expect(after.get('4')).not.toEqual(before.get('4'))
+    expect(after.get('60')).toEqual(before.get('60'))
+    engine.destroy()
+  })
+
   it('leaves every node in place when only its data changed', async () => {
     const { engine } = mounted()
     engine.loadGraph(cards())

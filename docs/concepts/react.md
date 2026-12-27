@@ -445,7 +445,7 @@ See [layout animation](layout-animation.md) for what moves and when nothing does
   `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
   `graph`. With `"preserve"` it starts from the current ones.
 - Without a `layout`, new data keeps the picture recognizable: nodes stay close
-  to where they were.
+  to where they were. After a small change, only nodes near it move.
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.

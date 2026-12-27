@@ -21,6 +21,7 @@ import {
   MAX_LABELED_NODES
 } from './edge-label-room.js'
 import { applyFlatForces } from './flat-forces.js'
+import { updateLocally } from './local-update.js'
 import { arrangeByMerging } from './multilevel-positions.js'
 import { alignWithPrevious } from './previous-positions.js'
 import {
@@ -106,6 +107,12 @@ export interface InitialLayoutOptions {
    * very different arrangement is a poor start.
    */
   readonly previousPositions?: ReadonlyMap<string, Point>
+  /**
+   * Nodes that are in `previousPositions` and whose links or sizes changed
+   * since then, by node key. New and removed nodes need no mention. After a
+   * small change, only nodes near it move.
+   */
+  readonly changedNodeKeys?: Iterable<string>
 }
 
 /**
@@ -118,8 +125,10 @@ export interface InitialLayoutOptions {
  * short slices, so the page keeps responding while a large graph is arranged.
  */
 export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
-  previousPositions
+  previousPositions,
+  changedNodeKeys
 }: InitialLayoutOptions = {}): GraphLayout<NodeData, EdgeData> {
+  const changed = changedNodeKeys && new Set(changedNodeKeys)
   return Object.freeze({
     name: 'force',
     ...(!previousPositions && { configurationKey: 'initial' }),
@@ -136,23 +145,34 @@ export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
         previousPositions &&
         input.nodes.map(({ key }) => previousPositions.get(key))
       return runInSlices(
-        arrangeResult(input, context, previous),
+        arrangeResult(
+          input,
+          context,
+          previous,
+          previousPositions && { positions: previousPositions, changed }
+        ),
         context?.signal
       )
     }
   })
 }
 
+interface PreviousPicture {
+  readonly positions: ReadonlyMap<string, Point>
+  readonly changed: ReadonlySet<string> | undefined
+}
+
 function* arrangeResult(
   input: LayoutInput,
   context: LayoutRunContext | undefined,
-  previous: readonly (Point | undefined)[] | undefined
+  previous: readonly (Point | undefined)[] | undefined,
+  picture: PreviousPicture | undefined
 ): Generator<void, LayoutResult> {
-  const arranged = yield* arrange(input, context, previous)
+  const arranged = yield* arrange(input, context, previous, picture)
   const aligned =
-    previous && !context?.fixedNodes
-      ? alignWithPrevious(arranged, previous)
-      : arranged
+    previous && !context?.fixedNodes && !arranged.isLocal
+      ? alignWithPrevious(arranged.points, previous)
+      : arranged.points
   const points = fitEdgeLabels(input, context, aligned, !previous)
   let minX = Infinity
   let minY = Infinity
@@ -241,11 +261,12 @@ function* mapInTurns<Item, Result>(
 function* arrange(
   input: LayoutInput,
   context: LayoutRunContext | undefined,
-  previous: readonly (Point | undefined)[] | undefined
-): Generator<void, Point[]> {
+  previous: readonly (Point | undefined)[] | undefined,
+  picture: PreviousPicture | undefined
+): Generator<void, { readonly points: Point[]; readonly isLocal?: boolean }> {
   const { nodes } = input
-  if (nodes.length === 0) return []
-  if (nodes.length === 1) return [{ x: 0, y: 0 }]
+  if (nodes.length === 0) return { points: [] }
+  if (nodes.length === 1) return { points: [{ x: 0, y: 0 }] }
   const { options } = createForceLayout({ spacing: 'labels' })
   const indexes = new Map<string, number>()
   yield* mapInTurns(nodes, ({ key }, index) => indexes.set(key, index))
@@ -279,15 +300,41 @@ function* arrange(
     ([source, target]) => radii[source]! + radii[target]! + LINK_GAP
   )
 
-  if (nodes.length > LARGE_NODE_COUNT)
-    return yield* arrangeLarge(
-      nodes,
+  const isLarge = nodes.length > LARGE_NODE_COUNT
+  if (
+    picture &&
+    !context?.fixedNodes &&
+    nodes.every(({ position }) => position === null)
+  ) {
+    const lengths = Float64Array.from(distances)
+    yield
+    const points = yield* updateLocally({
+      keys: nodes.map(({ key }) => key),
       links,
+      lengths: isLarge
+        ? yield* makeRoomAroundBusyNodes(nodes.length, links, radii, lengths)
+        : lengths,
       radii,
-      Float64Array.from(distances),
-      options,
-      previous
-    )
+      charge: options.chargeStrength,
+      centerStrength: isLarge
+        ? SETTLING_LARGE.centerStrength
+        : REFINING.centerStrength,
+      previous: picture.positions,
+      changed: picture.changed
+    })
+    if (points) return { points, isLocal: true }
+  }
+  if (isLarge)
+    return {
+      points: yield* arrangeLarge(
+        nodes,
+        links,
+        radii,
+        Float64Array.from(distances),
+        options,
+        previous
+      )
+    }
 
   const pins = new Map<number, Point>()
   for (const { key, position } of context?.fixedNodes ?? []) {
@@ -350,7 +397,7 @@ function* arrange(
     simulation.tick()
     yield
   }
-  return bodies.map(({ x, y }) => ({ x: x!, y: y! }))
+  return { points: bodies.map(({ x, y }) => ({ x: x!, y: y! })) }
 }
 
 /**
@@ -412,18 +459,7 @@ function* arrangeLarge(
   const source = Uint32Array.from(links, (link) => link[0])
   const target = Uint32Array.from(links, (link) => link[1])
   yield
-  const degree = countNeighbors(count, links)
-  yield
-  // The neighbors of a busy node need a circle around it that holds them all.
-  const length = distances.map((distance, link) => {
-    const a = source[link]!
-    const b = target[link]!
-    const room = Math.max(radii[a]!, radii[b]!)
-    return Math.max(
-      distance,
-      room * Math.sqrt(Math.max(degree[a]!, degree[b]!))
-    )
-  })
+  const length = yield* makeRoomAroundBusyNodes(count, links, radii, distances)
   yield
   const phase = placed
     ? REARRANGING_LARGE
@@ -454,6 +490,25 @@ function* arrangeLarge(
     }
   )
   return start.map((_, node) => ({ x: x[node]!, y: y[node]! }))
+}
+
+/** The neighbors of a busy node need a circle around it that holds them all. */
+function* makeRoomAroundBusyNodes(
+  count: number,
+  links: readonly (readonly [number, number])[],
+  radii: readonly number[],
+  distances: Float64Array
+): Generator<void, Float64Array> {
+  const degree = countNeighbors(count, links)
+  yield
+  return distances.map((distance, link) => {
+    const [a, b] = links[link]!
+    const room = Math.max(radii[a]!, radii[b]!)
+    return Math.max(
+      distance,
+      room * Math.sqrt(Math.max(degree[a]!, degree[b]!))
+    )
+  })
 }
 
 /** Several links between the same two nodes count once. */

@@ -35,3 +35,7 @@ Die Baseline steht in [S0.md](reports/S0.md). Sie bestätigt die Ziele aus dem P
 - **Kräftebasierte Layouts und Bäume (S4):** Sie liegen gleichauf oder vor den Vergleichen. Der Hebel lag beim hierarchischen Layout.
 - **Stabilität (S6):** Eine kleine Änderung soll die übrigen Knoten im Mittel um weniger als eine Kantenlänge verschieben, ohne Überlappungen und mit höchstens 20 % mehr Kreuzungen als ein frisches Layout.
 - **Downloadgröße:** Die Grenzen in `scripts/bundle-size.mjs` bleiben, wie sie sind. Neue Funktionen laden bei Bedarf nach.
+
+## 2026-12-27: Eigene Linien an gemeinsamen Knoten bleiben eine Option
+
+Der Router bekommt mit S5 die Einstellung `ends: 'separate'`: Jede Kante hat dann auch am Knoten ihre eigene Linie. Sie ist nicht voreingestellt, weil sie bestehende Bilder ändert, bis zu 40 % mehr Zeit kostet und gemeinsame Linien am Knoten oft gewollt sind. Vor einem Release lässt sich das noch umstellen.

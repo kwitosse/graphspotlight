@@ -12,6 +12,10 @@ const CHUNK = 2048
 const LINK_CHUNK = 32_768
 const VELOCITY_KEPT = 0.6
 const COLLISION_STRENGTH = 0.7
+/** How much a body follows the forces once a moving one runs into it. */
+const WOKEN = 0.5
+/** Squared share of the room between two bodies at which that happens. */
+const TIGHT = 0.85
 /** Center of mass x and y, mass and squared opening distance. */
 const CELL_FIELDS = 4
 /** Bounding box, then the largest radius inside. */
@@ -42,6 +46,11 @@ export interface FlatForceOptions {
   readonly centerStrength: number
   /** The number of last ticks that also push touching bodies apart. */
   readonly collisionTicks: number
+  /**
+   * How much each body follows the forces, from 0 (stays in place) to 1. A body
+   * that a moving one runs into starts to move as well.
+   */
+  readonly mobility?: Float64Array
 }
 
 /**
@@ -57,7 +66,7 @@ export function* applyFlatForces(
   const { x, y, radius } = bodies
   const { source, target, weight, length } = links
   const count = x.length
-  const { ticks, charge, centerStrength } = options
+  const { ticks, charge, centerStrength, mobility } = options
   const vx = new Float64Array(count)
   const vy = new Float64Array(count)
   const degree = new Float64Array(count)
@@ -95,11 +104,21 @@ export function* applyFlatForces(
       yield
     }
 
-    sortIntoTree(tree, x, y, bodies.mass, radius)
-    yield
-    for (let start = 0; start < count; start += CHUNK) {
-      repel(tree, start, Math.min(count, start + CHUNK), charge * alpha, vx, vy)
+    if (charge !== 0) {
+      sortIntoTree(tree, x, y, bodies.mass, radius)
       yield
+      for (let start = 0; start < count; start += CHUNK) {
+        repel(
+          tree,
+          start,
+          Math.min(count, start + CHUNK),
+          charge * alpha,
+          vx,
+          vy,
+          mobility
+        )
+        yield
+      }
     }
     const pull = centerStrength * alpha
     for (let body = 0; body < count; body++) {
@@ -119,11 +138,16 @@ export function* applyFlatForces(
         y[body]! -= vy[body]!
       }
       for (let start = 0; start < count; start += CHUNK) {
-        separate(tree, start, Math.min(count, start + CHUNK), vx, vy)
+        separate(tree, start, Math.min(count, start + CHUNK), vx, vy, mobility)
         yield
       }
     }
 
+    if (mobility)
+      for (let body = 0; body < count; body++) {
+        vx[body]! *= mobility[body]!
+        vy[body]! *= mobility[body]!
+      }
     for (let body = 0; body < count; body++) {
       x[body]! += vx[body]! *= VELOCITY_KEPT
       y[body]! += vy[body]! *= VELOCITY_KEPT
@@ -382,10 +406,12 @@ function repel(
   end: number,
   charge: number,
   vx: Float64Array,
-  vy: Float64Array
+  vy: Float64Array,
+  mobility?: Float64Array
 ): void {
   const { order, x, y, mass, cells, next, from, to, size } = tree
   for (let at = start; at < end; at++) {
+    if (mobility && mobility[order[at]!] === 0) continue
     const bodyX = x[at]!
     const bodyY = y[at]!
     let pushX = 0
@@ -427,11 +453,13 @@ function separate(
   start: number,
   end: number,
   vx: Float64Array,
-  vy: Float64Array
+  vy: Float64Array,
+  mobility?: Float64Array
 ): void {
   const { order, x, y, radius, boxes, next, from, to, size } = tree
   for (let at = start; at < end; at++) {
     const body = order[at]!
+    if (mobility && mobility[body] === 0) continue
     const bodyX = x[at]!
     const bodyY = y[at]!
     const own = radius[at]!
@@ -447,8 +475,9 @@ function separate(
         cell = next[cell]!
         continue
       }
-      // Every pair meets once, from its earlier body.
-      const first = Math.max(from[cell]!, at + 1)
+      // Every pair meets once, from its earlier body. A body that rests does
+      // not look around, so the moving one has to find it.
+      const first = mobility ? from[cell]! : Math.max(from[cell]!, at + 1)
       const last = Math.min(to[cell]!, first + PILE_SIZE)
       for (let other = first; other < last; other++) {
         const dx = bodyX - x[other]!
@@ -457,11 +486,18 @@ function separate(
         const squared = dx * dx + dy * dy
         if (squared >= room * room || squared === 0) continue
         const distance = Math.sqrt(squared)
+        const neighbor = order[other]!
+        if (mobility) {
+          if (other <= at && mobility[neighbor]! > 0) continue
+          if (squared < TIGHT * room * room) {
+            mobility[body] = Math.max(mobility[body]!, WOKEN)
+            mobility[neighbor] = Math.max(mobility[neighbor]!, WOKEN)
+          }
+        }
         const push = ((room - distance) / distance) * COLLISION_STRENGTH
         const share =
           (radius[other]! * radius[other]!) /
           (own * own + radius[other]! * radius[other]!)
-        const neighbor = order[other]!
         vx[body]! += dx * push * share
         vy[body]! += dy * push * share
         vx[neighbor]! -= dx * push * (1 - share)
