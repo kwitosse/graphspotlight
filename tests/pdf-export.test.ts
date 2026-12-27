@@ -11,6 +11,7 @@ import {
   type GraphPdfExport,
   type GraphPdfExportOptions,
   type GraphPdfFont,
+  type GraphPdfPageOptions,
   type GraphPdfSource,
   type GraphPdfTextPicture
 } from '@graphspotlight/renderer/pdf'
@@ -343,5 +344,74 @@ describe('PDF export', () => {
     ).textPictures
     expect(pictures).toEqual([])
     canvas.destroy()
+  })
+
+  describe('on several pages', () => {
+    const paged = async (pages: GraphPdfPageOptions, extra = {}) => {
+      const canvas = renderer()
+      canvas.render(snapshot())
+      const pdf = await exportGraphPdf(canvas, {
+        scope: 'graph',
+        scale: 4,
+        pages,
+        ...extra
+      })
+      return { pdf, text: await open(pdf) }
+    }
+
+    it('splits the drawing and marks the place of every page', async () => {
+      const { pdf, text } = await paged({ format: 'a5' }, { scale: 8 })
+      expect(pdf).toMatchObject({ width: 595.28, height: 419.53, rows: 1 })
+      expect(pdf.columns).toBeGreaterThan(1)
+      expect(text.match(/\/Type\/Page\//g)).toHaveLength(pdf.columns)
+      expect(text).toContain(`/Count ${pdf.columns}>>`)
+      expect(text).toContain('(A1) Tj')
+      expect(text).toContain('(B1) Tj')
+      // The drawing is in the file once, however many pages show it.
+      expect(text.match(/\/Subtype\/Form\/BBox/g)).toHaveLength(1)
+      expect(
+        (await paged({ format: 'a5', marks: false }, { scale: 8 })).text
+      ).not.toContain('(A1) Tj')
+    })
+
+    it('makes the drawing smaller for a number of pages', async () => {
+      const { pdf, text } = await paged({ format: 'a5', maxPages: 1 })
+      expect([pdf.columns, pdf.rows]).toEqual([1, 1])
+      expect(text).not.toContain('(A1) Tj')
+      const small = await paged({ maxPages: 1 }, { scale: 1 })
+      // It never makes the drawing larger.
+      expect(small.text).toMatch(/\n1 0 0 1 [\d.]+ [\d.]+ cm\n\/Drawing Do/)
+    })
+
+    it('leaves a border and repeats a strip on the next page', async () => {
+      const format = { width: 300, height: 200 }
+      const columns = { orientation: 'landscape', format } as const
+      const { pdf, text } = await paged({ ...columns, margin: 30, overlap: 40 })
+      expect(pdf.columns).toBeGreaterThan(1)
+      expect(text).toContain('30 30 240 140 re W n')
+      // Each page moves the drawing by what the one before did not share.
+      const places = [...text.matchAll(/([-\d.]+) [-\d.]+ cm\n\/Drawing Do/g)]
+      expect(Number(places[0]![1]) - Number(places[1]![1])).toBeCloseTo(200, 3)
+    })
+
+    it('keeps the orientation that you ask for', async () => {
+      const { pdf } = await paged({
+        format: { width: 500, height: 300 },
+        orientation: 'portrait'
+      })
+      expect([pdf.width, pdf.height]).toEqual([300, 500])
+    })
+
+    it.each([
+      [{ format: 'b9' }, 'Unknown PDF page format'],
+      [{ format: { width: 10, height: 100 } }, '36 to 14,400'],
+      [{ orientation: 'up' }, 'orientation'],
+      [{ margin: 300 }, 'leave room'],
+      [{ overlap: Number.NaN }, 'leave room'],
+      [{ maxPages: 0 }, 'maxPages'],
+      [{ format: { width: 60, height: 60 }, margin: 15, overlap: 5 }, 'limit']
+    ])('rejects %j', async (pages, message) => {
+      await expect(paged(pages as GraphPdfPageOptions)).rejects.toThrow(message)
+    })
   })
 })
