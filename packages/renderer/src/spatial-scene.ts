@@ -1,4 +1,8 @@
-import type { RenderNode, RenderSnapshot } from './contract.js'
+import type {
+  RenderNode,
+  RenderSnapshot,
+  ResolvedEdgeStyle
+} from './contract.js'
 import {
   resolveEdgeGeometries,
   edgePathBounds,
@@ -173,27 +177,13 @@ export function createSpatialScene<NodeData, EdgeData>(
     const custom = overrides.edgeBounds?.get(edge.key)
     if (custom) return custom
     const geometry = geometries.get(edge.key)!
-    const padding =
-      Math.max(
-        MIN_EDGE_BOUNDS_PADDING,
-        edge.style.strokeWidth * EDGE_BOUNDS_PADDING_PER_STROKE,
-        edge.style.strokeWidth / 2 + (edge.style.haloWidth ?? 0)
-      ) + 1
     const markers = resolveEdgeMarkerGeometries(
       edge,
       geometry,
       snapshot.displayDetail?.arrows ?? true
     )
-    const bounds = edgePathBounds(geometry, padding)
-    if (markers.length === 0) return bounds
-    edgeMarkers.set(edge.key, markers)
-    for (const marker of markers) {
-      bounds.minX = Math.min(bounds.minX, marker.bounds.minX - 1)
-      bounds.minY = Math.min(bounds.minY, marker.bounds.minY - 1)
-      bounds.maxX = Math.max(bounds.maxX, marker.bounds.maxX + 1)
-      bounds.maxY = Math.max(bounds.maxY, marker.bounds.maxY + 1)
-    }
-    return bounds
+    if (markers.length > 0) edgeMarkers.set(edge.key, markers)
+    return edgeScreenBounds(edge.style, geometry, markers)
   })
   const crossings =
     overrides.resolveCrossings?.(snapshot, geometries, {
@@ -253,6 +243,29 @@ export function createSpatialScene<NodeData, EdgeData>(
       return (edges ??= new ScreenIndex(edgeBounds))
     }
   }
+}
+
+/** Painted extent of an edge, with room for the pointer. */
+export function edgeScreenBounds(
+  style: ResolvedEdgeStyle,
+  geometry: EdgePathGeometry,
+  markers: readonly EdgeMarkerGeometry[]
+): ScreenBounds {
+  const bounds = edgePathBounds(
+    geometry,
+    Math.max(
+      MIN_EDGE_BOUNDS_PADDING,
+      style.strokeWidth * EDGE_BOUNDS_PADDING_PER_STROKE,
+      style.strokeWidth / 2 + (style.haloWidth ?? 0)
+    ) + 1
+  )
+  for (const marker of markers) {
+    bounds.minX = Math.min(bounds.minX, marker.bounds.minX - 1)
+    bounds.minY = Math.min(bounds.minY, marker.bounds.minY - 1)
+    bounds.maxX = Math.max(bounds.maxX, marker.bounds.maxX + 1)
+    bounds.maxY = Math.max(bounds.maxY, marker.bounds.maxY + 1)
+  }
+  return bounds
 }
 
 /** Painted extent of a built-in node body around its projected center. */

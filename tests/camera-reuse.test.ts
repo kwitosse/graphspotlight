@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import {
   CanvasGraphRenderer,
   DEFAULT_RENDER_THEME,
@@ -8,9 +8,17 @@ import {
   resolveEdgeStyle,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import {
+  loadLargeGraphTools,
+  prepareNode,
+  replaceRecords
+} from '@graphspotlight/renderer/internal'
 
 const COLUMNS = 40
 const NODES = 520
+
+// Until they are loaded, every frame resolves all edges.
+beforeAll(loadLargeGraphTools)
 
 interface Matrix {
   scale: number
@@ -387,6 +395,67 @@ describe('camera changes over an unchanged graph', () => {
     expect(actual.some((item) => item.style.includes('#ff0000'))).toBe(true)
     expectSamePaint(actual, mount().render(next))
   })
+})
+
+describe('changes of a few items', () => {
+  const recolored = (base: RenderSnapshot, fill: string) =>
+    freezeRenderSnapshot({
+      ...base,
+      nodes: replaceRecords(
+        base.nodes,
+        new Map([
+          [
+            260,
+            prepareNode({
+              ...base.nodes[260],
+              style: { ...base.nodes[260].style, fill }
+            })
+          ]
+        ])
+      )
+    })
+
+  it('paint only what is close to them', () => {
+    const base = scene()
+    const renderer = mount()
+    const all = renderer.render(base)
+    const part = renderer.render(recolored(base, '#ff0000'))
+    expect(part.some(({ style }) => style.includes('#ff0000'))).toBe(true)
+    expect(part.length).toBeLessThan(all.length / 5)
+  })
+
+  it.each([
+    ['arrows', { displayDetail: { arrows: false } }],
+    ['parallel edges', { theme: { parallelEdges: 'symmetric' } }]
+  ])(
+    'paint everything when %s changed since the last frame',
+    (_name, { displayDetail, theme }: Record<string, object | undefined>) => {
+      const base = scene()
+      const renderer = mount()
+      renderer.render(base)
+      // Edge labels need all edges, so this frame leaves the kept ones behind.
+      renderer.render(
+        freezeRenderSnapshot({
+          ...base,
+          ...(displayDetail && { displayDetail }),
+          theme: { ...base.theme, ...theme },
+          labels: [
+            {
+              id: 'edge:e1:label',
+              ownerType: 'edge',
+              ownerId: 'e1',
+              ownerKey: 'e1',
+              text: 'Label',
+              position: base.edges[1].sourcePoint,
+              style: DEFAULT_RENDER_THEME.label
+            }
+          ]
+        } as unknown as RenderSnapshot)
+      )
+      const next = recolored(base, '#ff0000')
+      expectSamePaint(renderer.render(next), mount().render(next))
+    }
+  )
 })
 
 describe('style layers', () => {

@@ -1,8 +1,12 @@
 /* global window, performance, Worker, URL */
 import { createGraphEngine } from '@graphspotlight/engine'
 import { createViewport } from '@graphspotlight/renderer'
-import { createIncrementalLayout } from '@graphspotlight/layouts'
 import {
+  createHierarchicalLayout,
+  createIncrementalLayout
+} from '@graphspotlight/layouts'
+import {
+  createBrowserWorkerHierarchicalLayout,
   createBrowserWorkerIncrementalLayout,
   createBrowserWorkerLayout
 } from '@graphspotlight/layouts/browser'
@@ -103,7 +107,7 @@ function watchMainThread() {
   window.setTimeout(tick, 0)
   return () => {
     stopped = true
-    return Math.round(maxGap)
+    return Math.round(Math.max(maxGap, performance.now() - last))
   }
 }
 
@@ -162,6 +166,44 @@ window.runIncremental = async (size, iterations, mode) => {
         JSON.stringify(viewBefore) === JSON.stringify(engine.getViewport()),
       addedFinite: added.every(
         (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)
+      ),
+      workersCreated: workers.length - created,
+      liveWorkers: liveWorkers()
+    }
+  } finally {
+    engine.destroy()
+    layout.dispose?.()
+  }
+}
+
+function dependencyGraph(size) {
+  const edges = []
+  for (let id = 1; id < size; id++)
+    for (const back of [1 + (id % 9), 1 + ((id * 37) % 60)])
+      edges.push({ source: Math.max(0, id - back), target: id })
+  return { nodes: Array.from({ length: size }, (_, id) => ({ id })), edges }
+}
+
+window.runHierarchical = async (size, mode) => {
+  const layout =
+    mode === 'worker'
+      ? createBrowserWorkerHierarchicalLayout()
+      : createHierarchicalLayout()
+  const engine = engineFor(dependencyGraph(size), layout)
+  const created = workers.length
+  try {
+    const stop = watchMainThread()
+    const started = performance.now()
+    const report = await engine.runLayout()
+    const elapsed = Math.round(performance.now() - started)
+    return {
+      mode,
+      size,
+      applied: report?.appliedNodeCount,
+      elapsed,
+      maxMainThreadGapMs: stop(),
+      positions: JSON.stringify(
+        engine.store.getNodes().map((node) => node.position)
       ),
       workersCreated: workers.length - created,
       liveWorkers: liveWorkers()
