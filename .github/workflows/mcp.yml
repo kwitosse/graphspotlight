@@ -27,5 +27,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && pnpm mcp:build
       - run: pnpm vitest run tests/mcp-server.test.ts
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: bash scripts/install-browsers.sh chromium
       - run: pnpm mcp:check
