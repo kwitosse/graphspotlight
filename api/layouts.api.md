@@ -1281,6 +1281,8 @@ class ObstacleRouter<NodeData = unknown, EdgeData = unknown> implements GraphLay
 // ObstacleRouterOptions
 interface ObstacleRouterOptions {
     readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined;
+    readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined;
+    readonly ends?: 'separate' | 'shared';
     readonly clearance?: number;
     readonly laneSpacing?: number;
     readonly maxGridPoints?: number;
@@ -1443,7 +1445,7 @@ interface ResolvedHierarchicalLayoutOptions {
 }
 
 // ResolvedObstacleRouterOptions
-type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'portSides'>> & Pick<ObstacleRouterOptions, 'portSides'>;
+type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>> & Pick<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>;
 
 // ScatterLayout
 interface ScatterLayout<N = unknown, E = unknown> extends DirectLayout<N, E> {
