@@ -23,17 +23,7 @@ import type {
   GraphNodeDragGroupStart,
   GraphNodeDragGroupState
 } from '@graphspotlight/renderer'
-import {
-  DEFAULT_NODE_DRAG_STATE,
-  startNodeDrag,
-  updateNodeDrag
-} from './node-drag.js'
-import {
-  DEFAULT_PAN_STATE,
-  startPan,
-  updatePan,
-  zoomViewportByWheel
-} from './pan-zoom.js'
+import { zoomViewportByWheel } from './pan-zoom.js'
 import { sameLabelHit } from './label-hit.js'
 import { selectItem, toggleSelection } from './selection.js'
 import {
@@ -76,6 +66,13 @@ export interface GraphInputPolicy {
   /** In preserve mode, queue the latest source update from node/edge press through release. Default 'cancel'. */
   readonly dragGraphUpdate?: 'cancel' | 'defer'
   readonly pan?: boolean
+  /**
+   * The graph glides on when a person lets go of it while moving, and stops at
+   * the next press, wheel or camera change. People who ask their system for
+   * less motion do not get it. The right mouse button moves without it.
+   * Default false.
+   */
+  readonly panInertia?: boolean
   readonly zoom?: boolean
   /**
    * What a plain wheel or two-finger scroll does. `zoom` zooms at the pointer.
@@ -159,6 +156,7 @@ export interface GraphInputHost<N = unknown, E = unknown> {
     options: {
       readonly durationMs: number
       readonly graphUpdates?: 'cancel' | 'continue'
+      readonly easing?: 'ease-out'
     }
   ): {
     cancel(): void
@@ -324,6 +322,86 @@ export interface GraphInputController {
   dispose(options?: { readonly hostDestroyed?: boolean }): void
 }
 
+interface Drag {
+  readonly draggingNodeId: GraphId | null
+  readonly startScreenPoint: Readonly<Point> | null
+  readonly startNodePosition: Readonly<Point> | null
+  readonly currentNodePosition: Readonly<Point> | null
+  /** In the units of the graph. */
+  readonly delta: Readonly<Point>
+}
+
+const NO_DRAG: Drag = {
+  draggingNodeId: null,
+  startScreenPoint: null,
+  startNodePosition: null,
+  currentNodePosition: null,
+  delta: { x: 0, y: 0 }
+}
+
+const beginDrag = (
+  draggingNodeId: GraphId,
+  position: Readonly<Point>,
+  startScreenPoint: Readonly<Point>
+): Drag => {
+  const start = Object.freeze({ x: position.x, y: position.y })
+  return {
+    ...NO_DRAG,
+    draggingNodeId,
+    startScreenPoint,
+    startNodePosition: start,
+    currentNodePosition: start
+  }
+}
+
+type Mutable<T> = { -readonly [Key in keyof T]: T[Key] }
+
+/** What input does when an app sets nothing. */
+export const DEFAULT_INPUT_POLICY: Required<GraphInputPolicy> = Object.freeze({
+  hover: true,
+  click: true,
+  selection: true,
+  modifiedClickSelection: false,
+  drag: true,
+  dragCancelBehavior: 'keep',
+  dragGraphUpdate: 'cancel',
+  pan: true,
+  panInertia: false,
+  zoom: true,
+  wheelAction: 'zoom',
+  sharedScroll: false,
+  wheelZoomSensitivity: 0.002,
+  wheelZoomDuringGesture: false,
+  wheelLineHeightPx: 16,
+  wheelLineStepFactor: false,
+  pinchZoomSensitivity: 0.002,
+  middleButtonPan: false,
+  doubleClickZoom: false,
+  doubleClickZoomDurationMs: 0,
+  doubleClickZoomGraphUpdates: 'cancel',
+  touch: true,
+  touchOwnership: 'graph',
+  dragThresholdPx: 4,
+  longPressMs: 500,
+  dragSelectedNodes: false,
+  dragGroups: false,
+  maxDragNodes: 256,
+  maxDragSelectionIds: 4096,
+  maxDragViewNodes: 20000,
+  regionSelection: false,
+  edgeAutoPan: false
+})
+/** Undefined turns these off. For every other option it means the default. */
+const SWITCHES = 'hover click selection drag pan zoom touch'
+
+/** The speed of a pan comes from this last part of it. */
+const GLIDE_SAMPLE_MS = 80
+/** Slower than this in CSS pixels per second, a person means to stop. */
+const GLIDE_MIN_SPEED = 100
+/** CSS pixels per second, per second. */
+const GLIDE_SLOWING = 2500
+const GLIDE_MAX_SECONDS = 1.2
+
 /** A graph store can tell; a smaller custom host keeps its own rules. */
 function isRemoved(store: GraphInputHost['store'], id: GraphId): boolean {
   return (
@@ -367,8 +445,12 @@ export function createGraphInputController<N, E>(
   let pageTouch: GraphPointerInput | null = null
   /** With shared scrolling, the first finger where it is now. */
   let firstTouch: GraphPointerInput | null = null
-  let drag = DEFAULT_NODE_DRAG_STATE,
-    pan = DEFAULT_PAN_STATE
+  let drag = NO_DRAG
+  /** Where the camera and the pointer were when the pan began. */
+  let pan: {
+    readonly from: Readonly<Point>
+    readonly viewport: ViewportState
+  } | null = null
   let dragData: N | undefined
   let dragGrab: Readonly<Point> | null = null
   let legacyDragStarted = false
@@ -477,8 +559,10 @@ export function createGraphInputController<N, E>(
   let hoverLabel: LabelHit | undefined
   let regions: RegionGesture | undefined
   let regionsLoading = false
+  let retryRegionsAt = 0
   const prepareRegions = (): void => {
     if (regions || regionsLoading || disposed) return
+    if (Date.now() < retryRegionsAt) return
     const create = regionGesture ?? createRegions
     if (create) {
       regions = create<N, E>({
@@ -505,7 +589,7 @@ export function createGraphInputController<N, E>(
         clearTimer,
         endPress() {
           start = null
-          pan = DEFAULT_PAN_STATE
+          pan = null
           suppressClick = true
         },
         endMotion: endGestureMotion,
@@ -520,8 +604,11 @@ export function createGraphInputController<N, E>(
         prepareRegions()
       },
       (error: unknown) => {
-        // Tried again with the next input.
+        // Input after a pause tries again, but one warning is enough.
+        const warned = retryRegionsAt > 0
         regionsLoading = false
+        retryRegionsAt = Date.now() + 10_000
+        if (warned) return
         globalThis.console?.warn(
           'GraphSpotlight could not load the code for region selection.',
           error
@@ -568,55 +655,18 @@ export function createGraphInputController<N, E>(
       typeof options.policy === 'function'
         ? options.policy()
         : (options.policy ?? {})
-    const result = {
-      hover: true,
-      click: true,
-      selection: true,
-      modifiedClickSelection: false as const,
-      drag: true,
-      dragCancelBehavior: 'keep' as 'keep' | 'restore',
-      dragGraphUpdate: 'cancel' as 'cancel' | 'defer',
-      pan: true,
-      zoom: true,
-      wheelAction: 'zoom' as 'zoom' | 'pan' | 'page' | 'auto',
-      sharedScroll: false as boolean | SharedScrollOptions,
-      wheelZoomSensitivity: 0.002,
-      wheelZoomDuringGesture: false,
-      wheelLineHeightPx: 16,
-      wheelLineStepFactor: false as false | number,
-      pinchZoomSensitivity: 0.002,
-      middleButtonPan: false,
-      doubleClickZoom: false as false | number,
-      doubleClickZoomDurationMs: 0,
-      doubleClickZoomGraphUpdates: 'cancel' as 'cancel' | 'continue',
-      touch: true,
-      touchOwnership: 'graph' as 'graph' | 'page',
-      dragThresholdPx: 4,
-      longPressMs: 500,
-      dragSelectedNodes: false,
-      dragGroups: false as boolean | GraphGroupDragArea,
-      maxDragNodes: 256,
-      maxDragSelectionIds: 4096,
-      maxDragViewNodes: 20000,
-      regionSelection: false as const,
-      edgeAutoPan: false as false | EdgeAutoPanOptions,
-      ...source
+    const result = { ...DEFAULT_INPUT_POLICY, ...source } as Mutable<
+      Required<GraphInputPolicy>
+    >
+    for (const [key, value] of Object.entries(DEFAULT_INPUT_POLICY))
+      if (!SWITCHES.includes(key))
+        Object.assign(result, {
+          [key]: source[key as keyof GraphInputPolicy] ?? value
+        })
+    if (result.sharedScroll) {
+      result.wheelAction = 'page'
+      result.touchOwnership = 'page'
     }
-    result.sharedScroll = source.sharedScroll ?? false
-    result.wheelAction = result.sharedScroll
-      ? 'page'
-      : (source.wheelAction ?? 'zoom')
-    if (result.sharedScroll) result.touchOwnership = 'page'
-    result.wheelZoomDuringGesture = source.wheelZoomDuringGesture ?? false
-    result.wheelZoomSensitivity = source.wheelZoomSensitivity ?? 0.002
-    result.pinchZoomSensitivity = source.pinchZoomSensitivity ?? 0.002
-    result.middleButtonPan = source.middleButtonPan ?? false
-    result.doubleClickZoom = source.doubleClickZoom ?? false
-    result.wheelLineHeightPx = source.wheelLineHeightPx ?? 16
-    result.wheelLineStepFactor = source.wheelLineStepFactor ?? false
-    result.doubleClickZoomDurationMs = source.doubleClickZoomDurationMs ?? 0
-    result.doubleClickZoomGraphUpdates =
-      source.doubleClickZoomGraphUpdates ?? 'cancel'
     if (
       ![result.wheelZoomSensitivity, result.pinchZoomSensitivity].every(
         (sensitivity) => Number.isFinite(sensitivity) && sensitivity > 0
@@ -635,19 +685,15 @@ export function createGraphInputController<N, E>(
       !['zoom', 'pan', 'page', 'auto'].includes(result.wheelAction) ||
       !['boolean', 'object'].includes(typeof result.sharedScroll) ||
       typeof result.middleButtonPan !== 'boolean' ||
-      typeof result.wheelZoomDuringGesture !== 'boolean'
+      typeof result.wheelZoomDuringGesture !== 'boolean' ||
+      typeof result.panInertia !== 'boolean'
     )
       throw new TypeError('Invalid graph navigation policy.')
-    result.dragCancelBehavior = source.dragCancelBehavior ?? 'keep'
-    result.dragGraphUpdate = source.dragGraphUpdate ?? 'cancel'
     if (
       !['keep', 'restore'].includes(result.dragCancelBehavior) ||
       !['cancel', 'defer'].includes(result.dragGraphUpdate)
     )
       throw new TypeError('Invalid drag cancellation or graph update policy.')
-    result.edgeAutoPan = source.edgeAutoPan ?? false
-    result.regionSelection = source.regionSelection ?? false
-    result.modifiedClickSelection = source.modifiedClickSelection ?? false
     if (
       !['graph', 'page'].includes(result.touchOwnership) ||
       !Number.isFinite(result.dragThresholdPx) ||
@@ -819,7 +865,7 @@ export function createGraphInputController<N, E>(
         host.getInteractionState().draggingNodeId === event.nodeId)
     restoreDragOnCancel = false
     group = null
-    drag = DEFAULT_NODE_DRAG_STATE
+    drag = NO_DRAG
     dragData = undefined
     dragGrab = null
     dragLifecycle = undefined
@@ -943,13 +989,7 @@ export function createGraphInputController<N, E>(
     // The first member stands for the group in the events.
     const [first] = result.session.getState().members
     const viewport = host.getViewport()
-    drag = startNodeDrag({
-      nodeId: first.id,
-      nodePosition: first.position,
-      screenPoint: input.point,
-      viewport,
-      pointerId: input.pointerId
-    }).state
+    drag = beginDrag(first.id, first.position, input.point)
     dragData = undefined
     restoreDragOnCancel = p.dragCancelBehavior === 'restore'
     const observe = options.onDragLifecycle
@@ -977,8 +1017,8 @@ export function createGraphInputController<N, E>(
     start = null
     pinch = null
     const captured = group
-    const wasPanning = pan.startViewport !== null
-    pan = DEFAULT_PAN_STATE
+    const wasPanning = pan !== null
+    pan = null
     suppressClick = true
     longPressed = false
     const dragInput = captured?.input ?? lastInput
@@ -1013,14 +1053,52 @@ export function createGraphInputController<N, E>(
     if (errors.length)
       throw new AggregateError(errors, 'Graph gesture cleanup failed.')
   }
+  /** The last positions of a pan, for its speed when it ends. */
+  let trail: { readonly at: Readonly<Point>; readonly time: number }[] = []
+  let glide: { cancel(): void } | undefined
+  const leaveTrail = (input: GraphPointerInput): void => {
+    const time = input.nativeEvent?.timeStamp ?? performance.now()
+    trail = trail.filter((step) => time - step.time < GLIDE_SAMPLE_MS)
+    trail.push({ at: input.point, time })
+  }
+  /** Lets the camera slow down evenly instead of stopping at once. */
+  const startGlide = (input: GraphPointerInput): void => {
+    leaveTrail(input)
+    const [from] = trail
+    const to = trail.at(-1)!
+    const seconds = (to.time - from.time) / 1000
+    const move = { x: to.at.x - from.at.x, y: to.at.y - from.at.y }
+    const speed = Math.hypot(move.x, move.y) / seconds
+    if (
+      !(speed > GLIDE_MIN_SPEED && speed < Infinity) ||
+      disposed ||
+      pointers.size > 0 ||
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    )
+      return
+    const slowing = Math.min(speed / GLIDE_SLOWING, GLIDE_MAX_SECONDS)
+    // An even slowdown covers half the way of a steady movement.
+    const share = slowing / 2 / seconds
+    const animation = host.animateViewport?.(
+      panBy(host.getViewport(), { x: move.x * share, y: move.y * share }),
+      {
+        durationMs: slowing * 1000,
+        easing: 'ease-out',
+        graphUpdates: 'continue'
+      }
+    )
+    glide = animation
+    const finish = () => {
+      if (glide === animation) glide = undefined
+      if (!disposed) options.onViewportChange?.(host.getViewport())
+    }
+    void animation?.finished.then(finish, finish)
+  }
   const beginPan = (input: GraphPointerInput): void => {
+    trail = []
     // Freeze a host-owned camera animation before establishing a grab origin.
     host.setViewport(host.getViewport())
-    pan = startPan({
-      pointerId: input.pointerId,
-      screenPoint: input.point,
-      viewport: host.getViewport()
-    }).state
+    pan = { from: input.point, viewport: host.getViewport() }
   }
   const canTouch = (input: GraphPointerInput, p: Required<GraphInputPolicy>) =>
     input.pointerType !== 'touch' ||
@@ -1101,7 +1179,7 @@ export function createGraphInputController<N, E>(
         autoPan.stop()
         endDrag(first, 'pinch')
         if (disposed || !pointers.has(first.pointerId)) return false
-        pan = DEFAULT_PAN_STATE
+        pan = null
         takePanEnd('pinch')?.()
         if (disposed || !pointers.has(first.pointerId)) return false
         suppressClick = true
@@ -1138,7 +1216,10 @@ export function createGraphInputController<N, E>(
       gestureOwnerToken = inputCallToken
       deferredDragIds = []
       start = input.point
-      suppressClick = false
+      // A press that stops the graph does nothing else.
+      suppressClick = glide !== undefined
+      glide?.cancel()
+      glide = undefined
       pressMoved = false
       longPressed = false
       if (middlePan) {
@@ -1223,13 +1304,11 @@ export function createGraphInputController<N, E>(
           .getState()
           .members.find((node) => String(node.id) === String(picked.nodeId))
         const viewport = host.getViewport()
-        drag = startNodeDrag({
-          nodeId: picked.nodeId,
-          nodePosition: anchor?.position ?? picked.node.position,
-          screenPoint: input.point,
-          viewport,
-          pointerId: input.pointerId
-        }).state
+        drag = beginDrag(
+          picked.nodeId,
+          anchor?.position ?? picked.node.position,
+          input.point
+        )
         dragData = picked.node.data
         dragGrab =
           p.edgeAutoPan === false ? null : screenToWorld(viewport, input.point)
@@ -1276,7 +1355,7 @@ export function createGraphInputController<N, E>(
           suppressClick = true
           longPressed = true
           endDrag(input, 'long-press')
-          pan = DEFAULT_PAN_STATE
+          pan = null
           if (!disposed) options.onLongPress?.(pick(input.point), input)
         }, p.longPressMs)
       }
@@ -1483,11 +1562,11 @@ export function createGraphInputController<N, E>(
           const anchor = result.state.members.find(
             (node) => String(node.id) === String(drag.draggingNodeId)
           )!
-          drag = Object.freeze({
+          drag = {
             ...drag,
             currentNodePosition: anchor.position,
             delta: result.state.delta
-          })
+          }
           if (result.published) {
             beginGestureMotion('drag')
             const event = dragEvent(input, previous)
@@ -1506,20 +1585,22 @@ export function createGraphInputController<N, E>(
           return true
         }
         const view = host.getViewport()
-        const world = dragGrab ? screenToWorld(view, input.point) : null
-        const origin = drag.startScreenPoint
-        const adjusted =
-          world && dragGrab && origin
-            ? {
-                x: origin.x + (world.x - dragGrab.x) * view.zoom,
-                y: origin.y + (world.y - dragGrab.y) * view.zoom
-              }
-            : input.point
-        drag = updateNodeDrag(drag, {
-          screenPoint: adjusted,
-          viewport: view,
-          pointerId: input.pointerId
-        }).state
+        const from = drag.startNodePosition!
+        const world = screenToWorld(view, input.point)
+        const delta = dragGrab
+          ? { x: world.x - dragGrab.x, y: world.y - dragGrab.y }
+          : {
+              x: (input.point.x - drag.startScreenPoint!.x) / view.zoom,
+              y: (input.point.y - drag.startScreenPoint!.y) / view.zoom
+            }
+        drag = {
+          ...drag,
+          delta,
+          currentNodePosition: Object.freeze({
+            x: from.x + delta.x,
+            y: from.y + delta.y
+          })
+        }
         if (drag.currentNodePosition !== null) {
           if (
             previous !== null &&
@@ -1540,25 +1621,20 @@ export function createGraphInputController<N, E>(
         }
         const event = dragEvent(input, previous)
         if (event !== null) options.onDrag?.(event)
-      } else if (p.pan && pan.startViewport !== null) {
-        pan = updatePan(pan, {
-          screenPoint: input.point,
-          pointerId: input.pointerId
-        }).state
-        if (pan.currentViewport !== null) {
-          const next = pan.currentViewport
-          if (!panStarted && options.onPanLifecycle && viewportChanged(next)) {
-            panStarted = true
-            options.onPanLifecycle({ phase: 'started' })
-            if (
-              disposed ||
-              !pointers.has(input.pointerId) ||
-              pan.currentViewport !== next
-            )
-              return false
-          }
-          viewport(next)
+      } else if (p.pan && pan !== null) {
+        if (p.panInertia) leaveTrail(input)
+        const current = pan
+        const next = panBy(pan.viewport, {
+          x: input.point.x - pan.from.x,
+          y: input.point.y - pan.from.y
+        })
+        if (!panStarted && options.onPanLifecycle && viewportChanged(next)) {
+          panStarted = true
+          options.onPanLifecycle({ phase: 'started' })
+          if (disposed || !pointers.has(input.pointerId) || pan !== current)
+            return false
         }
+        viewport(next)
       }
       return true
     },
@@ -1604,6 +1680,7 @@ export function createGraphInputController<N, E>(
       const p = policy(),
         wasPinch = pinch !== null
       const endPan = takePanEnd()
+      const glides = p.panInertia && !wasPinch && p.pan && pan && trail.length
       let click: boolean
       let revision: number
       let operation: typeof modifiedClickSelection
@@ -1627,7 +1704,7 @@ export function createGraphInputController<N, E>(
             p.dragThresholdPx
         // A middle-button pan is no part of a double click.
         pressMoved = !click && input.button !== 1
-        pan = DEFAULT_PAN_STATE
+        pan = null
         start = null
         revision = gestureRevision
         operation = modifiedClickSelection
@@ -1635,12 +1712,13 @@ export function createGraphInputController<N, E>(
       } finally {
         if (endPan && pointers.size === 0) {
           clearTimer()
-          pan = DEFAULT_PAN_STATE
+          pan = null
           start = null
         }
         endPan?.()
       }
       if (click) commitClick(input, p, operation, revision)
+      else if (glides) startGlide(input)
       return true
     },
     pointerCancel(pointerId, reason = 'pointer-cancel') {
@@ -1762,7 +1840,7 @@ export function createGraphInputController<N, E>(
       const held =
         pointers.size === 1 ? pointers.values().next().value : undefined
       const dragHeld = !!held && p.drag && drag.draggingNodeId !== null
-      const panHeld = !!held && p.pan && pan.startViewport !== null
+      const panHeld = !!held && p.pan && pan !== null
       if (
         pointers.size > 0 &&
         (!p.wheelZoomDuringGesture ||
@@ -1818,11 +1896,7 @@ export function createGraphInputController<N, E>(
         gestureRevision === revision &&
         pointers.has(held.pointerId)
       )
-        pan = startPan({
-          pointerId: held.pointerId,
-          screenPoint: held.point,
-          viewport: applied
-        }).state
+        pan = { from: held.point, viewport: applied }
       if (!disposed) options.onViewportChange?.(applied)
       return true
     },
@@ -1908,6 +1982,7 @@ export function createGraphInputController<N, E>(
       disposed = true
       try {
         endWheelMotion()
+        if (!hostDestroyed) glide?.cancel()
         cancelZoom(hostDestroyed)
       } finally {
         cancel('disposed', !hostDestroyed)

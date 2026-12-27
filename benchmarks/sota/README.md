@@ -28,6 +28,7 @@ installed one. `SOTA_HEADED=1` shows it, which real graphics cards may need.
 | `analysis`       | Time and correctness                                       | graphology                                                           |
 | `browser`        | First image, pan, zoom, hover, drag, idle work             | Sigma.js, Cytoscape.js, G6                                           |
 | `browser-labels` | The same with names, and 10,000 names in one view          | None                                                                 |
+| `input`          | Mouse, touch and keys: script and delay until the frame    | None                                                                 |
 | `labels`         | Labels that cover each other or vanish while zooming in    | None offers the boxes                                                |
 | `navigation`     | Five tasks in a large graph: what people do and wait for   | None                                                                 |
 | `leak`           | Memory after 100 times create and destroy                  | None                                                                 |
@@ -49,6 +50,8 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
 - "script" is JavaScript time per frame and holds on any computer. "frame p95"
   needs a real graphics card: without one, Chrome draws WebGL in software and the
   value says nothing.
+- `input` sends real events at 60 Hz. "script p95" is the work of the events and
+  their frame. "frame p95" is the delay until the frame is ready.
 - `navigation` works in a React app with the ready-made parts, as in
   [the guide](../../docs/guides/explore.md), with 12 departments and 120 teams. The
   tasks: open the graph, find a service by name, see its neighbors in another

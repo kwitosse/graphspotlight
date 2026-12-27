@@ -227,6 +227,7 @@ export function mountPointerPolicy(
     interactive.animateViewport = (target, options) => {
       announce('camera animation', {
         durationMs: options.durationMs,
+        easing: options.easing,
         graphUpdates: options.graphUpdates
       })
       const animation = native.animateViewport!(target, options)

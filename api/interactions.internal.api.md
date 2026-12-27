@@ -7,6 +7,9 @@ Entry point: @internal
 ## Exports
 
 ```ts
+// DEFAULT_INPUT_POLICY
+const DEFAULT_INPUT_POLICY: Required<GraphInputPolicy>;
+
 // GraphHoverEffectHooks
 interface GraphHoverEffectHooks<N = unknown, E = unknown> {
     readonly onTooltip?: (item: GraphTooltipItem<N, E> | null, place?: GraphTooltipPlace, look?: GraphTooltipLook) => void;

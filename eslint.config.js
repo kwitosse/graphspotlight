@@ -29,9 +29,14 @@ export default tseslint.config(
     files: ['benchmarks/sota/**/*.mjs'],
     languageOptions: {
       globals: {
+        HTMLElement: 'readonly',
+        MessageChannel: 'readonly',
+        WebGL2RenderingContext: 'readonly',
+        addEventListener: 'readonly',
         document: 'readonly',
         global: 'readonly',
         performance: 'readonly',
+        queueMicrotask: 'readonly',
         requestAnimationFrame: 'readonly',
         setImmediate: 'readonly',
         setTimeout: 'readonly',
