@@ -169,6 +169,8 @@ Saved positions stay as they are. Everything else can look different after the u
 
 **Fixed**
 
+- Graphs with more than 2,000 nodes no longer stay empty when they have a second part
+  of about 600 to 1,500 nodes.
 - A badge or other drawing that reaches past its node no longer blanks the graph.
 - A node or edge that the keyboard reaches no longer hides under the minimap, buttons
   or a panel. The timeline slider is higher and easier to hit.
