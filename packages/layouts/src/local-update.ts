@@ -23,8 +23,12 @@ const TICKS = 60
 /** Beyond this size, fewer steps keep the wait short. */
 const FULL_TICK_NODES = 3000
 const MIN_TICKS = 16
+/**
+ * A fresh picture is not at rest under these forces, so stronger ones would
+ * move all nodes around a change, not only those that have to.
+ */
 const FORCES = {
-  startAlpha: 0.4,
+  startAlpha: 0.1,
   finalAlpha: 0.01
 }
 /** Only pushes nodes apart that touch. */

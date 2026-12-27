@@ -132,6 +132,13 @@ test('tasks keep their order while a renovation plan grows', async ({
 test('rules change where the steps of an order stand', async ({ page }) => {
   const { pixels, status } = await open(page, 'layer-rules--set-rules')
   await expect(status).toContainText('one straight line')
+  const impossible = page.getByRole('checkbox', { name: 'Cancelled on' })
+  await impossible.check()
+  await expect(status).toContainText(
+    'The main path is not straight at "Cancelled". "Delivered", "Cancelled" share a layer.'
+  )
+  await impossible.uncheck()
+  await expect(status).toContainText('one straight line')
   const seen = new Set([await pixels()])
   for (const [name, text] of [
     ['Refunded first', 'Every order ends in the last layer.'],

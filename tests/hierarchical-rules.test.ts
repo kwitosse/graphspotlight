@@ -8,6 +8,7 @@ import {
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createHierarchicalLayout,
+  findLayoutRuleConflicts,
   type HierarchicalLayoutDirection,
   type HierarchicalLayoutOptions,
   type LayoutGeometrySnapshot,
@@ -744,5 +745,88 @@ describe('rows of layers in the hierarchical layout', () => {
       new Set(result.positions.map(({ position }) => Math.round(position.y)))
         .size
     ).toBe(4)
+  })
+})
+
+describe('rules that the data contradicts', () => {
+  const find = (
+    links: readonly string[],
+    options: HierarchicalLayoutOptions,
+    grouped?: readonly string[]
+  ) => {
+    const snapshot = graphOf(links)
+    const groups = grouped && [
+      {
+        id: 'group',
+        nodeKeys: snapshot.nodes
+          .filter(({ id }) => grouped.includes(String(id)))
+          .map(({ key }) => key),
+        padding: { top: 9, right: 9, bottom: 9, left: 9 }
+      }
+    ]
+    const { positions } = arrange(snapshot, options, groups).result
+    return findLayoutRuleConflicts(options, positions)
+  }
+
+  it.each(directions)('are not reported when all hold in %s', (direction) => {
+    const links = ['a>b', 'b>c', 'c>d', 'a>x', 'x>d', 'b>y', 'a>c']
+    expect(
+      find(links, {
+        direction,
+        mainPath: ['a', 'b', 'c', 'd', 'gone'],
+        nodeOrder: [['x', 'b']]
+      })
+    ).toEqual([])
+  })
+
+  it.each(directions)(
+    'name a main path inside one layer in %s',
+    (direction) => {
+      const [conflict, ...more] = find(['a>b', 'a>c', 'b>d'], {
+        direction,
+        mainPath: ['a', 'b', 'c']
+      })
+      expect(more).toEqual([])
+      expect(conflict!.rule).toBe('mainPath')
+      expect(conflict!.nodeIds).toHaveLength(1)
+      expect(['b', 'c']).toContain(conflict!.nodeIds[0])
+      expect(conflict!.message).toContain('"b", "c" share a layer.')
+    }
+  )
+
+  it('name an order that would tear an open group apart', () => {
+    const links = ['a>b', 'a>c', 'a>d']
+    const options = { nodeOrder: [['b', 'c', 'd']] }
+    expect(find(links, options)).toEqual([])
+    // Both outer nodes are in the group, so the middle one has to give way.
+    const conflicts = find(links, options, ['b', 'd'])
+    expect(conflicts).toHaveLength(1)
+    expect(conflicts[0]!.rule).toBe('nodeOrder')
+    expect(conflicts[0]!.nodeIds).toContain('c')
+  })
+
+  it('are all found in random graphs, and nothing else', () => {
+    let found = 0
+    for (let seed = 1; seed <= 120; seed++) {
+      const { links, take } = randomGraph(seed)
+      const mainPath = take(3)
+      const options = {
+        direction: directions[seed % 4]!,
+        mainPath,
+        nodeOrder: [take(3)]
+      }
+      const picture = arrange(graphOf(links, mainPath), options)
+      const conflicts = findLayoutRuleConflicts(
+        options,
+        picture.result.positions
+      )
+      const layers = mainPath.map((id) => Math.round(picture.layer(id)))
+      const sharesLayer = new Set(layers).size < layers.length
+      if (sharesLayer) found++
+      expect(conflicts.map(({ rule }) => rule)).toEqual(
+        sharesLayer ? ['mainPath'] : []
+      )
+    }
+    expect(found).toBeGreaterThan(5)
   })
 })

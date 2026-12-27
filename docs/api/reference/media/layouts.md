@@ -303,9 +303,25 @@ names end up in one picture, even when no edge connects them. Ids that are not i
 the graph have no effect. Rules that contradict each other throw an error when
 you create the layout.
 
-With open groups, a group stays in one piece. A rule for the order or the main
-path that would tear a group apart has no effect. The picture can have more
-crossings than one without rules. An edge label inside a layer gets no extra room.
+Two rules can also fail because of the data: a main path cannot be straight when
+two of its nodes share a layer, and an open group stays in one piece even when
+the main path or the order would tear it apart. Ask for such conflicts after a
+run:
+
+```ts
+import { findLayoutRuleConflicts } from '@graphspotlight/layouts'
+
+const { positions } = layout.run(engine.snapshot())
+for (const { rule, nodeIds, message } of findLayoutRuleConflicts(
+  layout.options,
+  positions
+))
+  console.warn(rule, nodeIds, message)
+```
+
+With `maxLayersPerRow` or `groupDirections`, only the main path is checked.
+
+The picture can have more crossings than one without rules. An edge label inside a layer gets no extra room.
 <a href="/storybook/?path=/story/layer-rules--set-rules" target="_self">Try the rules in Storybook</a>.
 
 ### Long chains and many leaves
