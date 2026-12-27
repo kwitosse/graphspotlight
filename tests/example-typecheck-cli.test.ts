@@ -5,7 +5,10 @@ import path from 'node:path'
 import process from 'node:process'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { runExampleCliProjects } from '../scripts/typecheck-examples-cli.mjs'
+import {
+  runExampleCliProjects,
+  selectShard
+} from '../scripts/typecheck-examples-cli.mjs'
 
 async function fixture(use: (root: string, compiler: string) => Promise<void>) {
   const root = await mkdtemp(path.join(tmpdir(), 'graphora-cli-pool-'))
@@ -127,7 +130,10 @@ it('reaps owned children and returns conventional exit status when the driver is
     await writeFile(
       wrapper,
       `
-import { runExampleCliProjects } from ${JSON.stringify(driver)};
+import {
+  runExampleCliProjects,
+  selectShard
+} from ${JSON.stringify(driver)};
 import { readFileSync } from 'node:fs';
 const pending = runExampleCliProjects(['hang', 'a', 'never'], { compiler: ${JSON.stringify(compiler)}, killGraceMs: 50, writeStdout() {}, writeStderr() {} });
 const ready = setInterval(() => { try { if (readFileSync('starts.txt', 'utf8').includes('hang')) { clearInterval(ready); process.send('ready'); } } catch {} }, 10);
@@ -208,3 +214,13 @@ it.each([false, true])(
   },
   15000
 )
+
+it('puts every project into exactly one shard', () => {
+  const configs = ['a', 'b', 'c', 'd', 'e']
+  expect(selectShard(configs, '1/3')).toEqual(['a', 'd'])
+  expect(
+    ['1/3', '2/3', '3/3'].flatMap((shard) => selectShard(configs, shard)).sort()
+  ).toEqual(configs)
+  for (const shard of ['0/3', '4/3', '3', '1/0', ''])
+    expect(() => selectShard(configs, shard)).toThrow(RangeError)
+})
