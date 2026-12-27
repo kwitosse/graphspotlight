@@ -87,6 +87,12 @@ Saved positions stay as they are. Everything else can look different after the u
 - **Nodes:** the styles `icon`, `iconColor`, `image`, `imageFit` and `badges`, and
   labels inside a node with `placement: 'inside'`. They work in Canvas, WebGL, PNG and
   SVG.
+- **Nodes as large as their text:** the node style `fitLabel` measures the label and
+  sizes the node for it, with padding, a largest width and several lines. Layouts,
+  edges, clicks and exports use that size.
+- **Edges to rows of a card:** with `GraphRow` inside `renderNode`, an edge ends at one
+  row, for example a column of a table. Selecting a row highlights everything that leads
+  to it and that it leads to. In React.
 - **Names around a circle:** the label style `placement: 'outside'` turns the names of
   circles, rings and dendrograms away from the middle, in Canvas, WebGL, PNG, SVG and
   PDF. A layout of your own can set `outward` for each node.

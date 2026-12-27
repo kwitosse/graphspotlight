@@ -373,7 +373,8 @@ settings, and label style overrides.
 Labels support fill, font family, font size, font weight, visibility and bounded
 plain-text formatting. `placement: 'inside'` writes a node label
 [inside its node](../guides/styling.md#place-labels-inside-nodes), and
-`placement: 'outside'` turns it [away from the middle of a circle](../guides/styling.md#place-names-around-a-circle). Explicit line breaks are honored. `maxWidth` sets text
+`placement: 'outside'` turns it [away from the middle of a circle](../guides/styling.md#place-names-around-a-circle). The node style
+[`fitLabel`](../guides/styling.md#size-nodes-to-fit-their-text) sizes the node for its label. Explicit line breaks are honored. `maxWidth` sets text
 advance width in CSS pixels; `maxLines` defaults to 64 (maximum 256). `lineHeight`
 is in CSS pixels and defaults to 1.2 × font size. `ellipsis` defaults to “…”.
 `backgroundFill` and `backgroundPadding` add a rectangular backing; `direction`
