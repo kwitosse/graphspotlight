@@ -72,7 +72,11 @@ const server = createServer(async (request, response) => {
       .end(`<!doctype html><meta charset="utf-8"><title>Customizations</title>
 <style>body{margin:0}#graph{width:1280px;height:800px}</style>
 <div id="graph"></div><script type="module" src="customizations-page.js"></script>`)
-  const file = path.join(directory, path.normalize(request.url))
+  const file = path.join(
+    directory,
+    request.url.startsWith('/base/') ? 'base' : 'head',
+    path.basename(request.url)
+  )
   const body = await readFile(file).catch(() => null)
   response
     .writeHead(body ? 200 : 404, { 'content-type': 'text/javascript' })
