@@ -13,7 +13,10 @@ Saved positions stay as they are. Everything else can look different after the u
 
 - The hierarchical, tree, radial, concentric, circular, grid, constrained DAG and
   circle pack layouts know the size of your nodes without `measureNodes`, so cards no
-  longer overlap.
+  longer overlap. In the hierarchical, tree, radial, concentric and constrained DAG
+  layouts, `rankSpacing`, `nodeSpacing`, `levelGap`, `nodeGap` and `ringGap` are now the
+  free space between nodes. If your values include the node size, subtract it, or the
+  graph becomes larger and your nodes look smaller.
 - The hierarchical layout keeps siblings in the order of your data, crosses fewer
   edges, makes room for edge labels and node names, and arranges unconnected parts in
   rows. `packComponents: false` puts them side by side as before.

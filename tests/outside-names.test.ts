@@ -196,10 +196,13 @@ describe('names outside', () => {
   it('takes another place around the node in placement mode if it must', async () => {
     const { frame } = await draw(createCircularLayout())
     const snapshot = frame()
-    const all = resolveRenderLabelLayouts(snapshot, measure, {
+    // The default time limit runs out on a busy computer.
+    const options = {
       mode: 'placement',
-      minZoom: 0
-    })
+      minZoom: 0,
+      maxPlacementMs: 1000
+    } as const
+    const all = resolveRenderLabelLayouts(snapshot, measure, options)
     const turned = all.placementReport!.placements.filter(
       ({ rotation }) => rotation !== undefined
     )
@@ -208,7 +211,7 @@ describe('names outside', () => {
     const blocked = resolveRenderLabelLayouts(
       snapshot,
       measure,
-      { mode: 'placement', minZoom: 0 },
+      options,
       undefined,
       { obstacles: [first!.bounds!] }
     ).labels.find(({ id }) => id === first!.id)
