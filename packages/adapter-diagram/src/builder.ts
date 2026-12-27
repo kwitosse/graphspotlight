@@ -1,4 +1,9 @@
-import type { GraphAttributes, Point } from '@graphspotlight/core'
+import {
+  GRAPHORA_EDGE_GROUPS_ATTRIBUTE,
+  type EdgeGroups,
+  type GraphAttributes,
+  type Point
+} from '@graphspotlight/core'
 import { DiagramError, Issues, type Settings } from './issues.js'
 import type {
   DiagramDirection,
@@ -25,9 +30,11 @@ export interface Node extends Item {
 }
 export interface Edge extends Item {
   readonly id: string
-  readonly source: string
-  readonly target: string
+  source: string
+  target: string
   directed: boolean
+  /** The groups at whose boxes it ends. */
+  groups?: EdgeGroups
 }
 
 interface Group {
@@ -117,7 +124,14 @@ export class Builder {
     }
     this.edgeIds.add(id)
     this.edgeLines.set(id, line)
-    const edge = { id, source, target, directed: true, data: {}, style: {} }
+    const edge: Edge = {
+      id,
+      source,
+      target,
+      directed: true,
+      data: {},
+      style: {}
+    }
     this.edges.push(edge)
     return edge
   }
@@ -176,25 +190,118 @@ export class Builder {
     return this.groups.has(id)
   }
 
-  /** Edges cannot end at a group, so a node with its name stands in for it. */
-  standInForGroups(): void {
-    const moved = new Set<string>()
-    for (const group of this.groups.values()) {
-      const node = this.nodes.get(group.id)
-      if (!node) continue
-      node.label ??= group.label
-      moved.add(node.id)
-      this.issues.info(
-        'DIAGRAM_CHANGED',
-        'An edge cannot end at a group. A node with the name of the group takes its place inside the group.',
-        this.nodeLines.get(node.id)![0]
+  /**
+   * Edges that name a group end at its box, and a node inside holds that end.
+   * The node that the text seemed to mention disappears. It stays, and stands
+   * in for the group, when an edge leads from a group to its own content or
+   * when nothing else is in the group.
+   */
+  connectGroups(): void {
+    const named = [...this.groups.values()].filter(({ id }) =>
+      this.nodes.has(id)
+    )
+    if (named.length === 0) return
+    const chains = new Map<string, ReadonlySet<string>>()
+    /** The groups around a node or, for its name, a group and those around. */
+    const around = (id: string): ReadonlySet<string> => {
+      let chain = chains.get(id)
+      if (chain) return chain
+      const found = new Set<string>()
+      for (
+        let at = this.groups.get(id) ?? this.owners.get(id);
+        at && !found.has(at.id);
+        at =
+          at.parentId === undefined ? undefined : this.groups.get(at.parentId)
+      )
+        found.add(at.id)
+      this.spend(found.size)
+      chains.set(id, (chain = found))
+      return chain
+    }
+    const names = new Set(named.map(({ id }) => id))
+    const members = new Map<string, string[]>()
+    for (const { nodeIds } of this.groups.values())
+      for (const id of nodeIds)
+        if (!names.has(id)) {
+          this.spend(around(id).size)
+          for (const outer of around(id)) {
+            const known = members.get(outer)
+            if (known) known.push(id)
+            else members.set(outer, [id])
+          }
+        }
+    const standIns = new Set([...names].filter((id) => !members.has(id)))
+    const leaves = new Set<string>()
+    const enters = new Set<string>()
+    for (const { source, target } of this.edges) {
+      if (names.has(source) && around(target).has(source)) standIns.add(source)
+      if (names.has(target) && around(source).has(target)) standIns.add(target)
+      // Which nodes are neither the first nor the last ones of a group.
+      if (names.has(source) || names.has(target)) continue
+      const outside = around(target)
+      this.spend(around(source).size)
+      for (const id of around(source))
+        if (names.has(id) && outside.has(id)) {
+          leaves.add(`${id}\n${source}`)
+          enters.add(`${id}\n${target}`)
+        }
+    }
+    /** Edges leave at the end of the flow in a group and enter at its start. */
+    const memberOf = (
+      id: string,
+      inner: ReadonlySet<string>,
+      connected: ReadonlySet<string>
+    ): string => {
+      const nodes = members.get(id)!
+      this.spend(nodes.length)
+      const free = nodes.filter((node) => !inner.has(`${id}\n${node}`))
+      return (
+        free.find((node) => connected.has(`${id}\n${node}`)) ??
+        free[0] ??
+        nodes[0]!
       )
     }
-    if (!moved.size) return
-    for (const group of this.groups.values()) {
-      const others = group.nodeIds.filter((id) => !moved.has(id))
-      group.nodeIds = moved.has(group.id) ? [group.id, ...others] : others
+    const isBox = (id: string) => names.has(id) && !standIns.has(id)
+    const starts = new Map<string, string>()
+    const ends = new Map<string, string>()
+    for (const id of names)
+      if (isBox(id)) {
+        starts.set(id, memberOf(id, leaves, enters))
+        ends.set(id, memberOf(id, enters, leaves))
+      }
+    for (const edge of this.edges) {
+      const { source, target } = edge
+      const [first, last] = [starts.get(source), ends.get(target)]
+      if (first === undefined && last === undefined) continue
+      edge.source = first ?? source
+      edge.target = last ?? target
+      edge.groups = Object.freeze({
+        ...(first !== undefined && { source }),
+        ...(last !== undefined && { target })
+      })
     }
+    for (const group of named)
+      if (isBox(group.id)) {
+        this.nodes.delete(group.id)
+        this.nodeLines.delete(group.id)
+      } else {
+        this.nodes.get(group.id)!.label ??= group.label
+        this.issues.info(
+          'DIAGRAM_CHANGED',
+          'An edge can only end at a group with content, and not come from inside it. A node with the name of the group takes its place inside the group.',
+          this.nodeLines.get(group.id)![0]
+        )
+      }
+    for (const group of this.groups.values()) {
+      const others = group.nodeIds.filter((id) => !names.has(id))
+      group.nodeIds = standIns.has(group.id) ? [group.id, ...others] : others
+    }
+  }
+
+  /** Whether a group or one inside it holds this node. */
+  isInGroup(groupId: string, nodeId: string): boolean {
+    const owner = this.owners.get(nodeId)
+    return owner !== undefined && this.isWithin(owner, groupId)
   }
 
   removeEdges(edges: ReadonlySet<Edge>): void {
@@ -219,13 +326,13 @@ export class Builder {
             ...(position ? { position } : {})
           })),
           edges: this.edges.map(
-            ({ id, source, target, directed, ...item }) => ({
+            ({ id, source, target, directed, groups, ...item }) => ({
               id,
               source,
               target,
               directed,
               ...(item.label ? { label: item.label } : {}),
-              ...parts(item)
+              ...parts(item, groups)
             })
           )
         },
@@ -267,14 +374,22 @@ export class Builder {
   }
 }
 
-function parts({ data, style }: Item): {
+function parts(
+  { data, style }: Item,
+  groups?: EdgeGroups
+): {
   data?: DiagramValues
   attributes?: GraphAttributes
 } {
   return {
     ...(Object.keys(data).length ? { data: Object.freeze(data) } : {}),
-    ...(Object.keys(style).length
-      ? { attributes: { [STYLE_ATTRIBUTE]: style } }
+    ...(Object.keys(style).length || groups
+      ? {
+          attributes: {
+            ...(Object.keys(style).length ? { [STYLE_ATTRIBUTE]: style } : {}),
+            ...(groups ? { [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: groups } : {})
+          }
+        }
       : {})
   }
 }

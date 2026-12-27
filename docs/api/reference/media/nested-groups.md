@@ -205,6 +205,47 @@ have no place yet, or when a layout ran while the group was closed. With an
 engine, or after you add groups to a graph that is already arranged, run the
 layout yourself.
 
+## Connect an edge to a group
+
+Name the group in an attribute of the edge. While the group is open, the edge
+ends at its box, and while it is closed, at its node:
+
+```ts
+import { GRAPHORA_EDGE_GROUPS_ATTRIBUTE } from '@graphspotlight/core'
+
+const edge = {
+  id: 'bus-museum',
+  source: 'bus',
+  // Any node in the group. It takes the edge wherever there are no groups.
+  target: 'dinosaurs',
+  attributes: {
+    [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: { target: 'museum' }
+  }
+}
+```
+
+`source` works the same way, and one edge can name a group at each end. The value
+of the constant is `graphora:edgeGroups`.
+
+Groups belong to the view and not to the data, so an edge still connects two
+nodes. That keeps everything else as it is:
+
+- Graphs that you save contain the attribute, and older ones stay valid.
+- Neighbors, paths and other analysis functions see the node that you chose.
+- The edge ends at this node when the group does not exist, does not contain it,
+  or also contains the other end.
+- When a filter hides this node, the edge disappears as well.
+
+The hierarchical and the ELK layout arrange such a group as a whole: what comes
+after the group comes after all of its nodes, and the route ends at the box. With
+every other layout, a straight edge ends at the box.
+
+<a href="../../storybook/?path=/story/school-trip--connect-to-a-group" target="_self">Follow a school trip from class to museum</a>.
+
+The framework components know the size of their boxes. If you draw the boxes with
+an engine and your own paddings, call
+`engine.setGroupBoxPadding({ padding, nestedPadding })` with the same values.
+
 ## Drag a group by its box
 
 People move a node by dragging it. With `dragGroups`, they also move a group by

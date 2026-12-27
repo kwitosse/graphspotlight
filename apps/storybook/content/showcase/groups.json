@@ -54,5 +54,13 @@
     "title": "Turn a group and move it by its box",
     "description": "Run one group from left to right inside a top-down picture and drag whole boxes.",
     "search": "groupDirections dragGroups subgraph direction mermaid compound swimlane drag group box undo createEditHistory"
+  },
+  {
+    "id": "school-trip--connect-to-a-group",
+    "file": "SchoolTrip",
+    "task": "layout",
+    "title": "Connect an edge to a group",
+    "description": "End an edge at the box of a whole group, and at its node when the group is closed.",
+    "search": "edge to group box border compound cluster lhead ltail subgraph link mermaid GRAPHORA_EDGE_GROUPS_ATTRIBUTE createHierarchicalLayout"
   }
 ]

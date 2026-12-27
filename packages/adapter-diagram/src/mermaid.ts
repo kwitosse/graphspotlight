@@ -209,7 +209,7 @@ class MermaidReader {
         this.out.issues.info('DIAGRAM_CHANGED', error.message, line)
       this.closeSubgraph()
     }
-    this.out.standInForGroups()
+    this.out.connectGroups()
     this.applyStyles()
     return this.out.finish()
   }

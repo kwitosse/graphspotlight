@@ -159,7 +159,11 @@ import type {
   GraphDiagnosticsReadOptions,
   GraphEngineDiagnostics
 } from './diagnostics.js'
-import { pickGroupBox, type GraphGroupBoxPadding } from './group-layer.js'
+import {
+  readGroupBoxPadding,
+  type GraphGroupBoxPadding
+} from './group-box-padding.js'
+import { pickGroupBox } from './group-layer.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
@@ -1078,6 +1082,25 @@ export class GraphEngine<
     scheduleRenderIfMounted(this.state, 'manual')
   }
 
+  /**
+   * The paddings of the group boxes that you draw. Edges to a group end at this
+   * box. They default to those of `createGroupBackgroundLayer`, and the
+   * framework components set them on their own.
+   */
+  setGroupBoxPadding(padding: GraphGroupBoxPadding): void {
+    assertActive(this.state)
+    const next = readGroupBoxPadding(padding)
+    const { groupBoxPadding: before } = this.state
+    if (
+      next.padding === before.padding &&
+      next.nestedPadding === before.nestedPadding
+    )
+      return
+    this.state.groupBoxPadding = next
+    this.state.renderSnapshotCache = null
+    scheduleRenderIfMounted(this.state, 'manual')
+  }
+
   invalidateRender(): void {
     return invalidateRender(this.state)
   }
@@ -1142,9 +1165,8 @@ export class GraphEngine<
 
   /**
    * The id of the innermost open group whose box contains a point on the
-   * surface, or null. The name on the top border counts as well. Pass the
-   * paddings of the boxes that you draw. They default to those of
-   * `createGroupBackgroundLayer`.
+   * surface, or null. The name on the top border counts as well. The paddings
+   * default to those of `setGroupBoxPadding`.
    */
   pickGroup(
     point: Readonly<ScreenPoint>,

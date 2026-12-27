@@ -1,3 +1,7 @@
+import {
+  DEFAULT_GROUP_BOX_PADDING,
+  type GraphGroupBoxPadding
+} from './group-box-padding.js'
 import type { EngineMount } from './engine-lifecycle.js'
 import type { GraphEngine } from './graph-engine.js'
 import type {
@@ -109,6 +113,9 @@ export class EngineState<NodeData, EdgeData> {
   interactionPalettes!: InteractionStylePalettes
 
   raiseActiveItems = false
+
+  /** Of the group boxes on screen. Edges to a group end at them. */
+  groupBoxPadding: Required<GraphGroupBoxPadding> = DEFAULT_GROUP_BOX_PADDING
 
   readonly hiddenItems = new HiddenItems()
 

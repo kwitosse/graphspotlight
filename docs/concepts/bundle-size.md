@@ -27,7 +27,7 @@ export function ServiceMap({ graph }: Pick<GraphProps, 'graph'>) {
 | [Edge flow](edge-flow.md)                                 | Yes     | No          |
 | Style transitions                                         | Yes     | No          |
 | Edge crossing jumps                                       | Yes     | No          |
-| First download with Vite, minified and gzipped            | 187 KB  | 175 KB      |
+| First download with Vite, minified and gzipped            | 188 KB  | 176 KB      |
 
 Sizes are without React and were measured with one component in an otherwise
 empty app. Import only one of the two components. An app that uses both ships
@@ -53,7 +53,6 @@ These parts of `Graph` load when an app first needs them, 51 KB in total:
 | Tooltips and neighbor highlights                         | `tooltip` or `highlightNeighbors` is on |
 | Images in nodes                                          | A node style names an image             |
 | Camera that follows new nodes                            | `followNewNodes` is on                  |
-| New edge routes after a drag                             | `rerouteOnDrag` is on and a node moved  |
 | Faster picking and labels in large graphs                | A graph has hundreds of items           |
 
 What is on screen from the start, such as labels, icons and groups, is always

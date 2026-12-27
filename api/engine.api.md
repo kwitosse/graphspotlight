@@ -415,6 +415,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     resize(size: ViewportSize): ViewportState;
     getEdgeAnchors(): GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
     setEdgeAnchors(resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null): void;
+    setGroupBoxPadding(padding: GraphGroupBoxPadding): void;
     invalidateRender(): void;
     render(): void;
     animateLayoutResult(result: CustomLayoutResult, options?: GraphEngineLayoutAnimationOptions): GraphAnimationHandle;

@@ -25,6 +25,7 @@
   "display-detail": "visuals",
   "edge-anchor-route": "visuals",
   "edge-bundling": "visuals",
+  "edge-groups": "layout",
   "edge-hit-distance": "visuals",
   "edge-label-path-anchor": "visuals",
   "editing": "edit",

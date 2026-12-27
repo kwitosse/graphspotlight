@@ -112,6 +112,19 @@ test('pizza night: the kitchen turns, moves by its box and goes back', async ({
   expect(await surface.screenshot()).not.toEqual(down)
 })
 
+test('school trip: closing a group moves its arrows to the closed node', async ({
+  page
+}) => {
+  const surface = await open(page, 'school-trip--connect-to-a-group')
+  const status = page.locator('p.status')
+  await expect(status).toHaveText('Both groups are open.')
+  const before = await surface.screenshot()
+  await page.getByRole('button', { name: 'Class 4b', exact: true }).click()
+  await expect(status).toHaveText('Closed: Class 4b.')
+  await page.waitForTimeout(800)
+  expect(await surface.screenshot()).not.toEqual(before)
+})
+
 test('summary edges: a click lists the trains behind the edge', async ({
   page
 }) => {

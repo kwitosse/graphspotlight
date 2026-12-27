@@ -920,6 +920,15 @@ function anchoredPath<NodeData, EdgeData>(
     edge.targetAnchor === undefined
       ? undefined
       : worldToScreen(snapshot.viewport, edge.targetAnchor)
+  // An edge that ends at its anchor has no node there, as at the box of a group.
+  if (sourceAnchor && isSamePoint(edge.sourceAnchor, edge.sourcePoint)) {
+    sourceNode = undefined
+    sourceCenter = sourceAnchor
+  }
+  if (targetAnchor && isSamePoint(edge.targetAnchor, edge.targetPoint)) {
+    targetNode = undefined
+    targetCenter = targetAnchor
+  }
   const interior = anchoredBends(
     (edge.route ?? [])
       .slice(1, -1)
@@ -974,6 +983,9 @@ function anchoredPath<NodeData, EdgeData>(
       : roundCorners(points, edge.style.cornerRadius, zoom)
   )
 }
+
+const isSamePoint = (a: WorldPoint | undefined, b: WorldPoint): boolean =>
+  a?.x === b.x && a?.y === b.y
 
 interface AnchoredBody<NodeData> {
   readonly node: RenderNode<NodeData> | undefined

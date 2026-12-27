@@ -3,6 +3,7 @@ import {
   parseMermaid,
   type DiagramIssue
 } from '@graphspotlight/adapter-diagram'
+import { GRAPHORA_EDGE_GROUPS_ATTRIBUTE } from '@graphspotlight/core'
 import { MAX_ISSUES, toFields, withinLimits } from './collector'
 import type { Issue, Look, Parsed } from './types'
 
@@ -26,6 +27,18 @@ export function readDiagram(text: string, format: 'mermaid' | 'dot'): Parsed {
       edgeLines: new Map()
     }
   const { graph, groups, direction, lines } = result.document
+  // The playground colors groups but draws no boxes at which an edge can end.
+  if (
+    graph.edges?.some(
+      ({ attributes }) => attributes?.[GRAPHORA_EDGE_GROUPS_ATTRIBUTE]
+    )
+  )
+    issues.push({
+      level: 'note',
+      isDetail: true,
+      message:
+        'An edge that ends at a group is drawn to one of the nodes in it.'
+    })
   const groupOf = new Map(
     groups.flatMap(({ label, nodeIds }) =>
       nodeIds.map((id) => [id, label] as const)

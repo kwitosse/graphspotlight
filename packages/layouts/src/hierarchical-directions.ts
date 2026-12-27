@@ -1,4 +1,8 @@
-import type { Point } from '@graphspotlight/core'
+import {
+  resolveEdgeGroups,
+  type EdgeGroups,
+  type Point
+} from '@graphspotlight/core'
 
 import { createGroupTree, type GroupBranch } from './hierarchical-groups.js'
 import type { HierarchicalLayoutDirection } from './hierarchical.js'
@@ -34,7 +38,7 @@ const MAX_CHANNELS = 8
 
 const NO_PADDING: LayoutPadding = { top: 0, right: 0, bottom: 0, left: 0 }
 
-/** A group that runs in another direction than what is around it. */
+/** A group that is arranged on its own, as one large node for the others. */
 export interface TurnedGroup {
   readonly id: string
   readonly direction: HierarchicalLayoutDirection
@@ -74,14 +78,38 @@ interface Box {
   readonly routes: ReadonlyMap<string, readonly Point[]>
 }
 
-/** Finds the outermost groups whose direction differs from `direction`. */
+/** The groups at whose boxes edges end, by the key of the edge. */
+export function findEdgeGroups(
+  groups: LayoutRunContext['groups'],
+  edges: LayoutInput['edges']
+): ReadonlyMap<string, EdgeGroups> {
+  const ends = new Map<string, EdgeGroups>()
+  if (!groups?.length) return ends
+  const members = new Map(
+    groups.map(({ id, nodeKeys }) => [id, new Set<string>(nodeKeys)])
+  )
+  for (const edge of edges) {
+    const named = resolveEdgeGroups(edge, (id) => members.get(id))
+    if (named) ends.set(edge.key, named)
+  }
+  return ends
+}
+
+/**
+ * Finds the outermost groups whose direction differs from `direction`, or at
+ * whose box an edge ends.
+ */
 export function findTurnedGroups(
   groups: LayoutRunContext['groups'],
   nodes: readonly { readonly key: string }[],
   direction: HierarchicalLayoutDirection,
-  directions: GroupDirections | undefined
+  directions: GroupDirections = {},
+  edgeGroups: ReadonlyMap<string, EdgeGroups> = new Map()
 ): TurnedGroup[] {
-  if (directions === undefined) return []
+  const ended = new Set(
+    [...edgeGroups.values()].flatMap(({ source, target }) => [source, target])
+  )
+  if (Object.keys(directions).length === 0 && ended.size === 0) return []
   const tree = createGroupTree(groups, nodes)
   if (tree === undefined) return []
   const turned: TurnedGroup[] = []
@@ -90,7 +118,7 @@ export function findTurnedGroups(
       const own = Object.hasOwn(directions, group.id)
         ? directions[group.id]
         : direction
-      if (own === direction) {
+      if (own === direction && !ended.has(group.id)) {
         visit(group)
         continue
       }
@@ -121,6 +149,7 @@ export function arrangeTurnedGroups(
   input: LayoutInput,
   context: LayoutRunContext,
   turned: readonly TurnedGroup[],
+  edgeGroups: ReadonlyMap<string, EdgeGroups>,
   options: {
     readonly direction: HierarchicalLayoutDirection
     readonly center: Point
@@ -164,16 +193,25 @@ export function arrangeTurnedGroups(
   const forward =
     options.direction === 'LR' || options.direction === 'TB' ? 1 : -1
   const ports = new Map<string, EdgePorts>()
+  /** Whether an edge ends at this box itself and not at a node inside. */
+  const meets = (box: Box | undefined, key: string, end: keyof EdgeGroups) =>
+    box !== undefined && edgeGroups.get(key)?.[end] === box.group.id
   for (const { key, sourceKey, targetKey } of input.edges) {
     const [source, target] = [boxOf.get(sourceKey), boxOf.get(targetKey)]
     if (source === target) continue
+    const [starts, ends] = [
+      meets(source, key, 'source'),
+      meets(target, key, 'target')
+    ]
     ports.set(key, {
-      ...(source && {
-        source: portOf(source, sourceKey, forward, horizontal)
-      }),
-      ...(target && {
-        target: portOf(target, targetKey, forward === 1 ? -1 : 1, horizontal)
-      })
+      ...(source &&
+        !starts && {
+          source: portOf(source, sourceKey, forward, horizontal)
+        }),
+      ...(target &&
+        !ends && {
+          target: portOf(target, targetKey, forward === 1 ? -1 : 1, horizontal)
+        })
     })
   }
   const folded = fold(input, context, geometry, boxes, boxOf)
@@ -259,17 +297,21 @@ export function arrangeTurnedGroups(
         )
       const { source: leaves = 0, target: arrives = 0 } = ports.get(key) ?? {}
       const targetCenter = target ? centers.get(target.key)! : to
-      const leaving = source
-        ? enter(source, sourceKey, leaves, middle[0] ?? targetCenter)
-        : []
-      const arriving = target
-        ? enter(
-            target,
-            targetKey,
-            arrives,
-            middle[middle.length - 1] ?? leaving[leaving.length - 1] ?? from
-          )
-        : []
+      const leaving = meets(source, key, 'source')
+        ? [centers.get(source!.key)!]
+        : source
+          ? enter(source, sourceKey, leaves, middle[0] ?? targetCenter)
+          : []
+      const arriving = meets(target, key, 'target')
+        ? [centers.get(target!.key)!]
+        : target
+          ? enter(
+              target,
+              targetKey,
+              arrives,
+              middle[middle.length - 1] ?? leaving[leaving.length - 1] ?? from
+            )
+          : []
       between = withoutStraightPoints([
         from,
         ...leaving,
