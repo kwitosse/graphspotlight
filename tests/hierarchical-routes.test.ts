@@ -239,7 +239,9 @@ describe('hierarchical layout edge routes', () => {
 
   it.each([
     ['LR', 7, 1.14],
-    ['TB', 7, 1.18],
+    // It was 1.18. The edges are as long as then, with 52 crossings instead of
+    // 75. But the picture is narrower, so the direct distances are shorter.
+    ['TB', 7, 1.24],
     ['LR', 9, 1.13],
     ['TB', 9, 1.18]
   ] as const)(
