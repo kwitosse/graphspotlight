@@ -295,6 +295,50 @@ describe('keys', () => {
     paste('Hello')
     expect(ids().nodes).toHaveLength(5)
   })
+
+  it('leaves a later paste alone when the clipboard refused the copy', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: () => Promise.reject(new Error('Denied')) }
+    })
+    const { commands, press, select, ids } = setup({ systemClipboard: true })
+    commands.bindKeys(surface)
+    select(['a'])
+    press('c', { ctrlKey: true })
+    press('v', { ctrlKey: true })
+    vi.runAllTimers()
+    expect(ids().nodes).toHaveLength(4)
+
+    const field = document.body.appendChild(document.createElement('input'))
+    const paste = Object.assign(
+      new Event('paste', { bubbles: true, cancelable: true }),
+      { clipboardData: { getData: () => 'Hello' } }
+    )
+    field.dispatchEvent(paste)
+    expect(paste.defaultPrevented).toBe(false)
+    expect(ids().nodes).toHaveLength(4)
+    vi.useRealTimers()
+  })
+
+  it('leaves copy and cut to the browser while text is marked', () => {
+    const { commands, press, select, ids } = setup()
+    commands.bindKeys(surface)
+    select(['a'])
+    const note = document.body.appendChild(document.createElement('p'))
+    note.textContent = 'Details'
+    getSelection()!.selectAllChildren(note)
+    // False means that the page took the key.
+    expect(press('c', { ctrlKey: true })).toBe(true)
+    expect(press('x', { ctrlKey: true })).toBe(true)
+    expect(ids().nodes).toHaveLength(3)
+    // A press on the graph clears the mark.
+    surface.addEventListener('pointerdown', (event) => event.preventDefault())
+    surface.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, cancelable: true })
+    )
+    expect(press('x', { ctrlKey: true })).toBe(false)
+    expect(ids().nodes).toHaveLength(2)
+  })
 })
 
 describe('moves', () => {
@@ -442,6 +486,50 @@ describe('layouts', () => {
     advance(50)
     expect(ids().nodes).toEqual(['a', 'b', 'c'])
   })
+
+  it.each(['add and rename', 'move twice'])(
+    'undoes and redoes both steps around a layout: %s',
+    (steps) => {
+      const all = setup()
+      const { engine: own, history, place } = all
+      const arrange = (id: string) =>
+        own.store.updateNodePositions([{ id, position: { x: 50, y: 0 } }], {
+          source: 'layout'
+        })
+      const move = (x: number) =>
+        history.apply('Move', [
+          { type: 'update-node-position', id: 'a', position: { x, y: 0 } }
+        ])
+      if (steps === 'move twice') {
+        move(10)
+        arrange('a')
+        move(80)
+      } else {
+        history.apply('Add', [
+          { type: 'add-node', node: { id: 'd', position: { x: 10, y: 0 } } }
+        ])
+        arrange('d')
+        history.apply('Rename', [
+          { type: 'update-node-label', id: 'd', label: 'New' }
+        ])
+      }
+      for (let round = 0; round < 2; round++) {
+        expect([history.undo().ok, history.undo().ok]).toEqual([true, true])
+        expect(place('a')).toEqual({ x: 0, y: 0 })
+        expect([history.redo().ok, history.redo().ok]).toEqual([true, true])
+      }
+      if (steps === 'move twice') expect(place('a')).toEqual({ x: 80, y: 0 })
+      else expect(own.store.getNode('d')?.label).toBe('New')
+
+      // A place from the app still counts.
+      history.undo()
+      own.store.updateNodePosition(steps === 'move twice' ? 'a' : 'd', {
+        x: 99,
+        y: 0
+      })
+      expect(history.redo()).toMatchObject({ ok: false, reason: 'conflict' })
+    }
+  )
 
   it('still refuses to overwrite a place that the app has set', async () => {
     const { engine, history, select, commands } = setup()

@@ -319,10 +319,19 @@ export function createEditCommands<N, E>(
           return
         const found = shortcuts.find(({ shortcut }) => matches(event, shortcut))
         if (!found) return
+        // Marked text, for example in a panel next to the graph, comes first.
+        if (
+          (found.command === 'copy' || found.command === 'cut') &&
+          document.getSelection?.()?.toString()
+        )
+          return
         if (found.command === 'paste' && options.systemClipboard) {
           // Only the paste event that follows may read the clipboard.
           clearTimeout(pasting)
-          pasting = setTimeout(() => run('paste'), PASTE_EVENT_MS)
+          pasting = setTimeout(() => {
+            pasting = undefined
+            run('paste')
+          }, PASTE_EVENT_MS)
           return
         }
         event.preventDefault()
@@ -344,6 +353,12 @@ export function createEditCommands<N, E>(
         event.preventDefault()
         run('paste')
       }
+      // The graph handles its presses itself, so the browser keeps text marked
+      // that a click elsewhere would clear.
+      const onPointerDown = (event: PointerEvent): void => {
+        if (event.defaultPrevented && target.contains(event.target as Node))
+          document.getSelection?.()?.removeAllRanges()
+      }
       const document = target.ownerDocument
       // Without a tab index, a click would leave the focus where it was.
       const makesFocusable =
@@ -351,10 +366,12 @@ export function createEditCommands<N, E>(
       if (makesFocusable) target.tabIndex = -1
       target.addEventListener('keydown', onKeyDown)
       document.addEventListener('paste', onPaste)
+      document.addEventListener('pointerdown', onPointerDown)
       const stop = (): void => {
         clearTimeout(pasting)
         target.removeEventListener('keydown', onKeyDown)
         document.removeEventListener('paste', onPaste)
+        document.removeEventListener('pointerdown', onPointerDown)
         if (makesFocusable) target.removeAttribute('tabindex')
         unbind.delete(stop)
       }

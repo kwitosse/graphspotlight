@@ -540,7 +540,10 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   let disposed = false
   let replacementVersion = store.getGraphReplacementVersion()
   let replacementPending = false
-  /** Where layouts have put nodes since the first recorded step. */
+  /**
+   * Where layouts have put nodes since the first recorded step, or where undo
+   * and redo have put them after that.
+   */
   let arranged = new Map<InternalGraphId, Point | null>()
   const recording = () => open !== null || pendingApply !== null
 
@@ -685,6 +688,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     direction: 'undo' | 'redo'
   ): EditHistoryResult => {
     restoring = true
+    const version = store.getVersion()
     try {
       const result = store.applyBatch(operations, {
         id: `graphora-history:${direction}`
@@ -692,6 +696,20 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       return { ok: true, label, result }
     } finally {
       restoring = false
+      // Later steps know the place from the layout, not the older one that this
+      // step brings back. A listener can throw after the batch is published.
+      if (store.getVersion() > version)
+        for (const operation of operations) {
+          const placed =
+            operation.type === 'add-node'
+              ? operation.node
+              : operation.type === 'update-node-position'
+                ? operation
+                : undefined
+          const key = String(placed?.id)
+          if (placed && arranged.has(key))
+            arranged.set(key, placed.position ?? null)
+        }
     }
   }
 
