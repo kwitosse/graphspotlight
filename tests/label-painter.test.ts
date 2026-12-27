@@ -54,6 +54,12 @@ class RecordingContext {
   scale(x: number, y: number) {
     this.transform(x, 0, 0, y, 0, 0)
   }
+  getTransform() {
+    return this.state.matrix
+  }
+  setTransform(matrix: Matrix) {
+    this.state = { ...this.state, matrix }
+  }
   private transform(...[a, b, c, d, e, f]: Matrix) {
     const [A, B, C, D, E, F] = this.state.matrix
     this.state = {
@@ -165,6 +171,31 @@ describe('drawing many labels', () => {
       expect(together.calls.length).toBeGreaterThan(15)
       expect(together.saves).toBe(1)
     }
+  })
+
+  it('does not add up rounding errors of many scaled and turned labels', () => {
+    const many = Array.from({ length: 1000 }, (_, index) =>
+      label(
+        `${index}`,
+        { fontSize: 7 + (index % 13) / 3 },
+        { authoredFontSize: 12, rotation: (index % 7) / 5 }
+      )
+    )
+    const end = label('end')
+    const context = new RecordingContext()
+    context.scale(1.1, 1.1)
+    context.translate(0.3, 0.7)
+    const base = context.getTransform()
+    let last: unknown
+    context.fillText = (text) => {
+      if (text === 'end') last = context.getTransform()
+    }
+    drawLabels(
+      context as unknown as CanvasRenderingContext2D,
+      [...many, end],
+      () => '#ffffff'
+    )
+    expect(last).toEqual(base)
   })
 
   it('leaves the canvas as it was', () => {

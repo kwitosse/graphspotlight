@@ -8,7 +8,7 @@ import {
 /**
  * Draws labels in order. Saving and restoring a canvas for each of them takes
  * longer than drawing the text, so this sets only what differs from the label
- * before, and takes back every rotation and scale itself.
+ * before.
  *
  * @hidden
  */
@@ -43,6 +43,8 @@ export function drawLabels(
     }
     if (width !== lineWidth) context.lineWidth = lineWidth = width
   }
+  // Taking a turn back with its opposite would add up rounding errors.
+  let base: DOMMatrix | undefined
   context.save()
   context.textAlign = 'center'
   for (const label of labels) {
@@ -52,6 +54,9 @@ export function drawLabels(
     const { width, height, lines } = textLayout
     // A rotated label is drawn around the origin, any other one in place.
     const { x, y } = rotation ? { x: 0, y: 0 } : screenPoint
+    const fontSize = label.authoredFontSize ?? style.fontSize
+    const scale = style.fontSize / fontSize
+    if (rotation || scale !== 1) base ??= context.getTransform()
     if (rotation) {
       context.translate(screenPoint.x, screenPoint.y)
       context.rotate(rotation)
@@ -76,8 +81,6 @@ export function drawLabels(
         height - inset
       )
     }
-    const fontSize = label.authoredFontSize ?? style.fontSize
-    const scale = style.fontSize / fontSize
     if (scale !== 1) context.scale(scale, scale)
     const nextFont = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`
     if (nextFont !== font) {
@@ -109,11 +112,7 @@ export function drawLabels(
       if (halo > 0) context.strokeText(line.text, lineX, lineY)
       context.fillText(line.text, lineX, lineY)
     }
-    if (scale !== 1) context.scale(1 / scale, 1 / scale)
-    if (rotation) {
-      context.rotate(-rotation)
-      context.translate(-screenPoint.x, -screenPoint.y)
-    }
+    if (rotation || scale !== 1) context.setTransform(base)
   }
   context.restore()
 }
