@@ -167,8 +167,8 @@ result with forces. This leaves fewer folds and crossings than
 positions are its starting point. Use `createForceLayout()` to tune distances.
 
 When new data replaces a graph that was arranged automatically, the nodes stay
-close to where they were. If up to about a fifth of the nodes are new or gone,
-only nodes near a change move, and all others keep their exact place. Changes to
+close to where they were. If up to about a fifth of the nodes are new, gone
+or linked differently, only nodes near a change move, and all others keep their exact place. Changes to
 names or other data move nothing. To get the same with your own
 `createInitialLayout()`, pass the old positions:
 
@@ -439,6 +439,24 @@ Worker files. The application owns that layout and must call its
 `dispose()` method when finished; destroying an engine does not dispose a layout
 that may be shared.
 
+## Run the hierarchical layout in a Worker
+
+From about 500 nodes on, the hierarchical layout keeps the page busy for more
+than 50 ms. `createBrowserWorkerHierarchicalLayout()` takes the same options and
+gives the same picture, but computes it in a bundled module Worker:
+
+```ts
+import { createBrowserWorkerHierarchicalLayout } from '@graphspotlight/layouts/browser'
+
+const layout = createBrowserWorkerHierarchicalLayout({ direction: 'LR' })
+// Later, when no graph uses the layout any more:
+layout.dispose()
+```
+
+In Chromium, a run with 1,000 nodes stopped the page for 8 ms at most, instead
+of the whole run. A new Worker starts for every run. With
+`ownership: 'shared'`, one Worker stays ready until `dispose()`.
+
 ## Run custom and incremental layouts in a Worker
 
 `createBrowserWorkerIncrementalLayout()` runs the same solver as
@@ -475,6 +493,10 @@ serveLayoutWorker(self, (input) => ({
   bounds: null
 }))
 ```
+
+Without `capabilities`, the engine gives your layout neither groups nor label
+sizes nor the last picture. Name what it reads, such as
+`capabilities: { groups: true, edgeRoutes: true }`, and pass the fields on.
 
 The Worker receives a plain DTO: source ids and keys, finite positions,
 `needsLayout`, edge endpoints, measured geometry when the layout declares it,
