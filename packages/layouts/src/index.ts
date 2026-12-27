@@ -161,6 +161,8 @@ export type {
   HierarchicalLayoutOptions,
   ResolvedHierarchicalLayoutOptions
 } from './hierarchical.js'
+export { findLayoutRuleConflicts } from './rule-conflicts.js'
+export type { LayoutRuleConflict } from './rule-conflicts.js'
 
 export {
   DEFAULT_MEASURED_NO_OVERLAP_ITERATIONS,

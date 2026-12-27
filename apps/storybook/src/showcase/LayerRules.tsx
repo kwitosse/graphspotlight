@@ -1,6 +1,11 @@
-import { useMemo, useState } from 'react'
-import { createHierarchicalLayout } from '@graphspotlight/layouts'
+import { useMemo, useRef, useState } from 'react'
+import {
+  createHierarchicalLayout,
+  findLayoutRuleConflicts,
+  type LayoutRuleConflict
+} from '@graphspotlight/layouts'
 import { Graph } from '@graphspotlight/react'
+import type { GraphEngine } from '@graphspotlight/engine'
 import { card, cardRenderer, cardStyle } from './cards'
 import { useLook } from './look'
 
@@ -38,6 +43,8 @@ export function LayerRules() {
   const [straight, setStraight] = useState(true)
   const [atTheEnd, setAtTheEnd] = useState(true)
   const [inOrder, setInOrder] = useState(true)
+  const [impossible, setImpossible] = useState(false)
+  const [conflicts, setConflicts] = useState<readonly LayoutRuleConflict[]>([])
 
   const layout = useMemo(
     () =>
@@ -46,12 +53,27 @@ export function LayerRules() {
         rankSpacing: narrow ? 50 : 60,
         nodeSpacing: narrow ? 20 : 36,
         edgeRouting: 'orthogonal',
-        mainPath: straight ? usualWay : [],
+        mainPath: straight
+          ? // Both ends are in the last layer, so no line leads through all.
+            [...usualWay, ...(impossible ? ['Cancelled'] : [])]
+          : [],
         lastLayer: atTheEnd ? endings : [],
         nodeOrder: inOrder ? [['Refunded', 'Delivered', 'Cancelled']] : []
       }),
-    [straight, atTheEnd, inOrder]
+    [straight, atTheEnd, inOrder, impossible]
   )
+  // The layout may have changed since the engine was created.
+  const current = useRef(layout)
+  current.current = layout
+  const watch = (engine: GraphEngine | null) =>
+    engine?.onLifecycle('layout:completed', () => {
+      const positions = engine
+        .snapshot()
+        .nodes.flatMap(({ id, key, position }) =>
+          position ? [{ id, key, position }] : []
+        )
+      setConflicts(findLayoutRuleConflicts(current.current.options, positions))
+    })
   const styleRules = useMemo(
     () => ({
       nodes: [
@@ -100,6 +122,14 @@ export function LayerRules() {
           />
           Refunded first
         </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={impossible}
+            onChange={(event) => setImpossible(event.target.checked)}
+          />
+          Cancelled on the usual way too
+        </label>
       </div>
       <Graph
         className="surface"
@@ -111,11 +141,13 @@ export function LayerRules() {
         theme={look.theme}
         interactionStyles={look.interactionStyles}
         styleRules={styleRules}
+        onReady={(view) => watch(view.getEngine())}
       />
       <p className="status" role="status">
-        {straight
-          ? 'The usual way is one straight line.'
-          : 'The usual way bends.'}{' '}
+        {conflicts.map(({ message }) => message).join(' ') ||
+          (straight
+            ? 'The usual way is one straight line.'
+            : 'The usual way bends.')}{' '}
         {atTheEnd
           ? 'Every order ends in the last layer.'
           : 'Endings come right after their last step.'}
