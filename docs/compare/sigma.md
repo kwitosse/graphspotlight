@@ -61,8 +61,9 @@ recipe keeps v3's pixel sizes with `itemSizesReference: 'screen'`; see the
 For a representative workload, run both with your graph's shape and target
 devices.
 
-To move the other way, from Graphology into GraphSpotlight, follow the
-[Graphology migration guide](../migrations/graphology.md).
+To move an existing view to GraphSpotlight, follow
+[Move from Sigma.js](../migrations/sigma.md). It uses Sigma 4.1.4. To hand over
+only the data, use the [Graphology guide](../migrations/graphology.md).
 
 ## Checked versions
 

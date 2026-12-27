@@ -5,6 +5,16 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## 0.1.0-alpha.8 (not published yet)
+
+**New**
+
+- Vue has `GraphResultList`, a list of search hits, a path or other results with
+  messages for screen readers. It works like the one for React. See
+  [Result list](docs/concepts/vue.md#result-list).
+- A guide for [moving from Sigma.js](docs/migrations/sigma.md) converts the Graphology
+  graph behind a view. Its example runs before and after the move.
+
 ## 0.1.0-alpha.7
 
 Published on December 27, 2026. All 25 packages carry an npm provenance
