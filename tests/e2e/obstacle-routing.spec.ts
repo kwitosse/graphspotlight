@@ -284,6 +284,11 @@ test('shows budget omissions for SVG without changing the selected connection', 
   page
 }) => {
   await page.goto('/vanilla/obstacle-routing/')
+  // The clock below looks for the export in the stack, which ends after ten
+  // calls by default.
+  await page.evaluate(() => {
+    Error.stackTraceLimit = 100
+  })
   await expect(page.locator('#status')).toHaveAttribute('data-ready', 'true')
   const state = await point(page)
   await page.mouse.click(state.click.x, state.click.y)
@@ -314,8 +319,9 @@ test('shows budget omissions for SVG without changing the selected connection', 
         configurable: true,
         value() {
           // Chromium uses `at Type.exportSvg (...)`, WebKit uses `exportSvg@…`.
+          // WebKit leaves out calls at the end of a function, so look for both.
           // Advance only the detached SVG pass, not PNG or the live renderer.
-          const svgFrame = /\bexportSvg(?:\s*\(|@)/.test(
+          const svgFrame = /\b(?:export|paint)Svg(?:\s*\(|@)/.test(
             new Error().stack ?? ''
           )
           return svgFrame ? (elapsed += step) : nativeNow()

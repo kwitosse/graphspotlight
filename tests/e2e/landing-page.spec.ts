@@ -102,7 +102,7 @@ test.describe('GraphSpotlight landing page', () => {
     ).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: 'Quickstarts' }).getByRole('link')
-    ).toHaveText(['TypeScript', 'React', 'Vue', 'Svelte and Angular'])
+    ).toHaveText(['TypeScript', 'React', 'Vue', 'Svelte', 'Angular'])
     for (const width of [320, 390, 720]) {
       await page.setViewportSize({ width, height: 844 })
       await expect

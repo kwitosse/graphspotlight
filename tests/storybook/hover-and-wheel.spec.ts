@@ -9,12 +9,17 @@ function digest(element: Element) {
   return hash
 }
 
+// The page has to be able to scroll on, also after the graph was brought into
+// view at its very end.
+const roomBelow = 'body { padding-bottom: 400px !important }'
+
 test('shows hover feedback, keeps the view and hands the wheel to the page', async ({
   page
 }) => {
   await page.goto(
     '/storybook/iframe.html?id=hover-and-wheel--hover-and-wheel&viewMode=story'
   )
+  await page.addStyleTag({ content: roomBelow })
   const graph = page.getByRole('group', { name: 'Services' })
   await graph.scrollIntoViewIfNeeded()
   await expect(graph.locator('canvas').first()).toBeVisible()
@@ -178,6 +183,7 @@ test.describe('shared scrolling', () => {
     await page.goto(
       '/storybook/iframe.html?id=hover-and-wheel--hover-and-wheel&viewMode=story'
     )
+    await page.addStyleTag({ content: roomBelow })
     await page.getByLabel('Mouse wheel').selectOption('shared')
     const graph = page.getByRole('group', { name: 'Services' })
     await graph.scrollIntoViewIfNeeded()

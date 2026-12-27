@@ -26,7 +26,7 @@ if (example) {
   const { default: App } = await import(`./${example}`)
   const { body } = render(App)
   assert.match(body, /aria-label="Service dependencies"/)
-  assert.match(body, /aria-label="Selected nodes"[^>]*>None</)
+  assert.match(body, /<p>Selected: nothing yet<\/p>/)
 }
 log(
   JSON.stringify({
