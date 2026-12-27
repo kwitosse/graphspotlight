@@ -17,8 +17,8 @@ import {
   nodeLabelSize,
   SmallNodeNames
 } from './label-order.js'
-import { nodeOutlineWidth, nodeScreenReach, nodeZoom } from './node-shapes.js'
-import { isOutside, outsideLabelFrame } from './outside-labels.js'
+import { nodeScreenReach, nodeZoom } from './node-shapes.js'
+import { isOutside, outsideLabelPoint } from './outside-labels.js'
 import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
 import { interactionMembership } from './styles.js'
 import {
@@ -419,6 +419,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       record('budget')
       continue
     }
+    const geometry = geometries.get(label.ownerKey)
     const measured = measure(label)
     if (
       ![measured.width, measured.height].every(
@@ -439,7 +440,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       options.edgeMinZoom === undefined &&
       zoom < 1 &&
       !isMergedEdge(owner) &&
-      !edgeHasLabelRoom(geometries.get(label.ownerKey)!, measured)
+      !edgeHasLabelRoom(geometry!, measured)
     ) {
       record('zoom')
       continue
@@ -476,11 +477,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       label.screenOffset === undefined &&
       label.pathAnchor === undefined
     const generated = followRoute
-      ? routeLabelCandidates(
-          sampled(geometries.get(label.ownerKey)!),
-          allowCheck,
-          frame?.point
-        )
+      ? routeLabelCandidates(sampled(geometry!), allowCheck, frame?.point)
       : frame
         ? [frame.point]
         : label.layoutCenter
@@ -493,39 +490,19 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
               )
             : anchored
               ? pathAnchorCandidates(
-                  sampled(geometries.get(label.ownerKey)!),
+                  sampled(geometry!),
                   size,
                   edgeGap(),
                   label.pathAnchor!,
                   allowCheck,
-                  loopCenter(geometries.get(label.ownerKey)!)
+                  loopCenter(geometry!)
                 )
-              : edgeCandidates(
-                  sampled(geometries.get(label.ownerKey)!),
-                  size,
-                  edgeGap(),
-                  allowCheck
-                )
+              : edgeCandidates(sampled(geometry!), size, edgeGap(), allowCheck)
     // A name outside comes first, and the places around its node after that.
-    let outside: { point: ScreenPoint; angle: number } | undefined
-    if (node && isOutside(label)) {
-      const { border, offset, angle } = outsideLabelFrame(
-        label.outward!,
-        node,
-        size,
-        gap + padding,
-        nodeOutlineWidth(node, zoom)
-      )
-      const { x, y } = worldToScreen(snapshot.viewport, node.position)
-      const scale = nodeZoom(node, zoom)
-      outside = {
-        point: {
-          x: x + border.x * scale + offset.x,
-          y: y + border.y * scale + offset.y
-        },
-        angle
-      }
-    }
+    const outside =
+      node && isOutside(label)
+        ? outsideLabelPoint(snapshot.viewport, label, node, size, gap + padding)
+        : undefined
     const preferred = context.preferredCenters?.get(label.id)
     if (preferred && ![preferred.x, preferred.y].every(Number.isFinite))
       throw new RangeError('Preferred label centers must be finite.')
@@ -534,7 +511,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     const onPath = anchored
       ? new Set(
           pathAnchorOnPathCandidates(
-            sampled(geometries.get(label.ownerKey)!),
+            sampled(geometry!),
             size,
             label.pathAnchor!,
             allowCheck
@@ -594,7 +571,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
           const { path, points, from, to } = item
           if (
             !avoidsPaths ||
-            (frame && path.geometry === geometries.get(label.ownerKey)) ||
+            (frame && path.geometry === geometry) ||
             (allowPathOverlap && overlappingPathLabels?.has(path.key))
           )
             return false

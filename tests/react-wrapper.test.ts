@@ -10,6 +10,7 @@ import {
   type GraphRef,
   type GraphNodeClickEvent
 } from '@graphspotlight/react'
+import { loadRegionGesture } from '@graphspotlight/interactions/internal'
 import type {
   GraphRenderer,
   PickResult,
@@ -782,6 +783,7 @@ describe('Graph React wrapper', () => {
     }
     const empty = { selectedNodeIds: [], selectedEdgeIds: [] }
     const proposalCallback = vi.fn()
+    await loadRegionGesture()
     const interactive = {
       regionSelection: { activation: 'background' as const }
     }

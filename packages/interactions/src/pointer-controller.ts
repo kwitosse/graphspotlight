@@ -36,31 +36,19 @@ import {
 } from './pan-zoom.js'
 import { sameLabelHit } from './label-hit.js'
 import { selectItem, toggleSelection } from './selection.js'
-import { guardRegionPolicy } from './region-proposal.js'
 import {
   resolveRegionSelectionPolicy,
   regionPolicyKey,
-  queryRegionSelection,
-  applyRegionSelection,
-  RegionSelectionError,
   type RegionSelectionPolicy,
-  type ResolvedRegionSelectionPolicy,
-  type GraphRegionEvent
-} from './region-selection.js'
+  type ResolvedRegionSelectionPolicy
+} from './region-policy.js'
+import type { GraphRegionEvent } from './region-selection.js'
+import type { RegionGesture, createRegionGesture } from './region-gesture.js'
 import type {
   GraphRegionCaptureOptions,
   GraphRegionCaptureStart,
-  GraphRegionContext,
-  GraphRegionCaptureData,
-  GraphRegionProposal,
-  GraphRegionSelection
+  GraphRegionProposal
 } from '@graphspotlight/renderer'
-import {
-  reprojectLasso,
-  startLasso,
-  updateLasso,
-  type LassoState
-} from './lasso.js'
 
 /** Texts of the short hint while a person scrolls past the graph. */
 export interface SharedScrollOptions {
@@ -345,11 +333,24 @@ function isRemoved(store: GraphInputHost['store'], id: GraphId): boolean {
   )
 }
 
-/** One pointer state machine, shared by native DOM and React adapters. */
+// Kept after loading, so that later graphs start without a delay.
+let createRegions: typeof createRegionGesture | undefined
+
+/** Loads the code for `regionSelection` before it is needed. */
+export async function loadRegionGesture(): Promise<void> {
+  createRegions ??= (await import('./region-gesture.js')).createRegionGesture
+}
+
+/**
+ * One pointer state machine, shared by native DOM and React adapters. Few graphs
+ * select with a rectangle or a lasso, so that code loads when a policy asks for
+ * it, unless it is passed as `regionGesture`.
+ */
 export function createGraphInputController<N, E>(
   host: GraphInputHost<N, E>,
   renderer: { pick(point: Readonly<Point>): PickResult<N, E> | null },
-  options: GraphInputControllerOptions<N, E> = {}
+  options: GraphInputControllerOptions<N, E> = {},
+  regionGesture?: typeof createRegionGesture
 ): GraphInputController {
   const pointers = new Map<number, GraphPointerInput>()
   let disposed = false,
@@ -393,29 +394,9 @@ export function createGraphInputController<N, E>(
   let gestureRevision = 0
   let inputCallToken: object | null = null,
     gestureOwnerToken: object | null = null
-  let region: {
-    context: GraphRegionContext
-    data: GraphRegionCaptureData
-    state: LassoState
-    policy: ResolvedRegionSelectionPolicy
-    id: number
-    pointerId: number
-    off: () => void
-    cameraTracked: boolean
-  } | null = null
   let elementRegionPress: {
     input: GraphPointerInput
     settings: ResolvedRegionSelectionPolicy
-  } | null = null
-  let pendingRegion: {
-    context: GraphRegionContext
-    proposal: GraphRegionProposal
-    selection: GraphRegionSelection
-    id: number
-    off: () => void
-    publishing: boolean
-    reason?: string
-    owner: object | null
   } | null = null
   let pinch: {
     viewport: ViewportState
@@ -494,6 +475,83 @@ export function createGraphInputController<N, E>(
     }
   }
   let hoverLabel: LabelHit | undefined
+  let regions: RegionGesture | undefined
+  let regionsLoading = false
+  const prepareRegions = (): void => {
+    if (regions || regionsLoading || disposed) return
+    const create = regionGesture ?? createRegions
+    if (create) {
+      regions = create<N, E>({
+        host,
+        options,
+        pointers,
+        policy,
+        canTouch,
+        isDisposed: () => disposed,
+        revision: () => gestureRevision,
+        owner: () => gestureOwnerToken,
+        clearHover() {
+          const prior = host.getInteractionState(),
+            hadHover =
+              prior.hoveredNodeId !== null ||
+              prior.hoveredEdgeId !== null ||
+              hoverLabel !== undefined
+          hoverLabel = undefined
+          if (hadHover) {
+            sync({ hoveredNodeId: null, hoveredEdgeId: null })
+            options.onHoverChange?.(null)
+          }
+        },
+        clearTimer,
+        endPress() {
+          start = null
+          pan = DEFAULT_PAN_STATE
+          suppressClick = true
+        },
+        endMotion: endGestureMotion,
+        autoPan: (point, settings) => autoPan.update(point, settings)
+      })
+      return
+    }
+    regionsLoading = true
+    loadRegionGesture().then(
+      () => {
+        regionsLoading = false
+        prepareRegions()
+      },
+      (error: unknown) => {
+        // Tried again with the next input.
+        regionsLoading = false
+        globalThis.console?.warn(
+          'GraphSpotlight could not load the code for region selection.',
+          error
+        )
+      }
+    )
+  }
+  /** Without the code, the press selects nothing instead of moving the graph. */
+  const beginRegion = (
+    input: GraphPointerInput,
+    settings: RegionSelectionPolicy,
+    captured = false
+  ): boolean => {
+    if (regions) return regions.begin(input, settings, captured)
+    pointers.delete(input.pointerId)
+    start = null
+    suppressClick = true
+    if (captured) options.onCapture?.(input.pointerId, false)
+    options.onRegionChange?.(
+      Object.freeze({
+        regionId: gestureRevision,
+        phase: 'rejected',
+        reason: 'loading',
+        selectionOutcome: 'none'
+      })
+    )
+    return true
+  }
+  const invalidatePendingRegion = (reason: string): void =>
+    regions?.invalidatePending(reason)
   let panStarted = false
   const takePanEnd = (reason?: string) => {
     if (!panStarted) return
@@ -616,11 +674,12 @@ export function createGraphInputController<N, E>(
       )
     )
       throw new Error('Invalid group drag policy.')
-    if (result.regionSelection !== false)
+    if (result.regionSelection !== false) {
       resolveRegionSelectionPolicy(result.regionSelection)
+      prepareRegions()
+    }
     return result
   }
-  policy()
   const pick = (point: Readonly<Point>) =>
     host.pick === undefined ? renderer.pick(point) : host.pick(point)
   const sync = (state: Partial<InteractionRenderState>) =>
@@ -640,125 +699,6 @@ export function createGraphInputController<N, E>(
     if (longPress !== null) clearTimeout(longPress)
     longPress = null
   }
-  const emitRegion = (event: GraphRegionEvent) =>
-    options.onRegionChange?.(Object.freeze(event))
-  const sameSelection = (a: GraphRegionSelection, b: GraphRegionSelection) =>
-    a.selectedNodeIds.length === b.selectedNodeIds.length &&
-    a.selectedEdgeIds.length === b.selectedEdgeIds.length &&
-    a.selectedNodeIds.every((id, index) => id === b.selectedNodeIds[index]) &&
-    a.selectedEdgeIds.every((id, index) => id === b.selectedEdgeIds[index])
-  const invalidatePendingRegion = (reason: string) => {
-    const item = pendingRegion
-    if (!item) return
-    pendingRegion = null
-    item.reason = reason
-    const errors: unknown[] = []
-    for (const close of [
-      item.off,
-      () => item.context.end(reason),
-      () => {
-        if (!item.publishing)
-          emitRegion({
-            regionId: item.id,
-            phase: 'invalidated',
-            reason,
-            proposal: item.proposal,
-            selectionOutcome: 'proposed'
-          })
-      }
-    ])
-      try {
-        close()
-      } catch (error) {
-        errors.push(error)
-      }
-    if (errors.length)
-      throw new AggregateError(errors, 'Pending region cleanup failed.')
-  }
-  const installPendingRegion = (
-    context: GraphRegionContext,
-    proposal: GraphRegionProposal,
-    selection: GraphRegionSelection,
-    id: number
-  ) => {
-    const item: NonNullable<typeof pendingRegion> = {
-      context,
-      proposal,
-      selection,
-      id,
-      off: () => {},
-      publishing: true,
-      owner: gestureOwnerToken
-    }
-    pendingRegion = item
-    item.off = context.onInvalidated((reason) => {
-      if (pendingRegion !== item) return
-      pendingRegion = null
-      item.reason = reason
-      item.off()
-      if (!item.publishing) {
-        const accepted =
-          reason === 'interaction-changed' &&
-          sameSelection(host.getInteractionState(), item.selection)
-        emitRegion({
-          regionId: id,
-          phase: accepted ? 'accepted' : 'invalidated',
-          reason,
-          proposal,
-          ...(accepted ? { selection: item.selection } : {}),
-          selectionOutcome: accepted ? 'applied' : 'proposed'
-        })
-      }
-    })
-    return item
-  }
-  const cancelRegion = (
-    reason: string,
-    keepPointers = false,
-    phase: 'cancelled' | 'rejected' = 'cancelled'
-  ) => {
-    const item = region
-    if (!item) return
-    region = null
-    const ids = keepPointers ? [] : [...pointers.keys()]
-    if (!keepPointers) {
-      pointers.clear()
-      start = null
-      pan = DEFAULT_PAN_STATE
-      suppressClick = true
-    }
-    clearTimer()
-    const errors: unknown[] = []
-    for (const action of [
-      endGestureMotion,
-      item.off,
-      () => item.context.end(reason),
-      ...ids.map((id) => () => {
-        if (!pointers.has(id)) options.onCapture?.(id, false)
-      }),
-      () =>
-        emitRegion({
-          regionId: item.id,
-          phase,
-          reason,
-          selectionOutcome: 'none'
-        })
-    ])
-      try {
-        action()
-      } catch (error) {
-        errors.push(error)
-      }
-    if (errors.length)
-      throw new AggregateError(errors, 'Region gesture cleanup failed.')
-  }
-  const regionPoint = (
-    input: GraphPointerInput,
-    data: GraphRegionCaptureData
-  ) => ({
-    x: Math.min(data.viewport.width, Math.max(0, input.point.x)),
-    y: Math.min(data.viewport.height, Math.max(0, input.point.y))
-  })
   const commitClick = (
     input: GraphPointerInput,
     p: Required<GraphInputPolicy>,
@@ -797,191 +737,25 @@ export function createGraphInputController<N, E>(
       }
     }
   }
-  const beginRegion = (
-    input: GraphPointerInput,
-    settings: RegionSelectionPolicy,
-    alreadyCaptured = false
-  ) => {
-    const id = gestureRevision,
-      normalized = resolveRegionSelectionPolicy(settings)
-    const reject = (reason: string) => {
-      if (gestureRevision === id && pointers.get(input.pointerId) === input) {
-        pointers.delete(input.pointerId)
-        start = null
-        suppressClick = true
-        if (alreadyCaptured) options.onCapture?.(input.pointerId, false)
-      }
-      emitRegion({
-        regionId: id,
-        phase: 'rejected',
-        reason,
-        selectionOutcome: 'none'
-      })
-      return true
-    }
-    clearTimer()
-    const prior = host.getInteractionState(),
-      hadHover =
-        prior.hoveredNodeId !== null ||
-        prior.hoveredEdgeId !== null ||
-        hoverLabel !== undefined
-    hoverLabel = undefined
-    if (hadHover) {
-      sync({ hoveredNodeId: null, hoveredEdgeId: null })
-      options.onHoverChange?.(null)
-    }
-    if (
-      disposed ||
-      gestureRevision !== id ||
-      pointers.get(input.pointerId) !== input
-    )
-      return false
-    const cameraTracked = policy().edgeAutoPan !== false
-    host.setViewport(host.getViewport())
-    if (disposed || pointers.get(input.pointerId) !== input) return false
-    const result = captureRegion(normalized, cameraTracked)
-    if (!result?.ok) return reject(result?.reason ?? 'unsupported-host')
-    const context = result.context,
-      data = context.getData()
-    if (
-      !data ||
-      !context.isCurrent() ||
-      disposed ||
-      gestureRevision !== id ||
-      pointers.get(input.pointerId) !== input
-    ) {
-      context.end('superseded')
-      return reject('owner-changed')
-    }
-    let state: LassoState
-    try {
-      state = startLasso({
-        pointerId: input.pointerId,
-        screenPoint: regionPoint(input, data),
-        viewport: data.viewport,
-        mode: normalized.shape
-      }).state
-    } catch {
-      context.end('geometry')
-      return reject('geometry')
-    }
-    const item: NonNullable<typeof region> = {
-      context,
-      data,
-      state,
-      policy: normalized,
-      id,
-      pointerId: input.pointerId,
-      off: () => {},
-      cameraTracked
-    }
-    region = item
-    watchRegion(item)
-    if (region !== item || !pointers.has(input.pointerId)) return false
-    if (!alreadyCaptured) options.onCapture?.(input.pointerId, true)
-    if (region === item)
-      emitRegion({
-        regionId: id,
-        phase: 'started',
-        state,
-        viewport: data.viewport,
-        selectionOutcome: 'none'
-      })
-    return true
-  }
-  const moveRegion = (input: GraphPointerInput) => {
-    const item = region
-    if (!item || item.pointerId !== input.pointerId) return false
-    const current = policy()
-    if (
-      !canTouch(input, current) ||
-      !current.selection ||
-      current.regionSelection === false ||
-      regionPolicyKey(resolveRegionSelectionPolicy(current.regionSelection)) !==
-        regionPolicyKey(item.policy)
-    ) {
-      if (region === item) cancelRegion('policy-changed')
-      return true
-    }
-    if (!item.context.isCurrent() || region !== item) return false
-    let next: LassoState
-    try {
-      next = updateLasso(item.state, {
-        pointerId: input.pointerId,
-        screenPoint: regionPoint(input, item.data),
-        viewport: item.data.viewport,
-        appendThreshold: 2
-      }).state
-    } catch {
-      cancelRegion('geometry', false, 'rejected')
-      return true
-    }
-    if (next.screenPoints.length > item.policy.limits.maxPoints) {
-      cancelRegion('point-budget', false, 'rejected')
-      return true
-    }
-    item.state = next
-    emitRegion({
-      regionId: item.id,
-      phase: 'updated',
-      state: next,
-      viewport: item.data.viewport,
-      selectionOutcome: 'none'
-    })
-    return true
-  }
-  const captureRegion = (
-    settings: ResolvedRegionSelectionPolicy,
-    includeOffscreen: boolean
-  ) =>
-    host.captureRegionSelection?.({
-      limits: settings.limits,
-      includeNodeBounds: settings.nodeMatch !== 'center',
-      nodeBounds: settings.nodeBounds,
-      includeOffscreen
-    })
-  const watchRegion = (item: NonNullable<typeof region>) => {
-    item.off = item.context.onInvalidated((reason) => {
-      if (region === item) cancelRegion(reason)
-    })
-  }
-
   const autoPan = createEdgeAutoPan(
     () => host.getViewport(),
     (next) => {
       const input = pointers.values().next().value
       if (!input || disposed || policy().edgeAutoPan === false) return false
-      const item = region
-      if (!item && (!legacyDragStarted || drag.draggingNodeId === null))
+      const inRegion = regions?.active === true
+      if (!inRegion && (!legacyDragStarted || drag.draggingNodeId === null))
         return false
       const before = host.getViewport()
       const revision = gestureRevision
-      if (item) {
-        if (!item.context.isCurrent()) return false
-        item.off()
-      }
+      const follow = inRegion ? regions!.beforeCamera() : undefined
+      if (inRegion && !follow) return false
       try {
         beginGestureMotion('edge-auto-pan')
         host.setViewport(next)
         const applied = host.getViewport()
-        if (item && region === item) {
-          const captured = captureRegion(item.policy, item.cameraTracked)
-          const data = captured?.ok ? captured.context.getData() : null
-          if (!captured?.ok || !data) {
-            cancelRegion('camera-changed')
-            return false
-          }
-          item.context = captured.context
-          item.state = reprojectLasso(
-            item.state,
-            item.data.viewport,
-            data.viewport
-          )
-          item.data = data
-          watchRegion(item)
-          if (region === item) moveRegion(input)
+        if (follow) {
+          if (!follow(input)) return false
         } else if (
-          !item &&
           gestureRevision === revision &&
           pointers.has(input.pointerId)
         ) {
@@ -1008,204 +782,6 @@ export function createGraphInputController<N, E>(
     }
   )
 
-  const finishRegion = (input: GraphPointerInput) => {
-    const item = region
-    if (!item) return false
-    endGestureMotion()
-    moveRegion(input)
-    if (region !== item || !item.context.isCurrent()) return true
-    const first = item.state.startScreenPoint!
-    if (
-      !item.state.screenPoints.some(
-        (point) =>
-          Math.hypot(point.x - first.x, point.y - first.y) >
-          policy().dragThresholdPx
-      )
-    ) {
-      cancelRegion('below-threshold')
-      return true
-    }
-    let hits: ReturnType<typeof queryRegionSelection>,
-      selection: GraphRegionSelection,
-      changed: boolean
-    try {
-      hits = queryRegionSelection(item.state, item.data, item.policy)
-      const composed = applyRegionSelection(
-        item.data.selection,
-        hits,
-        item.policy
-      )
-      selection = composed.state
-      changed = composed.changed
-    } catch (error) {
-      if (error instanceof RegionSelectionError) {
-        cancelRegion(error.code, false, 'rejected')
-        return true
-      }
-      throw error
-    }
-    const controlledValue =
-      typeof options.selectionControlled === 'function'
-        ? options.selectionControlled()
-        : (options.selectionControlled ??
-          options.onSelectionChange !== undefined)
-    if (
-      typeof controlledValue !== 'boolean' ||
-      (controlledValue && !options.onSelectionChange)
-    )
-      throw new TypeError('Invalid controlled region selection policy.')
-    if (region !== item || !item.context.isCurrent()) return true
-    const base = changed ? item.context.prepareProposal(item.id) : null
-    const expectedPolicy = regionPolicyKey(item.policy)
-    const proposal = base
-      ? guardRegionPolicy(item.context, base, () => {
-          const settings = policy()
-          return (
-            !disposed &&
-            settings.selection &&
-            settings.regionSelection !== false &&
-            regionPolicyKey(
-              resolveRegionSelectionPolicy(settings.regionSelection)
-            ) === expectedPolicy
-          )
-        })
-      : null
-    if (changed && !proposal) {
-      cancelRegion('owner-changed')
-      return true
-    }
-    const trackedPointer = pointers.get(input.pointerId)
-    item.off()
-    region = null
-    const pending = proposal
-      ? installPendingRegion(item.context, proposal, selection, item.id)
-      : null
-    if (!changed) item.context.end('unchanged')
-    if (
-      gestureRevision === item.id &&
-      pointers.get(input.pointerId) === trackedPointer
-    ) {
-      pointers.delete(input.pointerId)
-      start = null
-      pan = DEFAULT_PAN_STATE
-      suppressClick = true
-      clearTimer()
-      options.onCapture?.(input.pointerId, false)
-    }
-    if (gestureRevision !== item.id) {
-      pending?.context.end('superseded')
-      emitRegion({
-        regionId: item.id,
-        phase: 'cancelled',
-        reason: 'superseded',
-        selectionOutcome: 'none'
-      })
-      return true
-    }
-    if (!changed) {
-      emitRegion({
-        regionId: item.id,
-        phase: 'unchanged',
-        selectionOutcome: 'none',
-        nodeHits: hits.nodeIds.length,
-        edgeHits: hits.edgeIds.length,
-        checks: hits.checks
-      })
-      return true
-    }
-    let outcome: GraphRegionEvent['selectionOutcome'] = 'none',
-      failed = false,
-      cause: unknown
-    try {
-      if (!proposal!.isCurrent())
-        throw new RegionSelectionError(
-          'owner-changed',
-          'Region owner changed before proposal.'
-        )
-      if (options.onSelectionChange) {
-        outcome = 'proposed'
-        options.onSelectionChange(selection, proposal!)
-      }
-      if (
-        !controlledValue &&
-        !sameSelection(host.getInteractionState(), selection)
-      ) {
-        if (!proposal!.isCurrent())
-          throw new RegionSelectionError(
-            'owner-changed',
-            'Region owner changed before selection publication.'
-          )
-        outcome = 'unknown'
-        host.setInteractionState({
-          ...host.getInteractionState(),
-          ...selection
-        })
-      }
-      if (
-        !controlledValue &&
-        sameSelection(host.getInteractionState(), selection)
-      )
-        outcome = 'applied'
-    } catch (error) {
-      failed = true
-      cause = error
-      try {
-        if (sameSelection(host.getInteractionState(), selection))
-          outcome = 'applied'
-      } catch {
-        /* A destroyed host cannot prove whether its setter published. */
-      }
-    }
-    if (pending && controlledValue && !failed) pending.publishing = false
-    if ((!controlledValue || failed) && pendingRegion === pending) {
-      try {
-        invalidatePendingRegion(failed ? 'callback-error' : 'completed')
-      } catch (error) {
-        if (failed)
-          cause = new AggregateError(
-            [cause, error],
-            'Region proposal and cleanup failed.'
-          )
-        else {
-          failed = true
-          cause = error
-        }
-      }
-    }
-    try {
-      emitRegion({
-        regionId: item.id,
-        phase: failed
-          ? 'rejected'
-          : controlledValue
-            ? 'proposed'
-            : outcome === 'applied'
-              ? 'applied'
-              : 'cancelled',
-        reason: failed
-          ? cause instanceof RegionSelectionError
-            ? cause.code
-            : 'callback-error'
-          : undefined,
-        proposal: proposal!,
-        selection,
-        proposalSent: options.onSelectionChange !== undefined,
-        selectionOutcome: outcome,
-        nodeHits: hits.nodeIds.length,
-        edgeHits: hits.edgeIds.length,
-        checks: hits.checks
-      })
-    } catch (error) {
-      if (failed)
-        throw new AggregateError(
-          [cause, error],
-          'Region proposal and terminal observer failed.'
-        )
-      throw error
-    }
-    if (failed) throw cause
-    return true
-  }
   const dragEvent = (
     input: GraphPointerInput,
     previous: Readonly<Point> | null
@@ -1381,28 +957,7 @@ export function createGraphInputController<N, E>(
     return true
   }
   const cancel = (reason = 'cancelled', hostActive = true): void => {
-    if (region) {
-      const owned = region,
-        pending = pendingRegion,
-        errors: unknown[] = []
-      for (const action of [
-        endGestureMotion,
-        () => {
-          if (pendingRegion === pending) invalidatePendingRegion(reason)
-        },
-        () => {
-          if (region === owned) cancelRegion(reason)
-        }
-      ])
-        try {
-          action()
-        } catch (error) {
-          errors.push(error)
-        }
-      if (errors.length)
-        throw new AggregateError(errors, 'Region input cleanup failed.')
-      return
-    }
+    if (regions?.active) return regions.cancelAll(reason)
     const errors: unknown[] = []
     const attempt = (action: () => void) => {
       try {
@@ -1541,7 +1096,7 @@ export function createGraphInputController<N, E>(
         )
           return false
         elementRegionPress = null
-        if (region) cancelRegion('pinch', true)
+        regions?.cancel('pinch', true)
         clearTimer()
         autoPan.stop()
         endDrag(first, 'pinch')
@@ -1762,27 +1317,9 @@ export function createGraphInputController<N, E>(
         }
         elementRegionPress = null
         beginRegion(press.input, press.settings, true)
-        return region ? controller.pointerMove(input) : true
+        return regions?.active ? controller.pointerMove(input) : true
       }
-      if (region) {
-        if (!tracked) return false
-        if (
-          !canTouch(input, p) ||
-          !p.selection ||
-          p.regionSelection === false ||
-          regionPolicyKey(resolveRegionSelectionPolicy(p.regionSelection)) !==
-            regionPolicyKey(region.policy)
-        ) {
-          cancelRegion('policy-changed')
-          return true
-        }
-        pointers.set(input.pointerId, input)
-        autoPan.update(
-          input.point,
-          region.cameraTracked ? p.edgeAutoPan : false
-        )
-        return moveRegion(input)
-      }
+      if (regions?.active) return tracked && regions.pointerMove(input, p)
       const ownedGroup = group
       if (
         tracked &&
@@ -2051,7 +1588,7 @@ export function createGraphInputController<N, E>(
         }
         elementRegionPress = null
       }
-      if (region) return finishRegion(input)
+      if (regions?.active) return regions.finish(input)
       if (group) {
         // A pointerup reports no pressed buttons even after a normal release.
         controller.pointerMove({ ...input, buttons: undefined })
@@ -2120,7 +1657,7 @@ export function createGraphInputController<N, E>(
     },
     deferGraphUpdate(changed) {
       if (disposed || pointers.size === 0) return null
-      if (region) return []
+      if (regions?.active) return []
       const members = group?.session.getState().members
       if (
         policy().dragGraphUpdate === 'defer' &&
@@ -2161,7 +1698,7 @@ export function createGraphInputController<N, E>(
     },
     cancelGesture(reason = 'cancelled') {
       if (disposed) return false
-      if (reason === 'escape' && pendingRegion) {
+      if (reason === 'escape' && regions?.pendingOwner !== undefined) {
         invalidatePendingRegion(reason)
         return true
       }
@@ -2169,7 +1706,7 @@ export function createGraphInputController<N, E>(
       if (
         reason === 'escape' &&
         group === null &&
-        region === null &&
+        !regions?.active &&
         elementRegionPress === null &&
         !legacyDragStarted &&
         !dragLifecycle?.started
@@ -2230,7 +1767,7 @@ export function createGraphInputController<N, E>(
         pointers.size > 0 &&
         (!p.wheelZoomDuringGesture ||
           held?.pointerType === 'touch' ||
-          region !== null ||
+          regions?.active ||
           elementRegionPress !== null ||
           (!dragHeld && !panHeld))
       )
@@ -2377,6 +1914,8 @@ export function createGraphInputController<N, E>(
       }
     }
   }
+  // Reports an invalid policy at once.
+  policy()
   // Exceptions from user callbacks/hosts must not strand an owned motion handle.
   for (const name of [
     'pointerDown',
@@ -2405,15 +1944,15 @@ export function createGraphInputController<N, E>(
           const owned = freshDown
             ? gestureOwnerToken === callToken
             : gestureOwnerToken === ownerBefore
-          if (owned && (group || region || pointers.size > 0))
+          if (owned && (group || regions?.active || pointers.size > 0))
             try {
               cancel('input-error')
             } catch (cleanupError) {
               errors.push(cleanupError)
             }
           if (
-            pendingRegion &&
-            pendingRegion.owner === (freshDown ? callToken : ownerBefore)
+            regions &&
+            regions.pendingOwner === (freshDown ? callToken : ownerBefore)
           )
             try {
               invalidatePendingRegion('input-error')
