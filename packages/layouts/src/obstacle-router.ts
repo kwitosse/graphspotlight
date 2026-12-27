@@ -12,6 +12,7 @@ import {
   createRouteJob,
   createRoutingBox,
   createRoutingBudget,
+  limitsFor,
   pairOf,
   readRoutedEdge,
   routeJobs,
@@ -44,6 +45,9 @@ export interface ObstacleRoutingDiagnostics {
   readonly segmentChecks: number
   readonly visited: number
 }
+/** Edges to prepare or finish between two looks at the clock. */
+const BATCH = 256
+
 interface CachedRoute {
   readonly identity: string
   readonly route: LayoutEdgeRoute
@@ -64,6 +68,7 @@ export class ObstacleRouter<
   })
   readonly options: ResolvedObstacleRouterOptions
   private activeRun?: { stopped?: LayoutAbortReason }
+  private readonly given: ObstacleRouterOptions
   private disposed = false
   private cache = new Map<string, CachedRoute>()
   private groups = new Map<string, readonly string[]>()
@@ -71,6 +76,7 @@ export class ObstacleRouter<
 
   constructor(options: ObstacleRouterOptions = {}) {
     this.options = resolveObstacleRouterOptions(options)
+    this.given = { ...options }
   }
 
   getDiagnostics(): ObstacleRoutingDiagnostics | null {
@@ -172,11 +178,16 @@ export class ObstacleRouter<
           : Object.freeze(keys)
       )
     }
-    const budget = createRoutingBudget(this.options, check)
-    const jobs = edges.map((edge) => {
+    const budget = createRoutingBudget(
+      limitsFor(this.options, this.given, edges.length),
+      check
+    )
+    const jobs: (RouteJob & { readonly identity: string })[] = []
+    for (const [count, edge] of edges.entries()) {
+      if (count % BATCH === 0) await budget.checkpoint()
       const source = byKey.get(edge.sourceKey)!,
         target = byKey.get(edge.targetKey)!
-      return {
+      jobs.push({
         ...createRouteJob(edge, source, target, nextGroups.get(pairOf(edge))!),
         identity: JSON.stringify([
           edge.id,
@@ -185,8 +196,8 @@ export class ObstacleRouter<
           edge.sourceSide,
           edge.targetSide
         ])
-      }
-    })
+      })
+    }
     await budget.checkpoint()
     // Accepted routes stay where they are. New routes go around them.
     const open: RouteJob[] = []
@@ -209,7 +220,9 @@ export class ObstacleRouter<
     const nextCache = new Map<string, CachedRoute>()
     const diagnostics: ObstacleEdgeDiagnostic[] = []
     const routes: LayoutEdgeRoute[] = []
-    for (const { edge, identity, siblings, route, status } of jobs) {
+    for (const [count, job] of jobs.entries()) {
+      if (count % BATCH === 0) await budget.checkpoint()
+      const { edge, identity, siblings, route, status } = job
       diagnostics.push(Object.freeze({ id: edge.id, key: edge.key, status }))
       if (!route) continue
       routes.push(route)

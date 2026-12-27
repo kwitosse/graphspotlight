@@ -18,6 +18,9 @@ export interface SeparableRoute {
 const REACH = 12
 const SQUEEZE_ROUNDS = 6
 
+/** Routes or lanes to finish between two looks at the clock. */
+const BATCH = 32
+
 type Axis = 'x' | 'y'
 
 /** One line, or the common first lines of several edges at one node. */
@@ -43,19 +46,19 @@ interface Lane {
  * smaller distance. No line moves into or across a box. `placed` routes only
  * take up room.
  */
-export function separateRoutes(
+export async function separateRoutes(
   routes: readonly SeparableRoute[],
   placed: readonly SeparableRoute[],
   boxes: BoxIndex,
   spacing: number,
   budget: RoutingBudget
-): readonly (readonly Point[])[] {
+): Promise<readonly (readonly Point[])[]> {
   const all = [...routes, ...placed]
   const moved = all.map(({ points }) => points.map((point) => ({ ...point })))
   if (spacing > 0 && routes.length > 0)
     try {
       for (const across of ['x', 'y', 'x', 'y'] as const) {
-        const lanes = collectLanes(
+        const lanes = await collectLanes(
           all,
           moved,
           routes.length,
@@ -64,7 +67,7 @@ export function separateRoutes(
           spacing * REACH,
           budget
         )
-        for (const { lane, place } of placeLanes(lanes, spacing, budget))
+        for (const { lane, place } of await placeLanes(lanes, spacing, budget))
           for (const { route, at } of lane.members)
             if (route < routes.length && lane.low < lane.high) {
               moved[route][at][across] = place
@@ -78,7 +81,7 @@ export function separateRoutes(
   return routes.map((_, at) => simplifyRoute(moved[at]))
 }
 
-function collectLanes(
+async function collectLanes(
   routes: readonly SeparableRoute[],
   moved: readonly (readonly Point[])[],
   movable: number,
@@ -86,12 +89,13 @@ function collectLanes(
   boxes: BoxIndex,
   reach: number,
   budget: RoutingBudget
-): Lane[] {
+): Promise<Lane[]> {
   const along: Axis = across === 'x' ? 'y' : 'x'
   const lanes: Lane[] = []
   const shared: { lane: Lane; keys: string[] }[] = []
   const popularity = new Map<string, number>()
-  routes.forEach(({ ends }, route) => {
+  for (const [route, { ends }] of routes.entries()) {
+    if (route % BATCH === 0) await budget.checkpoint()
     const points = moved[route]
     const last = points.length - 2
     for (let at = 0; at <= last; at++) {
@@ -158,7 +162,7 @@ function collectLanes(
         popularity.set(key, (popularity.get(key) ?? 0) + 1)
       shared.push({ lane, keys })
     }
-  })
+  }
   // Edges that leave or enter a node along the same path move together.
   const groups = new Map<string, Lane>()
   const merged = new Set<Lane>()
@@ -187,14 +191,15 @@ function collectLanes(
 }
 
 /** Finds a new place for each lane with the least movement. */
-function placeLanes(
+async function placeLanes(
   lanes: Lane[],
   spacing: number,
   budget: RoutingBudget
-): { readonly lane: Lane; readonly place: number }[] {
+): Promise<{ readonly lane: Lane; readonly place: number }[]> {
   lanes.sort((a, b) => a.place - b.place)
   const order: Lane[] = []
   for (let start = 0; start < lanes.length;) {
+    await budget.checkpoint()
     let end = start + 1
     while (end < lanes.length && lanes[end].place === lanes[start].place) end++
     order.push(...untangle(lanes.slice(start, end), budget))
@@ -202,7 +207,9 @@ function placeLanes(
   }
   const reach = spacing * (2 * REACH + 1)
   /** Lanes before each one that need a distance from it. */
-  const neighbors = order.map((lane, at) => {
+  const neighbors: number[][] = []
+  for (const [at, lane] of order.entries()) {
+    if (at % BATCH === 0) await budget.checkpoint()
     const found: number[] = []
     for (
       let other = at - 1;
@@ -212,8 +219,8 @@ function placeLanes(
       spendCheck(budget)
       if (conflicts(order[other], lane)) found.push(other)
     }
-    return found
-  })
+    neighbors.push(found)
+  }
   for (const lane of order) lane.spacing = spacing
   const gap = (a: number, b: number) =>
     Math.min(order[a].spacing, order[b].spacing)
@@ -223,6 +230,7 @@ function placeLanes(
   const lowFrom = new Int32Array(count)
   const highFrom = new Int32Array(count)
   for (let round = 0; ; round++) {
+    await budget.checkpoint()
     for (let at = 0; at < count; at++) {
       low[at] = order[at].low
       lowFrom[at] = -1

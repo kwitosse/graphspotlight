@@ -23,7 +23,7 @@ installed one. `SOTA_HEADED=1` shows it, which real graphics cards may need.
 | `layout-layered` | Time and quality of hierarchies                            | ELK, dagre, Graphviz `dot`                                           |
 | `layout-tree`    | Time and quality of trees                                  | ELK, dagre                                                           |
 | `layout-force`   | Time and quality of organic layouts                        | graphology ForceAtlas2, d3-force, Cytoscape.js, G6, Graphviz `neato` |
-| `routing`        | Edges around nodes                                         | The same picture with straight edges                                 |
+| `routing`        | Edges around nodes, at first, again and after a drag       | Straight edges, and ELK around its own nodes                         |
 | `stability`      | 100 small changes: movement, quality against a fresh start | The own fresh layout                                                 |
 | `analysis`       | Time and correctness                                       | graphology                                                           |
 | `browser`        | First image, pan, zoom, hover, drag, idle work             | Sigma.js, Cytoscape.js, G6                                           |
