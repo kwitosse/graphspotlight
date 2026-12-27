@@ -54,6 +54,8 @@ obstacles. Results from runs started before the edit cannot restore a stale path
 With `rerouteOnDrag`, the engine does this by itself when someone has moved a node:
 
 ```ts
+import type { GraphId } from '@graphspotlight/core'
+
 const portSides = (id: GraphId) =>
   id === 'calls' ? ({ source: 'right' } as const) : undefined
 
