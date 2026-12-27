@@ -24,11 +24,15 @@ jobs:
       - run: pnpm lint
       - if: ${{ !cancelled() }}
         run: pnpm format
-  # Checks the packages and every example, which takes longest.
+  # Checks the packages and every example, split so that it does not take longest.
   typecheck:
-    name: Typecheck
+    name: Typecheck (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,7 +44,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm typecheck
+      - run: pnpm typecheck --shard ${{ matrix.shard }}/3
   # Some tests read the built packages, so this job builds first.
   test:
     name: Unit tests

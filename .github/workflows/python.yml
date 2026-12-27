@@ -32,5 +32,5 @@ jobs:
           wheel=$(ls python/dist/*.whl)
           "$RUNNER_TEMP/python/bin/pip" install "$wheel[test]" jupyterlab
       - run: '"$RUNNER_TEMP/python/bin/python" -m pytest python/tests'
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: bash scripts/install-browsers.sh chromium
       - run: pnpm python:check "$RUNNER_TEMP/python/bin/python"
