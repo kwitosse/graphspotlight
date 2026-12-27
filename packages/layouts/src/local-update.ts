@@ -42,6 +42,8 @@ const NO_LINKS = {
 }
 /** Distances to this many nodes stand in for those to all nodes. */
 const PIVOT_COUNT = 50
+/** Beyond this size, fewer of them keep the wait short. */
+const FULL_PIVOT_NODES = 7500
 const LARGE_PIVOT_COUNT = 20
 /** The part of the way to the matching distances that one update goes. */
 const MATCHED_SHARE = 0.15
@@ -433,7 +435,7 @@ function* matchDistances(
 ): Generator<void, void> {
   const count = x.length
   const pivots = Math.min(
-    count > FULL_TICK_NODES ? LARGE_PIVOT_COUNT : PIVOT_COUNT,
+    count > FULL_PIVOT_NODES ? LARGE_PIVOT_COUNT : PIVOT_COUNT,
     count
   )
   const hops = new Int32Array(count)
