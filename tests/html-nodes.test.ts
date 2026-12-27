@@ -123,6 +123,40 @@ describe('measured HTML node layer', () => {
     engine.destroy()
   })
 
+  it('writes all cards before it reads the first size', () => {
+    const { engine, document, root, scope } = fixture()
+    engine.loadGraph({
+      nodes: [0, 60, 120].map((x) => ({ id: `n${x}`, position: { x, y: 0 } }))
+    })
+    const steps: string[] = []
+    document.createElement = () => {
+      const element = new Element(document)
+      Object.defineProperty(element, 'offsetWidth', {
+        get() {
+          steps.push('read')
+          return 120
+        }
+      })
+      return element
+    }
+    const layer = createHtmlNodeLayer({
+      measurements: engine,
+      mountCard: () => {
+        steps.push('write')
+        return { update: () => void steps.push('write') }
+      },
+      resizeObserver: null
+    })
+    const element = root as unknown as HTMLElement
+    layer.mount(element, scope())
+    layer.update!(element, scope())
+    expect(engine.getNodeMeasurements()).toHaveLength(3)
+    const changes = steps.filter((step, i) => step !== steps[i - 1])
+    expect(changes).toEqual(['write', 'read', 'write', 'read'])
+    layer.dispose!()
+    engine.destroy()
+  })
+
   it('retains important cards and owned measurements across motion reduction', () => {
     const { engine, root, scope } = fixture()
     engine.setDisplayDetail({ mode: 'auto' })

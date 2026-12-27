@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { settledPixels } from '../e2e/support/canvas'
 
 test('public navigation and search show Waterpipe immediately and redraw it with the time of day', async ({
   page
@@ -13,14 +14,15 @@ test('public navigation and search show Waterpipe immediately and redraw it with
   await expect(preview.locator('iframe')).toHaveCount(0)
   const pixels = () =>
     canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())
-  const initial = await pixels()
+  // The first frame comes before the pipes, and a late second frame is not the redraw.
+  const initial = await settledPixels(canvas)
   const status = preview.locator('.example-stage .status')
   await expect(status).toContainText('Paris to Frankfurt, 94%')
   const time = preview.getByRole('slider', { name: 'Time of day' })
   await time.press('Home')
   await expect(status).toContainText('Amsterdam to Frankfurt, 40%')
   await expect.poll(pixels).not.toBe(initial)
-  const night = await pixels()
+  const night = await settledPixels(canvas)
   await time.press('End')
   await expect(status).toContainText('Paris to Frankfurt, 94%')
   await expect.poll(pixels).not.toBe(night)

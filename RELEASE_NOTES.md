@@ -1,11 +1,14 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.6`. All 24 SDK packages share this
+The current npm alpha is `0.1.0-alpha.7`. All 25 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## 0.1.0-alpha.7 (not published yet)
+## 0.1.0-alpha.7
+
+Published on December 27, 2026. All 25 packages carry an npm provenance
+attestation.
 
 **Default pictures change**
 
@@ -13,7 +16,10 @@ Saved positions stay as they are. Everything else can look different after the u
 
 - The hierarchical, tree, radial, concentric, circular, grid, constrained DAG and
   circle pack layouts know the size of your nodes without `measureNodes`, so cards no
-  longer overlap.
+  longer overlap. In the hierarchical, tree, radial, concentric and constrained DAG
+  layouts, `rankSpacing`, `nodeSpacing`, `levelGap`, `nodeGap` and `ringGap` are now the
+  free space between nodes. If your values include the node size, subtract it, or the
+  graph becomes larger and your nodes look smaller.
 - The hierarchical layout keeps siblings in the order of your data, crosses fewer
   edges, makes room for edge labels and node names, and arranges unconnected parts in
   rows. `packComponents: false` puts them side by side as before.
@@ -166,6 +172,8 @@ Saved positions stay as they are. Everything else can look different after the u
 
 **Fixed**
 
+- Graphs with more than 2,000 nodes no longer stay empty when they have a second part
+  of about 600 to 1,500 nodes.
 - A badge or other drawing that reaches past its node no longer blanks the graph.
 - A node or edge that the keyboard reaches no longer hides under the minimap, buttons
   or a panel. The timeline slider is higher and easier to hit.

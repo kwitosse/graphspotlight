@@ -88,8 +88,11 @@ async function render(
   }
   await settle()
 }
+// The name of a closed group or branch ends with its number of hidden nodes.
 const button = (name: string) =>
-  container.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
+  container.querySelector<HTMLButtonElement>(
+    `button[aria-label="${name}"], button[aria-label^="${name} +"]`
+  )
 const click = async (name: string) => {
   button(name)!.click()
   await settle()
@@ -329,6 +332,7 @@ describe('groups as a prop', () => {
     expect(document.activeElement).toBe(button('Shop'))
     expect(button('Shop')!.getAttribute('aria-expanded')).toBe('false')
     expect(button('Shop')!.textContent).toBe('+2')
+    expect(button('Shop')!.getAttribute('aria-label')).toBe('Shop +2')
     await click('Shop')
     expect(changed).toHaveBeenLastCalledWith([])
     expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
@@ -412,6 +416,7 @@ describe('collapsible trees', () => {
     })
     expect(visible()).toEqual(['root', 'left', 'right'])
     expect(button('left')!.textContent).toBe('+1')
+    expect(button('left')!.getAttribute('aria-label')).toBe('left +1')
     expect(button('right')).toBeNull()
     const onScreen = () => {
       const { center, zoom } = engine().getViewport()

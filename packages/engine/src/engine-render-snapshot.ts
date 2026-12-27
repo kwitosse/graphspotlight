@@ -136,7 +136,8 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   if (
     runtime.renderSnapshotCache?.view === snapshot &&
     runtime.renderSnapshotCache.interaction === runtime.interaction &&
-    runtime.renderSnapshotCache.interactionStyles === interactionStyles
+    runtime.renderSnapshotCache.interactionStyles === interactionStyles &&
+    runtime.remeasured.size === 0
   ) {
     if (runtime.renderSnapshotCache.viewport !== runtime.viewport) {
       const { snapshot, presentation } = runtime.renderSnapshotCache
@@ -268,6 +269,7 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
   const presentation = runtime.raiseActiveItems
     ? raiseActiveItems(snapshot)
     : undefined
+  runtime.remeasured.clear()
   runtime.renderSnapshotCache = {
     view,
     viewport: runtime.viewport,
@@ -642,6 +644,13 @@ function patchRenderSnapshot<NodeData, EdgeData>(
   if (hasHighlight(before) !== hasHighlight(interaction)) return null
   const nodeChanges = recordChanges(previous.nodes)
   const edgeChanges = recordChanges(previous.edges)
+  if (runtime.remeasured.size > 0) {
+    const places = recordPlaces(nodeChanges)
+    for (const key of runtime.remeasured) {
+      const place = places.get(key)
+      if (place !== undefined) nodePlaces.add(place)
+    }
+  }
   const strict = !isSourceOnlyView(view)
   if (
     !collectActive(

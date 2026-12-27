@@ -14,6 +14,7 @@ export const HALO_OPACITY = 0.24
  * than drawing it once a graph has thousands of them.
  */
 export class CanvasItemPainter {
+  private isOpen = false
   private alpha: number | undefined
   private fill: string | undefined
   private stroke: string | undefined
@@ -27,7 +28,10 @@ export class CanvasItemPainter {
 
   constructor(private readonly context: CanvasRenderingContext2D) {}
 
-  begin(): void {
+  /** Items with a drawing of their own need no saved state in between. */
+  private open(): void {
+    if (this.isOpen) return
+    this.isOpen = true
     this.context.save()
     this.defaultFill = this.context.fillStyle
     this.defaultStroke = this.context.strokeStyle
@@ -35,7 +39,10 @@ export class CanvasItemPainter {
   }
 
   end(): void {
+    if (!this.isOpen) return
     this.flushMarkers()
+    this.isOpen = false
+    this.transform = null
     this.context.restore()
   }
 
@@ -43,27 +50,24 @@ export class CanvasItemPainter {
   move(transform: { scale: number; x: number; y: number } | null): void {
     if (transform === this.transform) return
     this.flushMarkers()
-    if (this.transform !== null) {
-      this.end()
-      this.begin()
-    }
+    if (this.transform !== null) this.end()
+    if (transform === null) return
+    this.open()
     this.transform = transform
-    if (transform !== null)
-      this.context.transform(
-        transform.scale,
-        0,
-        0,
-        transform.scale,
-        transform.x,
-        transform.y
-      )
+    this.context.transform(
+      transform.scale,
+      0,
+      0,
+      transform.scale,
+      transform.x,
+      transform.y
+    )
   }
 
-  /** Run a callback that expects the state from before `begin`. */
+  /** Run a callback that expects the state from outside. */
   isolated(paint: (context: CanvasRenderingContext2D) => void): void {
     this.end()
     paint(this.context)
-    this.begin()
   }
 
   /**
@@ -82,6 +86,7 @@ export class CanvasItemPainter {
     groupMarkers = false
   ): void {
     if (strokeWidth <= 0 && markers.length === 0) return
+    this.open()
     const { context } = this
     if (
       this.waiting.length > 0 &&
@@ -151,6 +156,7 @@ export class CanvasItemPainter {
     zoom: number,
     paint?: Readonly<{ fill?: string; stroke?: string }>
   ): void {
+    this.open()
     const { context } = this
     const { style } = node
     const strokeWidth = nodeOutlineWidth(node, zoom)

@@ -120,6 +120,10 @@ async function mount(
     update: () => {
       const { id, data } = graph.nodes[(step * 37) % count]
       engine.store.updateNodeData(id, { ...data, load: (step % 10) / 10 })
+    },
+    /** The same rules as a new configuration, so that all items run again. */
+    rules: () => {
+      if (options?.styleRules) engine.setStyleRules({ ...options.styleRules })
     }
   }
   /** Script time of each frame: the change itself and the drawing after it. */

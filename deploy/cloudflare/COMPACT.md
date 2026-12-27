@@ -17,8 +17,8 @@ The operator-owned upstream filter must supply these additional inputs.
    `pnpm examples:build:analysis-views` before the last `node scripts/assemble-site.mjs`.
    Check the shared directory's notices against the other bundles before
    packaging. Stop if any other attribution would be lost. The checked profile
-   requires the exact React, React DOM, Scheduler and d3-force records, 263 module entries
-   in all, and a reviewed 234-file notice inventory.
+   requires the exact React, React DOM, Scheduler and d3-force records, 281 module entries
+   in all, and a reviewed 240-file notice inventory.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
    `compact.public_status(original_bytes)`. This checks the reviewed introduction.
@@ -27,7 +27,7 @@ The operator-owned upstream filter must supply these additional inputs.
    citation links in the output, including the Sigma changelog.
 3. Keep the external links listed in `compact.EXTERNAL`. Home links to
    the repository, the feature ideas and the two online starters, never to source files.
-   The docs home links to the repository and the feature ideas in its footer. `compact.APPS` lists the ten
+   The docs home links to the repository and the feature ideas in its footer. `compact.APPS` lists the eleven
    app cards of the Gallery page in order. Home shows the first five and three
    published blog posts.
    The Gallery page and the blog link to the repository and the feature ideas.
@@ -51,16 +51,16 @@ The operator-owned upstream filter must supply these additional inputs.
 ## npm alpha content
 
 Keep the same asset, archive and source filters for an alpha export. The
-checked package family is version `0.1.0-alpha.6`. Change `ALPHA_VERSION`
+checked package family is version `0.1.0-alpha.7`. Change `ALPHA_VERSION`
 and the status digest in `compact.py` only after a newer version is on npm and
 the docs name it. Before pinning a new
-export, use the release verification for all 24 exact versions, their
+export, use the release verification for all 25 exact versions, their
 `latest` tags and the downloaded tarball checksums.
 
 Project the reviewed alpha status with `compact.public_status`. The
 getting-started page selects the matching checks. The public installer page
 and its single VitePress hydration file may contain the two reviewed
-Vanilla and React commands without a tag or with `@0.1.0-alpha.6`. The commands
+Vanilla and React commands without a tag or with `@0.1.0-alpha.7`. The commands
 stay in the checked assets. Elsewhere the scan
 accepts a complete `npm install` command only when it names nothing but the 23
 published packages without a tag or version.
