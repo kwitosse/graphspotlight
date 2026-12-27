@@ -16,8 +16,10 @@ const methods = {
   /** What the framework components do when data changes. */
   automatic: {
     fresh: () => layouts.createInitialLayout(),
-    next: (positions) =>
-      layouts.createInitialLayout({ previousPositions: positions })
+    // With the places of removed nodes, as the engine does it. Without them,
+    // the layout does not see that something is gone, and moves less.
+    next: (positions, added, before) =>
+      layouts.createInitialLayout({ previousPositions: before })
   },
   hierarchical: {
     fresh: () => layouts.createHierarchicalLayout(),
@@ -96,7 +98,7 @@ export async function run({ method: name, graph: graphName, steps }) {
       )
     )
     last = await layOut(
-      method.next(known, changed.added),
+      method.next(known, changed.added, current),
       graph,
       method.startsFromPositions ? known : undefined,
       method.context && ((snapshot) => method.context(snapshot, known))

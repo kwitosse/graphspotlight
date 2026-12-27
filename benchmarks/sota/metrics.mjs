@@ -44,6 +44,7 @@ export function flatten({ area, name, options, result }) {
       push('time after a drag', result.drag?.ms.median, 'ms')
       push('without a way', result.edges - result.routed, '', true)
       push('sharedLength', result.sharedLength, '', true)
+      push('joinedLength', result.joinedLength, '', true)
       quality(result.quality)
       break
     case 'stability':

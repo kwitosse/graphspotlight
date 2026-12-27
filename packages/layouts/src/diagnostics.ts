@@ -4,7 +4,7 @@ import {
   freezeLayoutGeometrySnapshot
 } from './geometry.js'
 import { obstacleBounds, rectanglesOverlap } from './no-overlap.js'
-import { clearSegment, type RoutingBudget } from './routing-grid.js'
+import { clearSegment, ownNodes, type RoutingBudget } from './routing-grid.js'
 import { boundsFromGeometryBoxes, validatePoint } from './utils.js'
 import type {
   LayoutEdgeRoute,
@@ -141,7 +141,8 @@ export function diagnoseLayout(
       box.right - box.left,
       box.bottom - box.top
     )
-    return { ...box, key: node.key, center: node.position }
+    const half = { x: node.size.width / 2, y: node.size.height / 2 }
+    return { ...box, key: node.key, center: node.position, half }
   })
   let checks = 0,
     workLimitReached = false
@@ -360,6 +361,7 @@ export function diagnoseLayout(
         maxGridPoints: 0,
         checkpoint: async () => {}
       }
+      const nodesByKey = new Map(boxes.map((box) => [box.key, box]))
       outer: for (const { route, sourceKey, targetKey } of routes.items)
         for (let i = 1; i < route.points.length; i++)
           for (const box of boxes) {
@@ -368,10 +370,12 @@ export function diagnoseLayout(
               break outer
             }
             edgeRule.checked++
-            const skip = [
-              ...(i === 1 ? [sourceKey] : []),
-              ...(i === route.points.length - 1 ? [targetKey] : [])
-            ]
+            const skip = ownNodes(
+              route.points,
+              i,
+              nodesByKey.get(sourceKey)!,
+              nodesByKey.get(targetKey)!
+            )
             if (
               !clearSegment(
                 route.points[i - 1],
