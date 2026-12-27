@@ -5,13 +5,15 @@ for (const framework of ['vue', 'svelte', 'angular'])
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`/${framework}/building-blocks/`)
+    // The name of a closed group ends with its number of hidden nodes.
     const button = (name: string) =>
-      page.getByRole('button', { name, exact: true })
+      page.getByRole('button', { name: new RegExp(`^${name}( \\+\\d+)?$`) })
     const closedGroups = page.getByLabel('Closed groups')
     const closedTeams = page.getByLabel('Closed teams')
 
     const databases = button('Databases')
     await expect(databases).toHaveText('+2')
+    await expect(databases).toHaveAccessibleName('Databases +2')
     await databases.click()
     await expect(closedGroups).toHaveText('None')
     await expect(databases).toHaveAttribute('aria-expanded', 'true')

@@ -2,6 +2,8 @@ import type { RenderSnapshot } from './contract.js'
 import type { ViewportState } from './viewport.js'
 
 export const MIN_VIEWPORT_RASTER_ITEMS = 50_000
+/** One drawing of an app costs as much as many built-in items. */
+export const MIN_VIEWPORT_RASTER_DRAWINGS = 1_000
 const MAX_BACKING_PIXELS = 8_388_608
 const REST_DELAY_MS = 64
 
@@ -16,12 +18,15 @@ export class CanvasViewportRaster {
     context: CanvasRenderingContext2D,
     previous: RenderSnapshot,
     next: RenderSnapshot,
-    repaint: () => void
+    repaint: () => void,
+    /** Few items, but slow ones. */
+    slow = false
   ): boolean {
     if (
       this.settle ||
-      previous.nodes.length + previous.edges.length <
-        MIN_VIEWPORT_RASTER_ITEMS ||
+      (!slow &&
+        previous.nodes.length + previous.edges.length <
+          MIN_VIEWPORT_RASTER_ITEMS) ||
       previous.nodes !== next.nodes ||
       previous.edges !== next.edges ||
       previous.labels !== next.labels ||

@@ -43,6 +43,7 @@ import { getEvaluatedStyles } from './engine-rendering.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import {
+  collectRestyled,
   GraphStyleEvaluationError,
   type EvaluatedStyles
 } from './style-rules.js'
@@ -135,7 +136,8 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   if (
     runtime.renderSnapshotCache?.view === snapshot &&
     runtime.renderSnapshotCache.interaction === runtime.interaction &&
-    runtime.renderSnapshotCache.interactionStyles === interactionStyles
+    runtime.renderSnapshotCache.interactionStyles === interactionStyles &&
+    runtime.remeasured.size === 0
   ) {
     if (runtime.renderSnapshotCache.viewport !== runtime.viewport) {
       const { snapshot, presentation } = runtime.renderSnapshotCache
@@ -267,6 +269,7 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
   const presentation = runtime.raiseActiveItems
     ? raiseActiveItems(snapshot)
     : undefined
+  runtime.remeasured.clear()
   runtime.renderSnapshotCache = {
     view,
     viewport: runtime.viewport,
@@ -274,6 +277,7 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
     interactionStyles: runtime.interactionStyles,
     layoutArtifacts: currentLayoutArtifacts(runtime),
     atRest: isAtRest(runtime),
+    styles: getEvaluatedStyles(runtime, view),
     snapshot,
     ...(presentation && { presentation })
   }
@@ -522,6 +526,7 @@ export interface RenderSnapshotCache<NodeData, EdgeData> {
   readonly layoutArtifacts: GraphLayoutArtifacts
   /** Whether the nodes were at their own positions, see isAtRest. */
   readonly atRest: boolean
+  readonly styles: EvaluatedStyles
   readonly snapshot: RenderSnapshot<NodeData, EdgeData>
   readonly presentation?: RenderSnapshot<NodeData, EdgeData>
 }
@@ -600,9 +605,7 @@ function patchRenderSnapshot<NodeData, EdgeData>(
       !cached.atRest ||
       !isAtRest(runtime) ||
       !isSourceOnlyView(cached.view) ||
-      !isSourceOnlyView(view) ||
-      runtime.styleRules.nodes.length > 0 ||
-      runtime.styleRules.edges.length > 0
+      !isSourceOnlyView(view)
     )
       return null
     const collect = (
@@ -610,19 +613,44 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     ) =>
       collectReplaced(items.nodes, view.nodes, nodePlaces) &&
       collectReplaced(items.edges, view.edges, edgePlaces)
-    if (!collect(cached.view)) {
+    const aligned = collect(cached.view)
+    if (!aligned) {
       const kept = keepSnapshotRecords(runtime, cached, view, interaction)
       nodePlaces.clear()
       edgePlaces.clear()
       if (!kept || !collect(kept.items)) return null
       previous = { ...previous, ...kept.records }
     }
+    const styles = getEvaluatedStyles(runtime, view)
+    collectRestyled(
+      'nodes',
+      cached.styles,
+      styles,
+      view.nodes,
+      aligned,
+      nodePlaces
+    )
+    collectRestyled(
+      'edges',
+      cached.styles,
+      styles,
+      view.edges,
+      aligned,
+      edgePlaces
+    )
   }
 
   const before = previous.interaction
   if (hasHighlight(before) !== hasHighlight(interaction)) return null
   const nodeChanges = recordChanges(previous.nodes)
   const edgeChanges = recordChanges(previous.edges)
+  if (runtime.remeasured.size > 0) {
+    const places = recordPlaces(nodeChanges)
+    for (const key of runtime.remeasured) {
+      const place = places.get(key)
+      if (place !== undefined) nodePlaces.add(place)
+    }
+  }
   const strict = !isSourceOnlyView(view)
   if (
     !collectActive(

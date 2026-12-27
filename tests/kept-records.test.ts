@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { GraphBatchOperation } from '@graphspotlight/core'
-import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
+import {
+  createGraphEngine,
+  type GraphEngine,
+  type GraphStyleRules
+} from '@graphspotlight/engine'
 import {
   createViewport,
   GRAPHORA_STYLE_ATTRIBUTE,
@@ -165,8 +169,67 @@ function expectSameRecords(actual: RenderSnapshot, expected: RenderSnapshot) {
   expect(actual.labels).toEqual(expected.labels)
 }
 
+/** Rules that read the item itself, its neighbors or nothing. */
+function rulesFor(read: () => GraphEngine): GraphStyleRules {
+  return {
+    nodes: [
+      { id: 'thin', appearance: { node: { strokeWidth: 1 } } },
+      {
+        id: 'degree',
+        appearance: ({ id }) => {
+          const degree = read().store.getIncidentEdges(id).length
+          return {
+            node: { radius: 5 + degree, badges: degree > 5 ? [{}] : [] },
+            label: { fontSize: 10 + (degree % 4) }
+          }
+        }
+      },
+      {
+        id: 'weight',
+        when: ({ attributes }) => Number(attributes.weight ?? 0) > 3,
+        appearance: { node: { fill: '#dc2626' } }
+      }
+    ],
+    edges: [
+      {
+        id: 'from-heavy',
+        appearance: ({ source }) => {
+          const weight = Number(
+            read().store.getNode(source)?.attributes.weight ?? 0
+          )
+          return weight > 0
+            ? { edge: { strokeDash: [weight, 2], arrow: { size: 9 } } }
+            : null
+        }
+      }
+    ]
+  }
+}
+
 describe('records after adding and removing items', () => {
   beforeAll(loadLargeGraphTools)
+
+  it.each([4, 5])('follow style rules (seed %i)', (seed) => {
+    const random = randomizer(seed)
+    const { engine, frame } = createRecorder({ graph: randomGraph(random) })
+    engine.setStyleRules(rulesFor(() => engine))
+    let last = frame()
+    let kept = 0
+    for (let step = 0; step < 50; step++) {
+      change(random, engine)
+      const updated = frame()
+      if (sharedShare(last, updated) > 0.9) kept++
+      last = updated
+
+      const other = createRecorder({ graph: engine.store.snapshot() })
+      other.engine.setStyleRules(rulesFor(() => other.engine))
+      other.engine.setInteractionState(engine.getInteractionState())
+      expectSameRecords(updated, other.frame())
+      other.engine.destroy()
+    }
+    expect(kept).toBeGreaterThan(20)
+    engine.destroy()
+  })
 
   it.each([1, 2, 3])('equal those of a new engine (seed %i)', (seed) => {
     const random = randomizer(seed)
@@ -189,6 +252,39 @@ describe('records after adding and removing items', () => {
       expect(scene.nodeCount).toBe(new WorldScene(expected, colors).nodeCount)
     }
     // Otherwise this test would compare full rebuilds.
+    expect(kept).toBeGreaterThan(20)
+    engine.destroy()
+  })
+
+  it('follow measured sizes', () => {
+    const random = randomizer(6)
+    const { engine, frame } = createRecorder({ graph: randomGraph(random) })
+    let last = frame()
+    let kept = 0
+    for (let step = 0; step < 50; step++) {
+      if (random.next() < 0.5) change(random, engine)
+      const nodes = engine.store.getNodes()
+      const { id } = nodes[random.below(nodes.length)]
+      engine.updateNodeMeasurements([
+        { id, width: 20 + random.below(80), height: 20 + random.below(40) }
+      ])
+      if (random.next() < 0.3) {
+        const measured = engine.getNodeMeasurements()
+        engine.clearNodeMeasurements([
+          measured[random.below(measured.length)].id
+        ])
+      }
+      if (step === 40) engine.clearNodeMeasurements()
+      const updated = frame()
+      if (sharedShare(last, updated) > 0.9) kept++
+      last = updated
+
+      const other = createRecorder({ graph: engine.store.snapshot() })
+      other.engine.setInteractionState(engine.getInteractionState())
+      other.engine.updateNodeMeasurements(engine.getNodeMeasurements())
+      expectSameRecords(updated, other.frame())
+      other.engine.destroy()
+    }
     expect(kept).toBeGreaterThan(20)
     engine.destroy()
   })

@@ -271,7 +271,11 @@ export function updateNodeMeasurements<NodeData, EdgeData>(
     runtime.engine.store.getNode(id)?.id ??
     state.snapshot.nodes.find((node) => node.key === key)?.id
   const result = runtime.nodeMeasurements.update(updates, valid, options)
-  if (result.changed) invalidateNodeMeasurementGeometry(runtime)
+  if (result.changed)
+    invalidateNodeMeasurementGeometry(
+      runtime,
+      updates.map(({ id }) => id)
+    )
   return result.accepted
 }
 
@@ -286,7 +290,7 @@ export function clearNodeMeasurements<NodeData, EdgeData>(
       'Style callbacks cannot clear node measurements.'
     )
   const count = runtime.nodeMeasurements.clear(ids, options)
-  if (count) invalidateNodeMeasurementGeometry(runtime)
+  if (count) invalidateNodeMeasurementGeometry(runtime, ids)
   return count
 }
 
@@ -716,7 +720,7 @@ export function evaluateStyles<NodeData, EdgeData>(
       checkCurrent,
       runtime.styleEvaluation?.result instanceof GraphStyleEvaluationError
         ? undefined
-        : runtime.styleEvaluation?.result.shared
+        : runtime.styleEvaluation?.result
     )
     checkCurrent()
     return result

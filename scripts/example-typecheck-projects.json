@@ -72,5 +72,6 @@
   "examples/vanilla/centrality-comparison/tsconfig.json",
   "examples/performance/live-updates/tsconfig.json",
   "blog/demos/tsconfig.json",
-  "apps/vscode/tsconfig.json"
+  "apps/vscode/tsconfig.json",
+  "benchmarks/sota/tsconfig.json"
 ]

@@ -115,12 +115,11 @@ const wide: Measures = {
   turn: 18,
   lane: 15,
   pipe: 13,
-  // Used through <Graph>, the layout spaces node centers, so the distances
-  // include the card itself.
+  // The layout knows the size of the cards, so these are the gaps between them.
   layout: createHierarchicalLayout<NodeData>({
     direction: 'LR',
-    rankSpacing: 200 + 72,
-    nodeSpacing: 66 + 30
+    rankSpacing: 72,
+    nodeSpacing: 30
   }),
   fit: { padding: 32, extent: 'rendered' }
 }

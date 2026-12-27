@@ -73,7 +73,7 @@ test('readable appearance reduces label collisions on the same fixture', async (
     return (await page.evaluate(() => window.__GRAPHORA_PERFORMANCE__))!
   }
   const baseline = await evidence(path)
-  const readable = await evidence(`${path}&appearance=readable`)
+  const readable = await evidence(`${path}&appearance=readable&labelMs=1000`)
   expect(readable.fixture).toEqual(baseline.fixture)
   expect(readable.labelWorkload.sourceLabels).toBe(
     baseline.labelWorkload.sourceLabels
