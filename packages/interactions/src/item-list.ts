@@ -699,6 +699,21 @@ export function attachGraphItemList<NodeData, EdgeData>(
     event.preventDefault()
     event.stopPropagation()
   }
+  /** Goes to the next node whose name starts with the typed letters. */
+  function jump(letter: string): boolean {
+    typeAhead ??= paths!.createTypeAhead()
+    sync()
+    const index = typeAhead.find(
+      letter,
+      Date.now(),
+      snapshot.nodes,
+      active,
+      (at) => labelOf(itemAt(at)!)
+    )
+    if (index >= 0) moveTo(index)
+    return index >= 0
+  }
+
   /**
    * Letters that no handler of the page used, so shortcuts of the app win. This
    * is why it listens on the document.
@@ -716,20 +731,18 @@ export function attachGraphItemList<NodeData, EdgeData>(
       event.composedPath()[0] !== list
     )
       return
-    if (!paths) return void loadPaths()
-    typeAhead ??= paths.createTypeAhead()
-    if (key === ' ' && !typeAhead.isTyping(Date.now())) return
-    sync()
-    const index = typeAhead.find(
-      key,
-      Date.now(),
-      snapshot.nodes,
-      active,
-      (at) => labelOf(itemAt(at)!)
-    )
-    if (index >= 0) moveTo(index)
-    else if (key === ' ') select(true)
-    else return
+    if (!paths) {
+      // Someone types as soon as the graph has the focus.
+      void loadPaths().then((loaded) => {
+        if (loaded && !signal.aborted && focused && key !== ' ') jump(key)
+      })
+      return
+    }
+    if (key === ' ' && !typeAhead?.isTyping(Date.now())) return
+    if (!jump(key)) {
+      if (key !== ' ') return
+      select(true)
+    }
     event.preventDefault()
   }
   const onFocus = () => {
