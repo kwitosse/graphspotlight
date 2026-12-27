@@ -314,7 +314,8 @@ the transport boundary.
 
 The browser Worker adapters (`createBrowserWorkerForceLayout`,
 `createBrowserWorkerForceSimulation`, `createBrowserWorkerLayout`,
-`createBrowserWorkerIncrementalLayout` and their transports) are exported from
+`createBrowserWorkerHierarchicalLayout`, `createBrowserWorkerIncrementalLayout`
+and their transports) are exported from
 `@graphspotlight/layouts/browser`. Bundlers emit a Worker file for every module that
 contains `new Worker(new URL(...))`, so keeping them off the root entry means a
 CPU-only app ships no Worker files.

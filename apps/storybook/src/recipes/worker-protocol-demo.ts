@@ -25,11 +25,13 @@ import {
 import {
   BrowserWorkerForceLayoutTransport,
   BrowserWorkerLayoutTransport,
+  createBrowserWorkerHierarchicalLayout,
   createBrowserWorkerIncrementalLayout,
   createBrowserWorkerLayout,
   type BrowserLayoutWorkerOwnership,
   type BrowserWorkerFactory,
   type BrowserWorkerForceLayoutOptions,
+  type BrowserWorkerHierarchicalLayoutOptions,
   type BrowserWorkerIncrementalLayoutOptions,
   type BrowserWorkerLayout,
   type BrowserWorkerLayoutOptions,
@@ -87,9 +89,20 @@ function edgeDto({
   sourceKey,
   targetKey,
   directed,
-  fields
+  fields,
+  groups
 }: LayoutWorkerEdgeDto) {
-  return { id, key, source, target, sourceKey, targetKey, directed, fields }
+  return {
+    id,
+    key,
+    source,
+    target,
+    sourceKey,
+    targetKey,
+    directed,
+    fields,
+    groups
+  }
 }
 
 function dtoSummary({ version, view, nodes, edges }: LayoutWorkerSnapshotDto) {
@@ -165,7 +178,21 @@ export async function readWireExchange(
 ) {
   const input: LayoutWorkerInput = createLayoutWorkerInput(
     snapshot,
-    { output: requireRoutes ? { ...output, edgeRoutes: 'required' } : output },
+    {
+      output: requireRoutes ? { ...output, edgeRoutes: 'required' } : output,
+      // An engine fills these in for layouts that can use them.
+      fixedNodes: [{ id: 'api', key: 'api', position: { x: 0, y: 0 } }],
+      labelSizes: [
+        {
+          id: 'logs',
+          ownerType: 'edge',
+          ownerId: 'logs',
+          ownerKey: 'logs',
+          size: { width: 40, height: 16 },
+          padding: { top: 0, right: 0, bottom: 0, left: 0 }
+        }
+      ]
+    },
     fieldOptions
   )
   const request: LayoutWorkerRunMessage = {
@@ -195,6 +222,8 @@ export async function readWireExchange(
       passedToWorker: dtoSummary(input.snapshot),
       configured: input.options,
       output: input.output,
+      pinned: input.fixedNodes,
+      labelSizes: input.labelSizes,
       receivedNodeData: reconstructed.nodes.map((node) => node.data ?? null)
     }
   } finally {
@@ -251,6 +280,7 @@ export async function readWorkerOwnership(
     name: 'service-grid',
     timeoutMs: 2500,
     nodeGeometry: 'ignored',
+    capabilities: { groups: false, edgeRoutes: false },
     protectedNodeKeys: []
   }
   if (shared) {
@@ -342,15 +372,28 @@ export async function runAdditionalWorkers(
     ownership: 'per-run'
   }
   const worker = createBrowserWorkerIncrementalLayout(opts)
+  // Most apps leave out createWorker and use the Worker file of the package.
+  const layered: BrowserWorkerHierarchicalLayoutOptions = {
+    createWorker,
+    name: 'hierarchy',
+    timeoutMs: 2500,
+    ownership: 'per-run',
+    direction: 'LR',
+    rankSpacing: 90
+  }
+  const hierarchy = createBrowserWorkerHierarchicalLayout(layered)
   try {
     const result = await worker.run(snapshot, { signal })
+    const { positions } = await hierarchy.run(snapshot, { signal })
     return {
       name: worker.name,
       positions: result.positions,
-      customIncrementalWorkers: created
+      customIncrementalWorkers: created,
+      hierarchy: { name: hierarchy.name, positions }
     }
   } finally {
     worker.dispose()
+    hierarchy.dispose()
   }
 }
 

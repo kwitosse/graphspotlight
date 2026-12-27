@@ -1,45 +1,61 @@
-import type { RenderEdge, RenderSnapshot } from './contract.js'
+import type { RenderSnapshot } from './contract.js'
+import { MIN_REUSED_EDGES } from './large-graphs.js'
 import type { EdgeMarkerGeometry } from './edge-decorations.js'
 import {
-  resolveEdgeGeometries,
-  zoomDependentEdges,
+  createEdgeShaper,
+  isZoomDependentEdge,
   type EdgePathGeometry
 } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
+import {
+  differentEdges,
+  differentPlaces,
+  eachInOrder
+} from './changed-places.js'
+import { areFewChanges, recordChanges } from './record-changes.js'
 import type { ScreenBounds, SpatialScene } from './spatial-scene.js'
-import type { ScreenPoint } from './viewport.js'
+import type { ScreenPoint, ViewportState } from './viewport.js'
 
-/** Below this many edges, resolving them again costs less than a millisecond. */
-export const MIN_REUSED_EDGES = 1_000
 // Canvas coordinates are 32-bit floats. These limits keep the error of a moved
 // scene far below what antialiasing can show.
 const MAX_SHIFT_PIXELS = 4_096
 const MAX_SCALE = 8
 
 /** Edge shapes resolved for one camera, and where another camera puts them. */
-export interface MovedEdges<EdgeData> {
+export interface MovedEdges {
   readonly scene: SpatialScene
+  /** Bounds of the edges in `scene`, by their place. */
+  readonly bounds: readonly ScreenBounds[]
   readonly scale: number
   readonly x: number
   readonly y: number
-  /** Edges with a zoom-dependent shape, resolved for the current camera. */
-  readonly reshaped: ReadonlyMap<
-    RenderEdge<EdgeData>,
-    EdgePathGeometry | undefined
-  > | null
+  /**
+   * Edges resolved for the current camera, by their place: those with a
+   * zoom-dependent shape, and those that changed since the scene was resolved.
+   */
+  readonly reshaped: ReadonlyMap<number, EdgePathGeometry>
   /** CSS pixels any stroke or marker can reach beyond its scaled bounds. */
   readonly margin: number
 }
 
+const NONE: ReadonlyMap<number, EdgePathGeometry> = new Map()
+
 /**
  * Keeps the edges of the last fully resolved frame. Panning and zooming then
- * move those shapes with a Canvas transform instead of resolving all of them.
+ * move those shapes with a Canvas transform instead of resolving all of them,
+ * and hovering or dragging resolves only the edges that change.
  */
 export class CameraScene<NodeData, EdgeData> {
   private base: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly scene: SpatialScene
-    zoomDependent?: ReadonlySet<RenderEdge<EdgeData>>
+    bounds?: readonly ScreenBounds[]
+    zoomDependent?: readonly number[]
+    /** Zoom-dependent shapes for the latest other camera. */
+    reshaped?: {
+      readonly viewport: ViewportState
+      readonly shapes: ReadonlyMap<number, EdgePathGeometry>
+    }
     margin?: number
   } | null = null
 
@@ -62,14 +78,12 @@ export class CameraScene<NodeData, EdgeData> {
   move(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     strokeWidth: (width: number) => number
-  ): MovedEdges<EdgeData> | null {
+  ): MovedEdges | null {
     const { base } = this
     if (base === null) return null
     const from = base.snapshot.viewport,
       to = snapshot.viewport
     if (
-      base.snapshot.nodes !== snapshot.nodes ||
-      base.snapshot.edges !== snapshot.edges ||
       base.snapshot.theme.parallelEdges !== snapshot.theme.parallelEdges ||
       (base.snapshot.displayDetail?.arrows ?? true) !==
         (snapshot.displayDetail?.arrows ?? true)
@@ -90,23 +104,32 @@ export class CameraScene<NodeData, EdgeData> {
     )
       return null
 
-    let reshaped: MovedEdges<EdgeData>['reshaped'] = null
+    const changed = changedEdges(base.snapshot, snapshot)
+    if (!changed || !areFewChanges(changed.size, snapshot.edges.length))
+      return null
+    let reshaped = NONE
     if (scale !== 1) {
-      const zoomDependent = (base.zoomDependent ??= zoomDependentEdges(
-        snapshot,
-        base.scene.geometries
+      const places = (base.zoomDependent ??= zoomDependentPlaces(
+        base.snapshot,
+        base.scene
       ))
       // With few unchanged edges, one full pass is cheaper than two partial ones.
-      if (zoomDependent.size * 2 > snapshot.edges.length) return null
-      if (zoomDependent.size > 0) {
-        const edges = [...zoomDependent]
-        const shapes = resolveEdgeGeometries({ ...snapshot, edges })
-        reshaped = new Map(edges.map((edge) => [edge, shapes.get(edge.key)]))
+      if (places.length * 2 > snapshot.edges.length) return null
+      if (places.length > 0) {
+        if (!base.reshaped || !sameCamera(base.reshaped.viewport, to))
+          base.reshaped = {
+            viewport: to,
+            shapes: shapesAt({ ...base.snapshot, viewport: to }, places)
+          }
+        reshaped = base.reshaped.shapes
       }
     }
-    const widest = (base.margin ??= widestReach(snapshot, base.scene))
+    if (changed.size > 0)
+      reshaped = new Map([...reshaped, ...shapesAt(snapshot, changed)])
+    const widest = (base.margin ??= widestReach(base.snapshot, base.scene))
     return {
       scene: base.scene,
+      bounds: (base.bounds ??= boundsByPlace(base.snapshot, base.scene)),
       scale,
       x,
       y,
@@ -116,11 +139,79 @@ export class CameraScene<NodeData, EdgeData> {
   }
 }
 
+export function createCameraScene<NodeData, EdgeData>(): CameraScene<
+  NodeData,
+  EdgeData
+> {
+  return new CameraScene()
+}
+
+function changedEdges(
+  before: RenderSnapshot,
+  after: RenderSnapshot
+): ReadonlySet<number> | null {
+  const nodes = [
+    recordChanges(before.nodes),
+    recordChanges(after.nodes)
+  ] as const
+  const places = differentPlaces(...nodes)
+  return (
+    places &&
+    differentEdges(
+      nodes,
+      [recordChanges(before.edges), recordChanges(after.edges)],
+      places
+    )
+  )
+}
+
+function shapesAt(
+  snapshot: RenderSnapshot,
+  places: Iterable<number>
+): ReadonlyMap<number, EdgePathGeometry> {
+  const { shapeAt } = createEdgeShaper(snapshot)
+  return new Map(Array.from(places, (place) => [place, shapeAt(place)]))
+}
+
+function zoomDependentPlaces(
+  snapshot: RenderSnapshot,
+  { geometries }: SpatialScene
+): readonly number[] {
+  const places: number[] = []
+  eachInOrder(recordChanges(snapshot.edges), (edge, place) => {
+    if (isZoomDependentEdge(edge, geometries.get(edge.key)?.kind))
+      places.push(place)
+  })
+  return places
+}
+
+/** The scene lists its edges in their painted order. */
+function boundsByPlace(
+  snapshot: RenderSnapshot,
+  { edgeBounds }: SpatialScene
+): readonly ScreenBounds[] {
+  const changes = recordChanges(snapshot.edges)
+  if (changes.raised.length === 0) return edgeBounds
+  const result = new Array<ScreenBounds>(edgeBounds.length)
+  let index = 0
+  eachInOrder(changes, (_, place) => {
+    result[place] = edgeBounds[index++]
+  })
+  return result
+}
+
+function sameCamera(a: ViewportState, b: ViewportState): boolean {
+  return (
+    a.zoom === b.zoom &&
+    a.center.x === b.center.x &&
+    a.center.y === b.center.y &&
+    a.width === b.width &&
+    a.height === b.height
+  )
+}
+
 /** Widest authored stroke or marker, whichever is larger. */
-function widestReach<EdgeData>(
-  snapshot: RenderSnapshot<unknown, EdgeData>,
-  scene: SpatialScene
-): number {
+function widestReach(snapshot: RenderSnapshot, scene: SpatialScene): number {
   let widest = 0
   for (const { style } of snapshot.edges)
     if (style.strokeWidth > widest) widest = style.strokeWidth
@@ -129,7 +220,7 @@ function widestReach<EdgeData>(
   return widest
 }
 
-function markerReach({ bounds }: EdgeMarkerGeometry): number {
+export function markerReach({ bounds }: EdgeMarkerGeometry): number {
   return Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY)
 }
 
@@ -141,7 +232,7 @@ export class MovedViewport {
   private readonly maxY: number
 
   constructor(
-    { scale, x, y, margin }: MovedEdges<unknown>,
+    { scale, x, y, margin }: MovedEdges,
     width: number,
     height: number
   ) {

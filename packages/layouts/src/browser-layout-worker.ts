@@ -5,6 +5,10 @@ import {
   type BrowserWorkerLike
 } from './browser-worker.js'
 import {
+  HierarchicalLayout,
+  type HierarchicalLayoutOptions
+} from './hierarchical.js'
+import {
   IncrementalLayout,
   type IncrementalLayoutOptions
 } from './incremental.js'
@@ -52,6 +56,14 @@ export interface BrowserWorkerLayoutOptions<N = unknown, E = unknown> {
   readonly edgeFields?: (edge: GraphEdge<E>) => LayoutWorkerFields
   /** Whether the Worker layout uses measured node geometry. Default `ignored`. */
   readonly nodeGeometry?: LayoutCapabilities['nodeGeometry']
+  /**
+   * What else the Worker layout can do, such as `edgeRoutes` or `groups`. The
+   * engine then hands over the data for it.
+   */
+  readonly capabilities?: Omit<
+    LayoutCapabilities,
+    'abortSignal' | 'nodeGeometry'
+  >
   /** Results that move these keys are rejected: fixed/controlled always win. */
   readonly protectedNodeKeys?: readonly string[]
 }
@@ -109,6 +121,7 @@ export class BrowserWorkerLayoutTransport<
           ).options
     this.protectedKeys = new Set(options.protectedNodeKeys ?? [])
     this.capabilities = Object.freeze({
+      ...options.capabilities,
       abortSignal: true,
       nodeGeometry: options.nodeGeometry ?? 'ignored'
     })
@@ -506,6 +519,42 @@ export function createBrowserWorkerIncrementalLayout<N = unknown, E = unknown>(
         new Worker(new URL('./incremental-worker.js', import.meta.url), {
           type: 'module',
           name: 'graphora-incremental-layout'
+        }))
+  })
+}
+
+export interface BrowserWorkerHierarchicalLayoutOptions extends HierarchicalLayoutOptions {
+  readonly name?: string
+  readonly timeoutMs?: number
+  readonly ownership?: BrowserLayoutWorkerOwnership
+  /** Override for tests or custom hosting; defaults to the bundled Worker. */
+  readonly createWorker?: () => BrowserWorkerLike
+}
+
+/**
+ * The hierarchical layout in a Worker, so that a large graph does not stop the
+ * page while it is arranged. The result is the same as on the main thread. The
+ * application owns the returned layout and must call `dispose()`.
+ */
+export function createBrowserWorkerHierarchicalLayout<N = unknown, E = unknown>(
+  options: BrowserWorkerHierarchicalLayoutOptions = {}
+): BrowserWorkerLayout<N, E> {
+  const { name, timeoutMs, ownership, createWorker, ...hierarchical } = options
+  const layout = new HierarchicalLayout(hierarchical)
+  const { nodeGeometry, ...capabilities } = layout.capabilities
+  return createBrowserWorkerLayout<N, E>({
+    name: name ?? 'hierarchical-worker',
+    timeoutMs,
+    ownership,
+    options: JSON.parse(layout.configurationKey) as LayoutWorkerPlainValue,
+    nodeGeometry,
+    capabilities,
+    createWorker:
+      createWorker ??
+      (() =>
+        new Worker(new URL('./hierarchical-worker.js', import.meta.url), {
+          type: 'module',
+          name: 'graphora-hierarchical-layout'
         }))
   })
 }
