@@ -656,6 +656,10 @@ export class OnDemandCanvasGraphRenderer<
     const previousScene = this.cachedScene
     let rasterPixels = 0
     let isRasterized = false
+    // What the last attempt drew, up to where it failed.
+    let largestPicture = 0
+    let lastDensity = 0
+    let failure: unknown
     try {
       const info = this.layers.exportInfo()
       if (Array.isArray(config.layers))
@@ -751,8 +755,16 @@ export class OnDemandCanvasGraphRenderer<
           layers: this.layers,
           layerIds,
           options: { ...options, scope: config.scope },
-          rasterize: (bounds, draw, density = 1) => {
+          rasterize: (bounds, draw, visualDensity) => {
             isRasterized = true
+            const density = visualDensity ?? 1
+            if (visualDensity === undefined)
+              largestPicture = Math.max(
+                largestPicture,
+                bounds.maxX,
+                bounds.maxY
+              )
+            else lastDensity = visualDensity
             const width = (Math.ceil(bounds.maxX - bounds.minX) + 2) * density,
               height = (Math.ceil(bounds.maxY - bounds.minY) + 2) * density
             rasterPixels += width * height
@@ -802,16 +814,25 @@ export class OnDemandCanvasGraphRenderer<
             }
           }
         })
-      for (const detail of RASTER_DETAILS)
+      for (const detail of RASTER_DETAILS) {
+        // Pictures that are small already would fail in the same place again.
+        if (
+          isRasterized &&
+          detail.imagePixels >= largestPicture &&
+          detail.density >= lastDensity
+        )
+          continue
         try {
-          rasterPixels = 0
+          rasterPixels = largestPicture = lastDensity = 0
           return paint(detail)
         } catch (error) {
           const isLast = detail === RASTER_DETAILS.at(-1)
           if (isLast || !isRasterized || !(error instanceof RangeError))
             throw error
+          failure = error
         }
-      throw new Error('SVG export has no raster detail.')
+      }
+      throw failure
     } finally {
       metrics.clear()
       this.cachedScene = previousScene
