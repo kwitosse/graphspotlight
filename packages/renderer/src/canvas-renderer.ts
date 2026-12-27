@@ -69,6 +69,7 @@ import type {
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
 import {
   CanvasViewportRaster,
+  MIN_VIEWPORT_RASTER_DRAWINGS,
   MIN_VIEWPORT_RASTER_ITEMS
 } from './viewport-raster.js'
 import {
@@ -217,6 +218,8 @@ export class SlimCanvasGraphRenderer<
     styles?: GraphRendererFrameCapability
     value: GraphRendererFrameCapability
   } | null = null
+  /** Drawings of the app in the last frame. */
+  private drawings = 0
   private readonly viewportRaster = new CanvasViewportRaster()
   private readonly interactionFade: InteractionFade
   /** What the canvas shows, or fades to, until the next paint or resize. */
@@ -279,6 +282,7 @@ export class SlimCanvasGraphRenderer<
       this.edgeFlow?.invalidateGeometry()
       this.crossingReport = null
       this.resolvedLabels = null
+      this.invalidateViewportRaster()
       this.invalidateLayers()
     }
   )
@@ -583,26 +587,25 @@ export class SlimCanvasGraphRenderer<
     this.interactionFade.capture(surface, this.shownSnapshot, snapshot)
     const shown = this.shownSnapshot
     this.shownSnapshot = null
-    const rasterEligible =
-      snapshot.nodes.length + snapshot.edges.length >=
-        MIN_VIEWPORT_RASTER_ITEMS &&
-      !capability &&
+    // Own drawings always offer a clock. Whether one moves shows after painting.
+    const canMovePicture =
+      !(capability && (this.edgeFlow || this.styleTransitions)) &&
       !this.crossingOptions?.enabled &&
       this.labelOptions.worldSize === undefined &&
       this.nativeEdgeStroke === undefined &&
       this.interactionNodeStroke === undefined &&
       !this.layers.hasEnabledLayers() &&
-      !this.visuals.hasResolvers() &&
       isPreparedRenderSnapshot(snapshot)
     if (
-      rasterEligible &&
+      canMovePicture &&
       this.lastNativePaint?.rasterEligible &&
       this.viewportRaster.preview(
         surface,
         context,
         this.lastNativePaint.snapshot,
         snapshot,
-        () => this.invalidateLayers()
+        () => this.invalidateLayers(),
+        true
       )
     )
       return
@@ -618,6 +621,7 @@ export class SlimCanvasGraphRenderer<
         ? last
         : null
     this.repaintAll = false
+    this.drawings = 0
     let painted: ReturnType<typeof this.paintSnapshot>
     let painting = false
     try {
@@ -662,7 +666,12 @@ export class SlimCanvasGraphRenderer<
       labels: painted.labels,
       styles: painted.styles,
       flow: painted.flow,
-      rasterEligible
+      rasterEligible:
+        canMovePicture &&
+        !painted.visuals?.moving.length &&
+        (snapshot.nodes.length + snapshot.edges.length >=
+          MIN_VIEWPORT_RASTER_ITEMS ||
+          this.drawings >= MIN_VIEWPORT_RASTER_DRAWINGS)
     }
     let styleSample = painted.styles
     if (!styleSample && this.styleTransitions && painted.scene)
@@ -781,7 +790,11 @@ export class SlimCanvasGraphRenderer<
     context.save()
     try {
       let area: RepaintArea | null =
-        moved && options.before && !this.layers.hasEnabledLayers()
+        moved &&
+        options.before &&
+        !this.layers.hasEnabledLayers() &&
+        // What an own drawing shows can depend on any other item.
+        !this.visuals.hasResolvers()
           ? tools!.changedArea(
               options.before.snapshot,
               snapshot,
@@ -818,7 +831,7 @@ export class SlimCanvasGraphRenderer<
       const geometries = moved
         ? NO_GEOMETRIES
         : (scene?.geometries ?? resolveEdgeGeometries(snapshot))
-      const visuals = moved ? null : this.visuals.prepare(snapshot, geometries)
+      const visuals = this.visuals.prepare(snapshot, geometries)
       const native = moved ? snapshot : this.nativeSnapshot(snapshot, visuals)
       const flow =
         scene && this.edgeFlow && options.flow
@@ -882,7 +895,6 @@ export class SlimCanvasGraphRenderer<
         )
       const arrows = snapshot.displayDetail?.arrows ?? true
       const painter = new CanvasItemPainter(context)
-      painter.begin()
       if (moved)
         tools!.drawMovedEdges(
           painter,
@@ -925,10 +937,11 @@ export class SlimCanvasGraphRenderer<
           }
         })
       painter.end()
+      const ownBounds =
+        moved && visuals ? this.visuals.nodeBounds(visuals) : null
 
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
       const project = createScreenProjector(snapshot.viewport)
-      painter.begin()
       native.nodes.forEach((node, index) => {
         if (
           scene !== null &&
@@ -937,7 +950,9 @@ export class SlimCanvasGraphRenderer<
           return
         const center = project(node.position)
         if (moved) {
-          const bounds = nodeScreenBounds(node, center, snapshot.viewport.zoom)
+          const bounds =
+            ownBounds?.get(node.key) ??
+            nodeScreenBounds(node, center, snapshot.viewport.zoom)
           if (area ? !area.touches(bounds) : !inViewport(bounds, width, height))
             return
         }
@@ -1758,7 +1773,7 @@ export class SlimCanvasGraphRenderer<
       !this.edgeFlow &&
       !this.styleTransitions &&
       !this.crossingOptions?.enabled &&
-      !this.visuals.hasResolvers() &&
+      !this.visuals.drawsEdges() &&
       this.interactionNodeStroke === undefined &&
       !labelsUseEdges(snapshot.labels, this.labelOptions)
     )
@@ -1820,6 +1835,7 @@ export class SlimCanvasGraphRenderer<
 
     const custom = visuals?.edges.get(edge.key)
     if (custom) {
+      this.drawings++
       painter.isolated((context) => this.visuals.drawEdge(context, custom))
       return
     }
@@ -1873,8 +1889,10 @@ export class SlimCanvasGraphRenderer<
     const custom = visuals?.nodes.get(node.key)
     if (!custom?.replacesBody)
       painter.node(node, center, zoom, custom?.bodyPaint ?? paint)
-    if (custom)
+    if (custom) {
+      this.drawings++
       painter.isolated((context) => this.visuals.drawNode(context, custom))
+    }
     if (hasNodeDecorations(node.style))
       painter.isolated((context) =>
         this.decorations.paint(

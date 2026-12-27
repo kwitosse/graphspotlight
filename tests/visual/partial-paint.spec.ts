@@ -31,3 +31,24 @@ for (const shape of ['line', 'mixed'] as const)
         expect(result.wrong).toBeLessThanOrEqual(5)
       }
     })
+
+test('drawings of the app stay whole while the shapes of edges are reused', async ({
+  page
+}) => {
+  await page.setContent(
+    '<style>body{margin:0}#graph{width:640px;height:480px}</style><div id="graph"></div>'
+  )
+  await page.addScriptTag({ content: script })
+  const result = await page.evaluate(() =>
+    window.partialPaint({
+      seed: 3,
+      shape: 'line',
+      raise: false,
+      labels: false,
+      pixelRatio: 1,
+      own: true
+    })
+  )
+  expect(result.partial).toBeGreaterThan(result.steps / 3)
+  expect(result.wrong).toBeLessThanOrEqual(5)
+})

@@ -23,7 +23,7 @@ export function printPlain(value: unknown, depth = 0): string | null {
   for (const key of Object.keys(value)) {
     const part = printPlain((value as Record<string, unknown>)[key], depth + 1)
     if (part === null) return null
-    text += `${key}=${part}`
+    text += `${key.length}:${key}=${part}`
   }
   return `${text}}`
 }
