@@ -7,7 +7,9 @@ import type {
   GraphNode,
   GraphSnapshot,
   GraphStore,
-  InternalGraphId
+  InternalGraphId,
+  NodePositionUpdate,
+  Point
 } from '@graphspotlight/core'
 import type { EdgeEditPlan, EdgeEditCommitResult } from './connections.js'
 import { isFieldKey } from './dom-events.js'
@@ -111,7 +113,8 @@ export interface EditHistoryOptions {
  * before/after records, so undo and redo are exact inverse batches. Changes
  * made outside the history to other items do not block undo; a change to an
  * item an entry touched makes that entry a conflict, which is refused and
- * dropped instead of overwriting newer data. A missing dependency outside the
+ * dropped instead of overwriting newer data. The new place that a layout gives
+ * a node is no such change. A missing dependency outside the
  * step is a retryable conflict. Loading or clearing the graph
  * resets the history, including during an undo or redo. Nested undo or redo
  * calls from store listeners return a busy result while a restore publishes.
@@ -144,6 +147,16 @@ export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
    * `scope`, only changes to its items are recorded and rolled back.
    */
   begin(label: string, scope?: EditTransactionScope): EditTransaction
+  /**
+   * Record that nodes have been moved already. Pass where they were before, as
+   * the engine event `nodes:moved` does. Moves of the same nodes in quick
+   * succession, for example with a held arrow key, become one step. Returns null
+   * while another edit is open, which then contains the move.
+   */
+  recordMove(
+    from: readonly NodePositionUpdate[],
+    label?: string
+  ): EditHistoryEntry | null
   undo(): EditHistoryResult
   redo(): EditHistoryResult
   clear(): void
@@ -292,7 +305,8 @@ function captureEntry<N, E>(
 function restoreOperations<N, E>(
   store: GraphStore<N, E>,
   entry: EditHistoryEntry,
-  direction: 'undo' | 'redo'
+  direction: 'undo' | 'redo',
+  arranged: ReadonlyMap<InternalGraphId, Point | null>
 ):
   | { ok: true; operations: GraphBatchOperation<N, E>[] }
   | { ok: false; message: string; retryable?: boolean } {
@@ -305,9 +319,22 @@ function restoreOperations<N, E>(
     const record = change.before ?? change.after
     if (record) touchedEdges.add(record.key)
   }
-  // Conflict check: every touched item must still be exactly as recorded.
+  // Conflict check: every touched item must still be exactly as recorded, except
+  // for the place that a layout gave it.
   for (const change of entry.nodes) {
-    if (!sameNode(store.getNode(change.id) as GraphNode<unknown>, from(change)))
+    const now = store.getNode(change.id) as GraphNode<unknown> | undefined
+    const recorded = from(change)
+    const inLayout =
+      now !== undefined &&
+      recorded !== undefined &&
+      arranged.has(now.key) &&
+      samePoint(now.position, arranged.get(now.key)!)
+    if (
+      !sameNode(
+        inLayout ? { ...now, position: recorded.position } : now,
+        recorded
+      )
+    )
       return {
         ok: false,
         message: `Node ${String(change.id)} changed after this step.`
@@ -489,6 +516,9 @@ function restoreOperations<N, E>(
   }
 }
 
+/** Steps of a held arrow key come faster than this. */
+const MERGE_MOVES_MS = 600
+
 /** @experimental */
 export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   store: GraphStore<NodeData, EdgeData>,
@@ -510,6 +540,11 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   let disposed = false
   let replacementVersion = store.getGraphReplacementVersion()
   let replacementPending = false
+  /**
+   * Where layouts have put nodes since the first recorded step, or where undo
+   * and redo have put them after that.
+   */
+  let arranged = new Map<InternalGraphId, Point | null>()
   const recording = () => open !== null || pendingApply !== null
 
   const synchronizeReplacement = () => {
@@ -517,6 +552,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     if (current === replacementVersion) return
     replacementVersion = current
     replacementPending = true
+    arranged = new Map()
     undoStack = []
     redoStack = []
     open = null
@@ -544,7 +580,18 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     synchronizeReplacement()
     if (replacementPending) notify()
   }
-  const unsubscribe = store.onAny(notifyReplacement)
+  const unsubscribe = store.onAny((event) => {
+    if (
+      event.type === 'node:positions-updated' &&
+      event.source === 'layout' &&
+      undoStack.length + redoStack.length > 0
+    )
+      for (const id of event.nodeIds) {
+        const node = store.getNode(id)
+        if (node) arranged.set(node.key, node.position)
+      }
+    notifyReplacement()
+  })
 
   const assertUsable = () => {
     if (disposed) throw new Error('Edit history is disposed.')
@@ -619,7 +666,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
         const entry = close()
         try {
           if (entry) {
-            const planned = restoreOperations(store, entry, 'undo')
+            const planned = restoreOperations(store, entry, 'undo', arranged)
             if (planned.ok) restore(entry.label, planned.operations, 'undo')
           }
         } catch (error) {
@@ -641,6 +688,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     direction: 'undo' | 'redo'
   ): EditHistoryResult => {
     restoring = true
+    const version = store.getVersion()
     try {
       const result = store.applyBatch(operations, {
         id: `graphora-history:${direction}`
@@ -648,6 +696,20 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       return { ok: true, label, result }
     } finally {
       restoring = false
+      // Later steps know the place from the layout, not the older one that this
+      // step brings back. A listener can throw after the batch is published.
+      if (store.getVersion() > version)
+        for (const operation of operations) {
+          const placed =
+            operation.type === 'add-node'
+              ? operation.node
+              : operation.type === 'update-node-position'
+                ? operation
+                : undefined
+          const key = String(placed?.id)
+          if (placed && arranged.has(key))
+            arranged.set(key, placed.position ?? null)
+        }
     }
   }
 
@@ -681,7 +743,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       notify()
     }
 
-    const planned = restoreOperations(store, entry, direction)
+    const planned = restoreOperations(store, entry, direction, arranged)
     if (!planned.ok) {
       if (!planned.retryable) finish(false)
       return { ok: false, reason: 'conflict', message: planned.message }
@@ -748,6 +810,51 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     }
     finish()
     return result
+  }
+
+  let lastMove: { entry: EditHistoryEntry; at: number } | null = null
+  const recordMove = (
+    from: readonly NodePositionUpdate[],
+    label = 'Move'
+  ): EditHistoryEntry | null => {
+    assertUsable()
+    synchronizeReplacement()
+    if (recording() || restoring) return null
+    const nodes = from.flatMap(({ id, position }) => {
+      const after = store.getNode(id) as GraphNode<unknown> | undefined
+      return after && !samePoint(after.position, position)
+        ? [{ id, before: { ...after, position }, after }]
+        : []
+    })
+    if (nodes.length === 0) return null
+    const at = Date.now()
+    const last = undoStack.at(-1)
+    const continues =
+      last !== undefined &&
+      last === lastMove?.entry &&
+      last.label === label &&
+      at - lastMove.at < MERGE_MOVES_MS &&
+      last.nodes.length === nodes.length &&
+      nodes.every(({ before }, index) =>
+        sameNode(last.nodes[index]!.after, before)
+      )
+    const entry: EditHistoryEntry = Object.freeze({
+      label,
+      nodes: Object.freeze(
+        continues
+          ? nodes.map((change, index) => ({
+              ...change,
+              before: last.nodes[index]!.before
+            }))
+          : nodes
+      ),
+      edges: Object.freeze([])
+    })
+    if (continues) undoStack.pop()
+    record(entry)
+    lastMove = { entry, at }
+    notify()
+    return entry
   }
 
   const commit = (
@@ -839,6 +946,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       }
     },
     begin,
+    recordMove,
     undo: () => step('undo'),
     redo: () => step('redo'),
     clear() {

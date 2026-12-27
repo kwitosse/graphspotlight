@@ -1156,9 +1156,9 @@ targets.push({
     task: 'edit',
     title: 'Edit a graph in React',
     description:
-      'Move, connect, add and delete nodes in React, with undo and redo.',
+      'Move, connect, copy, add and delete nodes in React, with undo and redo.',
     search:
-      'React editor getRenderer getElement createEdgeEditing undo redo delete node Shift drag connect',
+      'React editor getRenderer getElement createEdgeEditing createEditCommands undo redo copy paste cut duplicate select all delete node keyboard shortcuts Shift drag connect',
     test: 'react-graph-editor.spec.ts'
   })
 })
@@ -1205,6 +1205,21 @@ targets.push({
     search:
       'attachGraphItemList vanilla accessibility keyboard screen reader list',
     test: 'graph-item-list.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/edit-commands.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'edit-commands--edit-commands',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Copy, paste, delete and undo',
+    description:
+      'Give a graph the usual editing keys, record every move and undo it, also after a layout.',
+    search:
+      'createEditCommands bindKeys keyboard shortcuts copy cut paste duplicate delete select all clipboard undo redo recordMove nodes:moved read-only locked',
+    test: 'edit-commands.spec.ts'
   })
 })
 targets.push({

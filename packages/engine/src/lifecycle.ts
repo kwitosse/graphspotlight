@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphId, NodePositionUpdate } from '@graphspotlight/core'
 import type { GraphHiddenItems } from './hidden-items.js'
 import type { GraphViewIdentity, GraphViewRefreshReason } from './view.js'
 import type {
@@ -129,6 +129,17 @@ export interface GraphEnginePinsChangedEvent {
   readonly pinnedNodeIds: readonly GraphId[]
 }
 
+/**
+ * A person has moved nodes with the pointer, a key or the control panel. After a
+ * cancelled drag too, unless the nodes went back.
+ */
+export interface GraphEngineNodesMovedEvent {
+  readonly type: 'nodes:moved'
+  readonly snapshotVersion: number
+  /** Where the nodes were before. */
+  readonly from: readonly NodePositionUpdate[]
+}
+
 /** Someone or the application hid items or showed them again. */
 export interface GraphEngineHiddenChangedEvent {
   readonly type: 'hidden:changed'
@@ -153,6 +164,7 @@ export type GraphEngineLifecycleEvent =
   | GraphEngineViewErrorEvent
   | GraphEngineHiddenChangedEvent
   | GraphEnginePinsChangedEvent
+  | GraphEngineNodesMovedEvent
   | GraphEngineDestroyedEvent
 
 export type GraphEngineLifecycleEventType = GraphEngineLifecycleEvent['type']

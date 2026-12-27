@@ -14,8 +14,8 @@ export const SmallEditor = {
       <h1>Edit a graph in React</h1>
       <p>
         Drag a step to move it. Hold Shift and drag from one step to another to
-        connect them. Delete removes what is selected, and every change can be
-        undone.
+        connect them. Delete removes what is selected, Ctrl or Command with C, V
+        and D copies it, and every change can be undone.
       </p>
       <GraphEditor />
       <Source source={source} />

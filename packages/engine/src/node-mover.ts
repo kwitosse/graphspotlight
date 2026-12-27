@@ -111,7 +111,8 @@ export function createNodeMover<NodeData, EdgeData>(
   }
 
   function moveBy({ x, y }: Point): void {
-    const updates = movable().map(({ id, position }) => ({
+    const nodes = movable()
+    const updates = nodes.map(({ id, position }) => ({
       id,
       position: { x: position.x + x, y: position.y + y }
     }))
@@ -120,7 +121,9 @@ export function createNodeMover<NodeData, EdgeData>(
       for (const { id, position } of updates)
         engine.updateNodePosition(id, position)
     else engine.store.updateNodePositions(updates)
-    if (updates.length > 0) engine.nodesMoved(updates.map(({ id }) => id))
+    if (updates.length === 0) return
+    engine.reportMove(nodes.map(({ id, position }) => ({ id, position })))
+    engine.nodesMoved(updates.map(({ id }) => id))
   }
 
   function placeAt(surface: HTMLElement, event: PointerEvent): void {
