@@ -4,6 +4,7 @@ import type {
   GraphNode,
   GraphSnapshot
 } from '@graphspotlight/core'
+import { readTopology, type Arcs } from './topology.js'
 
 export { minimumSpanningForest } from './spanning-forest.js'
 export type {
@@ -159,19 +160,13 @@ export function createWeaklyConnectedComponents<
   NodeData = unknown,
   EdgeData = unknown
 >(graph: GraphSnapshot<NodeData, EdgeData>): readonly (readonly GraphId[])[] {
-  const adjacency = traversalAdjacency(graph, 'both')
-  const visited = new Set<GraphId>()
+  const { size, arcs } = readTopology(graph)
+  const search = createBreadthFirstSearch(size, arcs('both'))
   const components: GraphId[][] = []
-
-  for (const { id: nodeId } of graph.nodes) {
-    if (visited.has(nodeId)) {
-      continue
-    }
-
-    const component = breadthFirstSearch(adjacency, nodeId, visited)
-    components.push(component)
+  for (let node = 0; node < size; node += 1) {
+    if (search.visited(node)) continue
+    components.push(toIds(graph, search.from(node)))
   }
-
   return components
 }
 
@@ -180,18 +175,14 @@ export function breadthFirstTraversal<NodeData = unknown, EdgeData = unknown>(
   startNodeId: GraphId,
   options: TraversalOptions = {}
 ): readonly GraphId[] {
-  const startKey = String(startNodeId)
-  const startNode = graph.nodes.find((node) => node.key === startKey)
-
-  if (!startNode) {
-    return []
-  }
-
-  return breadthFirstSearch(
-    traversalAdjacency(graph, options.direction ?? 'out'),
-    startNode.id,
-    new Set()
+  const { size, positions, arcs } = readTopology(graph)
+  const start = positions.get(String(startNodeId))
+  if (start === undefined) return []
+  const search = createBreadthFirstSearch(
+    size,
+    arcs(options.direction ?? 'out')
   )
+  return toIds(graph, search.from(start))
 }
 
 export function shortestPath<NodeData = unknown, EdgeData = unknown>(
@@ -200,121 +191,61 @@ export function shortestPath<NodeData = unknown, EdgeData = unknown>(
   targetNodeId: GraphId,
   options: TraversalOptions = {}
 ): readonly GraphId[] | null {
-  const sourceKey = String(sourceNodeId)
-  const targetKey = String(targetNodeId)
-  const sourceNode = graph.nodes.find((node) => node.key === sourceKey)
-  const targetNode = graph.nodes.find((node) => node.key === targetKey)
+  const { size, positions, arcs } = readTopology(graph)
+  const source = positions.get(String(sourceNodeId))
+  const target = positions.get(String(targetNodeId))
+  if (source === undefined || target === undefined) return null
+  const search = createBreadthFirstSearch(
+    size,
+    arcs(options.direction ?? 'out')
+  )
+  search.from(source, target)
+  if (!search.visited(target)) return null
 
-  if (!sourceNode || !targetNode) {
-    return null
-  }
-
-  if (sourceNode.key === targetNode.key) {
-    return [sourceNode.id]
-  }
-
-  const adjacency = traversalAdjacency(graph, options.direction ?? 'out')
-  const queue: GraphId[] = [sourceNode.id]
-  const visited = new Set<GraphId>([sourceNode.id])
-  const previous = new Map<GraphId, GraphId>()
-
-  for (let cursor = 0; cursor < queue.length; cursor += 1) {
-    const currentId = queue[cursor]
-
-    for (const neighborId of adjacency.get(currentId) ?? []) {
-      if (visited.has(neighborId)) {
-        continue
-      }
-
-      visited.add(neighborId)
-      previous.set(neighborId, currentId)
-
-      if (String(neighborId) === targetNode.key) {
-        return buildPath(previous, sourceNode.id, targetNode.id)
-      }
-
-      queue.push(neighborId)
-    }
-  }
-
-  return null
+  const path = [target]
+  for (let node = target; node !== source; path.push(node))
+    node = search.previous(node)
+  return toIds(graph, path.reverse())
 }
 
-function breadthFirstSearch(
-  adjacency: ReadonlyMap<GraphId, readonly GraphId[]>,
-  startNodeId: GraphId,
-  visited: Set<GraphId>
-): GraphId[] {
-  const queue: GraphId[] = [startNodeId]
-  visited.add(startNodeId)
-
-  for (let cursor = 0; cursor < queue.length; cursor += 1) {
-    const currentId = queue[cursor]
-
-    for (const neighborId of adjacency.get(currentId) ?? []) {
-      if (visited.has(neighborId)) {
-        continue
+/** One search can continue from several start nodes and visits each node once. */
+function createBreadthFirstSearch(
+  size: number,
+  { offsets, targets }: Arcs
+): {
+  /** Newly visited nodes in the order of the visit. Stops early at `target`. */
+  from(start: number, target?: number): Int32Array
+  visited(node: number): boolean
+  previous(node: number): number
+} {
+  const queue = new Int32Array(size)
+  // The position before each node plus one, so that zero means unvisited.
+  const before = new Int32Array(size)
+  let end = 0
+  return {
+    from(start, target) {
+      const first = end
+      queue[end++] = start
+      before[start] = start + 1
+      for (let cursor = first; cursor < end; cursor += 1) {
+        if (target !== undefined && before[target] !== 0) break
+        const node = queue[cursor]
+        for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
+          const neighbor = targets[i]
+          if (before[neighbor] !== 0) continue
+          before[neighbor] = node + 1
+          queue[end++] = neighbor
+        }
       }
-
-      visited.add(neighborId)
-      queue.push(neighborId)
-    }
+      return queue.subarray(first, end)
+    },
+    visited: (node) => before[node] !== 0,
+    previous: (node) => before[node] - 1
   }
-
-  return queue
 }
 
-function traversalAdjacency(
-  graph: GraphSnapshot,
-  direction: TraversalDirection
-): ReadonlyMap<GraphId, readonly GraphId[]> {
-  const ids = new Map<string, GraphId>()
-  for (const node of graph.nodes) ids.set(node.key, node.id)
-
-  const adjacency = new Map<GraphId, GraphId[]>()
-  const append = (from: GraphId, to: GraphId): void => {
-    const neighbors = adjacency.get(from)
-    if (neighbors === undefined) adjacency.set(from, [to])
-    else neighbors.push(to)
-  }
-
-  const reverse = direction === 'in'
-  const incident = direction !== 'in' && direction !== 'out'
-  for (const edge of graph.edges) {
-    const source = ids.get(edge.sourceKey)
-    const target = ids.get(edge.targetKey)
-    if (source === undefined || target === undefined) continue
-
-    const from = reverse ? target : source
-    const to = reverse ? source : target
-    append(from, to)
-    if (incident ? edge.sourceKey !== edge.targetKey : !edge.directed) {
-      append(to, from)
-    }
-  }
-  return adjacency
-}
-
-function buildPath(
-  previous: ReadonlyMap<GraphId, GraphId>,
-  sourceNodeId: GraphId,
-  targetNodeId: GraphId
-): readonly GraphId[] {
-  const path: GraphId[] = [targetNodeId]
-  let currentId = targetNodeId
-
-  while (currentId !== sourceNodeId) {
-    const previousId = previous.get(currentId)
-
-    if (previousId === undefined) {
-      return []
-    }
-
-    path.push(previousId)
-    currentId = previousId
-  }
-
-  return path.reverse()
+function toIds(graph: GraphSnapshot, nodes: Iterable<number>): GraphId[] {
+  return Array.from(nodes, (node) => graph.nodes[node].id)
 }
 
 export { traverseNeighborhood, getTraversalPath } from './neighborhood.js'

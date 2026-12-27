@@ -1,5 +1,6 @@
 import type { GraphEdge, GraphId, GraphSnapshot } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { readTopology } from './topology.js'
 import type { TraversalPath } from './neighborhood.js'
 import {
   invalid,
@@ -73,9 +74,9 @@ export function findPaths<N = unknown, E = unknown>(
     1_000_000,
     'maxEdgeVisits'
   )
-  const index = new Map(graph.nodes.map((node, i) => [node.key, i]))
-  const source = index.get(String(sourceId))
-  const target = index.get(String(targetId))
+  const { positions, sources, targets } = readTopology(graph)
+  const source = positions.get(String(sourceId))
+  const target = positions.get(String(targetId))
   if (source === undefined || target === undefined) return null
   const roundTrip = source === target
 
@@ -93,9 +94,9 @@ export function findPaths<N = unknown, E = unknown>(
     to.push(end)
   }
   graph.edges.forEach((edge, e) => {
-    const s = index.get(edge.sourceKey)
-    const t = index.get(edge.targetKey)
-    if (s === undefined || t === undefined || s === t) return
+    const s = sources[e]
+    const t = targets[e]
+    if (s === -1 || s === t) return
     if (edgeFilter && !edgeFilter(edge)) return
     if (direction !== 'in' || !edge.directed) addArc(e, s, t)
     if (direction !== 'out' || !edge.directed) addArc(e, t, s)

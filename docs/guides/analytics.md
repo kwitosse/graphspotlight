@@ -336,8 +336,69 @@ frozen arrays/records and can feed existing highlight/style APIs without mutatio
 Diagnostics use iterative O(V + E) walks, including a 15,000-node chain regression.
 Weighted paths use a binary heap with lazy obsolete-entry removal, costing
 O((V + E) log(V + E)) time and O(V + E) memory in the multigraph worst case. These
-are synchronous snapshot helpers, not bounded wall-clock or Worker APIs. Callback
+are synchronous snapshot helpers. To keep the page responsive, [run them in a
+worker](#run-a-long-analysis-in-a-worker). Callback
 weights must be pure; arbitrary application callback exceptions propagate.
+
+## Speed and accuracy
+
+The first question about a snapshot reads its whole topology. Later questions
+about the same snapshot reuse it. In a graph with 100,000 nodes and 200,000
+edges, the first path search takes about 50 ms and the next ones less than 1 ms
+when the nodes are close. Keep one snapshot for several questions, and take a
+new one after a change.
+
+Paths, components, flows, cores and bridges are exact. PageRank stops when the
+scores change by less than `tolerance` in total; with the default they differ by
+less than 0.0000001 from the exact values in our tests. These three do not
+promise the best answer, and their results say so:
+
+| Function              | What is approximate                                                     |
+| --------------------- | ----------------------------------------------------------------------- |
+| `estimateBetweenness` | Scores, unless `exact` is true. It is with `samples` at the node count. |
+| `optimizeModularity`  | The grouping. `modularity` tells how clear it is.                       |
+| `detectCommunities`   | The grouping. Another `seed` can give another one.                      |
+
+The tests compare paths, PageRank, betweenness, harmonic reachability, flow,
+cores, bridges, spanning forests and grouping with NetworkX 3.7 on five graphs.
+
+### Run a long analysis in a worker
+
+All functions block the page while they run. A snapshot can be sent to a worker
+when the `data` of its nodes and edges can be copied, so without functions or
+DOM elements. Ending the worker cancels the analysis.
+
+```ts
+// analysis.worker.ts
+import { optimizeModularity } from '@graphspotlight/analytics'
+import type { GraphSnapshot } from '@graphspotlight/core'
+
+self.onmessage = ({ data }: MessageEvent<GraphSnapshot>) => {
+  self.postMessage(optimizeModularity(data, { projection: 'undirected' }))
+}
+```
+
+```ts
+import type { ModularityResult } from '@graphspotlight/analytics'
+import type { GraphSnapshot } from '@graphspotlight/core'
+
+function findGroups(
+  snapshot: GraphSnapshot,
+  signal: AbortSignal
+): Promise<ModularityResult> {
+  const url = new URL('./analysis.worker.ts', import.meta.url)
+  const worker = new Worker(url, { type: 'module' })
+  return new Promise<ModularityResult>((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason))
+    worker.onmessage = ({ data }) => resolve(data)
+    worker.onerror = reject
+    worker.postMessage(snapshot)
+  }).finally(() => worker.terminate())
+}
+```
+
+Compare `result.graphVersion` with `store.getVersion()` before you use the
+result, because the graph may have changed in the meantime.
 
 ## Find paths in time order
 
