@@ -90,7 +90,8 @@ components have the same names. In Angular they are `graphspotlight-search`,
 The search finds labels, IDs and the texts and numbers in `data`. It ignores case
 and accents, so `muller` finds `Müller`. Arrow keys and Enter choose a result. The
 graph then selects it and moves there. If the node is in a closed group, it moves
-to the group. A node that a filter hides is listed as hidden.
+to the group. With `openGroups`, it opens the group and leads to the node itself,
+also through several groups. A node that a filter hides is listed as hidden.
 
 | Option       | What it does                                                   |
 | ------------ | -------------------------------------------------------------- |
@@ -98,6 +99,7 @@ to the group. A node that a filter hides is listed as hidden.
 | `edges`      | Also finds edges                                               |
 | `maxResults` | Results in the list at once. Defaults to 8.                    |
 | `zoom`       | Zooms in at least this far. Defaults to 1. It never zooms out. |
+| `openGroups` | Opens the closed groups around a result. Off by default.       |
 | `onResult`   | Reports the chosen item                                        |
 | `labels`     | Translates the texts                                           |
 
@@ -360,6 +362,10 @@ The panel opens when one node or edge is selected and closes with the selection.
 It lists the texts and numbers in `data` and the neighbors, which lead to the next
 node. On narrow screens it sits along the bottom.
 
+Neighbors in a closed group are listed as that group. With `openGroups`, the panel
+names each of them next to its group, and a press opens the group and leads to the
+node.
+
 To show your own content, pass a function:
 
 ```tsx
@@ -375,6 +381,7 @@ To show your own content, pass a function:
 | `position`     | Corner of the graph. Defaults to `top-right`.                |
 | `fields`       | Lists `data`. Off by default when you pass your own content. |
 | `connections`  | Lists the neighbors. On by default.                          |
+| `openGroups`   | Names the neighbors in closed groups. Off by default.        |
 | `onItemChange` | Reports the shown item, and null when the panel closes       |
 | `labels`       | Translates the texts                                         |
 

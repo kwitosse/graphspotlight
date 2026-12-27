@@ -64,7 +64,7 @@ with these names.
   inside.
 - **Amounts.** The area of a closed group grows with the nodes inside, and the
   button on it shows their number. The edge between two closed groups gets wider
-  with the edges in it. A filter lowers these amounts, and the button then shows
+  and darker with the edges in it. A filter lowers these amounts, and the button then shows
   for example `+12/340`.
 - **Small graphs.** Up to `maxGroupSize` nodes, 200 by default, there are no
   groups and the picture stays as it is.

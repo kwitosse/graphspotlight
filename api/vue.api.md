@@ -449,6 +449,10 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
     labels: {
         type: PropType<GraphDetailsTexts>;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<GraphDetailsPosition>;
@@ -472,6 +476,10 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
     labels: {
         type: PropType<GraphDetailsTexts>;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<GraphDetailsPosition>;
@@ -484,6 +492,7 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
 }>, {
     connections: boolean;
     fields: boolean;
+    openGroups: boolean;
     position: GraphDetailsPosition;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -1118,6 +1127,10 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     maxResults: {
         type: NumberConstructor;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<Placement>;
@@ -1146,6 +1159,10 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     maxResults: {
         type: NumberConstructor;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<Placement>;
@@ -1163,6 +1180,7 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     onResult?: ((_item: Item) => any) | undefined;
 }>, {
     edges: boolean;
+    openGroups: boolean;
     position: Placement;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 

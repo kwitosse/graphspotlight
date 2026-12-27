@@ -235,6 +235,7 @@ interface GraphDetailsOptions<NodeData = unknown, EdgeData = unknown> extends Gr
     readonly position?: GraphDetailsPosition;
     readonly fields?: boolean;
     readonly connections?: boolean;
+    readonly openGroups?: boolean;
     readonly labels?: GraphDetailsTexts;
     readonly onItemChange?: (item: GraphItem<NodeData, EdgeData> | null) => void;
 }
@@ -1226,6 +1227,7 @@ interface GraphSearchControlOptions<NodeData = unknown, EdgeData = unknown> exte
     readonly edges?: boolean;
     readonly maxResults?: number;
     readonly zoom?: number;
+    readonly openGroups?: boolean;
     readonly labels?: GraphSearchTexts;
     readonly onResult?: (item: GraphItem<NodeData, EdgeData>) => void;
 }
