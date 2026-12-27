@@ -295,6 +295,64 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
 `getSelection`, `setSelection` and `clearSelection`. Without a `layout`,
 `runLayout` runs the automatic one, which can move every node.
 
+## Result list
+
+`GraphResultList` shows search hits, a path or other results as a list of
+buttons with messages for screen readers. It has the same props as in React.
+Pressing a row emits `activate` with its node or edge, and your app decides what
+happens:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import {
+  Graph,
+  GraphResultList,
+  type ExplorationTarget,
+  type GraphInstance,
+  type GraphResultListState
+} from '@graphspotlight/vue'
+
+const graph = {
+  nodes: [
+    { id: 'orders', label: 'Orders' },
+    { id: 'stock', label: 'Stock' }
+  ],
+  edges: [{ source: 'orders', target: 'stock' }]
+}
+const view = ref<GraphInstance | null>(null)
+const results = ref<GraphResultListState>({
+  status: 'ready',
+  message: '1 service found',
+  rows: [
+    {
+      key: 'stock',
+      target: { type: 'node', nodeId: 'stock' },
+      label: 'Stock',
+      description: 'Called by Orders',
+      available: true,
+      unavailableReason: null
+    }
+  ]
+})
+function show(target: ExplorationTarget) {
+  if (target.type !== 'node') return
+  view.value?.setSelection({ selectedNodeIds: [target.nodeId] })
+  view.value?.centerOnNode(target.nodeId)
+}
+</script>
+
+<template>
+  <Graph ref="view" :graph="graph" style="height: 400px" />
+  <GraphResultList :state="results" label="Services" @activate="show" />
+</template>
+```
+
+Set `available: false` and a reason for a row that the graph hides. Without an
+`activate` listener, all buttons are disabled. For a plain search field with
+suggestions, use [`GraphSearch`](../guides/explore.md) instead.
+<a href="../../storybook/?path=/story/vue-result-list--find-services" target="_self">Try it with a small service map</a>.
+
 ## Composables
 
 - `useGraphSelector(engine, selector, { isEqual })` returns a shallow ref that
@@ -310,9 +368,7 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
 `Graph` has no `visuals` prop. Pass a stable `rendererFactory` that returns
 `new CanvasGraphRenderer({ visuals })` instead.
 
-There are no Vue counterparts yet for `GraphResultList` or the measured HTML
-node layer. Use the framework-independent presenters from
-`@graphspotlight/interactions` directly. Separate experimental [Svelte and Angular bindings](svelte-angular.md)
+There is no Vue counterpart yet for the measured HTML node layer. Separate experimental [Svelte and Angular bindings](svelte-angular.md)
 share the same engine.
 
 Runnable example: [Vue graph binding](../../vue/basic/index.html).

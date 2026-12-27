@@ -7,6 +7,9 @@ Entry point: @experimental
 ## Exports
 
 ```ts
+// ExplorationTarget
+type ExplorationTarget = Exclude<FocusTarget, null>;
+
 // Graph @experimental
 const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     ariaLabel: {
@@ -1105,6 +1108,50 @@ type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphRendererFactory @experimental
 type GraphRendererFactory<N = unknown, E = unknown> = () => GraphRenderer<N, E>;
+
+// GraphResultList
+const GraphResultList: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+    };
+    onActivate: {
+        type: PropType<(target: ExplorationTarget) => void>;
+    };
+    state: {
+        required: true;
+        type: PropType<GraphResultListState>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+    };
+    onActivate: {
+        type: PropType<(target: ExplorationTarget) => void>;
+    };
+    state: {
+        required: true;
+        type: PropType<GraphResultListState>;
+    };
+}>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphResultListRow
+interface GraphResultListRow {
+    readonly key: string;
+    readonly target: ExplorationTarget;
+    readonly label: string;
+    readonly description: string;
+    readonly available: boolean;
+    readonly unavailableReason: string | null;
+}
+
+// GraphResultListState
+interface GraphResultListState {
+    readonly status: 'empty' | 'error' | 'filtered' | 'idle' | 'pending' | 'ready' | 'stale';
+    readonly message: string;
+    readonly rows: readonly GraphResultListRow[];
+}
 
 // GraphSearch @experimental
 const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
