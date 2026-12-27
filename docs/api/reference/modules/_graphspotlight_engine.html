@@ -238,8 +238,8 @@ for example <code>engine.getPinnedNodeIds()</code>.</p>
 <p>If most directed edges point the same way, new nodes continue in that direction:
 a new source lands before its target, a new target after its source. The usual
 length of these edges then replaces <code>newNodeDistance</code>.</p>
-<p>Sizes come from the <code>graphora:nodeSize</code> attribute. For nodes measured in the page,
-pass the sizes along: <code>positions.capture(engine.snapshot(), engine.getNodeMeasurements())</code>.</p>
+<p>Sizes come from the <code>graphora:nodeSize</code> attribute. For nodes measured in the page or
+fitted to their label, pass the sizes along: <code>positions.capture(engine.snapshot(), engine.getNodeSizes())</code>.</p>
 <p>Hidden positions remain in this helper instance until <code>clear()</code>; they are not
 persisted globally.</p>
 <h2 id="pinned-nodes" class="tsd-anchor-link">Pinned nodes<a href="#pinned-nodes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>

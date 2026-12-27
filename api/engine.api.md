@@ -370,6 +370,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setInteractionStyles(styles: InteractionStyleInput, mode?: InteractionStyleMode): void;
     resetInteractionStyles(): void;
     getNodeMeasurements(): readonly GraphNodeMeasurement[];
+    getNodeSizes(): readonly GraphNodeMeasurement[];
     updateNodeMeasurements(updates: readonly GraphNodeMeasurement[], options?: GraphNodeMeasurementOptions): boolean;
     clearNodeMeasurements(ids?: readonly GraphId[], options?: GraphNodeMeasurementClearOptions): number;
     getAdditionalLabels(): readonly AdditionalLabel[];
