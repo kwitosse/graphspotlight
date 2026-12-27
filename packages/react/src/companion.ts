@@ -3,7 +3,7 @@ import type { GraphNode, GraphSnapshot } from '@graphspotlight/core'
 import {
   attachGraphCompanion,
   createGraphExploration
-} from '@graphspotlight/interactions'
+} from '@graphspotlight/interactions/internal'
 
 import type { GraphRef, GraphSelectionInput } from './index.js'
 

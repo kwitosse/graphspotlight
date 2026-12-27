@@ -1,11 +1,11 @@
 import type { Point } from '@graphspotlight/core'
 
 /** World units between a route and a node, unless the spacing is smaller. */
-const MAX_CLEARANCE = 10
+export const MAX_CLEARANCE = 10
 /** A straight line this close to a node body still counts as clear. */
 const STRAIGHT_CLEARANCE = 4
 /** Distance between routes that connect the same two nodes. */
-const MAX_LANE_SPACING = 10
+export const MAX_LANE_SPACING = 10
 /** Bounds the shortcut search of an edge that spans very many ranks. */
 const MAX_SHORTCUT = 48
 /** Free gaps to try in each rank, counted from the straight line. */
@@ -40,6 +40,11 @@ export interface RankedEdge {
   readonly targetKey: string
   /** Dagre's points from border to border, or undefined without a path. */
   readonly points: readonly Point[] | undefined
+  /** Where the edge meets its node across the ranks, instead of the middle. */
+  readonly sourcePort?: number | undefined
+  readonly targetPort?: number | undefined
+  /** Belongs to the main path, so that others have to make room for it. */
+  readonly isMain?: boolean
 }
 
 export interface RankedRouteOptions {
@@ -51,12 +56,12 @@ export interface RankedRouteOptions {
 }
 
 /** A point by its position along the rank direction and across it. */
-interface Spot {
+export interface Spot {
   readonly along: number
   readonly across: number
 }
 
-interface Obstacle {
+export interface Obstacle {
   readonly key: string
   readonly center: Spot
   readonly start: number
@@ -68,13 +73,13 @@ interface Obstacle {
 const ANYWHERE: readonly Gap[] = [{ low: -Infinity, high: Infinity }]
 
 /** All nodes of one rank, with their clearance, in order across the rank. */
-interface Rank {
+export interface Rank {
   start: number
   end: number
   readonly boxes: Obstacle[]
 }
 
-interface Gap {
+export interface Gap {
   readonly low: number
   readonly high: number
 }
@@ -137,11 +142,17 @@ export function routeRankedEdges(
   /** Edges by the ranks they touch, to compare only those that can meet. */
   const lines: Line[] = []
   const linesByRank = ranks.map((): Line[] => [])
+  /** Edges inside a rank that have to go around a node. */
+  const aside: LevelJob[] = []
   const bent: { readonly line: Line; readonly job: RouteJob }[] = []
   for (const edge of edges) {
-    const source = obstacles.get(edge.sourceKey)
-    const target = obstacles.get(edge.targetKey)
-    if (!edge.points || !source || !target || source === target) continue
+    if (!edge.points || edge.sourceKey === edge.targetKey) continue
+    const [from, to] = [edge.sourceKey, edge.targetKey].map((key) =>
+      obstacles.get(key)
+    )
+    if (!from || !to) continue
+    const source = atPort(from, edge.sourcePort, to)
+    const target = atPort(to, edge.targetPort, from)
     const line: Line = { route: routeOf([source.center, target.center]) }
     const first = rankAt(ranks, source.center.along)
     const last = rankAt(ranks, target.center.along)
@@ -152,6 +163,11 @@ export function routeRankedEdges(
       index++
     )
       linesByRank[index].push(line)
+    if (first >= 0 && first === last) {
+      if (!isClear(ranks[first], source, target))
+        aside.push({ edge, line, source, target, rank: first })
+      continue
+    }
     const blocked = countBlocking(
       bodyRanks,
       source.center,
@@ -159,7 +175,7 @@ export function routeRankedEdges(
       source,
       target
     )
-    if (blocked === 0 || first < 0 || last < 0 || first === last) continue
+    if (blocked === 0 || first < 0 || last < 0) continue
     const keys = siblings.get(pairKey(edge))!
     const job: RouteJob = {
       edge,
@@ -192,6 +208,7 @@ export function routeRankedEdges(
   }
 
   const spacing = Math.min(MAX_LANE_SPACING, options.edgeSpacing)
+  goAround(aside)
   const gaps = ranks.map((rank) => freeGaps(rank.boxes))
   /** Where edges pass each rank, in order. */
   const used = ranks.map((): number[] => [])
@@ -236,15 +253,48 @@ export function routeRankedEdges(
     passRanks(line.route.points, true)
   }
   return new Map(
-    bent
+    [...aside, ...bent.map(({ line, job }) => ({ line, edge: job.edge }))]
       .filter(({ line }) => line.route.points.length > 2)
-      .map(({ line, job }) => [
-        job.edge.key,
+      .map(({ line, edge }) => [
+        edge.key,
         line.route.points.map(({ along, across }) =>
           options.horizontal ? { x: along, y: across } : { x: across, y: along }
         )
       ])
   )
+
+  /**
+   * Leads edges inside a rank through the space next to it, short ones closest
+   * to the nodes. The first rank has free space on its outer side.
+   */
+  function goAround(jobs: readonly LevelJob[]): void {
+    const lengthOf = ({ source, target }: LevelJob) =>
+      Math.abs(source.center.across - target.center.across)
+    const lanes = ranks.map(() => [] as [low: number, high: number][][])
+    for (const job of [...jobs].sort((a, b) => lengthOf(a) - lengthOf(b))) {
+      const { source, target, rank, line } = job
+      const [low, high] = [source.center.across, target.center.across].sort(
+        (a, b) => a - b
+      )
+      const isFree = (taken: readonly (readonly [number, number])[]) =>
+        taken.every(([from, to]) => to < low || from > high)
+      let lane = lanes[rank].findIndex(isFree)
+      if (lane < 0) lane = lanes[rank].push([]) - 1
+      lanes[rank][lane].push([low, high])
+      const room = options.rankSpacing / 2
+      const away = Math.min(room, clearance + lane * (spacing / 2))
+      const along =
+        rank === 0 && ranks.length > 1
+          ? ranks[rank].start - away
+          : ranks[rank].end + away
+      line.route = routeOf([
+        source.center,
+        { along, across: source.center.across },
+        { along, across: target.center.across },
+        target.center
+      ])
+    }
+  }
 
   /** Where a route enters or leaves the rank of one of its own nodes. */
   function rankSide(job: RouteJob, index: number, entering: boolean): Spot {
@@ -372,6 +422,37 @@ export function routeRankedEdges(
   }
 }
 
+/** An edge between two nodes of one rank with another node between them. */
+interface LevelJob {
+  readonly edge: RankedEdge
+  readonly line: Line
+  readonly source: Obstacle
+  readonly target: Obstacle
+  readonly rank: number
+}
+
+/** The same node, with its edge at a place on the side of the other node. */
+function atPort(
+  node: Obstacle,
+  port: number | undefined,
+  other: Obstacle
+): Obstacle {
+  if (port === undefined) return node
+  const isAfter = node.center.along > other.center.along
+  const along = isAfter ? node.start : node.end
+  return { ...node, center: { along, across: port } }
+}
+
+/** Whether no other node lies between two nodes of a rank. */
+export function isClear(rank: Rank, a: Obstacle, b: Obstacle): boolean {
+  const low = Math.min(a.center.across, b.center.across)
+  const high = Math.max(a.center.across, b.center.across)
+  return !rank.boxes.some(
+    (box) =>
+      box.key !== a.key && box.key !== b.key && box.low < high && box.high > low
+  )
+}
+
 interface Route {
   readonly points: readonly Spot[]
   /** The stretch that the route covers across the ranks. */
@@ -496,7 +577,7 @@ function cheapest(ways: readonly Way[], across: number, distance: number): Way {
 }
 
 /** Free stretches between the boxes of one rank. */
-function freeGaps(boxes: readonly Obstacle[]): Gap[] {
+export function freeGaps(boxes: readonly Obstacle[]): Gap[] {
   const gaps: Gap[] = []
   let low = -Infinity
   for (const box of boxes) {
@@ -508,7 +589,7 @@ function freeGaps(boxes: readonly Obstacle[]): Gap[] {
 }
 
 /** Places near a line where a route can pass a rank beside earlier routes. */
-function passages(
+export function passages(
   gaps: readonly Gap[],
   used: readonly number[],
   line: number,
@@ -546,13 +627,17 @@ function passages(
   return places
 }
 
-function pairKey({ sourceKey, targetKey }: RankedEdge): string {
-  return JSON.stringify(
-    sourceKey < targetKey ? [sourceKey, targetKey] : [targetKey, sourceKey]
-  )
+function pairKey(edge: RankedEdge): string {
+  const { sourceKey, targetKey, sourcePort, targetPort } = edge
+  return JSON.stringify([
+    ...(sourceKey < targetKey
+      ? [sourceKey, targetKey]
+      : [targetKey, sourceKey]),
+    sourcePort ?? targetPort ?? ''
+  ])
 }
 
-function collectRanks(obstacles: readonly Obstacle[]): Rank[] {
+export function collectRanks(obstacles: readonly Obstacle[]): Rank[] {
   const ranks: Rank[] = []
   for (const box of [...obstacles].sort(
     (a, b) => a.start + a.end - (b.start + b.end)
@@ -570,7 +655,7 @@ function collectRanks(obstacles: readonly Obstacle[]): Rank[] {
 }
 
 /** Index of the rank that contains this position, or -1 in a gap. */
-function rankAt(ranks: readonly Rank[], along: number): number {
+export function rankAt(ranks: readonly Rank[], along: number): number {
   const index = firstIndex(ranks.length, (at) => ranks[at].end >= along)
   return index < ranks.length && ranks[index].start <= along ? index : -1
 }

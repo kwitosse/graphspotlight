@@ -396,6 +396,12 @@ Never-seen nodes are placed deterministically near visible neighbors, near the
 last collapsed group that represented them, or in a stable fallback spiral. They
 take the nearest free spot, keep room for labels and do not cover another node.
 
+Among nearby places, one whose edges cross no other node wins.
+
+`prepare(graph, { makeRoom: true })` may also move nearby nodes aside when there is
+no such place, and `loadGraph` animates that. `fixedNodeIds` lists nodes that stay,
+for example `engine.getPinnedNodeIds()`.
+
 If most directed edges point the same way, new nodes continue in that direction:
 a new source lands before its target, a new target after its source. The usual
 length of these edges then replaces `newNodeDistance`.
@@ -406,6 +412,24 @@ engine.getNodeMeasurements())`.
 
 Hidden positions remain in this helper instance until `clear()`; they are not
 persisted globally.
+
+## Pinned nodes
+
+A pinned node keeps its place in every layout and simulation:
+
+```ts
+engine.pinNodes(['gateway'])
+engine.setPinOnDrag(true)
+await engine.runLayout()
+
+engine.onLifecycle('pins:changed', ({ pinnedNodeIds }) =>
+  console.log(pinnedNodeIds)
+)
+engine.unpinNodes()
+```
+
+`unpinNodes()` without IDs releases all. Pass `pinnedNodeIds` and `pinOnDrag` as
+options to start with them. Saved views keep the pins.
 
 ## Clustering Helper
 
@@ -480,13 +504,23 @@ keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
 
 `attachGraphTimeline(element, engine, { nodeTime, edgeTime })` turns an element
 into a slider with a play button. The graph shows what existed at the chosen
-moment, and nothing else moves. See [the timeline guide](../../docs/guides/timeline.md).
+moment, and nothing else moves. With `selectSpan`, two handles choose a time range.
+See [the timeline guide](../../docs/guides/timeline.md).
 
 ## Search, filter, details and menu
 
 `attachGraphSearch`, `attachGraphFilter` and `attachGraphDetails` turn an element
 into a search field, a filter and a panel for the selected item.
-`attachGraphContextMenu` opens your entries on a right click or a long press. See
+`attachGraphContextMenu` opens your entries on a right click or a long press.
+`attachGraphStylePicker` adds menus for what colors and sizes show.
+`engine.hideItems`, `showOnlyItems`, `showAllItems` and `undoHide` hide items by ID, and
+`attachGraphHiddenNote` tells people about it.
+
+`attachGraphNeighborhood(engine, { nodeId, steps, direction })` shows only what is
+within some steps of a node. `attachGraphPopover` keeps an element at a node or
+edge, and `attachGraphLoading` shows a sign while the first layout runs. For an
+element of your own, `engine.getItemPlace({ type: 'node', id })` returns where a
+node and its name are on screen. See
 [search, filter and inspect](../../docs/guides/explore.md#without-a-framework).
 
 ## Resource-owning extensions

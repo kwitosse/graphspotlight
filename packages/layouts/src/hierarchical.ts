@@ -1,4 +1,4 @@
-import type { Point } from '@graphspotlight/core'
+import type { GraphId, Point } from '@graphspotlight/core'
 import { graphlib, layout as runDagreLayout } from '@dagrejs/dagre'
 
 import type {
@@ -6,9 +6,12 @@ import type {
   LayoutEdgeRoute,
   LayoutGeometrySnapshot,
   LayoutInput,
+  LayoutLabelGeometry,
   LayoutNodePosition,
+  LayoutPadding,
   LayoutRunContext,
-  LayoutResult
+  LayoutResult,
+  LayoutSize
 } from './types.js'
 import {
   boundsFromGeometryBoxes,
@@ -18,38 +21,156 @@ import {
   validateFiniteNumber,
   validatePoint
 } from './utils.js'
+import { MAX_LABELED_NODES } from './edge-label-room.js'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import {
   createGroupTree,
   separateGroups,
   type GroupBranch
 } from './hierarchical-groups.js'
+import {
+  createLeafBlocks,
+  enterBlock,
+  foldGroups,
+  foldLeaves,
+  foldPrevious
+} from './hierarchical-leaves.js'
+import {
+  keepGroupedRules,
+  orderGroupedRanks,
+  orderRanks
+} from './hierarchical-order.js'
+import { routeOrthogonalEdges } from './hierarchical-orthogonal.js'
+import { packParts, type PackablePart } from './hierarchical-packing.js'
+import {
+  edgesLeadingBack,
+  placeLikeBefore,
+  readPreviousPicture,
+  type PreviousPicture
+} from './hierarchical-previous.js'
 import { rankNodes } from './hierarchical-ranks.js'
-import { routeRankedEdges, type RankedBox } from './hierarchical-routes.js'
+import {
+  routeRankedEdges,
+  type RankedBox,
+  type RankedEdge
+} from './hierarchical-routes.js'
+import { wrapRows } from './hierarchical-rows.js'
+import {
+  directEdges,
+  normalizeRules,
+  resolveRules,
+  type HierarchicalRuleOptions,
+  type NodeRules
+} from './hierarchical-rules.js'
 
 export const DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION = 'TB'
 export const DEFAULT_HIERARCHICAL_LAYOUT_RANK_SPACING = 80
 export const DEFAULT_HIERARCHICAL_LAYOUT_NODE_SPACING = 50
 export const DEFAULT_HIERARCHICAL_LAYOUT_EDGE_SPACING = 20
 
+/** Free space between two node names, and between an edge label and a node. */
+const NAME_GAP = 12
+const EDGE_LABEL_GAP = 12
+/** Between a node and the name below it. */
+const NAME_DISTANCE = 9
+/** How far from a node its edges may have to run before labels fit. */
+const MAX_FAN_SHARE = 0.5
+/** How many times as wide as its label a fan has to be at the other end. */
+const FAN_SPREAD = 2.2
+/** One very long text must not stretch the whole picture. */
+const MAX_LABEL_WIDTH = 320
+
+/** How much more an edge of the main path counts than another one. */
+const MAIN_PATH_WEIGHT = 8
+
+const NO_PADDING: LayoutPadding = { top: 0, right: 0, bottom: 0, left: 0 }
+
 /** Half the default node size, for routes in a graph that was not measured. */
 const UNMEASURED_NODE_RADIUS = 16
 
 export type HierarchicalLayoutDirection = 'TB' | 'BT' | 'LR' | 'RL'
+
+/**
+ * `'direct'` draws a straight line where no node is in the way. `'orthogonal'`
+ * draws right angles only, and edges from or to one node share a line.
+ */
+export type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal'
 
 export interface HierarchicalLayoutOptions {
   readonly direction?: HierarchicalLayoutDirection
   readonly rankSpacing?: number
   readonly nodeSpacing?: number
   readonly edgeSpacing?: number
+  /** Default `'direct'`. */
+  readonly edgeRouting?: HierarchicalLayoutEdgeRouting
+  /**
+   * Arranges parts of the graph that no edge connects in rows, so that the
+   * picture fits a screen. `false` places all of them side by side. Default
+   * `true`. Has no effect in a graph with open groups.
+   */
+  readonly packComponents?: boolean
+  /**
+   * Arranges changed data like the picture before: nodes of a rank keep their
+   * order, cycles their direction and separate parts their place, even when
+   * another picture has fewer crossings. New nodes go next to their neighbors.
+   * An engine run knows the picture before. Pass `previousPositions` to your own
+   * calls of `run()`. Default `false`, so that the same graph always gets the
+   * same picture. `center` then only applies to the first one.
+   */
+  readonly keepOrder?: boolean
+  /**
+   * Nodes that go into the first layer. Other nodes can be there as well. An
+   * edge that leads to one of them runs backward.
+   */
+  readonly firstLayer?: readonly GraphId[]
+  /** Nodes that go into the last layer. Their own edges run backward. */
+  readonly lastLayer?: readonly GraphId[]
+  /**
+   * Lists of nodes that share a layer. An edge between two of them runs inside
+   * the layer.
+   */
+  readonly sameLayer?: readonly (readonly GraphId[])[]
+  /**
+   * Lists of nodes that keep this order wherever they share a layer, from left
+   * to right or from top to bottom. Wins over `keepOrder` and over fewer
+   * crossings. With open groups, a group stays together even so.
+   */
+  readonly nodeOrder?: readonly (readonly GraphId[])[]
+  /**
+   * Nodes whose centers go on one straight line, for example the usual way
+   * through a process. The rest of the graph makes room for them.
+   */
+  readonly mainPath?: readonly GraphId[]
+  /**
+   * When a node has more leaves than this, they form a block of several rows
+   * with up to this many leaves each. A leaf has one edge. Leaves with an edge
+   * label and leaves that a rule names stay outside. Off by default.
+   */
+  readonly maxLeavesPerLayer?: number
+  /**
+   * A graph with more layers than this continues in the next row, or in the
+   * next column with `TB` and `BT`. Has no effect in a graph with open groups.
+   * Off by default.
+   */
+  readonly maxLayersPerRow?: number
   readonly center?: Point
 }
 
 export interface ResolvedHierarchicalLayoutOptions {
+  readonly firstLayer: readonly GraphId[]
+  readonly lastLayer: readonly GraphId[]
+  readonly sameLayer: readonly (readonly GraphId[])[]
+  readonly nodeOrder: readonly (readonly GraphId[])[]
+  readonly mainPath: readonly GraphId[]
+  readonly maxLeavesPerLayer?: number
+  readonly maxLayersPerRow?: number
   readonly direction: HierarchicalLayoutDirection
   readonly rankSpacing: number
   readonly nodeSpacing: number
   readonly edgeSpacing: number
+  readonly edgeRouting: HierarchicalLayoutEdgeRouting
+  readonly packComponents: boolean
+  readonly keepOrder: boolean
   readonly center: Point
 }
 
@@ -58,18 +179,22 @@ export class HierarchicalLayout<
   EdgeData = unknown
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'hierarchical'
-  readonly capabilities = Object.freeze({
-    nodeGeometry: 'optional' as const,
-    edgeRoutes: true,
-    edgeRoutesByDefault: true,
-    groups: true,
-    labelPlacements: false
-  })
+  readonly capabilities
 
   readonly options: ResolvedHierarchicalLayoutOptions
 
   constructor(options: HierarchicalLayoutOptions = {}) {
     this.options = normalizeHierarchicalLayoutOptions(options)
+    this.capabilities = Object.freeze({
+      nodeGeometry: 'optional' as const,
+      measuresNodes: true,
+      edgeRoutes: true,
+      edgeRoutesByDefault: true,
+      groups: true,
+      labelRoom: true,
+      labelPlacements: false,
+      previousPositions: this.options.keepOrder
+    })
   }
 
   get configurationKey(): string {
@@ -98,194 +223,132 @@ export class HierarchicalLayout<
     }
 
     const groups = createGroupTree(context?.groups, snapshot.nodes)
+    const labels = labelRoom(context?.labelSizes)
+    const horizontal =
+      this.options.direction === 'LR' || this.options.direction === 'RL'
     // Dagre places nodes that nobody measured as points. Boxes around them need
     // a size that is close to the drawn one.
     const pointSize = groups === undefined ? 1 : 2 * UNMEASURED_NODE_RADIUS
-    const graph = new graphlib.Graph({
-      multigraph: true,
-      compound: groups !== undefined
-    })
-    graph.setGraph({
-      rankdir: this.options.direction,
-      // Dagre also takes a function here, which its types leave out.
-      ...(groups !== undefined && { ranker: rankNodes as unknown as string }),
-      ranksep: this.options.rankSpacing,
-      nodesep: this.options.nodeSpacing,
-      edgesep: this.options.edgeSpacing
-    })
-
-    for (const node of snapshot.nodes) {
-      const measured = geometry.get(node.key)
-      graph.setNode(dagreKey(node.key), {
-        width:
-          geometrySnapshot === undefined
-            ? pointSize
-            : measured === undefined
-              ? 0
-              : measured.size.width +
-                measured.padding.left +
-                measured.padding.right,
-        height:
-          geometrySnapshot === undefined
-            ? pointSize
-            : measured === undefined
-              ? 0
-              : measured.size.height +
-                measured.padding.top +
-                measured.padding.bottom
+    const spreadsFans =
+      !horizontal && snapshot.nodes.length <= MAX_LABELED_NODES
+    const fanRoom = spreadsFans
+      ? roomInFans(snapshot.edges, labels.edges)
+      : new Map<string, number>()
+    const boxes = new Map<string, NodeBox>()
+    for (const { key } of snapshot.nodes) {
+      const measured = geometry.get(key)
+      const { width, height } = measured?.size ?? { width: 0, height: 0 }
+      const padding = measured?.padding ?? NO_PADDING
+      // The gap to the next node already has room for a part of a long name.
+      const name =
+        (Math.max(labels.names.get(key) ?? 0, fanRoom.get(key) ?? 0) +
+          NAME_GAP -
+          (horizontal ? this.options.rankSpacing : this.options.nodeSpacing)) /
+        2
+      const left = Math.max(width / 2 + padding.left, name)
+      const right = Math.max(width / 2 + padding.right, name)
+      const isPoint = geometrySnapshot === undefined
+      boxes.set(key, {
+        body: { width, height },
+        padding,
+        width: Math.max(
+          isPoint ? pointSize : width + padding.left + padding.right,
+          name > 0 ? left + right : 0
+        ),
+        height: isPoint ? pointSize : height + padding.top + padding.bottom,
+        aside: name > 0 ? left - right : padding.left - padding.right,
+        down: padding.top - padding.bottom
       })
     }
 
-    // Dagre can leave parallel edge routing nodes unpositioned, so project each
-    // directed pair as one edge with the combined weight of its original
-    // unit-weight edges. Routes of parallel edges are spread apart afterwards.
-    const dagreEdges = new Map<
-      string,
-      { weight: number; points?: readonly Point[] }
-    >()
-    for (const edge of snapshot.edges) {
-      const pair = directedPair(edge)
-      const existing = dagreEdges.get(pair)
-      if (existing === undefined) {
-        const label = { weight: 1 }
-        dagreEdges.set(pair, label)
-        graph.setEdge(
-          dagreKey(edge.sourceKey),
-          dagreKey(edge.targetKey),
-          label,
-          dagreKey(edge.key)
+    const previous = this.options.keepOrder
+      ? readPreviousPicture(
+          context?.previousPositions,
+          snapshot.nodes,
+          this.options.direction
         )
-      } else {
-        existing.weight++
-      }
+      : undefined
+
+    const rules = resolveRules(this.options, snapshot.nodes)
+
+    // Edges only connect nodes of one part, so each part gets its own picture.
+    const parts =
+      groups === undefined && this.options.packComponents
+        ? connectedParts(snapshot, rules?.together)
+        : [snapshot]
+    const arranged = parts.map((part) =>
+      this.arrange(
+        part,
+        boxes,
+        labels.edges,
+        spreadsFans ? labels.nameHeights : undefined,
+        groups,
+        previous,
+        rules,
+        geometrySnapshot === undefined,
+        routeRequest !== 'ignore'
+      )
+    )
+    const partGap = (this.options.nodeSpacing + this.options.rankSpacing) / 2
+    if (previous !== undefined) placeLikeBefore(arranged, previous, partGap)
+    else if (arranged.length > 1) packParts(arranged, partGap)
+    const centers = new Map<string, Point>()
+    const routes = new Map<string, readonly Point[]>()
+    for (const part of arranged) {
+      const { x, y } = part.moved
+      for (const [key, center] of part.centers)
+        centers.set(
+          key,
+          x === 0 && y === 0 ? center : { x: center.x + x, y: center.y + y }
+        )
+      for (const [key, points] of part.routes)
+        routes.set(
+          key,
+          points.map((point) => ({ x: point.x + x, y: point.y + y }))
+        )
     }
 
-    if (groups !== undefined) nestGroups(graph, groups)
-
-    runDagreLayout(graph)
-
-    const horizontal =
-      this.options.direction === 'LR' || this.options.direction === 'RL'
-    if (groups !== undefined)
-      separateGroups(
-        groups,
-        new Map(
-          snapshot.nodes.map(({ key }) => [key, graph.node(dagreKey(key))])
-        ),
-        snapshot.edges,
-        {
-          horizontal,
-          rankSpacing: this.options.rankSpacing,
-          nodeSpacing: this.options.nodeSpacing
-        }
-      )
-
-    const dagreNodes = snapshot.nodes.map((node) => {
-      const position = graph.node(dagreKey(node.key))
-      const measured = geometry.get(node.key)
-
-      if (
-        !position ||
-        !Number.isFinite(position.x) ||
-        !Number.isFinite(position.y)
-      ) {
-        throw new Error(
-          `Hierarchical layout did not position node ${String(node.id)}.`
-        )
-      }
-
-      return {
-        position: {
-          x:
-            position.x +
-            ((measured?.padding.left ?? 0) - (measured?.padding.right ?? 0)) /
-              2,
-          y:
-            position.y +
-            ((measured?.padding.top ?? 0) - (measured?.padding.bottom ?? 0)) / 2
-        },
-        size: measured?.size ?? { width: 0, height: 0 },
-        padding: measured?.padding ?? {
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0
-        }
-      }
-    })
-    const dagreBounds =
+    const boundsOf = (place: (key: string) => Point) =>
       geometrySnapshot === undefined
-        ? boundsFromPoints(dagreNodes.map((node) => node.position))
-        : boundsFromGeometryBoxes(dagreNodes)
+        ? boundsFromPoints(snapshot.nodes.map(({ key }) => place(key)))
+        : boundsFromGeometryBoxes(
+            snapshot.nodes.map(({ key }) => ({
+              position: place(key),
+              size: boxes.get(key)!.body,
+              padding: boxes.get(key)!.padding
+            }))
+          )
+    const dagreBounds = boundsOf((key) => centers.get(key)!)
 
     if (dagreBounds === null) {
       return freezeLayoutResult([], null)
     }
 
+    // A picture that follows another one stays where that one was.
     const offsetX =
-      this.options.center.x - (dagreBounds.minX + dagreBounds.maxX) / 2
+      previous === undefined
+        ? this.options.center.x - (dagreBounds.minX + dagreBounds.maxX) / 2
+        : 0
     const offsetY =
-      this.options.center.y - (dagreBounds.minY + dagreBounds.maxY) / 2
-    const positions = snapshot.nodes.map((node, index): LayoutNodePosition => ({
-      id: node.id,
-      key: node.key,
-      position: {
-        x: dagreNodes[index].position.x + offsetX,
-        y: dagreNodes[index].position.y + offsetY
-      }
-    }))
+      previous === undefined
+        ? this.options.center.y - (dagreBounds.minY + dagreBounds.maxY) / 2
+        : 0
+    const positions = snapshot.nodes.map(({ id, key }): LayoutNodePosition => {
+      const { x, y } = centers.get(key)!
+      return { id, key, position: { x: x + offsetX, y: y + offsetY } }
+    })
+    const placed = new Map(
+      positions.map(({ key, position }) => [key, position])
+    )
 
     const result = freezeLayoutResult(
       positions,
-      geometrySnapshot === undefined
-        ? boundsFromPoints(positions.map((position) => position.position))
-        : boundsFromGeometryBoxes(
-            positions.map((item, index) => ({
-              position: item.position,
-              size: dagreNodes[index].size,
-              padding: dagreNodes[index].padding
-            }))
-          ),
+      boundsOf((key) => placed.get(key)!),
       geometrySnapshot?.provenance
     )
     if (routeRequest === 'ignore') return result
-
-    const diameter =
-      2 *
-      Math.min(
-        UNMEASURED_NODE_RADIUS,
-        this.options.nodeSpacing / 3,
-        this.options.rankSpacing / 5
-      )
-    const unmeasured = { width: diameter, height: diameter }
-    const routes = routeRankedEdges(
-      snapshot.nodes.map((node, index): RankedBox => {
-        const { x, y, width, height } = graph.node(dagreKey(node.key))
-        const { position, size } = dagreNodes[index]
-        const assumed = geometrySnapshot === undefined ? unmeasured : null
-        return {
-          key: node.key,
-          box: { x, y },
-          boxSize: assumed ?? { width, height },
-          center: position,
-          bodySize: assumed ?? size
-        }
-      }),
-      snapshot.edges.map((edge) => ({
-        key: edge.key,
-        sourceKey: edge.sourceKey,
-        targetKey: edge.targetKey,
-        points: dagreEdges.get(directedPair(edge))?.points
-      })),
-      {
-        horizontal,
-        rankSpacing: this.options.rankSpacing,
-        edgeSpacing: this.options.edgeSpacing,
-        moved: groups !== undefined
-      }
-    )
     // The engine compares both ends with the exact positions of this result.
-    const centers = new Map(
+    const ends = new Map(
       result.positions.map((item) => [item.key, item.position])
     )
     return withRoutes(
@@ -299,19 +362,664 @@ export class HierarchicalLayout<
             key: edge.key,
             kind: 'polyline' as const,
             points: Object.freeze([
-              centers.get(edge.sourceKey)!,
+              ends.get(edge.sourceKey)!,
               ...points
                 .slice(1, -1)
                 .map(({ x, y }) =>
                   freezePoint({ x: x + offsetX, y: y + offsetY })
                 ),
-              centers.get(edge.targetKey)!
+              ends.get(edge.targetKey)!
             ])
           })
         ]
       })
     )
   }
+
+  /** Places connected nodes with Dagre and routes the edges between them. */
+  private arrange(
+    part: Part,
+    nodeBoxes: ReadonlyMap<string, NodeBox>,
+    labels: ReadonlyMap<string, LayoutSize>,
+    /** Only for a small graph from top to bottom or back. */
+    nameHeights: ReadonlyMap<string, number> | undefined,
+    allGroups: GroupBranch | undefined,
+    allPrevious: PreviousPicture | undefined,
+    rules: NodeRules | undefined,
+    isUnmeasured: boolean,
+    wantsRoutes: boolean
+  ): ArrangedPart {
+    const { direction, rankSpacing, nodeSpacing, edgeSpacing } = this.options
+    const { maxLeavesPerLayer, maxLayersPerRow } = this.options
+    const horizontal = direction === 'LR' || direction === 'RL'
+    const forward = direction === 'LR' || direction === 'TB' ? 1 : -1
+
+    const bound = new Set(rules?.together.flat())
+    const blocks =
+      maxLeavesPerLayer === undefined
+        ? []
+        : createLeafBlocks(part.nodes, part.edges, nodeBoxes, {
+            perLayer: maxLeavesPerLayer,
+            horizontal,
+            forward,
+            nodeSpacing,
+            groups: allGroups,
+            previous: allPrevious,
+            isBound: (key) => bound.has(key),
+            hasLabel: (key) => labels.has(key)
+          })
+    const hasBlocks = blocks.length > 0
+    const { nodes, edges } = hasBlocks
+      ? foldLeaves(part.nodes, part.edges, blocks)
+      : part
+    const groups =
+      hasBlocks && allGroups ? foldGroups(allGroups, blocks) : allGroups
+    const previous =
+      hasBlocks && allPrevious ? foldPrevious(allPrevious, blocks) : allPrevious
+    const boxes = hasBlocks
+      ? new Map([
+          ...nodeBoxes,
+          ...blocks.map(({ key, width, height }): [string, NodeBox] => {
+            const body = { width, height }
+            return [
+              key,
+              { body, padding: NO_PADDING, ...body, aside: 0, down: 0 }
+            ]
+          })
+        ])
+      : nodeBoxes
+    // By the keys that Dagre knows, for the nodes of this part only.
+    const nodeOf = new Map(nodes.map(({ key }) => [dagreKey(key), key]))
+    const inPart = (key: string | undefined) =>
+      key !== undefined && nodeOf.has(dagreKey(key)) ? dagreKey(key) : undefined
+    const rankRules = rules && {
+      isNode: (key: string) => nodeOf.has(key),
+      layerOf: (key: string) => dagreKey(rules.layerOf(nodeOf.get(key)!)),
+      first: inPart(rules.first),
+      last: inPart(rules.last)
+    }
+    // The places in rows do not tell which way a cycle ran.
+    const cycles =
+      maxLayersPerRow === undefined || groups !== undefined
+        ? previous
+        : undefined
+    const directed = rules && directEdges(nodes, edges, rules, cycles)
+    const leadsBack =
+      directed?.back ?? (cycles && edgesLeadingBack(nodes, edges, cycles))
+    const isLevel = (edge: (typeof edges)[number]) =>
+      directed?.level.has(edge) ?? false
+    const graph = new graphlib.Graph({
+      multigraph: true,
+      compound: groups !== undefined
+    })
+    graph.setGraph({
+      rankdir: direction,
+      // Dagre also takes a function here, which its types leave out.
+      ranker: ((ranked: graphlib.Graph) =>
+        rankNodes(ranked, rankRules)) as unknown as string,
+      ranksep: rankSpacing,
+      nodesep: nodeSpacing,
+      edgesep: edgeSpacing
+    })
+    for (const { key } of nodes) {
+      const { width, height } = boxes.get(key)!
+      graph.setNode(dagreKey(key), { width, height })
+    }
+
+    // Dagre can leave parallel edge routing nodes unpositioned, so project each
+    // directed pair as one edge with the combined weight of its original
+    // unit-weight edges. Routes of parallel edges are spread apart afterwards.
+    const dagreEdges = new Map<
+      string,
+      {
+        weight: number
+        width?: number
+        height?: number
+        labelpos?: 'c'
+        points?: readonly Point[]
+      }
+    >()
+    const mainSteps = new Set(
+      rules?.mainPath.slice(1).flatMap((targetKey, index) => {
+        const sourceKey = rules.mainPath[index]
+        return [
+          directedPair({ sourceKey, targetKey }),
+          directedPair({ sourceKey: targetKey, targetKey: sourceKey })
+        ]
+      })
+    )
+    const fans = countLabeledEdges(edges, labels)
+    /**
+     * How much the gap between two rows has to grow for a label that must stay
+     * clear of the name below the upper node. Edges that meet at a node only
+     * have room side by side at some distance from it.
+     */
+    const roomBesideNames = (
+      edge: (typeof edges)[number],
+      { width, height }: LayoutSize
+    ): number => {
+      if (!nameHeights) return 0
+      const ends = [edge.sourceKey, edge.targetKey]
+      if (leadsBack?.has(edge)) ends.reverse()
+      if (forward === -1) ends.reverse()
+      const [upper, lower] = ends.map((key) => boxes.get(key)!)
+      const name = nameHeights.get(ends[0]) ?? 0
+      const above = upper.height / 2 + name + (height + EDGE_LABEL_GAP) / 2
+      const below = lower.height / 2 + (height + EDGE_LABEL_GAP) / 2
+      const shareOf = (hub: string, other: NodeBox) =>
+        (fans.get(hub) ?? 0) < 2
+          ? 0
+          : Math.min(
+              MAX_FAN_SHARE,
+              (width + EDGE_LABEL_GAP / 2) / (other.width + nodeSpacing)
+            )
+      const distance = Math.max(
+        above + below,
+        below / (1 - shareOf(ends[0], lower)),
+        above / (1 - shareOf(ends[1], upper))
+      )
+      return distance - rankSpacing - (upper.height + lower.height) / 2
+    }
+    for (const edge of edges) {
+      // Dagre only knows edges between two layers.
+      if (isLevel(edge)) continue
+      const pair = directedPair(edge)
+      let label = dagreEdges.get(pair)
+      if (label === undefined) {
+        label = { weight: mainSteps.has(pair) ? MAIN_PATH_WEIGHT : 1 }
+        dagreEdges.set(pair, label)
+        const ends = [dagreKey(edge.sourceKey), dagreKey(edge.targetKey)]
+        if (leadsBack?.has(edge)) ends.reverse()
+        graph.setEdge(ends[0], ends[1], label, dagreKey(edge.key))
+      } else {
+        label.weight++
+      }
+      const size = labels.get(edge.key)
+      if (size === undefined || edge.sourceKey === edge.targetKey) continue
+      // The gap between two ranks already has room for a part of the label.
+      const free = rankSpacing - 2 * EDGE_LABEL_GAP
+      label.labelpos = 'c'
+      label.width = Math.max(
+        label.width ?? 0,
+        horizontal ? size.width - free : size.width
+      )
+      label.height = Math.max(
+        label.height ?? 0,
+        horizontal ? size.height : size.height - free,
+        roomBesideNames(edge, size)
+      )
+    }
+
+    if (groups !== undefined) nestGroups(graph, groups)
+
+    const inputIndexes = new Map(
+      nodes.map(({ key }, index) => [dagreKey(key), index])
+    )
+    const inputIndex = (key: string) => inputIndexes.get(key)
+    const previousPlaces =
+      previous &&
+      new Map(nodes.map(({ key }) => [dagreKey(key), previous.across(key)]))
+    const previousPlace =
+      previousPlaces && ((key: string) => previousPlaces.get(key))
+    const orderRules = rules && {
+      order: rules.order
+        .map((list) => list.flatMap((key) => inPart(key) ?? []))
+        .filter((list) => list.length > 1),
+      level: edges
+        .filter(isLevel)
+        .map(
+          ({ sourceKey, targetKey }) =>
+            [dagreKey(sourceKey), dagreKey(targetKey)] as const
+        )
+    }
+    if (nodes.length > 1 || groups !== undefined)
+      runDagreLayout(graph, {
+        // Groups restrict the order, and Dagre keeps to that.
+        ...(groups === undefined
+          ? {
+              customOrder: (ranked: unknown) =>
+                orderRanks(
+                  ranked as graphlib.Graph,
+                  inputIndex,
+                  previousPlace,
+                  orderRules
+                )
+            }
+          : (previousPlace || orderRules) && {
+              customOrder: (
+                ranked: unknown,
+                orderLikeDagre: (graph: never) => void
+              ) => {
+                const graph = ranked as graphlib.Graph
+                if (previousPlace)
+                  orderGroupedRanks(graph, inputIndex, previousPlace)
+                else orderLikeDagre(graph as never)
+                if (orderRules) keepGroupedRules(graph, orderRules.order)
+              }
+            })
+      })
+    else {
+      const only = graph.node(dagreKey(nodes[0].key))
+      only.x = only.width / 2
+      only.y = only.height / 2
+    }
+
+    const mainPath =
+      rules?.mainPath.filter((key) => inPart(key) !== undefined) ?? []
+    const isMoved = groups !== undefined || mainPath.length > 1
+    if (isMoved)
+      separateGroups(
+        groups ?? {
+          id: '',
+          padding: NO_PADDING,
+          groups: [],
+          nodeKeys: nodes.map(({ key }) => key)
+        },
+        new Map(nodes.map(({ key }) => [key, graph.node(dagreKey(key))])),
+        edges,
+        {
+          horizontal,
+          rankSpacing,
+          nodeSpacing,
+          keepRanks: groups === undefined,
+          order: rules?.order.map((list) =>
+            list.filter((key) => inPart(key) !== undefined)
+          ),
+          path:
+            mainPath.length > 1
+              ? {
+                  keys: mainPath,
+                  offset: (key) =>
+                    boxes.get(key)![horizontal ? 'down' : 'aside'] / 2,
+                  room: edgeSpacing / 2
+                }
+              : undefined
+        }
+      )
+
+    const centers = new Map(
+      nodes.map(({ key }) => {
+        const position = graph.node(dagreKey(key))
+        if (
+          !position ||
+          !Number.isFinite(position.x) ||
+          !Number.isFinite(position.y)
+        ) {
+          throw new Error(`Hierarchical layout did not position node ${key}.`)
+        }
+        const { aside, down } = boxes.get(key)!
+        return [
+          key,
+          { x: position.x + aside / 2, y: position.y + down / 2 }
+        ] as const
+      })
+    )
+
+    const diameter =
+      2 * Math.min(UNMEASURED_NODE_RADIUS, nodeSpacing / 3, rankSpacing / 5)
+    const unmeasured = { width: diameter, height: diameter }
+    const blockKeys = new Set(blocks.map(({ key }) => key))
+    const rankedBoxes = nodes.map(({ key }): RankedBox => {
+      const { x, y, width, height } = graph.node(dagreKey(key))
+      const isPoint = isUnmeasured && !blockKeys.has(key)
+      return {
+        key,
+        box: { x, y },
+        boxSize: isPoint ? unmeasured : { width, height },
+        center: centers.get(key)!,
+        bodySize: isPoint ? unmeasured : boxes.get(key)!.body
+      }
+    })
+    const wrap =
+      maxLayersPerRow !== undefined && groups === undefined && nodes.length > 1
+    let routes: ReadonlyMap<string, readonly Point[]> = new Map()
+    if (wantsRoutes || wrap) {
+      const pointsOf = (edge: (typeof edges)[number]) => {
+        if (isLevel(edge)) return []
+        const points = dagreEdges.get(directedPair(edge))?.points
+        return points && leadsBack?.has(edge) ? [...points].reverse() : points
+      }
+      const rankedEdges = edges.map((edge): RankedEdge => ({
+        key: edge.key,
+        sourceKey: edge.sourceKey,
+        targetKey: edge.targetKey,
+        points: pointsOf(edge),
+        isMain: mainSteps.has(directedPair(edge))
+      }))
+      for (const { key, outward, channels } of blocks) {
+        // One edge to each channel instead of the one that Dagre knows.
+        const at = rankedEdges.findIndex((edge) => edge.key === key)
+        const across = centers.get(key)![horizontal ? 'y' : 'x']
+        rankedEdges.splice(
+          at,
+          1,
+          ...[...new Set(channels.values())].map((channel): RankedEdge => ({
+            ...rankedEdges[at],
+            key: channelKey(key, channel),
+            [outward ? 'targetPort' : 'sourcePort']: across + channel
+          }))
+        )
+      }
+      const isOrthogonal = this.options.edgeRouting === 'orthogonal'
+      const routeOptions = {
+        horizontal,
+        rankSpacing,
+        edgeSpacing,
+        moved: isMoved
+      }
+      const route = (
+        ranked: readonly RankedBox[],
+        between: readonly RankedEdge[],
+        moved = isMoved
+      ) =>
+        isOrthogonal
+          ? routeOrthogonalEdges(ranked, between, { ...routeOptions, moved })
+          : {
+              routes: routeRankedEdges(ranked, between, {
+                ...routeOptions,
+                moved
+              }),
+              shift: () => 0
+            }
+      const rows = wrap
+        ? wrapRows(
+            rankedBoxes,
+            rankedEdges,
+            (ranked, between) => route(ranked, between, true),
+            {
+              horizontal,
+              forward,
+              maxLayers: maxLayersPerRow,
+              rankSpacing,
+              nodeSpacing,
+              edgeSpacing
+            }
+          )
+        : undefined
+      if (rows !== undefined) {
+        routes = rows.routes
+        for (const [key, { x, y }] of centers) {
+          const by = rows.moved(key)
+          centers.set(key, { x: x + by.x, y: y + by.y })
+        }
+      } else if (wantsRoutes) {
+        const routed = route(rankedBoxes, rankedEdges)
+        routes = routed.routes
+        for (const [key, { x, y }] of centers) {
+          const shift = routed.shift(key)
+          centers.set(
+            key,
+            horizontal ? { x: x + shift, y } : { x, y: y + shift }
+          )
+        }
+      }
+      // Edges arrive at the top, where a renderer draws its own loops.
+      if (!horizontal)
+        routes = new Map([
+          ...routeLoopsBeside(
+            edges,
+            new Map(
+              rankedBoxes.map(({ key, bodySize }) => [
+                key,
+                { center: centers.get(key)!, size: bodySize }
+              ])
+            ),
+            nodeSpacing
+          ),
+          ...routes
+        ])
+    }
+
+    if (hasBlocks) {
+      const allRoutes = new Map(routes)
+      for (const block of blocks) {
+        const { key, parentKey, outward, leafKeys, edgeKeys } = block
+        const center = centers.get(key)!
+        const parent = centers.get(parentKey)!
+        leafKeys.forEach((leafKey, index) => {
+          const { aside, down } = boxes.get(leafKey)!
+          const place = block.places.get(leafKey)!
+          const leaf = {
+            x: center.x + place.x + aside / 2,
+            y: center.y + place.y + down / 2
+          }
+          centers.set(leafKey, leaf)
+          const channel = block.channels.get(leafKey)!
+          const found = routes.get(channelKey(key, channel))
+          const points = enterBlock(
+            found === undefined
+              ? [parent, center]
+              : outward
+                ? found
+                : [...found].reverse(),
+            { center, width: block.width, height: block.height },
+            channel,
+            leaf,
+            { horizontal, rankSpacing }
+          )
+          allRoutes.set(edgeKeys[index], outward ? points : points.reverse())
+        })
+        for (const channel of block.channels.values())
+          allRoutes.delete(channelKey(key, channel))
+      }
+      for (const { key } of blocks) centers.delete(key)
+      routes = allRoutes
+    }
+
+    let left = Infinity
+    let top = Infinity
+    let right = -Infinity
+    let bottom = -Infinity
+    const include = ({ x, y }: Point, width = 0, height = 0) => {
+      left = Math.min(left, x - width / 2)
+      right = Math.max(right, x + width / 2)
+      top = Math.min(top, y - height / 2)
+      bottom = Math.max(bottom, y + height / 2)
+    }
+    for (const [key, { x, y }] of centers) {
+      const { aside, down, width, height } = boxes.get(key)!
+      include({ x: x - aside / 2, y: y - down / 2 }, width, height)
+    }
+    for (const points of routes.values())
+      for (const point of points) include(point)
+    return {
+      centers,
+      routes,
+      box: { x: left, y: top, width: right - left, height: bottom - top },
+      moved: { x: 0, y: 0 }
+    }
+  }
+}
+
+/** The room of a node and where the center of its body lies in it. */
+interface NodeBox {
+  readonly body: LayoutSize
+  readonly padding: LayoutPadding
+  readonly width: number
+  readonly height: number
+  readonly aside: number
+  readonly down: number
+}
+
+type Part = Pick<LayoutInput, 'nodes' | 'edges'>
+
+interface ArrangedPart extends PackablePart {
+  readonly centers: ReadonlyMap<string, Point>
+  readonly routes: ReadonlyMap<string, readonly Point[]>
+}
+
+function channelKey(blockKey: string, channel: number): string {
+  return `${blockKey}${channel}`
+}
+
+/**
+ * Splits a graph into parts without an edge between them, in input order. Nodes
+ * in one of the lists stay together as well.
+ */
+function connectedParts(
+  { nodes, edges }: Part,
+  together: readonly (readonly string[])[] = []
+): Part[] {
+  const partOf = new Map<string, number>()
+  const near = new Map(nodes.map(({ key }) => [key, [] as string[]]))
+  for (const { sourceKey, targetKey } of edges) {
+    near.get(sourceKey)!.push(targetKey)
+    near.get(targetKey)!.push(sourceKey)
+  }
+  for (const list of together)
+    list.slice(1).forEach((key, index) => {
+      near.get(list[index])!.push(key)
+      near.get(key)!.push(list[index])
+    })
+  let count = 0
+  for (const { key: first } of nodes) {
+    if (partOf.has(first)) continue
+    const open = [first]
+    partOf.set(first, count)
+    while (open.length > 0)
+      for (const key of near.get(open.pop()!)!)
+        if (!partOf.has(key)) {
+          partOf.set(key, count)
+          open.push(key)
+        }
+    count++
+  }
+  if (count < 2) return [{ nodes, edges }]
+  const parts = Array.from({ length: count }, () => ({
+    nodes: [] as Part['nodes'][number][],
+    edges: [] as Part['edges'][number][]
+  }))
+  for (const node of nodes) parts[partOf.get(node.key)!].nodes.push(node)
+  for (const edge of edges) parts[partOf.get(edge.sourceKey)!].edges.push(edge)
+  return parts
+}
+
+/** For every node, how many of its edges have a label. */
+function countLabeledEdges(
+  edges: readonly Pick<
+    Part['edges'][number],
+    'key' | 'sourceKey' | 'targetKey'
+  >[],
+  labels: ReadonlyMap<string, LayoutSize>
+): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>()
+  if (labels.size === 0) return counts
+  for (const { key, sourceKey, targetKey } of edges)
+    if (labels.has(key))
+      for (const end of [sourceKey, targetKey])
+        counts.set(end, (counts.get(end) ?? 0) + 1)
+  return counts
+}
+
+/**
+ * Edges that meet at a node spread out from there. For their labels to lie side
+ * by side about halfway, the nodes at the other ends need more room.
+ */
+function roomInFans(
+  edges: LayoutInput['edges'],
+  labels: ReadonlyMap<string, LayoutSize>
+): ReadonlyMap<string, number> {
+  const fans = countLabeledEdges(edges, labels)
+  const room = new Map<string, number>()
+  for (const { key, sourceKey, targetKey } of edges) {
+    const width = (labels.get(key)?.width ?? 0) * FAN_SPREAD
+    for (const [hub, end] of [
+      [sourceKey, targetKey],
+      [targetKey, sourceKey]
+    ])
+      if (fans.get(hub)! > 1) room.set(end, Math.max(width, room.get(end) ?? 0))
+  }
+  return room
+}
+
+/** Sizes of node names and edge labels, by the key of their owner. */
+function labelRoom(sizes: readonly LayoutLabelGeometry[] = []): {
+  readonly names: ReadonlyMap<string, number>
+  /** With the distance to the node. */
+  readonly nameHeights: ReadonlyMap<string, number>
+  readonly edges: ReadonlyMap<string, LayoutSize>
+} {
+  const names = new Map<string, number>()
+  const nameHeights = new Map<string, number>()
+  const edges = new Map<string, LayoutSize>()
+  for (const { ownerType, ownerKey, size, padding } of sizes) {
+    const width = Math.min(
+      MAX_LABEL_WIDTH,
+      size.width + padding.left + padding.right
+    )
+    const height = size.height + padding.top + padding.bottom
+    if (ownerType === 'node') {
+      names.set(ownerKey, Math.max(width, names.get(ownerKey) ?? 0))
+      nameHeights.set(
+        ownerKey,
+        Math.max(height + NAME_DISTANCE, nameHeights.get(ownerKey) ?? 0)
+      )
+    } else {
+      const before = edges.get(ownerKey) ?? { width: 0, height: 0 }
+      edges.set(ownerKey, {
+        width: Math.max(width, before.width),
+        height: Math.max(height, before.height)
+      })
+    }
+  }
+  return { names, nameHeights, edges }
+}
+
+/** World units from a node to its loop, and from one loop to the next. */
+const LOOP_REACH = 24
+const LOOP_SPACING = 10
+/** Half the opening of the outermost loop, at most. */
+const LOOP_HALF_HEIGHT = 16
+
+/** Loops beside their node: the first one right, the second one left. */
+function routeLoopsBeside(
+  edges: readonly {
+    readonly key: string
+    readonly sourceKey: string
+    readonly targetKey: string
+  }[],
+  nodes: ReadonlyMap<
+    string,
+    { readonly center: Point; readonly size: { width: number; height: number } }
+  >,
+  nodeSpacing: number
+): Map<string, readonly Point[]> {
+  const loops = new Map<string, string[]>()
+  for (const { key, sourceKey, targetKey } of edges)
+    if (sourceKey === targetKey) {
+      const keys = loops.get(sourceKey)
+      if (keys) keys.push(key)
+      else loops.set(sourceKey, [key])
+    }
+  const routes = new Map<string, readonly Point[]>()
+  for (const [nodeKey, keys] of loops) {
+    const { center, size } = nodes.get(nodeKey)!
+    const half = Math.min(LOOP_HALF_HEIGHT, size.height * 0.3)
+    if (!(half > 0)) continue
+    keys.forEach((key, index) => {
+      const side = index % 2 === 0 ? 1 : -1
+      const count = Math.ceil((keys.length - (index % 2)) / 2)
+      const place = Math.floor(index / 2) + 1
+      // The outermost loop stays clear of the next node.
+      const outer = Math.min(
+        LOOP_REACH + LOOP_SPACING * (count - 1),
+        nodeSpacing * 0.7
+      )
+      const spacing = Math.min(LOOP_SPACING, outer / count)
+      const x =
+        center.x + side * (size.width / 2 + outer - spacing * (count - place))
+      const y = (half * place) / count
+      routes.set(key, [
+        center,
+        { x: center.x, y: center.y - y },
+        { x, y: center.y - y },
+        { x, y: center.y + y },
+        { x: center.x, y: center.y + y },
+        center
+      ])
+    })
+  }
+  return routes
 }
 
 /** Tells Dagre which nodes belong together, so that it keeps them close. */
@@ -397,6 +1105,10 @@ function resolveNodeGeometry<NodeData, EdgeData>(
  * goes through the gaps between the nodes. Set `output: { edgeRoutes:
  * 'ignore' }` for a run to draw straight lines. Open groups get room for their
  * boxes, which contain only their own nodes.
+ *
+ * Siblings keep the order of the input unless another order has fewer
+ * crossings. Unconnected parts of the graph are packed in rows. An engine run
+ * also keeps room for node names and edge labels.
  */
 export function createHierarchicalLayout<
   NodeData = unknown,
@@ -425,6 +1137,26 @@ function normalizeHierarchicalLayoutOptions(
     )
   }
 
+  const edgeRouting = options.edgeRouting ?? 'direct'
+  if (edgeRouting !== 'direct' && edgeRouting !== 'orthogonal') {
+    throw new TypeError(
+      'Hierarchical layout edgeRouting must be "direct" or "orthogonal".'
+    )
+  }
+  const packComponents = options.packComponents ?? true
+  if (typeof packComponents !== 'boolean') {
+    throw new TypeError('Hierarchical layout packComponents must be a boolean.')
+  }
+  const keepOrder = options.keepOrder ?? false
+  if (typeof keepOrder !== 'boolean') {
+    throw new TypeError('Hierarchical layout keepOrder must be a boolean.')
+  }
+
+  const { maxLeavesPerLayer, maxLayersPerRow } = options
+  const rules: HierarchicalRuleOptions = normalizeRules(options)
+
+  validateCount(maxLeavesPerLayer, 1, 'maxLeavesPerLayer')
+  validateCount(maxLayersPerRow, 2, 'maxLayersPerRow')
   validatePositiveSpacing(rankSpacing, 'rank spacing')
   validatePositiveSpacing(nodeSpacing, 'node spacing')
   validatePositiveSpacing(edgeSpacing, 'edge spacing')
@@ -435,8 +1167,25 @@ function normalizeHierarchicalLayoutOptions(
     rankSpacing,
     nodeSpacing,
     edgeSpacing,
+    edgeRouting,
+    packComponents,
+    keepOrder,
+    ...rules,
+    ...(maxLeavesPerLayer !== undefined && { maxLeavesPerLayer }),
+    ...(maxLayersPerRow !== undefined && { maxLayersPerRow }),
     center: Object.freeze({ x: center.x, y: center.y })
   })
+}
+
+function validateCount(
+  value: number | undefined,
+  least: number,
+  name: string
+): void {
+  if (value !== undefined && !(Number.isInteger(value) && value >= least))
+    throw new RangeError(
+      `Hierarchical layout ${name} must be a whole number of at least ${least}.`
+    )
 }
 
 function validatePositiveSpacing(value: number, name: string): void {

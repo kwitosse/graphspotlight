@@ -126,6 +126,52 @@ export function nodeExtent(
   return { x: radius, y: radius * (REGULAR_HEIGHT[shape ?? 'circle'] ?? 1) }
 }
 
+/** Smallest width of a node on screen in CSS pixels, unless its style says so. */
+export const DEFAULT_MIN_NODE_SIZE = 4
+/** From this many CSS pixels on, a node has its complete outline. */
+export const FULL_OUTLINE_SIZE = 6
+
+/**
+ * The scale from graph units to CSS pixels at which a node is drawn. It is the
+ * zoom, or more if the node would be smaller than its smallest size.
+ */
+export function nodeZoom(
+  node: Pick<RenderNode, 'boundary' | 'style' | 'radius' | 'size'>,
+  zoom: number
+): number {
+  const { x, y } = nodeExtent(node)
+  const size = 2 * Math.max(x, y)
+  const smallest = node.style.minSize ?? DEFAULT_MIN_NODE_SIZE
+  return size > 0 && size * zoom < smallest ? smallest / size : zoom
+}
+
+/**
+ * Width of the drawn outline in CSS pixels. It shrinks with a small body, so
+ * that the fill stays visible. Active nodes have a glow and keep theirs, because
+ * it shows their state.
+ */
+export function nodeOutlineWidth(
+  node: Pick<RenderNode, 'boundary' | 'style' | 'radius' | 'size'>,
+  zoom: number
+): number {
+  const { strokeWidth, haloWidth = 0, minSize } = node.style
+  if (haloWidth > 0 || strokeWidth <= 0 || minSize === 0) return strokeWidth
+  const { x, y } = nodeExtent(node)
+  const size = 2 * Math.min(x, y)
+  return size > 0
+    ? strokeWidth *
+        Math.min(1, (size * nodeZoom(node, zoom)) / FULL_OUTLINE_SIZE)
+    : strokeWidth
+}
+
+/** How far a drawn node with its outline reaches from its center, in CSS pixels. */
+export function nodeScreenReach(node: RenderNode, zoom: number): ScreenPoint {
+  const { x, y } = nodeExtent(node)
+  const scale = nodeZoom(node, zoom)
+  const stroke = (nodeOutlineWidth(node, zoom) * nodeStrokeReach(node)) / 2
+  return { x: x * scale + stroke, y: y * scale + stroke }
+}
+
 /**
  * Whether both bodies clip an edge at the same points.
  *

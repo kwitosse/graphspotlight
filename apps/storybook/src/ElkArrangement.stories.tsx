@@ -54,7 +54,7 @@ export const InspectExchange = {
               checked={unsupported}
               onChange={(event) => setUnsupported(event.target.checked)}
             />{' '}
-            Request exact pins, ports and compound nodes
+            Request exact pins and unnamed ports
           </label>
         </div>
         <pre role="status" tabIndex={0}>

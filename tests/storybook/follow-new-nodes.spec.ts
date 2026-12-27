@@ -47,7 +47,10 @@ async function drag(page: Page, name: string, role: 'group' | 'img') {
 test('follows a live run until a person pans', async ({ page }) => {
   await open(page, 'follow-live-data')
   await page.getByRole('button', { name: 'Start run' }).click()
-  await expect(page.getByRole('status')).toContainText('14 steps')
+  // A slow browser can skip numbers between two looks.
+  await expect(page.getByRole('status')).toContainText(
+    /^(1[4-9]|[2-9]\d) steps/
+  )
   await expect(page.getByRole('status')).toContainText('follows')
   await page.getByRole('button', { name: 'Pause run' }).click()
   await expect.poll(() => reachesRight(page)).toBe(true)

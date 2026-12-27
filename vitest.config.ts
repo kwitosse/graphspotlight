@@ -21,6 +21,10 @@ export default defineConfig({
         './packages/renderer/src/internal.ts',
         import.meta.url
       ).pathname,
+      '@graphspotlight/renderer/pdf': new URL(
+        './packages/renderer/src/pdf.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/svelte': new URL(
         './packages/svelte/src/index.ts',
         import.meta.url
@@ -87,6 +91,10 @@ export default defineConfig({
       ).pathname,
       '@graphspotlight/adapter-csv': new URL(
         './packages/adapter-csv/src/index.ts',
+        import.meta.url
+      ).pathname,
+      '@graphspotlight/adapter-neo4j': new URL(
+        './packages/adapter-neo4j/src/index.ts',
         import.meta.url
       ).pathname,
       '@graphspotlight/core': new URL(

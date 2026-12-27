@@ -1,11 +1,11 @@
 import type { GraphId, Point } from '@graphspotlight/core'
-import {
-  screenToWorld,
-  type LabelHit,
-  type ScreenPoint,
-  type ViewportState,
-  type WorldPoint
+import type {
+  LabelHit,
+  ScreenPoint,
+  ViewportState,
+  WorldPoint
 } from '@graphspotlight/renderer'
+import { screenToWorld } from '@graphspotlight/renderer/internal'
 
 import { hoverTargetFromPick, type HoverTarget } from './hover.js'
 import type {

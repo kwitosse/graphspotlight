@@ -6,6 +6,7 @@ import {
   attachGraphItemList,
   type GraphInputPolicy,
   type GraphItemListOptions,
+  type GraphListGroup,
   type SelectionState
 } from '@graphspotlight/interactions'
 import type { GraphRenderer } from '@graphspotlight/renderer'
@@ -159,6 +160,60 @@ describe('graph item list', () => {
     press('ArrowDown')
     expect(onViewportChange).toHaveBeenCalledOnce()
     expect(engine!.getViewport().center).toEqual({ x: 5000, y: 0 })
+  })
+
+  it('shows an item that lies under a panel', () => {
+    const { surface, list, press } = mount()
+    const panel = surface.appendChild(document.createElement('div'))
+    surface.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600)
+    // The panel covers everything right of x = 480.
+    document.elementFromPoint = (x) => (x > 480 ? panel : surface)
+    list.focus()
+    expect(engine!.getViewport().center).toEqual({ x: 0, y: 0 })
+    press('ArrowDown')
+    expect(engine!.getViewport().center).toEqual({ x: 100, y: 0 })
+
+    // HTML nodes belong to the graph.
+    press('Home')
+    engine!.setViewport({ center: { x: 0, y: 0 } })
+    panel.setAttribute('data-graphora-layer', 'cards')
+    press('ArrowDown')
+    expect(engine!.getViewport().center).toEqual({ x: 0, y: 0 })
+    Reflect.deleteProperty(document, 'elementFromPoint')
+  })
+
+  it('describes the innermost group of a node', () => {
+    const { rows, handle } = mount()
+    const descriptions = () =>
+      rows()
+        .slice(0, 3)
+        .map((row) => row.getAttribute('aria-description'))
+    expect(descriptions()).toEqual([null, null, null])
+    const groups = [
+      { id: 'shop', label: 'Shop', nodeIds: ['gateway'] },
+      { id: 'data', label: 'Data', parentId: 'shop', nodeIds: ['database'] }
+    ]
+    engine!.setViewGroups({ groups })
+    settle()
+    expect(descriptions()).toEqual(['In group Shop', null, 'In group Data'])
+
+    engine!.setViewGroups({ groups, collapsedGroupIds: ['data'] })
+    settle()
+    expect(descriptions()).toContain('Closed group, 1 node')
+
+    const seen: GraphListGroup[] = []
+    handle.update({
+      groupDescription: (group) => {
+        seen.push(group)
+        return group.isClosed ? '' : `Teil von ${group.label}`
+      }
+    })
+    expect(descriptions()).toContain('Teil von Shop')
+    expect(descriptions()).not.toContain('Closed group, 1 node')
+    expect(seen).toContainEqual({ label: 'Data', isClosed: true, nodeCount: 1 })
+    // English next to translated names would be wrong.
+    handle.update({ itemLabel: () => 'Dienst' })
+    expect(descriptions()).toEqual([null, null, null])
   })
 
   it('moves a node with Shift and an arrow key', () => {

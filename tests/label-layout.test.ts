@@ -298,7 +298,7 @@ describe('shared positioned label layouts', () => {
       resolveRenderLabelLayouts(
         { ...input, viewport: { ...input.viewport, zoom: 0.1 } },
         provider,
-        { mode: 'automatic' }
+        { mode: 'automatic', minZoom: 0.4 }
       ).labels
     ).toEqual([])
     expect(provider).not.toHaveBeenCalled()

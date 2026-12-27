@@ -36,6 +36,32 @@ for (const framework of ['vue', 'svelte', 'angular'])
     ).toHaveCount(1)
     await button('Go to Web').click()
 
+    // Two clicks move a node, for people who cannot drag.
+    const services = page.getByLabel('Grouped services', { exact: true })
+    const move = inside.getByRole('button', { name: 'Move selection' })
+    await expect(move).toBeDisabled()
+    await services.getByRole('listbox').focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Enter')
+    const name = await services
+      .getByRole('option', { selected: true })
+      .textContent()
+    await move.click()
+    await expect(move).toHaveAttribute('aria-pressed', 'true')
+    const picture = services.locator('[data-graphora-renderer]')
+    const { width, height } = (await picture.boundingBox())!
+    await picture.click({ position: { x: width / 2, y: height - 30 } })
+    await expect(move).toHaveAttribute('aria-pressed', 'false')
+    await expect(services.getByRole('option', { selected: true })).toHaveText(
+      name!
+    )
+    // The button works on the same node again, now with the keyboard.
+    await move.press('Enter')
+    await move.press('ArrowUp')
+    await expect(inside.getByRole('status')).toHaveText(/^Moved \d+ up$/)
+    await page.keyboard.press('Escape')
+    await expect(move).toHaveAttribute('aria-pressed', 'false')
+
     const outside = page.getByRole('group', { name: 'Zoom the org chart' })
     await expect(outside.getByRole('button')).toHaveCount(3)
     const ben = button('Ben')
@@ -82,6 +108,16 @@ for (const framework of ['vue', 'svelte', 'angular'])
       await toggle.click()
       await expect(timeline.getByRole('button')).toHaveAccessibleName(/pause/i)
     }
+
+    const period = page.getByRole('group', { name: 'Period' })
+    const shown = page.getByLabel('Shown period')
+    await expect(shown).toHaveText('2020 to 2022')
+    await page.getByRole('button', { name: 'One year later' }).click()
+    await expect(shown).toHaveText('2021 to 2023')
+    await period.getByRole('slider', { name: 'From' }).press('ArrowRight')
+    await expect(shown).toHaveText('2022 to 2023')
+    await period.getByRole('slider', { name: 'To' }).press('End')
+    await expect(shown).toHaveText('2022 to 2024')
     expect(errors).toEqual([])
   })
 
@@ -108,6 +144,9 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(async () => {
       await graph.first().click({ button: 'right' })
       await expect(entry).toBeFocused({ timeout: 200 })
+      // A camera that still moves closes the menu again with its next picture.
+      await page.waitForTimeout(300)
+      await expect(entry).toBeFocused({ timeout: 200 })
     }).toPass()
     await entry.press('Enter')
     await expect(page.getByLabel('Chosen entry')).toHaveText(
@@ -123,6 +162,92 @@ for (const framework of ['vue', 'svelte', 'angular'])
 
     await details.getByRole('button', { name: 'Close' }).click()
     await expect(details).toBeHidden()
+
+    // A hidden node stays in the search, with a note.
+    const ledger = page.getByRole('search').getByRole('option')
+    const focus = page.getByRole('button', {
+      name: 'Only what leads to payments'
+    })
+    await focus.click()
+    // An open list keeps its marks, so type again if the graph was not ready.
+    await expect(async () => {
+      await search.fill('ledger')
+      await expect(ledger).toHaveText('Ledgerhidden', { timeout: 200 })
+    }).toPass()
+    await focus.click()
+    await expect(async () => {
+      await search.fill('ledg')
+      await expect(ledger).toHaveText('Ledger', { timeout: 200 })
+    }).toPass()
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} range, hidden nodes and colors by data`, async ({
+    page
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Machines', { exact: true })
+    const list = graph.getByRole('listbox', { name: 'Nodes and edges' })
+    const items = list.getByRole('option')
+    const change = page.getByLabel('Last change')
+    await expect(items).toHaveCount(7)
+
+    // The saw loses both of its edges, and the drill keeps one.
+    await page.getByRole('button', { name: 'Busy machines only' }).click()
+    await expect(change).toHaveText('Load from 50')
+    await expect(items).toHaveCount(3)
+    await page.getByRole('button', { name: 'Busy machines only' }).click()
+    await expect(change).toHaveText('Every load')
+
+    await page.getByRole('button', { name: 'Color by hall or load' }).click()
+    await expect(change).toHaveText('Color: Hall')
+    await expect(
+      page.getByRole('button', { name: 'A', exact: true })
+    ).toBeVisible()
+
+    await list.focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Shift+F10')
+    await page.getByRole('menuitem', { name: 'Show only this' }).press('Enter')
+    await expect(change).toHaveText('Hidden: saw, drill, oven')
+    await expect(items).toHaveCount(1)
+    await page.getByRole('button', { name: 'Show all' }).click()
+    await expect(items).toHaveCount(7)
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} popover`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const at = page.getByLabel('Popover at')
+    await page.getByRole('button', { name: 'Point at the ledger' }).click()
+    await expect(at).toHaveText('Ledger')
+    const popover = page
+      .getByRole('region', { name: 'Ledger', exact: true })
+      .filter({ hasText: 'Finance' })
+    await expect(popover).toBeVisible()
+    await popover.getByRole('button', { name: 'Close popover' }).click()
+    await expect(popover).toHaveCount(0)
+    await expect(at).toHaveText('None')
+
+    // From now on it belongs to the selected item again.
+    const graph = page.locator('[aria-label="Services with a popover"]')
+    await graph
+      .getByRole('option', { name: 'Orders', exact: true })
+      .dispatchEvent('click')
+    await expect(at).toHaveText('Orders')
+    await expect(
+      graph.getByRole('region', { name: 'Orders', exact: true })
+    ).toContainText('Shop')
+    if (framework === 'svelte')
+      await expect(
+        page.getByRole('region', { name: 'Orders → Payments', exact: true })
+      ).toBeVisible()
     expect(errors).toEqual([])
   })
 
@@ -163,4 +288,39 @@ for (const framework of ['svelte', 'angular'])
     await expect(action).toHaveText('Clicked shop')
     await canvas.click({ position: hit, button: 'right' })
     await expect(action).toHaveText('Menu for shop')
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} legend explains, highlights and hides`, async ({
+    page
+  }) => {
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Services by kind', { exact: true })
+    const service = page.getByRole('button', { name: 'Service', exact: true })
+    await expect(service).toHaveAttribute('aria-pressed', 'true')
+    await expect(
+      page.getByRole('button', { name: 'Unknown', exact: true })
+    ).toBeVisible()
+    await service.scrollIntoViewIfNeeded()
+    const image = () =>
+      graph
+        .locator('canvas')
+        .first()
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+    // Wait until the camera and the layout are done.
+    let before = ''
+    await expect(async () => {
+      const last = before
+      before = await image()
+      expect(before).toBe(last)
+    }).toPass()
+    await service.hover()
+    await expect.poll(image).not.toBe(before)
+    await service.click()
+    await expect(service).toHaveAttribute('aria-pressed', 'false')
+    await page.mouse.move(0, 0)
+    await expect.poll(image).not.toBe(before)
+    await service.press('Enter')
+    await service.blur()
+    await expect.poll(image).toBe(before)
   })

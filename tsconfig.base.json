@@ -14,6 +14,7 @@
       "@graphspotlight/renderer/internal": [
         "packages/renderer/src/internal.ts"
       ],
+      "@graphspotlight/renderer/pdf": ["packages/renderer/src/pdf.ts"],
       "@graphspotlight/engine": ["packages/engine/src/index.ts"],
       "@graphspotlight/renderer": ["packages/renderer/src/index.ts"],
       "@graphspotlight/layouts": ["packages/layouts/src/index.ts"],
@@ -52,6 +53,7 @@
         "packages/adapter-maplibre/src/maplibre.ts"
       ],
       "@graphspotlight/editing": ["packages/editing/src/index.ts"],
+      "@graphspotlight/adapter-neo4j": ["packages/adapter-neo4j/src/index.ts"],
       "@graphspotlight/adapter-diagram": [
         "packages/adapter-diagram/src/index.ts"
       ]

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { scrollSettled } from './support/paint.js'
+import { pictureSettled, scrollSettled } from './support/paint.js'
 
 interface SpatialState {
   view: '3d' | '2d'
@@ -41,6 +41,8 @@ async function state(host: Locator): Promise<SpatialState> {
 async function clickDrawnNode(page: Page, host: Locator, label: string) {
   const list = page.getByRole('list', { name: 'Devices' })
   await list.getByRole('button', { name: label, exact: true }).click()
+  // A change of size or view before this call can still be under way.
+  await pictureSettled(host.locator('canvas'))
   const { selectedScreen, selected } = await state(host)
   expect(selectedScreen?.visible).toBe(true)
   await host.locator('canvas').focus()

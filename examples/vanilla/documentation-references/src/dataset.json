@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:5a07e5e725907366a3a7fc577aab2ea69d4d4bc52663bbf8892d9ea30f9a0838",
+    "revision": "sha256:6f85e12657d12868424a8d6b6dc3ac386da7df8fb4f1ba5689898f0c250983b6",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,24 +20,24 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 4228,
-      "sha256": "6b32dd02c44d52b2add2f0e1d3d2773b61c7b14318c9a9221373af1b2aec4e57",
+      "bytes": 4346,
+      "sha256": "7918c5e1fbb6f8cf0344c7191a702c928719c7fc16bc9e281f4a38b82e4ce998",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 11
+        "outsideCurated": 12
       }
     },
     {
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 14428,
-      "sha256": "4707bdccbe13b4548c4ac25c7f2f4565053cc042c8a7f131dd81bfa17cf0436f",
+      "bytes": 16120,
+      "sha256": "94e1ae9768a12db9268f4cdec4d42a70a7e8fca6a32bc01c707b29f6403e8fac",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
-        "outsideCurated": 10
+        "outsideCurated": 11
       }
     },
     {
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15541,
-      "sha256": "73bc0fb94e8134a17c1898790d43a48e2dac298d082965c4929a624c073bfe80",
+      "bytes": 15640,
+      "sha256": "629710254df2bf5c98de973ffa7906c751caab424849134016bb553e9897ecda",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -104,24 +104,24 @@
       "id": "graph-library/docs/concepts/saved-views.md",
       "title": "Save And Revisit An Exploration",
       "category": "concepts",
-      "bytes": 6048,
-      "sha256": "68acdc4167ce98fcf3a0ea38fa90f8577c729254a4e96d7ed8e783319b032d17",
+      "bytes": 6355,
+      "sha256": "8c60a1e0981a5de86e06e4b6ca13e39ff2d3f14b4fa99ad00fc2face798a239d",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 2
+        "outsideCurated": 3
       }
     },
     {
       "id": "graph-library/docs/concepts/style-scales.md",
       "title": "Style scales and legends",
       "category": "concepts",
-      "bytes": 2757,
-      "sha256": "dd4c626442def67852e7b47b481c11f8af251e02bc2960f46345dc0986f67b3e",
+      "bytes": 5849,
+      "sha256": "686eaa0037b801be9acb069ae87668ba0d3750702418de67ad65bb3febbccd88",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 1
+        "outsideCurated": 0
       }
     },
     {
@@ -217,13 +217,13 @@
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/accessibility-and-input.md:82:1",
+      "id": "graph-library/docs/concepts/accessibility-and-input.md:112:1",
       "source": "graph-library/docs/concepts/accessibility-and-input.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "reusable exploration helpers",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 82,
+      "line": 112,
       "ordinal": 1
     },
     {

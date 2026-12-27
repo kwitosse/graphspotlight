@@ -1,7 +1,64 @@
 import { rotatedLabelSize } from './label-placement.js'
-import type { LabelPickResult, RenderSnapshot } from './contract.js'
+import type {
+  GraphItemLabel,
+  GraphItemRef,
+  LabelPickResult,
+  RenderSnapshot
+} from './contract.js'
 import type { PositionedRenderLabel } from './label-rendering.js'
-import { screenToWorld, type ScreenPoint } from './viewport.js'
+import {
+  screenToWorld,
+  type ScreenPoint,
+  type ViewportSize
+} from './viewport.js'
+
+/**
+ * The drawn labels of one item that are on screen.
+ *
+ * @hidden
+ */
+export function itemLabels(
+  item: GraphItemRef,
+  labels: readonly PositionedRenderLabel[],
+  { width, height }: ViewportSize
+): readonly GraphItemLabel[] {
+  const key = String(item.id)
+  return labels.flatMap((label) => {
+    if (
+      label.ownerType !== item.type ||
+      label.ownerKey !== key ||
+      !label.style.visible ||
+      !label.text
+    )
+      return []
+    const { screenPoint, textLayout } = label
+    const extent =
+      label.screenExtent ?? rotatedLabelSize(textLayout, label.rotation ?? 0)
+    const bounds = {
+      left: screenPoint.x - extent.width / 2,
+      top: screenPoint.y - extent.height / 2,
+      right: screenPoint.x + extent.width / 2,
+      bottom: screenPoint.y + extent.height / 2
+    }
+    if (
+      !(bounds.right > 0 && bounds.bottom > 0) ||
+      !(bounds.left < width && bounds.top < height)
+    )
+      return []
+    return [
+      {
+        text: label.text,
+        complete:
+          !textLayout.truncated &&
+          bounds.left >= 0 &&
+          bounds.top >= 0 &&
+          bounds.right <= width &&
+          bounds.bottom <= height,
+        bounds
+      }
+    ]
+  })
+}
 
 /** Inspect only displayed measured blocks, in reverse actual draw order. */
 export function pickRenderLabel<NodeData, EdgeData>(

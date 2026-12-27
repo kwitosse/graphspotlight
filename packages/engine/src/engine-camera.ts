@@ -1,28 +1,30 @@
 import { fitClearOfCovers } from './covered-areas.js'
 import type { EngineState } from './engine-state.js'
+import type { GraphEngine } from './graph-engine.js'
 import { GraphStyleEvaluationError } from './style-rules.js'
 import { assertActive } from './engine-lifecycle-events.js'
+import { isHeadingFor } from './layout-transition.js'
 import {
   invalidateMotionDetail,
   scheduleRenderIfMounted,
   resizeRenderer
 } from './engine-rendering.js'
-import {
-  type DisplayDetailOptions,
-  type ViewportPartial,
-  type ViewportState,
-  setViewport as updateViewport,
-  type ViewportConstraints,
-  createViewportConstraints,
-  constrainViewportToBounds,
-  type WorldRectangle,
-  type FitBoundsOptions,
-  fitWorldRectangle,
-  fitBounds,
-  type ViewportSize,
-  type RenderSnapshot
+import type {
+  DisplayDetailOptions,
+  ViewportPartial,
+  ViewportState,
+  ViewportConstraints,
+  WorldRectangle,
+  FitBoundsOptions,
+  ViewportSize,
+  RenderSnapshot
 } from '@graphspotlight/renderer'
 import {
+  setViewport as updateViewport,
+  createViewportConstraints,
+  constrainViewportToBounds,
+  fitWorldRectangle,
+  fitBounds,
   normalizeDisplayDetailOptions,
   type SceneExtentItem,
   fitSceneExtents,
@@ -44,6 +46,29 @@ import {
 
 /** Keeps a few small nodes from filling the view. */
 export const FIT_MAX_ZOOM = 1.25
+/** The limit when an app sets up the fit after a layout without `maxZoom`. */
+const CUSTOM_FIT_MAX_ZOOM = 2
+/** The rendered fit needs room for this padding on both sides. */
+export const FIT_PADDING = 24
+
+/** Fits whole nodes and their names, with a margin where the host has room. */
+export function resolveLayoutFit(
+  fitToView: true | GraphEngineFitOptions,
+  side: number
+): GraphEngineFitOptions {
+  return fitToView === true
+    ? {
+        ...(side > 2 * FIT_PADDING && { padding: FIT_PADDING }),
+        extent: 'rendered',
+        maxZoom: FIT_MAX_ZOOM
+      }
+    : {
+        ...fitToView,
+        maxZoom:
+          fitToView.maxZoom ??
+          (fitToView.nodeIds ? FIT_MAX_ZOOM : CUSTOM_FIT_MAX_ZOOM)
+      }
+}
 
 export function acquireMotion<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -94,6 +119,9 @@ export function setViewport<NodeData, EdgeData>(
   assertActive(runtime)
   const current = runtime.viewport
   const takeover = runtime.layoutCameraTakeover
+  const transition = runtime.layoutTransition
+  // An app that stores the camera hands back what the layout just reported.
+  if (transition && isHeadingFor(transition, viewport)) return current
   let camera: ViewportState | undefined
   if (
     takeover !== null &&
@@ -108,7 +136,9 @@ export function setViewport<NodeData, EdgeData>(
     takeover(++runtime.viewportGeneration)
   } else {
     runtime.viewportGeneration++
-    runtime.animation?.cancel()
+    // The nodes still find their places when somebody takes the camera.
+    if (transition) transition.releaseCamera()
+    else runtime.animation?.cancel()
   }
 
   // A camera that the app sets replaces the fit of a layout.
@@ -145,6 +175,7 @@ export function setViewportConstraints<NodeData, EdgeData>(
   assertActive(runtime)
   const next =
     value === undefined ? undefined : createViewportConstraints(value)
+  if (runtime.layoutTransition) runtime.animation?.cancel()
   const viewport = next
     ? constrainViewportToBounds(runtime.viewport, next.panExtent)
     : runtime.viewport
@@ -179,20 +210,58 @@ export function fitToView<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  const target = fitClearOfCovers(
-    runtime,
-    aboveInset(runtime, runtime.viewport, options),
-    null,
-    (fit) => fitViewport(runtime, runtime.viewport, null, fit)
+  const target = readFinal(runtime, () =>
+    fitClearOfCovers(
+      runtime,
+      aboveInset(runtime, runtime.viewport, options),
+      null,
+      (fit) => fitViewport(runtime, runtime.viewport, null, fit)
+    )
   )
   if (options.nodeIds)
-    return target === runtime.viewport
-      ? target
-      : runtime.engine.setZoomViewport(target)
-  const viewport = runtime.engine.setZoomViewport(target)
+    return target === runtime.viewport ? target : showCamera(runtime, target)
+  const viewport = showCamera(runtime, target)
   runtime.wholeGraphViewport = viewport
   runtime.lastFit = { viewport, options, ofLayout: false }
   return viewport
+}
+
+/** Fits frame where the nodes are going while a layout moves them there. */
+function readFinal<NodeData, EdgeData, Value>(
+  runtime: EngineState<NodeData, EdgeData>,
+  read: () => Value
+): Value {
+  return runtime.layoutTransition
+    ? runtime.layoutTransition.readFinal(read)
+    : read()
+}
+
+/** Moves the camera for a component, in step with an animated layout. */
+export function moveGraphCamera<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  viewport: ViewportPartial
+): ViewportState {
+  const state = engine['state']
+  return state.layoutTransition
+    ? showCamera(state, viewport)
+    : engine.setViewport(viewport)
+}
+
+/** Moves the camera, together with the nodes while a layout moves them. */
+export function showCamera<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  viewport: ViewportPartial
+): ViewportState {
+  const transition = runtime.layoutTransition
+  if (!transition) return runtime.engine.setZoomViewport(viewport)
+  const target = constrainCamera(
+    runtime,
+    updateViewport(transition.camera ?? runtime.viewport, viewport)
+  )
+  runtime.viewportGeneration++
+  runtime.fitWhenSized = null
+  transition.aimCamera(target)
+  return target
 }
 
 /** Keeps the fitted graph clear of a bar at the bottom, if there is room. */
@@ -218,7 +287,9 @@ function showHiddenItems<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
   for (const [control, suspend] of runtime.suspendFilters)
-    if (runtime.viewRuntime.hasFiltersOf(control)) suspend()
+    // A neighborhood also takes the camera back when it only fades the rest.
+    if (control === 'neighborhood' || runtime.viewRuntime.hasFiltersOf(control))
+      suspend()
 }
 
 /** Reserves space at the bottom, and moves a graph that was fitted before. */
@@ -235,7 +306,8 @@ export function setBottomInset<NodeData, EdgeData>(
 export function repeatLastFit<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
-  const { lastFit, viewport } = runtime
+  const { lastFit } = runtime
+  const viewport = runtime.layoutTransition?.camera ?? runtime.viewport
   if (!lastFit || !sameRegionViewport(lastFit.viewport, viewport)) return
   if (lastFit.ofLayout) showHiddenItems(runtime)
   fitToView(runtime, lastFit.options)
@@ -248,17 +320,19 @@ export function getFitViewport<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  const target = constrainCamera(
-    runtime,
-    fitClearOfCovers(
+  const target = readFinal(runtime, () =>
+    constrainCamera(
       runtime,
-      {
-        ...aboveInset(runtime, runtime.viewport, options),
-        extent: options.extent ?? ('rendered' as const),
-        ...(options.nodeIds && { maxZoom: options.maxZoom ?? FIT_MAX_ZOOM })
-      },
-      null,
-      (fit) => measureFit(runtime, fit)
+      fitClearOfCovers(
+        runtime,
+        {
+          ...aboveInset(runtime, runtime.viewport, options),
+          extent: options.extent ?? ('rendered' as const),
+          ...(options.nodeIds && { maxZoom: options.maxZoom ?? FIT_MAX_ZOOM })
+        },
+        null,
+        (fit) => measureFit(runtime, fit)
+      )
     )
   )
   runtime.fitViewportTargets.add(target)
@@ -484,9 +558,13 @@ export function fitViewportAfterLayout<NodeData, EdgeData>(
   if (result.positions.length === 0) return viewport
   if (options.fitToView === undefined || options.fitToView === false)
     return viewport
-  const fit = options.fitToView === true ? {} : options.fitToView
-  validateFitOptions(fit)
-  if (awaitsHostSize(runtime) || !hasRoomFor(viewport, fit)) {
+  if (options.fitToView !== true) validateFitOptions(options.fitToView)
+  const waiting = awaitsHostSize(runtime)
+  const fit = resolveLayoutFit(
+    options.fitToView,
+    waiting ? Infinity : Math.min(viewport.width, viewport.height)
+  )
+  if (waiting || !hasRoomFor(viewport, fit)) {
     runtime.fitWhenSized = fit
     return viewport
   }
@@ -517,9 +595,9 @@ function fitAndRemember<NodeData, EdgeData>(
 /** Reports a camera that a layout moved away from `before`. */
 export function reportLayoutFit<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  before: ViewportState
+  before: ViewportState,
+  viewport = runtime.viewport
 ): void {
-  const { viewport } = runtime
   if (
     viewport.zoom !== before.zoom ||
     viewport.center.x !== before.center.x ||
@@ -567,6 +645,7 @@ function fitOnceSized<NodeData, EdgeData>(
   // A host that opens with an animation can still be too small.
   if (!hasRoomFor(runtime.viewport, fit)) return
   runtime.fitWhenSized = null
+  if (runtime.layoutTransition) runtime.animation?.cancel()
   showHiddenItems(runtime)
   runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, fit)
 }
@@ -593,7 +672,7 @@ export function resize<NodeData, EdgeData>(
     return runtime.viewport
 
   runtime.viewportGeneration++
-  runtime.animation?.cancel()
+  if (!runtime.layoutTransition) runtime.animation?.cancel()
 
   resizeRenderer(runtime, size)
   const resized = runtime.viewport

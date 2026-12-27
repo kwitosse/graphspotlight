@@ -1,12 +1,17 @@
 import type { GraphId, RawGraphInput } from '@graphspotlight/core'
+import type {
+  GraphRenderer,
+  PickResult,
+  ScreenPoint
+} from '@graphspotlight/renderer'
 import {
   graphScreenPoint,
   resolveGraphItemAnchor,
   screenToWorld,
-  type GraphRenderer,
-  type PickResult,
-  type ScreenPoint
-} from '@graphspotlight/renderer'
+  CARD_ATTRIBUTE,
+  focusFromPointer,
+  isCardTarget
+} from '@graphspotlight/renderer/internal'
 import { isGraphKeyTarget } from './item-list.js'
 import {
   createGraphHoverEffects,
@@ -36,7 +41,7 @@ import {
 } from './graph-source-updates.js'
 export type { GraphInputHost } from './pointer-controller.js'
 
-/** Only the surface or its primary renderer Canvas may start graph gestures. */
+/** Only the surface, its primary renderer Canvas or a node card may start graph gestures. */
 export function isGraphInputTarget(
   surface: HTMLElement,
   target: EventTarget | null
@@ -44,6 +49,7 @@ export function isGraphInputTarget(
   if (target === surface) return true
   // An adopted canvas can retain its original window's prototype.
   const element = target as Element | null
+  if (isCardTarget(surface, element)) return true
   if (
     element?.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
     element.localName !== 'canvas'
@@ -63,7 +69,14 @@ export function isGraphWheelTarget(
   target: EventTarget | null
 ): boolean {
   if (isGraphInputTarget(surface, target)) return true
-  const layer = (target as Element | null)?.closest?.('[data-graphora-layer]')
+  const element = target as Element | null
+  // The wheel over a button inside a card still zooms the graph.
+  if (
+    element?.closest?.(`[${CARD_ATTRIBUTE}]`) &&
+    !element.closest('textarea,select')
+  )
+    return surface.contains(element)
+  const layer = element?.closest?.('[data-graphora-layer]')
   return (
     layer?.parentElement === surface &&
     layer.getAttribute('data-graphora-wheel') === 'graph'
@@ -183,7 +196,7 @@ export function handleGraphPointerDown(
     press.releaseViewerPress = () => pointerCancel(input.pointerId)
   }
   preventDefault()
-  if (focusOnPointerDown) surface.focus?.({ preventScroll: true })
+  if (focusOnPointerDown) focusFromPointer(surface)
 }
 
 export interface GraphDomInputHandle<N = unknown, E = unknown> {
@@ -463,6 +476,15 @@ export function attachGraphInput<N, E>(
     if (!press.pan) {
       if (isClickWithinDragThreshold(press.point, at, policy.dragThresholdPx))
         return
+      // Only a pan keeps the pointer. With a menu open, WebKit does not always
+      // report that the button was released, and a press that kept the pointer
+      // would then take the next click on the page.
+      try {
+        surface.setPointerCapture?.(press.id)
+      } catch {
+        rightPress = null
+        return
+      }
       host.setViewport(host.getViewport())
       if (rightPress !== press) return
       const initialPan = startPan({
@@ -509,14 +531,7 @@ export function attachGraphInput<N, E>(
     ) {
       rightPress = { id: event.pointerId, point: point(event), panEnabled }
       if (!panEnabled) return
-      try {
-        surface.setPointerCapture?.(event.pointerId)
-      } catch {
-        rightPress = null
-        return
-      }
-      if (options.focusOnPointerDown !== false)
-        surface.focus?.({ preventScroll: true })
+      if (options.focusOnPointerDown !== false) focusFromPointer(surface)
       else event.preventDefault()
       return
     }
@@ -658,8 +673,11 @@ export function attachGraphInput<N, E>(
       ? 'accepted'
       : 'declined'
   }
-  const leave = () => {
+  const leave = (event: PointerEvent) => {
     if (rightPress && !rightPress.panEnabled) finishRight('pointer-left')
+    // A fast drag can leave before the graph sees any other movement.
+    else if (rightPress?.id === event.pointerId && (event.buttons & 2) !== 0)
+      moveRight(point(event))
     controller.pointerLeave()
   }
   const escape = (event: KeyboardEvent) => {

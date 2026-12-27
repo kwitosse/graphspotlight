@@ -1,20 +1,26 @@
 import type { RawGraphInput } from '@graphspotlight/core'
 import type { ViewportPartial, ViewportState } from '@graphspotlight/renderer'
 
-import type { GraphEngineLayoutRun } from './engine-options.js'
+import type {
+  GraphEngineLayoutOptions,
+  GraphEngineLayoutRun
+} from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
+import { startInitialLayout } from './initial-layout.js'
 import type { GraphPositionMemory } from './position-memory.js'
 
 /**
  * Runs the layout that an app passed to a component to its end. It starts again
  * when the data or a node size changes underneath. It gives way, with `null`,
  * when a person drags a node, when something else starts a layout, or once
- * `isCurrent` returns false. A layout that fails still rejects.
+ * `isCurrent` returns false. A layout that fails still rejects, and a graph
+ * without any place gets the automatic layout with the fit of `options`.
  */
 export async function finishLayout<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   start: () => Promise<GraphEngineLayoutRun | null>,
-  isCurrent: () => boolean
+  isCurrent: () => boolean,
+  options?: GraphEngineLayoutOptions
 ): Promise<GraphEngineLayoutRun | null> {
   let runId: number | undefined
   let interrupted: 'layout:stale' | 'layout:cancelled' | undefined
@@ -32,12 +38,33 @@ export async function finishLayout<NodeData, EdgeData>(
       try {
         return await start()
       } catch (error) {
-        if (isCurrent() && interrupted === undefined) throw error
+        if (isCurrent() && interrupted === undefined) {
+          placeAfterFailure(engine, options)
+          throw error
+        }
       }
     } while (isCurrent() && interrupted === 'layout:stale')
     return null
   } finally {
     stopListening()
+  }
+}
+
+/**
+ * Arranges a graph whose first layout failed, because all of its nodes would
+ * otherwise lie on one point. Does nothing once a node has a place.
+ */
+export function placeAfterFailure<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  { fitToView, measureNodes }: GraphEngineLayoutOptions = {}
+): void {
+  try {
+    startInitialLayout(engine, {
+      ...(fitToView !== undefined && { fitToView }),
+      ...(measureNodes && { measureNodes })
+    })
+  } catch {
+    // The app hears about the failure of its own layout.
   }
 }
 
@@ -58,6 +85,23 @@ export function isArranging<NodeData, EdgeData>(
 ): boolean {
   const { activeLayouts, simulation } = engine.getDiagnostics().runtime
   return activeLayouts > 0 || simulation !== null
+}
+
+/**
+ * Runs the layout again because the app asked for it. Without a layout of the
+ * app, that is the automatic one, which then may move every node. `null` means
+ * that the app places the nodes itself.
+ */
+export async function runGraphLayout<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  layout: unknown,
+  options: GraphEngineLayoutOptions | undefined
+): Promise<GraphEngineLayoutRun | null> {
+  if (layout === null || engine['state'].layout)
+    return engine.runLayout(options)
+  engine.cancelPositionWork()
+  const job = startInitialLayout(engine, { ...options, rearrange: true })
+  return job ? job.finished : null
 }
 
 /**

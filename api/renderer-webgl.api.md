@@ -8,8 +8,9 @@ Entry point: @experimental
 
 ```ts
 // CreateGraphRendererOptions @experimental
-interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
+interface CreateGraphRendererOptions<NodeData = unknown, EdgeData = unknown> extends WebGLGraphRendererOptions {
     readonly renderer?: GraphRendererPreference;
+    readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
 }
 
 // GraphRendererBackend @experimental
@@ -58,6 +59,7 @@ class WebGLGraphRenderer<NodeData = unknown, EdgeData = unknown> implements Grap
     render(snapshot: RenderSnapshot<NodeData, EdgeData>): void;
     pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): PickResult<NodeData, EdgeData> | null;
     pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): LabelPickResult<NodeData, EdgeData> | null;
+    getItemLabels(item: GraphItemRef): readonly GraphItemLabel[];
     exportImage(options?: GraphImageExportOptions): GraphImageExport;
     exportSvg(options?: GraphSvgExportOptions): GraphSvgExport;
     getLabelPlacements(): LabelPlacementReport | null;
@@ -68,6 +70,7 @@ interface WebGLGraphRendererOptions {
     readonly pixelRatio?: () => number;
     readonly labels?: AutomaticLabelOptions;
     readonly worldEdgeStroke?: WorldStrokeOptions;
+    readonly images?: CanvasImageCache;
     readonly onBackendChange?: (report: WebGLFrameReport) => void;
     readonly disableWebGL?: boolean;
 }
@@ -76,7 +79,7 @@ interface WebGLGraphRendererOptions {
 type WebGLUnsupportedFeature = 'edge-dash';
 
 // createGraphRenderer @experimental
-function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(options?: CreateGraphRendererOptions): GraphRenderer<NodeData, EdgeData>;
+function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(options?: CreateGraphRendererOptions<NodeData, EdgeData>): GraphRenderer<NodeData, EdgeData>;
 
 // detectUnsupportedFeatures @experimental
 function detectUnsupportedFeatures(snapshot: RenderSnapshot): readonly WebGLUnsupportedFeature[];

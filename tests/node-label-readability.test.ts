@@ -102,9 +102,11 @@ describe('node label readability', () => {
     expect(() => only(snapshot(), { nodeGap: -1 })).toThrow(RangeError)
   })
 
-  it('keeps overview labels to important items unless a host requests all labels', () => {
+  it('follows a zoom limit unless a host requests all labels', () => {
     const graph = snapshot(10, 1, 0.3)
-    expect(resolveRenderLabelLayouts(graph, measure).labels).toHaveLength(0)
+    expect(
+      resolveRenderLabelLayouts(graph, measure, { minZoom: 0.4 }).labels
+    ).toHaveLength(0)
     expect(
       resolveRenderLabelLayouts(graph, measure, { mode: 'all' }).labels
     ).toHaveLength(1)
@@ -197,7 +199,7 @@ describe('node label readability', () => {
 
   it('takes new label options while it is mounted', () => {
     const { container, order } = recordingContainer()
-    const renderer = new CanvasGraphRenderer()
+    const renderer = new CanvasGraphRenderer({ labels: { minZoom: 0.4 } })
     renderer.mount(container)
     renderer.resize({ width: 300, height: 200 })
     const graph = snapshot(10, 1, 0.3)
@@ -211,8 +213,10 @@ describe('node label readability', () => {
     expect(drawsLabel()).toBe(true)
     expect(() => renderer.setLabels({ nodeGap: -1 })).toThrow(RangeError)
     expect(drawsLabel()).toBe(true)
-    renderer.setLabels()
+    renderer.setLabels({ minZoom: 0.4 })
     expect(drawsLabel()).toBe(false)
+    renderer.setLabels()
+    expect(drawsLabel()).toBe(true)
     renderer.destroy()
   })
 

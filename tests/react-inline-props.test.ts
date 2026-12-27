@@ -1,14 +1,21 @@
 // @vitest-environment happy-dom
 import * as React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import {
   createForceLayout,
   createGridLayout,
   type GraphLayout
 } from '@graphspotlight/layouts'
-import { CanvasGraphRenderer, type PickResult } from '@graphspotlight/renderer'
+import {
+  OnDemandCanvasGraphRenderer,
+  type PickResult
+} from '@graphspotlight/renderer'
 import { Graph, type GraphProps, type GraphRef } from '@graphspotlight/react'
+import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+
+// Tooltips and highlights load on demand. See on-demand-features.test.ts.
+beforeAll(loadGraphHoverDetails)
 
 const { act } = React
 
@@ -112,6 +119,17 @@ for (const graphUpdatePolicy of ['relayout', 'preserve'] as const) {
   })
 }
 
+it('shows all nodes after a layout, unless the app says otherwise', async () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200)
+  const layout = createGridLayout({ cellWidth: 400, columns: 3 })
+  await render({ layout, fitToViewOnLayout: false })
+  expect(ref.current!.getEngine()!.getViewport().zoom).toBe(1)
+  await act(async () => root.render(null))
+  const { zoom } = (await render({ layout })).getViewport()
+  expect(800 * zoom).toBeLessThan(300)
+})
+
 it('finishes the first layout in strict mode with preserved updates', async () => {
   await render(
     { graphUpdatePolicy: 'preserve', layout: createGridLayout() },
@@ -136,7 +154,7 @@ it('ignores the error of a layout that changed props replaced', async () => {
 
 it('shows cursor, neighbors and a React tooltip on hover', async () => {
   const pick = vi
-    .spyOn(CanvasGraphRenderer.prototype, 'pick')
+    .spyOn(OnDemandCanvasGraphRenderer.prototype, 'pick')
     .mockReturnValue(null)
   const engine = await render({
     layout: createGridLayout(),
@@ -177,7 +195,7 @@ it('shows cursor, neighbors and a React tooltip on hover', async () => {
           isPrimary: true
         })
       )
-      await new Promise((resolve) => setTimeout(resolve, 230))
+      await new Promise((resolve) => setTimeout(resolve, 330))
     })
   }
   await hover('a')

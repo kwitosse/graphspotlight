@@ -5,7 +5,7 @@
     "task": "layout",
     "title": "Choose a layout",
     "description": "See the same data as a tree, rings, a circle or a force layout, and watch the nodes move.",
-    "search": "layout tree radial rings circular force compare animate transition animateLayoutResult"
+    "search": "layout tree radial rings circular force compare animate transition layoutOptions morph smooth"
   },
   {
     "id": "grow-graph--add-without-moving",
@@ -22,6 +22,30 @@
     "title": "Add nodes along the arrows",
     "description": "In a picture that reads from left to right, new callers land on the left and new dependencies on the right.",
     "search": "live data update preserve positions direction layered hierarchical flow left right caller dependency graphUpdatePolicy new node labels"
+  },
+  {
+    "id": "keep-order--stable-hierarchy",
+    "file": "KeepOrder",
+    "task": "layout",
+    "title": "Keep the order when data changes",
+    "description": "Arrange a hierarchy again after an update, and nodes in the same layer stay in the order people know.",
+    "search": "live data update stable hierarchical layered layout keepOrder previousPositions mental map relayout reorder swap add remove node"
+  },
+  {
+    "id": "layer-rules--set-rules",
+    "file": "LayerRules",
+    "task": "layout",
+    "title": "Set rules for layers and order",
+    "description": "Keep the main path straight, put endings into the last layer and choose the order of nodes side by side.",
+    "search": "hierarchical layered layout constraints first last same layer rank order sequence mainPath firstLayer lastLayer sameLayer nodeOrder process flowchart straight critical path"
+  },
+  {
+    "id": "fold-layers--fit-long-shapes",
+    "file": "FoldLayers",
+    "task": "layout",
+    "title": "Fold a long chain into rows",
+    "description": "Continue a long chain in the next row and arrange many leaves of one node as a block.",
+    "search": "hierarchical layered layout wrap wrapping rows columns chain compact fan-out leaves block grid maxLayersPerRow maxLeavesPerLayer aspect ratio"
   },
   {
     "id": "fixed-nodes--arrange-around-fixed",

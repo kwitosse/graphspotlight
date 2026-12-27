@@ -224,6 +224,9 @@ export function mountRendererInspection(
       invalidations,
       node: picked?.type === 'node' ? picked.nodeId : null,
       label: pickedLabel?.label?.text,
+      drawnLabels: renderer
+        .getItemLabels({ type: 'node', id: 'api' })
+        .map(({ text }) => text),
       placementCount: placements?.placements.length ?? 0,
       image: image && {
         type: image.type,

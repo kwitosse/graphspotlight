@@ -54,7 +54,7 @@ function paths({
       center: { x: 1 / zoom, y: 1 / zoom },
       zoom
     }),
-    theme: { node: { radius: 20 } },
+    theme: { node: { radius: 20 }, edge: { cornerRadius: 0 } },
     styleRules: { edges: [{ id: 'shape', appearance: { edge: { shape } } }] },
     edgeAnchors: anchors
   })

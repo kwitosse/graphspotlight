@@ -189,6 +189,23 @@ interface EdgeFlow {
     readonly capacity: number;
 }
 
+// FindPathsOptions
+interface FindPathsOptions<EdgeData = unknown> {
+    readonly direction?: TraversalDirection;
+    readonly edgeFilter?: (edge: GraphEdge<EdgeData>) => boolean;
+    readonly canContinue?: (previous: GraphEdge<EdgeData>, next: GraphEdge<EdgeData>) => boolean;
+    readonly maxSteps?: number;
+    readonly maxPaths?: number;
+    readonly maxEdgeVisits?: number;
+}
+
+// FindPathsResult
+interface FindPathsResult {
+    readonly paths: readonly TraversalPath[];
+    readonly status: PathSearchStatus;
+    readonly edgeVisits: number;
+}
+
 // FlowPath
 interface FlowPath extends TraversalPath {
     readonly flow: number;
@@ -737,6 +754,9 @@ function detectCommunities<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>,
 
 // estimateBetweenness
 function estimateBetweenness(graph: GraphSnapshot, options?: BetweennessEstimateOptions): BetweennessEstimateResult;
+
+// findPaths
+function findPaths<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, sourceId: GraphId, targetId: GraphId, options?: FindPathsOptions<E>): FindPathsResult | null;
 
 // getMandatoryIntermediatesStaleness
 function getMandatoryIntermediatesStaleness(result: Extract<MandatoryIntermediatesResult, {

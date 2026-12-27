@@ -1,6 +1,6 @@
 ---
 title: GraphSpotlight vs. yFiles for HTML
-description: Compare GraphSpotlight and yFiles for HTML for dependency investigation, diagram editing, license costs and integration effort.
+description: Compare GraphSpotlight and yFiles for HTML for reading connected data, automatic layout, diagram editing, license costs and support.
 ---
 
 <script setup>
@@ -12,18 +12,39 @@ import depotCompactDark from '../../.github/media/depot-compact-dark.png'
 
 # GraphSpotlight vs. yFiles for HTML
 
-The choice depends on the main task: investigate a system or author its diagrams.
+Both draw connected data so that people can read it. They differ most in layout depth,
+editing, license and support.
 
 <div class="comparison-choices">
   <section class="comparison-choice comparison-choice-graphspotlight">
     <h2>GraphSpotlight</h2>
-    <p><strong>Embed dependency investigations.</strong> App-owned service views and inspectors. No SDK license fee. Alpha.</p>
+    <p><strong>Show and explore connected data in your app.</strong> Open source, no license key. Alpha, without a support contract.</p>
   </section>
   <section class="comparison-choice">
     <h2>yFiles for HTML</h2>
-    <p><strong>Build a diagram editor.</strong> Mature editing, specialist layouts, routing and commercial engineering support.</p>
+    <p><strong>Get the widest choice of layouts and help from its engineers.</strong> Mature layout, routing and editing in a commercial SDK.</p>
   </section>
 </div>
+
+## Read a large diagram
+
+Many teams choose yFiles to read graphs, not only to edit them. Most of its
+[published customer stories](https://www.yworks.com/blog/label/Case-Studies)
+are about finding a way through networks, software or organizations.
+
+yFiles is ahead in these points:
+
+- Its hierarchic layout can start from the current drawing and follow rules for
+  layers and order.
+- It has more specialist layouts and routing styles.
+- yWorks engineers answer support questions.
+
+GraphSpotlight arranges a graph by itself, keeps nodes in place when data
+arrives, and collapses groups. Its
+[hierarchical layout](../guides/layouts.md) measures cards, draws edges with
+right angles and leaves room for names. A full run after a data change can still
+move many nodes. [Issue 455](https://github.com/kwitosse/graphspotlight/issues/455)
+tracks that.
 
 ## See how a closure changes a route
 

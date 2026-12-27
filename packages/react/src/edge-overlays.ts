@@ -1,12 +1,12 @@
 import { createElement, type ComponentType } from 'react'
-import {
-  createEdgeOverlayLayer,
-  type EdgeOverlayContent,
-  type EdgeOverlayContext,
-  type EdgeOverlayLayerOptions,
-  type EdgeOverlayVisual,
-  type HtmlGraphLayer
+import type {
+  EdgeOverlayContent,
+  EdgeOverlayContext,
+  EdgeOverlayLayerOptions,
+  EdgeOverlayVisual,
+  HtmlGraphLayer
 } from '@graphspotlight/renderer'
+import { createEdgeOverlayLayer } from '@graphspotlight/renderer/internal'
 import type { GraphHtmlReactRoot } from './html-nodes.js'
 
 export type ReactEdgeOverlayVisual<N = unknown, E = unknown> = {

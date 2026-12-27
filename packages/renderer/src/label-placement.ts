@@ -11,7 +11,13 @@ import {
   resolveEdgeGeometries,
   type EdgePathGeometry
 } from './edge-geometry.js'
-import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
+import {
+  compareLabelWeights,
+  createLabelWeights,
+  nodeLabelSize,
+  SmallNodeNames
+} from './label-order.js'
+import { nodeScreenReach, nodeZoom } from './node-shapes.js'
 import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
 import { interactionMembership } from './styles.js'
 import {
@@ -33,7 +39,12 @@ export interface LabelPlacementOptions {
    * automatic/placement modes. Ignored in all mode.
    */
   readonly minZoom?: number
-  /** Edge label threshold for automatic/placement policies. Ignored in all mode. */
+  /**
+   * Edge label threshold for automatic/placement policies. Ignored in all mode.
+   * By default they show from 1 on. With up to 200 edges, they also show from
+   * the limit of the node labels on if their edge is long enough. Edges that stand for several merged ones only
+   * follow the node labels.
+   */
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
   readonly collisionPadding?: number
@@ -77,6 +88,75 @@ export interface LabelPlacementReport {
   readonly placements: readonly RenderLabelPlacement[]
   readonly checks: number
   readonly exhausted: 'checks' | 'time' | null
+}
+
+/**
+ * The zoom from which on a label shows without interaction. The label of a
+ * merged edge says how many edges it stands for, which matters most in an
+ * overview, so by default it follows the names of the nodes.
+ */
+export function labelMinZoom(
+  label: RenderLabel,
+  owner:
+    | RenderSnapshot['nodes'][number]
+    | RenderSnapshot['edges'][number]
+    | undefined,
+  nodeMinZoom: number,
+  edgeMinZoom: number | undefined,
+  edgeCount: number
+): number {
+  if (label.ownerType === 'node') return nodeMinZoom
+  if (edgeMinZoom !== undefined) return edgeMinZoom
+  if (isMergedEdge(owner)) return Math.min(1, nodeMinZoom)
+  return edgeCount > MAX_EDGES_IN_OVERVIEW
+    ? 1
+    : Math.min(1, Math.max(EDGE_LABEL_MIN_ZOOM, nodeMinZoom))
+}
+
+export function isMergedEdge(
+  owner:
+    | RenderSnapshot['nodes'][number]
+    | RenderSnapshot['edges'][number]
+    | undefined
+): boolean {
+  return (
+    owner !== undefined &&
+    'provenance' in owner &&
+    owner.provenance!.sourceEdges.length > 1
+  )
+}
+
+/** Below this zoom, ordinary edge labels hide even if they have room. */
+const EDGE_LABEL_MIN_ZOOM = 0.35
+/**
+ * With more edges than this, their labels only show from zoom 1 on. In such a
+ * crowd they would say little, and looking for room takes time in every frame.
+ */
+const MAX_EDGES_IN_OVERVIEW = 200
+/** CSS pixels of an edge that stay visible on both sides of its label. */
+const EDGE_LABEL_REST = 6
+
+/**
+ * Whether an edge is long enough on screen for its label. That way a small graph
+ * shows its labels when it is zoomed out to fit, and a crowded one does not.
+ */
+export function edgeHasLabelRoom(
+  geometry: EdgePathGeometry,
+  size: RenderSize
+): boolean {
+  if (geometry.kind === 'loop') return true
+  const path = samplePath(geometry)
+  let length = 0
+  for (let i = 1; i < path.length; i++)
+    length += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y)
+  const { x, y } = path[path.length - 1]
+  const dx = Math.abs(x - path[0].x),
+    dy = Math.abs(y - path[0].y)
+  const straight = Math.hypot(dx, dy) || 1
+  return (
+    length >=
+    (dx * size.width + dy * size.height) / straight + 2 * EDGE_LABEL_REST
+  )
 }
 
 /** Place measured labels around the current rendered bodies and paths. */
@@ -152,15 +232,14 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       .filter((node) => node.style.visible && node.style.opacity > 0)
       .map((node) => {
         const point = worldToScreen(snapshot.viewport, node.position)
-        const size = nodeExtent(node)
-        const stroke = (node.style.strokeWidth * nodeStrokeReach(node)) / 2
+        const reach = nodeScreenReach(node, snapshot.viewport.zoom)
         return [
           node.key,
           {
-            left: point.x - size.x * snapshot.viewport.zoom - stroke,
-            right: point.x + size.x * snapshot.viewport.zoom + stroke,
-            top: point.y - size.y * snapshot.viewport.zoom - stroke,
-            bottom: point.y + size.y * snapshot.viewport.zoom + stroke
+            left: point.x - reach.x,
+            right: point.x + reach.x,
+            top: point.y - reach.y,
+            bottom: point.y + reach.y
           }
         ] as const
       })
@@ -240,17 +319,20 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
                 label.style.visible &&
                 label.text &&
                 displayDetailAllowsLabel(snapshot, label) &&
-                (snapshot.viewport.zoom >= (options.edgeMinZoom ?? 1) ||
+                (snapshot.viewport.zoom >=
+                  (options.edgeMinZoom ?? EDGE_LABEL_MIN_ZOOM) ||
                   priorityOf(label) > 0)
             )
             .map((label) => label.ownerKey)
         )
       : undefined
   const placements: RenderLabelPlacement[] = []
+  const weigh = createLabelWeights(snapshot.nodes, snapshot.edges)
   const ordered = snapshot.labels
     .map((label, index) => ({
       label,
       index,
+      weight: weigh(label),
       priority: priorityOf(label)
     }))
     .sort((a, b) => {
@@ -263,10 +345,15 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       return (
         (routeLabels ? byOwner : 0) ||
         b.priority - a.priority ||
-        byOwner ||
+        compareLabelWeights(a.weight, b.weight) ||
         a.index - b.index
       )
     })
+  const { zoom } = snapshot.viewport
+  const names =
+    options.minZoom === undefined && zoom < 0.65
+      ? new SmallNodeNames(snapshot.viewport)
+      : undefined
   for (const { label, priority } of ordered) {
     const owner =
       label.ownerType === 'node'
@@ -303,12 +390,22 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       record('hidden')
       continue
     }
+    const node =
+      label.ownerType === 'node' ? nodes.get(label.ownerKey) : undefined
+    const nodeSize =
+      names && node ? nodeLabelSize(node) * nodeZoom(node, zoom) : Infinity
     if (
       priority === 0 &&
-      snapshot.viewport.zoom <
-        (label.ownerType === 'node'
-          ? (options.minZoom ?? 0.65)
-          : (options.edgeMinZoom ?? 1))
+      (names && node
+        ? !names.allows(nodeSize)
+        : zoom <
+          labelMinZoom(
+            label,
+            owner,
+            options.minZoom ?? 0.65,
+            options.edgeMinZoom,
+            snapshot.edges.length
+          ))
     ) {
       record('zoom')
       continue
@@ -330,6 +427,17 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       if (!checkBudget()) return false
       checks++
       return true
+    }
+    if (
+      priority === 0 &&
+      label.ownerType === 'edge' &&
+      options.edgeMinZoom === undefined &&
+      zoom < 1 &&
+      !isMergedEdge(owner) &&
+      !edgeHasLabelRoom(geometries.get(label.ownerKey)!, measured)
+    ) {
+      record('zoom')
+      continue
     }
     const frame = edgeLabelFrame(label, options, geometries, allowCheck)
     const allowPathOverlap =
@@ -432,11 +540,15 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       )
         continue
       const near = obstaclesNear()
-      const avoidsPaths = !followRoute && !onPath?.has(center)
+      const inside =
+        label.ownerType === 'node' && label.style.placement === 'inside'
+      const avoidsPaths = !followRoute && !inside && !onPath?.has(center)
       const blocked =
         exhausted !== null ||
         near.some(bounds, (item) => {
           if ('box' in item) {
+            if (inside && item.box === nodeBoxes.get(label.ownerKey))
+              return false
             if (item.label === undefined) {
               // Nodes, markers and supplied obstacles block every label.
             } else if (routeEdge) {
@@ -470,6 +582,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         })
       if (!blocked) {
         record('placed', center, bounds)
+        if (priority === 0) names?.add(nodeSize)
         near.addBox({
           box: bounds,
           label:

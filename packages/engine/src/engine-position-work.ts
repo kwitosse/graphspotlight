@@ -28,21 +28,23 @@ import {
   constrainCamera,
   sameRegionViewport
 } from './engine-camera.js'
-import {
-  type ViewportPartial,
-  setViewport as updateViewport,
-  type ViewportState,
-  mergeInteractionRenderState,
-  type GraphRegionCaptureOptions,
-  type GraphRegionCaptureStart,
-  type GraphRegionNode,
-  type GraphRegionEdge,
-  worldToScreen,
-  type GraphNodeDragGroupOptions,
-  type GraphNodeDragGroupStart,
-  type RenderSnapshot
+import type {
+  ViewportPartial,
+  ViewportState,
+  GraphRegionCaptureOptions,
+  GraphRegionCaptureStart,
+  GraphRegionNode,
+  GraphRegionEdge,
+  GraphNodeDragGroupOptions,
+  GraphNodeDragGroupStart,
+  RenderSnapshot
 } from '@graphspotlight/renderer'
-import { resolveGraphRegionLimits } from '@graphspotlight/renderer/internal'
+import {
+  setViewport as updateViewport,
+  mergeInteractionRenderState,
+  worldToScreen,
+  resolveGraphRegionLimits
+} from '@graphspotlight/renderer/internal'
 import {
   sameViewIdentity,
   cancelActiveLayoutRuns,
@@ -58,6 +60,7 @@ import {
   type GraphSimulationResult
 } from './simulation.js'
 import { finishViewRefresh } from './engine-view.js'
+import { cameraBetween } from './layout-transition.js'
 import { createRegionContext } from './region-context.js'
 import {
   createRenderSnapshot,
@@ -263,22 +266,28 @@ export function startAnimation<NodeData, EdgeData>(
         )
       }
       if (ownsCamera) {
-        const zoom = interpolate(initialViewport.zoom, viewport.zoom, progress)
+        const { center, zoom } =
+          target === null
+            ? {
+                center: {
+                  x: interpolate(
+                    initialViewport.center.x,
+                    viewport.center.x,
+                    progress
+                  ),
+                  y: interpolate(
+                    initialViewport.center.y,
+                    viewport.center.y,
+                    progress
+                  )
+                },
+                zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
+              }
+            : cameraBetween(initialViewport, viewport, progress)
         runtime.viewport = constrainCamera(
           runtime,
           updateViewport(runtime.viewport, {
-            center: {
-              x: interpolate(
-                initialViewport.center.x,
-                viewport.center.x,
-                progress
-              ),
-              y: interpolate(
-                initialViewport.center.y,
-                viewport.center.y,
-                progress
-              )
-            },
+            center,
             zoom,
             ...(useTargetZoomLimits
               ? {
@@ -442,6 +451,10 @@ export function startSimulation<NodeData, EdgeData>(
     { geometry, fixedNodes },
     options,
     {
+      isPinned: (key) => runtime.pins.has(key),
+      get hasPins() {
+        return runtime.pins.ids.length > 0
+      },
       valid: () => {
         const state = runtime.viewRuntime.getState()
         return (

@@ -93,6 +93,26 @@ describe('@graphspotlight/renderer-webgl', () => {
     )
   })
 
+  it('hands custom visuals to the Canvas renderer', () => {
+    const asked: unknown[] = []
+    const renderer = createGraphRenderer({
+      visuals: {
+        node: ({ id }) => {
+          asked.push(id)
+          return null
+        }
+      }
+    })
+    const { current } = capture({
+      nodes: [
+        { id: 'a', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 50, y: 0 } }
+      ]
+    })
+    renderer.pick({ x: 200, y: 150 }, current())
+    expect(new Set(asked)).toEqual(new Set(['a', 'b']))
+  })
+
   it('publishes an explicit capability matrix', () => {
     const features = WEBGL_RENDERER_CAPABILITIES.map((entry) => entry.feature)
     expect(features).toContain('labels')

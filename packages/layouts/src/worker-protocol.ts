@@ -13,6 +13,7 @@ import type {
   LayoutGeometrySnapshot,
   LayoutClosedGroup,
   LayoutGroup,
+  LayoutNodePosition,
   LayoutInput,
   LayoutOutputRequest,
   LayoutResult,
@@ -68,6 +69,8 @@ export interface LayoutWorkerInput {
   readonly geometry?: LayoutGeometrySnapshot
   /** The open groups. Pass them on in the context of a layout. */
   readonly groups?: readonly LayoutGroup[]
+  /** The picture before. Pass it on in the context of a layout. */
+  readonly previousPositions?: readonly LayoutNodePosition[]
   /** The closed groups. Pass them on as well. */
   readonly closedGroups?: readonly LayoutClosedGroup[]
   readonly output?: LayoutOutputRequest
@@ -197,6 +200,17 @@ export function createLayoutWorkerInput<N = unknown, E = unknown>(
             nodeKeys: [...nodeKeys],
             padding: { ...padding }
           }))
+        }),
+    ...(context?.previousPositions === undefined
+      ? {}
+      : {
+          previousPositions: context.previousPositions.map(
+            ({ id, key, position: { x, y } }) => ({
+              id,
+              key,
+              position: { x, y }
+            })
+          )
         }),
     ...(context?.closedGroups === undefined
       ? {}

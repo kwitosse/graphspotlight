@@ -1,11 +1,11 @@
 import type { GraphBounds, GraphId, Point } from '@graphspotlight/core'
-import {
-  paintedNodeShape,
-  type BuiltInNodeShape,
-  type RenderNode,
-  type RenderSnapshot,
-  type ViewportState
+import type {
+  BuiltInNodeShape,
+  RenderNode,
+  RenderSnapshot,
+  ViewportState
 } from '@graphspotlight/renderer'
+import { paintedNodeShape } from '@graphspotlight/renderer/internal'
 
 function minimapShape(node: RenderNode): MinimapNodeShape {
   const shape = paintedNodeShape(node) ?? 'circle'

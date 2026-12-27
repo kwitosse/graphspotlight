@@ -138,10 +138,11 @@ export {
   defaultGraphTooltip,
   placeGraphTooltip,
   styleGraphTooltip
-} from './hover-effects.js'
+} from './hover-details.js'
 export type {
   GraphTooltipContent,
   GraphTooltipItem,
+  GraphTooltipPlace,
   HighlightNeighborsTrigger
 } from './hover-effects.js'
 export type { GraphSourceUpdatePolicy } from './graph-source-updates.js'
@@ -238,5 +239,6 @@ export type {
   GraphItemListHandle,
   GraphItemListHost,
   GraphItemListOptions,
+  GraphListGroup,
   GraphListItem
 } from './item-list.js'

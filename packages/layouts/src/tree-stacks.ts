@@ -1,6 +1,6 @@
 import type { Point } from '@graphspotlight/core'
 import { span } from './tree-contours.js'
-import type { LayoutEdgeRoute, LayoutInput } from './types.js'
+import type { LayoutEdgeRoute, LayoutInput, LayoutSize } from './types.js'
 
 /** Distance between the line along a stack and its nodes. */
 const STACK_INDENT = 16
@@ -74,6 +74,90 @@ export interface TreeElbow {
   readonly bus: Point
   /** On the line along a stack, or null for a child outside of a stack. */
   readonly line: Point | null
+}
+
+/**
+ * Whether the straight line between a parent and a child would pass behind
+ * another node. Only nodes on the levels of the two can be in the way.
+ */
+export function hasBlockedTreeEdge({
+  levels,
+  parentOf,
+  sizes,
+  horizontal,
+  center
+}: {
+  readonly levels: readonly (readonly string[])[]
+  readonly parentOf: ReadonlyMap<string, string>
+  readonly sizes: ReadonlyMap<string, LayoutSize>
+  readonly horizontal: boolean
+  readonly center: (key: string) => Point
+}): boolean {
+  const boxes = new Map<string, TreeBox>()
+  const rowOf = new Map<string, TreeRow>()
+  for (const level of levels) {
+    const row: TreeRow = { boxes: [], half: 0, breadth: 0, places: new Map() }
+    for (const key of level) {
+      const { width, height } = sizes.get(key) ?? { width: 0, height: 0 }
+      const { x, y } = center(key)
+      const box = horizontal
+        ? { cross: y, primary: x, breadth: height / 2, depth: width / 2 }
+        : { cross: x, primary: y, breadth: width / 2, depth: height / 2 }
+      boxes.set(key, box)
+      row.boxes.push(box)
+      row.half = Math.max(row.half, box.depth)
+      row.breadth = Math.max(row.breadth, box.breadth)
+      rowOf.set(key, row)
+    }
+    row.boxes.sort((a, b) => a.cross - b.cross)
+    row.boxes.forEach((box, at) => row.places.set(box, at))
+  }
+  for (const [child, parent] of parentOf) {
+    const from = boxes.get(parent)!
+    const to = boxes.get(child)!
+    const length = to.primary - from.primary
+    if (length === 0) continue
+    const slope = (to.cross - from.cross) / length
+    for (const [end, row] of [
+      [from, rowOf.get(parent)!],
+      [to, rowOf.get(child)!]
+    ] as const) {
+      // Toward the other end of the edge.
+      const step =
+        end === from
+          ? Math.sign(to.cross - end.cross)
+          : Math.sign(from.cross - end.cross)
+      if (step === 0) continue
+      // Walk along the row as long as the line has not left it.
+      const reach = Math.abs(slope) * row.half
+      let at = row.places.get(end)! + step
+      for (; at >= 0 && at < row.boxes.length; at += step) {
+        const box = row.boxes[at]
+        const aside = Math.abs(box.cross - end.cross)
+        // Where the line is as far aside as the near and the far border.
+        const near = Math.max(0, aside - box.breadth + 1) / Math.abs(slope)
+        if (near < box.depth - 1) return true
+        if (aside - row.breadth > reach) break
+      }
+    }
+  }
+  return false
+}
+
+interface TreeRow {
+  readonly boxes: TreeBox[]
+  readonly places: Map<TreeBox, number>
+  /** Half the size of its largest node along and across the tree. */
+  half: number
+  breadth: number
+}
+
+interface TreeBox {
+  readonly cross: number
+  readonly primary: number
+  /** Half the size across and along the tree. */
+  readonly breadth: number
+  readonly depth: number
 }
 
 /**

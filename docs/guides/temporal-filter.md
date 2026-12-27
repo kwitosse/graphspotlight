@@ -13,9 +13,9 @@ A fictional town fibre network from 2018 to 2025: 13 sites, 17 links and 8
 events. Scrub the timeline or type an exact UTC moment or range. Only the
 visible membership changes; positions, camera and selection stay.
 
-For a slider with a play button in one line, use
-[`GraphTimeline`](./timeline.md). This page is for exact UTC rules, time ranges,
-undated items and saved views.
+For a slider with a play button or a time range in one line, use
+[`GraphTimeline`](./timeline.md). This page is for exact UTC rules, undated items
+and saved views.
 
 This is an application recipe, not a package API. Copy
 `examples/shared/temporal-window.ts` and adapt the attribute names. It is built

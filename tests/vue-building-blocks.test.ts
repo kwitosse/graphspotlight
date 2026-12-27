@@ -18,13 +18,19 @@ import {
   GraphControls,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
+  GraphLoading,
   GraphMinimap,
+  GraphNeighborhood,
   GraphPanel,
+  GraphPopover,
   GraphSearch,
   GraphTimeline,
   useGraphView,
   type GraphExpose,
+  GraphStylePicker,
   type GraphFilterExpose,
+  type GraphStylePickerExpose,
   type GraphPanelPosition,
   type GraphSearchExpose,
   type GraphTimelineExpose
@@ -161,6 +167,14 @@ it('names the closed group in a click', async () => {
   expect(press('Web')).not.toHaveProperty('groupId')
 })
 
+it('exports the graph as SVG', async () => {
+  await render({})
+  engine().render()
+  const image = view.value!.exportSvg({ scope: 'graph', scale: 1 })!
+  expect(image.svg).toContain('<svg')
+  expect(image.svg).toContain('Orders')
+})
+
 describe('controls in the slot of the graph', () => {
   it('zooms, fits and reports the camera', async () => {
     const onViewportChange = vi.fn()
@@ -276,6 +290,34 @@ describe('controls in the slot of the graph', () => {
 })
 
 describe('groups as a prop', () => {
+  it('arranges late groups, and all nodes on request', async () => {
+    const places = () =>
+      engine()
+        .snapshot()
+        .nodes.map(({ position }) => position)
+    const loose = {
+      ...services,
+      nodes: services.nodes.map(({ id, label }) => ({ id, label }))
+    }
+    await render({ graph: loose })
+    const before = places()
+    await render({ graph: loose, groups: shop })
+    expect(places()).not.toEqual(before)
+
+    const stacked = {
+      ...services,
+      nodes: services.nodes.map((node) => ({
+        ...node,
+        position: { x: 0, y: 0 }
+      }))
+    }
+    await render({ graph: stacked })
+    await render({ graph: stacked, groups: shop })
+    expect(new Set(places().map((point) => point!.x)).size).toBe(1)
+    expect(await view.value!.runLayout()).not.toBeNull()
+    expect(new Set(places().map((point) => point!.x)).size).toBeGreaterThan(1)
+  })
+
   it('closes and opens a group and keeps the keyboard focus', async () => {
     const changed = vi.fn()
     await render({ groups: shop, 'onUpdate:collapsedGroupIds': changed })
@@ -580,6 +622,89 @@ describe('search, filter, details and menu', () => {
     expect(onHiddenChange.mock.calls).toEqual([[{ Service: ['stock'] }]])
     await render({})
     expect(visible()).toHaveLength(3)
+  })
+
+  it('limits a range, hides items and colors by a field', async () => {
+    const filter = shallowRef<GraphFilterExpose | null>(null)
+    const picker = shallowRef<GraphStylePickerExpose | null>(null)
+    const onRangesChange = vi.fn()
+    const onChoiceChange = vi.fn()
+    const onHiddenItemsChange = vi.fn()
+    await render({}, () => [
+      h(GraphFilter, {
+        ref: filter,
+        facets: [
+          { label: 'Letters', range: true, nodeValue: ({ id }) => id.length }
+        ],
+        defaultRanges: { Letters: [4, null] },
+        onRangesChange
+      }),
+      h(GraphStylePicker, {
+        ref: picker,
+        fields: [{ label: 'Name', nodeValue: ({ id }) => id }],
+        onChoiceChange
+      }),
+      h(GraphHiddenNote, { onHiddenItemsChange })
+    ])
+    expect(visible()).toEqual(['Orders', 'Stock'])
+    filter.value!.setRanges({ Letters: [6, null] })
+    expect(visible()).toEqual(['Orders'])
+    expect(filter.value!.getRanges()).toEqual({ Letters: [6, null] })
+    expect(onRangesChange).toHaveBeenCalledOnce()
+    filter.value!.setRanges({})
+    picker.value!.setChoice({ colorBy: 'Name' })
+    expect(picker.value!.getChoice()).toEqual({ colorBy: 'Name', sizeBy: null })
+    expect(onChoiceChange).toHaveBeenCalledOnce()
+    const engine = view.value!.engine!
+    engine.showOnlyItems({ nodeIds: ['web'] })
+    expect(visible()).toEqual(['Web'])
+    expect(onHiddenItemsChange).toHaveBeenCalledOnce()
+    expect(container.textContent).toContain('2 hidden')
+  })
+
+  it('shows the neighborhood of a node and gives the graph back', async () => {
+    const onError = vi.fn()
+    const around = (options: Record<string, unknown>) => () => [
+      h(GraphNeighborhood, { nodeId: null, ...options })
+    ]
+    await render({ onError }, around({}))
+    const before = view.value!.getViewport()
+    await render({ onError }, around({ nodeId: 'web' }))
+    expect(visible()).toEqual(['Web', 'Orders'])
+    await render({ onError }, around({ nodeId: 'web', steps: -1 }))
+    expect(onError).toHaveBeenCalledOnce()
+    await render({ onError }, around({ nodeId: 'web', others: 'fade' }))
+    expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
+    await render({ onError }, around({ nodeId: 'web', steps: 2 }))
+    expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
+    await render({ onError }, around({}))
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    expect(view.value!.getViewport()).toEqual(before)
+  })
+
+  it('shows slot content in a popover and reports that it closed', async () => {
+    const onClose = vi.fn()
+    const onItemChange = vi.fn()
+    const parts = (options: Record<string, unknown>) => () => [
+      h(GraphLoading, null, () => 'One moment'),
+      h(
+        GraphPopover,
+        { onClose, onItemChange, ...options },
+        { default: ({ item }: { item: GraphItem }) => `Kind: ${item.type}` }
+      )
+    ]
+    await render({}, parts({}))
+    expect(onItemChange).not.toHaveBeenCalled()
+    await render({}, parts({ nodeId: 'orders' }))
+    const popover = document.querySelector(
+      '[role="region"][aria-label="Orders"]'
+    )!
+    expect(popover.textContent).toContain('Kind: node')
+    popover.querySelector('button')!.click()
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onItemChange).toHaveBeenLastCalledWith(null)
+    await render({}, parts({ edgeId: 'b' }))
+    expect(popover.textContent).toContain('edge')
   })
 
   it('opens a menu with the latest entries', async () => {

@@ -92,8 +92,11 @@ function snapshot(): RenderSnapshot {
   return frames.at(-1)!
 }
 
-function mount(options: WebGLGraphRendererOptions = {}) {
-  const document = { createElement: () => new FakeElement(document) }
+function mount(options: WebGLGraphRendererOptions = {}, page = {}) {
+  const document = {
+    ...page,
+    createElement: (): FakeElement => new FakeElement(document)
+  }
   const container = document.createElement()
   const renderer = new WebGLGraphRenderer({ pixelRatio: () => 1, ...options })
   renderer.mount(container as unknown as HTMLElement)
@@ -178,6 +181,31 @@ describe('WebGLGraphRenderer in a browser', () => {
 
     renderer.destroy()
     expect(() => renderer.invalidateLabels()).toThrow('destroyed')
+  })
+
+  it('draws once when a web font of its labels arrives late', async () => {
+    const fonts = new EventTarget()
+    const { renderer, labels } = mount({}, { fonts })
+    renderer.render(snapshot())
+    const family = snapshot().labels[0].style.fontFamily.split(',')[0]
+    const load = (name: string) =>
+      fonts.dispatchEvent(
+        Object.assign(new Event('loadingdone'), {
+          fontfaces: [{ family: name }]
+        })
+      )
+    labels.text.length = 0
+    load('Other Font')
+    await Promise.resolve()
+    expect(labels.text).toEqual([])
+    load(family)
+    await Promise.resolve()
+    expect(labels.text).toEqual(['Alpha'])
+    renderer.unmount()
+    load(family)
+    await Promise.resolve()
+    expect(labels.text).toEqual(['Alpha'])
+    renderer.destroy()
   })
 
   it('repaints after losing and restoring the context without an engine', () => {

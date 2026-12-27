@@ -1,27 +1,45 @@
-import { createApp, defineComponent, h, shallowRef } from 'vue'
-import type { GraphId, GraphNode } from '@graphspotlight/core'
+import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
+import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
+  GraphEngine,
   GraphFilterFacet,
   GraphItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphStyleField,
+  GraphStyleRules
 } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
+  getHideMenuItems,
   Graph,
   GraphContextMenu,
   GraphControls,
+  GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
+  GraphLoading,
+  GraphNeighborhood,
   GraphMinimap,
   GraphPanel,
+  GraphPopover,
   GraphSearch,
+  GraphStylePicker,
   GraphTimeline,
   useGraphView,
   type GraphExpose,
   type GraphFilterExpose,
+  type GraphFilterRanges,
+  type GraphHiddenItems,
+  type GraphLegendItem,
+  type GraphLegendScale,
+  type GraphLegendSection,
   type GraphPanelPosition,
   type GraphSearchExpose,
-  type GraphTimelineExpose
+  type GraphStyleChoice,
+  type GraphStylePickerExpose,
+  type GraphTimelineExpose,
+  type RenderThemeInput
 } from '@graphspotlight/vue'
 
 const services = {
@@ -106,7 +124,7 @@ const ServiceMap = defineComponent(() => {
       },
       () => [
         h(GraphPanel, null, () => h(CenterButton)),
-        h(GraphControls),
+        h(GraphControls, { showMove: true }),
         h(GraphMinimap, { label: 'Service overview' })
       ]
     ),
@@ -249,6 +267,118 @@ const TimelineGraph = defineComponent(() => {
   ]
 })
 
+// The colors of the graph and its legend. Scales of the renderer package fit too.
+const colors: GraphLegendScale = {
+  legend: [
+    { kind: 'value', input: 'app', output: '#2563eb' },
+    { kind: 'value', input: 'service', output: '#d97706' },
+    { kind: 'missing', input: null, output: '#64748b' }
+  ]
+}
+const colorOf = (kind?: string) =>
+  String(colors.legend.find(({ input }) => input === (kind ?? null))?.output)
+const network = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { kind: 'app' } },
+    { id: 'search', label: 'Search', data: { kind: 'service' } },
+    { id: 'chat', label: 'Chat', data: { kind: 'service' } },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-search', source: 'web', target: 'search' },
+    { id: 'web-chat', source: 'web', target: 'chat' },
+    { id: 'chat-mail', source: 'chat', target: 'mail', label: 'planned' }
+  ]
+}
+const networkStyles: GraphStyleRules<{ kind: string }> = {
+  nodes: [
+    {
+      id: 'kind',
+      appearance: ({ data }) => ({ node: { fill: colorOf(data?.kind) } })
+    }
+  ],
+  edges: [
+    {
+      id: 'planned',
+      when: ({ label }) => label === 'planned',
+      appearance: { edge: { strokeDash: [6, 4] } }
+    }
+  ]
+}
+const planned: GraphLegendItem = {
+  label: 'Planned',
+  color: '#64748b',
+  size: 2,
+  dashed: true,
+  edge: (edge) => edge.label === 'planned'
+}
+const web: GraphLegendItem = { label: 'Start', node: ({ id }) => id === 'web' }
+const kinds: Record<string, string> = { app: 'App', service: 'Service' }
+const kindSection: GraphLegendSection<{ kind: string }> = {
+  title: 'Kind',
+  scale: colors,
+  nodeValue: (node) => node.data?.kind,
+  format: (kind) => (kind === null ? 'Unknown' : kinds[kind]!),
+  items: [web]
+}
+const lineSection: GraphLegendSection = {
+  title: 'Lines',
+  scale: { legend: [{ kind: 'value', input: 'used', output: '#94a3b8' }] },
+  edgeValue: (edge) => (edge.label === 'planned' ? undefined : 'used'),
+  format: () => 'In use',
+  items: [planned]
+}
+const legendSections = [kindSection, lineSection]
+
+const LegendGraph = defineComponent(() => () => [
+  h('h2', 'Explain colors and lines'),
+  h(
+    Graph,
+    {
+      graph: network,
+      styleRules: networkStyles,
+      ariaLabel: 'Services by kind',
+      class: 'graph',
+      style: 'height: 26rem'
+    },
+    () => h(GraphLegend, { sections: legendSections })
+  )
+])
+
+const PeriodGraph = defineComponent(() => {
+  const years = shallowRef<readonly [number, number]>([2020, 2022])
+  const timeline = shallowRef<GraphTimelineExpose | null>(null)
+  const moveOn = () => {
+    const span = timeline.value?.getSpan()
+    if (span) timeline.value?.setSpan([span[0] + 1, span[1] + 1])
+  }
+  return () => [
+    h('h2', 'Select a period'),
+    h(
+      Graph,
+      {
+        graph: history,
+        ariaLabel: 'Services that started in a period',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphTimeline, {
+          ref: timeline,
+          nodeTime: yearOf,
+          labels: { group: 'Period' },
+          selectSpan: true,
+          defaultSpan: years.value,
+          compareSelection: true,
+          onSpanChange: (span: readonly [number, number]) =>
+            (years.value = span)
+        })
+    ),
+    h('button', { type: 'button', onClick: moveOn }, 'One year later'),
+    h('output', { 'aria-label': 'Shown period' }, years.value.join(' to '))
+  ]
+})
+
 interface Owned {
   team: string
 }
@@ -260,9 +390,19 @@ const owned = {
     { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
   ],
   edges: [
-    { id: 'web-orders', source: 'web', target: 'orders' },
-    { id: 'orders-payments', source: 'orders', target: 'payments' },
-    { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+    { id: 'web-orders', source: 'web', target: 'orders', directed: true },
+    {
+      id: 'orders-payments',
+      source: 'orders',
+      target: 'payments',
+      directed: true
+    },
+    {
+      id: 'payments-ledger',
+      source: 'payments',
+      target: 'ledger',
+      directed: true
+    }
   ]
 }
 const facets: GraphFilterFacet<Owned>[] = [
@@ -273,6 +413,7 @@ const ExploreGraph = defineComponent(() => {
   const chosen = shallowRef('None')
   const search = shallowRef<GraphSearchExpose | null>(null)
   const filter = shallowRef<GraphFilterExpose | null>(null)
+  const focused = shallowRef<string | null>(null)
   const menu = (target: GraphMenuTarget<Owned>) => [
     target.type === 'node' && {
       label: 'Open runbook',
@@ -298,7 +439,14 @@ const ExploreGraph = defineComponent(() => {
               ? `Ask the ${item.node.data?.team} team`
               : 'A call between two services'
         }),
-        h(GraphContextMenu, { items: menu })
+        h(GraphContextMenu, { items: menu }),
+        h(GraphNeighborhood, {
+          nodeId: focused.value,
+          steps: 2,
+          direction: 'in',
+          others: 'hide',
+          fitToView: true
+        })
       ]
     ),
     // Your own buttons can use the controls too.
@@ -318,7 +466,218 @@ const ExploreGraph = defineComponent(() => {
       },
       'Only finance'
     ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => (focused.value = focused.value ? null : 'payments')
+      },
+      'Only what leads to payments'
+    ),
     h('output', { 'aria-label': 'Chosen entry' }, chosen.value)
+  ]
+})
+
+interface Machine {
+  readonly hall: string
+  readonly load: number
+}
+/** Invented machines with their load in percent. */
+const machines: RawGraph<Machine> = {
+  nodes: [
+    { id: 'press', label: 'Press', data: { hall: 'A', load: 20 } },
+    { id: 'saw', label: 'Saw', data: { hall: 'A', load: 45 } },
+    { id: 'drill', label: 'Drill', data: { hall: 'B', load: 70 } },
+    { id: 'oven', label: 'Oven', data: { hall: 'B', load: 95 } }
+  ],
+  edges: [
+    { id: 'press-saw', source: 'press', target: 'saw' },
+    { id: 'saw-drill', source: 'saw', target: 'drill' },
+    { id: 'drill-oven', source: 'drill', target: 'oven' }
+  ]
+}
+const machineFields: GraphStyleField<Machine>[] = [
+  { label: 'Load', nodeValue: ({ data }) => data?.load },
+  { label: 'Hall', nodeValue: ({ data }) => data?.hall }
+]
+const machineFacets: GraphFilterFacet<Machine>[] = [
+  { label: 'Load', range: true, nodeValue: ({ data }) => data?.load }
+]
+
+const MachineGraph = defineComponent(() => {
+  const change = shallowRef('None')
+  const filter = shallowRef<GraphFilterExpose | null>(null)
+  const picker = shallowRef<GraphStylePickerExpose | null>(null)
+  return () => [
+    h('h2', 'Narrow down and color by data'),
+    h(
+      Graph,
+      {
+        graph: machines,
+        ariaLabel: 'Machines',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphStylePicker, {
+          ref: picker,
+          fields: machineFields,
+          connections: true,
+          defaultColorBy: 'Load',
+          onChoiceChange: ({ colorBy }: GraphStyleChoice) =>
+            (change.value = `Color: ${colorBy}`)
+        }),
+        h(GraphFilter, {
+          ref: filter,
+          position: 'top-left',
+          facets: machineFacets,
+          hideUnconnected: true,
+          others: 'hide',
+          onRangesChange: ({ Load }: GraphFilterRanges) =>
+            (change.value = Load ? `Load from ${Load[0]}` : 'Every load')
+        }),
+        h(GraphContextMenu, { items: hideMenu }),
+        h(GraphHiddenNote, {
+          onHiddenItemsChange: ({ nodeIds }: GraphHiddenItems) =>
+            (change.value = `Hidden: ${nodeIds.join(', ') || 'None'}`)
+        })
+      ]
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          const isLimited = filter.value?.getRanges().Load !== undefined
+          filter.value?.setRanges(isLimited ? {} : { Load: [50, null] })
+        }
+      },
+      'Busy machines only'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          const isLoad = picker.value?.getChoice().colorBy === 'Load'
+          picker.value?.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+        }
+      },
+      'Color by hall or load'
+    ),
+    h('output', { 'aria-label': 'Last change' }, change.value)
+  ]
+})
+const hideMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+  getHideMenuItems(engine, target)
+
+const PopoverGraph = defineComponent(() => {
+  const shown = shallowRef('None')
+  const tour = shallowRef<string | null>(null)
+  return () => [
+    h('h2', 'Show a popover at a node'),
+    h(
+      Graph,
+      {
+        graph: owned,
+        ariaLabel: 'Services with a popover',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphLoading, { delayMs: 200, labels: { loading: 'One moment' } }),
+        // Without `nodeId` it belongs to the selected node or edge.
+        h(
+          GraphPopover,
+          {
+            ...(tour.value && { nodeId: tour.value }),
+            side: 'right',
+            labels: { close: 'Close popover' },
+            onClose: () => (tour.value = null),
+            onItemChange: (item: GraphItem<Owned> | null) =>
+              (shown.value =
+                item?.type === 'node' ? String(item.node.label) : 'None')
+          },
+          {
+            default: ({ item }: { item: GraphItem<Owned> }) =>
+              item.type === 'node'
+                ? `Owned by ${item.node.data?.team}`
+                : 'A call between two services'
+          }
+        )
+      ]
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => (tour.value = 'ledger') },
+      'Point at the ledger'
+    ),
+    h('output', { 'aria-label': 'Popover at' }, shown.value)
+  ]
+})
+
+const kitchen = ['Oven', 'Sink', 'Fridge', 'Shelf'].map((id) => ({
+  id,
+  label: id
+}))
+
+const pinTheme: RenderThemeInput = {
+  pin: { position: 'top-right', color: '#b45309' }
+}
+
+// Dragging pins a node. New nodes land next to their neighbor.
+const PinnedGraph = defineComponent(() => {
+  const pinned = shallowRef<readonly GraphId[]>(['Oven'])
+  const lamps = shallowRef(0)
+  const graph = computed(() => {
+    const added = Array.from({ length: lamps.value }, (_, index) => ({
+      id: `Lamp ${index + 1}`,
+      label: `Lamp ${index + 1}`
+    }))
+    return {
+      nodes: [...kitchen, ...added],
+      edges: [
+        ...['Sink', 'Fridge', 'Shelf'].map((target) => ({
+          id: `Oven to ${target}`,
+          source: 'Oven',
+          target
+        })),
+        ...added.map(({ id }) => ({
+          id: `to ${id}`,
+          source: 'Oven',
+          target: id
+        }))
+      ]
+    }
+  })
+  return () => [
+    h('h2', 'Pin nodes and make room'),
+    h(Graph, {
+      graph: graph.value,
+      graphUpdatePolicy: 'preserve',
+      makeRoom: true,
+      pinOnDrag: true,
+      // In a template: v-model:pinned-node-ids="pinned"
+      pinnedNodeIds: pinned.value,
+      'onUpdate:pinnedNodeIds': (ids: readonly GraphId[]) => {
+        pinned.value = ids
+      },
+      theme: pinTheme,
+      ariaLabel: 'Kitchen plan',
+      class: 'graph',
+      style: 'height: 26rem'
+    }),
+    h('button', { type: 'button', onClick: () => lamps.value++ }, 'Add a lamp'),
+    h(
+      'button',
+      { type: 'button', onClick: () => (pinned.value = []) },
+      'Unpin all'
+    ),
+    h(
+      'output',
+      { 'aria-label': 'Pinned nodes' },
+      pinned.value.join(', ') || 'None'
+    )
   ]
 })
 
@@ -328,5 +687,10 @@ createApp(() => [
   h(OrgChart),
   h(FixedChart),
   h(TimelineGraph),
-  h(ExploreGraph)
+  h(LegendGraph),
+  h(PeriodGraph),
+  h(ExploreGraph),
+  h(MachineGraph),
+  h(PopoverGraph),
+  h(PinnedGraph)
 ]).mount('#app')
