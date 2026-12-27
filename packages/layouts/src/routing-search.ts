@@ -1,6 +1,7 @@
 import type { GraphId, Point } from '@graphspotlight/core'
 import type {
   ObstaclePortSide,
+  ObstacleRouterOptions,
   ResolvedObstacleRouterOptions
 } from './obstacle-router-options.js'
 import {
@@ -22,6 +23,10 @@ const sideNames: readonly ObstaclePortSide[] = [
   'bottom',
   'left'
 ]
+
+/** Without a limit of the application, each edge adds this much to the limits. */
+const VISITED_PER_EDGE = 1000
+const CHECKS_PER_EDGE = 5000
 
 /** Longest work between two chances for the page to respond. */
 const YIELD_MS = 8
@@ -120,6 +125,23 @@ export function createRoutingBox(
   )
     throw new RangeError('Routing bounds are not representable.')
   return Object.freeze(box)
+}
+
+/** The work limits for this many edges, unless the application has set its own. */
+export function limitsFor(
+  resolved: ResolvedObstacleRouterOptions,
+  given: ObstacleRouterOptions,
+  edges: number
+): ResolvedObstacleRouterOptions {
+  return {
+    ...resolved,
+    maxVisited:
+      given.maxVisited ??
+      Math.max(resolved.maxVisited, edges * VISITED_PER_EDGE),
+    maxSegmentChecks:
+      given.maxSegmentChecks ??
+      Math.max(resolved.maxSegmentChecks, edges * CHECKS_PER_EDGE)
+  }
 }
 
 /** Counts the work of one run and lets the page respond in between. */

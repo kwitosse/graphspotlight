@@ -12,6 +12,7 @@ import {
   createRouteJob,
   createRoutingBox,
   createRoutingBudget,
+  limitsFor,
   pairOf,
   readRoutedEdge,
   routeJobs,
@@ -64,6 +65,7 @@ export class ObstacleRouter<
   })
   readonly options: ResolvedObstacleRouterOptions
   private activeRun?: { stopped?: LayoutAbortReason }
+  private readonly given: ObstacleRouterOptions
   private disposed = false
   private cache = new Map<string, CachedRoute>()
   private groups = new Map<string, readonly string[]>()
@@ -71,6 +73,7 @@ export class ObstacleRouter<
 
   constructor(options: ObstacleRouterOptions = {}) {
     this.options = resolveObstacleRouterOptions(options)
+    this.given = { ...options }
   }
 
   getDiagnostics(): ObstacleRoutingDiagnostics | null {
@@ -172,7 +175,10 @@ export class ObstacleRouter<
           : Object.freeze(keys)
       )
     }
-    const budget = createRoutingBudget(this.options, check)
+    const budget = createRoutingBudget(
+      limitsFor(this.options, this.given, edges.length),
+      check
+    )
     const jobs = edges.map((edge) => {
       const source = byKey.get(edge.sourceKey)!,
         target = byKey.get(edge.targetKey)!

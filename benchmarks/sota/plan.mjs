@@ -113,6 +113,16 @@ export function createPlan({ quick }) {
         'real-graphspotlight-files'
       ])
     add('routing', graph, 'routing', { graph, ...timed })
+  // ELK routes edges only together with its own layout.
+  if (!quick)
+    for (const graph of ['dag-100', 'dag-500', 'real-hono-imports'])
+      for (const library of [OWN, 'elk'])
+        add('routing', `${graph}, nodes from ELK`, 'routing', {
+          graph,
+          library,
+          nodesFrom: 'elk',
+          ...timed
+        })
 
   for (const [method, graph] of [
     ['automatic', 'clustered-1000'],

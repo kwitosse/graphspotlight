@@ -80,8 +80,8 @@ your router does not include these runs.
 
 ## How lines are chosen
 
-The router looks for short paths with few bends and few crossings. Each path
-follows the sides of the rectangles, so it stays close to its two nodes.
+The router looks for short paths with few bends and few crossings. A path accepts
+a detour of half a node size to avoid crossing one other edge. Each path follows the sides of the rectangles, so it stays close to its two nodes.
 
 Edges without a common node get their own lines. After the search, the router
 moves lines that lie on top of each other `laneSpacing` world units apart. In a
@@ -101,17 +101,19 @@ edge ID of the displayed route.
 
 ## Work limits and cancellation
 
-Defaults are 40,000 grid points per search, 100,000 visited search entries and
-2,000,000 rectangle/segment checks across a run. Short edges are routed first, so
-long edges are the first to miss out when a limit is reached. Each search starts
-in the area around its two nodes and looks further only if it has to. Separating
-the lines uses the same check limit. If it runs out there, the routes stay
-valid but some lines remain on top of each other. These are work bounds, not latency
-or supported-node-count guarantees. The coordinate grid is suited to small and
-medium measured diagrams; dense/large graphs can reach its explicit limits.
-For example, a layered diagram with 200 cards and 273 edges is routed
-completely with the defaults, while a loose grid of 1,000 cards with 1,500 edges
-needs a higher `maxVisited`.
+Each search may use 40,000 grid points. A whole run may visit 100,000 search
+entries and make 2,000,000 rectangle and segment checks. For more than 100 edges,
+the limit is 1,000 entries for each edge instead, and for more than 400 edges it is
+5,000 checks for each edge. A limit that you set yourself counts for the whole run.
+
+Short edges are routed first, so long edges are the first to miss out when a limit
+is reached. Each search starts in the area around its two nodes and looks further
+only if it has to. Separating the lines uses the same check limit. If it runs out
+there, the routes stay valid but some lines remain on top of each other. These are
+work bounds, not latency or supported-node-count guarantees. For example, the
+defaults are enough for 1,000 nodes with 1,900 edges in groups, and for a crowded
+picture of 325 files with 1,356 imports. Such a run takes between a third of a
+second and a second, and the page can respond in between.
 
 Diagnostics contain `routed`, `reused`, `no-path` or `work-limit` for each edge,
 plus actual intersection checks and visited entries. `getDiagnostics()` describes
