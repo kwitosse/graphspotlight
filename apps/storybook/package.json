@@ -33,12 +33,12 @@
     "@graphspotlight/spatial": "workspace:*",
     "@graphspotlight/svelte": "workspace:*",
     "@graphspotlight/vue": "workspace:*",
-    "@storybook/react-vite": "10.6.9",
+    "@storybook/react-vite": "10.6.11",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "storybook": "10.6.9",
+    "storybook": "10.6.11",
     "typescript": "5.9.3",
     "vite": "5.4.21"
   }
