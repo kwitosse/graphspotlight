@@ -1,0 +1,59 @@
+{
+    "tasks": {
+        "open the graph": {
+            "steps": 0,
+            "solved": true,
+            "ms": {
+                "median": 873.2000000001863,
+                "p95": 881.2999999998137
+            },
+            "blockedMs": 489
+        },
+        "find a service": {
+            "steps": 3,
+            "solved": true,
+            "ms": {
+                "median": 2110.7000000001863,
+                "p95": 2138.5999999996275
+            },
+            "blockedMs": 278
+        },
+        "see its neighbors in another team": {
+            "steps": 2,
+            "solved": true,
+            "ms": {
+                "median": 595.3000000002794,
+                "p95": 612.4000000003725
+            },
+            "blockedMs": 147
+        },
+        "go back to the overview": {
+            "steps": 4,
+            "solved": true,
+            "ms": {
+                "median": 1082.8000000002794,
+                "p95": 1097.5999999996275
+            },
+            "blockedMs": 302
+        },
+        "find what failed in a team": {
+            "steps": 5,
+            "solved": true,
+            "ms": {
+                "median": 838.7999999988824,
+                "p95": 864.7999999993481
+            },
+            "blockedMs": 457
+        },
+        "open it without own groups": {
+            "steps": 0,
+            "solved": true,
+            "ms": {
+                "median": 2194.1999999997206,
+                "p95": 2212.100000000559
+            },
+            "blockedMs": 452
+        }
+    },
+    "errors": []
+}
