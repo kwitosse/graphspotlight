@@ -13,6 +13,10 @@ import {
 } from '@graphspotlight/renderer/internal'
 import { createRenderSnapshot } from './engine-render-snapshot.js'
 import type { GraphEngine } from './graph-engine.js'
+import {
+  readGroupBoxPadding,
+  type GraphGroupBoxPadding
+} from './group-box-padding.js'
 import { groupTint, namePaper } from './group-style.js'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
 import type { GraphViewSnapshot } from './view.js'
@@ -52,7 +56,9 @@ export function groupLevels(
 /** World rectangles around the visible members of open groups. */
 export function groupRectangles<N, E>(
   groups: readonly GraphViewGroupSnapshot[],
-  layer: Pick<GraphLayerContext<N, E>, 'snapshot'>,
+  layer: {
+    readonly snapshot: Pick<GraphLayerContext<N, E>['snapshot'], 'nodes'>
+  },
   padding: number,
   nestedPadding: number
 ): readonly GroupRectangle[] {
@@ -127,20 +133,16 @@ export function groupBoxAt<N, E>(
   return found?.group
 }
 
-/** Room around the nodes of a group that belongs to its box. */
-export interface GraphGroupBoxPadding {
-  /** Defaults to 16. */
-  readonly padding?: number
-  /** Extra room for every level of open groups inside. Defaults to 0. */
-  readonly nestedPadding?: number
-}
-
 /** The innermost open group at a point on the surface. */
 export function pickGroupBox<N, E>(
   engine: GraphEngine<N, E>,
   point: Readonly<Point>,
-  { padding = 16, nestedPadding = 0 }: GraphGroupBoxPadding
+  options: GraphGroupBoxPadding
 ): GraphViewGroupSnapshot | undefined {
+  const { padding, nestedPadding } = {
+    ...engine['state'].groupBoxPadding,
+    ...options
+  }
   const viewport = engine.getViewport()
   const { x, y } = screenToWorld(viewport, point)
   const at = (y: number) => groupBoxAt(engine, { x, y }, padding, nestedPadding)
@@ -199,12 +201,7 @@ export function createGroupBackgroundLayer<N, E>(options: {
   /** Write each group's name on its top border. Defaults to false. */
   readonly labels?: boolean
 }): CanvasGraphLayer<N, E> {
-  const padding = options.padding ?? 16
-  const nestedPadding = options.nestedPadding ?? 0
-  if (
-    ![padding, nestedPadding].every((value) => value >= 0 && value < Infinity)
-  )
-    throw new Error('Group padding must be finite and nonnegative.')
+  const { padding, nestedPadding } = readGroupBoxPadding(options)
   const { fill = GROUP_FILL, stroke = GROUP_STROKE } = options
   const rectangles = (layer: GraphLayerContext<N, E>) =>
     groupRectangles(

@@ -1,3 +1,7 @@
+import {
+  GRAPHORA_EDGE_GROUPS_ATTRIBUTE,
+  type EdgeGroups
+} from '@graphspotlight/core'
 import type {
   GraphAttributes,
   GraphId,
@@ -486,7 +490,11 @@ export function evaluateGrouping<N, E>(
         : [...new Set(originals.flatMap(evidence))].sort(compareEdgeKeys)
     )
     let label = original?.label
-    let attributes = original?.attributes ?? emptyEdgeAttributes
+    let attributes = withSharedGroups(
+      original?.attributes ?? emptyEdgeAttributes,
+      originals,
+      ({ sourceKey }) => representative.get(sourceKey) !== bucket.source
+    )
     let summary
     if (aggregation) {
       const { config, guard } = aggregation
@@ -610,4 +618,36 @@ export function groupMembers(
   return groups
     .filter(({ id }) => inside.has(id))
     .flatMap(({ nodeIds = [] }) => nodeIds.map(String))
+}
+
+/**
+ * The attributes of a summary edge. It ends at an open group when all of its
+ * edges do. An undirected edge can run the other way than its summary.
+ */
+function withSharedGroups<E>(
+  attributes: GraphEdge<E>['attributes'],
+  edges: readonly GraphEdge<E>[],
+  isTurned: (edge: GraphEdge<E>) => boolean
+): GraphEdge<E>['attributes'] {
+  const named = edges.map((edge) => {
+    const value = edge.attributes[GRAPHORA_EDGE_GROUPS_ATTRIBUTE]
+    if (!value || typeof value !== 'object') return {}
+    const { source, target } = value as EdgeGroups
+    return isTurned(edge) ? { source: target, target: source } : value
+  }) as EdgeGroups[]
+  const shared = (end: keyof EdgeGroups) =>
+    named.every((groups) => groups[end] === named[0]?.[end])
+      ? named[0]?.[end]
+      : undefined
+  const [source, target] = [shared('source'), shared('target')]
+  const { [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: _before, ...others } = attributes
+  if (source === undefined && target === undefined)
+    return _before === undefined ? attributes : Object.freeze(others)
+  return Object.freeze({
+    ...others,
+    [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: Object.freeze({
+      ...(source !== undefined && { source }),
+      ...(target !== undefined && { target })
+    })
+  })
 }

@@ -72,6 +72,7 @@ wrapper for that.
 | Nodes, labels, directions | Yes                                       | Yes, also HTML and record labels              |
 | Edges and their labels    | All link types, chains and `&`            | Chains, node lists, subgraphs as ends         |
 | Groups                    | `subgraph`, nested                        | Clusters, nested                              |
+| Edges to groups           | Links to a subgraph                       | `lhead` and `ltail` with `compound=true`      |
 | Shapes                    | Bracket and `@{ shape: … }` forms         | `shape`, `style=rounded`                      |
 | Colors and lines          | `style`, `classDef`, `class`, `linkStyle` | `color`, `fillcolor`, `style`, `penwidth`     |
 | Arrowheads                | Arrow, circle, cross                      | `dir`, `arrowhead`, `arrowtail`               |
@@ -95,8 +96,8 @@ it occurs:
   drawn as a pill.
 - Fonts, text colors, gradients, images, themes and settings are not applied.
 - Hints that only move nodes, such as `rank=same` or invisible links, are left out.
-- An edge cannot end at a group. If a Mermaid link does, a node with the name of
-  the group appears inside it and takes the link.
+- A link between a Mermaid subgraph and its own content gets a node with the name
+  of the subgraph inside it.
 - Functions behind a Mermaid `click` are never called.
 
 ```ts

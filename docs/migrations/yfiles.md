@@ -28,8 +28,6 @@ the next section first.
 - **Your diagrams use tables or swimlanes that people edit.** Our
   [swimlane layout](../concepts/diagram-layouts.md) places nodes in lanes and draws
   them, but people cannot move or resize a lane.
-- **Edges connect to groups.** In GraphSpotlight, an edge connects two nodes. A
-  group only gets edges while it is collapsed.
 - **You need a contract.** GraphSpotlight is a public alpha without paid support
   or guaranteed response times. yWorks offers support by its developers.
 
@@ -98,8 +96,8 @@ engine.fitToView({ padding: 24, extent: 'rendered' })
 
 - yFiles nodes have no ID. If the tag does not contain one, keep a `Map` from
   node to a number and read it in `nodeId`.
-- `skippedEdges` contains the edges that start or end at a group. Decide which
-  node inside the group they mean.
+- An edge to a group ends at its box. `skippedEdges` contains edges with a loose
+  end, to an empty group, or between a group and its own content.
 - Styles, node sizes, ports, bends and further labels are not converted.
 - Leave out `keepPositions` and call `engine.runLayout()` to arrange the graph
   again.

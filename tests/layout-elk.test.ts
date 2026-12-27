@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import ELK from 'elkjs/lib/elk.bundled.js'
 
-import { createGraphStore } from '@graphspotlight/core'
+import {
+  createGraphStore,
+  GRAPHORA_EDGE_GROUPS_ATTRIBUTE
+} from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   ElkLayoutUnsupportedError,
@@ -531,6 +534,43 @@ describe('ELK layout adapter', () => {
       engine.destroy()
     }
   )
+
+  it('arranges a group as a whole when an edge starts or ends at it', async () => {
+    const to = (groups: object) => ({
+      attributes: { [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: groups }
+    })
+    const snapshot = createGraphStore({
+      nodes: ['before', 'first', 'last', 'after'].map((id) => ({ id })),
+      edges: [
+        {
+          id: 'in',
+          source: 'before',
+          target: 'last',
+          ...to({ target: 'team' })
+        },
+        { id: 'inside', source: 'first', target: 'last' },
+        {
+          id: 'out',
+          source: 'first',
+          target: 'after',
+          ...to({ source: 'team' })
+        }
+      ]
+    }).snapshot()
+    const layout = createElkLayout({ elk, direction: 'TB' })
+    const padding = { top: 40, right: 28, bottom: 28, left: 28 }
+    const groups = [{ id: 'team', nodeKeys: ['first', 'last'], padding }]
+    const boxes = snapshot.nodes.map(() => ({ width: 32, height: 32 }))
+    const { edges } = layout.createElkGraph(snapshot, boxes, groups)
+    expect(edges!.map(({ sources, targets }) => [sources, targets])).toEqual([
+      [['n0'], ['g0']],
+      [['n1'], ['n2']],
+      [['g0'], ['n3']]
+    ])
+    const { positions } = await layout.run(snapshot, { groups })
+    const y = positions.map(({ position }) => position.y)
+    expect(y).toEqual([...y].sort((a, b) => a - b))
+  })
 
   it('starts and ends edges at fixed places on their nodes', async () => {
     const snapshot = pipelineGraph()

@@ -25,6 +25,7 @@ import { MAX_LABELED_NODES } from './edge-label-room.js'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import {
   arrangeTurnedGroups,
+  findEdgeGroups,
   findTurnedGroups,
   type BoxDetails,
   type GroupDirections
@@ -225,11 +226,13 @@ export class HierarchicalLayout<
     context?: LayoutRunContext
   ): LayoutResult {
     const { direction, groupDirections, keepOrder, center } = this.options
+    const edgeGroups = findEdgeGroups(context?.groups, snapshot.edges)
     const turned = findTurnedGroups(
       context?.groups,
       snapshot.nodes,
       direction,
-      groupDirections
+      groupDirections,
+      edgeGroups
     )
     if (context === undefined || turned.length === 0)
       return this.place(snapshot, context)
@@ -240,7 +243,7 @@ export class HierarchicalLayout<
       maxLayersPerRow: undefined,
       center: { x: 0, y: 0 }
     }
-    return arrangeTurnedGroups(snapshot, context, turned, {
+    return arrangeTurnedGroups(snapshot, context, turned, edgeGroups, {
       direction,
       center,
       follows:
@@ -729,7 +732,8 @@ export class HierarchicalLayout<
         box: { x, y },
         boxSize: isPoint ? unmeasured : { width, height },
         center: centers.get(key)!,
-        bodySize: isPoint ? unmeasured : boxes.get(key)!.body
+        bodySize: isPoint ? unmeasured : boxes.get(key)!.body,
+        isGroup: details?.rooms.has(key) ?? false
       }
     })
     const wrap =

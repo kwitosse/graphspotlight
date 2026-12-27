@@ -24,8 +24,8 @@ the next section first.
 - **You use special diagrams**, such as swimlanes that people edit, or links with
   labels that are nodes themselves. Fishbone, tree map and swimlane
   [layouts](../concepts/diagram-layouts.md) exist here too.
-- **Links connect to groups or to other links.** In GraphSpotlight, an edge
-  connects two nodes. A group only gets edges while it is collapsed.
+- **Links connect to other links.** In GraphSpotlight, an edge connects nodes and
+  [groups](../concepts/nested-groups.md#connect-an-edge-to-a-group).
 - **You need a contract or a long release history.** GraphSpotlight is a public
   alpha without paid support. Northwoods sells support with its licenses.
 
@@ -88,8 +88,8 @@ model uses others, for example through `nodeKeyProperty`, change them here.
   server. The model has added missing keys.
 - Links get an ID when they have a `key`. You need it to update an edge later
   with `reconcileGraph`.
-- `skippedLinks` contains links with a loose end or with a group at one end.
-  Decide which node inside the group they mean.
+- A link to a group ends at its box. `skippedLinks` contains links with a loose
+  end, to an empty group, or between a group and its own content.
 - Templates, sizes, ports and link points are not converted. Every field stays
   available in `node.data`.
 

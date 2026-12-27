@@ -43,6 +43,8 @@ Saved positions stay as they are. Everything else can look different after the u
 - The node of a closed group moves along when all nodes inside move by the same
   distance. Before, it stayed at its old place.
 - A `direction` inside a Mermaid subgraph is read. It no longer appears in `issues`.
+- A Mermaid link to a subgraph ends at its box. Before, the import added a node with
+  the name of the subgraph for it.
 - Setting `layout` back to `undefined` arranges the graph again if your data has no
   positions. Before, open groups could stay on top of each other.
 
@@ -60,6 +62,10 @@ Saved positions stay as they are. Everything else can look different after the u
 - **Drag a group by its box:** `dragGroups` in the option `interactive` moves a group with
   everything in it, in all four frameworks and with `attachGraphInput`. Closed groups
   move by their node. Undo takes one step.
+- **Edges to groups:** an edge that names a group in the attribute `graphora:edgeGroups`
+  ends at the box of the open group. The hierarchical and the ELK layout route it, and
+  the Mermaid and Graphviz imports write it. The edge still connects two nodes, so
+  saved graphs stay valid.
 - **Go to a hidden node in React:** `centerOnNode(id, { reveal: true })` opens closed
   groups and branches first.
 - **Moving between layouts:** `animate: true` in `layoutOptions` moves nodes, bent

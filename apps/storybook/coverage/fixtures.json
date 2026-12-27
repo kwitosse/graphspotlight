@@ -24,6 +24,7 @@
   "dependency-analysis": "explore",
   "display-detail": "visuals",
   "edge-bundling": "visuals",
+  "edge-groups": "layout",
   "edge-hit-distance": "visuals",
   "edge-label-path-anchor": "visuals",
   "editing": "edit",

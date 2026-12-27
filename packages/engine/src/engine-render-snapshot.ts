@@ -44,6 +44,11 @@ import {
   type EvaluatedStyles
 } from './style-rules.js'
 import { resolveEdgeAnchors } from './edge-anchors.js'
+import {
+  createEdgeBoxes,
+  hasEdgeBoxes,
+  type EdgeBoxes
+} from './edge-group-ends.js'
 import { projectGroupedInteraction } from './semantic-interaction.js'
 import type { AdditionalLabel } from './additional-labels.js'
 
@@ -193,9 +198,11 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     isSourceOnlyView(snapshot) ? NO_PROVENANCE : snapshot.provenance.edges,
     () => runtime.engine.store.snapshot().edges
   )
+  const boxes = createEdgeBoxes(runtime, snapshot, nodes)
   const edges = snapshot.edges.map((edge) =>
     createEdgeRecord(
       runtime,
+      boxes,
       edge,
       renderNodes.get(edge.sourceKey),
       renderNodes.get(edge.targetKey),
@@ -358,6 +365,8 @@ function markPinned(
 
 function createEdgeRecord<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
+  /** Null when no edge ends at a group. */
+  boxes: EdgeBoxes | null,
   edge: GraphEdge<EdgeData>,
   anchorSource: RenderNode<NodeData> | undefined,
   anchorTarget: RenderNode<NodeData> | undefined,
@@ -391,8 +400,8 @@ function createEdgeRecord<NodeData, EdgeData>(
           edgeCount
         })
 
-  const sourcePoint = anchorSource?.position ?? origin
-  const targetPoint = anchorTarget?.position ?? origin
+  const sourceCenter = anchorSource?.position ?? origin
+  const targetCenter = anchorTarget?.position ?? origin
   const resolveAnchors =
     runtime.edgeAnchors !== null &&
     provenance === undefined &&
@@ -405,8 +414,18 @@ function createEdgeRecord<NodeData, EdgeData>(
         target: anchorTarget
       })
     : undefined
+  const cut = boxes?.cut(edge, {
+    points: anchors?.waypoints
+      ? [sourceCenter, ...anchors.waypoints, targetCenter]
+      : (route ?? [sourceCenter, targetCenter]),
+    source: anchors?.sourceAnchor,
+    target: anchors?.targetAnchor
+  })
+  const sourcePoint = cut?.source ?? sourceCenter
+  const targetPoint = cut?.target ?? targetCenter
   if (
     cached &&
+    cut === undefined &&
     cached.record.sourcePoint === sourcePoint &&
     cached.record.targetPoint === targetPoint &&
     cached.record.provenance === provenance &&
@@ -438,15 +457,25 @@ function createEdgeRecord<NodeData, EdgeData>(
     attributes: edge.attributes,
     directed: edge.directed,
     ...(provenance === undefined ? {} : { provenance }),
-    ...(anchors?.waypoints
-      ? {
-          route: Object.freeze([sourcePoint, ...anchors.waypoints, targetPoint])
-        }
-      : route === undefined
-        ? {}
-        : { route }),
-    ...(anchors?.sourceAnchor ? { sourceAnchor: anchors.sourceAnchor } : {}),
-    ...(anchors?.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
+    ...(cut
+      ? cut.points.length > 2 && { route: cut.points }
+      : anchors?.waypoints
+        ? {
+            route: Object.freeze([
+              sourcePoint,
+              ...anchors.waypoints,
+              targetPoint
+            ])
+          }
+        : route === undefined
+          ? {}
+          : { route }),
+    ...((cut?.source ?? anchors?.sourceAnchor)
+      ? { sourceAnchor: cut?.source ?? anchors?.sourceAnchor }
+      : {}),
+    ...((cut?.target ?? anchors?.targetAnchor)
+      ? { targetAnchor: cut?.target ?? anchors?.targetAnchor }
+      : {}),
     style
   })
   cache.edges.set(edge, {
@@ -541,7 +570,8 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     cached.interactionStyles !== runtime.interactionStyles ||
     cached.layoutArtifacts !== currentLayoutArtifacts(runtime) ||
     runtime.edgeAnchors !== null ||
-    runtime.additionalLabels.length > 0
+    runtime.additionalLabels.length > 0 ||
+    hasEdgeBoxes(view)
   )
     return null
   const previous = cached.snapshot
@@ -622,6 +652,7 @@ function patchRenderSnapshot<NodeData, EdgeData>(
       prepareEdge(
         createEdgeRecord(
           runtime,
+          null,
           view.edges[place],
           newNodes.get(source) ?? previous.nodes[source],
           newNodes.get(target) ?? previous.nodes[target],
