@@ -17,6 +17,7 @@ import {
   type CanvasImageAsset,
   type CanvasImageVisualOptions,
   type GraphSvgExport,
+  type GraphSvgExportOptions,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
@@ -990,6 +991,127 @@ describe('standalone vector export', () => {
     expect(() =>
       renderer.exportSvg({ unsupportedVisuals: 'raster', maxRasterPixels: 10 })
     ).toThrow('raster allocation')
+  })
+  it('shows every detail of the whole graph when the live view shows few', () => {
+    const { renderer } = mounted()
+    const base = fixture()
+    const names = Array.from({ length: 40 }, (_, index) => `Service ${index}`)
+    renderer.render({
+      ...base,
+      nodes: names.map((name, index) => ({
+        ...base.nodes[0],
+        id: name,
+        key: name,
+        position: { x: (index % 8) * 200, y: Math.floor(index / 8) * 200 }
+      })),
+      edges: [],
+      labels: names.map((name, index) => ({
+        ...base.labels[0],
+        position: { x: (index % 8) * 200, y: Math.floor(index / 8) * 200 },
+        id: `label ${name}`,
+        ownerId: name,
+        ownerKey: name,
+        text: name
+      })),
+      viewport: createViewport({
+        width: 300,
+        height: 200,
+        zoom: 0.5,
+        minZoom: 0.1
+      }),
+      displayDetail: {
+        mode: 'auto',
+        nodeLabels: 'important',
+        edgeLabels: 'important',
+        arrows: true
+      }
+    })
+    const shown = (options: GraphSvgExportOptions) =>
+      names.filter((name) =>
+        renderer.exportSvg(options).svg.includes(`>${name}<`)
+      ).length
+    expect(shown({ scope: 'graph' })).toBe(40)
+    expect(shown({ scope: 'selection', nodeIds: names.slice(0, 3) })).toBe(3)
+    // The visible part looks like the screen.
+    expect(shown({ scope: 'viewport' })).toBe(0)
+    // Too much for the limits: rather fewer details than no file.
+    expect(shown({ scope: 'graph', maxElements: 60 })).toBe(0)
+    expect(() =>
+      renderer.exportSvg({ scope: 'graph', maxElements: 5 })
+    ).toThrow('element')
+  })
+  it('fits a large graph into the limits, whatever the camera shows', () => {
+    const { renderer } = mounted()
+    const base = fixture()
+    const render = (zoom: number, far: number) =>
+      renderer.render({
+        ...base,
+        nodes: [
+          base.nodes[0],
+          { ...base.nodes[1], position: { x: far, y: 0 } }
+        ],
+        edges: [],
+        viewport: createViewport({
+          width: 300,
+          height: 200,
+          zoom,
+          minZoom: 0.1
+        })
+      })
+    const options = { scope: 'graph', scale: 'fit' } as const
+    render(0.2, 1000)
+    const small = renderer.exportSvg(options)
+    expect(small.scale).toBe(1)
+    render(2, 1000)
+    expect(renderer.exportSvg(options)).toEqual(small)
+    render(1, 20_000)
+    const large = renderer.exportSvg(options)
+    expect(large.width).toBeLessThanOrEqual(4096)
+    expect(large.width).toBeGreaterThan(3900)
+    expect(() => renderer.exportSvg({ scale: 'fit' })).toThrow(
+      'graph or selection'
+    )
+  })
+  it.each([
+    ['sharp in print', undefined, 66],
+    ['less sharp when it would not fit', 2000, 44],
+    ['at the screen size as a last resort', 500, 22]
+  ])('makes a picture of a custom visual %s', (_, maxRasterPixels, size) => {
+    const { renderer, canvases } = mounted()
+    renderer.setVisuals({
+      node: ({ id }) =>
+        id === 'a'
+          ? {
+              bounds: () => ({ minX: -10, minY: -10, maxX: 10, maxY: 10 }),
+              draw: vi.fn(),
+              hitTest: () => true
+            }
+          : null
+    })
+    renderer.render(fixture())
+    const encoded: number[] = []
+    const before = canvases.length
+    const originalPush = canvases.push.bind(canvases)
+    canvases.push = (...added) => {
+      for (const canvas of added)
+        canvas.toDataURL = () => {
+          encoded.push(canvas.width, canvas.height)
+          return png
+        }
+      return originalPush(...added)
+    }
+    const { svg } = renderer.exportSvg({
+      scope: 'selection',
+      nodeIds: ['a'],
+      unsupportedVisuals: 'raster',
+      ...(maxRasterPixels && { maxRasterPixels })
+    })
+    expect(canvases.length).toBeGreaterThan(before)
+    expect(encoded).toEqual([size, size])
+    // Its place in the drawing does not depend on its pixels.
+    expect(svg).toMatch(
+      /<use [^>]*width="22" height="22"|width="22" height="22"/
+    )
   })
   it('embeds one 256px raster for 1,000 placements and budgets distinct payloads', () => {
     const { renderer } = mounted()

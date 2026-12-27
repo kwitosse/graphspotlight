@@ -76,8 +76,12 @@ export interface GraphSvgExportOptions extends Pick<
   | 'maxDimension'
   | 'maxPixels'
 > {
-  /** World-to-SVG scale for graph and selection exports. Defaults to the current zoom. */
-  readonly scale?: number
+  /**
+   * World-to-SVG scale for graph and selection exports. Defaults to the current
+   * zoom. `'fit'` uses 1, or the largest smaller scale that stays within
+   * `maxDimension` and `maxPixels`, so the file does not depend on the camera.
+   */
+  readonly scale?: number | 'fit'
   readonly unsupportedVisuals?: 'omit' | 'error' | 'raster'
   readonly maxElements?: number
   readonly maxBytes?: number
@@ -150,25 +154,33 @@ export function svgSnapshotAtScale<N, E>(
   snapshot: RenderSnapshot<N, E>,
   scale: number
 ): RenderSnapshot<N, E> {
-  const detail = snapshot.displayDetail
   return {
-    ...snapshot,
+    ...withFullDetail(snapshot),
     // The crop planner measures in this detached view and centers the result
     // on its measured content. Live viewport bounds and center never enter it.
-    viewport: createViewport({ zoom: scale, minZoom: scale, maxZoom: scale }),
-    // Auto detail is a projection of the live camera and motion. Use full
-    // detail for an explicitly scaled export and honor the arrow preference.
-    displayDetail:
-      detail?.mode === 'auto'
-        ? {
-            mode: 'off',
-            arrows: detail.arrows,
-            nodeLabels: 'all',
-            edgeLabels: 'all',
-            nodeVisuals: 'all',
-            edgeVisuals: 'all'
-          }
-        : detail
+    viewport: createViewport({ zoom: scale, minZoom: scale, maxZoom: scale })
+  }
+}
+
+/**
+ * Auto detail follows the live camera and motion, but people zoom into an
+ * exported graph. It honors the arrow preference, and other modes stay.
+ */
+export function withFullDetail<N, E>(
+  snapshot: RenderSnapshot<N, E>
+): RenderSnapshot<N, E> {
+  const detail = snapshot.displayDetail
+  if (detail?.mode !== 'auto') return snapshot
+  return {
+    ...snapshot,
+    displayDetail: {
+      mode: 'off',
+      arrows: detail.arrows,
+      nodeLabels: 'all',
+      edgeLabels: 'all',
+      nodeVisuals: 'all',
+      edgeVisuals: 'all'
+    }
   }
 }
 
@@ -199,9 +211,11 @@ export function paintSvgSnapshot<N, E>(input: {
   layers: CanvasLayerRuntime<N, E>
   layerIds: ReadonlySet<string>
   options: GraphSvgExportOptions
+  detail: RasterDetail
   rasterize: (
     bounds: ScreenBounds,
-    draw: (context: CanvasRenderingContext2D) => void
+    draw: (context: CanvasRenderingContext2D) => void,
+    pixelsPerUnit?: number
   ) => string
 }): GraphSvgExport {
   const {
@@ -261,7 +275,7 @@ export function paintSvgSnapshot<N, E>(input: {
       omitted.push(Object.freeze(reference))
       return
     }
-    const href = rasterize(bounds, draw)
+    const href = rasterize(bounds, draw, input.detail.density)
     writer.primitives([
       {
         type: 'image',
@@ -462,6 +476,7 @@ export function paintSvgSnapshot<N, E>(input: {
     snapshot,
     input.images,
     rasterize,
+    input.detail.imagePixels,
     (id, embedded) =>
       (embedded ? raster : omitted).push({ ownerType: 'node', ownerId: id })
   )
@@ -651,7 +666,25 @@ export function paintSvgSnapshot<N, E>(input: {
   })
 }
 
-const MAX_SVG_IMAGE_PIXELS = 192
+/** How many pixels the pictures in an SVG have. */
+interface RasterDetail {
+  /** Pixels per CSS pixel of a custom visual without an `svg` hook. */
+  readonly density: number
+  /** Longest side of a node image. */
+  readonly imagePixels: number
+}
+
+/**
+ * From sharp in print to small. The export takes the first one that fits its
+ * limits, so that many pictures lose detail instead of making it fail.
+ */
+export const RASTER_DETAILS: readonly RasterDetail[] = [
+  { density: 3, imagePixels: 512 },
+  { density: 2, imagePixels: 384 },
+  { density: 1, imagePixels: 192 },
+  { density: 1, imagePixels: 96 },
+  { density: 1, imagePixels: 48 }
+]
 
 /** Writes images, icons and badges of nodes. Images become embedded PNGs. */
 class SvgNodeDecorations implements DecorationTarget {
@@ -664,6 +697,7 @@ class SvgNodeDecorations implements DecorationTarget {
     private readonly rasterize: Parameters<
       typeof paintSvgSnapshot
     >[0]['rasterize'],
+    private readonly maxPixels: number,
     private readonly report: (id: RenderNode['id'], embedded: boolean) => void
   ) {}
 
@@ -697,9 +731,9 @@ class SvgNodeDecorations implements DecorationTarget {
     const extent = nodeExtent(node)
     if (!(extent.x > 0 && extent.y > 0)) return true
     const longest = 2 * Math.max(extent.x, extent.y)
-    // Twice the drawn size stays sharp on dense screens and in print.
+    // Three times the drawn size stays sharp on dense screens and in print.
     const scale =
-      Math.max(1, Math.min(MAX_SVG_IMAGE_PIXELS, longest * zoom * 2)) / longest
+      Math.max(1, Math.min(this.maxPixels, longest * zoom * 3)) / longest
     const width = Math.ceil(2 * extent.x * scale),
       height = Math.ceil(2 * extent.y * scale)
     const key = JSON.stringify([

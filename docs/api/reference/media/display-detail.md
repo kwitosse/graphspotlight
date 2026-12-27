@@ -43,7 +43,9 @@ configuration, previous decisions and redraw scheduling; React applications may
 use the same public engine methods through their engine ref.
 
 Try the controls in the [routing example](../../vanilla/obstacle-routing/index.html).
-Current-viewport image export contains the detail actually displayed. The
+Current-viewport image export contains the detail actually displayed. Exports of
+the whole graph or a selection show every detail with `auto`, because people zoom
+into the file. The
 performance fixture accepts `?labels=all&detail=auto`; the manual harness accepts
 `--labels all --detail auto` (also off/minimal/structure-only). Compare identical
 fixtures, seeds and revisions. This is a display workload measurement, not an FPS

@@ -14,7 +14,11 @@ import type { GraphPdfSource } from '@graphspotlight/renderer/pdf'
 export async function downloadPdf(graph: GraphPdfSource) {
   // Loads the code for PDF files with the first download.
   const { exportGraphPdf } = await import('@graphspotlight/renderer/pdf')
-  const pdf = await exportGraphPdf(graph, { scope: 'graph', padding: 24 })
+  const pdf = await exportGraphPdf(graph, {
+    scope: 'graph',
+    scale: 'fit',
+    padding: 24
+  })
 
   const link = document.createElement('a')
   link.href = URL.createObjectURL(pdf.blob)
@@ -32,7 +36,8 @@ has no export.
 
 The file has one page of the size of the drawing. One CSS pixel is 0.75 points.
 `scope`, `padding`, `backgroundColor`, `scale`, `layers` and the limits work as in
-the [SVG export](svg-export.md). On a dark page, pass a `backgroundColor` that
+the [SVG export](svg-export.md). With `scale: 'fit'`, the file is the same at every zoom of
+the live view. On a dark page, pass a `backgroundColor` that
 fits the label color. `title` is the name that PDF viewers show.
 
 ## Fonts
@@ -54,6 +59,7 @@ export async function brandedPdf(graph: GraphPdfSource) {
   const load = async (url: string) => (await fetch(url)).arrayBuffer()
   return exportGraphPdf(graph, {
     scope: 'graph',
+    scale: 'fit',
     fonts: [
       { data: await load('/fonts/Inter-Medium.ttf'), family: 'Inter' },
       { data: await load('/fonts/NotoSansJP-Regular.ttf') }

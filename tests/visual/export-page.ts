@@ -1,0 +1,158 @@
+// Runs in the browser: draws a scene and compares its exports with the screen.
+import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
+import type {
+  GraphRenderer,
+  OnDemandCanvasGraphRenderer
+} from '@graphspotlight/renderer'
+import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
+import { exportGraphPdf, type GraphPdfFont } from '@graphspotlight/renderer/pdf'
+import { getDocument } from 'pdfjs-dist'
+// @ts-expect-error It has no types.
+import * as pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs'
+
+import type { ExportSceneName } from './export-scene-names'
+import { exportScenes, FONT } from './export-scenes'
+import { hasNear } from './pixels'
+
+// pdf.js then parses on this page, without a second script.
+Object.assign(globalThis, { pdfjsWorker: pdfWorker })
+
+export type ExportFormat = 'png' | 'svg' | 'pdf'
+
+const host = document.querySelector<HTMLElement>('#graph')!
+let renderer: GraphRenderer
+let engine: GraphEngine
+const fonts: GraphPdfFont[] = []
+
+/** Every machine then draws the same letters, on the screen and in a PDF. */
+async function useFont(base64: string, weight: number): Promise<void> {
+  const response = await fetch(`data:font/ttf;base64,${base64}`)
+  const data = await response.arrayBuffer()
+  const face = new FontFace(FONT, data, { weight: String(weight) })
+  document.fonts.add(await face.load())
+  fonts.push({ data, family: FONT, weight })
+}
+
+function draw(name: ExportSceneName, backend: 'canvas' | 'webgl'): void {
+  const scene = exportScenes[name]
+  const { theme } = scene.options
+  const label = { fontFamily: FONT, fontWeight: '400' }
+  const zoom = scene.zoom ?? 1
+  renderer = createGraphRenderer({
+    renderer: backend,
+    ...(scene.visuals && { visuals: scene.visuals }),
+    ...(scene.crossings && { crossings: scene.crossings })
+  })
+  engine = createGraphEngine({
+    ...scene.options,
+    renderer,
+    theme: { ...theme, label, edgeLabel: label },
+    viewport: {
+      width: host.clientWidth,
+      height: host.clientHeight,
+      center: { x: 0, y: 0 },
+      zoom,
+      minZoom: 0.1,
+      maxZoom: 8
+    }
+  })
+  engine.mount(host)
+  if (scene.layers)
+    for (const layer of scene.layers(engine))
+      (renderer as OnDemandCanvasGraphRenderer).addLayer(layer)
+}
+
+/** The view as this format shows it, as a picture with the pixels of the screen. */
+async function exported(format: ExportFormat): Promise<string> {
+  const options = { scope: 'viewport' } as const
+  const ratio = devicePixelRatio
+  if (format === 'png')
+    // An explicit ratio paints again instead of copying the screen.
+    return renderer.exportImage!({ ...options, pixelRatio: ratio }).dataUrl
+  const canvas = document.createElement('canvas')
+  canvas.width = host.clientWidth * ratio
+  canvas.height = host.clientHeight * ratio
+  const context = canvas.getContext('2d')!
+  if (format === 'svg') {
+    const image = new Image()
+    image.src = renderer.exportSvg!({
+      ...options,
+      unsupportedVisuals: 'raster'
+    }).dataUrl
+    await image.decode()
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  } else {
+    const { blob } = await exportGraphPdf(renderer, {
+      ...options,
+      fonts
+    })
+    const pdf = getDocument({ data: await blob.arrayBuffer() })
+    const page = await (await pdf.promise).getPage(1)
+    // pdf.js skips pixels when it makes pictures smaller. The browser does not.
+    const large = document.createElement('canvas')
+    large.width = canvas.width * 3
+    large.height = canvas.height * 3
+    const { width } = page.getViewport({ scale: 1 })
+    await page.render({
+      canvas: large,
+      viewport: page.getViewport({ scale: large.width / width })
+    }).promise
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(large, 0, 0, canvas.width, canvas.height)
+    await pdf.destroy()
+  }
+  return canvas.toDataURL()
+}
+
+async function pixels(url: string): Promise<ImageData> {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  const canvas = new OffscreenCanvas(image.width, image.height)
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(image, 0, 0)
+  return context.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+/** Share of the drawn pixels that differ clearly, and a picture of them. */
+async function compare(one: string, two: string) {
+  const [a, b] = [await pixels(one), await pixels(two)]
+  const { width, height } = a
+  if (b.width !== width || b.height !== height)
+    throw new Error(`Sizes differ: ${width}×${height}, ${b.width}×${b.height}.`)
+  const marked = new ImageData(width, height)
+  let drawn = 0
+  let different = 0
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4
+      const isDrawn = [a, b].some(({ data }) =>
+        [0, 1, 2].some(
+          (channel) => Math.abs(data[at + channel] - data[channel]) > 8
+        )
+      )
+      if (!isDrawn) continue
+      drawn++
+      const differs = !hasNear(a, b, x, y) || !hasNear(b, a, x, y)
+      if (differs) different++
+      marked.data.set(differs ? [220, 0, 0, 255] : [0, 0, 0, 50], at)
+    }
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext('2d')!.putImageData(marked, 0, 0)
+  return {
+    share: drawn === 0 ? 1 : different / drawn,
+    marked: canvas.toDataURL()
+  }
+}
+
+const api = { useFont, draw, exported, compare }
+declare global {
+  interface Window {
+    exportCheck: typeof api
+  }
+}
+window.exportCheck = api
