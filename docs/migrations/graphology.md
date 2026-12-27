@@ -7,7 +7,8 @@ description: Convert a Graphology graph with the adapter package, restyle it and
 
 Use this when an app already keeps its network in
 [Graphology](https://graphology.github.io/), for example behind a Sigma.js view,
-and you want to render, lay out or explore it with GraphSpotlight. The optional
+and you want to render, lay out or explore it with GraphSpotlight. To replace the
+Sigma.js view itself, start with [Move from Sigma.js](./sigma.md). The optional
 `@graphspotlight/adapter-graphology` package does the transfer. Graphology stays
 your application's dependency; GraphSpotlight's core packages do not depend on it.
 

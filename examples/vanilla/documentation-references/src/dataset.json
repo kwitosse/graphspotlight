@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:1757b1ba2a42d0eea01de413cccb089f741ab0c9e721c71e7665de2d32cc9984",
+    "revision": "sha256:e9205e597ad34c059fb25495e3e17e9ffb754a176d935b6cb3ad3904a8c18df4",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -68,12 +68,12 @@
       "id": "graph-library/docs/concepts/graph-investigations.md",
       "title": "Graph investigations",
       "category": "concepts",
-      "bytes": 13424,
-      "sha256": "0647f763bca6e3c7b9c6057abcef12ade1f7a00c4d76340d530da9a823ff0602",
+      "bytes": 13459,
+      "sha256": "5b26a2525cfda3b28f6232055e7be7b2564c32672f06883704bf46240cf614aa",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 5
+        "outsideCurated": 6
       }
     },
     {

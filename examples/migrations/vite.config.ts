@@ -11,7 +11,7 @@ const packages = [
   'react'
 ]
 const pages = [
-  ...['react-flow', 'cytoscape', 'vis-network'].flatMap((library) => [
+  ...['react-flow', 'cytoscape', 'sigma', 'vis-network'].flatMap((library) => [
     `${library}/before`,
     `${library}/after`
   ]),

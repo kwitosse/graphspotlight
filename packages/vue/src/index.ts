@@ -83,6 +83,12 @@ export type {
   GraphSearchExpose,
   GraphStylePickerExpose
 } from './explore.js'
+export { GraphResultList } from './result-list.js'
+export type {
+  ExplorationTarget,
+  GraphResultListRow,
+  GraphResultListState
+} from '@graphspotlight/interactions'
 export { getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,

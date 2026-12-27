@@ -210,6 +210,7 @@ export default defineConfig({
           { text: 'Atomic batches', link: '/migrations/atomic-batches.html' },
           { text: 'From React Flow', link: '/migrations/react-flow.html' },
           { text: 'From Cytoscape.js', link: '/migrations/cytoscape.html' },
+          { text: 'From Sigma.js', link: '/migrations/sigma.html' },
           { text: 'From vis-network', link: '/migrations/vis-network.html' },
           { text: 'From yFiles', link: '/migrations/yfiles.html' },
           { text: 'From GoJS', link: '/migrations/gojs.html' },

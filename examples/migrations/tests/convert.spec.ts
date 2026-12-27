@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
 import cytoscape, { type ElementDefinition } from 'cytoscape'
+import Graph from 'graphology'
 import { fromCytoscape } from '../cytoscape/convert'
 import { fromGoJS } from '../gojs/convert'
 import { fromReactFlow } from '../react-flow/convert'
+import { fromSigma } from '../sigma/convert'
 import { fromVisNetwork } from '../vis-network/convert'
 import { fromYFiles, type YFilesNode } from '../yfiles/convert'
 
@@ -71,6 +73,42 @@ test('Cytoscape.js elements convert as a list and from a running instance', () =
   const cy = cytoscape({ headless: true, elements, layout: { name: 'preset' } })
   const live = cy.elements().jsons() as unknown as ElementDefinition[]
   expect(fromCytoscape(live, { keepPositions: true })).toEqual(expected)
+})
+
+test('Sigma.js graphs keep keys and direction, and y points down', () => {
+  const graph = new Graph()
+  graph.addNode('a', { label: 'A', x: 1, y: 2, size: 12 })
+  graph.addNode('b')
+  graph.addDirectedEdgeWithKey('ab', 'a', 'b', { label: 'calls', size: 3 })
+  graph.addUndirectedEdgeWithKey('link', 'b', 'a')
+  const result = fromSigma(graph, { keepPositions: true, scale: 100 })
+  expect(result.nodes).toEqual([
+    {
+      id: 'a',
+      label: 'A',
+      data: { label: 'A', x: 1, y: 2, size: 12 },
+      position: { x: 100, y: -200 }
+    },
+    { id: 'b', label: 'b', data: {} }
+  ])
+  expect(result.edges).toEqual([
+    {
+      id: 'ab',
+      source: 'a',
+      target: 'b',
+      directed: true,
+      label: 'calls',
+      data: { label: 'calls', size: 3 }
+    },
+    {
+      id: 'link',
+      source: 'b',
+      target: 'a',
+      directed: false,
+      data: {}
+    }
+  ])
+  expect(fromSigma(graph).nodes[0]).not.toHaveProperty('position')
 })
 
 test('vis-network arrows become the direction of the edge', () => {
