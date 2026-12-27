@@ -126,14 +126,6 @@ export async function rerouteEdges({
   const siblings = new Map<string, string[]>()
   const open: RerouteEdge[] = []
 
-  for (const edge of edges) {
-    const pair = pairOf(edge)
-    const keys = siblings.get(pair)
-    if (keys) keys.push(edge.key)
-    else siblings.set(pair, [edge.key])
-  }
-  for (const keys of siblings.values()) keys.sort()
-
   await budget.checkpoint()
   for (const edge of edges) {
     const { key, sourceKey, targetKey } = edge
@@ -179,6 +171,16 @@ export async function rerouteEdges({
     } else if (!rightAngled && isFree(direct, all)) continue
     open.push(edge)
   }
+
+  const ends = new Set(open.flatMap((edge) => [edge.sourceKey, edge.targetKey]))
+  for (const edge of edges) {
+    if (!ends.has(edge.sourceKey) || !ends.has(edge.targetKey)) continue
+    const pair = pairOf(edge)
+    const keys = siblings.get(pair)
+    if (keys) keys.push(edge.key)
+    else siblings.set(pair, [edge.key])
+  }
+  for (const keys of siblings.values()) keys.sort()
 
   let left = open
   for (const clearance of new Set([
