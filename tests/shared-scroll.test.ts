@@ -1,10 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest'
 import { Window } from 'happy-dom'
 import {
   attachGraphInput,
   createGraphInputController,
   type GraphInputPolicy
 } from '@graphspotlight/interactions'
+import { loadSharedScroll } from '@graphspotlight/interactions/internal'
 import {
   createViewport,
   DEFAULT_INTERACTION_RENDER_STATE,
@@ -95,6 +104,7 @@ describe('shared scrolling with fingers', () => {
 })
 
 describe('in the document', () => {
+  beforeAll(loadSharedScroll)
   let window: Window
   beforeEach(() => {
     vi.useFakeTimers()

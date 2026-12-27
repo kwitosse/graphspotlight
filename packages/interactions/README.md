@@ -542,6 +542,9 @@ and React's `<Graph interactive={...}>`.
   This does not measure arbitrary HTML or text.
 - `wheelAction` defaults to `'zoom'`. `'pan'` moves the graph and `'page'` lets the
   page scroll. Pinching and Ctrl or Command with the wheel zoom in every mode.
+  `'auto'` moves the graph for a trackpad and zooms for a mouse wheel, by a guess.
+- `sharedScroll` defaults to false. With it, the wheel and one finger scroll the
+  page, two fingers move and zoom the graph, and a short hint explains this.
 - `wheelLineHeightPx` defaults to 16. It affects line-mode wheel units only.
   `doubleClickZoomDurationMs` defaults to 0; a positive duration uses the
   engine's camera animation, which honors reduced-motion preference.

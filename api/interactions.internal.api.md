@@ -95,6 +95,9 @@ function attachGraphItemList<NodeData, EdgeData>(surface: HTMLElement, host: Gra
 // attachGraphResultList
 function attachGraphResultList(container: HTMLElement, options?: GraphResultListOptions): GraphResultListHandle;
 
+// attachSharedScroll
+function attachSharedScroll(surface: HTMLElement, policy: () => GraphInputPolicy, isTarget: (target: EventTarget | null) => boolean): GraphSharedScroll;
+
 // clearSelection
 function clearSelection(state: SelectionState): SelectionStateUpdate;
 
@@ -132,6 +135,9 @@ function createHoverState(target?: HoverTarget): HoverState;
 // createSelectionState
 function createSelectionState(input?: SelectionStateInput): SelectionState;
 
+// graphTouchAction
+function graphTouchAction(policy: GraphInputPolicy): 'auto' | 'none' | 'pan-x pan-y';
+
 // handleGraphPointerDown @internal
 function handleGraphPointerDown(surface: HTMLElement, controller: Pick<GraphInputController, 'pointerDown'>, input: GraphPointerInput, preventDefault: () => void, focusOnPointerDown?: boolean): void;
 
@@ -153,6 +159,9 @@ function isGraphInputTarget(surface: HTMLElement, target: EventTarget | null): b
 // isGraphKeyTarget @internal
 function isGraphKeyTarget(surface: HTMLElement, target: EventTarget | null): boolean;
 
+// isGraphWheelTarget
+function isGraphWheelTarget(surface: HTMLElement, target: EventTarget | null): boolean;
+
 // loadGraphHoverDetails
 function loadGraphHoverDetails(): Promise<void>;
 
@@ -170,4 +179,14 @@ function updateHover(state: HoverState, target: HoverTarget): HoverStateUpdate;
 
 // updateHoverFromPick
 function updateHoverFromPick(state: HoverState, pick: PickResult | null | undefined): HoverStateUpdate;
+```
+
+## Used by the exports, but not exported
+
+```ts
+// GraphSharedScroll
+interface GraphSharedScroll {
+    sync(): void;
+    dispose(): void;
+}
 ```

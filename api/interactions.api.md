@@ -227,6 +227,7 @@ interface GraphInputController {
         readonly metaKey?: boolean;
         readonly mode: number;
         readonly pageHeight: number;
+        readonly trackpad?: boolean;
     }): boolean;
     doubleClick(point: Readonly<Point>, shift?: boolean, nativeEvent?: MouseEvent): boolean;
     dispose(options?: {
@@ -347,7 +348,8 @@ interface GraphInputPolicy {
     readonly dragGraphUpdate?: 'cancel' | 'defer';
     readonly pan?: boolean;
     readonly zoom?: boolean;
-    readonly wheelAction?: 'page' | 'pan' | 'zoom';
+    readonly wheelAction?: 'auto' | 'page' | 'pan' | 'zoom';
+    readonly sharedScroll?: SharedScrollOptions | boolean;
     readonly wheelZoomDuringGesture?: boolean;
     readonly wheelZoomSensitivity?: number;
     readonly wheelLineHeightPx?: number;
@@ -392,6 +394,7 @@ type GraphItemListHost<NodeData = unknown, EdgeData = unknown> = GraphInputHost<
 
 // GraphItemListOptions
 interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly order?: GraphItemOrder<NodeData>;
     readonly label?: string;
     readonly nodesLabel?: string;
     readonly edgesLabel?: string;
@@ -400,6 +403,9 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly groupDescription?: (group: GraphListGroup) => string;
     readonly movedLabel?: (item: GraphListItem<NodeData, EdgeData>, offset: Point) => string;
 }
+
+// GraphItemOrder
+type GraphItemOrder<NodeData = unknown> = 'columns' | 'data' | 'rows' | ((a: GraphNode<NodeData>, b: GraphNode<NodeData>) => number);
 
 // GraphKeyboardCommand
 type GraphKeyboardCommand = 'clearFocus' | 'clearHighlight' | 'clearSelection' | 'fitFocused' | 'fitSelected' | 'focusNextNode' | 'focusPreviousNode' | 'toggleFocusedSelection';
@@ -884,6 +890,12 @@ type SelectionTarget = {
     readonly nodeId: GraphId;
     readonly type: 'node';
 };
+
+// SharedScrollOptions
+interface SharedScrollOptions {
+    readonly wheelHint?: string;
+    readonly touchHint?: string;
+}
 
 // TooltipEventBase
 interface TooltipEventBase extends ClickEventBase {

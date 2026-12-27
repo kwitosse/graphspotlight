@@ -169,3 +169,57 @@ test('lists which layout changes run again', async ({ page }) => {
   await expect(page.getByRole('cell')).toHaveText(['No', 'Yes', 'Yes', 'No'])
   await expect(page.getByRole('status')).toHaveText(/^9 of 9 layouts/)
 })
+
+test.describe('shared scrolling', () => {
+  test('hints at Ctrl for the wheel and takes two fingers', async ({
+    page,
+    browserName
+  }) => {
+    await page.goto(
+      '/storybook/iframe.html?id=hover-and-wheel--hover-and-wheel&viewMode=story'
+    )
+    await page.getByLabel('Mouse wheel').selectOption('shared')
+    const graph = page.getByRole('group', { name: 'Services' })
+    await graph.scrollIntoViewIfNeeded()
+    await expect(graph).toHaveCSS('touch-action', 'pan-x pan-y')
+    const canvas = graph.locator('canvas').first()
+    const image = () => canvas.evaluate(digest)
+    await graph.hover({ position: { x: 20, y: 340 } })
+    await pictureSettled(canvas)
+    const before = await image()
+    const scroll = () => page.evaluate(() => window.scrollY)
+    const top = await scroll()
+    await page.mouse.wheel(0, 60)
+    await expect.poll(scroll).toBeGreaterThan(top)
+    const hint = page.locator('.graphspotlight-scroll-hint')
+    await expect(hint).toHaveText(/ \+ scroll to zoom the graph$/)
+    expect(await image()).toBe(before)
+    await expect(hint).toHaveCount(0)
+
+    // Only Chromium lets a test send real touches with two fingers.
+    if (browserName !== 'chromium') return
+    const client = await page.context().newCDPSession(page)
+    const box = (await graph.boundingBox())!
+    const at = (x: number, id: number) => ({
+      x: box.x + x,
+      y: box.y + box.height / 2,
+      id
+    })
+    const send = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd',
+      touchPoints: ReturnType<typeof at>[]
+    ) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const middle = box.width / 2
+    const from = await scroll()
+    await send('touchStart', [at(middle - 40, 1)])
+    await send('touchStart', [at(middle - 40, 1), at(middle + 40, 2)])
+    for (const step of [20, 40, 60, 80])
+      await send('touchMove', [
+        at(middle - 40 - step, 1),
+        at(middle + 40 + step, 2)
+      ])
+    await send('touchEnd', [])
+    await expect.poll(image).not.toBe(before)
+    expect(await scroll()).toBe(from)
+  })
+})

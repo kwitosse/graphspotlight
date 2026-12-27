@@ -3,6 +3,8 @@ import { Chrome, Source } from './Chrome'
 import { mountKeyboardGraph } from './recipes/item-list'
 import source from './recipes/item-list?raw'
 import { KeyboardServiceMap } from './recipes/react-item-list'
+import { PictureOrder } from './recipes/item-list-order'
+import orderSource from './recipes/item-list-order?raw'
 import reactSource from './recipes/react-item-list?raw'
 
 export default {
@@ -43,6 +45,22 @@ export const UseTheKeyboard = {
       </Chrome>
     )
   }
+}
+
+export const ReadInPictureOrder = {
+  name: 'Read the graph in the order of the picture',
+  render: () => (
+    <Chrome>
+      <h1>Read the graph in the order of the picture</h1>
+      <p>
+        The keyboard and screen readers follow the order of the data. With an
+        order such as columns, they follow the picture instead. Press Tab until
+        the graph has the focus, then the arrow keys.
+      </p>
+      <PictureOrder />
+      <Source source={orderSource} />
+    </Chrome>
+  )
 }
 
 export const AttachInTypeScript = {

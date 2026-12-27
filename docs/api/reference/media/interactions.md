@@ -251,8 +251,45 @@ The React, Vue, Svelte and Angular components show these cursors by default. Set
 | `'zoom'` | zooms at the pointer (default)   | full-screen graphs              |
 | `'pan'`  | moves the graph                  | diagram editors, trackpad users |
 | `'page'` | scrolls the page                 | a graph inside a longer page    |
+| `'auto'` | trackpad moves, mouse zooms      | people with either device       |
 
 Pinching and Ctrl or Command with the wheel zoom in every mode.
+
+`'auto'` guesses the device from the size and direction of the steps, because
+browsers do not name it. Some mice report small, smooth steps and then move the
+graph. Offer your users a setting if that matters.
+
+## A graph inside a page that scrolls
+
+Set `sharedScroll: true` when people scroll past the graph. It replaces
+`wheelAction` and `touchOwnership`:
+
+| Input                         | What happens                        |
+| ----------------------------- | ----------------------------------- |
+| Mouse wheel, one finger       | scrolls the page                    |
+| Ctrl or Command and the wheel | zooms the graph                     |
+| Two fingers                   | move and zoom the graph             |
+| Tap                           | selects, as before                  |
+| Dragging with the mouse       | moves the graph or a node as before |
+
+Whoever scrolls over the graph sees a short hint. Translate it, or pass an empty
+string for no hint:
+
+```tsx
+<Graph
+  graph={graph}
+  interactive={{
+    sharedScroll: {
+      wheelHint: 'Strg + Mausrad vergrößert den Graphen',
+      touchHint: 'Den Graphen mit zwei Fingern bewegen'
+    }
+  }}
+/>
+```
+
+Style the hint with the class `graphspotlight-scroll-hint` or the CSS variables
+`--graphspotlight-scroll-hint-background`, `-color` and `-font`. One finger does
+not move nodes in this mode.
 
 ## Highlight neighbors on hover
 

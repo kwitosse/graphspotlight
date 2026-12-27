@@ -1133,6 +1133,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/item-list-order.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-item-list--read-in-picture-order',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Read the graph in the order of the picture',
+    description:
+      'Let the keyboard and screen readers follow rows or columns instead of the data.',
+    search:
+      'itemList order rows columns reading order accessibility screen reader keyboard sequence',
+    test: 'graph-item-list.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/item-list.ts',
   verifyTypeEvidence: true,
   story: claim({

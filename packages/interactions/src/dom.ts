@@ -108,7 +108,10 @@ export function handleGraphWheel(
         pageHeight: surface.clientHeight,
         deltaX: event.deltaX,
         metaKey: event.metaKey,
-        trackpad: isTrackpadScroll(surface, event)
+        // Only `wheelAction: 'auto'` asks for it.
+        get trackpad() {
+          return isTrackpadScroll(surface, event)
+        }
       }
     )
   )

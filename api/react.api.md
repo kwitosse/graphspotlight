@@ -220,6 +220,7 @@ interface GraphItemIds {
 
 // GraphItemListOptions
 interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly order?: GraphItemOrder<NodeData>;
     readonly label?: string;
     readonly nodesLabel?: string;
     readonly edgesLabel?: string;
