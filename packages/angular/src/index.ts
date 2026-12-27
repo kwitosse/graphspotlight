@@ -192,9 +192,11 @@ export type {
   GraphCanvasClickEvent,
   GraphContextMenuRequest as GraphContextMenuEvent,
   GraphEdgeClickEvent,
+  GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
-  GraphNodeDragEvent
+  GraphNodeDragEvent,
+  GraphRegionEvent
 } from '@graphspotlight/interactions'
 
 /**
@@ -475,6 +477,12 @@ export class GraphComponent {
   /** Without the item list, the menu keys need a tab stop of their own. */
   protected readonly menuListeners = countListeners(this.contextMenu)
   private readonly longPressListeners = countListeners(this.longPress)
+  private keptGraph: RawGraphInput | undefined
+  /** An app that loads its data again has none for a moment. The graph stays. */
+  private readonly shownGraph = computed(() => {
+    this.keptGraph = this.graph() ?? this.keptGraph
+    return this.keptGraph!
+  })
   /** The `graph` input that was handled last. A drag can delay showing it. */
   private appliedGraph: RawGraphInput | undefined
   private applied: GraphPresentation = {}
@@ -555,7 +563,7 @@ export class GraphComponent {
       const factory = this.rendererFactory()
       // Input that the engine rejects at first can be repaired with new values.
       const inputs = [
-        this.graph(),
+        this.shownGraph(),
         this.createLayout(),
         this.ownLayout(),
         this.theme(),
@@ -628,7 +636,7 @@ export class GraphComponent {
     effect(() => {
       const engine = this.engine()
       const inputs = [
-        this.graph(),
+        this.shownGraph(),
         this.createLayout(),
         this.ownLayout(),
         this.layoutRequest()
@@ -874,7 +882,7 @@ export class GraphComponent {
   private start(): void {
     if (this.state === 'destroyed') return
     const surface = this.surface().nativeElement
-    const graph = this.graph()
+    const graph = this.shownGraph()
     const theme = this.theme()
     const viewport = this.viewport()
     const highlight = this.highlight()
@@ -963,7 +971,7 @@ export class GraphComponent {
           : this.positionMemory.prepare(graph, {
               groups: this.presentation().viewGroups,
               view: engine.viewSnapshot(),
-              ...roomOptions(engine, this.graph(), this.makeRoom())
+              ...roomOptions(engine, this.shownGraph(), this.makeRoom())
             })
       },
       onDeferredGraphUpdateError: (error) => this.report(error),
@@ -1050,7 +1058,7 @@ export class GraphComponent {
 
   /** Shows a new graph or layout, and arranges the nodes where that needs it. */
   private arrange(engine: GraphEngine): void {
-    const graph = this.graph()
+    const graph = this.shownGraph()
     const createLayout = this.createLayout()
     const layoutInput = this.ownLayout()
     const request = this.layoutRequest()

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { GraphId, Point, RawGraphInput } from '@graphspotlight/core'
 import { createEditHistory } from '@graphspotlight/editing'
 import {
@@ -420,4 +420,28 @@ describe('the routes after a move', () => {
     expect(routes[0]!.points.length).toBeGreaterThan(2)
     expect(routes[0]!.points.some(({ y }) => Math.abs(y) >= 28)).toBe(true)
   })
+})
+
+it('stops when the graph is gone before the router has loaded', async () => {
+  vi.resetModules()
+  const { createGraphEngine: createFresh } =
+    await import('@graphspotlight/engine')
+  const failed = vi.fn()
+  process.on('unhandledRejection', failed)
+  try {
+    const engine = createFresh({
+      graph: wall,
+      layout: createHierarchicalLayout(),
+      rerouteOnDrag: true
+    })
+    await engine.runLayout()
+    engine.updateNodePosition('a', { x: 0, y: -90 })
+    engine.nodesMoved(['a'])
+    engine.destroy()
+    await vi.dynamicImportSettled()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(failed).not.toHaveBeenCalled()
+  } finally {
+    process.off('unhandledRejection', failed)
+  }
 })

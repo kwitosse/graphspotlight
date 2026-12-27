@@ -1239,8 +1239,8 @@ const itemList = {
 />
 ```
 
-With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. `Graph` in
-Vue has no `visuals` prop. Create that renderer in its `rendererFactory`. For
+`Graph` in Vue, Svelte and Angular takes the same `visuals`. With an engine, pass them
+to `new CanvasGraphRenderer({ visuals })`. For
 cards made of HTML, with links or inputs inside, see
 [measured HTML nodes](https://graphspotlight.dev/docs/concepts/measured-html-nodes.html).
 
@@ -1431,16 +1431,16 @@ room. Labels are wide, so what helps is space from left to right:
 - `createHierarchicalLayout({ nodeSpacing: 100 })` when they run from top to bottom.
   `nodeSpacing` is the distance inside a layer.
 
-You can also draw all labels, even where they overlap. In React, set `labels`:
+You can also draw all labels, even where they overlap. Set `labels`:
 
 ```tsx
 <Graph graph={graph} labels={{ mode: 'all' }} style={{ height: 400 }} />
 ```
 
-With an engine, pass the same options to the renderer, as in
-`new CanvasGraphRenderer({ labels: { mode: 'all' } })`. Change them later with
-`renderer.setLabels()`. In Vue, Svelte and Angular, create that renderer in a
-stable `rendererFactory`.
+It is `:labels` in Vue, `labels` in Svelte and `[labels]` in Angular. With an engine,
+pass the same options to the renderer, as in
+`new CanvasGraphRenderer({ labels: { mode: 'all' } })`, and change them later with
+`renderer.setLabels()`.
 
 ### Draw a tree or an org chart
 

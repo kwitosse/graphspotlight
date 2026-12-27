@@ -91,6 +91,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: PropType<GraphItemListOptions<any, any> | boolean>;
     };
+    labels: {
+        type: PropType<AutomaticLabelOptions>;
+    };
     layout: {
         default: undefined;
         type: PropType<CustomGraphLayout<any, any> | null>;
@@ -134,6 +137,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
     viewport: {
         type: PropType<ViewportPartial>;
+    };
+    visuals: {
+        type: PropType<CanvasVisualsOptions<any, any>>;
     };
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
@@ -242,6 +248,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: PropType<GraphItemListOptions<any, any> | boolean>;
     };
+    labels: {
+        type: PropType<AutomaticLabelOptions>;
+    };
     layout: {
         default: undefined;
         type: PropType<CustomGraphLayout<any, any> | null>;
@@ -285,6 +294,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
     viewport: {
         type: PropType<ViewportPartial>;
+    };
+    visuals: {
+        type: PropType<CanvasVisualsOptions<any, any>>;
     };
 }>> & Readonly<{
     "onUpdate:collapsedGroupIds"?: ((_groupIds: readonly string[]) => any) | undefined;

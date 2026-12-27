@@ -49,7 +49,12 @@
   let handledLayoutRequest = 0
   let listHandle = $state.raw<GraphItemListHandle | null>(null)
   // Unchanged values must not rerun effects when a parent spreads its props.
-  const graph = $derived(props.graph)
+  let keptGraph: RawGraphInput | undefined
+  const graph = $derived.by(() => {
+    // An app that loads its data again has none for a moment. The graph stays.
+    keptGraph = props.graph ?? keptGraph
+    return keptGraph!
+  })
   const createLayout = $derived(props.createLayout)
   let previousLayout: GraphProps['layout']
   const layoutProp = $derived.by(() => {
@@ -173,7 +178,6 @@
 
   function start(factory: GraphProps['rendererFactory']) {
     if (!surface) return
-    const graph = props.graph
     let renderer: ReturnType<NonNullable<typeof factory>>
     let mounted: GraphEngine
     const camera = keptViewport
@@ -237,14 +241,14 @@
         return props.tooltip
       },
       ...(preserves() && { initialGraph: graph }),
-      preparePreservedGraph(graph, live) {
+      preparePreservedGraph(next, live) {
         positionMemory.capture(live, mounted.getNodeSizes())
-        return awaitsLayout(graph)
-          ? graph
-          : positionMemory.prepare(graph, {
+        return awaitsLayout(next)
+          ? next
+          : positionMemory.prepare(next, {
               groups: presentation().viewGroups,
               view: mounted.viewSnapshot(),
-              ...roomOptions(mounted, props.graph, props.makeRoom)
+              ...roomOptions(mounted, graph, props.makeRoom)
             })
       },
       onDeferredGraphUpdateError: report,

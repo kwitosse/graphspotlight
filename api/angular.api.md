@@ -38,6 +38,8 @@ class GraphComponent {
     readonly defaultSelection: import("@angular/core").InputSignal<SelectionStateInput | undefined>;
     readonly viewport: import("@angular/core").InputSignal<ViewportPartial | undefined>;
     readonly defaultViewport: import("@angular/core").InputSignal<ViewportPartial | undefined>;
+    readonly labels: import("@angular/core").InputSignal<AutomaticLabelOptions | undefined>;
+    readonly visuals: import("@angular/core").InputSignal<CanvasVisualsOptions<any, any> | undefined>;
     readonly rendererFactory: import("@angular/core").InputSignal<(() => GraphRenderer<any, any>) | undefined>;
     readonly styleRules: import("@angular/core").InputSignal<GraphStyleRules<any, any> | undefined>;
     readonly edgeAnchors: import("@angular/core").InputSignal<GraphEdgeAnchorResolver<any, any> | null | undefined>;
@@ -68,6 +70,9 @@ class GraphComponent {
     readonly nodeDrag: OutputEmitterRef<GraphNodeDragEvent<any>>;
     readonly nodeDragEnd: OutputEmitterRef<GraphNodeDragEvent<any>>;
     readonly contextMenu: OutputEmitterRef<GraphContextMenuRequest<any, any>>;
+    readonly longPress: OutputEmitterRef<GraphLongPressEvent<any, any>>;
+    readonly dragGroupReject: OutputEmitterRef<string>;
+    readonly regionChange: OutputEmitterRef<GraphRegionEvent>;
     readonly selectionChange: OutputEmitterRef<SelectionState>;
     readonly pinnedNodeIdsChange: OutputEmitterRef<readonly GraphId[]>;
     readonly collapsedGroupIdsChange: OutputEmitterRef<readonly string[]>;
@@ -208,6 +213,11 @@ class GraphComponent {
             "isSignal": true;
             "required": false;
         };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
         "layout": {
             "alias": "layout";
             "isSignal": true;
@@ -273,15 +283,22 @@ class GraphComponent {
             "isSignal": true;
             "required": false;
         };
+        "visuals": {
+            "alias": "visuals";
+            "isSignal": true;
+            "required": false;
+        };
     }, {
         "canvasClick": "canvasClick";
         "collapsedGroupIdsChange": "collapsedGroupIdsChange";
         "collapsedNodeIdsChange": "collapsedNodeIdsChange";
         "contextMenu": "contextMenu";
+        "dragGroupReject": "dragGroupReject";
         "edgeClick": "edgeClick";
         "error": "error";
         "graphEvent": "graphEvent";
         "hoverChange": "hoverChange";
+        "longPress": "longPress";
         "nodeClick": "nodeClick";
         "nodeDoubleClick": "nodeDoubleClick";
         "nodeDrag": "nodeDrag";
@@ -289,6 +306,7 @@ class GraphComponent {
         "nodeDragStart": "nodeDragStart";
         "pinnedNodeIdsChange": "pinnedNodeIdsChange";
         "ready": "ready";
+        "regionChange": "regionChange";
         "selectionChange": "selectionChange";
         "viewportChange": "viewportChange";
     }, never, [
@@ -740,6 +758,11 @@ class GraphLoadingComponent {
     ], true, never>;
 }
 
+// GraphLongPressEvent
+interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEventBase {
+    readonly target: PickResult<N, E> | null;
+}
+
 // GraphMenuEntry
 type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
 
@@ -952,6 +975,22 @@ class GraphPopoverComponent {
 
 // GraphPopoverSide
 type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
+
+// GraphRegionEvent
+interface GraphRegionEvent {
+    readonly regionId: number;
+    readonly phase: 'accepted' | 'applied' | 'cancelled' | 'invalidated' | 'proposed' | 'rejected' | 'started' | 'unchanged' | 'updated';
+    readonly state?: LassoState;
+    readonly viewport?: ViewportState;
+    readonly reason?: string;
+    readonly selection?: GraphRegionSelection;
+    readonly proposal?: GraphRegionProposal;
+    readonly proposalSent?: boolean;
+    readonly nodeHits?: number;
+    readonly edgeHits?: number;
+    readonly checks?: number;
+    readonly selectionOutcome?: 'applied' | 'none' | 'proposed' | 'unknown';
+}
 
 // GraphSearchComponent @experimental
 class GraphSearchComponent {

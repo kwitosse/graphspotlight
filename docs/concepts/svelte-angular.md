@@ -86,13 +86,16 @@ signal such as `signal<SelectionStateInput>({})`. The type comes from
 `@graphspotlight/interactions`. The types of the other inputs, such as
 `GraphStyleRules`, `GraphViewFilter` and `RawGraph`, come from the binding itself.
 
-| Svelte                                           | Angular                                    | When                                             |
-| ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------ |
-| `onnodeClick`, `onedgeClick`, `oncanvasClick`    | `nodeClick`, `edgeClick`, `canvasClick`    | A click. A closed group also carries `groupId`.  |
-| `onnodeDoubleClick`                              | `nodeDoubleClick`                          | A double click on a node                         |
-| `onhoverChange`                                  | `hoverChange`                              | The pointer moved to another item, or to nothing |
-| `onnodeDragStart`, `onnodeDrag`, `onnodeDragEnd` | `nodeDragStart`, `nodeDrag`, `nodeDragEnd` | A person moves a node                            |
-| `oncontextMenu`                                  | `contextMenu`                              | A right click, a long press or the menu key      |
+| Svelte                                           | Angular                                    | When                                                                                                |
+| ------------------------------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `onnodeClick`, `onedgeClick`, `oncanvasClick`    | `nodeClick`, `edgeClick`, `canvasClick`    | A click. A closed group also carries `groupId`.                                                     |
+| `onnodeDoubleClick`                              | `nodeDoubleClick`                          | A double click on a node                                                                            |
+| `onhoverChange`                                  | `hoverChange`                              | The pointer moved to another item, or to nothing                                                    |
+| `onnodeDragStart`, `onnodeDrag`, `onnodeDragEnd` | `nodeDragStart`, `nodeDrag`, `nodeDragEnd` | A person moves a node                                                                               |
+| `oncontextMenu`                                  | `contextMenu`                              | A right click, a long press or the menu key                                                         |
+| `onlongPress`                                    | `longPress`                                | A touch that stays in place, with the item in `target`                                              |
+| `onregionChange`                                 | `regionChange`                             | Each step of a [region selection](../guides/interactions.md#refine-selection-with-a-bounded-region) |
+| `ondragGroupReject`                              | `dragGroupReject`                          | A drag of several nodes that cannot start, with the reason                                          |
 
 The payloads are the same as in [React](react.md).
 
@@ -104,6 +107,9 @@ The payloads are the same as in [React](react.md).
   can decline a change.
 - `highlight` emphasizes nodes and edges and dims the rest. `theme` and
   `interactionStyles` change the look and keep positions and camera.
+- `labels` sets when labels are drawn, for example `{ mode: 'all' }` for
+  [every label](../guides/common-tasks.md#show-a-label-for-every-node). `visuals`
+  [draws nodes and edges yourself](custom-canvas-visuals.md).
 - `interactive` set to `false` turns all pointer and touch input off.
 
 ## Live data
@@ -134,7 +140,9 @@ after a drag.
 only the first one. In Angular, `[(viewport)]` keeps your state in line. In Svelte,
 update it in `onviewportChange`.
 
-If a new graph is invalid, the last valid one stays. This also works for the first
+If a new graph is invalid, the last valid one stays. While your data loads again and
+`graph` is `undefined` or `null`, the graph on screen stays too. To clear it, pass
+`{ nodes: [], edges: [] }`. This also works for the first
 graph: the component starts as soon as valid data arrives.
 
 ## Center a node and download an image

@@ -9,6 +9,7 @@ import type {
   GraphStyleRules
 } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
+import { createDoubleEdgeVisual } from '@graphspotlight/renderer'
 import {
   getHideMenuItems,
   Graph,
@@ -625,6 +626,9 @@ const pinTheme: RenderThemeInput = {
   pin: { position: 'top-right', color: '#b45309' }
 }
 
+const pipe = createDoubleEdgeVisual()
+const visuals = { edge: () => pipe }
+
 // Dragging pins a node. New nodes land next to their neighbor.
 const PinnedGraph = defineComponent(() => {
   const pinned = shallowRef<readonly GraphId[]>(['Oven'])
@@ -664,6 +668,8 @@ const PinnedGraph = defineComponent(() => {
         pinned.value = ids
       },
       theme: pinTheme,
+      labels: { mode: 'all' },
+      visuals,
       ariaLabel: 'Kitchen plan',
       class: 'graph',
       style: 'height: 26rem'

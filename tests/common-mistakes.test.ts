@@ -138,12 +138,30 @@ describe.each([
   })
 })
 
+it('explains a layout object that refers to itself', async () => {
+  const { createGraphEngine } = await import('@graphspotlight/engine')
+  const layout: Record<string, unknown> = { name: 'mine' }
+  layout.self = layout
+  const engine = createGraphEngine({ graph: services })
+  await expect(async () =>
+    engine.runLayout({ layout: layout as never })
+  ).rejects.toThrow(
+    'A layout must be an object such as createForceLayout(), not an object without run().'
+  )
+  engine.destroy()
+})
+
 // Every warning appears once per page, so all of them share one test.
 it('warns about input that has no effect', async () => {
   vi.resetModules()
   const { createGraphEngine } = await import('@graphspotlight/engine')
   const { resolveRenderTheme } = await import('@graphspotlight/renderer')
   createGraphEngine({}).destroy()
+  // The store of the app holds the graph.
+  createGraphEngine({
+    graph: undefined,
+    store: createGraphStore({ nodes })
+  }).destroy()
   expect(warnings()).toEqual([])
   createGraphEngine({ graph: undefined }).destroy()
   createGraphEngine({ graph: { nodes, links: edges } as never }).destroy()
