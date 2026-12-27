@@ -133,6 +133,7 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  hasNoPlaces,
   centerGraphOnNode,
   createGraphPins,
   fillParent,
@@ -2062,10 +2063,6 @@ function awaitsFirstLayout(
   layout: unknown
 ): boolean {
   return layout !== null && memory.size === 0 && hasNoPlaces(graph)
-}
-
-function hasNoPlaces(graph: RawGraphInput<unknown, unknown>): boolean {
-  return graph.nodes.every((node) => node.position === undefined)
 }
 
 function runLayoutForProps<NodeData, EdgeData>(

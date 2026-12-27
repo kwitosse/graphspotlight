@@ -26,7 +26,8 @@
 .sidebar-container .sidebar-item[data-selected='true'],
 .sidebar-container .search-result-item[aria-selected='true'] {
   color: var(--product-accent);
-  background: var(--product-active);
+  /* Storybook fills the selected entry with the accent under the pointer. */
+  background: var(--product-active) !important;
   font-weight: 650;
 }
 
@@ -49,6 +50,11 @@
 #root :is(button, a, input, [tabindex]):focus-visible {
   outline: 3px solid var(--product-focus);
   outline-offset: -2px;
+}
+
+/* Storybook already frames the whole field. */
+#root #storybook-explorer-searchfield:focus-visible {
+  outline: none;
 }
 
 .sb-bar [aria-checked='true'],

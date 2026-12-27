@@ -4,38 +4,58 @@ const slow = [217, 119, 6]
 const ok = [22, 163, 74]
 
 /** Count the pixels of a color on all canvases and find their center. */
-function paint(page: Page, color: number[]) {
-  return page.locator('.graph').evaluate((host, [red, green, blue]) => {
-    const found = { count: 0, x: 0, y: 0 }
-    const origin = host.getBoundingClientRect()
-    for (const canvas of host.querySelectorAll('canvas')) {
-      if (!canvas.width || !canvas.height) continue
-      const box = canvas.getBoundingClientRect()
-      const { data, width } = canvas
-        .getContext('2d')!
-        .getImageData(0, 0, canvas.width, canvas.height)
-      for (let i = 0; i < data.length; i += 4) {
-        if (
-          data[i + 3] !== 255 ||
-          Math.abs(data[i]! - red!) > 1 ||
-          Math.abs(data[i + 1]! - green!) > 1 ||
-          Math.abs(data[i + 2]! - blue!) > 1
-        )
-          continue
-        const pixel = i / 4
-        found.count++
-        found.x +=
-          box.x - origin.x + ((pixel % width) * box.width) / canvas.width
-        found.y +=
-          box.y -
-          origin.y +
-          (Math.floor(pixel / width) * box.height) / canvas.height
+async function paint(page: Page, color: number[]) {
+  const graph = page.locator('.graph')
+  // A WebGL canvas cannot be read after it was drawn, so read a screenshot.
+  const picture = page.url().includes('/sigma/before')
+    ? (await graph.screenshot()).toString('base64')
+    : undefined
+  return graph.evaluate(
+    async (host, { color, picture }) => {
+      const [red, green, blue] = color
+      const found = { count: 0, x: 0, y: 0 }
+      const origin = host.getBoundingClientRect()
+      let canvases = [...host.querySelectorAll('canvas')]
+      if (picture) {
+        const image = new Image()
+        image.src = `data:image/png;base64,${picture}`
+        await image.decode()
+        const copy = document.createElement('canvas')
+        copy.width = image.width
+        copy.height = image.height
+        copy.getContext('2d')!.drawImage(image, 0, 0)
+        canvases = [copy]
       }
-    }
-    found.x /= found.count
-    found.y /= found.count
-    return found
-  }, color)
+      for (const canvas of canvases) {
+        if (!canvas.width || !canvas.height) continue
+        const box = (picture ? host : canvas).getBoundingClientRect()
+        const { data, width } = canvas
+          .getContext('2d')!
+          .getImageData(0, 0, canvas.width, canvas.height)
+        for (let i = 0; i < data.length; i += 4) {
+          if (
+            data[i + 3] !== 255 ||
+            Math.abs(data[i]! - red!) > 1 ||
+            Math.abs(data[i + 1]! - green!) > 1 ||
+            Math.abs(data[i + 2]! - blue!) > 1
+          )
+            continue
+          const pixel = i / 4
+          found.count++
+          found.x +=
+            box.x - origin.x + ((pixel % width) * box.width) / canvas.width
+          found.y +=
+            box.y -
+            origin.y +
+            (Math.floor(pixel / width) * box.height) / canvas.height
+        }
+      }
+      found.x /= found.count
+      found.y /= found.count
+      return found
+    },
+    { color, picture }
+  )
 }
 
 /** Wait until the node stops moving. vis-network runs a simulation. */
@@ -78,9 +98,11 @@ test('react-flow/before arranges, selects and adds', async ({ page }) => {
 
 for (const example of [
   'cytoscape/before',
+  'sigma/before',
   'vis-network/before',
   'react-flow/after',
   'cytoscape/after',
+  'sigma/after',
   'vis-network/after',
   'yfiles/after',
   'gojs/after'
@@ -92,13 +114,16 @@ for (const example of [
     await page.locator('.graph').click({ position: checkout })
     await expect(page.getByText('Checkout: slow')).toBeVisible()
     // Clear the highlight, so that all nodes have their full color again.
+    // Sigma.js zooms in on two clicks within 300 ms, wherever they are.
+    if (example === 'sigma/before') await page.waitForTimeout(400)
     await page.locator('.graph').click({ position: { x: 8, y: 8 } })
+    await expect(page.getByText('Select a service.')).toBeVisible()
 
     await page.getByRole('button', { name: 'Add Payments' }).click()
     await page.screenshot({ path: test.info().outputPath('page.png') })
     await expect
       .poll(async () => (await paint(page, ok)).count / before.count)
-      .toBeGreaterThan(example.endsWith('after') ? 1.1 : 0.2)
+      .toBeGreaterThan(/after|sigma/.test(example) ? 1.1 : 0.2)
     if (example.endsWith('after')) {
       const { x, y } = await settled(page, slow)
       expect(Math.hypot(x - checkout.x, y - checkout.y)).toBeLessThan(1)

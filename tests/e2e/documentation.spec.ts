@@ -388,10 +388,10 @@ for (const kind of ['vanilla', 'react'] as const) {
   }) => {
     await page.goto('/docs/getting-started/')
     await page.locator(`.start-paths a[href="./${kind}.html"]`).click()
-    const extension = kind === 'react' ? 'tsx' : 'ts'
+    const [file, extension] = kind === 'react' ? ['App', 'tsx'] : ['main', 'ts']
     const source = readFileSync(
       new URL(
-        `../../examples/starters/${kind}/src/main.${extension}`,
+        `../../examples/starters/${kind}/src/${file}.${extension}`,
         import.meta.url
       ),
       'utf8'
@@ -497,7 +497,7 @@ for (const width of [320, 390]) {
       await copy.tap()
       await expect
         .poll(() => readClipboard(page, browserName))
-        .toContain('createRoot')
+        .toContain('<Graph')
       await page.locator('h1').first().scrollIntoViewIfNeeded()
       await page.screenshot({
         path: testInfo.outputPath(`first-graph-${width}.png`)

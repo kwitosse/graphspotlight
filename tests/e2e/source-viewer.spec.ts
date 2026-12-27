@@ -113,7 +113,7 @@ test('landing recipe shows the code of the React starter', async ({ page }) => {
   const code = page.locator('.recipe-card code')
   await code.scrollIntoViewIfNeeded()
   const starter = readFileSync(
-    new URL('../../examples/starters/react/src/main.tsx', import.meta.url),
+    new URL('../../examples/starters/react/src/App.tsx', import.meta.url),
     'utf8'
   )
   const excerpt = (await code.textContent())!

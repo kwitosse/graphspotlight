@@ -1,4 +1,4 @@
-import type { RawGraphInput } from '@graphspotlight/core'
+import type { RawGraphInput, RawNode } from '@graphspotlight/core'
 import type { ViewportPartial, ViewportState } from '@graphspotlight/renderer'
 
 import type {
@@ -112,9 +112,18 @@ export function awaitsFirstLayout(
   memory: Pick<GraphPositionMemory, 'size'>,
   graph: RawGraphInput
 ): boolean {
+  return memory.size === 0 && hasNoPlaces(graph)
+}
+
+/**
+ * True when no node of the graph has a position. Also true for input that is no
+ * graph, so that the engine can say what is wrong with it.
+ */
+export function hasNoPlaces(graph: RawGraphInput | undefined): boolean {
+  const nodes: unknown = graph?.nodes
   return (
-    memory.size === 0 &&
-    graph.nodes.every((node) => node.position === undefined)
+    !Array.isArray(nodes) ||
+    nodes.every((node: RawNode | null) => node?.position === undefined)
   )
 }
 

@@ -1,4 +1,4 @@
-import { warnIgnoredFields } from './setup-warnings.js'
+import { warnIgnoredFields, warnMissingGraph } from './setup-warnings.js'
 import type {
   GraphEngineOptions,
   GraphEngineFitOptions,
@@ -274,7 +274,7 @@ export class GraphEngine<
     this.state.displayDetail = normalizeDisplayDetailOptions(
       options.displayDetail
     )
-    this.store = options.store ?? createGraphStore(options.graph)
+    this.store = options.store ?? createGraphStore(options.graph ?? undefined)
     this.state.renderer = options.renderer
     this.state.layout = options.layout
     this.state.viewportConstraints =
@@ -324,6 +324,7 @@ export class GraphEngine<
       this.store.loadGraph(options.graph)
     }
     if (options.graph) warnIgnoredFields(options.graph)
+    else if ('graph' in options) warnMissingGraph()
 
     this.state.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,

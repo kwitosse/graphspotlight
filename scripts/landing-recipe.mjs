@@ -3,7 +3,7 @@ import { URL } from 'node:url'
 import { codeToHtml } from 'shiki'
 
 const recipeSource = new URL(
-  '../examples/starters/react/src/main.tsx',
+  '../examples/starters/react/src/App.tsx',
   import.meta.url
 )
 const recipeSlot =
@@ -12,7 +12,9 @@ const recipeSlot =
 // The part of the starter a reader needs: the SDK imports and the component.
 export function recipeExcerpt(source) {
   const excerpt =
-    /^import \{ Graph \}[\s\S]*?^function App\(\) \{[\s\S]*?^\}$/m.exec(source)
+    /^import \{ Graph \}[\s\S]*?^export default function App\(\) \{[\s\S]*?^\}$/m.exec(
+      source
+    )
   if (!excerpt) throw new Error('The React starter has no Graph component')
   return excerpt[0]
 }

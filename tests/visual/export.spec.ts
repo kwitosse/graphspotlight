@@ -99,3 +99,33 @@ for (const backend of ['canvas', 'webgl'] as const)
           }
         })
     })
+
+test('the pages of a PDF fit together without a gap', async ({
+  page
+}, info) => {
+  await page.setContent(
+    '<style>body{margin:0}#graph{width:640px;height:480px}</style><div id="graph"></div>'
+  )
+  await page.addScriptTag({ content: script, type: 'module' })
+  for (const font of fonts)
+    await page.evaluate(
+      ([data, weight]) => window.exportCheck.useFont(data, weight),
+      font
+    )
+  await page.evaluate(() => window.exportCheck.draw('groups', 'canvas'))
+  const { pages, single, glued } = await page.evaluate(() =>
+    window.exportCheck.glued()
+  )
+  // 480 by 360 points on pages that each show 200 by 160 of them.
+  expect(pages).toBe(9)
+  const { share, marked } = await page.evaluate(
+    ([one, two]) => window.exportCheck.compare(one, two),
+    [single, glued]
+  )
+  for (const [name, url] of Object.entries({ single, glued, marked }))
+    await info.attach(name, {
+      body: Buffer.from(url.split(',')[1], 'base64'),
+      contentType: 'image/png'
+    })
+  expect(share).toBeLessThan(0.002)
+})

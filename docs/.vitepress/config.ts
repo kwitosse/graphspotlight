@@ -172,6 +172,9 @@ export default defineConfig({
             link: '/getting-started/vanilla.html'
           },
           { text: 'React quickstart', link: '/getting-started/react.html' },
+          { text: 'Vue quickstart', link: '/getting-started/vue.html' },
+          { text: 'Svelte quickstart', link: '/getting-started/svelte.html' },
+          { text: 'Angular quickstart', link: '/getting-started/angular.html' },
           { text: 'Next.js', link: '/getting-started/nextjs.html' },
           { text: 'Nuxt', link: '/getting-started/nuxt.html' },
           { text: 'SvelteKit', link: '/getting-started/sveltekit.html' },
@@ -207,6 +210,7 @@ export default defineConfig({
           { text: 'Atomic batches', link: '/migrations/atomic-batches.html' },
           { text: 'From React Flow', link: '/migrations/react-flow.html' },
           { text: 'From Cytoscape.js', link: '/migrations/cytoscape.html' },
+          { text: 'From Sigma.js', link: '/migrations/sigma.html' },
           { text: 'From vis-network', link: '/migrations/vis-network.html' },
           { text: 'From yFiles', link: '/migrations/yfiles.html' },
           { text: 'From GoJS', link: '/migrations/gojs.html' },

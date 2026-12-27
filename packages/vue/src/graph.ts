@@ -47,6 +47,7 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  hasNoPlaces,
   createGraphPins,
   fillParent,
   finishLayout,
@@ -1535,9 +1536,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           if (graphChanged || layoutChanged)
             updatePresentation(current, !runsLayout)
           // The positions of the old layout are no reason to keep them.
-          const anew =
-            layoutChanged &&
-            graph.nodes.every(({ position }) => position === undefined)
+          const anew = layoutChanged && hasNoPlaces(graph)
           if (runsLayout) void runPropsLayout(current, false, false, anew)
         } catch (error) {
           report(error, current)
@@ -1683,9 +1682,5 @@ function awaitsFirstLayout(
   graph: AnyGraph,
   layout: unknown
 ): boolean {
-  return (
-    layout !== null &&
-    memory.size === 0 &&
-    graph.nodes.every((node) => node.position === undefined)
-  )
+  return layout !== null && memory.size === 0 && hasNoPlaces(graph)
 }

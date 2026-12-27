@@ -6,7 +6,7 @@ import type {
 } from '@graphspotlight/renderer'
 import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 import { exportGraphPdf, type GraphPdfFont } from '@graphspotlight/renderer/pdf'
-import { getDocument } from 'pdfjs-dist'
+import { getDocument, type PDFDocumentProxy } from 'pdfjs-dist'
 // @ts-expect-error It has no types.
 import * as pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs'
 
@@ -126,6 +126,78 @@ async function exported(format: ExportFormat): Promise<string> {
   return canvas.toDataURL()
 }
 
+/** One PDF page at this many pixels per point. */
+async function pdfPage(
+  pdf: PDFDocumentProxy,
+  number: number,
+  scale: number
+): Promise<HTMLCanvasElement> {
+  const page = await pdf.getPage(number)
+  const viewport = page.getViewport({ scale })
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(viewport.width)
+  canvas.height = Math.round(viewport.height)
+  canvas.getContext('2d')
+  await page.render({ canvas, viewport }).promise
+  return canvas
+}
+
+/** The pages of a PDF, glued together at their overlap, and the single page. */
+async function glued() {
+  const options = { scope: 'viewport', fonts } as const
+  const margin = 20
+  const overlap = 10
+  const scale = 2
+  const parts = await exportGraphPdf(renderer, {
+    ...options,
+    pages: {
+      format: { width: 240, height: 200 },
+      orientation: 'landscape',
+      margin,
+      overlap
+    }
+  })
+  const whole = await exportGraphPdf(renderer, options)
+  const read = async (blob: Blob) =>
+    getDocument({ data: await blob.arrayBuffer() }).promise
+  const single = await pdfPage(await read(whole.blob), 1, scale)
+  const inner = {
+    width: (parts.width - 2 * margin) * scale,
+    height: (parts.height - 2 * margin) * scale
+  }
+  const step = {
+    x: inner.width - overlap * scale,
+    y: inner.height - overlap * scale
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = single.width
+  canvas.height = single.height
+  const context = canvas.getContext('2d')!
+  // The drawing is in the middle of all pages.
+  context.translate(
+    (single.width - inner.width - (parts.columns - 1) * step.x) / 2,
+    (single.height - inner.height - (parts.rows - 1) * step.y) / 2
+  )
+  const pdf = await read(parts.blob)
+  for (let index = 0; index < pdf.numPages; index++)
+    context.drawImage(
+      await pdfPage(pdf, index + 1, scale),
+      margin * scale,
+      margin * scale,
+      inner.width,
+      inner.height,
+      (index % parts.columns) * step.x,
+      Math.floor(index / parts.columns) * step.y,
+      inner.width,
+      inner.height
+    )
+  return {
+    pages: pdf.numPages,
+    single: single.toDataURL(),
+    glued: canvas.toDataURL()
+  }
+}
+
 async function pixels(url: string): Promise<ImageData> {
   const image = new Image()
   image.src = url
@@ -171,7 +243,7 @@ async function compare(one: string, two: string) {
   }
 }
 
-const api = { useFont, draw, exported, compare }
+const api = { useFont, draw, exported, glued, compare }
 declare global {
   interface Window {
     exportCheck: typeof api
