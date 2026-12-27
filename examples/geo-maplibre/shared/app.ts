@@ -247,6 +247,7 @@ export function createVisitorApp(
     invoker: HTMLElement | null = null
   let pending: MapLibreAdapter<ServiceData> | null = null
   let exporting = false
+  let retired = false
   let presentRows: (value: GraphResultListState) => void = () => {}
   let presentSelection: (value: SelectionState) => void = () => {}
   let publishGraph: ((value: typeof catalog) => void) | null = null
@@ -563,6 +564,8 @@ export function createVisitorApp(
     return pending?.renderer ?? new DemoShellRenderer<ServiceData>()
   }
   function install(engine: GraphEngine<ServiceData>, surface: HTMLElement) {
+    // React runs a waiting onReady while it unmounts a page that closes early.
+    if (retired) return
     current?.dispose()
     engine.setStyleRules({
       edges: [
@@ -965,6 +968,7 @@ export function createVisitorApp(
       refreshRows()
     },
     retire() {
+      retired = true
       pendingSave = null
       current?.dispose()
       current = null
