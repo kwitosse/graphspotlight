@@ -27,7 +27,7 @@ export function ServiceMap({ graph }: Pick<GraphProps, 'graph'>) {
 | [Edge flow](edge-flow.md)                                 | Yes     | No          |
 | Style transitions                                         | Yes     | No          |
 | Edge crossing jumps                                       | Yes     | No          |
-| First download with Vite, minified and gzipped            | 193 KB  | 181 KB      |
+| First download with Vite, minified and gzipped            | 189 KB  | 177 KB      |
 
 Sizes are without React and were measured with one component in an otherwise
 empty app. Import only one of the two components. An app that uses both ships
@@ -43,7 +43,7 @@ flow, style transitions and crossing jumps when you first turn them on.
 
 [PDF export](pdf-export.md) is only part of apps that import it.
 
-These parts of `Graph` load when an app first needs them, 51 KB in total:
+These parts of `Graph` load when an app first needs them, 75 KB in total:
 
 | Part                                                     | Loads when                              |
 | -------------------------------------------------------- | --------------------------------------- |
@@ -51,6 +51,7 @@ These parts of `Graph` load when an app first needs them, 51 KB in total:
 | [Route and label repair](../local-artifact-repair.md)    | It first runs                           |
 | [Edge flow](edge-flow.md), style transitions, line jumps | Your app sets options for one of them   |
 | Tooltips and neighbor highlights                         | `tooltip` or `highlightNeighbors` is on |
+| Selecting with a rectangle or lasso                      | `regionSelection` is on                 |
 | Images in nodes                                          | A node style names an image             |
 | Camera that follows new nodes                            | `followNewNodes` is on                  |
 | Faster picking and labels in large graphs                | A graph has hundreds of items           |
@@ -63,6 +64,11 @@ and esbuild with `splitting`. In the last two, a part loads at the start if your
 app imports the root entry of its package, for example a layout from
 `@graphspotlight/layouts`. Pass a `layout`, positions or `layout={null}` if you do
 not want the request for the first layout.
+
+A drag that starts before the code for `regionSelection` is there selects nothing
+and reports a rejected region with the reason `loading`. `attachGraphInput` and
+`createGraphInputController` from `@graphspotlight/interactions` have that code
+from the start.
 
 Options for edge flow, style transitions and line jumps take effect a moment
 after you set them for the first time, and invalid ones are reported as an

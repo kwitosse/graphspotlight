@@ -20,6 +20,7 @@ import {
   isCardTarget
 } from '@graphspotlight/renderer/internal'
 import { isGraphKeyTarget } from './item-list.js'
+import type { createRegionGesture } from './region-gesture.js'
 import {
   createGraphHoverEffects,
   type GraphHoverEffectHost,
@@ -245,7 +246,8 @@ export function attachGraphInput<N, E>(
     GraphRenderer<N, E>,
     'pick' | 'getItemAnchor' | 'getItemAnchorResult'
   >,
-  options: GraphDomInputOptions<N, E> = {}
+  options: GraphDomInputOptions<N, E> = {},
+  regionGesture?: typeof createRegionGesture
 ): GraphDomInputHandle<N, E> {
   const resolvePolicy = () =>
     typeof options.policy === 'function'
@@ -348,55 +350,64 @@ export function attachGraphInput<N, E>(
       nativeEvent.preventDefault()
     return accepted
   }
-  const controller = createGraphInputController(host, renderer, {
-    ...options,
-    // Bindings pass a getter, because this handler can change after mounting.
-    get onNodeDoubleClick() {
-      return options.onNodeDoubleClick
-    },
-    get onPanLifecycle() {
-      return options.cursorFeedback || options.onPanLifecycle
-        ? publishPan
-        : undefined
-    },
-    onHoverChange(picked) {
-      hoverEffects.hover(picked)
-      options.onHoverChange?.(picked)
-    },
-    onViewportChange(viewport) {
-      hoverEffects.hideTooltip()
-      options.onViewportChange?.(viewport)
-    },
-    onClick(picked, input) {
-      lastItem =
-        picked?.type === 'node' || picked?.type === 'edge'
-          ? {
-              type: picked.type,
-              id: picked.type === 'node' ? picked.nodeId : picked.edgeId
+  const controller = createGraphInputController(
+    host,
+    renderer,
+    {
+      ...options,
+      // Bindings pass a getter, because this handler can change after mounting.
+      get onNodeDoubleClick() {
+        return options.onNodeDoubleClick
+      },
+      get onPanLifecycle() {
+        return options.cursorFeedback || options.onPanLifecycle
+          ? publishPan
+          : undefined
+      },
+      onHoverChange(picked) {
+        hoverEffects.hover(picked)
+        options.onHoverChange?.(picked)
+      },
+      onViewportChange(viewport) {
+        hoverEffects.hideTooltip()
+        options.onViewportChange?.(viewport)
+      },
+      onClick(picked, input) {
+        lastItem =
+          picked?.type === 'node' || picked?.type === 'edge'
+            ? {
+                type: picked.type,
+                id: picked.type === 'node' ? picked.nodeId : picked.edgeId
+              }
+            : null
+        options.onClick?.(picked, input)
+      },
+      onLongPress:
+        options.onLongPress || options.onContextMenu
+          ? (picked, input) => {
+              options.onLongPress?.(picked, input)
+              if (!disposed && input.nativeEvent)
+                graphTouchMenu = publishMenu(
+                  picked,
+                  input.nativeEvent,
+                  'pointer'
+                )
             }
-          : null
-      options.onClick?.(picked, input)
-    },
-    onLongPress:
-      options.onLongPress || options.onContextMenu
-        ? (picked, input) => {
-            options.onLongPress?.(picked, input)
-            if (!disposed && input.nativeEvent)
-              graphTouchMenu = publishMenu(picked, input.nativeEvent, 'pointer')
-          }
-        : undefined,
-    onCapture(id, active) {
-      if (active) {
-        captured.add(id)
-        surface.setPointerCapture?.(id)
-      } else {
-        captured.delete(id)
-        if (surface.hasPointerCapture?.(id)) surface.releasePointerCapture(id)
+          : undefined,
+      onCapture(id, active) {
+        if (active) {
+          captured.add(id)
+          surface.setPointerCapture?.(id)
+        } else {
+          captured.delete(id)
+          if (surface.hasPointerCapture?.(id)) surface.releasePointerCapture(id)
+        }
+        if (!active) updates?.captureReleased()
+        options.onCapture?.(id, active)
       }
-      if (!active) updates?.captureReleased()
-      options.onCapture?.(id, active)
-    }
-  })
+    },
+    regionGesture
+  )
   const updates = hasGraphSource(host)
     ? createGraphSourceUpdates(host, controller, {
         initialGraph: options.initialGraph,

@@ -16,7 +16,8 @@ const MAX_METRIC_ENTRIES = 16384
 
 /**
  * Canvas 2D text pass for the WebGL backend. Layout and collision policy come
- * from the shared renderer pipeline; only glyph painting lives here.
+ * from the shared renderer pipeline; only glyph painting lives here. Many labels
+ * at once are painted by LabelSprites instead.
  */
 export class CanvasLabelPainter {
   private readonly metrics = new Map<string, LabelTextMetrics>()
@@ -71,13 +72,13 @@ export class CanvasLabelPainter {
     )
   }
 
-  paint(
+  /** The labels that show anything in a view of this size. */
+  visible(
     labels: readonly PositionedRenderLabel[],
-    backgroundColor: string,
     width: number,
     height: number
-  ): number {
-    const visible = labels.filter((label) => {
+  ): PositionedRenderLabel[] {
+    return labels.filter((label) => {
       const { width: labelWidth, height: labelHeight } =
         label.screenExtent ?? label.textLayout
       const { x, y } = label.screenPoint
@@ -90,8 +91,13 @@ export class CanvasLabelPainter {
         label.text.length > 0
       )
     })
-    drawLabels(this.context, visible, () => backgroundColor)
-    return visible.length
+  }
+
+  paint(
+    labels: readonly PositionedRenderLabel[],
+    backgroundColor: string
+  ): void {
+    drawLabels(this.context, labels, () => backgroundColor)
   }
 
   clear(): void {
