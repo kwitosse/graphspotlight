@@ -1202,7 +1202,7 @@ describe('CanvasGraphRenderer', () => {
   it('keeps live label placement and picking caches across detached PNG and SVG exports', () => {
     const context = new FakeCanvasContext()
     const renderer = new CanvasGraphRenderer({
-      labels: { mode: 'placement', pickable: true }
+      labels: { mode: 'placement', pickable: true, maxPlacementMs: 10_000 }
     })
     renderer.mount(
       new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement

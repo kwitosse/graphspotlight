@@ -116,6 +116,41 @@ describe('renderer style resolution', () => {
     })
   })
 
+  it('makes default arrows larger on wide lines, up to a limit', () => {
+    const theme = resolveRenderTheme({})
+    const size = (strokeWidth: number) =>
+      resolveEdgeStyle({ id: 'ab', theme, style: { strokeWidth } }).arrow.size
+
+    expect([0, 1, 2, 4, 7, 40].map(size)).toEqual([8, 8, 8, 12, 21, 24])
+  })
+
+  it('keeps an arrow size that a theme, an attribute or a rule sets', () => {
+    const wide = { strokeWidth: 6 }
+    const theme = resolveRenderTheme({})
+    const ownSize = { ...wide, arrow: { size: 8 } }
+
+    expect(
+      resolveEdgeStyle({ id: 'ab', theme, style: ownSize }).arrow.size
+    ).toBe(8)
+    expect(
+      resolveEdgeStyle({ id: 'ab', theme, baseStyle: ownSize }).arrow.size
+    ).toBe(8)
+    expect(
+      resolveEdgeStyle({
+        id: 'ab',
+        theme,
+        attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: ownSize }
+      }).arrow.size
+    ).toBe(8)
+    expect(
+      resolveEdgeStyle({
+        id: 'ab',
+        theme: resolveRenderTheme({ edge: { arrow: { size: 5 } } }),
+        style: wide
+      }).arrow.size
+    ).toBe(5)
+  })
+
   it('applies hover, selection, focus, and drag overlays in priority order', () => {
     const interaction = mergeInteractionRenderState({
       hoveredNodeId: 'a',
