@@ -166,7 +166,7 @@
     "@changesets/cli": "2.29.7",
     "@eslint/js": "^10.0.0",
     "@playwright/test": "1.61.1",
-    "@shikijs/transformers": "2.5.0",
+    "@shikijs/transformers": "4.6.1",
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
