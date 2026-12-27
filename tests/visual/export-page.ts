@@ -49,7 +49,11 @@ for (const method of ['fillText', 'strokeText', 'measureText'] as const) {
   })
 }
 
-function draw(name: ExportSceneName, backend: 'canvas' | 'webgl'): void {
+/** Resolves after the first frame. Before it, there is nothing to export. */
+async function draw(
+  name: ExportSceneName,
+  backend: 'canvas' | 'webgl'
+): Promise<void> {
   const scene = exportScenes[name]
   const { theme } = scene.options
   const label = { fontFamily: FONT, fontWeight: '400' }
@@ -76,6 +80,7 @@ function draw(name: ExportSceneName, backend: 'canvas' | 'webgl'): void {
   if (scene.layers)
     for (const layer of scene.layers(engine))
       (renderer as OnDemandCanvasGraphRenderer).addLayer(layer)
+  await new Promise(requestAnimationFrame)
 }
 
 /** The view as this format shows it, as a picture with the pixels of the screen. */
