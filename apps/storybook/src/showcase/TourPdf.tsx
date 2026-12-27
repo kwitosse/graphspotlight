@@ -29,17 +29,23 @@ const tour = {
   ].map(([source, target]) => ({ id: source + target, source, target }))
 }
 
+type Paper = 'drawing' | 'sheet' | 'poster'
+
 export function TourPdf() {
   const look = useLook()
   const [view, setView] = useState<GraphRef | null>(null)
   const [status, setStatus] = useState('')
+  const [paper, setPaper] = useState<Paper>('drawing')
 
   async function download() {
     // The code for PDF files loads with the first click.
     const { exportGraphPdf } = await import('@graphspotlight/renderer/pdf')
     const pdf = await exportGraphPdf(view!, {
       scope: 'graph',
-      scale: 'fit',
+      // A poster is larger than one sheet, so it continues on the next ones.
+      scale: paper === 'poster' ? 3 : 'fit',
+      ...(paper === 'sheet' && { pages: { format: 'a4', maxPages: 1 } }),
+      ...(paper === 'poster' && { pages: { format: 'a4' } }),
       padding: 24,
       backgroundColor: getComputedStyle(document.querySelector('.surface')!)
         .backgroundColor,
@@ -53,7 +59,7 @@ export function TourPdf() {
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
     const pictures = pdf.textPictures.map(({ text }) => text).join(', ')
     setStatus(
-      `${Math.ceil(pdf.blob.size / 1024)} KB. Drawn as pictures, because no ` +
+      `${Math.ceil(pdf.blob.size / 1024)} KB, pages: ${pdf.columns * pdf.rows}. Drawn as pictures, because no ` +
         `font was passed: ${pictures}`
     )
   }
@@ -61,6 +67,17 @@ export function TourPdf() {
   return (
     <>
       <div className="toolbar">
+        <label>
+          Paper{' '}
+          <select
+            value={paper}
+            onChange={(event) => setPaper(event.target.value as Paper)}
+          >
+            <option value="drawing">As large as the graph</option>
+            <option value="sheet">One A4 page</option>
+            <option value="poster">Poster of A4 pages</option>
+          </select>
+        </label>
         <button
           type="button"
           data-primary
