@@ -224,7 +224,7 @@ test('angular building blocks work outside the graph with its engine', async ({
 
   await page.getByRole('button', { name: 'API', exact: true }).click()
   await expect(page.getByLabel('Closed branch')).toHaveText('api')
-  await page.getByRole('button', { name: 'API', exact: true }).click()
+  await page.getByRole('button', { name: /^API \+\d+$/ }).click()
   await expect(page.getByLabel('Closed branch')).toHaveText('None')
   await page.getByRole('button', { name: 'Backend', exact: true }).click()
   await expect(page.getByLabel('Closed group')).toHaveText('backend')

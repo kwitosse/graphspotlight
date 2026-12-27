@@ -31,6 +31,7 @@ test('from-label sizes nodes by their text and exports them', async ({
   await expect.poll(exported).toMatch(/>General ledger[^<]*…</)
 
   await page.getByLabel('Draw with WebGL').check()
-  await expect(page.locator('canvas').first()).toBeVisible()
+  // A browser without WebGL hides that Canvas and draws on another one.
+  await expect(page.locator('canvas:visible').first()).toBeVisible()
   await expect.poll(exported).toMatch(/>General ledger[^<]*…</)
 })

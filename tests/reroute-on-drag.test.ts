@@ -53,7 +53,20 @@ async function drop(engine: GraphEngine, id: GraphId, position: Point) {
   return during
 }
 
+let loading: Promise<void> | undefined
+
+/** The first move loads the router. In a browser that takes a request. */
+async function loadRouter() {
+  const engine = await routed()
+  engine.updateNodePosition('a', { x: 0, y: -90 })
+  engine.nodesMoved(['a'])
+  while (!routesOf(engine).ab)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  engine.destroy()
+}
+
 async function settled(engine: GraphEngine) {
+  await (loading ??= loadRouter())
   let last = engine.getLayoutArtifacts()
   for (let calm = 0; calm < 5; calm++) {
     await new Promise((resolve) => setTimeout(resolve, 10))
