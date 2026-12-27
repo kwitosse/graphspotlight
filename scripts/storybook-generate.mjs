@@ -1208,6 +1208,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/edit-commands.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'edit-commands--edit-commands',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Copy, paste, delete and undo',
+    description:
+      'Give a graph the usual editing keys, record every move and undo it, also after a layout.',
+    search:
+      'createEditCommands bindKeys keyboard shortcuts copy cut paste duplicate delete select all clipboard undo redo recordMove nodes:moved read-only locked',
+    test: 'edit-commands.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/line-up-nodes.tsx',
   verifyTypeEvidence: true,
   story: claim({

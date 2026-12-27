@@ -161,7 +161,8 @@ import { createEditCommands, createEditHistory } from '@graphspotlight/editing'
 const history = createEditHistory(engine.store)
 const commands = createEditCommands(engine, {
   history,
-  canRun: (command) => !isLocked || command === 'copy'
+  // Only some commands, for example for a visitor.
+  canRun: (command) => command !== 'paste'
 })
 const stop = commands.bindKeys(host, { duplicate: false, delete: 'Delete' })
 commands.run('select-all')
@@ -182,6 +183,8 @@ after a paste, and pasting again places them further along. Without
 `systemClipboard`, copies stay in this graph. With it, people can also paste into
 another tab, so treat the data of pasted nodes as input from outside.
 
+<a href="../../storybook/?path=/story/edit-commands--edit-commands" target="_self">Try the commands in Storybook</a>.
+
 Set `gestures: { delete: false }` in `createEdgeEditing`, because `delete` also
 removes selected edges. Undo adds deleted items at the end of the graph, so their
 drawing order can change.
@@ -190,8 +193,7 @@ drawing order can change.
 
 Without the commands, wrap a node drag in `history.begin('Move node', { nodeIds })`
 and `end()` to record it as one step, or pass the engine event `nodes:moved` to
-`history.recordMove`.
-With `nodeIds` and `edgeIds`, the step holds only these items. Without them, it
+`history.recordMove`. With `nodeIds` and `edgeIds`, the step holds only these items. Without them, it
 also holds data updates that arrive during the drag, and undo takes them back.
 Start and end it in `onDragLifecycle`, which reports the end of every drag. A
 step that stays open blocks undo and every other edit:

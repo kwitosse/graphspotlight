@@ -384,7 +384,9 @@ class GraphStore<NodeData = unknown, EdgeData = unknown> implements GraphSelecto
     updateNodeAttributes(id: GraphId, attributes: GraphAttributes, mode?: AttributeUpdateMode): GraphMutationResult;
     updateEdgeAttributes(id: GraphId, attributes: GraphAttributes, mode?: AttributeUpdateMode): GraphMutationResult;
     updateNodePosition(id: GraphId, position: Point | null): GraphMutationResult;
-    updateNodePositions(updates: readonly NodePositionUpdate[]): GraphMutationResult;
+    updateNodePositions(updates: readonly NodePositionUpdate[], { source }?: {
+        readonly source?: 'layout';
+    }): GraphMutationResult;
     applyBatch(operations: readonly GraphBatchOperation<NodeData, EdgeData>[], options?: GraphBatchOptions): GraphBatchMutationResult;
     on<TType extends GraphEvent<NodeData, EdgeData>['type']>(type: TType, handler: (event: Extract<GraphEvent<NodeData, EdgeData>, {
         type: TType;
@@ -500,6 +502,7 @@ interface NodePositionUpdatedEvent extends GraphEventBase {
 interface NodePositionsUpdatedEvent extends GraphEventBase {
     readonly type: 'node:positions-updated';
     readonly updateCount: number;
+    readonly source?: 'layout';
     readonly nodeIds: readonly GraphId[];
     readonly nodeKeys: readonly InternalGraphId[];
 }

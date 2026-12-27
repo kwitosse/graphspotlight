@@ -326,6 +326,7 @@ interface GraphInputHost<N = unknown, E = unknown> {
     pickFocused?(fallback?: GraphItemRef, useRenderedAnchor?: boolean): PickResult<N, E> | null;
     canDragNode?(id: GraphId): boolean;
     nodesMoved?(ids: readonly GraphId[]): void;
+    reportMove?(from: readonly NodePositionUpdate[]): void;
     startNodeDragGroup?(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
     pickGroup?(point: Readonly<Point>, area: GraphGroupDragArea): string | null;
     startGroupDrag?(options: GraphGroupDragOptions): GraphNodeDragGroupStart;
