@@ -424,6 +424,7 @@ class Example {
         graph.fitToViewOnLayout() === undefined && 'default fit',
         `${graph.pinnedNodeIds()?.length ?? 0} pinned`,
         graph.pinOnDrag() || 'dragging does not pin',
+        graph.rerouteOnDrag() || 'dragging keeps the routes',
         graph.makeRoom() || 'known nodes stay',
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
         buttons.showZoom() && buttons.showFitToView() && 'all buttons',

@@ -107,6 +107,7 @@
   "renderer-line-ends": "visuals",
   "renderer-styles": "visuals",
   "renderer-webgl": "scale",
+  "reroute-on-drag": "layout",
   "result-list": "explore",
   "runtime-diagnostics": "scale",
   "saved-view": "explore",
