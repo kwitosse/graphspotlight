@@ -84,6 +84,8 @@ export async function run({ method: name, graph: graphName, steps }) {
   const start = current
   const moves = []
   const times = []
+  const resting = []
+  const samples = []
   let last
   for (let step = 0; step < steps; step++) {
     const changed = change(graph, random, step)
@@ -103,13 +105,36 @@ export async function run({ method: name, graph: graphName, steps }) {
     const positions = new Map([...known, ...last.positions])
     const edgeLength = meanLength(graph, positions)
     moves.push(measureMovement(known, positions, edgeLength))
+    let still = 0
+    for (const [id, { x, y }] of known) {
+      const now = positions.get(id)
+      if (now.x === x && now.y === y) still++
+    }
+    resting.push(still / known.size)
     current = positions
+    // One picture alone says little, because fresh ones differ a lot too.
+    if (step % 10 === 9) {
+      const fresh = await layOut(method.fresh(), graph)
+      samples.push([
+        measureQuality(graph, current, last.routes),
+        measureQuality(graph, fresh.positions, fresh.routes)
+      ])
+    }
   }
   const quality = measureQuality(graph, current, last.routes)
   const fresh = await layOut(method.fresh(), graph)
   const freshQuality = measureQuality(graph, fresh.positions, fresh.routes)
   const mean = (field) =>
     moves.reduce((sum, move) => sum + move[field], 0) / moves.length
+  /** The geometric mean over all samples. */
+  const against = (field, extra = 0) =>
+    Math.exp(
+      samples.reduce(
+        (sum, [now, fresh]) =>
+          sum + Math.log((now[field] + extra) / (fresh[field] + extra)),
+        0
+      ) / samples.length
+    )
   const { median, p95 } = summarize(times)
   return {
     steps,
@@ -118,6 +143,15 @@ export async function run({ method: name, graph: graphName, steps }) {
     maxMove: Math.max(...moves.map(({ maxMove }) => maxMove)),
     totalDrift: measureMovement(start, current, meanLength(graph, current))
       .meanMove,
+    /** Share of unchanged nodes that did not move at all. */
+    restingShare: resting.reduce((sum, share) => sum + share, 0) / steps,
+    /** Averages over the whole sequence, 1 is as good as a fresh layout. */
+    onAverage: {
+      crossings: against('crossings', 1),
+      throughNodes: against('throughNodes', 1),
+      edgeLength: against('edgeLength'),
+      stress: against('stress')
+    },
     ms: { median, p95 },
     quality,
     freshQuality,

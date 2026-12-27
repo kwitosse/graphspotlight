@@ -40,7 +40,7 @@ to check the copied recipe against installed SDK archives.
 
 | Reader's task                                | Start with                                                                                                                                                                                                     | Boundary to check                                                                                            |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                                                                                                      | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
+| Trace upstream/downstream dependencies       | Hierarchical, with measured cards and a direction                                                                                                                                                              | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
 | Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                                                                                                 | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
 | Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                                                                                                        | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
 | Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                                                                                                            | Parents need the computed radius in their style. Edges do not influence positions.                           |
@@ -167,8 +167,10 @@ result with forces. This leaves fewer folds and crossings than
 positions are its starting point. Use `createForceLayout()` to tune distances.
 
 When new data replaces a graph that was arranged automatically, the nodes stay
-close to where they were. Changes to names or other data move nothing. To get
-the same with your own `createInitialLayout()`, pass the old positions:
+close to where they were. If up to about a fifth of the nodes are new or gone,
+only nodes near a change move, and all others keep their exact place. Changes to
+names or other data move nothing. To get the same with your own
+`createInitialLayout()`, pass the old positions:
 
 ```ts
 const previousPositions = new Map(
@@ -178,6 +180,10 @@ const previousPositions = new Map(
 )
 const layout = createInitialLayout({ previousPositions })
 ```
+
+The layout finds new and removed nodes by itself. If links or sizes of the other
+nodes changed too, name these nodes in `changedNodeKeys`. When nothing else
+changed and you leave that out, all nodes may move a little.
 
 The work is split into short slices on the main thread, so the page keeps
 responding. It needs no worker file. Above 2,000 nodes it merges neighbors into
