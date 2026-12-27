@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:6f85e12657d12868424a8d6b6dc3ac386da7df8fb4f1ba5689898f0c250983b6",
+    "revision": "sha256:64218671a82b54d42b8160b732f51d7c4afb17bfa3f727c9b40b338f31ac76d2",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -56,8 +56,8 @@
       "id": "graph-library/docs/concepts/graph-data.md",
       "title": "Graph data",
       "category": "concepts",
-      "bytes": 6796,
-      "sha256": "9351221235202ee5ed5f6f34705f81ee20f250af62500175b03e77d41d2c11fa",
+      "bytes": 8445,
+      "sha256": "9bca663f4f061eae39b62d9955d651562f07f7828f84163a27600fda9c9085b6",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
