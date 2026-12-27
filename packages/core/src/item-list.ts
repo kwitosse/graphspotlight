@@ -11,7 +11,7 @@ interface ListedItem {
  * that readers get is copied on the next read. Removed items leave a hole until
  * then, so the items behind it get their new `index` once for all removals.
  */
-export class ItemList<Item extends ListedItem> {
+export abstract class ItemList<Item extends ListedItem> {
   /** Every item sits at its own `index`. */
   private readonly slots: (Item | undefined)[]
   private published: readonly Item[] | undefined
@@ -20,12 +20,15 @@ export class ItemList<Item extends ListedItem> {
 
   /** Takes over `items` and `records`. Missing records are built on demand. */
   constructor(
-    items: Item[],
+    items: Item[] = [],
     private records?: Map<InternalGraphId, Item>
   ) {
     this.slots = items
     this.count = items.length
   }
+
+  /** A frozen copy of an item with another `index`. */
+  abstract renumber(item: Item, index: number): Item
 
   get size(): number {
     return this.count
@@ -87,7 +90,7 @@ export class ItemList<Item extends ListedItem> {
     for (let slot = next + 1; slot < this.slots.length; slot += 1) {
       const item = this.slots[slot]
       if (item === undefined) continue
-      const moved = Object.freeze({ ...item, index: next })
+      const moved = this.renumber(item, next)
       this.slots[next] = moved
       this.records?.set(moved.key, moved)
       next += 1
@@ -161,8 +164,7 @@ export class ItemDraft<Item extends ListedItem> {
     }
     for (const item of this.added.values()) {
       const index = list.nextIndex
-      const placed =
-        item.index === index ? item : Object.freeze({ ...item, index })
+      const placed = item.index === index ? item : list.renumber(item, index)
       list.append(placed)
       on.added?.(placed)
     }

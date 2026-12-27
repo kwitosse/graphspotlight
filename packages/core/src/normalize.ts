@@ -91,9 +91,54 @@ export function createGraphEdge<EdgeData = unknown>(
   })
 }
 
+// Both lists write their fields out: spreading a frozen record is about seven
+// times slower, and one removal renumbers every item behind it.
+
+class NodeList<NodeData> extends ItemList<GraphNode<NodeData>> {
+  override renumber(
+    node: GraphNode<NodeData>,
+    index: number
+  ): GraphNode<NodeData> {
+    const copy: Record<keyof GraphNode, unknown> = {
+      id: node.id,
+      key: node.key,
+      data: node.data,
+      label: node.label,
+      attributes: node.attributes,
+      position: node.position,
+      needsLayout: node.needsLayout,
+      index
+    }
+    return Object.freeze(copy as unknown as GraphNode<NodeData>)
+  }
+}
+
+class EdgeList<EdgeData> extends ItemList<GraphEdge<EdgeData>> {
+  override renumber(
+    edge: GraphEdge<EdgeData>,
+    index: number
+  ): GraphEdge<EdgeData> {
+    const copy: Record<keyof GraphEdge, unknown> = {
+      id: edge.id,
+      key: edge.key,
+      source: edge.source,
+      target: edge.target,
+      sourceKey: edge.sourceKey,
+      targetKey: edge.targetKey,
+      data: edge.data,
+      label: edge.label,
+      directed: edge.directed,
+      attributes: edge.attributes,
+      generatedId: edge.generatedId,
+      index
+    }
+    return Object.freeze(copy as unknown as GraphEdge<EdgeData>)
+  }
+}
+
 export function createGraphStoreState<NodeData = unknown, EdgeData = unknown>(
-  nodes: ItemList<GraphNode<NodeData>> = new ItemList([]),
-  edges: ItemList<GraphEdge<EdgeData>> = new ItemList([])
+  nodes: ItemList<GraphNode<NodeData>> = new NodeList(),
+  edges: ItemList<GraphEdge<EdgeData>> = new EdgeList()
 ): GraphStoreState<NodeData, EdgeData> {
   return {
     nodes,
@@ -176,8 +221,8 @@ export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
 
   return createGraphStoreState(
     // The copies drop the spare capacity that push reserved.
-    new ItemList([...nodes], byKey.nodes),
-    new ItemList(
+    new NodeList([...nodes], byKey.nodes),
+    new EdgeList(
       [...edges],
       // Validation knows explicit edge ids only.
       byKey.edges.size === edges.length ? byKey.edges : undefined
