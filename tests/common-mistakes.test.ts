@@ -109,7 +109,7 @@ describe.each([
     expect(onError).not.toHaveBeenCalled()
     expect(view.names()).toBe(0)
     await view.show({ graph: services })
-    expect(view.names()).toBe(3)
+    await vi.waitFor(() => expect(view.names()).toBe(3))
     view.close()
   })
 
@@ -121,7 +121,7 @@ describe.each([
       await view.show({ graph: wrong })
       expect(onError.mock.calls[0]?.[0]).toMatchObject({ name: 'GraphError' })
       await view.show({ graph: services })
-      expect(view.names()).toBe(3)
+      await vi.waitFor(() => expect(view.names()).toBe(3))
       view.close()
     }
   )
