@@ -52,7 +52,7 @@ import {
   type MovedEdges
 } from './camera-scene.js'
 import { largeGraphTools } from './large-graphs.js'
-import { recordChanges } from './record-changes.js'
+import { createRecordFilter, recordChanges } from './record-changes.js'
 import { CanvasItemPainter } from './item-painter.js'
 import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
 import { isTransparentEdgePaint } from './edge-paths.js'
@@ -71,10 +71,7 @@ import type {
   LabelPlacementOptions,
   LabelPlacementReport
 } from './label-placement.js'
-import {
-  arePreparedRecords,
-  isPreparedRenderSnapshot
-} from './immutable-snapshot.js'
+import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
 import {
   CanvasViewportRaster,
   MIN_VIEWPORT_RASTER_ITEMS
@@ -291,10 +288,7 @@ export class SlimCanvasGraphRenderer<
 
   /** @internal */
   protected readonly decorations: NodeDecorations
-  private imageNodes: {
-    readonly nodes: readonly RenderNode<NodeData>[]
-    readonly withImage: readonly RenderNode<NodeData>[]
-  } | null = null
+  private imageNodesOf = createImageNodeFilter<NodeData>()
 
   constructor(
     options: SlimCanvasGraphRendererOptions<NodeData, EdgeData> = {}
@@ -523,7 +517,7 @@ export class SlimCanvasGraphRenderer<
     this.cameraScene.clear()
     this.visuals.clearCache()
     this.decorations.images.release()
-    this.imageNodes = null
+    this.imageNodesOf = createImageNodeFilter()
     this.labelPlacements = null
     this.lastAssetFallbacks = Object.freeze([])
     if (errors.length)
@@ -943,15 +937,6 @@ export class SlimCanvasGraphRenderer<
     } finally {
       context.restore()
     }
-  }
-
-  private imageNodesOf(
-    nodes: readonly RenderNode<NodeData>[]
-  ): readonly RenderNode<NodeData>[] {
-    if (this.imageNodes?.nodes === nodes) return this.imageNodes.withImage
-    const withImage = nodes.filter((node) => node.style.image !== undefined)
-    this.imageNodes = arePreparedRecords(nodes) ? { nodes, withImage } : null
-    return withImage
   }
 
   getLabelPlacements(): LabelPlacementReport | null {
@@ -2053,6 +2038,12 @@ export class SlimCanvasGraphRenderer<
       throw new Error('CanvasGraphRenderer has been destroyed.')
     }
   }
+}
+
+function createImageNodeFilter<NodeData>() {
+  return createRecordFilter<RenderNode<NodeData>>(
+    ({ style }) => style.image !== undefined
+  )
 }
 
 function canvasWorldStroke(
