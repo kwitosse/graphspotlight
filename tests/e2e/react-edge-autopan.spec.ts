@@ -56,7 +56,11 @@ test('a region can start over a node and remain active during camera auto-pan, t
     name: 'React callback graph example'
   })
   await expect(host).toHaveAttribute('data-positions', /.+/)
+  // The code loads when the pointer first reaches the graph.
+  const code = page.waitForResponse(/\/region-gesture-[^/]*\.js$/)
   await page.getByRole('checkbox', { name: 'Region selection' }).check()
+  await surface.hover({ position: { x: 4, y: 4 } })
+  await (await code).finished()
   const box = (await surface.boundingBox())!
   const center = async () => Number(await host.getAttribute('data-center-x'))
   const initial = await center()

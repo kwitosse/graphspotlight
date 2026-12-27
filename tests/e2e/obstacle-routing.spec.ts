@@ -284,6 +284,11 @@ test('shows budget omissions for SVG without changing the selected connection', 
   page
 }) => {
   await page.goto('/vanilla/obstacle-routing/')
+  // The clock below looks for the export in the stack, which ends after ten
+  // calls by default.
+  await page.evaluate(() => {
+    Error.stackTraceLimit = 100
+  })
   await expect(page.locator('#status')).toHaveAttribute('data-ready', 'true')
   const state = await point(page)
   await page.mouse.click(state.click.x, state.click.y)

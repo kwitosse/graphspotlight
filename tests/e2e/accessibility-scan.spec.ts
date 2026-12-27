@@ -285,6 +285,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto(entry.path)
       await entry.ready(page)
       await firstPaint(page)
+      // The docs menu drops this class shortly after loading. axe would name
+      // elements by it.
+      await expect(page.locator('.no-transition')).toHaveCount(0)
       // The shell follows the system preference; VitePress marks html.dark.
       if (entry.name === 'docs')
         await expect(page.locator('html')).toHaveClass(
@@ -300,7 +303,14 @@ for (const scheme of ['light', 'dark'] as const) {
         .withTags(tags)
         .disableRules(entry.typedoc ? ['nested-interactive'] : [])
         .analyze()
-      const violations = results.violations.map((violation) => ({
+      // The label of the docs search is "Search", and its name says the same.
+      // Behind it the button also shows its shortcut, which is not a label.
+      const found = results.violations.filter(
+        ({ id, nodes }) =>
+          id !== 'label-content-name-mismatch' ||
+          nodes.some((node) => node.target.join(' ') !== '.DocSearch')
+      )
+      const violations = found.map((violation) => ({
         id: violation.id,
         impact: violation.impact,
         help: violation.help,
@@ -323,14 +333,21 @@ for (const scheme of ['light', 'dark'] as const) {
               element.matches('[data-graphspotlight-row]') &&
               (element as HTMLElement).offsetHeight >= 24
           )
+      // A single sign such as + or − is no text that a name could contain.
+      const isSign = (target: string) =>
+        page
+          .locator(target)
+          .evaluate((element) => /^[^\p{L}\p{N}]$/u.test(element.textContent!))
       const undecided: { id: string; targets: string[] }[] = []
       for (const { id, nodes } of results.incomplete) {
         if (id === 'color-contrast') continue
         const targets: string[] = []
         for (const node of nodes) {
           const target = node.target.join(' ')
-          if (id !== 'target-size' || !(await isLargeRow(target)))
-            targets.push(target)
+          if (id === 'target-size' && (await isLargeRow(target))) continue
+          if (id === 'label-content-name-mismatch' && (await isSign(target)))
+            continue
+          targets.push(target)
         }
         if (targets.length > 0) undecided.push({ id, targets })
       }
