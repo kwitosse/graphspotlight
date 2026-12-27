@@ -59,7 +59,9 @@ function setup(
       })),
       edges
     },
-    viewport: createViewport({ width: 800, height: 600, zoom: 1 })
+    viewport: createViewport({ width: 800, height: 600, zoom: 1 }),
+    // The story of this test runs in a browser, where only elements have a size.
+    resizeObserverFactory: null
   })
   pictures.set(engine, () => picture!)
   engine.mount({} as HTMLElement)
