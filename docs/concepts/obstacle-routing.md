@@ -104,7 +104,8 @@ edge ID of the displayed route.
 
 By default, edges of one node leave from the middle of its sides and can share a
 line. With `ends: 'separate'`, each edge has its own line and its own place on the
-side of the node, so that you can follow it from end to end:
+side of the node. We recommend it for diagrams in which a reader must be able to
+follow every edge from end to end:
 
 ```ts
 const router = createObstacleRouter({ ends: 'separate' })
@@ -112,8 +113,8 @@ const router = createObstacleRouter({ ends: 'separate' })
 
 The places are `laneSpacing` apart, and closer where many edges meet at a small
 node. They use the middle three quarters of a side. Two nodes that face each other
-get a straight edge where the default needs a small step. In our benchmark graphs
-this left out between 15 and 35 % of the bends.
+get a straight edge where the default needs a small step, so most of our benchmark
+graphs need fewer bends. Routing can take up to 40 % longer.
 
 A side from `portSides` keeps its middle. With `laneSpacing: 0`, the option has no
 effect. For `rerouteOnDrag`, repeat the option there. The points of a route still

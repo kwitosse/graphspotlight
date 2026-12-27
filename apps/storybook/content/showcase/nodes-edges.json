@@ -190,5 +190,13 @@
     "title": "Route edges around obstacles",
     "description": "Lead lines around everything in between, also after a drag.",
     "search": "obstacle routing createObstacleRouter avoid nodes orthogonal edgeRoutes"
+  },
+  {
+    "id": "pipe-routing--tell-lines-apart",
+    "file": "OwnLines",
+    "task": "visuals",
+    "title": "Give each edge its own line",
+    "description": "Compare shared lines near a node with a line for each edge.",
+    "search": "obstacle routing createObstacleRouter ends separate shared overlap parallel trace edges"
   }
 ]
