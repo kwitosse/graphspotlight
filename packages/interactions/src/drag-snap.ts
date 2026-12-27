@@ -156,14 +156,20 @@ export function createDragSnap(
       svg.setAttribute('aria-hidden', 'true')
       svg.setAttribute('data-graphspotlight-guides', '')
       svg.style.cssText =
-        'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:hidden'
+        'position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:hidden'
       const line = parent.ownerDocument.createElementNS(NS, 'path')
       line.setAttribute('fill', 'none')
       line.setAttribute('stroke-width', '1')
       svg.append(line)
       parent.append(svg)
+      // The graph element may not be positioned, so measure where 0, 0 ends up.
+      const goal = parent.getBoundingClientRect()
+      const origin = svg.getBoundingClientRect()
+      svg.style.left = `${goal.left + parent.clientLeft - origin.left}px`
+      svg.style.top = `${goal.top + parent.clientTop - origin.top}px`
     }
-    svg.setAttribute('viewBox', `0 0 ${viewport.width} ${viewport.height}`)
+    svg.style.width = `${viewport.width}px`
+    svg.style.height = `${viewport.height}px`
     const line = svg.firstElementChild!
     line.setAttribute('stroke', color)
     line.setAttribute('d', path)

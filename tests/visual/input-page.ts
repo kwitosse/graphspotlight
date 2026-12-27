@@ -19,7 +19,7 @@ export interface InputState {
 
 function mount(policy: GraphInputPolicy) {
   document.body.innerHTML =
-    '<style>body{margin:0;height:3000px}#graph{width:600px;height:400px;position:relative}</style><div id="graph"></div>'
+    '<style>body{margin:0;height:3000px}#graph{width:600px;height:400px}</style><div id="graph"></div>'
   const host = document.querySelector<HTMLElement>('#graph')!
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({

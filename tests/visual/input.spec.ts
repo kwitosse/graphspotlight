@@ -94,6 +94,9 @@ test('a dragged node lines up with its neighbor and shows a line', async ({
   const guides = page.locator('[data-graphspotlight-guides] path')
   await expect(guides).toHaveAttribute('d', /^M400\.0 /)
   expect((await state()).a).toEqual({ x: 100, y: 100 })
+  expect(
+    await page.locator('[data-graphspotlight-guides]').boundingBox()
+  ).toEqual({ x: 0, y: 0, width: 600, height: 400 })
   await mouse.up()
   await expect(guides).toHaveCount(0)
   expect((await state()).a).toEqual({ x: 100, y: 100 })

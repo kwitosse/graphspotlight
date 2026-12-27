@@ -241,7 +241,7 @@ export type GraphInputPanLifecycleEvent =
 
 export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly policy?: GraphInputPolicy | (() => GraphInputPolicy)
-  /** The positioned element over which `snapDrag` draws its lines. */
+  /** The element over which `snapDrag` draws its lines. */
   readonly surface?: HTMLElement
   readonly onCapture?: (pointerId: number, captured: boolean) => void
   readonly onClick?: (

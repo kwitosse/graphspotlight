@@ -19,6 +19,11 @@ test('lines up a room with its neighbor and shows the line', async ({
   const guides = graph.locator('[data-graphspotlight-guides] path')
   await expect(guides).toHaveAttribute('stroke', '#0f766e')
   await expect(guides).toHaveAttribute('d', /^M[\d.]+ [\d.]+V/)
+  const lines = await graph
+    .locator('[data-graphspotlight-guides]')
+    .boundingBox()
+  expect(lines!.x).toBeCloseTo(box.x, 0)
+  expect(lines!.y).toBeCloseTo(box.y, 0)
   await page.mouse.up()
   await expect(guides).toHaveCount(0)
 })

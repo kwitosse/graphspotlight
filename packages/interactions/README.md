@@ -546,7 +546,7 @@ and React's `<Graph interactive={...}>`.
 - `snapDrag` defaults to false. With `true` or options, dragged nodes line up with
   visible neighbors, keep equal gaps or land on a `grid`, and lines show why.
   Holding Ctrl or Command moves freely. `attachGraphInput` draws the lines; with
-  `createGraphInputController`, pass the positioned element as `surface`.
+  `createGraphInputController`, pass the graph element as `surface`.
 - `panInertia` defaults to false. With it, the graph glides on after a pan and stops
   at the next press. It respects the system setting for less motion.
 - `sharedScroll` defaults to false. With it, the wheel and one finger scroll the
