@@ -314,8 +314,12 @@ export function applyLayoutResult<NodeData, EdgeData>(
           'superseded'
         )
       if (ownLayout) ownLayout.commitEntered = true
-      appliedVersion =
-        runtime.engine.store.updateNodePositions(sourcePositions).version
+      appliedVersion = runtime.engine.store.updateNodePositions(
+        sourcePositions,
+        {
+          source: 'layout'
+        }
+      ).version
       if (sourcePositions.length === 0 && syntheticPositions.length > 0) {
         const refreshed = runtime.viewRuntime.refresh(
           runtime.engine.store.snapshot()

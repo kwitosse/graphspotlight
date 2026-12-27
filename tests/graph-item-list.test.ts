@@ -310,6 +310,23 @@ describe('graph item list', () => {
     expect(engine!.snapshot().version).toBe(before)
   })
 
+  it('moves a node from line to line of the drag grid', () => {
+    const { list, press } = mount({
+      policy: { snapDrag: { grid: { x: 25, y: 40 } } }
+    })
+    const place = () => engine!.snapshot().nodes[0]!.position
+    engine!.store.updateNodePosition('gateway', { x: 3, y: -3 })
+    list.focus()
+    press('ArrowRight', { shiftKey: true })
+    expect(place()).toEqual({ x: 25, y: -3 })
+    press('ArrowRight', { shiftKey: true })
+    press('ArrowDown', { shiftKey: true })
+    expect(place()).toEqual({ x: 50, y: 0 })
+    press('ArrowLeft', { shiftKey: true })
+    press('ArrowUp', { shiftKey: true })
+    expect(place()).toEqual({ x: 25, y: -40 })
+  })
+
   it('respects switched-off selection, dragging and panning', () => {
     const { list, press, rows, selections, onViewportChange } = mount({
       policy: { selection: false, drag: false, pan: false }

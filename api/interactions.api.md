@@ -244,6 +244,7 @@ interface GraphInputController {
 // GraphInputControllerOptions
 interface GraphInputControllerOptions<N = unknown, E = unknown> {
     readonly policy?: (() => GraphInputPolicy) | GraphInputPolicy;
+    readonly surface?: HTMLElement;
     readonly onCapture?: (pointerId: number, captured: boolean) => void;
     readonly onClick?: (pick: PickResult<N, E> | null, input: GraphPointerInput) => void;
     readonly onSelectionChange?: (selection: {
@@ -311,6 +312,7 @@ interface GraphInputHost<N = unknown, E = unknown> {
     setZoomViewport?(viewport: ViewportState): unknown;
     animateViewport?(target: Pick<ViewportState, 'center' | 'zoom'>, options: {
         readonly durationMs: number;
+        readonly easing?: 'ease-out';
         readonly graphUpdates?: 'cancel' | 'continue';
     }): {
         cancel(): void;
@@ -324,6 +326,7 @@ interface GraphInputHost<N = unknown, E = unknown> {
     pickFocused?(fallback?: GraphItemRef, useRenderedAnchor?: boolean): PickResult<N, E> | null;
     canDragNode?(id: GraphId): boolean;
     nodesMoved?(ids: readonly GraphId[]): void;
+    reportMove?(from: readonly NodePositionUpdate[]): void;
     startNodeDragGroup?(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
     pickGroup?(point: Readonly<Point>, area: GraphGroupDragArea): string | null;
     startGroupDrag?(options: GraphGroupDragOptions): GraphNodeDragGroupStart;
@@ -355,6 +358,7 @@ interface GraphInputPolicy {
     readonly dragCancelBehavior?: 'keep' | 'restore';
     readonly dragGraphUpdate?: 'cancel' | 'defer';
     readonly pan?: boolean;
+    readonly panInertia?: boolean;
     readonly zoom?: boolean;
     readonly wheelAction?: 'auto' | 'page' | 'pan' | 'zoom';
     readonly sharedScroll?: SharedScrollOptions | boolean;
@@ -377,6 +381,7 @@ interface GraphInputPolicy {
     readonly maxDragSelectionIds?: number;
     readonly maxDragViewNodes?: number;
     readonly regionSelection?: RegionSelectionPolicy | false;
+    readonly snapDrag?: GraphSnapDragPolicy | boolean;
     readonly edgeAutoPan?: EdgeAutoPanOptions | false;
 }
 
@@ -555,6 +560,15 @@ interface GraphSearchResult {
     readonly key: string;
     readonly target: ExplorationTarget;
     readonly label: string;
+}
+
+// GraphSnapDragPolicy
+interface GraphSnapDragPolicy {
+    readonly guides?: boolean;
+    readonly spacing?: boolean;
+    readonly grid?: Readonly<Point> | false | number;
+    readonly tolerancePx?: number;
+    readonly color?: string;
 }
 
 // GraphSourceUpdatePolicy

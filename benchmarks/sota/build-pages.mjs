@@ -28,7 +28,7 @@ const workspace = {
 
 export async function buildPages(outdir) {
   await esbuild.build({
-    entryPoints: ['page', 'navigation'].map((page) =>
+    entryPoints: ['page', 'input-page', 'navigation'].map((page) =>
       path.join(here, `browser/${page}.mjs`)
     ),
     outdir,

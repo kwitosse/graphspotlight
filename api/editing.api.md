@@ -329,6 +329,43 @@ interface EdgeSplitRequest<N = unknown, E = unknown> {
     };
 }
 
+// EditCommand @experimental
+type EditCommand = 'copy' | 'cut' | 'delete' | 'duplicate' | 'paste' | 'redo' | 'select-all' | 'undo';
+
+// EditCommandKeys @experimental
+type EditCommandKeys = Partial<Record<EditCommand, false | readonly string[] | string>>;
+
+// EditCommandResult @experimental
+type EditCommandResult = {
+    readonly command: EditCommand;
+    readonly ok: false;
+    readonly reason: 'blocked' | 'busy' | 'conflict' | 'empty';
+} | {
+    readonly command: EditCommand;
+    readonly ok: true;
+    readonly selection: EditSelection;
+};
+
+// EditCommands @experimental
+interface EditCommands {
+    run(command: EditCommand): EditCommandResult;
+    bindKeys(target: HTMLElement, keys?: EditCommandKeys): () => void;
+    dispose(): void;
+}
+
+// EditCommandsOptions @experimental
+interface EditCommandsOptions<N = unknown, E = unknown> {
+    readonly history: EditHistory<N, E>;
+    readonly recordMoves?: boolean;
+    readonly canRun?: (command: EditCommand) => boolean;
+    readonly pasteOffset?: Point;
+    readonly createId?: PasteSubgraphOptions['createId'];
+    readonly systemClipboard?: boolean;
+    readonly labels?: Partial<Record<'cut' | 'delete' | 'duplicate' | 'move' | 'paste', string>>;
+    readonly onSelect?: (selection: EditSelection) => void;
+    readonly onResult?: (result: EditCommandResult) => void;
+}
+
 // EditHistory @experimental
 interface EditHistory<NodeData = unknown, EdgeData = unknown> {
     getState(): EditHistoryState;
@@ -343,6 +380,7 @@ interface EditHistory<NodeData = unknown, EdgeData = unknown> {
         readonly result: GraphBatchMutationResult;
     };
     begin(label: string, scope?: EditTransactionScope): EditTransaction;
+    recordMove(from: readonly NodePositionUpdate[], label?: string): EditHistoryEntry | null;
     undo(): EditHistoryResult;
     redo(): EditHistoryResult;
     clear(): void;
@@ -382,6 +420,12 @@ interface EditHistoryState {
     readonly undoCount: number;
     readonly redoCount: number;
     readonly recording: boolean;
+}
+
+// EditSelection @experimental
+interface EditSelection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
 }
 
 // EditTransaction @experimental
@@ -618,6 +662,9 @@ function createDiagramTools<N = unknown, E = unknown>(options: DiagramToolsOptio
 
 // createEdgeEditing @experimental
 function createEdgeEditing<N = unknown, E = unknown>(options: EdgeEditingOptions<N, E>): EdgeEditingController<N, E>;
+
+// createEditCommands @experimental
+function createEditCommands<N, E>(engine: GraphEngine<N, E>, options: EditCommandsOptions<N, E>): EditCommands;
 
 // createEditHistory @experimental
 function createEditHistory<NodeData = unknown, EdgeData = unknown>(store: GraphStore<NodeData, EdgeData>, options?: EditHistoryOptions): EditHistory<NodeData, EdgeData>;

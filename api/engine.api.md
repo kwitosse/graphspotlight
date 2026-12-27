@@ -413,6 +413,8 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setRerouteOnDrag(options: ObstacleRouterOptions | boolean): void;
     // @internal
     nodesMoved(ids: readonly GraphId[]): void;
+    // @internal
+    reportMove(from: readonly NodePositionUpdate[]): void;
     resize(size: ViewportSize): ViewportState;
     getEdgeAnchors(): GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
     setEdgeAnchors(resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null): void;
@@ -566,7 +568,7 @@ interface GraphEngineLayoutStartedEvent extends GraphEngineLayoutEventBase {
 }
 
 // GraphEngineLifecycleEvent
-type GraphEngineLifecycleEvent = GraphEngineDestroyedEvent | GraphEngineHiddenChangedEvent | GraphEngineLayoutCancelledEvent | GraphEngineLayoutCompletedEvent | GraphEngineLayoutErrorEvent | GraphEngineLayoutStaleEvent | GraphEngineLayoutStartedEvent | GraphEnginePinsChangedEvent | GraphEngineRenderAfterEvent | GraphEngineRenderBeforeEvent | GraphEngineRenderErrorEvent | GraphEngineRenderScheduledEvent | GraphEngineSimulationEvent | GraphEngineViewChangedEvent | GraphEngineViewErrorEvent;
+type GraphEngineLifecycleEvent = GraphEngineDestroyedEvent | GraphEngineHiddenChangedEvent | GraphEngineLayoutCancelledEvent | GraphEngineLayoutCompletedEvent | GraphEngineLayoutErrorEvent | GraphEngineLayoutStaleEvent | GraphEngineLayoutStartedEvent | GraphEngineNodesMovedEvent | GraphEnginePinsChangedEvent | GraphEngineRenderAfterEvent | GraphEngineRenderBeforeEvent | GraphEngineRenderErrorEvent | GraphEngineRenderScheduledEvent | GraphEngineSimulationEvent | GraphEngineViewChangedEvent | GraphEngineViewErrorEvent;
 
 // GraphEngineLifecycleEventType
 type GraphEngineLifecycleEventType = GraphEngineLifecycleEvent['type'];
@@ -576,6 +578,13 @@ type GraphEngineLifecycleListener = (event: GraphEngineLifecycleEvent) => void;
 
 // GraphEngineLifecycleObserverErrorHandler
 type GraphEngineLifecycleObserverErrorHandler = (error: unknown, event: GraphEngineLifecycleEvent) => void;
+
+// GraphEngineNodesMovedEvent
+interface GraphEngineNodesMovedEvent {
+    readonly type: 'nodes:moved';
+    readonly snapshotVersion: number;
+    readonly from: readonly NodePositionUpdate[];
+}
 
 // GraphEngineOptions
 interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {

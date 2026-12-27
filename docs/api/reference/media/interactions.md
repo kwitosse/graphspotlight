@@ -262,6 +262,20 @@ Pinching and Ctrl or Command with the wheel zoom in every mode.
 browsers do not name it. Some mice report small, smooth steps and then move the
 graph. Offer your users a setting if that matters.
 
+While a person holds a node or the background, the wheel does nothing, and the
+page does not scroll away under the pointer.
+
+## Let the graph glide on
+
+Set `panInertia: true` and the graph keeps moving for a moment when a person lets
+go of it in motion. The next press, wheel or camera change stops it. A press that
+stops the graph selects nothing. People who ask their system for less motion do
+not get this movement.
+
+```tsx
+<Graph graph={graph} interactive={{ panInertia: true }} />
+```
+
 ## A graph inside a page that scrolls
 
 Set `sharedScroll: true` when people scroll past the graph. It replaces
