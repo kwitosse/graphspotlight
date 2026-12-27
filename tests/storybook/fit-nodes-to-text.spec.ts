@@ -14,11 +14,11 @@ test('from-label sizes nodes by their text and exports them', async ({
     return decodeURIComponent((await picture.getAttribute('src'))!)
   }
   // The first layout may still run.
-  await expect.poll(exported).toContain('>Shop</text>')
+  await expect.poll(exported).toContain('>Shop<')
 
   // The long name takes several lines and loses nothing.
   const complete = await exported()
-  const texts = [...complete.matchAll(/<text[^>]*>([^<]*)</g)].map(
+  const texts = [...complete.matchAll(/<tspan[^>]*>([^<]*)</g)].map(
     ([, text]) => text
   )
   expect(texts.join(' ')).toContain(
