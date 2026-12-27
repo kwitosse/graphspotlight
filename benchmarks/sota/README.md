@@ -15,6 +15,20 @@ limits the areas and `--own` skips the other libraries.
 `SOTA_CHROMIUM=/path/to/chrome` picks a browser, `SOTA_CHANNEL=chrome` an
 installed one. `SOTA_HEADED=1` shows it, which real graphics cards may need.
 
+## The page in the docs
+
+`docs/compare/benchmarks.md` shows the main results. After a new full run, keep
+its raw data and write the page from it:
+
+```bash
+node benchmarks/sota/run.mjs --out benchmarks/sota/results/<date>-<name>
+node benchmarks/sota/page.mjs benchmarks/sota/results/<date>-<name>.json
+```
+
+`tests/benchmark-page.test.ts` fails when the page and its raw data differ. The
+sentences between the tables are in `page.mjs`. Read them again after each run,
+because the numbers may no longer support them.
+
 ## What is measured
 
 | Area             | Cases                                                      | Compared with                                                        |
