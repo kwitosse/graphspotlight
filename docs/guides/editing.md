@@ -208,6 +208,31 @@ with external authorization must apply its own policy at commit and replay.
 for the system clipboard. `planPasteSubgraph` pastes with fresh ids as one undo
 step. `snapToGrid` rounds world positions, for example when a node is dropped.
 
+### Line up nodes while dragging
+
+Set `snapDrag` in the `interactive` prop, or in `policy` for `attachGraphInput`.
+A dragged node then stops where its edge or center meets that of a visible
+neighbor, or where the gaps in a row become equal. Lines show why.
+
+```tsx
+<Graph graph={graph} interactive={{ snapDrag: { grid: 20 } }} />
+```
+
+| Option        | What it does                                               | Default     |
+| ------------- | ---------------------------------------------------------- | ----------- |
+| `guides`      | lines up edges and centers                                 | `true`      |
+| `spacing`     | keeps the same gap as between the neighbors                | `true`      |
+| `grid`        | rounds the center where nothing else fits, `20` or `{x,y}` | `false`     |
+| `tolerancePx` | how near in CSS pixels a node must come                    | `6`         |
+| `color`       | color of the lines                                         | `'#db2777'` |
+
+`snapDrag: true` takes the defaults. Holding Ctrl or Command moves freely.
+Several nodes or a group line up by their outline. With a grid, Shift and an
+arrow key moves the focused node to the next line. The code loads when the
+option is set.
+
+<a href="../../storybook/?path=/story/line-up-nodes--line-up-nodes" target="_self">Try the options in Storybook</a>.
+
 ### Place a prepared subgraph with a preview
 
 <a href="../../storybook/?path=/story/prepared-subgraph-placement--place-relay-kit" target="_self">Open the relay kit recipe</a>.

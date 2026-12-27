@@ -1,4 +1,5 @@
 import type { GraphId } from '@graphspotlight/core'
+import { setGroupOpener } from './group-opener.js'
 import { moveGraphCamera } from './engine-camera.js'
 import type {
   GraphLayer,
@@ -164,6 +165,14 @@ function createCollapsedIds<Id extends GraphId>(
       const current = ids ?? NONE
       const rest = current.filter((item) => String(item) !== String(id))
       const next = rest.length === current.length ? [...current, id] : rest
+      if (!controlled) {
+        ids = next
+        onChange()
+      }
+      propose(next)
+    },
+    open(opened: ReadonlySet<Id>) {
+      const next = (ids ?? NONE).filter((id) => !opened.has(id))
       if (!controlled) {
         ids = next
         onChange()
@@ -364,7 +373,9 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
       mounted = current
       appliedNodeIds = collapsedNodeIds
       syncLayers()
+      const removeOpener = setGroupOpener(engine, closedGroups.open)
       return () => {
+        removeOpener()
         if (mounted !== current) return
         removeLayers()
         mounted = null

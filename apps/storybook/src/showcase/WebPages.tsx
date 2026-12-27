@@ -1,6 +1,12 @@
 import { createOverviewGroups } from '@graphspotlight/analytics'
 import { createGraphStore } from '@graphspotlight/core'
-import { Graph, GraphControls, GraphMinimap } from '@graphspotlight/react'
+import {
+  Graph,
+  GraphControls,
+  GraphDetails,
+  GraphMinimap,
+  GraphSearch
+} from '@graphspotlight/react'
 import { useLook } from './look'
 
 const topics = ['Cooking', 'Travel', 'Music', 'Garden', 'Science', 'Film']
@@ -52,6 +58,8 @@ export function WebPages() {
       theme={look.theme}
       interactionStyles={look.interactionStyles}
     >
+      <GraphSearch openGroups />
+      <GraphDetails openGroups />
       <GraphMinimap />
       <GraphControls />
     </Graph>
