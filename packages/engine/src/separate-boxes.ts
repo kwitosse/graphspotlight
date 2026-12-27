@@ -25,13 +25,17 @@ const DRIFT = 1.03
 /**
  * Pushes boxes apart until none overlaps another. Each pair moves along the
  * shorter way out, and the box with more points moves less. Boxes that already
- * have room stay where they are.
+ * have room stay where they are. Stops after every pass, so that the caller can
+ * let the page do something else.
  */
-export function separateBoxes(boxes: readonly MovableBox[]): void {
+export function* separateBoxes(
+  boxes: readonly MovableBox[]
+): Generator<void, void> {
   const order = [...boxes]
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     if (pass >= PASSES_IN_PLACE) spreadOut(order)
     if (!pushApart(order)) return
+    yield
   }
 }
 

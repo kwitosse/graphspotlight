@@ -621,6 +621,41 @@ describe('automatic layout of cards and groups', () => {
       engine.destroy()
     })
 
+    it('gives the page a turn while many groups open', async () => {
+      const { engine } = mounted()
+      const many = Array.from({ length: 80 }, (_, team) => ({
+        id: `team${team}`,
+        label: `Team ${team}`,
+        nodeIds: Array.from({ length: 12 }, (_, member) => `${team}-${member}`)
+      }))
+      engine.loadGraph(
+        cards(
+          many.flatMap(({ nodeIds }, team) => [
+            ...nodeIds.slice(1).map((id) => [nodeIds[0]!, id] as const),
+            [nodeIds[1]!, `${(team + 1) % 80}-2`] as const
+          ])
+        )
+      )
+      const closed = viewWith(many, [])
+      engine.setViewGroups(closed.viewGroups)
+      await startInitialLayout(engine)!.finished
+      updateGraphPresentation(
+        engine,
+        closed,
+        viewWith(
+          many,
+          // One stays closed, so there is a picture to fit them into.
+          many.slice(1).map(({ id }) => id)
+        )
+      )
+      let turns = 0
+      const timer = setInterval(() => turns++, 0)
+      await startInitialLayout(engine, { rearrange: true })!.finished
+      clearInterval(timer)
+      expect(turns).toBeGreaterThan(3)
+      engine.destroy()
+    })
+
     it('opens a group inside another one', async () => {
       const nested = [
         ...teams.map((team, index) =>

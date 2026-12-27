@@ -34,6 +34,8 @@ const MIN_KNOWN_SHARE = 0.5
 const MOST_ADDED_SHARE = 0.2
 /** Directions to try for a group that opens. */
 const TURNS = 24
+/** After this long, the page gets a turn. */
+const WORK_SLICE_MS = 10
 
 // Loaded on demand, so graphs that bring their own positions or layout do not
 // ship the force simulation.
@@ -115,7 +117,9 @@ export function createFirstLayout<NodeData, EdgeData>(
       const positions = new Map(
         result.positions.map(({ key, position }) => [key, { ...position }])
       )
-      separate(createUnits(input, context, positions, open), open)
+      await inSlices(
+        separate(createUnits(input, context, positions, open), open)
+      )
       return withPositions(input, context, positions)
     }
   }
@@ -151,13 +155,14 @@ async function fitIntoPicture<NodeData, EdgeData>(
 ): Promise<LayoutResult | undefined> {
   if (context?.fixedNodes) return undefined
   const nodes = new Map(input.nodes.map((node) => [node.key, node]))
-  const opened = open.filter(({ id, visibleNodeKeys }) => {
-    const key = groupKey(id)
-    return (
-      groupPlaces.get(key) &&
-      (visibleNodeKeys.every((member) => !nodes.get(member)?.position) ||
-        arrangedTogether.movedWithout(key, visibleNodeKeys))
-    )
+  const opened = open.flatMap((group) => {
+    const key = groupKey(group.id)
+    const center = groupPlaces.get(key)
+    return center &&
+      (group.visibleNodeKeys.every((member) => !nodes.get(member)?.position) ||
+        arrangedTogether.movedWithout(key, group.visibleNodeKeys))
+      ? [{ ...group, center }]
+      : []
   })
   const inside = new Set(
     opened.flatMap(({ visibleNodeKeys }) => visibleNodeKeys)
@@ -175,72 +180,125 @@ async function fitIntoPicture<NodeData, EdgeData>(
       position ? [[key, { ...position }] as const] : []
     )
   )
-  const run = (
-    layout: GraphLayout<NodeData, EdgeData>,
-    keys: ReadonlySet<string>
-  ) =>
-    layout.run(
-      {
-        ...input,
-        nodes: input.nodes.flatMap((node) =>
-          keys.has(node.key) ? { ...node, position: null } : []
-        ),
-        edges: input.edges.filter(
-          ({ sourceKey, targetKey }) =>
-            keys.has(sourceKey) && keys.has(targetKey)
-        )
-      },
-      context
-    )
+  const partOf = createPartFinder(input, open)
   if (added.length > 0) {
     if (added.length > MOST_ADDED_SHARE * places.size) return undefined
-    const { positions } = await run(
-      createInitialLayout({ previousPositions: new Map(places) }),
-      new Set(others.map(({ key }) => key))
-    )
+    const { positions } = await createInitialLayout<NodeData, EdgeData>({
+      previousPositions: new Map(places)
+    }).run(partOf(others.map(({ key }) => key)).input, context)
     for (const { key, position } of positions) places.set(key, { ...position })
   }
   const openedIds = new Set(opened.map(({ id }) => id))
-  for (const { id, parentId, visibleNodeKeys } of opened) {
+  const pause = createPauses()
+  for (const { parentId, visibleNodeKeys, center } of opened) {
     // The group around it brings its members along.
     if (parentId !== undefined && openedIds.has(parentId)) continue
-    const members = new Set(visibleNodeKeys)
-    const { positions } = await run(
-      createFirstLayout(
-        // With the group itself, which keeps its members close together.
-        open.filter(({ visibleNodeKeys }) =>
-          visibleNodeKeys.every((key) => members.has(key))
-        )
-      ),
-      members
-    )
-    const center = groupPlaces.get(groupKey(id))!
+    // Each run is short, so none of them pauses by itself.
+    await pause()
+    const part = partOf(visibleNodeKeys)
+    const { positions } = await createFirstLayout<NodeData, EdgeData>(
+      // With the group itself, which keeps its members close together.
+      part.groups
+    ).run(part.input, context)
     for (const [key, place] of turnToNeighbors(
       new Map(positions.map(({ key, position }) => [key, position])),
       center,
-      input.edges,
+      part.outerEdges,
       places
     ))
       places.set(key, place)
   }
-  separate(createUnits(input, context, places, open), open)
+  await inSlices(separate(createUnits(input, context, places, open), open))
   return withPositions(input, context, places)
+}
+
+/** Finds what belongs to some nodes without a look at the whole graph. */
+function createPartFinder<NodeData, EdgeData>(
+  input: LayoutInput<NodeData, EdgeData>,
+  groups: readonly GraphViewGroupSnapshot[]
+) {
+  const nodeAt = new Map(input.nodes.map(({ key }, index) => [key, index]))
+  const edgesAt = new Map<string, number[]>()
+  const groupsAt = new Map<string, number[]>()
+  const add = (lists: Map<string, number[]>, key: string, index: number) => {
+    const list = lists.get(key)
+    if (list) list.push(index)
+    else lists.set(key, [index])
+  }
+  input.edges.forEach(({ sourceKey, targetKey }, index) => {
+    add(edgesAt, sourceKey, index)
+    add(edgesAt, targetKey, index)
+  })
+  groups.forEach(({ visibleNodeKeys }, index) => {
+    for (const key of visibleNodeKeys) add(groupsAt, key, index)
+  })
+  /** In the order of the graph, so that the picture depends on nothing else. */
+  const pick = <Item>(items: readonly Item[], indexes: readonly number[]) =>
+    [...new Set(indexes)].sort((a, b) => a - b).map((index) => items[index]!)
+  return (keys: readonly string[]) => {
+    const members = new Set(keys)
+    const edges = pick(
+      input.edges,
+      keys.flatMap((key) => edgesAt.get(key) ?? [])
+    )
+    const isInner = ({ sourceKey, targetKey }: (typeof edges)[number]) =>
+      members.has(sourceKey) && members.has(targetKey)
+    return {
+      input: {
+        ...input,
+        nodes: pick(
+          input.nodes,
+          keys.flatMap((key) => nodeAt.get(key) ?? [])
+        ).map((node) => ({ ...node, position: null })),
+        edges: edges.filter(isInner)
+      },
+      outerEdges: edges.filter((edge) => !isInner(edge)),
+      groups: pick(
+        groups,
+        keys.flatMap((key) => groupsAt.get(key) ?? [])
+      ).filter(({ visibleNodeKeys }) =>
+        visibleNodeKeys.every((key) => members.has(key))
+      )
+    }
+  }
+}
+
+/** Lets the page do something else when this work has kept it long enough. */
+function createPauses(): () => Promise<void> | undefined {
+  let sliceEnd = performance.now() + WORK_SLICE_MS
+  return () => {
+    if (performance.now() < sliceEnd) return undefined
+    // Browsers slow timers down in background tabs, but not messages.
+    return new Promise((resolve) => {
+      const { port1, port2 } = new MessageChannel()
+      port1.onmessage = () => {
+        port1.close()
+        sliceEnd = performance.now() + WORK_SLICE_MS
+        resolve()
+      }
+      port2.postMessage(null)
+    })
+  }
+}
+
+async function inSlices(work: Generator<void, void>): Promise<void> {
+  const pause = createPauses()
+  while (!work.next().done) await pause()
 }
 
 /** Brings a part to its place, turned so that its links outside stay short. */
 function turnToNeighbors(
   part: ReadonlyMap<string, Point>,
   center: Point,
-  edges: LayoutInput['edges'],
+  outerEdges: LayoutInput['edges'],
   places: ReadonlyMap<string, Point>
 ): Map<string, Point> {
   const from = middle([...part.values()])
-  const links = edges.flatMap(({ sourceKey, targetKey }) => {
+  const links = outerEdges.flatMap(({ sourceKey, targetKey }) => {
     const source = part.get(sourceKey)
-    const target = part.get(targetKey)
-    const inner = source ?? target
+    const inner = source ?? part.get(targetKey)
     const outer = places.get(source ? targetKey : sourceKey)
-    return inner && outer && !(source && target) ? [{ inner, outer }] : []
+    return inner && outer ? [{ inner, outer }] : []
   })
   const placed = ({ x, y }: Point, turn: number): Point => {
     const angle = (turn / TURNS) * 2 * Math.PI
@@ -476,33 +534,30 @@ function createUnits(
 }
 
 /** Moves nodes and whole groups until none overlaps another. */
-function separate(
+function* separate(
   waiting: Map<string, Unit>,
   groups: readonly GraphViewGroupSnapshot[]
-): void {
+): Generator<void, void> {
   const take = (key: string): Unit[] => {
     const unit = waiting.get(key)
     waiting.delete(key)
     return unit ? [unit] : []
   }
   const openIds = new Set(groups.map(({ id }) => id))
-  const inside = (parent: string | undefined): Unit[] =>
-    groups
-      .filter(({ parentId }) =>
-        parent === undefined
-          ? parentId === undefined || !openIds.has(parentId)
-          : parentId === parent
-      )
-      .flatMap((group) => {
-        const units = [
-          ...inside(group.id),
-          ...group.visibleNodeKeys.flatMap(take)
-        ]
-        if (units.length === 0) return []
-        separateBoxes(units)
-        return [surround(units)]
-      })
-  separateBoxes([...inside(undefined), ...waiting.values()])
+  function* inside(parent: string | undefined): Generator<void, Unit[]> {
+    const boxes: Unit[] = []
+    for (const { id, parentId, visibleNodeKeys } of groups) {
+      if (parentId !== undefined && !openIds.has(parentId)) {
+        if (parent !== undefined) continue
+      } else if (parentId !== parent) continue
+      const units = [...(yield* inside(id)), ...visibleNodeKeys.flatMap(take)]
+      if (units.length === 0) continue
+      yield* separateBoxes(units)
+      boxes.push(surround(units))
+    }
+    return boxes
+  }
+  yield* separateBoxes([...(yield* inside(undefined)), ...waiting.values()])
 }
 
 /** One box around the units of a group. */
