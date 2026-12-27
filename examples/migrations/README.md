@@ -7,6 +7,7 @@ GraphSpotlight. The [migration guides](../../docs/migrations/index.md) explain t
 | ------------ | ----------------------- | ---------------------- | ------------------------ |
 | React Flow   | `react-flow/before.tsx` | `react-flow/after.tsx` | `react-flow/convert.ts`  |
 | Cytoscape.js | `cytoscape/before.ts`   | `cytoscape/after.ts`   | `cytoscape/convert.ts`   |
+| Sigma.js     | `sigma/before.ts`       | `sigma/after.ts`       | `sigma/convert.ts`       |
 | vis-network  | `vis-network/before.ts` | `vis-network/after.ts` | `vis-network/convert.ts` |
 | yFiles       | In the guide            | `yfiles/after.ts`      | `yfiles/convert.ts`      |
 | GoJS         | In the guide            | `gojs/after.ts`        | `gojs/convert.ts`        |
