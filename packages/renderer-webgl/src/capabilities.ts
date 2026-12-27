@@ -47,7 +47,7 @@ export const WEBGL_RENDERER_CAPABILITIES: readonly WebGLCapability[] =
       [
         'labels',
         'canvas-pass',
-        'shared label layout and collision policy, glyphs on a Canvas 2D overlay'
+        'shared label layout and collision policy, glyphs on a Canvas 2D overlay; from 1,000 visible labels on, textures of these glyphs drawn by WebGL2'
       ],
       [
         'picking',

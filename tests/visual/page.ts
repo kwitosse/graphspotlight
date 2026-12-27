@@ -40,7 +40,7 @@ async function pixels(url: string): Promise<ImageData> {
   const image = new Image()
   image.src = url
   await image.decode()
-  const canvas = new OffscreenCanvas(host.clientWidth, host.clientHeight)
+  const canvas = new OffscreenCanvas(image.width, image.height)
   const context = canvas.getContext('2d')!
   context.fillStyle = '#ffffff'
   context.fillRect(0, 0, canvas.width, canvas.height)

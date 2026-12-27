@@ -38,6 +38,7 @@ import {
 
 import { createColorResolver, type ColorResolver } from './color.js'
 import { WebGLSceneProgram, type DrawOptions } from './gl.js'
+import { LabelSprites, MIN_SPRITES } from './label-sprites.js'
 import { CanvasLabelPainter } from './labels.js'
 import {
   detectUnsupportedFeatures,
@@ -144,6 +145,8 @@ export class WebGLGraphRenderer<
   private gl: WebGL2RenderingContext | null = null
   private program: WebGLSceneProgram | null = null
   private labelPainter: CanvasLabelPainter | null = null
+  /** Paints many labels at once. Null if this GPU cannot do it. */
+  private labelSprites: LabelSprites | null | undefined
   private labelsCleared = false
   private labelPlacements: LabelPlacementReport | null = null
   private drawnLabels: readonly PositionedRenderLabel[] = []
@@ -179,6 +182,8 @@ export class WebGLGraphRenderer<
     event.preventDefault()
     this.contextLost = true
     this.program = null
+    this.labelSprites?.clear()
+    this.labelSprites = undefined
     this.cameraFrames = null
     this.clearCameraFrames()
     this.scene = null
@@ -252,6 +257,7 @@ export class WebGLGraphRenderer<
   invalidateLabels(): void {
     this.assertActive()
     this.labelPainter?.clear()
+    this.labelSprites?.clear()
     // Its own request for a frame would only repeat the one below.
     this.invalidatingLabels = true
     try {
@@ -348,8 +354,12 @@ export class WebGLGraphRenderer<
     this.clearCameraFrames()
     try {
       this.program?.dispose()
-      if (this.gl && !this.gl.isContextLost()) this.cameraFrames?.dispose()
+      if (this.gl && !this.gl.isContextLost()) {
+        this.cameraFrames?.dispose()
+        this.labelSprites?.dispose()
+      }
     } finally {
+      this.labelSprites = undefined
       this.cameraFrames = null
       this.program = null
       if (this.gl && !this.gl.isContextLost())
@@ -665,23 +675,20 @@ export class WebGLGraphRenderer<
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     ratio: number
   ): number {
-    const canvas = this.labelCanvas!,
-      painter = this.labelPainter!
-    const context = canvas.getContext('2d')!
+    const painter = this.labelPainter!
+    const context = this.labelCanvas!.getContext('2d')!
     const decorated = this.decoratedNodes(snapshot.nodes as RenderNode[])
     const noLabels =
       snapshot.labels.length === 0 && this.labelOptions.mode !== 'placement'
-    const empty = noLabels && decorated.length === 0
-    if (!empty || !this.labelsCleared) {
-      context.setTransform(1, 0, 0, 1, 0, 0)
-      context.clearRect(0, 0, canvas.width, canvas.height)
-    }
-    this.labelsCleared = empty
-    if (empty) return 0
-    context.setTransform(ratio, 0, 0, ratio, 0, 0)
-    if (decorated.length > 0)
+    if (decorated.length > 0) {
+      this.clearLabelCanvas(false)
+      context.setTransform(ratio, 0, 0, ratio, 0, 0)
       this.decorations.paintAll(context, snapshot as RenderSnapshot, decorated)
-    if (noLabels) return 0
+    }
+    if (noLabels) {
+      if (decorated.length === 0) this.clearLabelCanvas(true)
+      return 0
+    }
     const { viewport } = snapshot
     const usesEdges = painter.usesEdges(snapshot.labels, this.labelOptions)
     const edges = usesEdges
@@ -697,12 +704,50 @@ export class WebGLGraphRenderer<
     )
     this.labelPlacements = layouts.placementReport
     this.drawnLabels = layouts.labels
-    return painter.paint(
+    const visible = painter.visible(
       layouts.labels,
-      snapshot.theme.backgroundColor,
       viewport.width,
       viewport.height
     )
+    const { backgroundColor } = snapshot.theme
+    // Images and icons are on the canvas above, and belong under the labels.
+    if (decorated.length === 0) {
+      const onGpu = this.paintSprites(visible, ratio, backgroundColor)
+      this.clearLabelCanvas(onGpu)
+      if (onGpu) return visible.length
+      context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    }
+    painter.paint(visible, backgroundColor)
+    return visible.length
+  }
+
+  private paintSprites(
+    labels: readonly PositionedRenderLabel[],
+    ratio: number,
+    backgroundColor: string
+  ): boolean {
+    if (labels.length < MIN_SPRITES || this.labelSprites === null) return false
+    try {
+      this.labelSprites ??= new LabelSprites(
+        this.gl!,
+        this.labelCanvas!.ownerDocument
+      )
+    } catch {
+      this.labelSprites = null
+      return false
+    }
+    return this.labelSprites.paint(labels, ratio, backgroundColor)
+  }
+
+  /** Clears it, unless it is empty since the last frame. */
+  private clearLabelCanvas(staysEmpty: boolean): void {
+    if (!staysEmpty || !this.labelsCleared) {
+      const canvas = this.labelCanvas!
+      const context = canvas.getContext('2d')!
+      context.setTransform(1, 0, 0, 1, 0, 0)
+      context.clearRect(0, 0, canvas.width, canvas.height)
+    }
+    this.labelsCleared = staysEmpty
   }
 
   private paintCanvas(
