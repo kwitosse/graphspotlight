@@ -192,6 +192,48 @@ describe('without open groups', () => {
     expect(neighbors().join()).not.toContain('API')
   })
 
+  it.each([
+    ['does nothing else', () => undefined, true],
+    [
+      'selects something else',
+      () =>
+        engine.setInteractionState({
+          ...engine.getInteractionState(),
+          selectedNodeIds: ['web']
+        }),
+      false
+    ],
+    [
+      'presses into the picture',
+      () =>
+        host.firstElementChild!.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            bubbles: true,
+            clientX: 5,
+            clientY: 5
+          })
+        ),
+      false
+    ]
+  ])('waits for the app while a person %s', async (_, act, arrives) => {
+    // The app opens the groups only later.
+    let open: readonly string[] | undefined
+    await showReact({
+      collapsedGroupIds: ['shop', 'core', 'post'],
+      onCollapsedGroupsChange: (ids) => (open = ids)
+    })
+    find('api')
+    expect(open).toEqual(['post'])
+    act()
+    engine.setViewGroups({ groups, collapsedGroupIds: open })
+    engine.store.updateNodePosition('api', { x: 900, y: 900 })
+    engine.store.updateNodePosition('jobs', { x: 950, y: 900 })
+    engine.render()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(shown()).toContain('api')
+    expect(selected().includes('api')).toBe(arrives)
+  })
+
   it('leads to the group when nobody can open it', () => {
     engine = createGraphEngine({
       graph: {

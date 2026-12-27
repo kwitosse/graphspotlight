@@ -389,6 +389,8 @@ export const GraphHiddenNote = /* @__PURE__ */ defineComponent({
       type: String as PropType<Placement | 'bottom'>,
       default: 'bottom'
     },
+    /** Also counts the nodes that filters take away. */
+    filtered: { type: Boolean, default: false },
     /** Translate the texts. */
     labels: { type: Object as PropType<GraphHiddenNoteTexts> }
   },
@@ -404,6 +406,7 @@ export const GraphHiddenNote = /* @__PURE__ */ defineComponent({
     >(
       props,
       () => ({
+        filtered: props.filtered,
         labels: props.labels,
         onHiddenItemsChange: (items) => emit('hiddenItemsChange', items)
       }),

@@ -118,11 +118,14 @@ export function showItem<N, E>(
 
 /** Longer than any layout takes. An app can also refuse to open a group. */
 const OPENING_MS = 10_000
+/** What moves the camera, selects or opens something. */
+const BY_HAND = ['pointerdown', 'wheel', 'keydown'] as const
 
 /**
  * Opens the closed groups around a node. Once the node has its place, selects
- * it and moves the camera there. Returns how to stop waiting, or undefined when
- * no group can be opened.
+ * it and moves the camera there. Gives up when the person does something else
+ * in the meantime. Returns how to stop waiting, or undefined when no group can
+ * be opened.
  */
 export function openItem<N, E>(
   engine: GraphEngine<N, E>,
@@ -130,12 +133,17 @@ export function openItem<N, E>(
   options: GraphItemControlOptions,
   zoom?: number
 ): (() => void) | undefined {
+  const selection = () => {
+    const { selectedNodeIds, selectedEdgeIds } = engine.getInteractionState()
+    return JSON.stringify([selectedNodeIds, selectedEdgeIds])
+  }
+  const before = selection()
   if (!openGroupsAround(engine, key)) return undefined
   const until = performance.now() + OPENING_MS
   let timer: ReturnType<typeof setTimeout> | undefined
   const check = () => {
     timer = undefined
-    if (performance.now() > until) return stop()
+    if (performance.now() > until || selection() !== before) return stop()
     const view = engine.getViewState()
     if (
       view.status !== 'current' ||
@@ -154,10 +162,14 @@ export function openItem<N, E>(
     // The layout ends after its event, and one frame can bring several.
     else timer ??= setTimeout(check)
   })
+  const surface = graphSurface(engine)
   const stop = () => {
+    for (const type of BY_HAND) surface?.removeEventListener(type, stop, true)
     listening()
     clearTimeout(timer)
   }
+  // The layout moves the camera as well, so its events cannot tell who did it.
+  for (const type of BY_HAND) surface?.addEventListener(type, stop, true)
   return stop
 }
 

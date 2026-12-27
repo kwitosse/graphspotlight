@@ -224,4 +224,61 @@ describe('menu entries and note', () => {
     note()
     expect(element.outerHTML).toBe('<div style="color: red;"></div>')
   })
+
+  it('counts what filters take away, but not what a closed group holds', () => {
+    // The note looks at the view after each drawn frame.
+    const engine = createGraphEngine({
+      graph: {
+        nodes: ['a', 'b', 'c', 'd'].map((id, x) => ({
+          id,
+          position: { x, y: 0 }
+        })),
+        edges: []
+      },
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        render() {},
+        pick: () => null
+      }
+    })
+    engine.mount(document.createElement('div'))
+    const element = document.createElement('div')
+    const note = attachGraphHiddenNote(element, engine, { filtered: true })
+    const text = () => {
+      engine.render()
+      return element.style.display === 'none'
+        ? null
+        : element.querySelector('[role="status"]')!.textContent
+    }
+    const buttons = () =>
+      Array.from(element.querySelectorAll('button')).filter(
+        ({ hidden }) => !hidden
+      ).length
+    const total = engine.snapshot().nodes.length
+    engine.setViewGroups({
+      groups: [{ id: 'g', nodeIds: ['a', 'b'] }],
+      collapsedGroupIds: ['g']
+    })
+    expect(text()).toBeNull()
+    engine.setViewFilters([
+      { id: 'no-a', kind: 'node-filter', predicate: ({ id }) => id !== 'a' }
+    ])
+    expect(text()).toBe(`1 of ${String(total)} nodes filtered out`)
+    expect(buttons()).toBe(0)
+    engine.hideItems({ nodeIds: ['c'] })
+    expect(text()).toBe(`1 of ${String(total)} nodes filtered out · 1 hidden`)
+    expect(buttons()).toBe(2)
+    note.update({
+      filtered: true,
+      labels: { filtered: (count, all) => `${count} von ${all} fehlen` }
+    })
+    expect(text()).toContain(`1 von ${String(total)} fehlen`)
+    engine.setViewFilters([])
+    expect(text()).toBe('1 hidden')
+    note.update({})
+    engine.showAllItems()
+    expect(text()).toBeNull()
+  })
 })

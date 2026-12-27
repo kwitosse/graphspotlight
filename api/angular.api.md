@@ -553,6 +553,7 @@ type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 class GraphHiddenNoteComponent {
     readonly position: import("@angular/core").InputSignal<"bottom" | "static" | GraphPanelPosition>;
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly filtered: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphHiddenNoteTexts | undefined>;
     readonly hiddenItemsChange: import("@angular/core").OutputEmitterRef<Readonly<Required<import("@graphspotlight/engine").GraphItemIds>>>;
     constructor();
@@ -560,6 +561,11 @@ class GraphHiddenNoteComponent {
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphHiddenNoteComponent, "graphspotlight-hidden-note", never, {
         "engine": {
             "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "filtered": {
+            "alias": "filtered";
             "isSignal": true;
             "required": false;
         };

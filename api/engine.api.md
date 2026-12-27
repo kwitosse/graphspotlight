@@ -850,6 +850,7 @@ interface GraphHiddenNoteHandle {
 
 // GraphHiddenNoteOptions
 interface GraphHiddenNoteOptions {
+    readonly filtered?: boolean;
     readonly labels?: GraphHiddenNoteTexts;
     readonly onHiddenItemsChange?: (items: GraphHiddenItems) => void;
 }
@@ -857,6 +858,7 @@ interface GraphHiddenNoteOptions {
 // GraphHiddenNoteTexts
 interface GraphHiddenNoteTexts {
     readonly hidden?: (count: number) => string;
+    readonly filtered?: (count: number, total: number) => string;
     readonly undo?: string;
     readonly showAll?: string;
 }

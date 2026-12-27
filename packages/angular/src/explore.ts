@@ -410,6 +410,8 @@ export class GraphHiddenNoteComponent {
   readonly position = input<GraphPanelPosition | 'bottom' | 'static'>('bottom')
   /** Only needed outside the graph: the engine from its `ready` output. */
   readonly engine = input<Engine | null>()
+  /** Also counts the nodes that filters take away. */
+  readonly filtered = input(false)
   /** Translate the texts. */
   readonly labels = input<GraphHiddenNoteTexts>()
   /** What is hidden after each change, for example to store it. */
@@ -423,6 +425,7 @@ export class GraphHiddenNoteComponent {
     useControl<GraphHiddenNoteOptions, Handle<GraphHiddenNoteOptions>>(
       this.engine,
       () => ({
+        filtered: this.filtered(),
         labels: this.labels(),
         onHiddenItemsChange: (items) =>
           this.run(() => this.hiddenItemsChange.emit(items))

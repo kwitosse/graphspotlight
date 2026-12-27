@@ -10,6 +10,7 @@ import {
   type GraphRef,
   type GraphSelectionState
 } from '@graphspotlight/react'
+import type { GraphViewFilter } from '@graphspotlight/engine'
 import { useState } from 'react'
 
 // An invented office network.
@@ -32,7 +33,17 @@ const nothing: GraphSelectionState = {
   selectedEdgeIds: []
 }
 
+/** A filter of the app. The note counts what it takes away. */
+const withoutPhones: readonly GraphViewFilter[] = [
+  {
+    id: 'phones',
+    kind: 'node-filter',
+    predicate: ({ label }) => !label?.startsWith('Phone')
+  }
+]
+
 export function OfficeNetwork() {
+  const [phones, setPhones] = useState(true)
   const [view, setView] = useState<GraphRef | null>(null)
   const [selection, setSelection] = useState(nothing)
   const selected: GraphItemIds = {
@@ -44,6 +55,7 @@ export function OfficeNetwork() {
     <>
       <Graph
         graph={graph}
+        viewFilters={phones ? undefined : withoutPhones}
         onReady={setView}
         onSelectionChange={setSelection}
         ariaLabel="Office network"
@@ -52,9 +64,17 @@ export function OfficeNetwork() {
         <GraphContextMenu
           items={(target, engine) => getHideMenuItems(engine, target)}
         />
-        <GraphHiddenNote position="bottom" />
+        <GraphHiddenNote position="bottom" filtered />
         <GraphControls />
       </Graph>
+      <label>
+        <input
+          type="checkbox"
+          checked={phones}
+          onChange={() => setPhones(!phones)}
+        />{' '}
+        Phones
+      </label>{' '}
       <button
         type="button"
         disabled={count === 0}

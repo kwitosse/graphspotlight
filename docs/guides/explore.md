@@ -230,6 +230,14 @@ In React, the engine comes from `getEngine()` of the ref. `onHiddenItemsChange` 
 note and the engine event `hidden:changed` report each change. A
 [saved view](../concepts/saved-views.md) keeps what is hidden.
 
+With `filtered`, the note also tells how many nodes filters, the timeline or a
+neighborhood take away, such as "40 of 900 nodes filtered out". Then nobody takes
+a part for the whole graph:
+
+```tsx
+<GraphHiddenNote filtered />
+```
+
 Hidden nodes keep their places, and the camera does not move. They stay hidden when
 the data changes, and new nodes show, also after `showOnlyItems`. Filters, the timeline
 and the neighborhood work on what is left. The ID of a closed group stands for its
