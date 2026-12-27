@@ -1,11 +1,23 @@
 import type { GraphId, InternalGraphId, Point } from '@graphspotlight/core'
-import type { LayoutNodePosition } from '@graphspotlight/layouts'
+import type {
+  LayoutGeometrySnapshot,
+  LayoutInput,
+  LayoutNodePosition
+} from '@graphspotlight/layouts'
+
+/** The parts of a graph that the automatic layout looks at. */
+export interface GraphStructure {
+  /** Equal for graphs that differ in nothing that this layout looks at. */
+  readonly sum: number
+  readonly nodes: LayoutInput['nodes']
+  readonly edges: LayoutInput['edges']
+  readonly geometry: LayoutGeometrySnapshot | undefined
+}
 
 /** What the automatic layout knows about the picture that a new graph replaced. */
 export interface PreviousArrangement {
   readonly positions: ReadonlyMap<string, Point>
-  /** Equal for graphs that differ in nothing that this layout looks at. */
-  readonly structure: number | undefined
+  readonly structure: GraphStructure | undefined
 }
 
 interface ArrangedNode {
@@ -17,11 +29,11 @@ interface ArrangedNode {
 /** Remembers which nodes a layout placed in relation to each other. */
 export class ArrangedNodes {
   /** The latest layout that ran because the application chose none. */
-  automaticLayout: { structure?: number } | undefined
+  automaticLayout: { structure?: GraphStructure } | undefined
 
   private runs = new Map<string, number>()
   private run = 0
-  private automatic: { readonly structure?: number } | undefined
+  private automatic: { readonly structure?: GraphStructure } | undefined
   private last: PreviousArrangement | undefined
   private respectsGroups = false
   private layoutName: string | undefined
