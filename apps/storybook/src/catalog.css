@@ -562,6 +562,19 @@ html {
   padding: 1rem;
   border-inline-start: 1px solid var(--product-line);
 }
+.example-stage .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.example-stage .pair > section + section {
+  border-inline-start: 1px solid var(--product-line);
+}
+.example-stage .pair h2 {
+  margin: 0;
+  padding: 1rem 1rem 0;
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+}
 .example-stage aside :is(h2, h3) {
   margin: 0 0 0.5rem;
   font-size: 1rem;
@@ -672,6 +685,13 @@ html {
   font-weight: 550;
 }
 @media (max-width: 42rem) {
+  .example-stage .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .example-stage .pair > section + section {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--product-line);
+  }
   .example-stage .split {
     grid-template-columns: minmax(0, 1fr);
   }

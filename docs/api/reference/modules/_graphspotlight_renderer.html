@@ -332,9 +332,11 @@ PNG/SVG example (<code>examples/vanilla/image-export/</code>)
 includes explicit color controls. See <a href="../media/styling.md">styling</a>
 for configuration and limitations.</p>
 <h2 id="label-formatting" class="tsd-anchor-link">Label formatting<a href="#label-formatting" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>Plain-text labels support explicit breaks, bounded grapheme wrapping/ellipsis,
-line height, backing and explicit LTR/RTL shaping. <code>layoutLabelText</code> and
+<p>Plain-text labels support explicit breaks, bounded wrapping/ellipsis, line height, backing and explicit LTR/RTL shaping. <code>layoutLabelText</code> and
 <code>resolveRenderLabelLayouts</code> share measured blocks across drawing and placement.
+With <code>maxWidth</code>, lines break at spaces, after hyphens, between Chinese and
+Japanese characters except before closing marks, and between Thai, Lao, Khmer and
+Burmese words. A longer word breaks between two letters.
 See <a href="../media/styling.md">label formatting</a> and the
 runnable style example (<code>examples/vanilla/custom-styles/</code>).
 Await font readiness and call <code>renderer.invalidateLabels()</code> after font changes.

@@ -43,6 +43,9 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
 
 - Each case has its own process. A warm-up is thrown away, then up to 10 runs
   follow within a time limit. The raw data lists every sample.
+- `routing` warms up with 20 runs in graphs with fewer than 1,000 edges, and with
+  one run in larger ones. Before 2026-12-27 it was one run everywhere, so do not
+  compare `time` with older results.
 - "script" is JavaScript time per frame and holds on any computer. "frame p95"
   needs a real graphics card: without one, Chrome draws WebGL in software and the
   value says nothing.

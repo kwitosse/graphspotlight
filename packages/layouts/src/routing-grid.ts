@@ -3,6 +3,8 @@ import type { Point } from '@graphspotlight/core'
 export interface RoutingBox {
   readonly key: string
   readonly center: Point
+  /** Half the size of the node itself, without padding and clearance. */
+  readonly half: Point
   readonly left: number
   readonly right: number
   readonly top: number
@@ -185,6 +187,27 @@ function clearLine(
   return clearSegment(a, b, near, budget, skip)
 }
 
+/**
+ * The nodes of an edge that the line before this point may touch. An edge with
+ * its own place on a side first goes there inside its node.
+ */
+export function ownNodes(
+  points: readonly Point[],
+  at: number,
+  source: Pick<RoutingBox, 'key' | 'center' | 'half'>,
+  target: Pick<RoutingBox, 'key' | 'center' | 'half'>
+): readonly string[] {
+  const last = points.length - 1
+  return [
+    ...(at === 1 || (at === 2 && isInside(points[1], source))
+      ? [source.key]
+      : []),
+    ...(at === last || (at === last - 1 && isInside(points[at], target))
+      ? [target.key]
+      : [])
+  ]
+}
+
 export function validRoute(
   points: readonly Point[],
   source: RoutingBox,
@@ -199,13 +222,34 @@ export function validRoute(
   )
     return false
   for (let i = 1; i < points.length; i++) {
-    const skip = [
-      ...(i === 1 ? [source.key] : []),
-      ...(i === points.length - 1 ? [target.key] : [])
-    ]
+    const skip = ownNodes(points, i, source, target)
     if (!clearLine(points[i - 1], points[i], boxes, budget, skip)) return false
   }
   return true
+}
+
+/** Whether a line is clear, apart from the nodes of its edge. */
+export function isClearLine(
+  a: Point,
+  b: Point,
+  boxes: BoxIndex,
+  budget: RoutingBudget,
+  ends: readonly RoutingBox[]
+): boolean {
+  return clearLine(
+    a,
+    b,
+    boxes,
+    budget,
+    ends.map(({ key }) => key)
+  )
+}
+
+function isInside(
+  { x, y }: Point,
+  { center, half }: Pick<RoutingBox, 'center' | 'half'>
+): boolean {
+  return Math.abs(x - center.x) < half.x && Math.abs(y - center.y) < half.y
 }
 
 export function anchors(box: RoutingBox): readonly Point[] {
@@ -315,6 +359,8 @@ export interface RouteRequest {
   readonly target: RoutingBox
   readonly boxes: BoxIndex
   readonly used: UsedLines
+  /** Edges that share a node need their own lines as well. */
+  readonly separate: boolean
   readonly budget: RoutingBudget
   /** Index among the self-loops of this node. */
   readonly lane: number
@@ -399,7 +445,16 @@ interface Exit {
 }
 
 async function searchArea(
-  { source, target, boxes, used, budget, sourceSide, targetSide }: RouteRequest,
+  {
+    source,
+    target,
+    boxes,
+    used,
+    separate,
+    budget,
+    sourceSide,
+    targetSide
+  }: RouteRequest,
   starts: readonly Exit[],
   ends: readonly Exit[],
   near: readonly RoutingBox[],
@@ -480,7 +535,7 @@ async function searchArea(
       (a.x > lastX && b.x > lastX) ||
       (a.y < firstY && b.y < firstY) ||
       (a.y > lastY && b.y > lastY) ||
-      mayShareLine(line.ends, pair)
+      (!separate && mayShareLine(line.ends, pair))
     )
       continue
     // Two edges with the same given port cannot leave it on different lines.

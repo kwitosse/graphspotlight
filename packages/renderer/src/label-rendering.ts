@@ -48,7 +48,7 @@ import {
   nodeZoom,
   paintedNodeShape
 } from './node-shapes.js'
-import { isOutside, outsideLabelFrame } from './outside-labels.js'
+import { isOutside, outsideLabelPoint } from './outside-labels.js'
 import { reachBelow } from './node-decorations.js'
 import {
   contrastRatio,
@@ -965,30 +965,18 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       }
     return point
   }
-  const outsideFrame = (label: RenderLabel, block: LabelTextLayout) => {
-    if (!isOutside(label)) return undefined
-    const node = nodeOwner(label.ownerKey)
-    const { border, offset, angle } = outsideLabelFrame(
-      label.outward!,
-      node,
-      block,
-      nodeLabelGap(label.style.fontSize),
-      node ? nodeOutlineWidth(node, zoom) : 0
-    )
-    const scale = node ? nodeZoom(node, zoom) : zoom
-    const { x, y } = worldToScreen(snapshot.viewport, label.position)
-    return {
-      point: {
-        x: x + border.x * scale + offset.x,
-        y: y + border.y * scale + offset.y
-      },
-      angle
-    }
-  }
   const position = (label: RenderLabel, node?: RenderNode) => {
     const block = layout(label)
     const frame =
-      outsideFrame(label, block) ?? edgeLabelFrame(label, options, geometries)
+      (isOutside(label)
+        ? outsideLabelPoint(
+            snapshot.viewport,
+            label,
+            nodeOwner(label.ownerKey),
+            block,
+            nodeLabelGap(label.style.fontSize)
+          )
+        : undefined) ?? edgeLabelFrame(label, options, geometries)
     const point = frame?.point ?? anchor(label, block, node)
     return {
       label,
@@ -1003,17 +991,11 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     block,
     point,
     halo,
-    rotation,
-    screenExtent,
-    backgroundStrokeWidth,
-    backgroundBorderWidth
+    ...frame
   }: ReturnType<typeof position>): PositionedRenderLabel =>
     Object.freeze({
       ...label,
-      ...(rotation === undefined ? {} : { rotation }),
-      ...(screenExtent === undefined ? {} : { screenExtent }),
-      backgroundStrokeWidth,
-      ...(backgroundBorderWidth === undefined ? {} : { backgroundBorderWidth }),
+      ...frame,
       screenPoint: Object.freeze(point),
       textLayout: block,
       haloWidth: halo
@@ -1083,10 +1065,11 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   }
 
   const clear = options.avoidNodeOverlap
-  const candidates: (ReturnType<typeof position> & {
+  const candidates: {
+    entry: ReturnType<typeof position>
     priority: number
     at: number
-  })[] = []
+  }[] = []
   const plain: number[] = []
   const sort = (label: RenderLabel, at: number) => {
     if (!eligible(label, true)) return
@@ -1097,10 +1080,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     }
     const resolved = sized(label)
     if (!resolved.style.visible) return
-    const candidate = position(resolved)
+    const entry = position(resolved)
     // An active label below the viewport can still move above its node.
-    if (onScreen(candidate, clear && label.ownerType === 'node'))
-      candidates.push({ ...candidate, priority, at })
+    if (onScreen(entry, clear && label.ownerType === 'node'))
+      candidates.push({ entry, priority, at })
   }
   if (index) {
     for (const at of index.rest) sort(source[at], at)
@@ -1238,12 +1221,24 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     const geometry = geometries.get(label.ownerKey)
     return geometry !== undefined && !edgeHasLabelRoom(geometry, layout(label))
   }
+  const boundsOf = ({
+    point,
+    block,
+    rotation = 0,
+    backgroundBorderWidth = 0
+  }: ReturnType<typeof position>) =>
+    labelCollisionBox(
+      point,
+      block,
+      rotation,
+      padding + backgroundBorderWidth / 2
+    )
   /** Returns whether the label got a place. */
   const place = (
     entry: ReturnType<typeof position>,
     priority: number
   ): boolean => {
-    const { label, rotation, backgroundBorderWidth } = entry
+    const { label, rotation } = entry
     if (
       clear === undefined &&
       label.ownerType === 'edge' &&
@@ -1256,12 +1251,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       if (point !== null) entry.point = point
       else if (priority <= 1) return false
     }
-    let bounds = labelCollisionBox(
-      entry.point,
-      entry.block,
-      rotation ?? 0,
-      padding + (backgroundBorderWidth ?? 0) / 2
-    )
+    let bounds = boundsOf(entry)
     const allowLegacyOverlap =
       rotation !== undefined &&
       label.style.rotation === 'along-edge' &&
@@ -1303,12 +1293,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       if (isOutside(label)) {
         // Better below the node than not at all.
         entry = position({ ...label, outward: undefined })
-        bounds = labelCollisionBox(
-          entry.point,
-          entry.block,
-          0,
-          padding + (backgroundBorderWidth ?? 0) / 2
-        )
+        bounds = boundsOf(entry)
         if (!taken()) return accept()
       }
       const center = worldToScreen(snapshot.viewport, label.position)
@@ -1321,18 +1306,13 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           ? entry.point.y
           : 2 * center.y - entry.point.y
       entry.point = { x, y }
-      bounds = labelCollisionBox(
-        entry.point,
-        entry.block,
-        0,
-        padding + (backgroundBorderWidth ?? 0) / 2
-      )
+      bounds = boundsOf(entry)
       if (taken()) return false
     }
     return accept()
   }
   // Active labels go first, so dense bodies can never evict the selection.
-  for (const entry of candidates) place(entry, entry.priority)
+  for (const { entry, priority } of candidates) place(entry, priority)
   if (clear && queue.length) forEachBody((box) => collisions.add(box, true))
   const sizes =
     layoutCache &&

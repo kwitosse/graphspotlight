@@ -3,7 +3,8 @@ import {
   isRightAngledPicture,
   rerouteEdges,
   type LayoutEdgeRoute,
-  type LayoutPadding
+  type LayoutPadding,
+  type ObstacleRouterOptions
 } from '@graphspotlight/layouts'
 
 import type { EngineState } from './engine-state.js'
@@ -44,14 +45,16 @@ class RouteHistory implements RerouteHistory {
   constructor(
     readonly picture: RoutedPicture,
     edges: GraphViewSnapshot<unknown, unknown>['edges'],
-    artifacts: GraphLayoutArtifacts
+    artifacts: GraphLayoutArtifacts,
+    fixedBends: ObstacleRouterOptions['fixedBends']
   ) {
     for (const { key, position } of picture.nodes)
       if (position) this.places.set(key, position)
     this.rightAngled = isRightAngledPicture(
       [...this.places].map(([key, position]) => ({ key, position })),
       edges,
-      artifacts.edgeRoutes ?? []
+      // A person can draw slanted lines in a picture with right angles.
+      (artifacts.edgeRoutes ?? []).filter(({ id }) => !fixedBends?.(id))
     )
     this.last = { moved: new Map(), artifacts, earlier: new Map() }
     this.entries = [this.last]
@@ -140,7 +143,8 @@ async function reroute<NodeData, EdgeData>(
     runtime.reroutes = history = new RouteHistory(
       picture,
       view.edges,
-      runtime.layoutArtifacts
+      runtime.layoutArtifacts,
+      options.fixedBends
     )
   // Back at an earlier arrangement, whose routes are known.
   if (history.find(view)) {

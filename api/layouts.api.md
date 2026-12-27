@@ -971,6 +971,13 @@ interface LayoutResult {
 // LayoutRevision
 type LayoutRevision = number | string;
 
+// LayoutRuleConflict
+interface LayoutRuleConflict {
+    readonly rule: 'mainPath' | 'nodeOrder';
+    readonly nodeIds: readonly GraphId[];
+    readonly message: string;
+}
+
 // LayoutRunContext
 interface LayoutRunContext {
     readonly geometry?: LayoutGeometrySnapshot;
@@ -1274,6 +1281,8 @@ class ObstacleRouter<NodeData = unknown, EdgeData = unknown> implements GraphLay
 // ObstacleRouterOptions
 interface ObstacleRouterOptions {
     readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined;
+    readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined;
+    readonly ends?: 'separate' | 'shared';
     readonly clearance?: number;
     readonly laneSpacing?: number;
     readonly maxGridPoints?: number;
@@ -1436,7 +1445,7 @@ interface ResolvedHierarchicalLayoutOptions {
 }
 
 // ResolvedObstacleRouterOptions
-type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'portSides'>> & Pick<ObstacleRouterOptions, 'portSides'>;
+type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>> & Pick<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>;
 
 // ScatterLayout
 interface ScatterLayout<N = unknown, E = unknown> extends DirectLayout<N, E> {
@@ -1867,6 +1876,9 @@ function createWorkerLayout<NodeData = unknown, EdgeData = unknown>(options: Wor
 
 // diagnoseLayout
 function diagnoseLayout(input: LayoutDiagnosticsInput, options?: LayoutDiagnosticsOptions): LayoutDiagnosticsReport;
+
+// findLayoutRuleConflicts
+function findLayoutRuleConflicts(options: Pick<HierarchicalLayoutOptions, 'direction' | 'groupDirections' | 'mainPath' | 'maxLayersPerRow' | 'nodeOrder'>, positions: readonly LayoutNodePosition[]): readonly LayoutRuleConflict[];
 
 // freezeLayoutGeometryProvenance
 function freezeLayoutGeometryProvenance(provenance: LayoutGeometryProvenance): LayoutGeometryProvenance;

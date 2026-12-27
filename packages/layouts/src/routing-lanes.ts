@@ -1,10 +1,12 @@
 import type { Point } from '@graphspotlight/core'
 import {
+  isClearLine,
   mayShareLine,
   RoutingWorkLimit,
   simplifyRoute,
   spendCheck,
   type BoxIndex,
+  type RoutingBox,
   type RoutingBudget,
   type RoutingEnds
 } from './routing-grid.js'
@@ -12,7 +14,13 @@ import {
 export interface SeparableRoute {
   readonly ends: RoutingEnds
   readonly points: readonly Point[]
+  /** The nodes on whose sides this edge can move away from the middle. */
+  readonly sourceRoom?: RoutingBox | undefined
+  readonly targetRoom?: RoutingBox | undefined
 }
+
+/** Share of a side that edges use. The rest keeps them off round corners. */
+const SIDE_SHARE = 0.75
 
 /** A route line can move sideways by at most this many lane widths. */
 const REACH = 12
@@ -51,6 +59,7 @@ export async function separateRoutes(
   placed: readonly SeparableRoute[],
   boxes: BoxIndex,
   spacing: number,
+  separate: boolean,
   budget: RoutingBudget
 ): Promise<readonly (readonly Point[])[]> {
   const all = [...routes, ...placed]
@@ -67,9 +76,15 @@ export async function separateRoutes(
           across,
           boxes,
           spacing * REACH,
+          separate,
           budget
         )
-        for (const { lane, place } of await placeLanes(lanes, spacing, budget))
+        for (const { lane, place } of await placeLanes(
+          lanes,
+          spacing,
+          separate,
+          budget
+        ))
           for (const { route, at } of lane.members)
             if (route < routes.length && lane.low < lane.high) {
               const points = moved[route] as { x: number; y: number }[]
@@ -81,7 +96,74 @@ export async function separateRoutes(
       // Each finished pass is a complete result, so keep what is there.
       if (!(error instanceof RoutingWorkLimit)) throw error
     }
-  return routes.map((_, at) => simplifyRoute(moved[at]))
+  return routes.map(({ sourceRoom, targetRoom }, at) =>
+    // Each route still starts and ends in the middle of its nodes.
+    simplifyRoute([
+      ...(sourceRoom ? [sourceRoom.center] : []),
+      ...moved[at],
+      ...(targetRoom ? [targetRoom.center] : [])
+    ])
+  )
+}
+
+/** The part of a side where edges may start and end. */
+function sideOf(
+  { center, half }: RoutingBox,
+  across: Axis
+): readonly [low: number, high: number] {
+  const room = half[across] * SIDE_SHARE
+  return [center[across] - room, center[across] + room]
+}
+
+/**
+ * Leaves out a step beside a node when the edge can start or end at another
+ * place of the same side instead.
+ */
+export function straightenEnds(
+  { points, sourceRoom, targetRoom }: SeparableRoute,
+  boxes: BoxIndex,
+  budget: RoutingBudget
+): readonly Point[] {
+  const nodes = [sourceRoom, targetRoom].flatMap((node) => node ?? [])
+  let path = points
+  if (sourceRoom && targetRoom && path.length === 4) {
+    const across: Axis = path[0].x === path[1].x ? 'x' : 'y'
+    const [a, b] = [sideOf(sourceRoom, across), sideOf(targetRoom, across)]
+    const [low, high] = [Math.max(a[0], b[0]), Math.min(a[1], b[1])]
+    const place = (low + high) / 2
+    const line = [path[0], path[3]].map((end) => ({ ...end, [across]: place }))
+    if (
+      path[2][across] === path[3][across] &&
+      low <= high &&
+      isClearLine(line[0], line[1], boxes, budget, nodes)
+    )
+      return line
+  }
+  for (const node of [sourceRoom, targetRoom]) {
+    if (node && path.length > 3) {
+      const [end, turn, next, after] = path
+      const across: Axis = end.x === turn.x ? 'x' : 'y'
+      const along: Axis = across === 'x' ? 'y' : 'x'
+      const [low, high] = sideOf(node, across)
+      const start = { ...end, [across]: next[across] }
+      if (
+        next[across] === after[across] &&
+        next[across] >= low &&
+        next[across] <= high &&
+        (turn[along] - end[along]) * (after[along] - next[along]) > 0 &&
+        isClearLine(
+          start,
+          after,
+          boxes,
+          budget,
+          path.length === 4 ? nodes : [node]
+        )
+      )
+        path = [start, ...path.slice(3)]
+    }
+    path = [...path].reverse()
+  }
+  return path
 }
 
 async function collectLanes(
@@ -91,6 +173,7 @@ async function collectLanes(
   across: Axis,
   boxes: BoxIndex,
   reach: number,
+  separate: boolean,
   budget: RoutingBudget
 ): Promise<Lane[]> {
   const along: Axis = across === 'x' ? 'y' : 'x'
@@ -99,7 +182,7 @@ async function collectLanes(
   const popularity = new Map<string, number>()
   /** Where the lines are that can move. Others matter only close to them. */
   let near: ((place: number, from: number, to: number) => boolean) | undefined
-  for (const [route, { ends }] of routes.entries()) {
+  for (const [route, { ends, sourceRoom, targetRoom }] of routes.entries()) {
     if (route % BATCH === 0) await budget.checkpoint()
     const points = moved[route]
     const last = points.length - 2
@@ -130,14 +213,27 @@ async function collectLanes(
         spacing: 0
       }
       lanes.push(lane)
-      if (route >= movable || at === 0 || at === last) continue
+      if (
+        route >= movable ||
+        (at === 0 && !sourceRoom) ||
+        (at === last && !targetRoom)
+      )
+        continue
       lane.low = place - reach
       lane.high = place + reach
+      for (const node of [at === 0 && sourceRoom, at === last && targetRoom]) {
+        if (!node) continue
+        const [low, high] = sideOf(node, across)
+        lane.low = Math.max(lane.low, low)
+        lane.high = Math.min(lane.high, high)
+      }
       // Keep the lines before and after this one in their direction.
-      for (const [other, fixed] of [
-        [before[across], at === 1],
-        [after[across], at === last - 1]
+      for (const [point, fixed] of [
+        [before, at === 1 && !sourceRoom],
+        [after, at === last - 1 && !targetRoom]
       ] as const) {
+        if (!point) continue
+        const other = point[across]
         const limit = fixed ? other : (other + place) / 2
         if (other < place) lane.low = Math.max(lane.low, limit)
         else lane.high = Math.min(lane.high, limit)
@@ -157,6 +253,7 @@ async function collectLanes(
         else if (box[start] >= place)
           lane.high = Math.min(lane.high, box[start])
       }
+      if (separate) continue
       const pathKey = (key: string, path: readonly Point[]) =>
         JSON.stringify([
           key,
@@ -234,6 +331,7 @@ function findNear(
 async function placeLanes(
   lanes: Lane[],
   spacing: number,
+  separate: boolean,
   budget: RoutingBudget
 ): Promise<{ readonly lane: Lane; readonly place: number }[]> {
   lanes.sort((a, b) => a.place - b.place)
@@ -242,7 +340,7 @@ async function placeLanes(
     await budget.checkpoint()
     let end = start + 1
     while (end < lanes.length && lanes[end].place === lanes[start].place) end++
-    order.push(...untangle(lanes.slice(start, end), budget))
+    order.push(...untangle(lanes.slice(start, end), separate, budget))
     start = end
   }
   const reach = spacing * (2 * REACH + 1)
@@ -260,7 +358,7 @@ async function placeLanes(
       const other = before[index]
       if (lane.place - order[other].place > reach) break
       spendCheck(budget)
-      if (conflicts(order[other], lane)) found.push(other)
+      if (conflicts(order[other], lane, separate)) found.push(other)
     }
     neighbors.push(found)
     every.push(at)
@@ -321,7 +419,7 @@ async function placeLanes(
     })
   }
   const places = new Float64Array(count)
-  return order.map((lane, at) => {
+  const result = order.map((lane, at) => {
     let place = lane.place
     for (const other of neighbors[at])
       place = Math.max(place, places[other] + gap(other, at))
@@ -329,21 +427,40 @@ async function placeLanes(
     places[at] = place
     return { lane, place }
   })
+  if (!separate) return result
+  // The same from the other end. The middle of both keeps every distance and
+  // spreads the edges evenly around the middle of a side.
+  const others = Float64Array.from(order, ({ place }) => place)
+  for (let at = count - 1; at >= 0; at--) {
+    const lane = order[at]
+    others[at] = Math.min(lane.high, Math.max(lane.low, low[at], others[at]))
+    for (const other of neighbors[at])
+      others[other] = Math.min(others[other], others[at] - gap(other, at))
+  }
+  return result.map(({ lane, place }, at) => ({
+    lane,
+    place: (place + others[at]) / 2
+  }))
 }
 
-function conflicts(a: Lane, b: Lane): boolean {
+function conflicts(a: Lane, b: Lane, separate: boolean): boolean {
   return (
     (a.low < a.high || b.low < b.high) &&
     a.from < b.to &&
     b.from < a.to &&
-    a.ends.some((first) =>
-      b.ends.some((second) => !mayShareLine(first, second))
-    )
+    (separate ||
+      a.ends.some((first) =>
+        b.ends.some((second) => !mayShareLine(first, second))
+      ))
   )
 }
 
 /** Orders lanes at the same place so that few of their routes cross. */
-function untangle(lanes: Lane[], budget: RoutingBudget): readonly Lane[] {
+function untangle(
+  lanes: Lane[],
+  separate: boolean,
+  budget: RoutingBudget
+): readonly Lane[] {
   if (lanes.length < 2) return lanes
   const scores = new Map<Lane, number>(lanes.map((lane) => [lane, 0]))
   for (let i = 1; i < lanes.length; i++)
@@ -351,7 +468,7 @@ function untangle(lanes: Lane[], budget: RoutingBudget): readonly Lane[] {
       spendCheck(budget)
       const a = lanes[i],
         b = lanes[j]
-      if (!conflicts(a, b)) continue
+      if (!conflicts(a, b, separate)) continue
       const score = crossings(a, b) - crossings(b, a)
       scores.set(a, scores.get(a)! + score)
       scores.set(b, scores.get(b)! - score)
