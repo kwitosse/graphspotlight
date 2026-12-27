@@ -47,9 +47,9 @@ export async function pinnedPackageLicense(manifest, manifestBytes) {
 }
 
 export async function storybookLicense(manifest, manifestBytes) {
-  if (manifest.version !== '10.6.9' || manifest.license !== 'MIT') return null
+  if (manifest.version !== '10.6.11' || manifest.license !== 'MIT') return null
   const root = new URL(
-    '../third-party-licenses/storybook-10.6.9/',
+    '../third-party-licenses/storybook-10.6.11/',
     import.meta.url
   )
   const provenance = JSON.parse(
