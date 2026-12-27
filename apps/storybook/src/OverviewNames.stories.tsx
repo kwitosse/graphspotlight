@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
+import { mountPodcast } from './recipes/cluster-names'
+import clusterSource from './recipes/cluster-names?raw'
 import {
   mountOverviewNames,
   type OverviewControls
@@ -88,6 +90,47 @@ export const ImportantFirst = {
           {names.join(', ')}
         </p>
         <Source source={source} />
+      </Chrome>
+    )
+  }
+}
+
+export const ClusterNames = {
+  name: 'Name whole clusters in an overview',
+  render: function ClusterNames() {
+    const surface = useRef<HTMLDivElement>(null)
+    const demo = useRef<ReturnType<typeof mountPodcast>>()
+    const [zoom, setZoom] = useState(0)
+    useEffect(() => {
+      if (!surface.current) return
+      const mounted = mountPodcast(surface.current, setZoom)
+      demo.current = mounted
+      return () => mounted.destroy()
+    }, [])
+    return (
+      <Chrome>
+        <h1>Name whole clusters in an overview</h1>
+        <p>
+          From far away, one large name per topic says more than many small
+          ones. When you zoom in, the large names fade out and the names of the
+          episodes take over. The podcast is invented.
+        </p>
+        <div className="catalog-controls">
+          <button type="button" onClick={() => demo.current?.closeUp()}>
+            Zoom in on Space
+          </button>
+          <button type="button" onClick={() => demo.current?.overview()}>
+            Show all topics
+          </button>
+          <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
+        </div>
+        <div
+          ref={surface}
+          className="catalog-preview catalog-canvas"
+          role="region"
+          aria-label="Podcast episodes by topic"
+        />
+        <Source source={clusterSource} />
       </Chrome>
     )
   }

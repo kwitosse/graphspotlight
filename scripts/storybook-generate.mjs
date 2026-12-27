@@ -1777,6 +1777,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/cluster-names.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'overview-names--cluster-names',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Name whole clusters in an overview',
+    description:
+      'Write one large name over each cluster while the graph is zoomed out.',
+    search:
+      'cluster names region area title community topic zoom out overview large label fade layer any layout force',
+    test: 'cluster-names.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-presentation.ts',
   verifyTypeEvidence: true,
   story: claim({

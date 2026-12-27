@@ -795,10 +795,13 @@ const splitStyles = (text: string): string[] =>
 
 /** `{<in> Orders | open \| late}` holds one line for each field. */
 function recordText(text: string): string {
-  return text.replace(
-    /\\([{}|<> ])|\\.|<[^<>]*>|[{}|]/g,
-    (whole, escaped?: string) =>
-      escaped ??
-      (whole.startsWith('\\') ? whole : /^</.test(whole) ? '' : '\\n')
-  )
+  const parts = text.match(/\\.|<[^<>]*>|[^]/g) ?? []
+  return parts
+    .map((part) => {
+      if (/^\\[{}|<> ]$/.test(part)) return part[1]
+      // The name of a port is not part of the text.
+      if (part.length > 1 && part.startsWith('<')) return ''
+      return /^[{}|]$/.test(part) ? '\\n' : part
+    })
+    .join('')
 }
