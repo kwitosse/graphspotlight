@@ -111,6 +111,9 @@ async function exported(format: ExportFormat): Promise<string> {
     const large = document.createElement('canvas')
     large.width = canvas.width * 3
     large.height = canvas.height * 3
+    // pdf.js would make an opaque canvas. Some machines smooth text in color
+    // there, but never on the canvas of a graph.
+    large.getContext('2d')
     const { width } = page.getViewport({ scale: 1 })
     await page.render({
       canvas: large,
