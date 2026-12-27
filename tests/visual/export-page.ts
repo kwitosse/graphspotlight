@@ -49,7 +49,11 @@ for (const method of ['fillText', 'strokeText', 'measureText'] as const) {
   })
 }
 
-function draw(name: ExportSceneName, backend: 'canvas' | 'webgl'): void {
+/** Resolves after the first frame. There is nothing to export before it. */
+async function draw(
+  name: ExportSceneName,
+  backend: 'canvas' | 'webgl'
+): Promise<void> {
   const scene = exportScenes[name]
   const { theme } = scene.options
   const label = { fontFamily: FONT, fontWeight: '400' }
@@ -72,10 +76,17 @@ function draw(name: ExportSceneName, backend: 'canvas' | 'webgl'): void {
       maxZoom: 8
     }
   })
+  const drawn = new Promise<void>((resolve) => {
+    const stop = engine.onLifecycle('render:after', () => {
+      stop()
+      resolve()
+    })
+  })
   engine.mount(host)
   if (scene.layers)
     for (const layer of scene.layers(engine))
       (renderer as OnDemandCanvasGraphRenderer).addLayer(layer)
+  await drawn
 }
 
 /** The view as this format shows it, as a picture with the pixels of the screen. */
