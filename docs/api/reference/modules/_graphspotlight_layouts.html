@@ -169,8 +169,10 @@ points. Complete positions and matching provenance are required; candidates with
 route/label updates are rejected. No minimum-area packing guarantee is made.</p>
 <p>The measured-layout example includes <strong>Overlap separate groups</strong> and <strong>Pack separate groups</strong>.
 Run <code>pnpm component-packing:diagnostic -- --nodes 2000</code> for a deterministic fixture.</p>
-<p>The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
-dependency graphs and DAGs. Labels, ports, groups, and incremental layout remain
+<p>The hierarchical layout places directed dependency graphs and DAGs in layers,
+with the method of Dagre. Graphs with open groups run through Dagre itself. In
+other graphs, nodes move closer together where that makes the edges much
+shorter. Labels, ports, groups, and incremental layout remain
 separate concerns. When the engine runs it, the result includes a polyline route
 for each edge whose straight line would pass behind another node. Other edges
 get no route. With <code>edgeRouting: 'orthogonal'</code>, every edge gets a right-angled
@@ -184,7 +186,7 @@ cannot all follow the chosen rank direction.</p>
 returns complete padded bounds. Missing entries in a partial geometry snapshot
 remain zero-size points. With no geometry context, it places nodes as points,
 returns point bounds and routes edges around nodes of the default size. Asymmetric padding shifts the returned
-body center correctly relative to Dagre's padded rectangle.</p>
+body center correctly relative to the padded rectangle.</p>
 <ul>
 <li><code>direction</code>: rank flow (<code>TB</code>, <code>BT</code>, <code>LR</code>, or <code>RL</code>), default <code>TB</code></li>
 <li><code>keepOrder</code>: arranges changed data in the order of the picture before, default <code>false</code></li>
@@ -197,7 +199,7 @@ body center correctly relative to Dagre's padded rectangle.</p>
 graph with open groups</li>
 <li><code>rankSpacing</code>: distance between ranks, default <code>80</code></li>
 <li><code>nodeSpacing</code>: distance between nodes within a rank, default <code>50</code></li>
-<li><code>edgeSpacing</code>: separation used by Dagre between edge paths, default <code>20</code></li>
+<li><code>edgeSpacing</code>: distance between edges that pass a layer, default <code>20</code></li>
 <li><code>edgeRouting</code>: <code>'direct'</code> (default) or <code>'orthogonal'</code></li>
 <li><code>packComponents</code>: arranges unconnected parts in rows, default <code>true</code>. Has no
 effect in a graph with open groups</li>
@@ -214,7 +216,8 @@ future optional packages can own bundler-specific Worker construction behind
 the transport boundary.</p>
 <p>The browser Worker adapters (<code>createBrowserWorkerForceLayout</code>,
 <code>createBrowserWorkerForceSimulation</code>, <code>createBrowserWorkerLayout</code>,
-<code>createBrowserWorkerIncrementalLayout</code> and their transports) are exported from
+<code>createBrowserWorkerHierarchicalLayout</code>, <code>createBrowserWorkerIncrementalLayout</code>
+and their transports) are exported from
 <code>@graphspotlight/layouts/browser</code>. Bundlers emit a Worker file for every module that
 contains <code>new Worker(new URL(...))</code>, so keeping them off the root entry means a
 CPU-only app ships no Worker files.</p>

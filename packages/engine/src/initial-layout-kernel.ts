@@ -4,9 +4,10 @@ import {
   type GraphLayout,
   type LayoutInput,
   type LayoutResult,
-  type LayoutRunContext
+  type LayoutRunContext,
+  type LayoutSize
 } from '@graphspotlight/layouts'
-import type { PreviousArrangement } from './arranged-nodes.js'
+import type { GraphStructure, PreviousArrangement } from './arranged-nodes.js'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
 import { separateBoxes, type MovableBox } from './separate-boxes.js'
 
@@ -32,17 +33,14 @@ export function createFirstLayout<NodeData, EdgeData>(
   groups: readonly GraphViewGroupSnapshot[] = [],
   /** The picture before new data replaced it. The new one stays close to it. */
   previous?: PreviousArrangement,
-  structure?: number
+  structure?: GraphStructure
 ): GraphLayout<NodeData, EdgeData> {
   const open = openGroups(groups)
   const known = previous?.positions
-  const layout = createInitialLayout<NodeData, EdgeData>(
-    known && { previousPositions: known }
-  )
   // The first picture without groups needs no more work.
-  if (open.length === 0 && !previous) return layout
+  if (open.length === 0 && !previous) return createInitialLayout()
   return {
-    name: layout.name,
+    name: 'force',
     async run(input, context) {
       const kept = known
         ? input.nodes.filter(({ key }) => known.has(key)).length
@@ -51,13 +49,28 @@ export function createFirstLayout<NodeData, EdgeData>(
       if (
         known &&
         kept === input.nodes.length &&
-        previous.structure === structure
+        previous.structure?.sum === structure?.sum
       )
         return withPositions(input, context, known)
 
       const graph = withHubs(input, open)
-      let result = await layout.run(graph, context)
-      if (open.length > 0) {
+      const before =
+        previous && withHubPlaces(placesInView(previous, input), open)
+      let result = await createInitialLayout<NodeData, EdgeData>(
+        before && {
+          previousPositions: before,
+          changedNodeKeys:
+            previous?.structure && structure
+              ? changedNodes(previous.structure, structure, before)
+              : []
+        }
+      ).run(graph, context)
+      // After a small change, all other nodes are exactly where they were.
+      const isLocal = result.positions.some(({ key, position }) => {
+        const place = before?.get(key)
+        return place && place.x === position.x && place.y === position.y
+      })
+      if (open.length > 0 && !isLocal) {
         // A second, gentler run draws the groups closer together. If there was
         // a picture before, it starts there and only makes room for changes.
         const keeps = kept > input.nodes.length * MIN_KNOWN_SHARE
@@ -98,14 +111,105 @@ function openGroups(
   )
 }
 
+/** Without the nodes that a filter or closed group hid before and hides now. */
+function placesInView(
+  { positions, structure }: PreviousArrangement,
+  { nodes }: LayoutInput
+): ReadonlyMap<string, Point> {
+  if (!structure) return positions
+  const shown = new Set([...structure.nodes, ...nodes].map(({ key }) => key))
+  return new Map([...positions].filter(([key]) => shown.has(key)))
+}
+
+/** The groups are where their members were. */
+function withHubPlaces(
+  known: ReadonlyMap<string, Point>,
+  groups: readonly GraphViewGroupSnapshot[]
+): ReadonlyMap<string, Point> {
+  if (groups.length === 0) return known
+  const places = new Map(known)
+  for (const { id, visibleNodeKeys } of groups) {
+    const members = visibleNodeKeys.flatMap((key) => known.get(key) ?? [])
+    if (members.length > 0) places.set(hubKey(id), middle(members))
+  }
+  return places
+}
+
+/** The nodes in both graphs whose size, links or groups are not the same. */
+function changedNodes(
+  before: GraphStructure,
+  after: GraphStructure,
+  known: ReadonlyMap<string, Point>
+): Set<string> {
+  const numbers = new Map<string, number>()
+  const keys: string[] = []
+  const sizeAfter = nodeSizes(after)
+  const sizes = new Map<string, LayoutSize | undefined>()
+  for (const node of after.nodes) {
+    if (!known.has(node.key)) continue
+    numbers.set(node.key, keys.length)
+    keys.push(node.key)
+    sizes.set(node.key, sizeAfter(node))
+  }
+  const changed = new Set<string>()
+  const sizeBefore = nodeSizes(before)
+  for (const node of before.nodes) {
+    if (!sizes.has(node.key)) continue
+    const old = sizeBefore(node)
+    const now = sizes.get(node.key)
+    if (old?.width !== now?.width || old?.height !== now?.height)
+      changed.add(node.key)
+  }
+  /** One number per pair of linked nodes that both graphs have. */
+  const linksOf = ({ edges }: GraphStructure) => {
+    const links = new Set<number>()
+    for (const { sourceKey, targetKey } of edges) {
+      const source = numbers.get(sourceKey)
+      const target = numbers.get(targetKey)
+      if (source !== undefined && target !== undefined && source !== target)
+        links.add(
+          Math.min(source, target) * keys.length + Math.max(source, target)
+        )
+    }
+    return links
+  }
+  const old = linksOf(before)
+  const now = linksOf(after)
+  for (const [links, others] of [
+    [old, now],
+    [now, old]
+  ] as const)
+    for (const link of links) {
+      if (others.has(link)) continue
+      changed.add(keys[Math.floor(link / keys.length)]!)
+      changed.add(keys[link % keys.length]!)
+    }
+  return changed
+}
+
+/** Describes what this layout looks at, with the open groups as extra nodes. */
+export function describeStructure(
+  input: LayoutInput,
+  context: LayoutRunContext | undefined,
+  groups: readonly GraphViewGroupSnapshot[] = []
+): GraphStructure {
+  const { nodes, edges } = withHubs(input, openGroups(groups))
+  return {
+    sum: hashStructure(input, context, groups),
+    nodes,
+    edges,
+    geometry: context?.geometry
+  }
+}
+
 /**
  * A number that is equal for graphs with the same nodes, sizes, edges and open
  * groups, in any order.
  */
-export function describeStructure(
+function hashStructure(
   { nodes, edges }: LayoutInput,
   context: LayoutRunContext | undefined,
-  groups: readonly GraphViewGroupSnapshot[] = []
+  groups: readonly GraphViewGroupSnapshot[]
 ): number {
   let sum = 0
   // JSON keeps the parts apart, whatever the keys contain.
@@ -128,7 +232,7 @@ export function describeStructure(
 }
 
 /** Sizes that were measured, or that the application gave its nodes. */
-function nodeSizes(context: LayoutRunContext | undefined) {
+function nodeSizes(context: Pick<LayoutRunContext, 'geometry'> | undefined) {
   const measured = new Map(
     context?.geometry?.nodes.map(({ key, size }) => [key, size])
   )
