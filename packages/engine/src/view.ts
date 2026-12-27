@@ -490,6 +490,11 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     return result
   }
 
+  /** Where a closed group is, or was before it opened. */
+  groupPlace(key: string): Point | null | undefined {
+    return this.syntheticPositions.get(key)
+  }
+
   applySyntheticPositions(updates: readonly NodePositionUpdate[]): void {
     this.assertActive()
     const places = new Map(this.memberPlaces)

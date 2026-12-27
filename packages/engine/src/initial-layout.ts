@@ -92,7 +92,8 @@ export function startInitialLayout<NodeData, EdgeData>(
         .createFirstLayout<NodeData, EdgeData>(
           groups,
           state.arrangedTogether.previous,
-          layout.structure
+          layout.structure,
+          state
         )
         .run(input, context)
     }

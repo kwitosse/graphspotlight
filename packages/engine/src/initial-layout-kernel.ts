@@ -7,8 +7,12 @@ import {
   type LayoutRunContext,
   type LayoutSize
 } from '@graphspotlight/layouts'
-import type { GraphStructure, PreviousArrangement } from './arranged-nodes.js'
-import type { GraphViewGroupSnapshot } from './grouped-view.js'
+import type {
+  ArrangedNodes,
+  GraphStructure,
+  PreviousArrangement
+} from './arranged-nodes.js'
+import { groupViewNodeId, type GraphViewGroupSnapshot } from './grouped-view.js'
 import { separateBoxes, type MovableBox } from './separate-boxes.js'
 
 /** Room for a node that does not have its own size. */
@@ -26,6 +30,10 @@ const LEVEL_GAP = 26
 
 /** With fewer known nodes than this share, groups are arranged from scratch. */
 const MIN_KNOWN_SHARE = 0.5
+/** With more nodes shown for the first time, everything is arranged again. */
+const MOST_ADDED_SHARE = 0.2
+/** Directions to try for a group that opens. */
+const TURNS = 24
 
 // Loaded on demand, so graphs that bring their own positions or layout do not
 // ship the force simulation.
@@ -33,9 +41,19 @@ export function createFirstLayout<NodeData, EdgeData>(
   groups: readonly GraphViewGroupSnapshot[] = [],
   /** The picture before new data replaced it. The new one stays close to it. */
   previous?: PreviousArrangement,
-  structure?: GraphStructure
+  structure?: GraphStructure,
+  picture?: PictureNow
 ): GraphLayout<NodeData, EdgeData> {
   const open = openGroups(groups)
+  if (!previous && picture) {
+    const layout = createFirstLayout<NodeData, EdgeData>(groups)
+    return {
+      name: 'force',
+      run: async (input, context) =>
+        (await fitIntoPicture(input, context, open, picture)) ??
+        layout.run(input, context)
+    }
+  }
   const known = previous?.positions
   // The first picture without groups needs no more work.
   if (open.length === 0 && !previous) return createInitialLayout()
@@ -109,6 +127,144 @@ function openGroups(
   return groups.filter(
     (group) => !group.collapsed && group.visibleNodeKeys.length > 0
   )
+}
+
+/** What the engine knows about the nodes on screen. */
+interface PictureNow {
+  readonly arrangedTogether: Pick<ArrangedNodes, 'areMixed' | 'movedWithout'>
+  readonly viewRuntime: {
+    groupPlace(key: string): Point | null | undefined
+  }
+}
+
+/**
+ * Puts nodes that are shown for the first time into the picture on screen. A
+ * group opens where its closed node was, and the others only make room for it.
+ * Returns undefined when the picture has to be arranged as a whole.
+ */
+async function fitIntoPicture<NodeData, EdgeData>(
+  input: LayoutInput<NodeData, EdgeData>,
+  context: LayoutRunContext | undefined,
+  open: readonly GraphViewGroupSnapshot[],
+  { arrangedTogether, viewRuntime }: PictureNow
+): Promise<LayoutResult | undefined> {
+  if (context?.fixedNodes) return undefined
+  const nodes = new Map(input.nodes.map((node) => [node.key, node]))
+  const opened = open.filter(({ id, visibleNodeKeys }) => {
+    const key = groupViewNodeId(id)
+    return (
+      viewRuntime.groupPlace(key) &&
+      (visibleNodeKeys.every((member) => !nodes.get(member)?.position) ||
+        arrangedTogether.movedWithout(key, visibleNodeKeys))
+    )
+  })
+  const inside = new Set(
+    opened.flatMap(({ visibleNodeKeys }) => visibleNodeKeys)
+  )
+  const others = input.nodes.filter(({ key }) => !inside.has(key))
+  const added = others.filter(({ position }) => !position)
+  if (
+    others.length === added.length ||
+    (inside.size === 0 && added.length === 0) ||
+    arrangedTogether.areMixed(others)
+  )
+    return undefined
+  const places = new Map(
+    others.flatMap(({ key, position }) =>
+      position ? [[key, { ...position }] as const] : []
+    )
+  )
+  const run = (
+    layout: GraphLayout<NodeData, EdgeData>,
+    keys: ReadonlySet<string>
+  ) =>
+    layout.run(
+      {
+        ...input,
+        nodes: input.nodes.flatMap((node) =>
+          keys.has(node.key) ? { ...node, position: null } : []
+        ),
+        edges: input.edges.filter(
+          ({ sourceKey, targetKey }) =>
+            keys.has(sourceKey) && keys.has(targetKey)
+        )
+      },
+      context
+    )
+  if (added.length > 0) {
+    if (added.length > MOST_ADDED_SHARE * places.size) return undefined
+    const { positions } = await run(
+      createInitialLayout({ previousPositions: new Map(places) }),
+      new Set(others.map(({ key }) => key))
+    )
+    for (const { key, position } of positions) places.set(key, { ...position })
+  }
+  const openedIds = new Set(opened.map(({ id }) => id))
+  for (const { id, parentId, visibleNodeKeys } of opened) {
+    // The group around it brings its members along.
+    if (parentId !== undefined && openedIds.has(parentId)) continue
+    const members = new Set(visibleNodeKeys)
+    const { positions } = await run(
+      createFirstLayout(
+        open.filter(
+          (group) =>
+            group.id !== id &&
+            group.visibleNodeKeys.every((key) => members.has(key))
+        )
+      ),
+      members
+    )
+    const center = viewRuntime.groupPlace(groupViewNodeId(id))!
+    for (const [key, place] of turnToNeighbors(
+      new Map(positions.map(({ key, position }) => [key, position])),
+      center,
+      input.edges,
+      places
+    ))
+      places.set(key, place)
+  }
+  separate(createUnits(input, context, places, open), open)
+  return withPositions(input, context, places)
+}
+
+/** Brings a part to its place, turned so that its links outside stay short. */
+function turnToNeighbors(
+  part: ReadonlyMap<string, Point>,
+  center: Point,
+  edges: LayoutInput['edges'],
+  places: ReadonlyMap<string, Point>
+): Map<string, Point> {
+  const from = middle([...part.values()])
+  const links = edges.flatMap(({ sourceKey, targetKey }) => {
+    const source = part.get(sourceKey)
+    const target = part.get(targetKey)
+    const inner = source ?? target
+    const outer = places.get(source ? targetKey : sourceKey)
+    return inner && outer && !(source && target) ? [{ inner, outer }] : []
+  })
+  const placed = ({ x, y }: Point, turn: number): Point => {
+    const angle = (turn / TURNS) * 2 * Math.PI
+    // The second round is the mirror image.
+    const side = turn < TURNS ? x - from.x : from.x - x
+    const down = y - from.y
+    return {
+      x: center.x + side * Math.cos(angle) - down * Math.sin(angle),
+      y: center.y + side * Math.sin(angle) + down * Math.cos(angle)
+    }
+  }
+  let best = 0
+  let shortest = Infinity
+  for (let turn = 0; turn < 2 * TURNS; turn++) {
+    let length = 0
+    for (const { inner, outer } of links) {
+      const { x, y } = placed(inner, turn)
+      length += Math.hypot(x - outer.x, y - outer.y)
+    }
+    if (length >= shortest - 1e-6) continue
+    shortest = length
+    best = turn
+  }
+  return new Map([...part].map(([key, point]) => [key, placed(point, best)]))
 }
 
 /** Without the nodes that a filter or closed group hid before and hides now. */
