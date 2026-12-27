@@ -577,6 +577,7 @@ interface GraphViewGroup {
     readonly attributes?: Readonly<GraphAttributes>;
     readonly style?: GraphGroupStyle;
     summary?(nodes: readonly GraphNode[]): string;
+    readonly showAmount?: boolean;
 }
 
 // HighlightNeighborsTrigger

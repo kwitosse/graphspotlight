@@ -65,6 +65,16 @@ export function flatten({ area, name, options, result }) {
         push('modularity loss', 1 - result.referenceValue, '', true, REFERENCE)
       }
       break
+    case 'navigation':
+      for (const [name, { steps, solved, ms }] of Object.entries(
+        result.tasks
+      )) {
+        // Whether a button is covered can depend on the speed of a zoom.
+        push(`${name}, steps`, steps)
+        push(`${name}, unsolved`, solved ? 0 : 1, '', true)
+        push(`${name}, waiting`, ms.median, 'ms')
+      }
+      break
     case 'browser':
       if (options.mode === 'labels') {
         for (const [zoom, { overlaps }] of Object.entries(result.overlaps))
