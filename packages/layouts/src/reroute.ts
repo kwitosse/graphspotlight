@@ -14,6 +14,7 @@ import {
   createRoutingBox,
   createRoutingBudget,
   pairOf,
+  readFixedRoute,
   readRoutedEdge,
   routeJobs,
   type RouteJob
@@ -132,6 +133,12 @@ export async function rerouteEdges({
     const source = byKey.get(sourceKey)
     const target = byKey.get(targetKey)
     if (!source || !target) continue
+    const fixed = readFixedRoute(edge, source.center, target.center, options)
+    if (fixed) {
+      next.set(key, fixed)
+      earlier.delete(key)
+      continue
+    }
     const isLoop = source === target
     const hasMoved = movedKeys.has(sourceKey) || movedKeys.has(targetKey)
     const direct = [source.center, target.center]
@@ -204,7 +211,13 @@ export async function rerouteEdges({
       const route = waiting.has(edge.key) ? undefined : next.get(edge.key)
       return route ? [{ ends: edge, points: route.points }] : []
     })
-    await routeJobs([...jobs], placed, index, options.laneSpacing, budget)
+    await routeJobs(
+      [...jobs],
+      placed,
+      index,
+      rightAngled ? options : { laneSpacing: options.laneSpacing },
+      budget
+    )
     for (const job of jobs) {
       if (!job.route) continue
       const points = rightAngled
