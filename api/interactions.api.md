@@ -311,6 +311,7 @@ interface GraphInputHost<N = unknown, E = unknown> {
     setZoomViewport?(viewport: ViewportState): unknown;
     animateViewport?(target: Pick<ViewportState, 'center' | 'zoom'>, options: {
         readonly durationMs: number;
+        readonly easing?: 'ease-out';
         readonly graphUpdates?: 'cancel' | 'continue';
     }): {
         cancel(): void;
@@ -355,6 +356,7 @@ interface GraphInputPolicy {
     readonly dragCancelBehavior?: 'keep' | 'restore';
     readonly dragGraphUpdate?: 'cancel' | 'defer';
     readonly pan?: boolean;
+    readonly panInertia?: boolean;
     readonly zoom?: boolean;
     readonly wheelAction?: 'auto' | 'page' | 'pan' | 'zoom';
     readonly sharedScroll?: SharedScrollOptions | boolean;
