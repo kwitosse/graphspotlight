@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { GraphId, NeighborDirection } from '@graphspotlight/core'
 import {
   createGraphInputModes,
@@ -28,6 +28,7 @@ const notes = [
 const board = {
   nodes: notes.map(([id, x, y]) => ({
     id,
+    label: id,
     position: { x, y },
     attributes: { [GRAPHORA_NODE_SIZE_ATTRIBUTE]: size }
   })),
@@ -105,14 +106,15 @@ export function Pinboard() {
     <>
       <div role="group" aria-label="Tools">
         {(['select', 'hand', 'look'] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={tool === name}
-            onClick={() => modes.setMode(name)}
-          >
-            {name}
-          </button>
+          <Fragment key={name}>
+            <button
+              type="button"
+              aria-pressed={tool === name}
+              onClick={() => modes.setMode(name)}
+            >
+              {name}
+            </button>{' '}
+          </Fragment>
         ))}
         {/* For a tablet without keys: one hand here, the other on the board. */}
         <button
@@ -179,15 +181,16 @@ export function Pinboard() {
         <p>
           At this place:{' '}
           {pile.map((id) => (
-            <button
-              key={String(id)}
-              type="button"
-              onClick={() =>
-                graph.current?.setSelection({ selectedNodeIds: [id] })
-              }
-            >
-              {String(id)}
-            </button>
+            <Fragment key={String(id)}>
+              <button
+                type="button"
+                onClick={() =>
+                  graph.current?.setSelection({ selectedNodeIds: [id] })
+                }
+              >
+                {String(id)}
+              </button>{' '}
+            </Fragment>
           ))}
         </p>
       )}

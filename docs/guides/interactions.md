@@ -132,6 +132,12 @@ point, the topmost first.
 Each call goes one step further:
 
 ```ts
+import {
+  createSelectionState,
+  expandSelection,
+  selectionToInteractionRenderState
+} from '@graphspotlight/interactions'
+
 const selection = expandSelection(
   engine.viewSnapshot(),
   createSelectionState(engine.getInteractionState()),

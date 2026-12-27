@@ -517,11 +517,12 @@ export function createEdgeBundlingRenderer<
       skip?: GraphPickFilter
     ) => {
       assertActive()
-      return renderer.pick(
-        point,
-        snapshot ? evaluate(snapshot).snapshot : last?.result.snapshot,
-        skip
-      )
+      const seen = snapshot
+        ? evaluate(snapshot).snapshot
+        : last?.result.snapshot
+      return skip
+        ? renderer.pick(point, seen, skip)
+        : renderer.pick(point, seen)
     },
     setInvalidationHandler: (next: (() => void) | null) => {
       if (next !== null) assertActive()
