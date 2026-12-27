@@ -319,8 +319,9 @@ test('shows budget omissions for SVG without changing the selected connection', 
         configurable: true,
         value() {
           // Chromium uses `at Type.exportSvg (...)`, WebKit uses `exportSvg@…`.
+          // WebKit leaves out calls at the end of a function, so look for both.
           // Advance only the detached SVG pass, not PNG or the live renderer.
-          const svgFrame = /\bexportSvg(?:\s*\(|@)/.test(
+          const svgFrame = /\b(?:export|paint)Svg(?:\s*\(|@)/.test(
             new Error().stack ?? ''
           )
           return svgFrame ? (elapsed += step) : nativeNow()
