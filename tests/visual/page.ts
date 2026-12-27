@@ -2,6 +2,7 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
+import { hasNear } from './pixels'
 import { scenes } from './scenes'
 
 const host = document.querySelector<HTMLElement>('#graph')!
@@ -55,22 +56,6 @@ async function pixels(url: string): Promise<ImageData> {
 async function compare(one: string, two: string): Promise<number> {
   const [a, b] = [await pixels(one), await pixels(two)]
   const { width, height } = a
-  const near = (from: ImageData, to: ImageData, x: number, y: number) => {
-    const at = (y * width + x) * 4
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) {
-        if (x + dx < 0 || y + dy < 0 || x + dx >= width || y + dy >= height)
-          continue
-        const other = ((y + dy) * width + x + dx) * 4
-        if (
-          Math.abs(from.data[at] - to.data[other]) < 40 &&
-          Math.abs(from.data[at + 1] - to.data[other + 1]) < 40 &&
-          Math.abs(from.data[at + 2] - to.data[other + 2]) < 40
-        )
-          return true
-      }
-    return false
-  }
   let drawn = 0
   let different = 0
   for (let y = 0; y < height; y++)
@@ -83,7 +68,7 @@ async function compare(one: string, two: string): Promise<number> {
       )
       if (!isDrawn) continue
       drawn++
-      if (!near(a, b, x, y) || !near(b, a, x, y)) different++
+      if (!hasNear(a, b, x, y) || !hasNear(b, a, x, y)) different++
     }
   return drawn === 0 ? 1 : different / drawn
 }

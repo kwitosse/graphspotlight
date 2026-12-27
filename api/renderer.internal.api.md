@@ -420,9 +420,6 @@ function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
 
 // zoomAt
 function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: number): ViewportState;
-
-// zoomDependentEdges @hidden
-function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
 ```
 
 ## Used by the exports, but not exported

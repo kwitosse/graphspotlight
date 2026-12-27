@@ -49,6 +49,14 @@ interface BrowserWorkerForceSimulationOptions<N = unknown, E = unknown> extends 
     readonly timeoutMs?: number;
 }
 
+// BrowserWorkerHierarchicalLayoutOptions
+interface BrowserWorkerHierarchicalLayoutOptions extends HierarchicalLayoutOptions {
+    readonly name?: string;
+    readonly timeoutMs?: number;
+    readonly ownership?: BrowserLayoutWorkerOwnership;
+    readonly createWorker?: () => BrowserWorkerLike;
+}
+
 // BrowserWorkerIncrementalLayoutOptions
 interface BrowserWorkerIncrementalLayoutOptions extends IncrementalLayoutOptions {
     readonly name?: string;
@@ -72,6 +80,7 @@ interface BrowserWorkerLayoutOptions<N = unknown, E = unknown> {
     readonly nodeFields?: (node: GraphNode<N>) => LayoutWorkerFields;
     readonly edgeFields?: (edge: GraphEdge<E>) => LayoutWorkerFields;
     readonly nodeGeometry?: LayoutCapabilities['nodeGeometry'];
+    readonly capabilities?: Omit<LayoutCapabilities, 'abortSignal' | 'nodeGeometry'>;
     readonly protectedNodeKeys?: readonly string[];
 }
 
@@ -132,6 +141,9 @@ function createBrowserWorkerForceLayout<NodeData = unknown, EdgeData = unknown>(
 
 // createBrowserWorkerForceSimulation
 function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(options?: BrowserWorkerForceSimulationOptions<N, E>): SimulationSource<N, E>;
+
+// createBrowserWorkerHierarchicalLayout
+function createBrowserWorkerHierarchicalLayout<N = unknown, E = unknown>(options?: BrowserWorkerHierarchicalLayoutOptions): BrowserWorkerLayout<N, E>;
 
 // createBrowserWorkerIncrementalLayout
 function createBrowserWorkerIncrementalLayout<N = unknown, E = unknown>(options?: BrowserWorkerIncrementalLayoutOptions): BrowserWorkerLayout<N, E>;

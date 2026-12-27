@@ -1,6 +1,6 @@
 /* global window */
-// Builds an app-owned custom layout Worker and the package-owned incremental
-// Worker with Vite, then exercises both in real Chromium.
+// Builds an app-owned custom layout Worker and the package-owned Workers with
+// Vite, then exercises them in real Chromium.
 import assert from 'node:assert/strict'
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import os from 'node:os'
@@ -29,6 +29,7 @@ try {
   log('bundle', { assets })
   assert.ok(assets.some((name) => name.startsWith('lane-worker')))
   assert.ok(assets.some((name) => name.startsWith('incremental-worker')))
+  assert.ok(assets.some((name) => name.startsWith('hierarchical-worker')))
 
   server = await preview({
     root: fixture,
@@ -76,6 +77,20 @@ try {
     assert.equal(report.liveWorkers, 0)
     assert.equal(report.workersCreated, mode === 'worker' ? 1 : 0)
   }
+
+  const pictures = new Set()
+  for (const mode of ['main-thread', 'worker']) {
+    const { positions, ...report } = await page.evaluate(
+      (kind) => window.runHierarchical(1000, kind),
+      mode
+    )
+    log('hierarchical', report)
+    pictures.add(positions)
+    assert.equal(report.applied, 1000)
+    assert.equal(report.liveWorkers, 0)
+    assert.equal(report.workersCreated, mode === 'worker' ? 1 : 0)
+  }
+  assert.equal(pictures.size, 1)
 
   for (const change of [
     'cancel',

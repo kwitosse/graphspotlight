@@ -78,6 +78,7 @@ interface BrowserWorkerLayoutOptions<N = unknown, E = unknown> {
     readonly nodeFields?: (node: GraphNode<N>) => LayoutWorkerFields;
     readonly edgeFields?: (edge: GraphEdge<E>) => LayoutWorkerFields;
     readonly nodeGeometry?: LayoutCapabilities['nodeGeometry'];
+    readonly capabilities?: Omit<LayoutCapabilities, 'abortSignal' | 'nodeGeometry'>;
     readonly protectedNodeKeys?: readonly string[];
 }
 
@@ -1011,6 +1012,7 @@ interface LayoutWorkerEdgeDto {
     readonly targetKey: InternalGraphId;
     readonly directed: boolean;
     readonly fields?: LayoutWorkerFields;
+    readonly groups?: EdgeGroups;
 }
 
 // LayoutWorkerFields
@@ -1026,6 +1028,8 @@ interface LayoutWorkerInput {
     readonly groups?: readonly LayoutGroup[];
     readonly previousPositions?: readonly LayoutNodePosition[];
     readonly closedGroups?: readonly LayoutClosedGroup[];
+    readonly labelSizes?: readonly LayoutLabelGeometry[];
+    readonly fixedNodes?: readonly LayoutNodePosition[];
     readonly output?: LayoutOutputRequest;
     readonly options?: LayoutWorkerPlainValue;
 }
