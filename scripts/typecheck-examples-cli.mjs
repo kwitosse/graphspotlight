@@ -11,6 +11,7 @@ import {
   clearTimeout,
   clearInterval
 } from 'node:timers'
+import { parseArgs } from 'node:util'
 
 function rss(pid) {
   if (process.platform !== 'linux') return null
@@ -233,10 +234,27 @@ export function runExampleCliProjects(
   })
 }
 
+/** Every project belongs to exactly one shard. Neighbors land in different ones. */
+export function selectShard(configs, shard) {
+  const [, index, count] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard ?? '') ?? []
+  if (!index || Number(index) > Number(count))
+    throw new RangeError('Expected a shard such as 1/3.')
+  return configs.filter(
+    (_config, position) => position % Number(count) === Number(index) - 1
+  )
+}
+
 async function main() {
-  if (process.argv.length > 3)
+  const {
+    values: { shard },
+    positionals
+  } = parseArgs({
+    allowPositionals: true,
+    options: { shard: { type: 'string' } }
+  })
+  if (positionals.length > 1)
     throw new Error(
-      'Usage: node scripts/typecheck-examples-cli.mjs [report.json]'
+      'Usage: node scripts/typecheck-examples-cli.mjs [--shard 1/3] [report.json]'
     )
   const geoPackage = new URL(
     '../examples/geo-maplibre/package.json',
@@ -251,16 +269,17 @@ async function main() {
       { cause }
     )
   }
-  const configs = JSON.parse(
+  const projects = JSON.parse(
     await readFile(
       new URL('./example-typecheck-projects.json', import.meta.url),
       'utf8'
     )
   )
+  const configs = shard ? selectShard(projects, shard) : projects
   const report = await runExampleCliProjects(configs)
-  if (process.argv[2])
+  if (positionals[0])
     await writeFile(
-      path.resolve(process.argv[2]),
+      path.resolve(positionals[0]),
       JSON.stringify(report, null, 2) + '\n'
     )
   process.exitCode = report.exitCode
