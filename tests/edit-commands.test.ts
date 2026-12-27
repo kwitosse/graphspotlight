@@ -391,6 +391,56 @@ describe('layouts', () => {
     expect(place('b')).toEqual({ x: 150, y: 0 })
   })
 
+  it('undoes in the middle of a layout transition', async () => {
+    const frames = new Map<number, (time: number) => void>()
+    let now = 0
+    const scheduler = {
+      now: () => now,
+      requestFrame(callback: (time: number) => void) {
+        frames.set(frames.size + 1, callback)
+        return frames.size
+      },
+      cancelFrame: (id: unknown) => void frames.delete(id as number)
+    }
+    const advance = (ms: number) => {
+      now += ms
+      const due = [...frames.values()]
+      frames.clear()
+      for (const run of due) run(now)
+    }
+    const { engine, history, select, commands, ids, place } = setup()
+    select(['a'])
+    commands.run('duplicate')
+    // This one changes the graph only at its end.
+    const transition = engine.animateLayoutResult(
+      {
+        positions: ['a', 'b', 'c', 'a-copy'].map((id, x) => ({
+          id,
+          position: { x: x * 50, y: 300 }
+        })),
+        bounds: null
+      },
+      { durationMs: 100, scheduler }
+    )
+    advance(50)
+    expect(history.undo().ok).toBe(true)
+    advance(50)
+    expect(await transition.finished).toEqual({ status: 'cancelled' })
+    expect(ids().nodes).toEqual(['a', 'b', 'c'])
+    expect(place('b')).toEqual({ x: 100, y: 0 })
+
+    // This one holds the result from the start and only glides there.
+    commands.run('duplicate')
+    history.undo()
+    expect(history.redo().ok).toBe(true)
+    engine.setLayout(createHierarchicalLayout())
+    await engine.runLayout({ animate: { durationMs: 100, scheduler } })
+    advance(50)
+    expect(history.undo().ok).toBe(true)
+    advance(50)
+    expect(ids().nodes).toEqual(['a', 'b', 'c'])
+  })
+
   it('still refuses to overwrite a place that the app has set', async () => {
     const { engine, history, select, commands } = setup()
     select(['a'])

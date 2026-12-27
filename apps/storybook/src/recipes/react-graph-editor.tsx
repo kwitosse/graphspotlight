@@ -1,15 +1,11 @@
+import { Graph, useGraphSelector, type GraphRef } from '@graphspotlight/react'
 import {
-  Graph,
-  useGraphSelector,
-  type GraphNodeDragLifecycleEvent,
-  type GraphRef
-} from '@graphspotlight/react'
-import {
-  bindHistoryKeys,
   createEdgeEditing,
+  createEditCommands,
   createEditHistory,
-  type EditHistory,
-  type EditTransaction
+  type EditCommand,
+  type EditCommands,
+  type EditHistory
 } from '@graphspotlight/editing'
 import { installGraphExtension } from '@graphspotlight/engine'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
@@ -28,12 +24,18 @@ const steps = {
     { id: 'check-pay', source: 'check', target: 'pay', directed: true }
   ]
 }
+const buttons: readonly (readonly [EditCommand, string])[] = [
+  ['undo', 'Undo'],
+  ['redo', 'Redo'],
+  ['duplicate', 'Duplicate'],
+  ['delete', 'Delete']
+]
 const layout = createHierarchicalLayout({ direction: 'LR', rankSpacing: 160 })
 
 export function GraphEditor() {
   const [view, setView] = useState<GraphRef | null>(null)
   const history = useRef<EditHistory | null>(null)
-  const drag = useRef<EditTransaction | null>(null)
+  const commands = useRef<EditCommands | null>(null)
 
   // The engine holds the edited graph. Read it from there, for example to save.
   const engine = view?.getEngine() ?? null
@@ -56,49 +58,28 @@ export function GraphEditor() {
         gestures: {
           // Shift and drag from one node to another draws a connection.
           createFromNode: (_node, event) => event.shiftKey,
-          // The Delete key below also removes nodes.
+          // The commands below remove nodes and connections.
           delete: false
         }
       }),
       { enabled: true }
     )
-    // Ctrl or Cmd+Z, Ctrl or Cmd+Shift+Z.
-    const unbindKeys = bindHistoryKeys(document.body, edits)
+    // Records every move, and copies, pastes and deletes what is selected.
+    const edit = createEditCommands(engine, {
+      history: edits,
+      pasteOffset: { x: 0, y: 70 }
+    })
+    commands.current = edit
+    // Ctrl or Cmd with Z, Y, C, X, V, D and A, and Delete.
+    edit.bindKeys(document.body)
     return () => {
-      unbindKeys()
+      edit.dispose()
       editing.dispose()
+      commands.current = null
       edits.dispose()
       history.current = null
     }
   }, [view, engine])
-
-  // One drag is one step to undo.
-  function recordDrag({ phase }: GraphNodeDragLifecycleEvent) {
-    if (phase === 'started')
-      drag.current = history.current?.begin('Move') ?? null
-    else {
-      drag.current?.end()
-      drag.current = null
-    }
-  }
-
-  function removeSelection() {
-    if (!view || !engine || drag.current) return
-    const { selectedNodeIds, selectedEdgeIds } = view.getSelection()
-    const nodes = new Set(selectedNodeIds)
-    const edges = engine.store
-      .getEdges()
-      .filter(
-        ({ id, source, target }) =>
-          selectedEdgeIds.includes(id) || nodes.has(source) || nodes.has(target)
-      )
-    if (nodes.size + edges.length === 0) return
-    history.current?.apply('Delete', [
-      ...edges.map(({ id }) => ({ type: 'remove-edge' as const, id })),
-      ...[...nodes].map((id) => ({ type: 'remove-node' as const, id }))
-    ])
-    view.clearSelection()
-  }
 
   function addStep() {
     const center = view?.getViewport()?.center
@@ -118,20 +99,19 @@ export function GraphEditor() {
   }
 
   return (
-    <div
-      onKeyDown={({ key }) => {
-        if (key === 'Delete' || key === 'Backspace') removeSelection()
-      }}
-    >
+    <div>
       <button type="button" onClick={addStep}>
         Add step
       </button>
-      <button type="button" onClick={() => history.current?.undo()}>
-        Undo
-      </button>
-      <button type="button" onClick={() => history.current?.redo()}>
-        Redo
-      </button>
+      {buttons.map(([command, name]) => (
+        <button
+          key={command}
+          type="button"
+          onClick={() => commands.current?.run(command)}
+        >
+          {name}
+        </button>
+      ))}
       <output>
         {nodeCount} steps, {edgeCount} connections
       </output>
@@ -141,7 +121,6 @@ export function GraphEditor() {
         layout={layout}
         fitToViewOnLayout={{ padding: 32, extent: 'rendered', maxZoom: 1.25 }}
         onReady={setView}
-        onNodeDragLifecycle={recordDrag}
         style={{ height: 420 }}
       />
     </div>

@@ -1156,9 +1156,9 @@ targets.push({
     task: 'edit',
     title: 'Edit a graph in React',
     description:
-      'Move, connect, add and delete nodes in React, with undo and redo.',
+      'Move, connect, copy, add and delete nodes in React, with undo and redo.',
     search:
-      'React editor getRenderer getElement createEdgeEditing undo redo delete node Shift drag connect',
+      'React editor getRenderer getElement createEdgeEditing createEditCommands undo redo copy paste cut duplicate select all delete node keyboard shortcuts Shift drag connect',
     test: 'react-graph-editor.spec.ts'
   })
 })
