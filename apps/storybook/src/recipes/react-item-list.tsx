@@ -28,11 +28,17 @@ const german: GraphItemListOptions = {
   nodesLabel: 'Dienste',
   edgesLabel: 'Verbindungen',
   instructions:
-    'Pfeiltasten wechseln den Eintrag, die Leertaste wählt ihn aus.',
+    'Pfeiltasten wechseln den Eintrag, die Leertaste wählt ihn aus. Alt mit Pfeiltaste folgt den Verbindungen.',
   itemLabel: (item) =>
     item.type === 'node'
       ? String(item.node.label)
       : `${item.source?.label} nutzt ${item.target?.label}`,
+  connectionDescription: ({ label, position, count, missing }) =>
+    position
+      ? `Verbindung ${position} von ${count} von ${label}`
+      : missing
+        ? `${label} hat keine ${missing === 'out' ? 'ausgehende' : 'eingehende'} Verbindung`
+        : `Verbindungen: ${count}`,
   movedLabel: (item, { x, y }) =>
     item.type === 'node'
       ? `${item.node.label}: ${x} nach rechts, ${y} nach unten`

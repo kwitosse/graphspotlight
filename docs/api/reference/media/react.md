@@ -414,10 +414,10 @@ view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 300 })
 view.current?.centerOnNode('orders-db', { reveal: true })
 
 // `dataUrl` holds a PNG of the whole graph.
-const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
+const image = view.current?.exportImage({ scope: 'graph', scale: 'fit' })
 
 // `svg` holds the same picture as a vector document.
-const vector = view.current?.exportSvg({ scope: 'graph', padding: 32 })
+const vector = view.current?.exportSvg({ scope: 'graph', scale: 'fit' })
 ```
 
 Pass `reducedMotion: true` to skip the animation for people who prefer less
