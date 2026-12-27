@@ -446,6 +446,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly makeRoom?: boolean;
     readonly pinnedNodeIds?: readonly GraphId[];
     readonly pinOnDrag?: boolean;
+    readonly rerouteOnDrag?: ObstacleRouterOptions | boolean;
     readonly theme?: RenderThemeInput;
     readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;

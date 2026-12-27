@@ -17,6 +17,7 @@ interface GraphPins {
     engineOptions(props: GraphPinProps): {
         readonly pinOnDrag: boolean;
         readonly pinnedNodeIds: readonly GraphId[];
+        readonly rerouteOnDrag: ObstacleRouterOptions | boolean;
     };
     attach<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): () => void;
     update(props: GraphPinProps): void;
@@ -130,5 +131,6 @@ function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, E
 interface GraphPinProps {
     readonly pinnedNodeIds?: readonly GraphId[] | undefined;
     readonly pinOnDrag?: boolean | undefined;
+    readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
 }
 ```

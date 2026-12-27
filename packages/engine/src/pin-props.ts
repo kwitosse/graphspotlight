@@ -1,4 +1,5 @@
 import type { GraphId, RawGraphInput } from '@graphspotlight/core'
+import type { ObstacleRouterOptions } from '@graphspotlight/layouts'
 
 import type { GraphEngine } from './graph-engine.js'
 import type { GraphPositionGroups } from './position-memory.js'
@@ -6,6 +7,7 @@ import type { GraphPositionGroups } from './position-memory.js'
 export interface GraphPinProps {
   readonly pinnedNodeIds?: readonly GraphId[] | undefined
   readonly pinOnDrag?: boolean | undefined
+  readonly rerouteOnDrag?: boolean | ObstacleRouterOptions | undefined
 }
 
 export interface GraphPins {
@@ -13,6 +15,7 @@ export interface GraphPins {
   engineOptions(props: GraphPinProps): {
     readonly pinnedNodeIds: readonly GraphId[]
     readonly pinOnDrag: boolean
+    readonly rerouteOnDrag: boolean | ObstacleRouterOptions
   }
   /** Follows changes in this engine until the returned function is called. */
   attach<NodeData, EdgeData>(
@@ -22,14 +25,19 @@ export interface GraphPins {
   update(props: GraphPinProps): void
 }
 
-/** Connects the pins of an engine to the props of a framework binding. */
+/**
+ * Connects the pins of an engine, and what follows a drag, to the props of a
+ * framework binding.
+ */
 export function createGraphPins(
   onChange: (pinnedNodeIds: readonly GraphId[]) => void
 ): GraphPins {
   let applied: readonly GraphId[] | undefined
   let current: readonly GraphId[] = []
-  let engine: Pick<GraphEngine, 'setPinnedNodeIds' | 'setPinOnDrag'> | null =
-    null
+  let engine: Pick<
+    GraphEngine,
+    'setPinnedNodeIds' | 'setPinOnDrag' | 'setRerouteOnDrag'
+  > | null = null
   let applying = false
   /** Returns true when the app passed other pins than last time. */
   const read = ({ pinnedNodeIds }: GraphPinProps): boolean => {
@@ -42,7 +50,11 @@ export function createGraphPins(
   return {
     engineOptions(props) {
       read(props)
-      return { pinnedNodeIds: current, pinOnDrag: props.pinOnDrag ?? false }
+      return {
+        pinnedNodeIds: current,
+        pinOnDrag: props.pinOnDrag ?? false,
+        rerouteOnDrag: props.rerouteOnDrag ?? false
+      }
     },
     attach(next) {
       const own = (engine = next)
@@ -57,6 +69,7 @@ export function createGraphPins(
     },
     update(props) {
       engine?.setPinOnDrag(props.pinOnDrag ?? false)
+      engine?.setRerouteOnDrag(props.rerouteOnDrag ?? false)
       if (!read(props)) return
       applying = true
       try {

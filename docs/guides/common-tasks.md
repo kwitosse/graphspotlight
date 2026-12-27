@@ -640,6 +640,55 @@ the lifecycle event `pins:changed`. The example with a menu entry to pin and unp
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">in
 Storybook</a>.
 
+## Route edges again after a drag
+
+Layouts such as the hierarchical one lead edges around nodes. When someone moves a
+node, its edges become straight lines, and some then cross other nodes. With
+`rerouteOnDrag`, they get new routes as soon as the drag ends:
+
+```tsx
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
+
+const layout = createHierarchicalLayout()
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'payments', label: 'Payments' }
+  ],
+  edges: [
+    { id: 'a', source: 'gateway', target: 'orders', directed: true },
+    { id: 'b', source: 'orders', target: 'payments', directed: true },
+    { id: 'c', source: 'gateway', target: 'payments', directed: true }
+  ]
+}
+
+export function Services() {
+  return (
+    <Graph
+      graph={graph}
+      layout={layout}
+      rerouteOnDrag
+      style={{ height: 400 }}
+    />
+  )
+}
+```
+
+- A line that the moved node covers makes way too. It goes back once the node is gone.
+- No node moves, and all other lines stay as they are. Undo brings back the old lines.
+- The new lines look like those of the layout, with right angles or without.
+- Moving with the keyboard or with the button of `showMove` counts as well. Moves in
+  your own code do not.
+- A layout without edge routes, such as the force layout, keeps its straight lines.
+
+It works the same in all four frameworks, and `engine.setRerouteOnDrag(true)` turns it
+on without one. For other distances, pass
+[router options](../concepts/obstacle-routing.md#after-a-drag). Try it
+<a href="../../storybook/?path=/story/react-building-blocks--reroute-on-drag" target="_self">in
+Storybook</a>.
+
 ## Follow live data with the camera
 
 When new nodes can land outside the view, turn on `followNewNodes`. It works the

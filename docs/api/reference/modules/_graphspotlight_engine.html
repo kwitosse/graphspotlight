@@ -249,6 +249,10 @@ persisted globally.</p>
 
 <p><code>unpinNodes()</code> without IDs releases all. Pass <code>pinnedNodeIds</code> and <code>pinOnDrag</code> as
 options to start with them. Saved views keep the pins.</p>
+<h2 id="edges-after-a-drag" class="tsd-anchor-link">Edges after a drag<a href="#edges-after-a-drag" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>rerouteOnDrag: true</code>, or <code>engine.setRerouteOnDrag(true)</code>, routes edges again when
+someone has moved a node. See
+<a href="../media/common-tasks.md#route-edges-again-after-a-drag">route edges again after a drag</a>.</p>
 <h2 id="clustering-helper" class="tsd-anchor-link">Clustering Helper<a href="#clustering-helper" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>createClusteredGraph(snapshot, options)</code> derives a clustered visible graph from
 an existing source snapshot without mutating the source <code>GraphStore</code>.</p>
@@ -386,6 +390,7 @@ configuration, budgets and inspection.</p>
 <li><a href="#render-and-resize-lifecycle"><span>Render <wbr/>And <wbr/>Resize <wbr/>Lifecycle</span></a></li>
 <li><a href="#stable-visible-graph-updates"><span>Stable <wbr/>Visible <wbr/>Graph <wbr/>Updates</span></a></li>
 <li><a href="#pinned-nodes"><span>Pinned nodes</span></a></li>
+<li><a href="#edges-after-a-drag"><span>Edges after a drag</span></a></li>
 <li><a href="#clustering-helper"><span>Clustering <wbr/>Helper</span></a></li>
 <li><a href="#expand-and-collapse-helper"><span>Expand <wbr/>And <wbr/>Collapse <wbr/>Helper</span></a></li>
 <li><a href="#timeline"><span>Timeline</span></a></li>

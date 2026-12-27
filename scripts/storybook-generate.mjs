@@ -789,6 +789,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-reroute.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--reroute-on-drag',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Route edges again after a drag',
+    description:
+      'Lead edges around the other nodes again when someone has moved a node.',
+    search:
+      'rerouteOnDrag setRerouteOnDrag React edge routing reroute drag move node obstacle avoid nodes bends right angles orthogonal undo createEditHistory',
+    test: 'graph-reroute.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/custom-explore.tsx',
   verifyTypeEvidence: true,
   story: claim({

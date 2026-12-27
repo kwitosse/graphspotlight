@@ -15,7 +15,8 @@ import type {
   GraphLayout,
   LayoutOutputRequest,
   LayoutNodePosition,
-  LayoutResult
+  LayoutResult,
+  ObstacleRouterOptions
 } from '@graphspotlight/layouts'
 import type {
   GraphAnimationHandle,
@@ -189,6 +190,12 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   pinnedNodeIds?: readonly GraphId[]
   /** Pins each node that someone drags or moves with the keyboard. */
   pinOnDrag?: boolean
+  /**
+   * After someone moves nodes, routes their edges again, and those that a moved
+   * node now covers. It needs a layout with edge routes. Pass router options to
+   * change the distances or to fix the sides of the nodes. Off by default.
+   */
+  rerouteOnDrag?: boolean | ObstacleRouterOptions
   renderScheduler?: GraphEngineRenderScheduler
   resizeObserverFactory?: GraphEngineResizeObserverFactory | null
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler

@@ -170,6 +170,7 @@ import type {
   CustomGraphLayout,
   CustomLayoutResult,
   LayoutGeometrySnapshot,
+  ObstacleRouterOptions,
   SimulationSource
 } from '@graphspotlight/layouts'
 import {
@@ -195,6 +196,7 @@ import {
   type GraphItemIds
 } from './hidden-items.js'
 import { changePins, setPinnedNodeIds } from './pins.js'
+import { rerouteMovedEdges, setRerouteOnDrag } from './reroute-edges.js'
 import { hasMadeRoom } from './position-memory.js'
 import { prepareLayoutTransition } from './layout-transition.js'
 import type {
@@ -299,6 +301,7 @@ export class GraphEngine<
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
     this.state.pins.set(options.pinnedNodeIds ?? [])
     this.state.pinOnDrag = options.pinOnDrag ?? false
+    setRerouteOnDrag(this.state, options.rerouteOnDrag ?? false)
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
     this.state.lifecycleObserverErrorHandler =
@@ -1018,12 +1021,22 @@ export class GraphEngine<
   }
 
   /**
+   * Routes the edges of a node again after someone has moved it, and those that
+   * it now covers. Pass router options to change the distances.
+   */
+  setRerouteOnDrag(options: boolean | ObstacleRouterOptions): void {
+    setRerouteOnDrag(this.state, options)
+  }
+
+  /**
    * Input-host hook: a person has moved these nodes.
    *
    * @internal
    */
   nodesMoved(ids: readonly GraphId[]): void {
-    if (this.state.pinOnDrag && !this.state.destroyed) this.pinNodes(ids)
+    if (this.state.destroyed) return
+    if (this.state.pinOnDrag) this.pinNodes(ids)
+    void rerouteMovedEdges(this.state)
   }
 
   resize(size: ViewportSize): ViewportState {

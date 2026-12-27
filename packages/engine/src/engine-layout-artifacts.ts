@@ -337,9 +337,17 @@ export function applyLayoutResult<NodeData, EdgeData>(
           artifactUpdates,
           runtime.layoutGeometry?.provenance ?? null
         )
-        if (artifactUpdates.edgeRoutes !== undefined)
+        if (artifactUpdates.edgeRoutes !== undefined) {
           runtime.keepsUnmovedRoutes =
-            geometryBefore === null || ownLayout?.keepsUnmovedRoutes === true
+            geometryBefore === null ||
+            ownLayout?.keepsUnmovedRoutes === true ||
+            runtime.rerouteOnDrag !== null
+          runtime.reroutes = null
+          runtime.routedFor = {
+            nodes: runtime.engine.viewSnapshot().nodes,
+            geometry: runtime.layoutGeometry
+          }
+        }
         runtime.renderSnapshotCache = null
       } else if (
         geometryBefore !== null &&
@@ -374,6 +382,8 @@ export function applyLayoutResult<NodeData, EdgeData>(
 export function clearLayoutArtifacts<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
+  runtime.heldRoutes = null
+  runtime.reroutes = null
   if (runtime.layoutArtifacts === EMPTY_LAYOUT_ARTIFACTS) return
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.renderSnapshotCache = null
@@ -383,9 +393,11 @@ export function clearLayoutArtifacts<NodeData, EdgeData>(
 function releaseLayoutArtifacts<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
-  const { edgeRoutes } = runtime.layoutArtifacts
+  const { reroutes, layoutArtifacts } = runtime
+  const { edgeRoutes } = layoutArtifacts
   clearLayoutArtifacts(runtime)
   if (!runtime.keepsUnmovedRoutes || edgeRoutes === null) return
+  runtime.reroutes = reroutes
   runtime.layoutArtifacts = Object.freeze({
     ...EMPTY_LAYOUT_ARTIFACTS,
     edgeRoutes
@@ -402,15 +414,28 @@ export function currentLayoutArtifacts<NodeData, EdgeData>(
   if (!runtime.keepsUnmovedRoutes) return runtime.layoutArtifacts
   const state = runtime.viewRuntime.getState()
   if (state.status === 'stale') return EMPTY_LAYOUT_ARTIFACTS
-  const { layoutArtifacts: placed } = runtime
   if (
     runtime.shownArtifacts === null ||
     runtime.routesCheckedFor !== state.snapshot ||
-    runtime.routesCheckedIn !== placed
+    runtime.routesCheckedIn !== runtime.layoutArtifacts
   ) {
+    // After undo, the nodes are back where they already had routes.
+    if (runtime.reroutes !== null)
+      runtime.layoutArtifacts =
+        runtime.reroutes.find(state.snapshot) ?? runtime.layoutArtifacts
+    const { layoutArtifacts: placed, heldRoutes: held } = runtime
     runtime.routesCheckedFor = state.snapshot
     runtime.routesCheckedIn = placed
-    runtime.shownArtifacts = keepUnmovedRoutes(placed, state.snapshot)
+    const kept = keepUnmovedRoutes(placed, state.snapshot)
+    runtime.shownArtifacts = held
+      ? Object.freeze({
+          ...kept,
+          edgeRoutes: Object.freeze([
+            ...(kept.edgeRoutes ?? []),
+            ...held.values()
+          ])
+        })
+      : kept
   }
   return runtime.shownArtifacts
 }

@@ -53,6 +53,7 @@ These parts of `Graph` load when an app first needs them, 51 KB in total:
 | Tooltips and neighbor highlights                         | `tooltip` or `highlightNeighbors` is on |
 | Images in nodes                                          | A node style names an image             |
 | Camera that follows new nodes                            | `followNewNodes` is on                  |
+| New edge routes after a drag                             | `rerouteOnDrag` is on and a node moved  |
 | Faster picking and labels in large graphs                | A graph has hundreds of items           |
 
 What is on screen from the start, such as labels, icons and groups, is always

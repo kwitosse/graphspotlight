@@ -431,6 +431,12 @@ engine.unpinNodes()
 `unpinNodes()` without IDs releases all. Pass `pinnedNodeIds` and `pinOnDrag` as
 options to start with them. Saved views keep the pins.
 
+## Edges after a drag
+
+`rerouteOnDrag: true`, or `engine.setRerouteOnDrag(true)`, routes edges again when
+someone has moved a node. See
+[route edges again after a drag](../../docs/guides/common-tasks.md#route-edges-again-after-a-drag).
+
 ## Clustering Helper
 
 `createClusteredGraph(snapshot, options)` derives a clustered visible graph from
