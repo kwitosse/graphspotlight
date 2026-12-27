@@ -93,7 +93,7 @@ import {
   unmount,
   destroy
 } from './engine-lifecycle.js'
-import { assertActive } from './engine-lifecycle-events.js'
+import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   GraphViewRuntime,
   isSourceOnlyView,
@@ -1054,6 +1054,20 @@ export class GraphEngine<
     if (this.state.destroyed) return
     if (this.state.pinOnDrag) this.pinNodes(ids)
     void rerouteMovedEdges(this.state)
+  }
+
+  /**
+   * Input-host hook: where nodes were before a person moved them.
+   *
+   * @internal
+   */
+  reportMove(from: readonly NodePositionUpdate[]): void {
+    if (this.state.destroyed) return
+    emitLifecycle(this.state, {
+      type: 'nodes:moved',
+      snapshotVersion: this.store.getVersion(),
+      from
+    })
   }
 
   resize(size: ViewportSize): ViewportState {

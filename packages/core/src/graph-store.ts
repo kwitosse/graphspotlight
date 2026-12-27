@@ -703,8 +703,13 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     )
   }
 
+  /**
+   * Moves several nodes at once. Name a layout as `source`, so that an edit
+   * history can still undo what people did before it.
+   */
   updateNodePositions(
-    updates: readonly NodePositionUpdate[]
+    updates: readonly NodePositionUpdate[],
+    { source }: { readonly source?: 'layout' } = {}
   ): GraphMutationResult {
     if (updates.length === 0) {
       return { ok: true, version: this.version }
@@ -753,6 +758,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           type: 'node:positions-updated',
           version,
           updateCount: updates.length,
+          ...(source === undefined ? {} : { source }),
           nodeIds: frozenNodeIds,
           nodeKeys: frozenNodeKeys
         })
