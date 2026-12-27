@@ -1,0 +1,374 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import {
+  DEFAULT_INTERACTION_RENDER_STATE,
+  DEFAULT_RENDER_THEME,
+  freezeRenderSnapshot,
+  resolveRenderLabelLayouts,
+  type RenderLabel,
+  type RenderLabelLayoutOptions,
+  type RenderNode,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
+import {
+  loadLargeGraphTools,
+  replaceRecords
+} from '@graphspotlight/renderer/internal'
+import {
+  labelRanges,
+  type LabelRangeBox
+} from '../packages/renderer/src/label-ranges.js'
+import { sortByWeight } from '../packages/renderer/src/label-order.js'
+import { sortManyByWeight } from '../packages/renderer/src/many-label-order.js'
+import { manyLabelRanges } from '../packages/renderer/src/many-label-ranges.js'
+
+function generator(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 2 ** 32
+  }
+}
+
+function graph(count: number, seed = 5) {
+  const random = generator(seed)
+  const side = Math.sqrt(count) * 40
+  const nodes = Array.from({ length: count }, (_, i): RenderNode => {
+    const radius = 4 + Math.floor(random() * 8)
+    return {
+      id: i,
+      key: `n${i}`,
+      position: { x: (random() - 0.5) * side, y: (random() - 0.5) * side },
+      radius,
+      size: { width: radius * 2, height: radius * 2 },
+      attributes: {},
+      needsLayout: false,
+      style: { ...DEFAULT_RENDER_THEME.node, visible: true }
+    }
+  })
+  const labels = nodes.map(({ id, key, position }, i): RenderLabel => ({
+    id: `l${i}`,
+    ownerType: 'node',
+    ownerId: id,
+    ownerKey: key,
+    text: 'Service'.slice(0, 3 + (i % 5)) + i,
+    position,
+    style: { ...DEFAULT_RENDER_THEME.label, visible: true }
+  }))
+  return freezeRenderSnapshot({
+    nodes,
+    edges: [],
+    labels,
+    theme: DEFAULT_RENDER_THEME,
+    interaction: DEFAULT_INTERACTION_RENDER_STATE,
+    viewport: {
+      center: { x: 0, y: 0 },
+      zoom: 1,
+      width: 900,
+      height: 600,
+      minZoom: 0.01,
+      maxZoom: 20
+    }
+  })
+}
+
+const layouts = new WeakMap()
+const measure = Object.assign(
+  (text: string, label: RenderLabel) => ({
+    width: text.length * label.style.fontSize * 0.6
+  }),
+  { layouts }
+)
+
+function shown(
+  base: RenderSnapshot,
+  zoom: number,
+  center = { x: 0, y: 0 },
+  options: RenderLabelLayoutOptions = {}
+) {
+  const viewport = { ...base.viewport, zoom, center }
+  const { labels } = resolveRenderLabelLayouts(
+    freezeRenderSnapshot({ ...base, viewport }),
+    measure,
+    options
+  )
+  return new Map(labels.map((label) => [label.ownerKey, label]))
+}
+
+/** Names of `before` that are missing now, but still completely in view. */
+function lost(
+  base: RenderSnapshot,
+  before: ReadonlyMap<string, unknown>,
+  now: ReadonlyMap<string, unknown>,
+  zoom: number,
+  center = { x: 0, y: 0 }
+) {
+  return base.nodes.filter(
+    ({ key, position }) =>
+      before.has(key) &&
+      !now.has(key) &&
+      Math.abs(position.x - center.x) * zoom < 380 &&
+      // The name is below its node, which grows with the zoom.
+      Math.abs(position.y - center.y) * zoom < 260 - 16 * zoom
+  )
+}
+
+describe('names while the camera moves', () => {
+  beforeAll(loadLargeGraphTools)
+
+  it.each([
+    [150, {}],
+    [150, { mode: 'automatic', collisionPadding: 8 }],
+    [150, { nodeGap: 14, sizeToNode: true }],
+    [1500, {}]
+  ] as const)(
+    'keeps every name of %i while zooming in, %j',
+    (count, options) => {
+      const base = graph(count)
+      let before = shown(base, 0.66, undefined, options)
+      const first = before.size
+      let most = 0
+      for (let zoom = 0.66; zoom < 6; zoom *= 1.02) {
+        const now = shown(base, zoom, undefined, options)
+        expect(lost(base, before, now, zoom)).toEqual([])
+        before = now
+        most = Math.max(most, now.size)
+      }
+      expect(first).toBeGreaterThan(10)
+      expect(most).toBeGreaterThanOrEqual(first)
+    }
+  )
+
+  it('brings no name back while zooming out', () => {
+    const base = graph(400)
+    let before = shown(base, 4)
+    for (let zoom = 4; zoom > 0.66; zoom /= 1.02) {
+      const now = shown(base, zoom)
+      const back = base.nodes.filter(
+        ({ key, position }) =>
+          now.has(key) &&
+          !before.has(key) &&
+          Math.abs(position.x) * zoom < 380 &&
+          Math.abs(position.y) * zoom < 260 - 16 * zoom
+      )
+      expect(back).toEqual([])
+      before = now
+    }
+  })
+
+  it('shows the same names wherever the camera is', () => {
+    const base = graph(1500)
+    let before = shown(base, 1, { x: -300, y: 0 })
+    for (let x = -297; x < 300; x += 3) {
+      const now = shown(base, 1, { x, y: x / 3 })
+      expect(lost(base, before, now, 1, { x, y: x / 3 })).toEqual([])
+      before = now
+    }
+  })
+
+  it('shows each name at last, and never two on each other', () => {
+    const base = graph(150)
+    for (const zoom of [0.7, 1, 1.7, 3]) {
+      const labels = [...shown(base, zoom).values()]
+      labels.forEach((a, i) => {
+        for (const b of labels.slice(i + 1))
+          expect(
+            Math.abs(a.screenPoint.x - b.screenPoint.x) >=
+              (a.textLayout.width + b.textLayout.width) / 2 ||
+              Math.abs(a.screenPoint.y - b.screenPoint.y) >=
+                (a.textLayout.height + b.textLayout.height) / 2
+          ).toBe(true)
+      })
+    }
+    const { x, y } = base.nodes[77].position
+    expect(shown(base, 20, { x, y }).has('n77')).toBe(true)
+  })
+
+  it('lets a moved name take free room at once', () => {
+    const base = graph(400)
+    const hidden = base.nodes.findIndex(
+      ({ key, position }) =>
+        !shown(base, 1).has(key) && Math.hypot(position.x, position.y) < 200
+    )
+    const position = { x: 3000, y: 3000 }
+    const moved = freezeRenderSnapshot({
+      ...base,
+      nodes: replaceRecords(
+        base.nodes,
+        new Map([[hidden, { ...base.nodes[hidden], position }]])
+      ),
+      labels: replaceRecords(
+        base.labels,
+        new Map([[hidden, { ...base.labels[hidden], position }]])
+      )
+    })
+    expect([...shown(moved, 1, position).keys()]).toEqual([`n${hidden}`])
+  })
+})
+
+describe('edge labels while the camera moves', () => {
+  const base = graph(3)
+  const place = (index: number, x: number, y: number) => ({
+    ...base.nodes[index],
+    radius: 16,
+    size: { width: 32, height: 32 },
+    position: { x, y }
+  })
+  const make = () =>
+    freezeRenderSnapshot({
+      ...base,
+      nodes: [place(0, -200, 0), place(1, 200, 0), place(2, 0, 20)],
+      labels: [
+        {
+          ...base.labels[0],
+          id: 'calls',
+          ownerType: 'edge',
+          ownerId: 'e',
+          ownerKey: 'e',
+          text: 'calls',
+          position: { x: 0, y: 0 }
+        }
+      ],
+      edges: [
+        {
+          id: 'e',
+          key: 'e',
+          sourceId: 0,
+          targetId: 1,
+          sourceKey: 'n0',
+          targetKey: 'n1',
+          sourcePoint: { x: -200, y: 0 },
+          targetPoint: { x: 200, y: 0 },
+          directed: true,
+          attributes: {},
+          style: { ...DEFAULT_RENDER_THEME.edge, visible: true }
+        }
+      ]
+    })
+  const draw = Object.assign(
+    (text: string, label: RenderLabel) => measure(text, label),
+    { layouts, visibleOnly: true }
+  )
+  /** Where the label is, in graph units along the edge. */
+  const at = (snapshot: RenderSnapshot, zoom: number, visibleOnly = true) => {
+    const { labels } = resolveRenderLabelLayouts(
+      freezeRenderSnapshot({
+        ...snapshot,
+        viewport: { ...snapshot.viewport, zoom }
+      }),
+      visibleOnly ? draw : Object.assign(measure, { layouts })
+    )
+    return (labels[0].screenPoint.x - 450) / zoom
+  }
+
+  it('keeps the place it had to take beside a node', () => {
+    const snapshot = make()
+    const beside = at(snapshot, 1)
+    expect(Math.abs(beside)).toBeGreaterThan(20)
+    for (const zoom of [1.1, 1.5, 2, 3])
+      expect(at(snapshot, zoom)).toBeCloseTo(beside, 0)
+    // An export draws it at the same place.
+    expect(at(snapshot, 3, false)).toBeCloseTo(beside, 0)
+  })
+
+  it('starts in the middle if that is free', () => {
+    const snapshot = make()
+    expect(Math.abs(at(snapshot, 3))).toBeLessThan(5)
+    // An export at another zoom does not move the label on screen.
+    expect(Math.abs(at(snapshot, 1, false))).toBeGreaterThan(20)
+    expect(Math.abs(at(snapshot, 3))).toBeLessThan(5)
+  })
+})
+
+describe('shortcuts for many labels', () => {
+  /** Its box is as wide as its text, and it has none without text. */
+  const boxOf: LabelRangeBox = ({ position, text }, { radius }) =>
+    text
+      ? [position.x, position.y + radius, radius % 5, 3 + text.length * 4, 8]
+      : undefined
+  const zoomsOf = (
+    find: typeof labelRanges,
+    { labels, nodes, edges }: RenderSnapshot
+  ) => find(labels, nodes, edges, boxOf)
+
+  it('finds the same zooms as comparing all pairs', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const random = generator(seed)
+      const base = graph(1 + Math.floor(random() * 300), seed)
+      const spread = 10 ** (random() * 4 - 2)
+      const at = (value: number) =>
+        // Some share a column, a row or their place.
+        (seed % 3 ? value : Math.round(value / 40) * 40) * spread
+      const nodes = base.nodes.map((node) => ({
+        ...node,
+        position: { x: at(node.position.x), y: at(node.position.y) }
+      }))
+      const labels = base.labels.map((label, i) => ({
+        ...label,
+        position: nodes[i].position
+      }))
+      const snapshot = freezeRenderSnapshot({ ...base, nodes, labels })
+      const zooms = zoomsOf(labelRanges, snapshot)
+      expect(zoomsOf(manyLabelRanges, snapshot)).toEqual(zooms)
+      if (nodes.length > 100) expect(Math.max(...zooms)).toBeGreaterThan(0)
+    }
+  })
+
+  it.each([1, 2, 3, 4])('finds them again after changes, %i', (seed) => {
+    const random = generator(seed)
+    const base = graph(400, seed)
+    let { nodes, labels } = base
+    for (let step = 0; step < 80; step++) {
+      const newNodes = new Map<number, RenderNode>()
+      const newLabels = new Map<number, RenderLabel>()
+      const count = step % 20 === 19 ? 60 : 1 + Math.floor(random() * 4)
+      for (let i = 0; i < count; i++) {
+        const at = Math.floor(random() * base.nodes.length)
+        const kind = random()
+        const node = nodes[at]
+        const label = labels[at]
+        if (kind < 0.5) {
+          const position = {
+            x: node.position.x + (random() - 0.5) * 200,
+            y: node.position.y + (random() - 0.5) * 200
+          }
+          newNodes.set(at, { ...node, position })
+          newLabels.set(at, { ...label, position })
+        } else if (kind < 0.65) {
+          // A larger node is more important, too.
+          const size = { width: 90 * random() + 5, height: 30 }
+          newNodes.set(at, { ...node, radius: size.width / 2, size })
+        } else if (kind < 0.8)
+          newLabels.set(at, {
+            ...label,
+            text: 'x'.repeat(Math.floor(random() * 12))
+          })
+        else if (kind < 0.9)
+          newLabels.set(at, {
+            ...label,
+            style: { ...label.style, priority: Math.floor(random() * 3) }
+          })
+        else {
+          newNodes.set(at, base.nodes[at])
+          newLabels.set(at, base.labels[at])
+        }
+      }
+      nodes = replaceRecords(nodes, newNodes)
+      labels = replaceRecords(labels, newLabels)
+      const now = { ...base, nodes, labels }
+      expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
+    }
+  })
+
+  it('sorts labels in the same order', () => {
+    const random = generator(9)
+    const weights = Array.from({ length: 500 }, () => ({
+      priority: Math.floor(random() * 3) - 1,
+      isEdge: random() > 0.7,
+      size: Math.floor(random() * 4) * 7.5,
+      edges: Math.floor(random() * 5)
+    }))
+    const places = [...weights.keys()].reverse()
+    expect([...sortManyByWeight(places, (at) => weights[at])]).toEqual(
+      sortByWeight(places, (at) => weights[at])
+    )
+  })
+})

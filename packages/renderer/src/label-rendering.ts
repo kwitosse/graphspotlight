@@ -64,6 +64,7 @@ import {
   type ScreenPoint
 } from './viewport.js'
 import { isPlainNodeLabel, readLabelFields } from './label-fields.js'
+import { labelRanges } from './label-ranges.js'
 import { LARGE_GRAPH_ITEMS, largeGraphTools } from './large-graphs.js'
 import {
   createLabelWeights,
@@ -77,6 +78,7 @@ import {
   LabelView,
   SIZE_FIELD
 } from './label-scan.js'
+import { recordChanges } from './record-changes.js'
 
 /**
  * Opt-in scaling of node label font sizes with node size.
@@ -195,9 +197,9 @@ export function defaultNodeLabelMinZoom(
 // between its letters.
 const NODE_LABEL_HALO = { minimum: 4, divisor: 2.4 }
 const EDGE_LABEL_HALO = { minimum: 3, divisor: 3 }
-/** Where an edge label goes if the middle of its edge is taken. */
+/** Where an edge label goes, the middle of its edge first. */
 const EDGE_LABEL_SHARES = [
-  0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.45, 0.55, 0.35, 0.65, 0.25, 0.75
+  0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.45, 0.55, 0.35, 0.65, 0.25, 0.75
 ]
 // Leaves an arrowhead visible between its node and the label below.
 const NODE_LABEL_GAP = { minimum: 6, fontScale: 0.75 }
@@ -595,6 +597,21 @@ export function labelsUseEdges(
   }
   return present
 }
+
+/** The last result of `nameRanges` for these labels, and what it came from. */
+const knownRanges = new WeakMap<
+  object,
+  { readonly from: readonly unknown[]; readonly zooms: Float64Array }
+>()
+/**
+ * How far along its edge each label sits that had to leave the middle. It stays
+ * there while it can, instead of jumping back and forth with every zoom.
+ */
+const edgeLabelShares = new WeakMap<object, Map<GraphId, number>>()
+/** With more names, comparing each with every other would hold up a frame. */
+const MAX_COMPARED_LABELS = 2_000
+/** With more names than this, measuring all of them would do so, too. */
+const MAX_RANGED_LABELS = 10_000
 
 const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
   labels: Object.freeze([]),
@@ -1028,11 +1045,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   })
   const { labels: source } = snapshot
   const visibleOnly = (measure as LabelMeasure).visibleOnly === true
+  const manyLabels =
+    source.length >= LARGE_GRAPH_ITEMS ? largeGraphTools() : undefined
+  const sortLabels = manyLabels?.sortManyByWeight ?? sortByWeight
   const index =
-    estimate &&
-    (mode === 'automatic' || visibleOnly) &&
-    source.length >= LARGE_GRAPH_ITEMS
-      ? (largeGraphTools()?.labelIndexOf(source, snapshot.nodes) ?? null)
+    estimate && (mode === 'automatic' || visibleOnly)
+      ? (manyLabels?.labelIndexOf(source, snapshot.nodes) ?? null)
       : null
   const nodeDetail = snapshot.displayDetail?.nodeLabels ?? 'all'
   const ordinaryNodes =
@@ -1098,7 +1116,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     )
   else if (plain.length > 1) {
     const weigh = createLabelWeights(snapshot.nodes, snapshot.edges)
-    queue = sortByWeight(plain, (at) => weigh(source[at]))
+    queue = sortLabels(plain, (at) => weigh(source[at]))
   }
   candidates.sort((a, b) => b.priority - a.priority || a.at - b.at)
   const pathBoxes =
@@ -1160,6 +1178,11 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     })
     return boxes
   }
+  // An export reads where the labels are on screen, but does not move them.
+  const { base: baseLabels } = recordChanges(source)
+  let shares = layoutCache && edgeLabelShares.get(baseLabels)
+  if (!shares && visibleOnly && arePreparedRecords(baseLabels))
+    edgeLabelShares.set(baseLabels, (shares = new Map()))
   /** The first point along its edge where a label covers no node or label. */
   const openEdgePoint = (
     entry: ReturnType<typeof position>
@@ -1173,18 +1196,24 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         labelCollisionBox(point, entry.block, 0, padding + border)
       )
     const geometry = geometries.get(ownerKey)
-    if (geometry === undefined || open(entry.point)) return entry.point
+    if (geometry === undefined) return entry.point
+    const { id } = entry.label
+    const kept = shares?.get(id)
+    if (kept === undefined && open(entry.point)) return entry.point
     const path = samplePath(geometry)
     const lengths = pathLengths(path)
     const total = lengths[lengths.length - 1]
     const middle = pathFrame(path, lengths, total / 2)
-    for (const share of EDGE_LABEL_SHARES) {
+    for (const share of [kept ?? 0.5, ...EDGE_LABEL_SHARES]) {
       const { x, y } = pathFrame(path, lengths, total * share)
       const point = {
         x: entry.point.x + x - middle.x,
         y: entry.point.y + y - middle.y
       }
-      if (open(point)) return point
+      if (open(point)) {
+        if (visibleOnly) shares?.set(id, share)
+        return point
+      }
     }
     // Between close nodes the label may touch the two that it belongs to.
     const edge = edgeOwner(ownerKey)
@@ -1316,6 +1345,49 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         (worldSize || nodeSize?.basis === 'screen') && zoom
       ])
     )
+  /**
+   * From which zoom on each name below its node shows, see `labelRanges`. Names
+   * that grow with the zoom do not gain room by it, so they have none.
+   */
+  function nameRanges(): Float64Array | undefined {
+    if (
+      worldSize ||
+      nodeSize?.basis === 'screen' ||
+      source.length > MAX_RANGED_LABELS
+    )
+      return
+    const from = [snapshot.nodes, snapshot.edges, layoutCache, options]
+    const known = knownRanges.get(source)
+    if (known?.from.every((value, i) => value === from[i])) return known.zooms
+    const compare =
+      manyLabels?.manyLabelRanges ??
+      (source.length > MAX_COMPARED_LABELS ? undefined : labelRanges)
+    const zooms = compare?.(
+      source,
+      snapshot.nodes,
+      snapshot.edges,
+      (label, owner) => {
+        if (!isPlainNodeLabel(label) || !isVisibleLabel(label, owner, options))
+          return
+        const resolved = sizer ? sizer(label) : label
+        const block = layout(resolved)
+        const room = padding + (centeredBorderWidth(label.style) ?? 0) / 2
+        return [
+          label.position.x,
+          label.position.y + reachBelow(owner),
+          nodeLabelGap(resolved.style.fontSize) +
+            block.nodeAnchorOffset +
+            Math.max(0, owner.style.strokeWidth) / 2,
+          block.width / 2 + room,
+          block.height / 2 + room
+        ]
+      },
+      [layoutCache, options]
+    )
+    if (zooms && arePreparedRecords(source))
+      knownRanges.set(source, { from, zooms })
+    return zooms
+  }
   const fields = { values: new Float64Array(LABEL_FIELDS), from: 0 }
   const fieldsOf = (at: number) => {
     const label = source[at]
@@ -1338,6 +1410,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       label.ownerType === 'node' ? nodeOwner(label.ownerKey) : undefined
     return owner ? nodeLabelSize(owner) * nodeZoom(owner, zoom) : Infinity
   }
+  const ranges = queue.length ? nameRanges() : undefined
   const next = (from: number) =>
     collisions.nextOpen(
       view,
@@ -1347,8 +1420,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       fieldsOf,
       index?.values,
       sizes,
-      names &&
-        ((at) =>
+      (at) =>
+        !(ranges && ranges[at] > zoom) &&
+        (!names ||
           isAuthored(source[at]) ||
           // Next to a circle there is room for many.
           isOutside(source[at]) ||

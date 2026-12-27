@@ -8,12 +8,9 @@ import type {
 import { renderNodesByKey } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import { isPlainNodeLabel, readLabelFields } from './label-fields.js'
-import {
-  compareLabelWeights,
-  createLabelWeights,
-  sortByWeight
-} from './label-order.js'
+import { compareLabelWeights, createLabelWeights } from './label-order.js'
 import { LABEL_FIELDS, type LabelView } from './label-scan.js'
+import { sortManyByWeight } from './many-label-order.js'
 import { recordChanges, type RecordChanges } from './record-changes.js'
 
 const LABELS_PER_CELL = 32
@@ -263,7 +260,7 @@ export class LabelIndex {
     const { base } = recordChanges(edges)
     if (this.ranking?.edges !== base) {
       const weigh = createLabelWeights(this.nodes, edges)
-      const places = sortByWeight(Array.from(this.labels.keys()), (at) =>
+      const places = sortManyByWeight(Array.from(this.labels.keys()), (at) =>
         weigh(this.labels[at], this.owners[at])
       )
       const ranks = new Uint32Array(places.length)
