@@ -122,12 +122,9 @@ export function labelStyleBox(style: ResolvedLabelStyle) {
     top = insets?.top ?? padding,
     bottom = insets?.bottom ?? padding
   if (
-    (style.maxWidth !== undefined && !Number.isFinite(maxWidth)) ||
-    maxWidth <= 0 ||
-    !Number.isFinite(lineHeight) ||
-    lineHeight <= 0 ||
-    !Number.isFinite(style.fontSize) ||
-    style.fontSize <= 0 ||
+    [style.maxWidth ?? 1, lineHeight, style.fontSize].some(
+      (size) => !Number.isFinite(size) || size <= 0
+    ) ||
     !Number.isFinite(padding) ||
     padding < 0 ||
     (style.backgroundStrokeWidth !== undefined &&
@@ -143,6 +140,16 @@ export function labelStyleBox(style: ResolvedLabelStyle) {
     throw new RangeError('Invalid label layout dimensions or direction.')
   return { maxWidth, maxLines, lineHeight, left, right, top, bottom }
 }
+
+/**
+ * Whether a line may end between two letters, given with a line break between
+ * them. Chinese and Japanese have no spaces, but a line must not start with
+ * their closing marks. Thai, Lao, Khmer and Burmese have none either and break
+ * only where a word starts.
+ */
+const canBreak = (pair: string, startsWord: boolean) =>
+  (startsWord || /[\u3040-\u9fff]|^-\n\p{L}/u.test(pair)) &&
+  !/^[\p{Ps}\p{Pi}]|\n[\p{Pe}\p{Pf}\p{Po}]/u.test(pair)
 
 /** Bounded plain-text layout shared by drawing, placement and vector export. */
 export function layoutLabelText(
@@ -163,18 +170,19 @@ export function layoutScaledLabelText(
     labelStyleBox(style)
   const metrics = (value: string) => {
     const result = measure(value)
-    const width = metricScale === 1 ? result.width : result.width * metricScale
+    const width = result.width * metricScale
     if (!Number.isFinite(width) || width < 0)
       throw new RangeError(
         'Label metrics width must be finite and nonnegative.'
       )
     return result
   }
-  let segmenter: Intl.Segmenter | undefined
-  const graphemes = (value: string) => {
-    segmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-    return Array.from(segmenter.segment(value), (part) => part.segment)
-  }
+  const widthOf = (value: string) => metrics(value).width * metricScale
+  const segments = (value: string, segmenter: Intl.Segmenter) =>
+    Array.from(segmenter.segment(value), (part) => part.segment)
+  let byLetter: Intl.Segmenter | undefined
+  const graphemes = (value: string) =>
+    segments(value, (byLetter ??= new Intl.Segmenter()))
   // Do not cut a surrogate pair at the bounded input boundary.
   let input = text.slice(0, 65536)
   if (input.length < text.length && /[\uD800-\uDBFF]$/.test(input))
@@ -189,17 +197,11 @@ export function layoutScaledLabelText(
   ) => {
     let low = 0
     let high = parts.length
-    if (
-      (measuredWidth ?? metrics(parts.join('') + suffix).width * metricScale) <=
-      maxWidth
-    )
+    if ((measuredWidth ?? widthOf(parts.join('') + suffix)) <= maxWidth)
       return high
     while (low < high) {
       const middle = Math.ceil((low + high) / 2)
-      if (
-        metrics(parts.slice(0, middle).join('') + suffix).width * metricScale <=
-        maxWidth
-      )
+      if (widthOf(parts.slice(0, middle).join('') + suffix) <= maxWidth)
         low = middle
       else high = middle - 1
     }
@@ -224,12 +226,22 @@ export function layoutScaledLabelText(
     }
     // Test the raw paragraph before paying for segmentation; preserve the prior
     // measurement sequence when wrapping by reusing this first full-width value.
-    const paragraphWidth = metrics(paragraph).width * metricScale
+    const paragraphWidth = widthOf(paragraph)
     if (paragraphWidth <= maxWidth) {
       lines.push(paragraph.trimEnd())
       continue
     }
     const parts = graphemes(paragraph)
+    let start = 0
+    // From Thai to Khmer and from Japanese to Korean: texts with few spaces.
+    const wordStarts =
+      /[\u0e00-\u1aff\u3040-\ud7ff]/.test(paragraph) &&
+      new Set(
+        segments(
+          paragraph,
+          new Intl.Segmenter(undefined, { granularity: 'word' })
+        ).map((word) => (start += graphemes(word).length))
+      )
     let offset = 0
     while (offset < parts.length) {
       if (lines.length === maxLines) {
@@ -248,14 +260,19 @@ export function layoutScaledLabelText(
         break outer
       }
       if (count < remaining.length) {
-        let whitespace = -1
-        for (let index = count - 1; index >= 0; index--) {
-          if (/\s/u.test(remaining[index])) {
-            whitespace = index
-            break
-          }
-        }
-        if (whitespace > 0) count = whitespace + 1
+        let end = count
+        while (
+          end > 1 &&
+          !/\s/u.test(remaining[end - 1]) &&
+          !canBreak(
+            remaining[end - 1] + '\n' + remaining[end],
+            wordStarts && wordStarts.has(offset + end)
+          )
+        )
+          end--
+        if (end > 1) count = end
+        // A line does not start with the space between two words.
+        if (wordStarts && /\s/u.test(remaining[count])) count++
       }
       lines.push(remaining.slice(0, count).join('').trimEnd())
       offset += count
@@ -268,6 +285,12 @@ export function layoutScaledLabelText(
     lines[lines.length - 1] =
       last.slice(0, fitting(last, suffix)).join('').trimEnd() + suffix
   }
+  const extent = (value = 0) => {
+    const scaled = value * metricScale
+    if (!Number.isFinite(scaled))
+      throw new RangeError('Label glyph extents must be finite.')
+    return Math.abs(scaled)
+  }
   let halfWidth = 0
   let fontAscent = style.fontSize * 0.8
   let fontDescent = style.fontSize * 0.2
@@ -276,17 +299,11 @@ export function layoutScaledLabelText(
     halfWidth = Math.max(
       halfWidth,
       (value.width * metricScale) / 2,
-      finiteExtent(value.actualBoundingBoxLeft, metricScale),
-      finiteExtent(value.actualBoundingBoxRight, metricScale)
+      extent(value.actualBoundingBoxLeft),
+      extent(value.actualBoundingBoxRight)
     )
-    fontAscent = Math.max(
-      fontAscent,
-      finiteExtent(value.fontBoundingBoxAscent, metricScale)
-    )
-    fontDescent = Math.max(
-      fontDescent,
-      finiteExtent(value.fontBoundingBoxDescent, metricScale)
-    )
+    fontAscent = Math.max(fontAscent, extent(value.fontBoundingBoxAscent))
+    fontDescent = Math.max(fontDescent, extent(value.fontBoundingBoxDescent))
     return value
   })
   const firstCenter = (-Math.max(0, lines.length - 1) * lineHeight) / 2
@@ -296,14 +313,13 @@ export function layoutScaledLabelText(
     const y = baseline + index * lineHeight
     halfHeight = Math.max(
       halfHeight,
-      finiteExtent(value.actualBoundingBoxAscent, metricScale) - y,
-      finiteExtent(value.actualBoundingBoxDescent, metricScale) + y
+      extent(value.actualBoundingBoxAscent) - y,
+      extent(value.actualBoundingBoxDescent) + y
     )
   })
-  const textHeight = halfHeight * 2
   const width = halfWidth * 2 + (left + right) + 3
-  const height = textHeight + (top + bottom) + 3
-  if (![width, height].every(Number.isFinite))
+  const height = halfHeight * 2 + (top + bottom) + 3
+  if (!Number.isFinite(width + height))
     throw new RangeError('Label layout dimensions overflowed.')
   return Object.freeze({
     fullText: text,
@@ -323,12 +339,4 @@ export function layoutScaledLabelText(
     direction: textDirection(text, style.direction),
     truncated
   })
-}
-
-function finiteExtent(value: number | undefined, scale: number): number {
-  if (value === undefined) return 0
-  const scaled = scale === 1 ? value : value * scale
-  if (!Number.isFinite(scaled))
-    throw new RangeError('Label glyph extents must be finite.')
-  return Math.abs(scaled)
 }

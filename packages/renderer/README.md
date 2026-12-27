@@ -453,9 +453,11 @@ for configuration and limitations.
 
 ## Label formatting
 
-Plain-text labels support explicit breaks, bounded grapheme wrapping/ellipsis,
-line height, backing and explicit LTR/RTL shaping. `layoutLabelText` and
+Plain-text labels support explicit breaks, bounded wrapping/ellipsis, line height, backing and explicit LTR/RTL shaping. `layoutLabelText` and
 `resolveRenderLabelLayouts` share measured blocks across drawing and placement.
+With `maxWidth`, lines break at spaces, after hyphens, between Chinese and
+Japanese characters except before closing marks, and between Thai, Lao, Khmer and
+Burmese words. A longer word breaks between two letters.
 See [label formatting](../../docs/concepts/styling.md) and the
 runnable style example (`examples/vanilla/custom-styles/`).
 Await font readiness and call `renderer.invalidateLabels()` after font changes.
