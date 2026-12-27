@@ -31,7 +31,9 @@ current zoom and style sizes. Graph bounds include current node shapes, custom
 visual bounds, edge routes, arrows and measured labels. Curves and automatic
 label placement use conservative envelopes, so crops can contain extra space.
 This exports the current filtered/grouped view, including synthetic groups;
-it does not reveal filtered source records or run a layout.
+it does not reveal filtered source records or run a layout. With auto
+[display detail](display-detail.md), these exports show every label and icon that the
+live view leaves out while it is zoomed out.
 
 For `scope: 'selection'`, omit `nodeIds`/`edgeIds` to use the current selection.
 Explicit IDs must exist and be visible. Selected nodes include their connecting
