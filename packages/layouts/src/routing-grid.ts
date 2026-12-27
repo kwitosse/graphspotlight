@@ -149,7 +149,8 @@ export class BoxIndex {
     return [...found].map((at) => this.boxes[at])
   }
 
-  private visit(
+  /** Calls `use` with each cell that a rectangle touches. */
+  visit(
     left: number,
     top: number,
     right: number,
@@ -252,6 +253,52 @@ function isSamePair(a: RoutingEnds, b: RoutingEnds): boolean {
   )
 }
 
+/** The lines of a run by place, to look only at those close to a search. */
+export class UsedLines {
+  private readonly lines: UsedLine[] = []
+  private readonly cells = new Map<number, number[]>()
+  /** The search that last found each line, so that it counts once. */
+  private readonly foundBy: number[] = []
+  private searches = 0
+
+  constructor(private readonly index: BoxIndex) {}
+
+  add(line: UsedLine): void {
+    const { a, b } = line
+    const at = this.lines.push(line) - 1
+    this.foundBy.push(0)
+    this.index.visit(
+      Math.min(a.x, b.x),
+      Math.min(a.y, b.y),
+      Math.max(a.x, b.x),
+      Math.max(a.y, b.y),
+      (key) => {
+        const cell = this.cells.get(key)
+        if (cell) cell.push(at)
+        else this.cells.set(key, [at])
+      }
+    )
+  }
+
+  near(
+    left: number,
+    top: number,
+    right: number,
+    bottom: number
+  ): readonly UsedLine[] {
+    const search = ++this.searches
+    const found: UsedLine[] = []
+    this.index.visit(left, top, right, bottom, (key) => {
+      for (const at of this.cells.get(key) ?? [])
+        if (this.foundBy[at] !== search) {
+          this.foundBy[at] = search
+          found.push(this.lines[at])
+        }
+    })
+    return found
+  }
+}
+
 // One entry per grid point: the way to the right and the way down.
 const WALL_RIGHT = 1
 const WALL_DOWN = 2
@@ -267,7 +314,7 @@ export interface RouteRequest {
   readonly source: RoutingBox
   readonly target: RoutingBox
   readonly boxes: BoxIndex
-  readonly used: readonly UsedLine[]
+  readonly used: UsedLines
   readonly budget: RoutingBudget
   /** Index among the self-loops of this node. */
   readonly lane: number
@@ -425,9 +472,9 @@ async function searchArea(
   const pinned = sourceSide !== undefined || targetSide !== undefined
   const [firstX, lastX] = [xs[0], xs[columns - 1]]
   const [firstY, lastY] = [ys[0], ys[ys.length - 1]]
-  for (const line of used) {
+  for (const line of used.near(firstX, firstY, lastX, lastY)) {
     const { a, b } = line
-    // Most lines are somewhere else, so this comes first.
+    // Cells are larger than the area, so some lines are outside.
     if (
       (a.x < firstX && b.x < firstX) ||
       (a.x > lastX && b.x > lastX) ||

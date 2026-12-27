@@ -107,6 +107,7 @@ export function createPlan({ quick }) {
         'dag-100',
         'dag-500',
         'clustered-1000',
+        'clustered-10000',
         'grid-1000',
         'real-hono-imports',
         'real-adventureworks',

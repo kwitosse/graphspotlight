@@ -113,7 +113,8 @@ there, the routes stay valid but some lines remain on top of each other. These a
 work bounds, not latency or supported-node-count guarantees. For example, the
 defaults are enough for 1,000 nodes with 1,900 edges in groups, and for a crowded
 picture of 325 files with 1,356 imports. Such a run takes between a third of a
-second and a second, and the page can respond in between.
+second and a second. 10,000 nodes with 19,000 edges in groups took about 5 seconds in
+our measurement. The page can respond in between.
 
 Diagnostics contain `routed`, `reused`, `no-path` or `work-limit` for each edge,
 plus actual intersection checks and visited entries. `getDiagnostics()` describes
