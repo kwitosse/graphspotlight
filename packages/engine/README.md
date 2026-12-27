@@ -406,9 +406,9 @@ If most directed edges point the same way, new nodes continue in that direction:
 a new source lands before its target, a new target after its source. The usual
 length of these edges then replaces `newNodeDistance`.
 
-Sizes come from the `graphora:nodeSize` attribute. For nodes measured in the page,
-pass the sizes along: `positions.capture(engine.snapshot(),
-engine.getNodeMeasurements())`.
+Sizes come from the `graphora:nodeSize` attribute. For nodes measured in the page or
+fitted to their label, pass the sizes along: `positions.capture(engine.snapshot(),
+engine.getNodeSizes())`.
 
 Hidden positions remain in this helper instance until `clear()`; they are not
 persisted globally.
@@ -430,6 +430,12 @@ engine.unpinNodes()
 
 `unpinNodes()` without IDs releases all. Pass `pinnedNodeIds` and `pinOnDrag` as
 options to start with them. Saved views keep the pins.
+
+## Edges after a drag
+
+`rerouteOnDrag: true`, or `engine.setRerouteOnDrag(true)`, routes edges again when
+someone has moved a node. See
+[route edges again after a drag](../../docs/guides/common-tasks.md#route-edges-again-after-a-drag).
 
 ## Clustering Helper
 

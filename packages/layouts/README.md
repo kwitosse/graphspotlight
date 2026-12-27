@@ -76,7 +76,9 @@ rerooting, loops, parallel links, pin translations and limits are described in
 the same structural-layout guide. It returns positions only, except with
 `leafPlacement: 'stacked'`: childless siblings then stand below each other, as in
 an organization chart, and tree edges get right-angled routes. `createRadialLayout`
-accepts `placement: 'subtree'`, which draws trees without edge crossings.
+draws trees without edge crossings, and `placement` changes how it fills the rings.
+Circular, radial, concentric and dendrogram layouts report the direction away from the
+middle as `outward`, which labels with `placement: 'outside'` follow.
 
 `createCirclePackLayout` places circles inside circles, with parents from edges or
 from a `parentId` function. `getDiagnostics().circles` has the radius to draw each

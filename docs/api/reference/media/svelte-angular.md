@@ -127,6 +127,8 @@ where a new node finds no good place. With `pinOnDrag`, a node
 [stays where a person drops it](../guides/common-tasks.md#pin-nodes-so-that-they-stay-in-place),
 also in a new layout. `pinnedNodeIds` keeps the pins in your state, together with
 `onpinnedNodesChange` in Svelte or as `[(pinnedNodeIds)]` in Angular.
+`rerouteOnDrag` [leads edges around nodes again](../guides/common-tasks.md#route-edges-again-after-a-drag)
+after a drag.
 
 `viewport` moves the camera whenever its value changes, and `defaultViewport` sets
 only the first one. In Angular, `[(viewport)]` keeps your state in line. In Svelte,

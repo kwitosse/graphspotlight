@@ -35,6 +35,7 @@ import type {
   GraphRegionCaptureStart,
   GraphRegionNode,
   GraphRegionEdge,
+  GraphGroupDragOptions,
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupStart,
   RenderSnapshot
@@ -66,6 +67,7 @@ import {
   createRenderSnapshot,
   createPresentationSnapshot
 } from './engine-render-snapshot.js'
+import { groupMemberIds } from './grouped-view.js'
 import { dragGroupLimits, createNodeDragGroup } from './node-drag-group.js'
 
 export function animateLayoutResult<NodeData, EdgeData>(
@@ -766,8 +768,36 @@ export function startNodeDragGroup<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   options: GraphNodeDragGroupOptions
 ): GraphNodeDragGroupStart {
+  return startDrag(runtime, options)
+}
+
+/** Starts a drag of all nodes in a view group. */
+export function startGroupDrag<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  { groupId, maxDragViewNodes }: GraphGroupDragOptions
+): GraphNodeDragGroupStart {
+  assertActive(runtime)
+  const { grouping } = runtime.viewRuntime.getConfiguration()
+  if (!grouping?.groups.some(({ id }) => id === groupId))
+    return { ok: false, reason: 'unknown-group' }
+  return startDrag(
+    runtime,
+    {
+      selectedNodeIds: groupMemberIds(grouping, groupId),
+      ...(maxDragViewNodes !== undefined && { maxDragViewNodes })
+    },
+    groupId
+  )
+}
+
+function startDrag<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  options: Parameters<typeof createNodeDragGroup>[1],
+  groupId?: string
+): GraphNodeDragGroupStart {
   assertActive(runtime)
   options = { ...options }
+  let { anchorId } = options
 
   dragGroupLimits(options)
   if (runtime.simulation && !runtime.simulationPreview)
@@ -788,8 +818,7 @@ export function startNodeDragGroup<NodeData, EdgeData>(
     runtime.positionOwnerSequence === positionOwner &&
     (!frozen ||
       (runtime.interaction.draggingNodeId !== null &&
-        String(runtime.interaction.draggingNodeId) ===
-          String(options.anchorId)))
+        String(runtime.interaction.draggingNodeId) === String(anchorId)))
   const result = createNodeDragGroup(
     {
       snapshot: () => createRenderSnapshot(runtime),
@@ -802,10 +831,12 @@ export function startNodeDragGroup<NodeData, EdgeData>(
           runtime.engine.store.getNode(key) !== undefined
         )
       },
+      sourceNode: (key) => runtime.engine.store.getNode(key),
       canDrag: (id) => runtime.engine.canDragNode(id),
       selection: () => runtime.interaction.selectedNodeIds,
       valid,
       freeze: (anchor) => {
+        anchorId = anchor
         runtime.engine.setInteractionState({
           ...runtime.interaction,
           draggingNodeId: anchor
@@ -824,8 +855,7 @@ export function startNodeDragGroup<NodeData, EdgeData>(
         if (runtime.simulation === simulation) simulation?.endDrag()
         if (
           runtime.interaction.draggingNodeId !== null &&
-          String(runtime.interaction.draggingNodeId) ===
-            String(options.anchorId)
+          String(runtime.interaction.draggingNodeId) === String(anchorId)
         )
           runtime.engine.setInteractionState({
             ...runtime.interaction,
@@ -858,7 +888,11 @@ export function startNodeDragGroup<NodeData, EdgeData>(
         return true
       }
     },
-    options
+    options,
+    // A simulation only knows the nodes on screen.
+    groupId === undefined
+      ? undefined
+      : { id: groupId, movesHidden: simulation === null }
   )
   if (
     !result.ok &&
@@ -866,7 +900,7 @@ export function startNodeDragGroup<NodeData, EdgeData>(
     runtime.nodeDragSequence === owner &&
     runtime.nodeDragGroup === null &&
     runtime.interaction.draggingNodeId !== null &&
-    String(runtime.interaction.draggingNodeId) === String(options.anchorId)
+    String(runtime.interaction.draggingNodeId) === String(anchorId)
   )
     runtime.engine.setInteractionState({
       ...runtime.interaction,

@@ -101,7 +101,7 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
     hooks
   )
   const input = createGraphInputController(engine, renderer, {
-    policy: { wheelAction: 'pan' },
+    policy: { wheelAction: 'auto' },
     onHoverChange: (pick) => effects.hover(pick),
     onPanLifecycle: ({ phase }) => effects.pan(phase === 'started'),
     onViewportChange: () => effects.hideTooltip()
@@ -186,7 +186,8 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
         mode: WheelEvent.DOM_DELTA_PIXEL,
         pageHeight: surface.clientHeight,
         deltaX: 40,
-        metaKey: false
+        metaKey: false,
+        trackpad: true
       }),
     destroy() {
       lifetime.abort()

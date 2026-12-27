@@ -102,6 +102,8 @@ export interface Draft<N, E> {
   readonly height: Float64Array
   readonly x: Float64Array
   readonly y: Float64Array
+  /** The way out of the picture as an angle, for nodes at its border. */
+  readonly outward: Map<number, number>
   /** Adds an area, in the same coordinates as `x` and `y`. */
   region(region: LayoutRegion): void
   /** Bends an edge. The points include both ends. Ignored unless requested. */
@@ -177,6 +179,7 @@ function prepare<N, E>(
     ),
     x: new Float64Array(nodes.length),
     y: new Float64Array(nodes.length),
+    outward: new Map(),
     region: (region) => void regions.push(region),
     route: (link, points) => {
       if (wantsRoutes) paths.push({ link, points })
@@ -227,6 +230,7 @@ function finish<N, E>(
       key,
       size,
       padding,
+      outward: draft.outward.get(index),
       position: {
         x: x[index]! + moveX + (padding.left - padding.right) / 2,
         y: y[index]! + moveY + (padding.top - padding.bottom) / 2

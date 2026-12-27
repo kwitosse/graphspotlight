@@ -24,6 +24,13 @@ import {
 import { MAX_LABELED_NODES } from './edge-label-room.js'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import {
+  arrangeTurnedGroups,
+  findEdgeGroups,
+  findTurnedGroups,
+  type BoxDetails,
+  type GroupDirections
+} from './hierarchical-directions.js'
+import {
   createGroupTree,
   separateGroups,
   type GroupBranch
@@ -90,6 +97,8 @@ const UNMEASURED_NODE_RADIUS = 16
 
 export type HierarchicalLayoutDirection = 'TB' | 'BT' | 'LR' | 'RL'
 
+const DIRECTIONS: readonly string[] = ['TB', 'BT', 'LR', 'RL']
+
 /**
  * `'direct'` draws a straight line where no node is in the way. `'orthogonal'`
  * draws right angles only, and edges from or to one node share a line.
@@ -98,6 +107,14 @@ export type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal'
 
 export interface HierarchicalLayoutOptions {
   readonly direction?: HierarchicalLayoutDirection
+  /**
+   * A direction of its own for each open group that you name by its ID. Groups
+   * without one follow the group around them, or `direction`. The rules below
+   * then apply to the layers inside such a group on their own.
+   */
+  readonly groupDirections?: Readonly<
+    Record<string, HierarchicalLayoutDirection>
+  >
   readonly rankSpacing?: number
   readonly nodeSpacing?: number
   readonly edgeSpacing?: number
@@ -165,6 +182,9 @@ export interface ResolvedHierarchicalLayoutOptions {
   readonly maxLeavesPerLayer?: number
   readonly maxLayersPerRow?: number
   readonly direction: HierarchicalLayoutDirection
+  readonly groupDirections?: Readonly<
+    Record<string, HierarchicalLayoutDirection>
+  >
   readonly rankSpacing: number
   readonly nodeSpacing: number
   readonly edgeSpacing: number
@@ -204,6 +224,48 @@ export class HierarchicalLayout<
   run(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
+  ): LayoutResult {
+    const { direction, groupDirections, keepOrder, center } = this.options
+    const edgeGroups = findEdgeGroups(context?.groups, snapshot.edges)
+    const turned = findTurnedGroups(
+      context?.groups,
+      snapshot.nodes,
+      direction,
+      groupDirections,
+      edgeGroups
+    )
+    if (context === undefined || turned.length === 0)
+      return this.place(snapshot, context)
+    // As in every graph with open groups, nothing is packed or wrapped.
+    const options: HierarchicalLayoutOptions = {
+      ...this.options,
+      packComponents: false,
+      maxLayersPerRow: undefined,
+      center: { x: 0, y: 0 }
+    }
+    return arrangeTurnedGroups(snapshot, context, turned, edgeGroups, {
+      direction,
+      center,
+      follows:
+        keepOrder &&
+        readPreviousPicture(
+          context.previousPositions,
+          snapshot.nodes,
+          direction
+        ) !== undefined,
+      defaultSize: 2 * UNMEASURED_NODE_RADIUS,
+      inside: (input, inner, direction) =>
+        new HierarchicalLayout({ ...options, direction }).run(input, inner),
+      around: (input, outer, details) =>
+        new HierarchicalLayout(options).place(input, outer, details)
+    })
+  }
+
+  /** Arranges the graph in one direction. */
+  private place(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext,
+    details?: BoxDetails
   ): LayoutResult {
     const geometrySnapshot =
       context?.geometry === undefined
@@ -286,7 +348,8 @@ export class HierarchicalLayout<
         previous,
         rules,
         geometrySnapshot === undefined,
-        routeRequest !== 'ignore'
+        routeRequest !== 'ignore',
+        details
       )
     )
     const partGap = (this.options.nodeSpacing + this.options.rankSpacing) / 2
@@ -387,7 +450,8 @@ export class HierarchicalLayout<
     allPrevious: PreviousPicture | undefined,
     rules: NodeRules | undefined,
     isUnmeasured: boolean,
-    wantsRoutes: boolean
+    wantsRoutes: boolean,
+    details: BoxDetails | undefined
   ): ArrangedPart {
     const { direction, rankSpacing, nodeSpacing, edgeSpacing } = this.options
     const { maxLeavesPerLayer, maxLayersPerRow } = this.options
@@ -463,7 +527,8 @@ export class HierarchicalLayout<
     })
     for (const { key } of nodes) {
       const { width, height } = boxes.get(key)!
-      graph.setNode(dagreKey(key), { width, height })
+      const room = details?.rooms.get(key)
+      graph.setNode(dagreKey(key), { width, height, ...(room && { room }) })
     }
 
     // Dagre can leave parallel edge routing nodes unpositioned, so project each
@@ -667,7 +732,8 @@ export class HierarchicalLayout<
         box: { x, y },
         boxSize: isPoint ? unmeasured : { width, height },
         center: centers.get(key)!,
-        bodySize: isPoint ? unmeasured : boxes.get(key)!.body
+        bodySize: isPoint ? unmeasured : boxes.get(key)!.body,
+        isGroup: details?.rooms.has(key) ?? false
       }
     })
     const wrap =
@@ -679,13 +745,23 @@ export class HierarchicalLayout<
         const points = dagreEdges.get(directedPair(edge))?.points
         return points && leadsBack?.has(edge) ? [...points].reverse() : points
       }
-      const rankedEdges = edges.map((edge): RankedEdge => ({
-        key: edge.key,
-        sourceKey: edge.sourceKey,
-        targetKey: edge.targetKey,
-        points: pointsOf(edge),
-        isMain: mainSteps.has(directedPair(edge))
-      }))
+      const acrossOf = (key: string, port: number | undefined) =>
+        port === undefined
+          ? undefined
+          : centers.get(key)![horizontal ? 'y' : 'x'] + port
+      const rankedEdges = edges.map((edge): RankedEdge => {
+        const { key, sourceKey, targetKey } = edge
+        const ports = details?.ports.get(key)
+        return {
+          key,
+          sourceKey,
+          targetKey,
+          points: pointsOf(edge),
+          isMain: mainSteps.has(directedPair(edge)),
+          sourcePort: acrossOf(sourceKey, ports?.source),
+          targetPort: acrossOf(targetKey, ports?.target)
+        }
+      })
       for (const { key, outward, channels } of blocks) {
         // One edge to each channel instead of the one that Dagre knows.
         const at = rankedEdges.findIndex((edge) => edge.key === key)
@@ -1131,12 +1207,13 @@ function normalizeHierarchicalLayoutOptions(
     options.edgeSpacing ?? DEFAULT_HIERARCHICAL_LAYOUT_EDGE_SPACING
   const center = options.center ?? { x: 0, y: 0 }
 
-  if (!['TB', 'BT', 'LR', 'RL'].includes(direction)) {
+  if (!DIRECTIONS.includes(direction)) {
     throw new TypeError(
       'Hierarchical layout direction must be one of TB, BT, LR, or RL.'
     )
   }
 
+  const groupDirections = normalizeGroupDirections(options.groupDirections)
   const edgeRouting = options.edgeRouting ?? 'direct'
   if (edgeRouting !== 'direct' && edgeRouting !== 'orthogonal') {
     throw new TypeError(
@@ -1164,6 +1241,7 @@ function normalizeHierarchicalLayoutOptions(
 
   return Object.freeze({
     direction,
+    ...(groupDirections && { groupDirections }),
     rankSpacing,
     nodeSpacing,
     edgeSpacing,
@@ -1175,6 +1253,27 @@ function normalizeHierarchicalLayoutOptions(
     ...(maxLayersPerRow !== undefined && { maxLayersPerRow }),
     center: Object.freeze({ x: center.x, y: center.y })
   })
+}
+
+/** Sorted, so that the same directions always give the same configuration. */
+function normalizeGroupDirections(
+  directions: GroupDirections | undefined
+): GroupDirections | undefined {
+  if (directions === undefined) return undefined
+  if (typeof directions !== 'object' || directions === null)
+    throw new TypeError(
+      'Hierarchical layout groupDirections must be an object with group IDs as keys.'
+    )
+  const entries = Object.entries(directions)
+  for (const [id, direction] of entries)
+    if (!DIRECTIONS.includes(direction))
+      throw new TypeError(
+        `Hierarchical layout direction of group ${JSON.stringify(id)} must be one of TB, BT, LR, or RL.`
+      )
+  if (entries.length === 0) return undefined
+  return Object.freeze(
+    Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)))
+  )
 }
 
 function validateCount(

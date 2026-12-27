@@ -53,6 +53,12 @@ export interface LayoutNodePosition {
   readonly id: GraphId
   readonly key: InternalGraphId
   readonly position: Point
+  /**
+   * The way out of the picture as an angle in radians, clockwise from the right.
+   * Circles and trees set it where a name has room there. Labels with the
+   * placement `'outside'` follow it.
+   */
+  readonly outward?: number
 }
 
 /** A node position from a custom layout. The engine derives a missing key. */

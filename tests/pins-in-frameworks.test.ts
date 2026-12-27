@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, shallowRef } from 'vue'
 import { GraphComponent } from '@graphspotlight/angular'
 import type { GraphEngine } from '@graphspotlight/engine'
-import { createGridLayout } from '@graphspotlight/layouts'
+import { createGridLayout, createObstacleRouter } from '@graphspotlight/layouts'
 import { Graph as ReactGraph } from '@graphspotlight/react'
 import type { GraphProps } from '@graphspotlight/svelte'
 import { Graph as VueGraph } from '@graphspotlight/vue'
@@ -33,6 +33,7 @@ type Inputs = Partial<
     | 'makeRoom'
     | 'pinnedNodeIds'
     | 'pinOnDrag'
+    | 'rerouteOnDrag'
   >
 >
 interface Mounted {
@@ -226,6 +227,37 @@ describe.each<[string, Mount]>([
     await graph.update({ pinOnDrag: false })
     graph.engine().nodesMoved(['a'])
     expect(graph.engine().getPinnedNodeIds()).toEqual(['c'])
+  })
+
+  it('routes edges again after a drag when asked to', async () => {
+    const chain = ['a', 'b', 'c', 'd'].map((id, index) => ({
+      id,
+      position: { x: index * 150, y: 0 }
+    }))
+    const graph = await mountGraph(
+      {
+        graph: {
+          nodes: chain,
+          edges: [{ id: 'ac', source: 'a', target: 'c' }]
+        },
+        layout: createObstacleRouter(),
+        rerouteOnDrag: true
+      },
+      () => {}
+    )
+    const start = () =>
+      graph.engine().getLayoutArtifacts().edgeRoutes?.[0]?.points[0]
+    const drag = async (y: number) => {
+      graph.engine().updateNodePosition('a', { x: 0, y })
+      graph.engine().nodesMoved(['a'])
+      await settle()
+    }
+    await vi.waitFor(() => expect(start()).toEqual({ x: 0, y: 0 }))
+    await drag(80)
+    await vi.waitFor(() => expect(start()).toEqual({ x: 0, y: 80 }))
+    await graph.update({ rerouteOnDrag: false })
+    await drag(160)
+    expect(start()).toBeUndefined()
   })
 
   it('makes room for a new node, but not with pinned nodes', async () => {

@@ -1,5 +1,6 @@
 import type { RenderLabel, RenderNode } from './contract.js'
 import { labelStyleBox } from './label-layout.js'
+import { isOutside } from './outside-labels.js'
 import { nodeLabelSize } from './label-order.js'
 import { SIZE_FIELD } from './label-scan.js'
 import { reachBelow } from './node-decorations.js'
@@ -74,6 +75,7 @@ export function isPlainNodeLabel(label: RenderLabel): boolean {
   return (
     label.ownerType === 'node' &&
     label.style.placement !== 'inside' &&
+    !isOutside(label) &&
     label.layoutCenter === undefined &&
     label.screenOffset === undefined &&
     label.pathAnchor === undefined

@@ -59,7 +59,8 @@ import {
   roomOptions,
   updateGraphPresentation,
   updateGraphViewport,
-  type GraphPresentation
+  type GraphPresentation,
+  withGroupBoxes
 } from '@graphspotlight/engine/internal'
 import type {
   GraphCanvasClickEvent,
@@ -88,7 +89,10 @@ import {
   selectionToInteractionRenderState,
   type GraphHoverEffectOptions
 } from '@graphspotlight/interactions/internal'
-import type { CustomGraphLayout } from '@graphspotlight/layouts'
+import type {
+  CustomGraphLayout,
+  ObstacleRouterOptions
+} from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import type {
   GraphImageExport,
@@ -300,6 +304,12 @@ export class GraphComponent {
   readonly pinnedNodeIds = input<readonly GraphId[]>()
   /** Pins each node that someone drags or moves with the keyboard. */
   readonly pinOnDrag = input(false)
+  /**
+   * After someone moves a node, routes its edges again, and those that it now
+   * covers. It needs a layout with edge routes, such as the hierarchical one.
+   * Pass router options to change the distances. Off by default.
+   */
+  readonly rerouteOnDrag = input<boolean | ObstacleRouterOptions>(false)
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme = input<RenderThemeInput>()
   /** The look of selected, highlighted, hovered and dimmed items. */
@@ -733,7 +743,11 @@ export class GraphComponent {
   }
 
   private pinProps() {
-    return { pinnedNodeIds: this.pinnedNodeIds(), pinOnDrag: this.pinOnDrag() }
+    return {
+      pinnedNodeIds: this.pinnedNodeIds(),
+      pinOnDrag: this.pinOnDrag(),
+      rerouteOnDrag: this.rerouteOnDrag()
+    }
   }
 
   private presentation(): GraphPresentation {
@@ -880,7 +894,7 @@ export class GraphComponent {
     const detach = attachGraphInput(surface, engine, renderer, {
       // A long press only opens a menu when the app has one.
       policy: () => {
-        const policy = interactive()
+        const policy = withGroupBoxes(interactive(), this.groupBackground())
         return this.menuListeners() > 0 ? policy : { ...policy, longPressMs: 0 }
       },
       get cursorFeedback() {
@@ -897,7 +911,7 @@ export class GraphComponent {
       },
       ...(this.preserves() && { initialGraph: graph }),
       preparePreservedGraph: (graph, live) => {
-        this.positionMemory.capture(live, engine.getNodeMeasurements())
+        this.positionMemory.capture(live, engine.getNodeSizes())
         return this.awaitsLayout(graph)
           ? graph
           : this.positionMemory.prepare(graph, {

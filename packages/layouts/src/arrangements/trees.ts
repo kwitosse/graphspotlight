@@ -345,6 +345,10 @@ export function createDendrogramLayout<N = unknown, E = unknown>(
     if (!radial) {
       for (const node of order)
         put(node, -away[level[node]!]!, across[node]! * stretch)
+      const end = point(1, 0)
+      for (const node of order)
+        if (children[node]!.length === 0)
+          draft.outward.set(node, Math.atan2(end.y, end.x))
       for (const link of treeLinks) {
         const down = parent[link.target] === link.source
         const [upper, lower] = down
@@ -401,6 +405,8 @@ export function createDendrogramLayout<N = unknown, E = unknown>(
       const { x, y } = spot(angleOf(node), reach(node))
       draft.x[node] = x
       draft.y[node] = y
+      if (children[node]!.length === 0 && node !== single)
+        draft.outward.set(node, Math.atan2(y, x))
     }
     for (const link of treeLinks) {
       const down = parent[link.target] === link.source

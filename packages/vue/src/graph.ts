@@ -58,7 +58,8 @@ import {
   reportFailedDataFilters,
   updateGraphPresentation,
   type GraphPresentation,
-  type ParentFill
+  type ParentFill,
+  withGroupBoxes
 } from '@graphspotlight/engine/internal'
 import type {
   GraphContextMenuRequest,
@@ -98,11 +99,17 @@ import {
   createGraphSourceUpdates,
   handleGraphPointerDown,
   handleGraphWheel,
+  attachSharedScroll,
+  graphTouchAction,
+  isGraphWheelTarget,
   isGraphKeyTarget,
   type GraphHoverEffects,
   type GraphSourceUpdates
 } from '@graphspotlight/interactions/internal'
-import type { CustomGraphLayout } from '@graphspotlight/layouts'
+import type {
+  CustomGraphLayout,
+  ObstacleRouterOptions
+} from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import type {
   GraphRegionProposal,
@@ -299,6 +306,7 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   pan: true,
   zoom: true,
   wheelAction: 'zoom',
+  sharedScroll: false,
   wheelZoomSensitivity: 0.002,
   wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
@@ -314,6 +322,7 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   dragThresholdPx: 4,
   longPressMs: 500,
   dragSelectedNodes: false,
+  dragGroups: false,
   maxDragNodes: 256,
   maxDragSelectionIds: 4096,
   maxDragViewNodes: 20000,
@@ -461,6 +470,15 @@ const graphProps = {
   /** Pins each node that someone drags or moves with the keyboard. */
   pinOnDrag: { type: Boolean, default: false },
   /**
+   * After someone moves a node, routes its edges again, and those that it now
+   * covers. It needs a layout with edge routes, such as the hierarchical one.
+   * Pass router options to change the distances. Off by default.
+   */
+  rerouteOnDrag: {
+    type: [Boolean, Object] as PropType<boolean | ObstacleRouterOptions>,
+    default: false
+  },
+  /**
    * Nodes whose branches are closed. Pair with `v-model:collapsed-node-ids`.
    */
   collapsedNodeIds: { type: Array as PropType<readonly GraphId[]> },
@@ -605,6 +623,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     const engine = shallowRef<AnyEngine | null>(null)
     const positionMemory: GraphPositionMemory = createGraphPositionMemory()
     let runtime: Runtime | null = null
+    let sharedScroll: ReturnType<typeof attachSharedScroll> | undefined
     /** The graph prop that the engine shows. */
     let lastGraph: AnyGraph | null = null
     /** The graph prop that was handled last. A drag can delay showing it. */
@@ -904,7 +923,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
         current.renderer,
         {
           policy: () => {
-            const policy = resolveInteractionOptions(props.interactive)
+            const policy = withGroupBoxes(
+              resolveInteractionOptions(props.interactive),
+              props.groupBackground
+            )
             return {
               ...policy,
               longPressMs: hasListener('onLongPress') ? policy.longPressMs : 0
@@ -1091,6 +1113,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
       ]
       for (const [type, listener, options] of listeners)
         surface.addEventListener(type, listener, options)
+      const shared = attachSharedScroll(
+        surface,
+        () => resolveInteractionOptions(props.interactive),
+        (target) => isGraphWheelTarget(surface, target)
+      )
+      sharedScroll = shared
+      current.cleanups.push(() => shared.dispose())
       current.cleanups.push(() => {
         for (const [type, listener, options] of listeners)
           surface.removeEventListener(type, listener, options)
@@ -1242,7 +1271,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           initialGraph: props.graph,
           isCurrent: (graph) => next.active && props.graph === graph,
           preparePreservedGraph(graph, live) {
-            positionMemory.capture(live, created.getNodeMeasurements())
+            positionMemory.capture(live, created.getNodeSizes())
             return awaitsFirstLayout(positionMemory, graph, currentLayout())
               ? graph
               : positionMemory.prepare(graph, {
@@ -1401,10 +1430,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
     expose(exposed)
     provide(graphViewKey, exposed)
 
-    const touchAction = () => {
-      const policy = resolveInteractionOptions(props.interactive)
-      return policy.touch && policy.touchOwnership === 'graph' ? 'none' : 'auto'
-    }
+    const touchAction = () =>
+      graphTouchAction(resolveInteractionOptions(props.interactive))
     let fill: ParentFill | undefined
     onMounted(() => {
       // Before the engine mounts, so that it starts with the final size.
@@ -1415,7 +1442,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
       start(false)
     })
-    onUpdated(() => fill?.update())
+    onUpdated(() => {
+      fill?.update()
+      sharedScroll?.sync()
+    })
     onBeforeUnmount(() => {
       unmounted = true
       fill?.dispose()
@@ -1566,7 +1596,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(
-      () => [[...(props.pinnedNodeIds ?? [])], props.pinOnDrag],
+      () => [
+        [...(props.pinnedNodeIds ?? [])],
+        props.pinOnDrag,
+        typeof props.rerouteOnDrag === 'object'
+          ? { ...props.rerouteOnDrag }
+          : props.rerouteOnDrag
+      ],
       () => {
         try {
           pins.update(props)

@@ -312,6 +312,7 @@ interface GraphEdgeAnchorInput<NodeData = unknown, EdgeData = unknown> {
     readonly edge: GraphEdge<EdgeData>;
     readonly source: RenderNode<NodeData>;
     readonly target: RenderNode<NodeData>;
+    readonly route?: readonly WorldPoint[];
 }
 
 // GraphEdgeAnchorResolver
@@ -370,6 +371,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setInteractionStyles(styles: InteractionStyleInput, mode?: InteractionStyleMode): void;
     resetInteractionStyles(): void;
     getNodeMeasurements(): readonly GraphNodeMeasurement[];
+    getNodeSizes(): readonly GraphNodeMeasurement[];
     updateNodeMeasurements(updates: readonly GraphNodeMeasurement[], options?: GraphNodeMeasurementOptions): boolean;
     clearNodeMeasurements(ids?: readonly GraphId[], options?: GraphNodeMeasurementClearOptions): number;
     getAdditionalLabels(): readonly AdditionalLabel[];
@@ -407,11 +409,13 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     pinNodes(ids: readonly GraphId[]): boolean;
     unpinNodes(ids?: readonly GraphId[]): boolean;
     setPinOnDrag(enabled: boolean): void;
+    setRerouteOnDrag(options: ObstacleRouterOptions | boolean): void;
     // @internal
     nodesMoved(ids: readonly GraphId[]): void;
     resize(size: ViewportSize): ViewportState;
     getEdgeAnchors(): GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
     setEdgeAnchors(resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null): void;
+    setGroupBoxPadding(padding: GraphGroupBoxPadding): void;
     invalidateRender(): void;
     render(): void;
     animateLayoutResult(result: CustomLayoutResult, options?: GraphEngineLayoutAnimationOptions): GraphAnimationHandle;
@@ -420,6 +424,8 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     // @internal
     captureRegionSelection(options?: GraphRegionCaptureOptions): GraphRegionCaptureStart;
     startNodeDragGroup(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
+    startGroupDrag(options: GraphGroupDragOptions): GraphNodeDragGroupStart;
+    pickGroup(point: Readonly<ScreenPoint>, options?: GraphGroupBoxPadding): string | null;
     canDragNode(id: GraphId): boolean;
     updateNodePosition(id: GraphId, position: Point): void;
     applyLayoutResult(result: CustomLayoutResult, options?: Omit<GraphEngineLayoutOptions, 'measureNodes'>): GraphEngineLayoutApplication;
@@ -589,6 +595,7 @@ interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
     raiseActiveItems?: boolean;
     pinnedNodeIds?: readonly GraphId[];
     pinOnDrag?: boolean;
+    rerouteOnDrag?: ObstacleRouterOptions | boolean;
     renderScheduler?: GraphEngineRenderScheduler;
     resizeObserverFactory?: GraphEngineResizeObserverFactory | null;
     lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
@@ -803,6 +810,18 @@ interface GraphGroupBackgroundOptions {
     readonly nestedPadding?: number;
     readonly fill?: string;
     readonly stroke?: string;
+}
+
+// GraphGroupBoxPadding
+interface GraphGroupBoxPadding {
+    readonly padding?: number;
+    readonly nestedPadding?: number;
+}
+
+// GraphGroupDragOptions
+interface GraphGroupDragOptions {
+    readonly groupId: string;
+    readonly maxDragViewNodes?: number;
 }
 
 // GraphGroupStyle
@@ -1110,6 +1129,7 @@ type GraphNodeDragGroupStart = {
 // GraphNodeDragGroupState
 interface GraphNodeDragGroupState {
     readonly members: readonly GraphNodeDragGroupMember[];
+    readonly groupId?: string;
     readonly delta: Readonly<Point>;
     readonly skipped: Readonly<Record<string, number>>;
     readonly reason?: string;

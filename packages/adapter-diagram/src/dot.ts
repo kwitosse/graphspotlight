@@ -106,6 +106,8 @@ class DotReader {
   private directed = false
   private strict = false
   private name = ''
+  /** Whether edges may end at clusters. */
+  private isCompound = false
   private inPoints = false
   private readonly mergedEdges = new Map<string, Edge>()
   private readonly attributes = new Map<Node | Edge, Attributes>()
@@ -382,8 +384,14 @@ class DotReader {
     else if (this.name) this.out.title = this.name
     // Files with a bounding box come from Graphviz and count in points.
     this.inPoints = attributes.has('bb')
+    this.isCompound = /^(?:true|yes|[1-9]\d*)$/i.test(
+      attributes.get('compound')?.text ?? ''
+    )
     for (const name of attributes.keys())
-      if (name !== 'rankdir' && name !== 'label' && !COMPUTED.test(name))
+      if (
+        !['rankdir', 'label', 'compound'].includes(name) &&
+        !COMPUTED.test(name)
+      )
         this.unsupported(`The attribute "${name}" of the graph is not applied.`)
   }
 
@@ -507,8 +515,29 @@ class DotReader {
       else if (name !== 'solid' && name !== 'bold')
         this.unsupported(`The style "${name}" of edges is not applied.`, line)
     this.arrows(edge, get('dir'), get('arrowhead'), get('arrowtail'), line)
+    if (this.isCompound) {
+      const [tail, head] = [get('ltail'), get('lhead')]
+      const starts = this.endsAt(tail, edge.source, edge.target)
+      const ends = this.endsAt(head, edge.target, edge.source)
+      if (starts) done.add('ltail')
+      if (ends) done.add('lhead')
+      if (starts || ends)
+        edge.groups = Object.freeze({
+          ...(starts && { source: tail }),
+          ...(ends && { target: head })
+        })
+    }
     this.takeRest(edge, attributes, done, 'edges', line)
     return true
+  }
+
+  /** Graphviz clips an edge at a cluster that holds only this end of it. */
+  private endsAt(cluster: string, node: string, other: string): boolean {
+    return (
+      cluster !== '' &&
+      this.out.isInGroup(cluster, node) &&
+      !this.out.isInGroup(cluster, other)
+    )
   }
 
   private arrows(
@@ -766,10 +795,13 @@ const splitStyles = (text: string): string[] =>
 
 /** `{<in> Orders | open \| late}` holds one line for each field. */
 function recordText(text: string): string {
-  return text.replace(
-    /\\([{}|<> ])|\\.|<[^<>]*>|[{}|]/g,
-    (whole, escaped?: string) =>
-      escaped ??
-      (whole.startsWith('\\') ? whole : /^</.test(whole) ? '' : '\\n')
-  )
+  const parts = text.match(/\\.|<[^<>]*>|[^]/g) ?? []
+  return parts
+    .map((part) => {
+      if (/^\\[{}|<> ]$/.test(part)) return part[1]
+      // The name of a port is not part of the text.
+      if (part.length > 1 && part.startsWith('<')) return ''
+      return /^[{}|]$/.test(part) ? '\\n' : part
+    })
+    .join('')
 }

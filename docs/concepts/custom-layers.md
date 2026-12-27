@@ -153,5 +153,13 @@ renderer.addLayer(
 Hidden nodes are left out.
 <a href="../../storybook/?path=/story/group-outlines--draw-outlines" target="_self">Try it with a food web</a>.
 
+## Name clusters from far away
+
+When a graph is zoomed out, one large name over each cluster says more than many
+small ones. The recipe `createClusterNames` writes them at the middle of the nodes
+of each cluster, in every layout, and fades them out when people zoom in. Copy it
+from <a href="../../storybook/?path=/story/overview-names--cluster-names" target="_self">the example with podcast topics</a>
+and say which field names the cluster. SVG exports include the names.
+
 For a heat map behind the graph, see
 [`createHeatLayer`](https://github.com/kwitosse/graphspotlight/tree/main/packages/layer-density#heat-map).
