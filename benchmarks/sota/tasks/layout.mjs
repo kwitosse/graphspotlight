@@ -1,0 +1,49 @@
+// One layout on one graph: time, quality, and whether it repeats itself.
+import { measureQuality } from '../quality.mjs'
+import { measure } from '../timing.mjs'
+import { prepareLayout } from './layout-libraries.mjs'
+
+export async function run({ family, library, graph: name, runs, budgetMs }) {
+  const { graph, run } = await prepareLayout(family, library, name)
+  // Quality of the first run. Some libraries keep state between runs.
+  const first = await run()
+  const { result: last, timing } = await measure(run, {
+    runs,
+    warmup: 1,
+    budgetMs
+  })
+  return {
+    nodes: graph.nodes.length,
+    edges: graph.edges.length,
+    ms: timing,
+    repeats: [...first.positions].every(([id, { x, y }]) => {
+      const other = last.positions.get(id)
+      return other.x === x && other.y === y
+    }),
+    longestBlockMs: library.startsWith('graphspotlight')
+      ? await longestBlock(run)
+      : undefined,
+    quality: measureQuality(graph, first.positions, first.routes)
+  }
+}
+
+/** The longest time that the layout kept the event loop from other work. */
+async function longestBlock(run) {
+  let longest = 0
+  let last = performance.now()
+  let active = true
+  const beat = () => {
+    const now = performance.now()
+    longest = Math.max(longest, now - last)
+    last = now
+    if (active) setImmediate(beat)
+  }
+  setImmediate(beat)
+  await new Promise((resolve) => setImmediate(resolve))
+  longest = 0
+  last = performance.now()
+  await run()
+  longest = Math.max(longest, performance.now() - last)
+  active = false
+  return longest
+}
