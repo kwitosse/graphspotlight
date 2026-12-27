@@ -25,12 +25,18 @@ async function work(browser, url, { nodes, runs = 3 }) {
 }
 
 async function once(browser, url, nodes) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   const errors = []
-  page.on('pageerror', ({ message }) => errors.push(message))
-  await page.goto(url)
-  await page.waitForFunction(() => window.bench)
-  await page.evaluate((count) => window.bench.prepare(count), nodes)
+  const load = async () => {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 }
+    })
+    page.on('pageerror', ({ message }) => errors.push(message))
+    await page.goto(url)
+    await page.waitForFunction(() => window.bench)
+    await page.evaluate((count) => window.bench.prepare(count), nodes)
+    return page
+  }
+  const page = await load()
   const { node, far, failed } = await page.evaluate(() => window.bench.target())
   const opened = await page.evaluate(() => window.bench.open('teams'))
   const look = () => page.evaluate(() => window.bench.look())
@@ -136,5 +142,15 @@ async function once(browser, url, nodes) {
     return failed.length > 0 && failed.every((id) => ids.includes(id))
   })
   await page.close()
+
+  // The same data in an app that knows no groups.
+  const bare = await load()
+  const found = await bare.evaluate(() => window.bench.open('overview'))
+  tasks['open it without own groups'] = {
+    steps: 0,
+    ...found,
+    solved: (await bare.evaluate(() => window.bench.look())).shown <= 50
+  }
+  await bare.close()
   return { tasks, errors }
 }

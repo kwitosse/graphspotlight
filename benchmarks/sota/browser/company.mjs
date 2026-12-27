@@ -65,5 +65,5 @@ export function groupByTeam(nodes) {
         nodeIds: [id]
       })
   }
-  return [...groups.values()]
+  return [...groups.values()].map((group) => ({ ...group, showAmount: true }))
 }
