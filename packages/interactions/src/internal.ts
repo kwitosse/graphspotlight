@@ -65,6 +65,7 @@ export {
 export { attachGraphResultList } from './result-list.js'
 export {
   createGraphInputController,
+  DEFAULT_INPUT_POLICY,
   loadRegionGesture
 } from './pointer-controller.js'
 export {

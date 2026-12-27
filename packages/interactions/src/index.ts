@@ -158,6 +158,7 @@ export {
   isGraphWheelTarget,
   isGraphGestureEscape
 } from './dom.js'
+export type { GraphSnapDragPolicy } from './snap-policy.js'
 export { resolveRegionSelectionPolicy } from './region-policy.js'
 export {
   queryRegionSelection,
