@@ -167,8 +167,8 @@ result with forces. This leaves fewer folds and crossings than
 positions are its starting point. Use `createForceLayout()` to tune distances.
 
 When new data replaces a graph that was arranged automatically, the nodes stay
-close to where they were. If up to about a fifth of the nodes are new or gone,
-only nodes near a change move, and all others keep their exact place. Changes to
+close to where they were. If up to about a fifth of the nodes are new, gone
+or linked differently, only nodes near a change move, and all others keep their exact place. Changes to
 names or other data move nothing. To get the same with your own
 `createInitialLayout()`, pass the old positions:
 

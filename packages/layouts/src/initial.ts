@@ -307,11 +307,12 @@ function* arrange(
     nodes.every(({ position }) => position === null)
   ) {
     const lengths = Float64Array.from(distances)
+    yield
     const points = yield* updateLocally({
       keys: nodes.map(({ key }) => key),
       links,
       lengths: isLarge
-        ? makeRoomAroundBusyNodes(nodes.length, links, radii, lengths)
+        ? yield* makeRoomAroundBusyNodes(nodes.length, links, radii, lengths)
         : lengths,
       radii,
       charge: options.chargeStrength,
@@ -458,7 +459,7 @@ function* arrangeLarge(
   const source = Uint32Array.from(links, (link) => link[0])
   const target = Uint32Array.from(links, (link) => link[1])
   yield
-  const length = makeRoomAroundBusyNodes(count, links, radii, distances)
+  const length = yield* makeRoomAroundBusyNodes(count, links, radii, distances)
   yield
   const phase = placed
     ? REARRANGING_LARGE
@@ -492,13 +493,14 @@ function* arrangeLarge(
 }
 
 /** The neighbors of a busy node need a circle around it that holds them all. */
-function makeRoomAroundBusyNodes(
+function* makeRoomAroundBusyNodes(
   count: number,
   links: readonly (readonly [number, number])[],
   radii: readonly number[],
   distances: Float64Array
-): Float64Array {
+): Generator<void, Float64Array> {
   const degree = countNeighbors(count, links)
+  yield
   return distances.map((distance, link) => {
     const [a, b] = links[link]!
     const room = Math.max(radii[a]!, radii[b]!)
