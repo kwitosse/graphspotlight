@@ -12,6 +12,7 @@ import type {
   MissPickResult,
   NodePickResult
 } from '@graphspotlight/renderer'
+import { followMembers, type GroupMemberPlaces } from './group-follow.js'
 import {
   evaluateGrouping,
   groupViewNodeId,
@@ -229,6 +230,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private edgeAggregation?: NormalizedAggregation<NodeData, EdgeData>
   private groupingRevision = 0
   private syntheticPositions = new Map<string, Point | null>()
+  private memberPlaces: GroupMemberPlaces = new Map()
 
   constructor(
     source: GraphSnapshot<NodeData, EdgeData>,
@@ -490,6 +492,9 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
 
   applySyntheticPositions(updates: readonly NodePositionUpdate[]): void {
     this.assertActive()
+    const places = new Map(this.memberPlaces)
+    for (const update of updates) places.delete(String(update.id))
+    this.memberPlaces = places
     for (const update of updates)
       this.syntheticPositions.set(
         String(update.id),
@@ -684,6 +689,15 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
           ? undefined
           : evaluateProjection(options.source, nodes, edges, projection)
       if (projected) edges = projected.edges
+      const followed =
+        grouping === undefined
+          ? undefined
+          : followMembers(
+              options.source,
+              grouping,
+              this.syntheticPositions,
+              this.memberPlaces
+            )
       const grouped =
         grouping === undefined
           ? undefined
@@ -692,7 +706,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
               nodes,
               edges,
               grouping,
-              this.syntheticPositions,
+              followed!.positions,
               aggregation === undefined
                 ? undefined
                 : {
@@ -774,6 +788,10 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       )
 
       this.viewVersion = nextViewVersion
+      if (followed !== undefined) {
+        this.syntheticPositions = followed.positions
+        this.memberPlaces = followed.places
+      }
       const configuredGroups = new Set(
         grouping?.groups.map((group) => groupViewNodeId(group.id)) ?? []
       )
@@ -861,6 +879,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.currentSnapshot = null
     this.state = null
     this.syntheticPositions.clear()
+    this.memberPlaces = new Map()
   }
 }
 

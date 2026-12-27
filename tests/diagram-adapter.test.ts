@@ -212,6 +212,33 @@ main@{ animate: true }`)
     expect(issues).toHaveLength(1)
   })
 
+  it('reads the directions of subgraphs apart from that of the diagram', () => {
+    const result = parseMermaid(`flowchart TB
+subgraph kitchen
+  direction LR
+  dough --> oven
+  subgraph ovens
+    direction BT
+    oven
+  end
+end
+subgraph empty
+  direction LR
+end
+kitchen2 --> dough`)
+    if (!result.ok) throw new Error('not read')
+    expect(result.document.direction).toBe('TB')
+    // An empty subgraph is a node.
+    expect(result.document.groupDirections).toEqual({
+      kitchen: 'LR',
+      ovens: 'BT'
+    })
+    expect(result.issues).toEqual([])
+    expect(parseMermaid('flowchart LR\nsubgraph a\nb\nend')).not.toHaveProperty(
+      'document.groupDirections'
+    )
+  })
+
   it('skips settings and comments without moving lines', () => {
     const { title, direction, lines, messages } = open(
       parseMermaid(`---

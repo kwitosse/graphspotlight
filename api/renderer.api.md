@@ -954,6 +954,12 @@ interface GraphColorTheme {
     };
 }
 
+// GraphGroupDragOptions
+interface GraphGroupDragOptions {
+    readonly groupId: string;
+    readonly maxDragViewNodes?: number;
+}
+
 // GraphImageAssetFallback
 interface GraphImageAssetFallback {
     readonly ownerType: 'edge' | 'node';
@@ -1139,6 +1145,7 @@ type GraphNodeDragGroupStart = {
 // GraphNodeDragGroupState
 interface GraphNodeDragGroupState {
     readonly members: readonly GraphNodeDragGroupMember[];
+    readonly groupId?: string;
     readonly delta: Readonly<Point>;
     readonly skipped: Readonly<Record<string, number>>;
     readonly reason?: string;

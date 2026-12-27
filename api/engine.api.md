@@ -422,6 +422,8 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     // @internal
     captureRegionSelection(options?: GraphRegionCaptureOptions): GraphRegionCaptureStart;
     startNodeDragGroup(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
+    startGroupDrag(options: GraphGroupDragOptions): GraphNodeDragGroupStart;
+    pickGroup(point: Readonly<ScreenPoint>, options?: GraphGroupBoxPadding): string | null;
     canDragNode(id: GraphId): boolean;
     updateNodePosition(id: GraphId, position: Point): void;
     applyLayoutResult(result: CustomLayoutResult, options?: Omit<GraphEngineLayoutOptions, 'measureNodes'>): GraphEngineLayoutApplication;
@@ -807,6 +809,18 @@ interface GraphGroupBackgroundOptions {
     readonly stroke?: string;
 }
 
+// GraphGroupBoxPadding
+interface GraphGroupBoxPadding {
+    readonly padding?: number;
+    readonly nestedPadding?: number;
+}
+
+// GraphGroupDragOptions
+interface GraphGroupDragOptions {
+    readonly groupId: string;
+    readonly maxDragViewNodes?: number;
+}
+
 // GraphGroupStyle
 interface GraphGroupStyle {
     readonly color?: string;
@@ -1112,6 +1126,7 @@ type GraphNodeDragGroupStart = {
 // GraphNodeDragGroupState
 interface GraphNodeDragGroupState {
     readonly members: readonly GraphNodeDragGroupMember[];
+    readonly groupId?: string;
     readonly delta: Readonly<Point>;
     readonly skipped: Readonly<Record<string, number>>;
     readonly reason?: string;

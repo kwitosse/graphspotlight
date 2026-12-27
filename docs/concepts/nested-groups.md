@@ -54,7 +54,8 @@ Source selections remain recoverable while hidden. Selecting a group does not
 select members. Expanding a selected group retires that synthetic selection.
 Layouts write visible source positions to the store and group positions to
 view-owned memory. Expand/collapse preserves hidden source positions and group
-positions. Group backgrounds have no independent layout constraints or dragging.
+positions. When all nodes of a closed group move by the same distance, its own
+node moves along.
 
 ```ts
 import { createGroupBackgroundLayer } from '@graphspotlight/engine'
@@ -144,6 +145,31 @@ The room fits the default `padding` of 28 and `nestedPadding` of 24 of the
 framework components. Boxes can touch when you raise `padding` by more than 10.
 Nodes that you drag afterwards can also make boxes overlap.
 
+### Turn a group
+
+A group can run in another direction than the rest of the graph, like a
+`direction` in a Mermaid subgraph. Name it in `groupDirections`:
+
+```ts
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+const layout = createHierarchicalLayout({
+  direction: 'TB',
+  groupDirections: { kitchen: 'LR' }
+})
+```
+
+- Groups inside follow the group around them, unless you name them as well.
+- Edges from outside still end at their node. They cross the border in front of
+  it, or beside it when other nodes are in the way.
+- `firstLayer`, `mainPath` and the other rules apply inside a turned group on
+  their own.
+- An entry for a closed or unknown group has no effect.
+
+<a href="../../storybook/?path=/story/pizza-night--turn-and-move" target="_self">Turn the kitchen of a pizza service</a>.
+
+### Layouts that ignore groups
+
 The tree, radial, concentric, constrained DAG, force, grid and circular layouts
 ignore open groups on their own. They place every node as if there were no
 groups, so boxes can overlap and contain nodes of others. Wrap them to keep each
@@ -178,6 +204,40 @@ In the framework components, opening a group runs the layout again when its node
 have no place yet, or when a layout ran while the group was closed. With an
 engine, or after you add groups to a graph that is already arranged, run the
 layout yourself.
+
+## Drag a group by its box
+
+People move a node by dragging it. With `dragGroups`, they also move a group by
+the background of its box or by its name, and a closed group by its node:
+
+```tsx
+<Graph
+  graph={graph}
+  groups={groups}
+  interactive={{ dragGroups: true }}
+  onNodeDragEnd={({ group }) => {
+    if (group?.groupId) console.log(group.groupId, group.members)
+  }}
+/>
+```
+
+It is off by default, because a drag on a box then no longer moves the camera.
+Beside the boxes it still does. The innermost box under the pointer moves, with
+all groups inside it. A group can have up to 2,048 nodes. The other groups stay
+where they are, so boxes can overlap afterwards.
+
+The node events report the drag. `group.groupId` names the group, `group.members`
+lists all of its nodes, also hidden ones, and `nodeId` is the first of them. An
+[undo step](../guides/editing.md#undo-and-redo) with these members takes the whole
+drag back. During a running simulation, only the visible nodes move along.
+
+The option works in all four framework components. With `attachGraphInput`, pass
+the paddings of your boxes if you changed them:
+`policy: { dragGroups: { padding: 28, nestedPadding: 24 } }`.
+
+Dragging needs a steady hand. People can also select the nodes of a group and
+move them with the [button for moving](accessibility-and-input.md#move-nodes-without-dragging) and the arrow
+keys.
 
 ## Inspect relationship types separately
 

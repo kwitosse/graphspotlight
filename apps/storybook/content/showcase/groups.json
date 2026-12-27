@@ -46,5 +46,13 @@
     "title": "Color groups and sum up closed ones",
     "description": "Give every department a color and show headcount and cost when it is closed.",
     "search": "group style color border summary count aggregate collapsed groups createGroupedLayout tree circular force layout compound"
+  },
+  {
+    "id": "pizza-night--turn-and-move",
+    "file": "PizzaNight",
+    "task": "layout",
+    "title": "Turn a group and move it by its box",
+    "description": "Run one group from left to right inside a top-down picture and drag whole boxes.",
+    "search": "groupDirections dragGroups subgraph direction mermaid compound swimlane drag group box undo createEditHistory"
   }
 ]

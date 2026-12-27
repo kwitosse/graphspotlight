@@ -6,6 +6,7 @@ import {
   MAX_CLEARANCE,
   MAX_LANE_SPACING,
   passages,
+  portsOf,
   rankAt,
   type Obstacle,
   type RankedBox,
@@ -95,7 +96,7 @@ export function routeOrthogonalEdges(
   }: RankedEdge) =>
     JSON.stringify([
       ...[sourceKey, targetKey].sort(),
-      sourcePort ?? targetPort ?? ''
+      ...portsOf(sourcePort, targetPort)
     ])
   for (const edge of edges) {
     const pair = pairOf(edge)
@@ -167,13 +168,22 @@ export function routeOrthogonalEdges(
 
   // The larger family of an edge decides whose line it joins.
   const families = new Map<string, number>()
-  const familyKey = (key: string, gap: number, leaves: boolean) =>
-    JSON.stringify([key, gap, leaves])
+  const familyKey = (
+    key: string,
+    port: number | undefined,
+    gap: number,
+    leaves: boolean
+  ) => JSON.stringify([key, gap, leaves, ...portsOf(port, undefined)])
   for (const { edge, steps, alone } of planned) {
     if (!alone) continue
     for (const key of [
-      familyKey(edge.sourceKey, steps[0].gap, true),
-      familyKey(edge.targetKey, steps[steps.length - 1].gap, false)
+      familyKey(edge.sourceKey, edge.sourcePort, steps[0].gap, true),
+      familyKey(
+        edge.targetKey,
+        edge.targetPort,
+        steps[steps.length - 1].gap,
+        false
+      )
     ])
       families.set(key, (families.get(key) ?? 0) + 1)
   }
@@ -183,9 +193,11 @@ export function routeOrthogonalEdges(
       if (from === to) return
       const names = alone
         ? [
-            ...(index === 0 ? [familyKey(edge.sourceKey, gap, true)] : []),
+            ...(index === 0
+              ? [familyKey(edge.sourceKey, edge.sourcePort, gap, true)]
+              : []),
             ...(index === steps.length - 1
-              ? [familyKey(edge.targetKey, gap, false)]
+              ? [familyKey(edge.targetKey, edge.targetPort, gap, false)]
               : [])
           ]
         : []

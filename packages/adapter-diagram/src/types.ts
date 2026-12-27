@@ -23,6 +23,11 @@ export interface DiagramDocument {
   readonly groups: readonly DiagramGroup[]
   /** Reading direction, when the text names one. */
   readonly direction?: DiagramDirection
+  /**
+   * The directions of Mermaid subgraphs that name their own, by group ID. Fits
+   * the `groupDirections` of `createHierarchicalLayout`.
+   */
+  readonly groupDirections?: Readonly<Record<string, DiagramDirection>>
   readonly title?: string
   /** One-based lines that mention a node or create an edge, by ID. */
   readonly lines: {

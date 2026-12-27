@@ -75,6 +75,40 @@ const GROUP_NODE_PREFIX = '["graphora","group",'
 export const isGroupViewNode = (key: string): boolean =>
   key.startsWith(GROUP_NODE_PREFIX)
 
+/** The group around each group. */
+export function groupParents({
+  groups
+}: GraphViewGrouping): ReadonlyMap<string, string | undefined> {
+  return new Map(groups.map(({ id, parentId }) => [id, parentId]))
+}
+
+/** The keys of the closed nodes of a group and of all groups around it. */
+export function groupKeysAround(
+  parents: ReadonlyMap<string, string | undefined>,
+  groupId: string
+): string[] {
+  const keys: string[] = []
+  for (
+    let id: string | undefined = groupId;
+    id !== undefined;
+    id = parents.get(id)
+  )
+    keys.push(groupViewNodeId(id))
+  return keys
+}
+
+/** The ids of all nodes in a group and in the groups inside it. */
+export function groupMemberIds(
+  grouping: GraphViewGrouping,
+  groupId: string
+): GraphId[] {
+  const key = groupViewNodeId(groupId)
+  const parents = groupParents(grouping)
+  return grouping.groups.flatMap(({ id, nodeIds }) =>
+    groupKeysAround(parents, id).includes(key) ? (nodeIds ?? []) : []
+  )
+}
+
 function freezeAttributes(
   attributes: Readonly<GraphAttributes>
 ): Readonly<GraphAttributes> {

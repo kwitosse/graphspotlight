@@ -44,6 +44,7 @@ import type {
   ViewportSize,
   GraphRegionCaptureOptions,
   GraphRegionCaptureStart,
+  GraphGroupDragOptions,
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupStart
 } from '@graphspotlight/renderer'
@@ -135,6 +136,7 @@ import {
   animateViewport,
   startSimulation,
   captureRegionSelection,
+  startGroupDrag,
   startNodeDragGroup,
   cancelPositionWork
 } from './engine-position-work.js'
@@ -157,6 +159,7 @@ import type {
   GraphDiagnosticsReadOptions,
   GraphEngineDiagnostics
 } from './diagnostics.js'
+import { pickGroupBox, type GraphGroupBoxPadding } from './group-layer.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
@@ -1114,6 +1117,28 @@ export class GraphEngine<
     options: GraphNodeDragGroupOptions
   ): GraphNodeDragGroupStart {
     return startNodeDragGroup(this.state, options)
+  }
+
+  /**
+   * Input-host hook: a drag of all nodes in a view group. Hidden ones move along,
+   * and so does the node of a closed group.
+   */
+  startGroupDrag(options: GraphGroupDragOptions): GraphNodeDragGroupStart {
+    return startGroupDrag(this.state, options)
+  }
+
+  /**
+   * The id of the innermost open group whose box contains a point on the
+   * surface, or null. The name on the top border counts as well. Pass the
+   * paddings of the boxes that you draw. They default to those of
+   * `createGroupBackgroundLayer`.
+   */
+  pickGroup(
+    point: Readonly<ScreenPoint>,
+    options: GraphGroupBoxPadding = {}
+  ): string | null {
+    assertActive(this.state)
+    return pickGroupBox(this, point, options)?.id ?? null
   }
 
   /** Input-host hook: controlled/fixed nodes are rejected before a drag begins. */

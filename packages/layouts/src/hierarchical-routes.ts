@@ -627,13 +627,21 @@ export function passages(
   return places
 }
 
+/** Edges between other places of the same nodes do not share a way. */
+export function portsOf(
+  source: number | undefined,
+  target: number | undefined
+): readonly number[] {
+  return [source, target].flatMap((port) => port ?? [])
+}
+
 function pairKey(edge: RankedEdge): string {
   const { sourceKey, targetKey, sourcePort, targetPort } = edge
   return JSON.stringify([
     ...(sourceKey < targetKey
       ? [sourceKey, targetKey]
       : [targetKey, sourceKey]),
-    sourcePort ?? targetPort ?? ''
+    ...portsOf(sourcePort, targetPort)
   ])
 }
 

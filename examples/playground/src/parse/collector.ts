@@ -81,7 +81,9 @@ export class Collector {
     if (line) this.edgeLines.set(id, line)
   }
 
-  finish(extra: Pick<Parsed, 'direction' | 'columns'> = {}): Parsed {
+  finish(
+    extra: Pick<Parsed, 'direction' | 'groupDirections' | 'columns'> = {}
+  ): Parsed {
     const nodes = [...this.nodes.values()]
     if (
       nodes.length === 0 &&

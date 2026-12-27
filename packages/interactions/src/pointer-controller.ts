@@ -17,6 +17,7 @@ import {
   createEdgeAutoPan
 } from '@graphspotlight/renderer/internal'
 import type {
+  GraphGroupDragOptions,
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
   GraphNodeDragGroupStart,
@@ -67,6 +68,12 @@ export interface SharedScrollOptions {
   readonly wheelHint?: string
   /** Shown for one finger. An empty string shows none. Defaults to English. */
   readonly touchHint?: string
+}
+
+/** Paddings of the group boxes on screen. */
+export interface GraphGroupDragArea {
+  readonly padding?: number
+  readonly nestedPadding?: number
 }
 
 export interface GraphInputPolicy {
@@ -124,6 +131,14 @@ export interface GraphInputPolicy {
   readonly dragThresholdPx?: number
   readonly longPressMs?: number
   readonly dragSelectedNodes?: boolean
+  /**
+   * Lets people drag an open group by its box and a closed one by its node. All
+   * nodes inside move along. A drag on the background of a box then moves the
+   * group instead of the camera. Pass the paddings of the boxes when they differ
+   * from those of `createGroupBackgroundLayer`; the framework components do so.
+   * Off by default.
+   */
+  readonly dragGroups?: boolean | GraphGroupDragArea
   readonly maxDragNodes?: number
   readonly maxDragSelectionIds?: number
   readonly maxDragViewNodes?: number
@@ -175,6 +190,10 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   startNodeDragGroup?(
     options: GraphNodeDragGroupOptions
   ): GraphNodeDragGroupStart
+  /** The innermost open group whose box contains a point. */
+  pickGroup?(point: Readonly<Point>, area: GraphGroupDragArea): string | null
+  /** Starts a drag of all nodes in a group. */
+  startGroupDrag?(options: GraphGroupDragOptions): GraphNodeDragGroupStart
   captureRegionSelection?(
     options: GraphRegionCaptureOptions
   ): GraphRegionCaptureStart
@@ -367,6 +386,8 @@ export function createGraphInputController<N, E>(
     session: GraphNodeDragGroupSession
     grab: Readonly<Point>
     input: GraphPointerInput
+    /** The members of a view group instead of the selection. */
+    isViewGroup: boolean
     off: () => void
   } | null = null
   let gestureRevision = 0
@@ -515,6 +536,7 @@ export function createGraphInputController<N, E>(
       dragThresholdPx: 4,
       longPressMs: 500,
       dragSelectedNodes: false,
+      dragGroups: false as boolean | GraphGroupDragArea,
       maxDragNodes: 256,
       maxDragSelectionIds: 4096,
       maxDragViewNodes: 20000,
@@ -578,6 +600,12 @@ export function createGraphInputController<N, E>(
       throw new Error('Invalid graph pointer policy.')
     if (
       typeof result.dragSelectedNodes !== 'boolean' ||
+      (typeof result.dragGroups !== 'boolean' &&
+        (typeof result.dragGroups !== 'object' ||
+          ![
+            result.dragGroups.padding ?? 0,
+            result.dragGroups.nestedPadding ?? 0
+          ].every((value) => value >= 0 && value < Infinity))) ||
       ![
         [result.maxDragNodes, 2048],
         [result.maxDragSelectionIds, 16384],
@@ -1289,6 +1317,69 @@ export function createGraphInputController<N, E>(
       }
     }
   }
+  /** Takes over a drag of several nodes. False when it has ended already. */
+  const ownGroup = (
+    session: GraphNodeDragGroupSession,
+    input: GraphPointerInput,
+    isViewGroup: boolean
+  ): boolean => {
+    const captured: NonNullable<typeof group> = {
+      session,
+      grab: screenToWorld(host.getViewport(), input.point),
+      input,
+      isViewGroup,
+      off: () => {}
+    }
+    group = captured
+    captured.off = session.onEnd((state) => {
+      if (group === captured) cancel(state.reason)
+    })
+    return group === captured && pointers.has(input.pointerId)
+  }
+  /** Starts to drag the group under the pointer. False when there is none. */
+  const startViewGroup = (
+    input: GraphPointerInput,
+    picked: PickResult<N, E> | null,
+    p: ReturnType<typeof policy>
+  ): boolean => {
+    const { provenance } = (picked ?? {}) as {
+      provenance?: { kind: string; groupId?: string }
+    }
+    const groupId =
+      picked?.type === 'node'
+        ? provenance?.kind === 'group'
+          ? provenance.groupId
+          : undefined
+        : host.pickGroup?.(
+            input.point,
+            typeof p.dragGroups === 'object' ? p.dragGroups : {}
+          )
+    if (groupId === undefined || groupId === null) return false
+    const result = host.startGroupDrag?.({
+      groupId,
+      maxDragViewNodes: p.maxDragViewNodes
+    }) ?? { ok: false as const, reason: 'unsupported-host' }
+    if (!result.ok) {
+      options.onDragGroupReject?.(result.reason)
+      return false
+    }
+    if (!ownGroup(result.session, input, true)) return true
+    // The first member stands for the group in the events.
+    const [first] = result.session.getState().members
+    const viewport = host.getViewport()
+    drag = startNodeDrag({
+      nodeId: first.id,
+      nodePosition: first.position,
+      screenPoint: input.point,
+      viewport,
+      pointerId: input.pointerId
+    }).state
+    dragData = undefined
+    restoreDragOnCancel = p.dragCancelBehavior === 'restore'
+    const observe = options.onDragLifecycle
+    dragLifecycle = observe ? { observe, viewport, started: false } : undefined
+    return true
+  }
   const cancel = (reason = 'cancelled', hostActive = true): void => {
     if (region) {
       const owned = region,
@@ -1571,17 +1662,7 @@ export function createGraphInputController<N, E>(
             options.onDragGroupReject?.(result.reason)
             return false
           }
-          group = {
-            session: result.session,
-            grab: screenToWorld(host.getViewport(), input.point),
-            input,
-            off: () => {}
-          }
-          const captured = group
-          captured.off = result.session.onEnd((state) => {
-            if (group === captured) cancel(state.reason)
-          })
-          if (group !== captured || !pointers.has(input.pointerId)) return false
+          if (!ownGroup(result.session, input, false)) return false
         }
         const anchor = group?.session
           .getState()
@@ -1607,6 +1688,13 @@ export function createGraphInputController<N, E>(
           cancel()
           return false
         }
+      } else if (
+        !modifiedClickSelection &&
+        p.drag &&
+        p.dragGroups !== false &&
+        startViewGroup(input, picked, p)
+      ) {
+        if (group === null || !pointers.has(input.pointerId)) return false
       } else if (p.pan && !modifiedClickSelection) beginPan(input)
       if (input.pointerType === 'touch') {
         const previous = host.getInteractionState()
@@ -1699,7 +1787,9 @@ export function createGraphInputController<N, E>(
       if (
         tracked &&
         ownedGroup &&
-        (!p.drag || !p.dragSelectedNodes || !ownedGroup.session.isCurrent())
+        (!p.drag ||
+          !(ownedGroup.isViewGroup ? p.dragGroups : p.dragSelectedNodes) ||
+          !ownedGroup.session.isCurrent())
       ) {
         if (group === ownedGroup)
           cancel(ownedGroup.session.getState().reason ?? 'policy-changed')

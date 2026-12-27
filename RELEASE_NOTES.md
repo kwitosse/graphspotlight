@@ -40,6 +40,9 @@ Saved positions stay as they are. Everything else can look different after the u
   screen. Without it, React and Vue still start from the positions in your data.
 - New nodes prefer a free place whose edges cross no other node, so they can land
   elsewhere than before.
+- The node of a closed group moves along when all nodes inside move by the same
+  distance. Before, it stayed at its old place.
+- A `direction` inside a Mermaid subgraph is read. It no longer appears in `issues`.
 - Setting `layout` back to `undefined` arranges the graph again if your data has no
   positions. Before, open groups could stay on top of each other.
 
@@ -51,6 +54,12 @@ Saved positions stay as they are. Everything else can look different after the u
   exported image leaves the components out.
 - **Groups in React:** `collapseOnClick` opens and closes a group with a click on its
   box. `rearrangeOnCollapse={false}` leaves the other nodes in place.
+- **Direction per group:** `groupDirections` of the hierarchical layout runs a group
+  from left to right inside a picture from top to bottom, for example. `parseMermaid`
+  returns the directions of subgraphs in the same form.
+- **Drag a group by its box:** `dragGroups` in the option `interactive` moves a group with
+  everything in it, in all four frameworks and with `attachGraphInput`. Closed groups
+  move by their node. Undo takes one step.
 - **Go to a hidden node in React:** `centerOnNode(id, { reveal: true })` opens closed
   groups and branches first.
 - **Moving between layouts:** `animate: true` in `layoutOptions` moves nodes, bent

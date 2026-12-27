@@ -63,7 +63,10 @@ type FactoryName = keyof typeof factories
  * and the generated code both read it, so they show the same picture.
  */
 export interface Presentation {
-  layout: { factory: FactoryName; options: Record<string, string | number> }
+  layout: {
+    factory: FactoryName
+    options: Record<string, string | number | Record<string, string>>
+  }
   theme: {
     backgroundColor: string
     node: {
@@ -202,6 +205,9 @@ function layoutFor(parsed: Parsed, settings: Resolved): Presentation['layout'] {
         factory: 'createHierarchicalLayout',
         options: {
           direction: settings.direction,
+          ...(parsed.groupDirections && {
+            groupDirections: parsed.groupDirections
+          }),
           rankSpacing: scaled(across ? 160 : 86),
           nodeSpacing: scaled((across ? 76 : 105) + extra)
         }

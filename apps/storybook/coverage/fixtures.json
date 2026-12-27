@@ -52,6 +52,7 @@
   "graphology-adapter": "integration",
   "graphology-snapshot-bridge": "integration",
   "grid-layout": "layout",
+  "group-drag": "edit",
   "group-styles": "visuals",
   "grouped-layout": "layout",
   "grouped-view": "explore",

@@ -59,6 +59,9 @@ Hidden, filtered, synthetic and fixed/controlled simulation nodes are excluded;
 the terminal group report explains exclusions. Nodes outside the viewport can
 still belong to the visible view. Core numeric/string ID aliases share one owner.
 
+To drag a [view group](nested-groups.md#drag-a-group-by-its-box) by its box, use
+`dragGroups`. It needs no selection.
+
 All members use one cumulative world delta from the initial pointer grab and
 the current camera, preserving relative positions during pan/zoom. Each changed
 movement publishes one atomic position batch, including a final distinct pointer

@@ -50,6 +50,8 @@ export class Builder {
   readonly issues: Issues
   title: string | undefined
   direction: DiagramDirection | undefined
+  /** By the id of the subgraph. */
+  readonly groupDirections = new Map<string, DiagramDirection>()
   private readonly edgeIds = new Set<string>()
   private readonly nodeLines = new Map<string, number[]>()
   private readonly edgeLines = new Map<string, number>()
@@ -202,6 +204,10 @@ export class Builder {
   }
 
   finish(): DiagramResult {
+    // An empty subgraph is a node, which has no direction.
+    const turned = [...this.groupDirections].filter(([id]) =>
+      this.groups.has(id)
+    )
     return Object.freeze({
       ok: true,
       document: Object.freeze({
@@ -225,6 +231,9 @@ export class Builder {
         },
         groups: Object.freeze(this.sortedGroups()),
         ...(this.direction ? { direction: this.direction } : {}),
+        ...(turned.length > 0 && {
+          groupDirections: Object.freeze(Object.fromEntries(turned))
+        }),
         ...(this.title ? { title: this.title } : {}),
         lines: Object.freeze({ nodes: this.nodeLines, edges: this.edgeLines })
       }),

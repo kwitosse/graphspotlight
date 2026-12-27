@@ -58,7 +58,8 @@ import {
   reportFailedDataFilters,
   updateGraphPresentation,
   type GraphPresentation,
-  type ParentFill
+  type ParentFill,
+  withGroupBoxes
 } from '@graphspotlight/engine/internal'
 import type {
   GraphContextMenuRequest,
@@ -318,6 +319,7 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   dragThresholdPx: 4,
   longPressMs: 500,
   dragSelectedNodes: false,
+  dragGroups: false,
   maxDragNodes: 256,
   maxDragSelectionIds: 4096,
   maxDragViewNodes: 20000,
@@ -909,7 +911,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
         current.renderer,
         {
           policy: () => {
-            const policy = resolveInteractionOptions(props.interactive)
+            const policy = withGroupBoxes(
+              resolveInteractionOptions(props.interactive),
+              props.groupBackground
+            )
             return {
               ...policy,
               longPressMs: hasListener('onLongPress') ? policy.longPressMs : 0

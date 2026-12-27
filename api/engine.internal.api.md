@@ -121,6 +121,11 @@ function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeDat
 
 // updateGraphViewport
 function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { center, zoom, minZoom, maxZoom }: ViewportPartial): ViewportState | null;
+
+// withGroupBoxes @internal
+function withGroupBoxes<Policy extends {
+    readonly dragGroups?: GraphGroupBoxPadding | boolean;
+}>(policy: Policy, background: GraphGroupBoxPadding | boolean | undefined): Policy;
 ```
 
 ## Used by the exports, but not exported

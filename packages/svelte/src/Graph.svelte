@@ -24,6 +24,7 @@
     reportFailedDataFilters,
     updateGraphPresentation,
     updateGraphViewport,
+    withGroupBoxes,
     type GraphPresentation
   } from '@graphspotlight/engine/internal'
   import type { GraphDomInputHandle, GraphItemListHandle, SelectionState } from '@graphspotlight/interactions'
@@ -110,7 +111,7 @@
     }
   })
 
-  const policy = () => resolveGraphInputPolicy(props.interactive)
+  const policy = () => withGroupBoxes(resolveGraphInputPolicy(props.interactive), props.groupBackground)
   const preserves = () => props.graphUpdatePolicy === 'preserve'
   const appOwnsCamera = () =>
     props.viewport !== undefined || props.defaultViewport !== undefined
