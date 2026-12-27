@@ -25,6 +25,12 @@ export default defineConfig({
         './packages/renderer/src/pdf.ts',
         import.meta.url
       ).pathname,
+      // Without the browser condition this is the empty server version, and
+      // the client build of Svelte then cannot walk the page.
+      'svelte/internal/init-operations': new URL(
+        './node_modules/svelte/src/internal/init-operations.js',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/svelte': new URL(
         './packages/svelte/src/index.ts',
         import.meta.url

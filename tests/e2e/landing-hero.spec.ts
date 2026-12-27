@@ -34,6 +34,17 @@ test('the services are large enough to read and touch', async ({ page }) => {
   await openHome(page)
   for (const width of [320, 390, 768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 })
+    // The Canvas follows its host a moment after the resize.
+    await expect
+      .poll(() =>
+        page
+          .locator('#hero-graph')
+          .evaluate(
+            (host) =>
+              host.querySelector('canvas')!.clientWidth === host.clientWidth
+          )
+      )
+      .toBe(true)
     const points = await Promise.all(
       serviceIds.map((id) => servicePoint(page, id))
     )

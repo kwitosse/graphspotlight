@@ -116,7 +116,14 @@ function createCollapseControlLayer<Id, N, E>(
           const entry = mounted.get(control.key) ?? create(control)
           entry.control = control
           const { button, sign } = entry
-          button.setAttribute('aria-label', control.name)
+          // A name has to contain the visible text, here the number of hidden
+          // nodes. Speech control finds the button by it.
+          button.setAttribute(
+            'aria-label',
+            /\d/.test(control.text)
+              ? `${control.name} ${control.text}`
+              : control.name
+          )
           button.setAttribute('aria-expanded', String(!control.collapsed))
           const shift = control.align === 'center' ? '-50%' : '0'
           button.style.transform = `translate(${x}px,${y}px) translate(${shift},-50%)`
