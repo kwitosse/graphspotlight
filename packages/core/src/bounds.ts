@@ -51,38 +51,29 @@ export class BoundsTracker {
 
   move(before: Point | null, after: Point | null): void {
     if (before === after) return
-    if (before) this.leave(before)
-    if (after) this.enter(after)
+    if (before && !this.isInside(before)) this.value = undefined
+    if (!after || this.isInside(after)) return
+    const bounds = this.value
+    this.value =
+      bounds &&
+      createBounds(
+        Math.min(bounds.minX, after.x),
+        Math.min(bounds.minY, after.y),
+        Math.max(bounds.maxX, after.x),
+        Math.max(bounds.maxY, after.y)
+      )
+    // The first position of a graph.
+    this.value ??= undefined
   }
 
-  private leave({ x, y }: Point): void {
+  private isInside({ x, y }: Point): boolean {
     const bounds = this.value
-    if (
-      bounds &&
+    return (
+      !!bounds &&
       x > bounds.minX &&
       x < bounds.maxX &&
       y > bounds.minY &&
       y < bounds.maxY
     )
-      return
-    this.value = undefined
-  }
-
-  private enter({ x, y }: Point): void {
-    const bounds = this.value
-    if (bounds === undefined) return
-    if (bounds === null) this.value = createBounds(x, y, x, y)
-    else if (
-      x < bounds.minX ||
-      x > bounds.maxX ||
-      y < bounds.minY ||
-      y > bounds.maxY
-    )
-      this.value = createBounds(
-        Math.min(bounds.minX, x),
-        Math.min(bounds.minY, y),
-        Math.max(bounds.maxX, x),
-        Math.max(bounds.maxY, y)
-      )
   }
 }

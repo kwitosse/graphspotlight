@@ -120,12 +120,6 @@ function createSnapshot<NodeData, EdgeData>(
   })
 }
 
-/**
- * After removals, only records that leave the store need their final `index`.
- * Without it, a removal and the next change stay cheap in a large graph.
- */
-type IndexNeed = 'any-index' | 'final-index'
-
 type GraphEventListener<NodeData, EdgeData> = (
   event: GraphEvent<NodeData, EdgeData>
 ) => void
@@ -144,6 +138,27 @@ function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
 
 function throwGraphError(issue: GraphIssue): never {
   throw new GraphError([issue])
+}
+
+const INVALID_CODES = {
+  node: 'INVALID_NODE',
+  edge: 'INVALID_EDGE',
+  graph: 'INVALID_GRAPH'
+} as const
+
+function throwInvalid(
+  itemType: keyof typeof INVALID_CODES,
+  message: string,
+  field?: string,
+  itemId?: GraphId
+): never {
+  throwGraphError({
+    code: INVALID_CODES[itemType],
+    message,
+    itemType,
+    itemId,
+    field
+  })
 }
 
 function validatePoint(
@@ -178,13 +193,12 @@ function validateLabel(
   itemId: GraphId | undefined
 ): void {
   if (label !== undefined && typeof label !== 'string')
-    throwGraphError({
-      code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
-      message: `${itemType === 'node' ? 'Node' : 'Edge'} label must be a string or undefined.`,
+    throwInvalid(
       itemType,
-      itemId,
-      field: 'label'
-    })
+      `${itemType === 'node' ? 'Node' : 'Edge'} label must be a string or undefined.`,
+      'label',
+      itemId
+    )
 }
 
 function validateDirected(
@@ -192,13 +206,12 @@ function validateDirected(
   itemId: GraphId | undefined
 ): void {
   if (directed !== undefined && typeof directed !== 'boolean')
-    throwGraphError({
-      code: 'INVALID_EDGE',
-      message: 'Edge directed flag must be a boolean.',
-      itemType: 'edge',
-      itemId,
-      field: 'directed'
-    })
+    throwInvalid(
+      'edge',
+      'Edge directed flag must be a boolean.',
+      'directed',
+      itemId
+    )
 }
 
 /** The values of an added item that `createGraphNode` and `createGraphEdge` copy. */
@@ -218,13 +231,41 @@ function validateAttributes(
   itemType: 'node' | 'edge'
 ): void {
   if (!isRecord(attributes)) {
-    throwGraphError({
-      code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
-      message: `${itemType === 'node' ? 'Node' : 'Edge'} attributes must be an object.`,
+    throwInvalid(
       itemType,
-      field: 'attributes'
-    })
+      `${itemType === 'node' ? 'Node' : 'Edge'} attributes must be an object.`,
+      'attributes'
+    )
   }
+}
+
+function withAttributes<Item extends { readonly attributes: GraphAttributes }>(
+  item: Item,
+  itemType: 'node' | 'edge',
+  attributes: GraphAttributes,
+  mode: AttributeUpdateMode
+): Item {
+  validateAttributes(attributes, itemType)
+  validateAttributeUpdateMode(mode, itemType)
+  return Object.freeze({
+    ...item,
+    attributes: Object.freeze({
+      ...(mode === 'merge' ? item.attributes : undefined),
+      ...attributes
+    })
+  })
+}
+
+function withPosition<NodeData>(
+  node: GraphNode<NodeData>,
+  position: Point | null
+): GraphNode<NodeData> {
+  validatePoint(position, node.id, { allowNull: true })
+  return Object.freeze({
+    ...node,
+    position: position && Object.freeze({ x: position.x, y: position.y }),
+    needsLayout: position === null
+  })
 }
 
 type KeyTest = (key: InternalGraphId) => boolean
@@ -235,20 +276,11 @@ function validateNewNode(
   isTaken: KeyTest
 ): InternalGraphId {
   if (!isRecord(node)) {
-    throwGraphError({
-      code: 'INVALID_NODE',
-      message: 'Node must be an object.',
-      itemType: 'node'
-    })
+    throwInvalid('node', 'Node must be an object.')
   }
 
   if (!isValidGraphId(node.id)) {
-    throwGraphError({
-      code: 'INVALID_NODE',
-      message: 'Node must have a string or finite number id.',
-      itemType: 'node',
-      field: 'id'
-    })
+    throwInvalid('node', 'Node must have a string or finite number id.', 'id')
   }
 
   if (node.position !== undefined) {
@@ -273,42 +305,35 @@ function validateNewNode(
 /** Checks an edge before it is added, apart from an id that is taken. */
 function validateNewEdge(edge: RawEdge<unknown>, hasNode: KeyTest) {
   if (!isRecord(edge)) {
-    throwGraphError({
-      code: 'INVALID_EDGE',
-      message: 'Edge must be an object.',
-      itemType: 'edge'
-    })
+    throwInvalid('edge', 'Edge must be an object.')
   }
 
   const itemId = isValidGraphId(edge.id) ? edge.id : undefined
 
   if (edge.id !== undefined && !isValidGraphId(edge.id)) {
-    throwGraphError({
-      code: 'INVALID_EDGE',
-      message: 'Edge id must be a string or finite number when provided.',
-      itemType: 'edge',
-      field: 'id'
-    })
+    throwInvalid(
+      'edge',
+      'Edge id must be a string or finite number when provided.',
+      'id'
+    )
   }
 
   if (!isValidGraphId(edge.source)) {
-    throwGraphError({
-      code: 'INVALID_EDGE',
-      message: 'Edge source must be a string or finite number node id.',
-      itemType: 'edge',
-      itemId,
-      field: 'source'
-    })
+    throwInvalid(
+      'edge',
+      'Edge source must be a string or finite number node id.',
+      'source',
+      itemId
+    )
   }
 
   if (!isValidGraphId(edge.target)) {
-    throwGraphError({
-      code: 'INVALID_EDGE',
-      message: 'Edge target must be a string or finite number node id.',
-      itemType: 'edge',
-      itemId,
-      field: 'target'
-    })
+    throwInvalid(
+      'edge',
+      'Edge target must be a string or finite number node id.',
+      'target',
+      itemId
+    )
   }
   validateEdgeValues(edge)
 
@@ -377,12 +402,11 @@ function validateAttributeUpdateMode(
   itemType: 'node' | 'edge'
 ): void {
   if (mode !== 'merge' && mode !== 'replace') {
-    throwGraphError({
-      code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
-      message: 'Attribute update mode must be "merge" or "replace".',
+    throwInvalid(
       itemType,
-      field: 'mode'
-    })
+      'Attribute update mode must be "merge" or "replace".',
+      'mode'
+    )
   }
 }
 
@@ -564,7 +588,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   removeNode(id: GraphId): GraphMutationResult {
-    const node = this.getRequiredNode(id, 'any-index')
+    const node = this.findRequiredNode(id)
     const { nodes, edges, edgeIndexes, bounds } = this.state
     const removedEdges = edgeIndexes
       .keys('incident', node.key)
@@ -602,7 +626,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   removeEdge(id: GraphId): GraphMutationResult {
-    const edge = this.getRequiredEdge(id, 'any-index')
+    const edge = this.findRequiredEdge(id)
 
     this.removeEdges([edge])
 
@@ -641,17 +665,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     mode: AttributeUpdateMode = 'merge'
   ): GraphMutationResult {
     const node = this.getRequiredNode(id)
-    validateAttributes(attributes, 'node')
-    validateAttributeUpdateMode(mode, 'node')
-
-    const nextAttributes =
-      mode === 'merge' ? { ...node.attributes, ...attributes } : attributes
-    const nextNode: GraphNode<NodeData> = Object.freeze({
-      ...node,
-      attributes: Object.freeze({ ...nextAttributes })
-    })
-
-    return this.replaceNode(nextNode, 'attributes')
+    return this.replaceNode(
+      withAttributes(node, 'node', attributes, mode),
+      'attributes'
+    )
   }
 
   updateEdgeAttributes(
@@ -660,30 +677,15 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     mode: AttributeUpdateMode = 'merge'
   ): GraphMutationResult {
     const edge = this.getRequiredEdge(id)
-    validateAttributes(attributes, 'edge')
-    validateAttributeUpdateMode(mode, 'edge')
-
-    const nextAttributes =
-      mode === 'merge' ? { ...edge.attributes, ...attributes } : attributes
-    const nextEdge: GraphEdge<EdgeData> = Object.freeze({
-      ...edge,
-      attributes: Object.freeze({ ...nextAttributes })
-    })
-
-    return this.replaceEdge(nextEdge, 'attributes')
+    return this.replaceEdge(
+      withAttributes(edge, 'edge', attributes, mode),
+      'attributes'
+    )
   }
 
   updateNodePosition(id: GraphId, position: Point | null): GraphMutationResult {
-    const node = this.getRequiredNode(id, 'any-index')
-    validatePoint(position, node.id, { allowNull: true })
-
-    const nextPosition =
-      position === null ? null : Object.freeze({ x: position.x, y: position.y })
-    const nextNode: GraphNode<NodeData> = Object.freeze({
-      ...node,
-      position: nextPosition,
-      needsLayout: nextPosition === null
-    })
+    const node = this.findRequiredNode(id)
+    const nextNode = withPosition(node, position)
 
     this.replaceNodes([nextNode])
 
@@ -722,8 +724,8 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         })
       }
 
-      const node = this.getRequiredNode(update.id, 'any-index')
-      validatePoint(update.position, node.id, { allowNull: true })
+      const node = this.findRequiredNode(update.id)
+      const nextNode = withPosition(node, update.position)
 
       if (nextNodes.has(node.key)) {
         throwGraphError({
@@ -735,14 +737,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         })
       }
 
-      const position =
-        update.position === null
-          ? null
-          : Object.freeze({ x: update.position.x, y: update.position.y })
-      nextNodes.set(
-        node.key,
-        Object.freeze({ ...node, position, needsLayout: position === null })
-      )
+      nextNodes.set(node.key, nextNode)
       nodeIds.push(node.id)
       nodeKeys.push(node.key)
     }
@@ -775,31 +770,20 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     options: GraphBatchOptions = {}
   ): GraphBatchMutationResult {
     if (!Array.isArray(operations)) {
-      throwGraphError({
-        code: 'INVALID_GRAPH',
-        message: 'Batch operations must be an array.',
-        itemType: 'graph',
-        field: 'operations'
-      })
+      throwInvalid('graph', 'Batch operations must be an array.', 'operations')
     }
     if (!isRecord(options)) {
-      throwGraphError({
-        code: 'INVALID_GRAPH',
-        message: 'Batch options must be an object.',
-        itemType: 'graph',
-        field: 'options'
-      })
+      throwInvalid('graph', 'Batch options must be an object.', 'options')
     }
     if (
       options.id !== undefined &&
       (typeof options.id !== 'string' || options.id.length === 0)
     ) {
-      throwGraphError({
-        code: 'INVALID_GRAPH',
-        message: 'Batch id must be a nonempty string when provided.',
-        itemType: 'graph',
-        field: 'id'
-      })
+      throwInvalid(
+        'graph',
+        'Batch id must be a nonempty string when provided.',
+        'id'
+      )
     }
 
     const onCommit = (
@@ -807,15 +791,6 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         [captureBatchCommit]?: (result: GraphBatchMutationResult) => void
       }
     )[captureBatchCommit]
-    if (onCommit !== undefined && typeof onCommit !== 'function') {
-      throwGraphError({
-        code: 'INVALID_GRAPH',
-        message: 'Batch onCommit must be a function when provided.',
-        itemType: 'graph',
-        field: 'onCommit'
-      })
-    }
-
     const queuedOperations = [...operations]
     const operationCount = queuedOperations.length
     const batchId =
@@ -839,30 +814,15 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       Set<InternalGraphId>
     >()
     let generatedEdgeSequence = this.nextGeneratedEdgeSequence
-    const affectedNodeIds: GraphId[] = []
-    const affectedEdgeIds: GraphId[] = []
-    const affectedNodeKeys = new Set<InternalGraphId>()
-    const affectedEdgeKeys = new Set<InternalGraphId>()
-    const reasons: GraphBatchReason[] = []
-    const reasonSet = new Set<GraphBatchReason>()
+    const affectedNodes = new Map<InternalGraphId, GraphId>()
+    const affectedEdges = new Map<InternalGraphId, GraphId>()
+    const reasons = new Set<GraphBatchReason>()
 
-    const affectNode = (node: GraphNode<NodeData>): void => {
-      if (!affectedNodeKeys.has(node.key)) {
-        affectedNodeKeys.add(node.key)
-        affectedNodeIds.push(node.id)
-      }
+    const affectNode = ({ key, id }: GraphNode<NodeData>): void => {
+      if (!affectedNodes.has(key)) affectedNodes.set(key, id)
     }
-    const affectEdge = (edge: GraphEdge<EdgeData>): void => {
-      if (!affectedEdgeKeys.has(edge.key)) {
-        affectedEdgeKeys.add(edge.key)
-        affectedEdgeIds.push(edge.id)
-      }
-    }
-    const addReason = (reason: GraphBatchReason): void => {
-      if (!reasonSet.has(reason)) {
-        reasonSet.add(reason)
-        reasons.push(reason)
-      }
+    const affectEdge = ({ key, id }: GraphEdge<EdgeData>): void => {
+      if (!affectedEdges.has(key)) affectedEdges.set(key, id)
     }
     const originalIncident = (key: InternalGraphId) =>
       original.edgeIndexes.keys('incident', key)
@@ -898,12 +858,11 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     for (const [operationIndex, operation] of queuedOperations.entries()) {
       const candidate: unknown = operation
       if (!isRecord(candidate) || typeof candidate.type !== 'string') {
-        throwGraphError({
-          code: 'INVALID_GRAPH',
-          message: `Batch operation at index ${operationIndex} must have a type.`,
-          itemType: 'graph',
-          field: 'type'
-        })
+        throwInvalid(
+          'graph',
+          `Batch operation at index ${operationIndex} must have a type.`,
+          'type'
+        )
       }
 
       switch (operation.type) {
@@ -917,7 +876,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           draftNodes.add(node)
           draftIncidentEdgeKeys.set(key, new Set())
           affectNode(node)
-          addReason('node:add')
+          reasons.add('node:add')
           break
         }
         case 'add-edge': {
@@ -937,14 +896,12 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
               typeof rawEdge.id !== 'string' ||
               !rawEdge.id.startsWith(GENERATED_EDGE_ID_PREFIX))
           ) {
-            throwGraphError({
-              code: 'INVALID_EDGE',
-              message:
-                'Restoring a generated edge ID requires a supplied generated ID.',
-              itemType: 'edge',
-              itemId,
-              field: 'id'
-            })
+            throwInvalid(
+              'edge',
+              'Restoring a generated edge ID requires a supplied generated ID.',
+              'id',
+              itemId
+            )
           }
           const generatingId = rawEdge.id === undefined
           const edgeId =
@@ -967,14 +924,14 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
             edgeId
           )
           affectEdge(edge)
-          addReason('edge:add')
+          reasons.add('edge:add')
           break
         }
         case 'remove-node': {
           const node = requiredNode(operation.id)
           draftNodes.remove(node.key)
           affectNode(node)
-          addReason('node:remove')
+          reasons.add('node:remove')
           const incidentEdgeKeys =
             draftIncidentEdgeKeys.get(node.key) ?? originalIncident(node.key)
           draftIncidentEdgeKeys.delete(node.key)
@@ -983,7 +940,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
             if (edge === undefined) continue
             removeDraftEdge(edge)
             affectEdge(edge)
-            addReason('edge:remove')
+            reasons.add('edge:remove')
           }
           break
         }
@@ -991,7 +948,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           const edge = requiredEdge(operation.id)
           removeDraftEdge(edge)
           affectEdge(edge)
-          addReason('edge:remove')
+          reasons.add('edge:remove')
           break
         }
         case 'update-node-label': {
@@ -999,7 +956,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           validateLabel(operation.label, 'node', node.id)
           draftNodes.replace(Object.freeze({ ...node, label: operation.label }))
           affectNode(node)
-          addReason('node:update')
+          reasons.add('node:update')
           break
         }
         case 'update-edge-label': {
@@ -1007,7 +964,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           validateLabel(operation.label, 'edge', edge.id)
           draftEdges.replace(Object.freeze({ ...edge, label: operation.label }))
           affectEdge(edge)
-          addReason('edge:update')
+          reasons.add('edge:update')
           break
         }
         case 'update-edge-endpoints': {
@@ -1029,95 +986,68 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           draftEdges.replace(next)
           attachDraftEdge(next)
           affectEdge(edge)
-          addReason('edge:update')
+          reasons.add('edge:update')
           break
         }
         case 'update-node-data': {
           const node = requiredNode(operation.id)
           draftNodes.replace(Object.freeze({ ...node, data: operation.data }))
           affectNode(node)
-          addReason('node:update')
+          reasons.add('node:update')
           break
         }
         case 'update-edge-data': {
           const edge = requiredEdge(operation.id)
           draftEdges.replace(Object.freeze({ ...edge, data: operation.data }))
           affectEdge(edge)
-          addReason('edge:update')
+          reasons.add('edge:update')
           break
         }
         case 'update-node-attributes': {
           const node = requiredNode(operation.id)
-          const mode = operation.mode ?? 'merge'
-          validateAttributes(operation.attributes, 'node')
-          validateAttributeUpdateMode(mode, 'node')
-          const attributes =
-            mode === 'merge'
-              ? { ...node.attributes, ...operation.attributes }
-              : operation.attributes
           draftNodes.replace(
-            Object.freeze({
-              ...node,
-              attributes: Object.freeze({ ...attributes })
-            })
+            withAttributes(
+              node,
+              'node',
+              operation.attributes,
+              operation.mode ?? 'merge'
+            )
           )
           affectNode(node)
-          addReason('node:update')
+          reasons.add('node:update')
           break
         }
         case 'update-edge-attributes': {
           const edge = requiredEdge(operation.id)
-          const mode = operation.mode ?? 'merge'
-          validateAttributes(operation.attributes, 'edge')
-          validateAttributeUpdateMode(mode, 'edge')
-          const attributes =
-            mode === 'merge'
-              ? { ...edge.attributes, ...operation.attributes }
-              : operation.attributes
           draftEdges.replace(
-            Object.freeze({
-              ...edge,
-              attributes: Object.freeze({ ...attributes })
-            })
+            withAttributes(
+              edge,
+              'edge',
+              operation.attributes,
+              operation.mode ?? 'merge'
+            )
           )
           affectEdge(edge)
-          addReason('edge:update')
+          reasons.add('edge:update')
           break
         }
         case 'update-node-position': {
           const node = requiredNode(operation.id)
-          validatePoint(operation.position, node.id, { allowNull: true })
-          const position =
-            operation.position === null
-              ? null
-              : Object.freeze({
-                  x: operation.position.x,
-                  y: operation.position.y
-                })
-          draftNodes.replace(
-            Object.freeze({
-              ...node,
-              position,
-              needsLayout: position === null
-            })
-          )
+          draftNodes.replace(withPosition(node, operation.position))
           affectNode(node)
-          addReason('position:update')
+          reasons.add('position:update')
           break
         }
         default:
-          throwGraphError({
-            code: 'INVALID_GRAPH',
-            message: `Unknown batch operation type ${JSON.stringify(candidate.type)} at index ${operationIndex}.`,
-            itemType: 'graph',
-            field: 'type'
-          })
+          throwInvalid(
+            'graph',
+            `Unknown batch operation type ${JSON.stringify(candidate.type)} at index ${operationIndex}.`,
+            'type'
+          )
       }
     }
 
-    const frozenNodeIds = Object.freeze(affectedNodeIds)
-    const frozenEdgeIds = Object.freeze(affectedEdgeIds)
-    const frozenReasons = Object.freeze(reasons)
+    const frozenReasons = Object.freeze([...reasons])
     const { bounds, edgeIndexes } = original
     draftNodes.apply({
       removed: (nodes) => {
@@ -1141,8 +1071,8 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     const batch = {
       batchId,
       operationCount,
-      affectedNodeIds: frozenNodeIds,
-      affectedEdgeIds: frozenEdgeIds
+      affectedNodeIds: Object.freeze([...affectedNodes.values()]),
+      affectedEdgeIds: Object.freeze([...affectedEdges.values()])
     }
     const result = this.commit(
       [
@@ -1243,40 +1173,16 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     }
 
     const nodeKey = normalizeGraphId(nodeId)
-
-    if (!this.state.nodes.has(nodeKey)) {
-      return []
-    }
-
-    const neighborKeys: InternalGraphId[] = []
-    const seen = new Set<InternalGraphId>()
-
-    const addNeighbor = (key: InternalGraphId): void => {
-      if (key === nodeKey || seen.has(key)) {
-        return
-      }
-
-      seen.add(key)
-      neighborKeys.push(key)
-    }
-
-    if (direction === 'out' || direction === 'both') {
-      for (const edge of this.getOutgoingEdges(nodeId)) {
-        addNeighbor(edge.targetKey)
-      }
-    }
-
-    if (direction === 'in' || direction === 'both') {
-      for (const edge of this.getIncomingEdges(nodeId)) {
-        addNeighbor(edge.sourceKey)
-      }
-    }
-
-    return Object.freeze(
-      neighborKeys
-        .map((key) => this.state.nodes.get(key))
-        .filter((node): node is GraphNode<NodeData> => node !== undefined)
-    )
+    const neighbors = new Set<InternalGraphId>()
+    if (direction !== 'in')
+      for (const edge of this.getOutgoingEdges(nodeId))
+        neighbors.add(edge.targetKey)
+    if (direction !== 'out')
+      for (const edge of this.getIncomingEdges(nodeId))
+        neighbors.add(edge.sourceKey)
+    neighbors.delete(nodeKey)
+    const { nodes } = this.state
+    return Object.freeze([...neighbors].map((key) => nodes.get(key)!))
   }
 
   getEdgesBetween(
@@ -1290,10 +1196,6 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     const sourceKey = normalizeGraphId(sourceId)
     const targetKey = normalizeGraphId(targetId)
-
-    if (!this.state.nodes.has(sourceKey) || !this.state.nodes.has(targetKey)) {
-      return []
-    }
 
     return this.resolveEdges(
       options.directed === false
@@ -1343,24 +1245,14 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       return []
     }
 
-    const nodeKey = normalizeGraphId(nodeId)
-
-    if (!this.state.nodes.has(nodeKey)) {
-      return []
-    }
-
-    return this.resolveEdges(this.edgeKeys(index, nodeKey))
+    return this.resolveEdges(this.edgeKeys(index, normalizeGraphId(nodeId)))
   }
 
   private resolveEdges(
     edgeKeys: readonly InternalGraphId[]
   ): readonly GraphEdge<EdgeData>[] {
     const { edges } = this.state
-    return Object.freeze(
-      edgeKeys
-        .map((key) => edges.get(key))
-        .filter((edge): edge is GraphEdge<EdgeData> => edge !== undefined)
-    )
+    return Object.freeze(edgeKeys.map((key) => edges.get(key)!))
   }
 
   private replaceNodes(replacements: Iterable<GraphNode<NodeData>>): void {
@@ -1377,24 +1269,24 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     this.state.edgeIndexes.remove(removed)
   }
 
-  private getRequiredNode(
-    id: GraphId,
-    index: IndexNeed = 'final-index'
-  ): GraphNode<NodeData> {
-    const { nodes } = this.state
-    return requireItem(id, 'node', (key) =>
-      index === 'any-index' ? nodes.find(key) : nodes.get(key)
-    )
+  /** A node that leaves the store, so its `index` has to be right. */
+  private getRequiredNode(id: GraphId): GraphNode<NodeData> {
+    this.state.nodes.closeHoles()
+    return this.findRequiredNode(id)
   }
 
-  private getRequiredEdge(
-    id: GraphId,
-    index: IndexNeed = 'final-index'
-  ): GraphEdge<EdgeData> {
-    const { edges } = this.state
-    return requireItem(id, 'edge', (key) =>
-      index === 'any-index' ? edges.find(key) : edges.get(key)
-    )
+  private getRequiredEdge(id: GraphId): GraphEdge<EdgeData> {
+    this.state.edges.closeHoles()
+    return this.findRequiredEdge(id)
+  }
+
+  /** After removals, the `index` may be too high until the next read. */
+  private findRequiredNode(id: GraphId): GraphNode<NodeData> {
+    return requireItem(id, 'node', (key) => this.state.nodes.find(key))
+  }
+
+  private findRequiredEdge(id: GraphId): GraphEdge<EdgeData> {
+    return requireItem(id, 'edge', (key) => this.state.edges.find(key))
   }
 
   private replaceNode(
