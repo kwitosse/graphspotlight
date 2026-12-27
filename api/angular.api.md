@@ -391,6 +391,7 @@ class GraphDetailsComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
     readonly fields: import("@angular/core").InputSignal<boolean>;
     readonly connections: import("@angular/core").InputSignal<boolean>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphDetailsTexts | undefined>;
     readonly itemChange: import("@angular/core").OutputEmitterRef<Item | null>;
     constructor();
@@ -413,6 +414,11 @@ class GraphDetailsComponent {
         };
         "labels": {
             "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
             "isSignal": true;
             "required": false;
         };
@@ -547,6 +553,7 @@ type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 class GraphHiddenNoteComponent {
     readonly position: import("@angular/core").InputSignal<"bottom" | "static" | GraphPanelPosition>;
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly filtered: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphHiddenNoteTexts | undefined>;
     readonly hiddenItemsChange: import("@angular/core").OutputEmitterRef<Readonly<Required<import("@graphspotlight/engine").GraphItemIds>>>;
     constructor();
@@ -554,6 +561,11 @@ class GraphHiddenNoteComponent {
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphHiddenNoteComponent, "graphspotlight-hidden-note", never, {
         "engine": {
             "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "filtered": {
+            "alias": "filtered";
             "isSignal": true;
             "required": false;
         };
@@ -949,6 +961,7 @@ class GraphSearchComponent {
     readonly edges: import("@angular/core").InputSignal<boolean>;
     readonly maxResults: import("@angular/core").InputSignal<number | undefined>;
     readonly zoom: import("@angular/core").InputSignal<number | undefined>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphSearchTexts | undefined>;
     readonly result: import("@angular/core").OutputEmitterRef<Item>;
     focus(): void;
@@ -971,6 +984,11 @@ class GraphSearchComponent {
         };
         "maxResults": {
             "alias": "maxResults";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
             "isSignal": true;
             "required": false;
         };

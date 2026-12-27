@@ -7,6 +7,7 @@ import {
   itemName,
   keepAttributes,
   markRow,
+  openItem,
   paintPanel,
   PANEL_STYLE,
   placeList,
@@ -46,6 +47,12 @@ export interface GraphSearchControlOptions<
    * Defaults to 1.
    */
   readonly zoom?: number
+  /**
+   * Opens the closed groups around a result, so that it leads to the node
+   * itself. Off by default: the result then leads to the closed group. Needs
+   * groups that a `Graph` component or `createGraphStructure` keeps.
+   */
+  readonly openGroups?: boolean
   /** Translate the texts. */
   readonly labels?: GraphSearchTexts
   /** Called when a person chooses a result, after it is selected. */
@@ -85,7 +92,8 @@ function rank(name: string, query: string): number {
 /**
  * Turns an element into a search field for the graph. Arrow keys and Enter, or
  * a click, choose a result. The graph then selects it and moves to it. A result
- * in a closed group leads to the group. Works with every renderer.
+ * in a closed group leads to the group, or opens it with `openGroups`. Works
+ * with every renderer.
  */
 export function attachGraphSearch<NodeData, EdgeData>(
   element: HTMLElement,
@@ -107,6 +115,7 @@ export function attachGraphSearch<NodeData, EdgeData>(
   /** What a click on each row does. Null for a hidden item. */
   let rows: { row: HTMLElement; item: Item; shown: Item | null }[] = []
   let current = -1
+  let stopOpening: (() => void) | undefined
 
   const input = create(document, 'input')
   input.type = 'search'
@@ -274,8 +283,19 @@ export function attachGraphSearch<NodeData, EdgeData>(
     close()
     // The keyboard on the screen would cover the result.
     if (rowHeight() > 40) input.blur()
-    selectItem(engine, shown, options)
-    showItem(engine, shown, options, options.zoom ?? 1)
+    const { zoom = 1 } = options
+    stopOpening?.()
+    stopOpening =
+      options.openGroups &&
+      chosen.item.type === 'node' &&
+      shown.type === 'node' &&
+      shown.node.key !== chosen.item.node.key
+        ? openItem(engine, chosen.item.node.key, options, zoom)
+        : undefined
+    if (!stopOpening) {
+      selectItem(engine, shown, options)
+      showItem(engine, shown, options, zoom)
+    }
     options.onResult?.(chosen.item)
   }
 
@@ -355,6 +375,7 @@ export function attachGraphSearch<NodeData, EdgeData>(
   return Object.assign(
     () => {
       active = false
+      stopOpening?.()
       stopRender()
       stopDestroy()
       for (const part of [input, list, status]) part.remove()

@@ -64,7 +64,7 @@ with these names.
   inside.
 - **Amounts.** The area of a closed group grows with the nodes inside, and the
   button on it shows their number. The edge between two closed groups gets wider
-  with the edges in it. A filter lowers these amounts, and the button then shows
+  and darker with the edges in it. A filter lowers these amounts, and the button then shows
   for example `+12/340`.
 - **Small graphs.** Up to `maxGroupSize` nodes, 200 by default, there are no
   groups and the picture stays as it is.
@@ -98,6 +98,11 @@ page for that time. The result is plain data, so you can
 [create it in a worker](./analytics.md#run-a-long-analysis-in-a-worker). Without
 `groupBy`, a graph whose nodes all link to one center, or to nothing, has no
 groups to find and stays one picture.
+
+To find a node without opening groups by hand, add
+[`<GraphSearch openGroups />` and `<GraphDetails openGroups />`](./explore.md#search).
+The search then leads through all closed groups to the node, and the panel names
+its neighbors in other groups.
 
 For groups of your own, set `showAmount: true` on each
 [group](../concepts/nested-groups.md#show-how-much-a-closed-group-holds) to get

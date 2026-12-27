@@ -449,6 +449,10 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
     labels: {
         type: PropType<GraphDetailsTexts>;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<GraphDetailsPosition>;
@@ -472,6 +476,10 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
     labels: {
         type: PropType<GraphDetailsTexts>;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<GraphDetailsPosition>;
@@ -484,6 +492,7 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
 }>, {
     connections: boolean;
     fields: boolean;
+    openGroups: boolean;
     position: GraphDetailsPosition;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -647,6 +656,10 @@ type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
 // GraphHiddenNote @experimental
 const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    filtered: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     labels: {
         type: PropType<GraphHiddenNoteTexts>;
     };
@@ -662,6 +675,10 @@ const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTy
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     hiddenItemsChange: (_items: GraphHiddenItems) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    filtered: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     labels: {
         type: PropType<GraphHiddenNoteTexts>;
     };
@@ -675,6 +692,7 @@ const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTy
 }>> & Readonly<{
     onHiddenItemsChange?: ((_items: Readonly<Required<import("@graphspotlight/engine").GraphItemIds>>) => any) | undefined;
 }>, {
+    filtered: boolean;
     position: "bottom" | Placement;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -1118,6 +1136,10 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     maxResults: {
         type: NumberConstructor;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<Placement>;
@@ -1146,6 +1168,10 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     maxResults: {
         type: NumberConstructor;
     };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     position: {
         default: string;
         type: PropType<Placement>;
@@ -1163,6 +1189,7 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     onResult?: ((_item: Item) => any) | undefined;
 }>, {
     edges: boolean;
+    openGroups: boolean;
     position: Placement;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 

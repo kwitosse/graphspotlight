@@ -118,12 +118,15 @@ export function closedGroupAttributes(
 /** The width of an edge that shows for how many it stands. */
 export const mergedEdgeAttributes = (
   attributes: Readonly<GraphAttributes>,
-  count: number
+  count: number,
+  /** The number of edges in the strongest one. */
+  most: number
 ): Readonly<GraphAttributes> =>
   Object.freeze({
     [GRAPHORA_STYLE_ATTRIBUTE]: Object.freeze({
       strokeWidth: Math.min(6, 1 + Math.log2(count) / 2),
-      opacity: 0.5
+      // Weak ones stay in the background of a dense picture.
+      opacity: 0.15 + 0.45 * Math.sqrt(count / most)
     }),
     ...attributes
   })

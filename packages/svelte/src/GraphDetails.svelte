@@ -23,6 +23,7 @@
     position: props.position,
     fields: props.fields ?? props.children === undefined,
     connections: props.connections,
+    openGroups: props.openGroups,
     labels: props.labels,
     onItemChange: (next) => {
       item = next

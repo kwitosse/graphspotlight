@@ -54,9 +54,9 @@ export interface GraphViewGroup {
   summary?(nodes: readonly GraphNode[]): string
   /**
    * Shows how much the closed group stands for: the area of its node grows with
-   * the nodes inside, and the edge to another such group gets wider with the
-   * edges in it. Items that a filter hides do not count. Defaults to false.
-   * Saved views do not store it.
+   * the nodes inside, and the edge to another such group gets wider and darker
+   * with the edges in it. Items that a filter hides do not count. Defaults to
+   * false. Saved views do not store it.
    */
   readonly showAmount?: boolean
 }
@@ -503,6 +503,11 @@ export function evaluateGrouping<N, E>(
     projected && new Map(source.edges.map((edge) => [edge.key, edge.id]))
   const outputNodeByKey = new Map(outputNodes.map((n) => [n.key, n]))
   const context = Object.freeze({ sourceVersion: source.version, nodes, edges })
+  const showsAmount = (bucket: { source: string; target: string }) =>
+    amounts.has(bucket.source) && amounts.has(bucket.target)
+  let most = 1
+  for (const bucket of buckets.values())
+    if (showsAmount(bucket)) most = Math.max(most, bucket.originals.length)
   for (const [key, bucket] of buckets) {
     const sourceNode = outputNodeByKey.get(bucket.source)!,
       targetNode = outputNodeByKey.get(bucket.target)!
@@ -523,8 +528,8 @@ export function evaluateGrouping<N, E>(
       originals,
       ({ sourceKey }) => representative.get(sourceKey) !== bucket.source
     )
-    if (amounts.has(bucket.source) && amounts.has(bucket.target))
-      attributes = mergedEdgeAttributes(attributes, originals.length)
+    if (showsAmount(bucket))
+      attributes = mergedEdgeAttributes(attributes, originals.length, most)
     let summary
     if (aggregation) {
       const { config, guard } = aggregation
