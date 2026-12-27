@@ -1,6 +1,8 @@
 import {
   createGridLayout,
+  createHierarchicalLayout,
   createIncrementalLayout,
+  type HierarchicalLayoutOptions,
   type IncrementalLayoutOptions,
   createLayoutInputFromWorkerDto,
   serveLayoutWorker,
@@ -31,6 +33,11 @@ const handler: LayoutWorkerHandler = async (message, control) => {
       incremental.dispose()
     }
   }
+  if (layoutName === 'hierarchy')
+    return createHierarchicalLayout(options as HierarchicalLayoutOptions).run(
+      graph,
+      { geometry, output }
+    )
   if (layoutName === 'retire')
     await new Promise<void>((resolve) => setTimeout(resolve, 75))
   signal.throwIfAborted()

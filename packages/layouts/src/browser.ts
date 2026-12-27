@@ -28,11 +28,13 @@ export type {
 } from './browser-worker.js'
 export {
   BrowserWorkerLayoutTransport,
+  createBrowserWorkerHierarchicalLayout,
   createBrowserWorkerIncrementalLayout,
   createBrowserWorkerLayout
 } from './browser-layout-worker.js'
 export type {
   BrowserLayoutWorkerOwnership,
+  BrowserWorkerHierarchicalLayoutOptions,
   BrowserWorkerIncrementalLayoutOptions,
   BrowserWorkerLayout,
   BrowserWorkerLayoutOptions
