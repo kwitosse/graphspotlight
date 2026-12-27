@@ -10,7 +10,9 @@ export default defineConfig({
   use: {
     viewport: { width: 640, height: 480 },
     launchOptions: {
-      args: ['--enable-unsafe-swiftshader'],
+      // Some machines smooth text of the page in color, but never on a canvas
+      // that lets the page shine through. scripts.spec.ts compares the two.
+      args: ['--enable-unsafe-swiftshader', '--disable-lcd-text'],
       ...(process.env.SOTA_CHROMIUM
         ? { executablePath: process.env.SOTA_CHROMIUM }
         : {})
