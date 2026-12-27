@@ -205,6 +205,8 @@ import {
   createGraphHoverEffects,
   handleGraphWheel,
   attachSharedScroll,
+  DEFAULT_INPUT_POLICY,
+  resolveGraphInputPolicy,
   graphTouchAction,
   isGraphWheelTarget,
   type GraphHoverEffects
@@ -785,40 +787,6 @@ interface Runtime<NodeData, EdgeData> {
 }
 
 type ResolvedInteractionOptions = Required<GraphInputPolicy>
-
-const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
-  hover: true,
-  click: true,
-  selection: true,
-  modifiedClickSelection: false,
-  drag: true,
-  dragCancelBehavior: 'keep',
-  dragGraphUpdate: 'cancel',
-  pan: true,
-  zoom: true,
-  wheelAction: 'zoom',
-  sharedScroll: false,
-  wheelZoomSensitivity: 0.002,
-  wheelZoomDuringGesture: false,
-  wheelLineHeightPx: 16,
-  wheelLineStepFactor: false,
-  pinchZoomSensitivity: 0.002,
-  middleButtonPan: false,
-  doubleClickZoom: false,
-  doubleClickZoomDurationMs: 0,
-  doubleClickZoomGraphUpdates: 'cancel',
-  edgeAutoPan: false,
-  touch: true,
-  touchOwnership: 'graph',
-  dragThresholdPx: 4,
-  longPressMs: 500,
-  dragSelectedNodes: false,
-  dragGroups: false,
-  maxDragNodes: 256,
-  maxDragSelectionIds: 4096,
-  maxDragViewNodes: 20000,
-  regionSelection: false
-})
 
 // Refresh callback props before parent layout effects in a browser. Inspect
 // the realm without invoking a window/document getter in SSR consumers.
@@ -2546,27 +2514,7 @@ function touchActionOf(
 function resolveInteractionOptions(
   input: GraphProps['interactive']
 ): ResolvedInteractionOptions {
-  if (input === false) {
-    return {
-      ...DEFAULT_INTERACTION_OPTIONS,
-      hover: false,
-      click: false,
-      selection: false,
-      drag: false,
-      pan: false,
-      zoom: false,
-      touch: false
-    }
-  }
-
-  if (input === true || input === undefined) {
-    return DEFAULT_INTERACTION_OPTIONS
-  }
-
-  return {
-    ...DEFAULT_INTERACTION_OPTIONS,
-    ...input
-  }
+  return { ...DEFAULT_INPUT_POLICY, ...resolveGraphInputPolicy(input) }
 }
 
 function latestProps<NodeData, EdgeData>(

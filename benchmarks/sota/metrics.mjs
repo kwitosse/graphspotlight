@@ -82,6 +82,14 @@ export function flatten({ area, name, options, result }) {
         }
       }
       break
+    case 'input':
+      for (const [action, { delayMs, workMs }] of Object.entries(
+        result.actions
+      )) {
+        push(`${action} script p95`, workMs.p95, 'ms')
+        push(`${action} frame p95`, delayMs.p95, 'ms')
+      }
+      break
     case 'size':
       for (const [component, { vite }] of Object.entries(result.bundles))
         push(`${component} first download`, vite.first, 'KB', true)

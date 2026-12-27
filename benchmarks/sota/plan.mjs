@@ -206,6 +206,17 @@ export function createPlan({ quick }) {
       frames: quick ? 10 : 30,
       actions: ['pan-little', 'zoom-little']
     })
+  // About a minute each, so only the nightly run has them.
+  if (!quick)
+    for (const nodes of [1000, 10_000])
+      for (const library of [OWN, `${OWN}-webgl`])
+        for (const view of ['all', 1])
+          add(
+            'input',
+            `${nodes}, ${view === 'all' ? 'all in view' : 'near'}`,
+            'input',
+            { library, nodes, view, events: 60 }
+          )
   for (const library of [OWN, `${OWN}-webgl`])
     if (!quick)
       add('leak', library, 'browser', { mode: 'leak', library, nodes: 200 })
