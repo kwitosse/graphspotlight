@@ -30,6 +30,7 @@ installed one. `SOTA_HEADED=1` shows it, which real graphics cards may need.
 | `browser-labels` | The same with names, and 10,000 names in one view          | None                                                                 |
 | `input`          | Mouse, touch and keys: script and delay until the frame    | None                                                                 |
 | `labels`         | Labels that cover each other or vanish while zooming in    | None offers the boxes                                                |
+| `navigation`     | Five tasks in a large graph: what people do and wait for   | None                                                                 |
 | `leak`           | Memory after 100 times create and destroy                  | None                                                                 |
 | `size`           | Download                                                   | See `../library-comparison`                                          |
 
@@ -51,6 +52,12 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
   value says nothing.
 - `input` sends real events at 60 Hz. "script p95" is the work of the events and
   their frame. "frame p95" is the delay until the frame is ready.
+- `navigation` works in a React app with the ready-made parts, as in
+  [the guide](../../docs/guides/explore.md), with 12 departments and 120 teams. The
+  tasks: open the graph, find a service by name, see its neighbors in another
+  team, go back to the overview, and find what failed in a team. A step is one
+  click, one turn of the wheel or one word. The waiting time includes camera
+  moves, but not the time that people need to read.
 - Crossings of graphs with more than 5,000 edges come from a sample.
 - All layouts get the same node sizes. ForceAtlas2 has no unit of length, so its
   result is scaled to a mean edge length of 160.

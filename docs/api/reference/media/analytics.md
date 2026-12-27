@@ -32,6 +32,8 @@ Vanilla/React builder.
 - **Find islands or mutual dependencies.** Use [weak components](#count-degrees-and-find-components)
   for connected islands regardless of direction, or [dependency diagnostics](#weighted-routes-and-dependency-diagnostics)
   for mutual reachability. Both scan the supplied snapshot, so bound its size before running them synchronously.
+- **Open a very large graph.** [createOverviewGroups](./large-graphs.md#start-with-an-overview)
+  makes nested groups that start closed.
 - **Show groups and key nodes.** Start with [optimizeModularity and estimateBetweenness](#show-groups-and-key-nodes).
   They need no tuning for most graphs, and `createAnalysisStyles` turns the result into colors, sizes and a legend.
 - **Compare communities or find dense cores.** Use the <a href="./community-comparison.html" target="_self">community comparison</a>
@@ -353,11 +355,12 @@ scores change by less than `tolerance` in total; with the default they differ by
 less than 0.0000001 from the exact values in our tests. These three do not
 promise the best answer, and their results say so:
 
-| Function              | What is approximate                                                     |
-| --------------------- | ----------------------------------------------------------------------- |
-| `estimateBetweenness` | Scores, unless `exact` is true. It is with `samples` at the node count. |
-| `optimizeModularity`  | The grouping. `modularity` tells how clear it is.                       |
-| `detectCommunities`   | The grouping. Another `seed` can give another one.                      |
+| Function               | What is approximate                                                     |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `estimateBetweenness`  | Scores, unless `exact` is true. It is with `samples` at the node count. |
+| `optimizeModularity`   | The grouping. `modularity` tells how clear it is.                       |
+| `createOverviewGroups` | The grouping, unless `groupBy` names all groups.                        |
+| `detectCommunities`    | The grouping. Another `seed` can give another one.                      |
 
 The tests compare paths, PageRank, betweenness, harmonic reachability, flow,
 cores, bridges, spanning forests and grouping with NetworkX 3.7 on five graphs.
