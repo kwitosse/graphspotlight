@@ -87,6 +87,19 @@ export interface CsvGraphExportOptions {
   readonly delimiter?: string
   /** Prefix potential spreadsheet formulas with an apostrophe. Changes cell text. */
   readonly spreadsheetSafe?: boolean
+  /**
+   * Fields of the node `data` to add as columns: a list, or `'all'`. Lists and
+   * objects become JSON. Without it, no data is written.
+   */
+  readonly nodeFields?: 'all' | readonly string[]
+  /** The same for the edge `data`. */
+  readonly edgeFields?: 'all' | readonly string[]
+}
+
+/** Names of the data fields that hold a value and are not in a table. */
+export interface CsvOmittedFields {
+  readonly nodes: readonly string[]
+  readonly edges: readonly string[]
 }
 
 /** Successful exports always include both tables and their import mappings. */
@@ -95,5 +108,10 @@ export type CsvGraphExportResult =
       readonly ok: true
       readonly nodes: CsvGraphInput['nodes']
       readonly edges: NonNullable<CsvGraphInput['edges']>
+      /**
+       * Data that the tables do not contain. `data` stands for data that is not
+       * an object with fields.
+       */
+      readonly omittedFields: CsvOmittedFields
     }
   | CsvFailure

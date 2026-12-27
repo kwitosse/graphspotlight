@@ -10,24 +10,54 @@ import { CityMap } from './recipes/custom-controls'
 import customSource from './recipes/custom-controls?raw'
 import { ProjectTeam } from './recipes/custom-timeline'
 import customTimelineSource from './recipes/custom-timeline?raw'
+import { mountNetwork } from './recipes/engine-legend'
+import engineLegendSource from './recipes/engine-legend?raw'
 import { GardenNeighbors, GardenSidebar } from './recipes/custom-explore'
 import customExploreSource from './recipes/custom-explore?raw'
 import { mountTrams } from './recipes/engine-explore'
 import engineExploreSource from './recipes/engine-explore?raw'
 import { mountUpgrade } from './recipes/engine-timeline'
 import engineTimelineSource from './recipes/engine-timeline?raw'
+import { FloorPlan } from './recipes/move-without-dragging'
+import moveSource from './recipes/move-without-dragging?raw'
 import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
+import { LargeTransfers, Transfers } from './recipes/filter-range'
+import filterRangeSource from './recipes/filter-range?raw'
+import { NetworkWithoutCameras, OfficeNetwork } from './recipes/hide-nodes'
+import hideNodesSource from './recipes/hide-nodes?raw'
+import { PaperMap, PaperMapInGerman } from './recipes/style-picker'
+import stylePickerSource from './recipes/style-picker?raw'
+import { mountLakes } from './recipes/engine-narrow-down'
+import engineNarrowDownSource from './recipes/engine-narrow-down?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
+import { DataLineage } from './recipes/graph-neighborhood'
+import neighborhoodSource from './recipes/graph-neighborhood?raw'
+import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
+import pinsSource from './recipes/graph-pins?raw'
+import { mountWalk } from './recipes/engine-pins'
+import enginePinsSource from './recipes/engine-pins?raw'
+import { Roastery, RoasteryTour } from './recipes/graph-popover'
+import popoverSource from './recipes/graph-popover?raw'
+import { LargeNetwork, OwnIndicator } from './recipes/graph-loading'
+import loadingSource from './recipes/graph-loading?raw'
+import { mountStations } from './recipes/engine-popover'
+import enginePopoverSource from './recipes/engine-popover?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
 import { GrowingShop } from './recipes/growing-group'
 import growingSource from './recipes/growing-group?raw'
 import { TeamProcess } from './recipes/layered-groups'
 import layeredSource from './recipes/layered-groups?raw'
+import { OutsideLegend, ServiceLegend } from './recipes/graph-legend'
+import legendSource from './recipes/graph-legend?raw'
 import { EuropeanUnion } from './recipes/graph-timeline'
 import timelineSource from './recipes/graph-timeline?raw'
+import { mountShifts } from './recipes/engine-span'
+import engineSpanSource from './recipes/engine-span?raw'
+import { PhoneCalls } from './recipes/timeline-span'
+import spanSource from './recipes/timeline-span?raw'
 import { LiveMessages } from './recipes/live-timeline'
 import liveSource from './recipes/live-timeline?raw'
 
@@ -65,6 +95,336 @@ export const Explore = {
       <Source source={exploreSource} />
     </Chrome>
   )
+}
+
+export const FilterRange = {
+  name: 'Filter by amount or date',
+  render: () => (
+    <Chrome>
+      <h1>Filter by amount or date</h1>
+      <p>
+        Move the handles to keep the transfers between two values. The bars show
+        how many there are. All accounts and transfers are invented.
+      </p>
+      <Transfers />
+      <h2>Start with a range</h2>
+      <p>
+        In German, with the transfers above 500. The app gets each new range.
+      </p>
+      <LargeTransfers />
+      <Source source={filterRangeSource} />
+    </Chrome>
+  )
+}
+
+export const HideNodes = {
+  name: 'Hide nodes or show only a selection',
+  render: () => (
+    <Chrome>
+      <h1>Hide nodes or show only a selection</h1>
+      <p>
+        Right-click a device, or press it for a while, to hide it or to see
+        nothing else. Hold Shift to select several. The note at the bottom
+        undoes each step. The network is invented.
+      </p>
+      <OfficeNetwork />
+      <h2>Start with hidden nodes</h2>
+      <p>In German, without the cameras. The app stores what is hidden.</p>
+      <NetworkWithoutCameras />
+      <Source source={hideNodesSource} />
+    </Chrome>
+  )
+}
+
+export const StylePicker = {
+  name: 'Color and size by data',
+  render: () => (
+    <Chrome>
+      <h1>Color and size by data</h1>
+      <p>
+        Choose what the colors and sizes show. Each choice brings its legend.
+        Point at an entry to find its papers, or click it to hide them. The
+        papers are invented.
+      </p>
+      <PaperMap />
+      <h2>Your own colors and texts</h2>
+      <p>In German, with other colors. The app gets each choice.</p>
+      <PaperMapInGerman />
+      <Source source={stylePickerSource} />
+    </Chrome>
+  )
+}
+
+export const NarrowDownWithoutReact = {
+  name: 'Filter, hide and color without React',
+  render: function NarrowDownWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const filter = useRef<HTMLDivElement>(null)
+    const note = useRef<HTMLDivElement>(null)
+    const picker = useRef<HTMLDivElement>(null)
+    const lakes = useRef<ReturnType<typeof mountLakes>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountLakes(
+        surface.current!,
+        {
+          filter: filter.current!,
+          note: note.current!,
+          picker: picker.current!
+        },
+        setState
+      )
+      lakes.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Filter, hide and color without React</h1>
+        <p>Give the engine an empty element for each part.</p>
+        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+          <div ref={filter} />
+          <div ref={note} />
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Lakes"
+            tabIndex={0}
+            style={{ position: 'relative', flex: 1, minWidth: 0, height: 360 }}
+          />
+          <div>
+            <div ref={picker} />
+          </div>
+        </div>
+        <button type="button" onClick={() => lakes.current?.toggleSmall()}>
+          Shallow lakes only, or all
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.onlySouth()}>
+          Only the south
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.hideDeep()}>
+          Without Deep Lake
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.undo()}>
+          Undo the last step
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.showAll()}>
+          Every lake
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.save()}>
+          Save the view
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.restore()}>
+          Back to the saved view
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.toggleColor()}>
+          Color by country or depth
+        </button>{' '}
+        <button type="button" onClick={() => lakes.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineNarrowDownSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const Neighborhood = {
+  name: 'Focus on the neighborhood of a node',
+  render: () => (
+    <Chrome>
+      <h1>Focus on the neighborhood of a node</h1>
+      <p>
+        Click a table or report to see where its data comes from and who uses
+        it. Set how many steps to follow, and in which direction. The data is
+        invented.
+      </p>
+      <DataLineage />
+      <Source source={neighborhoodSource} />
+    </Chrome>
+  )
+}
+
+export const Popover = {
+  name: 'Show a popover at a node',
+  render: () => (
+    <Chrome>
+      <h1>Show a popover at a node</h1>
+      <p>
+        Click a machine or a belt. The popover stays there while you move or
+        zoom the graph, and never leaves it. The roastery is invented.
+      </p>
+      <Roastery />
+      <h2>A tour that your app controls</h2>
+      <RoasteryTour />
+      <Source source={popoverSource} />
+    </Chrome>
+  )
+}
+
+export const Loading = {
+  name: 'Show that a large graph is on its way',
+  render: () => (
+    <Chrome>
+      <h1>Show that a large graph is on its way</h1>
+      <p>
+        The first layout of 3,000 nodes takes a moment. Until then, a sign tells
+        people that something is happening.
+      </p>
+      <LargeNetwork />
+      <h2>With your own content</h2>
+      <OwnIndicator />
+      <Source source={loadingSource} />
+    </Chrome>
+  )
+}
+
+export const PopoverWithoutReact = {
+  name: 'Popover without React',
+  render: function PopoverWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const stations = useRef<ReturnType<typeof mountStations>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountStations(surface.current!, setState)
+      stations.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Popover without React</h1>
+        <p>
+          Click a weather station to read its temperature. The snowflake is an
+          element of the page that follows the name of the coldest station.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Weather stations"
+          tabIndex={0}
+          style={{ position: 'relative', height: 400 }}
+        />
+        <button type="button" onClick={() => stations.current?.showSummit()}>
+          Show the summit
+        </button>{' '}
+        <button type="button" onClick={() => stations.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Popover state">{state}</output>
+        <Source source={enginePopoverSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const Pins = {
+  name: 'Pin nodes and make room for new ones',
+  render: () => (
+    <Chrome>
+      <h1>Pin nodes and make room for new ones</h1>
+      <p>
+        Drag a node to pin it. Right-click it to pin or unpin it. A pinned node
+        keeps its place when you arrange the graph again. The bakery is
+        invented.
+      </p>
+      <Bakery />
+      <h2>Make room</h2>
+      <p>
+        There is no free spot next to a bed in the middle. The beds around it
+        move aside. Without that, the new building lands far away, outside the
+        beds.
+      </p>
+      <Allotment />
+      <h2>Mark pinned cards</h2>
+      <PinnedCards />
+      <Source source={pinsSource} />
+    </Chrome>
+  )
+}
+
+export const PinsWithoutReact = {
+  name: 'Pin nodes without React',
+  render: function PinsWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const walk = useRef<ReturnType<typeof mountWalk> | null>(null)
+    const [pinned, setPinned] = useState('')
+    const [cause, setCause] = useState('')
+    const [color, setColor] = useState<string>()
+    const [byDrag, setByDrag] = useState(true)
+    useEffect(() => {
+      const own = (walk.current = mountWalk(host.current!, (ids, why) => {
+        setPinned(ids.join(', ') || 'Nothing')
+        setCause(why)
+      }))
+      setColor(own.markerColor)
+      return () => {
+        walk.current = null
+        own.destroy()
+      }
+    }, [])
+    return (
+      <Chrome>
+        <h1>Pin nodes without React</h1>
+        <p>
+          The engine keeps the pins, and your own layout can read them. A saved
+          view brings them back.
+        </p>
+        <div className="catalog-controls">
+          <button
+            type="button"
+            data-primary
+            onClick={() => walk.current?.toggle('Church')}
+          >
+            Pin or unpin the church
+          </button>
+          <button type="button" onClick={() => walk.current?.moveUp('Bridge')}>
+            Move the bridge up
+          </button>
+          <button type="button" onClick={() => walk.current?.addCafe()}>
+            Add a café
+          </button>
+          <button type="button" onClick={() => void walk.current?.arrange()}>
+            Arrange again
+          </button>
+          <button type="button" onClick={() => walk.current?.clear()}>
+            Unpin all
+          </button>
+          <button type="button" onClick={() => walk.current?.save()}>
+            Save the view
+          </button>
+          <button type="button" onClick={() => walk.current?.restore()}>
+            Restore it
+          </button>
+          <label>
+            <input
+              type="checkbox"
+              checked={byDrag}
+              onChange={(event) => {
+                setByDrag(event.target.checked)
+                walk.current?.pinWhatPeopleDrag(event.target.checked)
+              }}
+            />{' '}
+            Pin what people move
+          </label>
+        </div>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Walk through the old town"
+          style={{ position: 'relative', height: 360 }}
+        />
+        <p>
+          <span aria-hidden="true" style={{ color }}>
+            ●
+          </span>{' '}
+          Pinned: <output aria-label="Pinned">{pinned}</output> ({cause})
+        </p>
+        <Source source={enginePinsSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const CustomizeExplore = {
@@ -132,6 +492,9 @@ export const ExploreWithoutReact = {
         </button>{' '}
         <button type="button" onClick={() => trams.current?.toggleLine()}>
           Line 2 on or off
+        </button>{' '}
+        <button type="button" onClick={() => trams.current?.toggleNear()}>
+          Only near the airport
         </button>{' '}
         <button type="button" onClick={() => trams.current?.translate()}>
           Translate
@@ -214,6 +577,21 @@ export const CustomizeControls = {
       </p>
       <CityMap />
       <Source source={customSource} />
+    </Chrome>
+  )
+}
+
+export const MoveWithoutDragging = {
+  name: 'Move nodes without dragging',
+  render: () => (
+    <Chrome>
+      <h1>Move nodes without dragging</h1>
+      <p>
+        Select a room, press the button with the four arrows and click the new
+        place. This helps people who cannot hold a mouse button while they move.
+      </p>
+      <FloorPlan />
+      <Source source={moveSource} />
     </Chrome>
   )
 }
@@ -353,6 +731,117 @@ export const TimelineWithoutReact = {
         </button>{' '}
         <output aria-label="Upgrade state">{state}</output>
         <Source source={engineTimelineSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const TimelineSpan = {
+  name: 'Select a time range and compare',
+  render: () => (
+    <Chrome>
+      <h1>Select a time range and compare</h1>
+      <p>
+        Phone calls in May, all invented. Drag the two handles, or drag between
+        them to move the week. The violet bars show when the selected person was
+        on the phone. Eve only appears in the middle of the month. Select
+        someone else to compare.
+      </p>
+      <PhoneCalls />
+      <Source source={spanSource} />
+    </Chrome>
+  )
+}
+
+export const TimelineSpanWithoutReact = {
+  name: 'Select a time range without React',
+  render: function TimelineSpanWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const bar = useRef<HTMLDivElement>(null)
+    const shifts = useRef<ReturnType<typeof mountShifts>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountShifts(host.current!, bar.current!, setState)
+      shifts.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Select a time range without React</h1>
+        <p>
+          Who works together in an invented café? Drag the handles to choose the
+          hours, or let the range move through the day.
+        </p>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Café shifts"
+          style={{ position: 'relative', height: 320 }}
+        />
+        <div style={{ margin: '12px 0' }}>
+          <div ref={bar} />
+        </div>
+        <button type="button" onClick={() => shifts.current?.lunch()}>
+          Lunch
+        </button>{' '}
+        <output aria-label="Shown hours">{state}</output>
+        <Source source={engineSpanSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const Legend = {
+  name: 'Explain colors, sizes and lines',
+  render: () => (
+    <Chrome>
+      <h1>Explain colors, sizes and lines</h1>
+      <p>
+        The services are invented. The legend uses the same scales as the graph.
+        Point at a kind or a line style to see where it occurs. Click it to hide
+        it, and click again to show it.
+      </p>
+      <ServiceLegend />
+      <h2>Your own entries, next to the graph</h2>
+      <OutsideLegend />
+      <Source source={legendSource} />
+    </Chrome>
+  )
+}
+
+export const LegendWithoutReact = {
+  name: 'Add a legend without React',
+  render: function LegendWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const element = useRef<HTMLDivElement>(null)
+    const network = useRef<ReturnType<typeof mountNetwork>>()
+    const [error, setError] = useState('')
+    useEffect(() => {
+      const mounted = mountNetwork(host.current!, element.current!, setError)
+      network.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Add a legend without React</h1>
+        <p>
+          Give the engine an empty element for the legend. The example is an
+          invented network with its own colors instead of a style scale.
+        </p>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Network"
+          style={{ position: 'relative', height: 320 }}
+        />
+        <div style={{ margin: '12px 0', width: 'fit-content' }}>
+          <div ref={element} />
+        </div>
+        <button type="button" onClick={() => network.current?.addEntry()}>
+          Add an entry
+        </button>
+        {error && <p role="alert">{error}</p>}
+        <Source source={engineLegendSource} />
       </Chrome>
     )
   }

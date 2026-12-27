@@ -33,7 +33,6 @@ import {
 import {
   evaluateProjection,
   normalizeProjection,
-  GraphViewProjectionError,
   type GraphViewProjection,
   type GraphViewProjectionReport,
   type ProjectionViewEdgeProvenance
@@ -60,6 +59,8 @@ export type ViewEdgeProvenance =
         readonly sourceEdgeIds: readonly GraphId[]
       }
       readonly aggregation?: EdgeAggregationSummary
+      /** The paths through hidden nodes that this edge includes. */
+      readonly projections?: readonly ProjectionViewEdgeProvenance[]
       readonly visibleKey: string
       readonly sourceNodeKeys: readonly []
       readonly sourceEdgeKeys: readonly string[]
@@ -142,8 +143,15 @@ export type GraphViewFilter<NodeData = unknown, EdgeData = unknown> =
       ) => boolean
     }
 
-/** The controls that hide items for a while. Each has its own filters. */
-export type GraphFilterControl = 'timeline' | 'list'
+/**
+ * The controls that hide items for a while. Each has its own filters. A graph
+ * can have several legends, so each of them is an object of its own.
+ */
+export type GraphFilterControl =
+  'timeline' | 'hidden' | 'list' | 'neighborhood' | object
+
+/** The timeline comes first, because it reads the whole graph. */
+const FIRST: readonly GraphFilterControl[] = ['timeline', 'hidden']
 
 export type GraphViewPickResult<NodeData = unknown, EdgeData = unknown> =
   | (NodePickResult<NodeData> & {
@@ -204,10 +212,11 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private readonly viewId: string
   private filters: readonly GraphViewFilter<NodeData, EdgeData>[] =
     Object.freeze([])
-  /** Filters of the timeline and the filter list. They are not configuration. */
-  private readonly controlFilters: Partial<
-    Record<GraphFilterControl, readonly GraphViewFilter<NodeData, EdgeData>[]>
-  > = {}
+  /** Filters of the controls. They are not configuration. */
+  private readonly controlFilters = new Map<
+    GraphFilterControl,
+    readonly GraphViewFilter<NodeData, EdgeData>[]
+  >()
   private currentSnapshot: GraphViewSnapshot<NodeData, EdgeData> | null
   private state: GraphViewState<NodeData, EdgeData> | null
   private viewVersion = 0
@@ -303,9 +312,10 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   }
 
   hasFiltersOf(control: GraphFilterControl): boolean {
-    return (this.controlFilters[control] ?? []).length > 0
+    return this.controlFilters.has(control)
   }
 
+  /** An empty list removes the filters of the control. */
   setControlFilters(
     source: GraphSnapshot<NodeData, EdgeData>,
     control: GraphFilterControl,
@@ -314,15 +324,19 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.assertActive()
     this.latestSourceVersion = source.version
     if (this.evaluating) return this.rejectReentrant(source.version)
-    const previous = this.controlFilters[control]
-    this.controlFilters[control] = filters
+    const previous = this.controlFilters.get(control)
+    const apply = (next: typeof previous) => {
+      if (next?.length) this.controlFilters.set(control, next)
+      else this.controlFilters.delete(control)
+    }
+    apply(filters)
     const result = this.evaluate({
       source,
       filters: this.filters,
       configurationChanged: true,
       markStaleOnFailure: false
     })
-    if (!result.ok) this.controlFilters[control] = previous
+    if (!result.ok) apply(previous)
     return result
   }
 
@@ -555,7 +569,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.destroyed = true
     this.evaluationGeneration += 1
     this.filters = Object.freeze([])
-    this.controlFilters.timeline = this.controlFilters.list = undefined
+    this.controlFilters.clear()
     this.grouping = undefined
     this.projection = undefined
     this.edgeAggregation = undefined
@@ -573,10 +587,13 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
 
     try {
       const enabledFilters = [
-        // The timeline comes first, because it reads the whole graph.
-        ...(this.controlFilters.timeline ?? []),
-        ...(this.controlFilters.list ?? []),
-        ...options.filters.filter((filter) => filter.enabled !== false)
+        ...FIRST.flatMap((control) => this.controlFilters.get(control) ?? []),
+        ...[...this.controlFilters].flatMap(([control, filters]) =>
+          FIRST.includes(control) || control === 'neighborhood' ? [] : filters
+        ),
+        ...options.filters.filter((filter) => filter.enabled !== false),
+        // Steps count along what the others leave visible.
+        ...(this.controlFilters.get('neighborhood') ?? [])
       ]
       let nodes = options.source.nodes
       let edges = options.source.edges
@@ -662,11 +679,6 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
               aggregationGuard
             )
       if (aggregated) edges = aggregated.edges
-      if (grouping !== undefined && projection !== undefined)
-        throw new GraphViewProjectionError(
-          'unsupported',
-          'Projection and grouping cannot be combined in this slice.'
-        )
       const projected =
         projection === undefined
           ? undefined
@@ -686,7 +698,11 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
                 : {
                     config: aggregation,
                     guard: aggregationGuard
-                  }
+                  },
+              projected &&
+                new Map(
+                  projected.provenance.map((path) => [path.visibleKey, path])
+                )
             )
       if (grouped !== undefined) {
         nodes = grouped.nodes
@@ -700,12 +716,15 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       const projectionChanged =
         (projected !== undefined ||
           previousSnapshot.projectionReport !== undefined) &&
-        (JSON.stringify(projected?.provenance ?? []) !==
-          JSON.stringify(
-            previousSnapshot.provenance.edges.filter(
-              (p) => p.kind === 'projection'
-            )
-          ) ||
+        // With groups, a path can be part of a merged edge. The comparison of
+        // the whole provenance below notices its changes.
+        ((grouped === undefined &&
+          JSON.stringify(projected?.provenance ?? []) !==
+            JSON.stringify(
+              previousSnapshot.provenance.edges.filter(
+                (p) => p.kind === 'projection'
+              )
+            )) ||
           JSON.stringify(projected?.report) !==
             JSON.stringify(previousSnapshot.projectionReport))
       const membershipChanged =

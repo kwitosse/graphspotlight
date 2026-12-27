@@ -38,9 +38,12 @@ loss, or for a frame with visible dashed strokes, Canvas paints the whole frame.
 and why. After successful WebGL context recovery, a frame with an
 unsupported feature still uses Canvas. WebGL resumes on a supported frame.</li>
 </ul>
-<p>Use <code>CanvasGraphRenderer</code> for managed image nodes, custom Canvas visuals,
+<p>Icons, images and badges from node styles are drawn on the label overlay, above
+all nodes.</p>
+<p>Use <code>CanvasGraphRenderer</code> for custom Canvas visuals,
 renderer layers, edge flow, style transitions and crossing jumps. The WebGL
-wrapper has no options for these features, even in a Canvas fallback frame.
+wrapper has no options for these features, even in a Canvas fallback frame. If
+you pass <code>visuals</code>, it warns once in the console.
 Neither renderer offers built-in temporal label fading. Static label alpha and
 detail-driven label visibility are supported on both paths.</p>
 <p><code>WEBGL_RENDERER_CAPABILITIES</code> retains its existing values. Its grouped

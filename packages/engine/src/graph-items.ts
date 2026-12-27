@@ -5,11 +5,12 @@ import type {
   GraphSnapshot,
   Point
 } from '@graphspotlight/core'
-import {
-  renderColorScheme,
-  type ResolvedTheme,
-  type ViewportState
+import type {
+  ResolvedTheme,
+  ViewportPartial,
+  ViewportState
 } from '@graphspotlight/renderer'
+import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
 
@@ -111,16 +112,27 @@ export function showItem<N, E>(
     center: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
     zoom: Math.max(current.zoom, Math.min(zoom, current.maxZoom))
   }
+  void moveCamera(engine, target, { onViewportChange })
+}
+
+/** Moves the camera, at once for people who want less motion. */
+export async function moveCamera<N, E>(
+  engine: GraphEngine<N, E>,
+  target: Pick<ViewportPartial, 'center' | 'zoom' | 'minZoom' | 'maxZoom'>,
+  { onViewportChange }: GraphItemControlOptions
+): Promise<void> {
   if (matches('(prefers-reduced-motion: reduce)')) {
     const viewport = engine.setViewport(target)
     onViewportChange?.(viewport)
     return
   }
-  void engine
-    .animateViewport(target, { durationMs: 350 })
-    .finished.then(({ status }) => {
-      if (status === 'completed') onViewportChange?.(engine.getViewport())
-    })
+  const { status } = await engine.animateViewport(target, {
+    durationMs: 350,
+    // A timeline that plays or a new filter does not stop it halfway.
+    graphUpdates: 'continue',
+    useTargetZoomLimits: target.minZoom !== undefined
+  }).finished
+  if (status === 'completed') onViewportChange?.(engine.getViewport())
 }
 
 const matches = (query: string) =>
@@ -220,4 +232,82 @@ export function dataFields(
       .join(', ')
     return text ? [[name, text] as const] : []
   })
+}
+
+export const recordOf = <N, E>(
+  item: GraphItem<N, E>
+): GraphNode<N> | GraphEdge<E> => (item.type === 'node' ? item.node : item.edge)
+
+/** Moving a node makes a new record, but shows nothing new. */
+export const showsSameItem = (
+  a: GraphItem | null,
+  b: GraphItem | null
+): boolean =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.type === b.type &&
+    recordOf(a).key === recordOf(b).key &&
+    recordOf(a).data === recordOf(b).data &&
+    itemName(a) === itemName(b))
+
+/** The name of an item and a button that closes its panel. */
+export function createItemHeader(document: Document) {
+  const header = create(
+    document,
+    'div',
+    'display:flex;align-items:flex-start;gap:8px;'
+  )
+  const heading = create(
+    document,
+    'div',
+    'flex:1;padding:6px 0;font-size:15px;font-weight:600;overflow-wrap:anywhere;'
+  )
+  heading.setAttribute('role', 'heading')
+  heading.setAttribute('aria-level', '2')
+  const closeButton = create(document, 'button')
+  closeButton.type = 'button'
+  closeButton.textContent = '×'
+  header.append(heading, closeButton)
+  return { header, heading, closeButton }
+}
+
+export function nameCloseButton(
+  button: HTMLButtonElement,
+  name = 'Close'
+): void {
+  button.title = name
+  button.setAttribute('aria-label', name)
+}
+
+export function sizeCloseButton(button: HTMLButtonElement): void {
+  const size = rowHeight()
+  button.style.cssText = `${ROW_STYLE}flex:none;justify-content:center;width:${size}px;height:${size}px;margin-right:-6px;padding:0;font-size:20px;`
+}
+
+/** `createdAt` and `created_at` become `Created at`. */
+function fieldName(name: string): string {
+  const words = name
+    .replace(/([a-z\d])([A-Z][a-z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .trim()
+  const text = words.replace(/ [A-Z][a-z]/g, (part) => part.toLowerCase())
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function drawFields(
+  list: HTMLElement,
+  fields: ReturnType<typeof dataFields>
+): void {
+  const document = list.ownerDocument
+  list.style.cssText =
+    fields.length > 0
+      ? 'display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:4px 0;'
+      : 'display:none'
+  list.replaceChildren(
+    ...fields.flatMap(([field, value]) => [
+      create(document, 'dt', 'opacity:0.75;', fieldName(field)),
+      create(document, 'dd', 'margin:0;overflow-wrap:anywhere;', value)
+    ])
+  )
 }

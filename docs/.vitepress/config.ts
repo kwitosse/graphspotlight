@@ -181,6 +181,10 @@ export default defineConfig({
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
           { text: 'Test a component', link: '/guides/testing.html' },
           {
+            text: 'Explore step by step',
+            link: '/guides/explore-step-by-step.html'
+          },
+          {
             text: 'Map your records in TypeScript',
             link: '/getting-started/vanilla-payments.html'
           },
@@ -406,6 +410,7 @@ export default defineConfig({
             text: 'Resize a selection',
             link: '/concepts/selection-resize.html'
           },
+          { text: 'Neo4j', link: '/guides/neo4j.html' },
           { text: 'CSV', link: '/guides/csv-import.html' },
           {
             text: 'Mermaid and Graphviz',
@@ -415,6 +420,7 @@ export default defineConfig({
           { text: 'GEXF', link: '/guides/gexf-exchange.html' },
           { text: 'PNG export', link: '/concepts/bitmap-export.html' },
           { text: 'SVG export', link: '/concepts/svg-export.html' },
+          { text: 'PDF export', link: '/concepts/pdf-export.html' },
           { text: 'Export from Node.js', link: '/guides/headless-export.html' }
         ]
       },

@@ -1,9 +1,14 @@
 import { FIT_MAX_ZOOM } from './engine-camera.js'
 import type { GraphEngineFitOptions } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
+import {
+  createNodeMover,
+  type GraphMoveTexts,
+  type NodeMover
+} from './node-mover.js'
 import type { ViewportState } from '@graphspotlight/renderer'
 
-export interface GraphControlTexts {
+export interface GraphControlTexts extends GraphMoveTexts {
   /** Name of the button group. Defaults to `Graph controls`. */
   readonly group?: string
   readonly zoomIn?: string
@@ -16,6 +21,11 @@ export interface GraphControlsOptions {
   readonly orientation?: 'vertical' | 'horizontal'
   readonly showZoom?: boolean
   readonly showFitToView?: boolean
+  /**
+   * Adds a button that moves the selected nodes without dragging: press it,
+   * then click their new place. Off by default.
+   */
+  readonly showMove?: boolean
   /** Defaults to the rendered graph with some padding. */
   readonly fitOptions?: GraphEngineFitOptions
   /** Translate the names that screen readers announce. */
@@ -34,6 +44,11 @@ export interface GraphControlsHandle {
 const ZOOM_STEP = 1.3
 const BUTTON_STYLE =
   'display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:4px;background:none;color:inherit;'
+/** The background of a button that is switched on. */
+export const PRESSED_BACKGROUND =
+  'color-mix(in srgb, currentColor 20%, transparent)'
+export const MOVE_ICON =
+  'M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2'
 const SVG = 'http://www.w3.org/2000/svg'
 
 /** The boxes of open groups reach past their nodes and need more room. */
@@ -51,7 +66,7 @@ function defaultFit<N, E>(engine: GraphEngine<N, E>): GraphEngineFitOptions {
 
 /**
  * Turns an element into a group of buttons that zoom in, zoom out and show the
- * whole graph, in the colors of the graph theme. Its own children stay below
+ * whole graph, and with `showMove` one that moves the selected nodes, in the colors of the graph theme. Its own children stay below
  * the buttons. Works with every renderer.
  */
 export function attachGraphControls<NodeData, EdgeData>(
@@ -66,7 +81,7 @@ export function attachGraphControls<NodeData, EdgeData>(
   let options = initialOptions
   let active = true
 
-  const create = (path: string, onClick: () => ViewportState) => {
+  const create = (path: string, onClick: () => ViewportState | undefined) => {
     const button = document.createElement('button')
     button.type = 'button'
     const svg = document.createElementNS(SVG, 'svg')
@@ -89,7 +104,7 @@ export function attachGraphControls<NodeData, EdgeData>(
     button.addEventListener('click', () => {
       if (!active || button.getAttribute('aria-disabled') === 'true') return
       const viewport = onClick()
-      options.onViewportChange?.(viewport)
+      if (viewport) options.onViewportChange?.(viewport)
     })
     return (visible: boolean, label: string, disabled = false) => {
       button.style.cssText = BUTTON_STYLE
@@ -111,6 +126,11 @@ export function attachGraphControls<NodeData, EdgeData>(
   const fit = create('M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3', () =>
     engine.fitToView(options.fitOptions ?? defaultFit(engine))
   )
+  let mover: NodeMover | null = null
+  const move = create(MOVE_ICON, () => {
+    mover?.toggle()
+    return undefined
+  })
 
   let shown: readonly unknown[] = []
   const refresh = () => {
@@ -119,7 +139,9 @@ export function attachGraphControls<NodeData, EdgeData>(
     const atMinimum = zoom <= minZoom
     const atMaximum = zoom >= maxZoom
     // This runs after every frame, so an unchanged state must cost nothing.
-    const next = [options, theme, atMinimum, atMaximum]
+    const canMove = mover?.canMove() === true
+    const isMoving = mover?.isActive() === true
+    const next = [options, theme, atMinimum, atMaximum, canMove, isMoving]
     if (next.every((value, i) => value === shown[i])) return []
     shown = next
     const { labels, orientation, showZoom = true } = options
@@ -129,17 +151,39 @@ export function attachGraphControls<NodeData, EdgeData>(
     element.style.borderColor = theme.edge.stroke
     element.style.background = theme.backgroundColor
     element.style.color = theme.label.fill
+    const moveButton = move(
+      options.showMove === true,
+      labels?.move ?? 'Move selection',
+      !canMove
+    )
+    moveButton.setAttribute('aria-pressed', String(isMoving))
+    if (isMoving) moveButton.style.background = PRESSED_BACKGROUND
     return [
       zoomIn(showZoom, labels?.zoomIn ?? 'Zoom in', atMaximum),
       zoomOut(showZoom, labels?.zoomOut ?? 'Zoom out', atMinimum),
       fit(
         options.showFitToView !== false,
         labels?.fitToView ?? 'Show whole graph'
-      )
+      ),
+      moveButton
     ]
+  }
+  const updateMover = () => {
+    if ((options.showMove === true) === (mover !== null)) return
+    mover?.dispose()
+    mover = options.showMove
+      ? createNodeMover(
+          engine,
+          buttons.at(-1)!,
+          () => options.labels,
+          () => void refresh()
+        )
+      : null
   }
   const buttons = refresh()
   element.prepend(...buttons)
+  updateMover()
+  refresh()
   const stopRender = engine.onLifecycle('render:after', () => void refresh())
   const stopDestroy = engine.onLifecycle('engine:destroyed', () => {
     active = false
@@ -147,6 +191,7 @@ export function attachGraphControls<NodeData, EdgeData>(
 
   const dispose = () => {
     active = false
+    mover?.dispose()
     stopRender()
     stopDestroy()
     for (const button of buttons) button.remove()
@@ -157,7 +202,9 @@ export function attachGraphControls<NodeData, EdgeData>(
   return Object.assign(dispose, {
     update(next: GraphControlsOptions) {
       options = next
-      if (active) refresh()
+      if (!active) return
+      updateMover()
+      refresh()
     }
   })
 }

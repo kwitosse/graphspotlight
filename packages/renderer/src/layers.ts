@@ -1,5 +1,6 @@
 import type { RenderSnapshot } from './contract.js'
 import type { GraphSvgPrimitive, SvgWriter } from './svg-primitives.js'
+import { colorOver } from './opaque-color.js'
 import { svgNumber } from './svg-primitives.js'
 import {
   screenToWorld,
@@ -57,7 +58,8 @@ export interface CanvasGraphLayer<
   readonly type: 'canvas'
   readonly order?: CanvasLayerOrder
   /**
-   * World rectangles that the layer fills. `fitToView({ extent: 'rendered' })`
+   * World rectangles that the layer fills, also when it draws in screen
+   * coordinates. `fitToView({ extent: 'rendered' })`
    * and the export of a whole graph make room for them. Without it, content
    * outside the nodes, edges and labels can be cut off. Return the same number
    * of rectangles at every zoom.
@@ -65,6 +67,19 @@ export interface CanvasGraphLayer<
   bounds?(
     context: GraphLayerContext<NodeData, EdgeData>
   ): readonly GraphLayerBounds[]
+  /**
+   * World rectangles that a `background` or `underlay` layer fills with a color.
+   * Labels in them draw their halo in that color instead of the background
+   * color. Use hex or `rgb()` colors, translucent ones included.
+   */
+  labelBackgrounds?(context: GraphLayerContext<NodeData, EdgeData>): readonly {
+    readonly x: number
+    readonly y: number
+    readonly width: number
+    readonly height: number
+    readonly fill: string
+    readonly opacity?: number
+  }[]
   /** Pure declarative export; HTML is never serialized. */
   svg?(
     context: GraphLayerContext<NodeData, EdgeData>
@@ -175,9 +190,15 @@ export class CanvasLayerRuntime<N, E> {
     if (
       layer.type === 'canvas' &&
       layer.bounds !== undefined &&
-      (typeof layer.bounds !== 'function' || layer.coordinates !== 'world')
+      typeof layer.bounds !== 'function'
     )
-      throw new TypeError('Layer bounds need a function and world coordinates.')
+      throw new TypeError('Layer bounds must be a function.')
+    if (
+      layer.type === 'canvas' &&
+      layer.labelBackgrounds !== undefined &&
+      typeof layer.labelBackgrounds !== 'function'
+    )
+      throw new TypeError('labelBackgrounds must be a function.')
     if (
       layer.type === 'html' &&
       (typeof layer.mount !== 'function' ||
@@ -320,6 +341,32 @@ export class CanvasLayerRuntime<N, E> {
       }
     }
     return result
+  }
+  /** The color behind a label, for its halo. `selected` limits the layers. */
+  labelBackground(
+    snapshot: RenderSnapshot<N, E>,
+    selected?: ReadonlySet<string>
+  ): (label: { readonly screenPoint: ScreenPoint }) => string {
+    const { backgroundColor } = snapshot.theme
+    const areas = (['background', 'underlay'] as const).flatMap((order) =>
+      [...this.entries.values()].flatMap(({ layer, enabled, disposed }) =>
+        enabled &&
+        !disposed &&
+        layer.type === 'canvas' &&
+        layer.order === order &&
+        layer.labelBackgrounds &&
+        (!selected || selected.has(layer.id))
+          ? layer.labelBackgrounds(this.context(snapshot, () => {}))
+          : []
+      )
+    )
+    if (areas.length === 0) return () => backgroundColor
+    return ({ screenPoint }) =>
+      colorOver(
+        backgroundColor,
+        areas,
+        screenToWorld(snapshot.viewport, screenPoint)
+      )
   }
   /** Layers whose content can lie outside the exported area. */
   unboundedLayerIds(ids: readonly string[]): readonly string[] {

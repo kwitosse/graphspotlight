@@ -14,7 +14,9 @@ export {
 export {
   awaitsFirstLayout,
   finishLayout,
+  runGraphLayout,
   isArranging,
+  placeAfterFailure,
   onLayoutFit,
   updateGraphViewport
 } from './binding-props.js'
@@ -25,4 +27,11 @@ export {
   type GraphPresentationUpdate
 } from './presentation-update.js'
 export { keepFitsClearOf } from './covered-areas.js'
+export { MOVE_ICON, PRESSED_BACKGROUND } from './graph-controls.js'
+export { createNodeMover, type NodeMover } from './node-mover.js'
+export { moveGraphCamera } from './engine-camera.js'
 export { centerGraphOnNode } from './center-on-node.js'
+export { groupBoxAt } from './group-layer.js'
+export { isGroupViewNode, isSameGroup } from './grouped-view.js'
+export { fillParent, type ParentFill } from './fill-parent.js'
+export { createGraphPins, roomOptions, type GraphPins } from './pin-props.js'

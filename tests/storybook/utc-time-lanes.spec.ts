@@ -118,7 +118,8 @@ test('utc-time-lanes distinguishes overlapping Check dependencies by their origi
 test.describe('touch viewport', () => {
   test.use({
     viewport: { width: 375, height: 780 },
-    isMobile: true,
+    // Firefox has no mobile mode.
+    isMobile: ({ browserName }, use) => use(browserName !== 'firefox'),
     hasTouch: true
   })
 

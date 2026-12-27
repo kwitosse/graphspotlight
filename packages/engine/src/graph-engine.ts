@@ -1,3 +1,4 @@
+import { warnIgnoredFields } from './setup-warnings.js'
 import type {
   GraphEngineOptions,
   GraphEngineFitOptions,
@@ -23,38 +24,40 @@ import {
   type Unsubscribe,
   type GraphEvent
 } from '@graphspotlight/core'
+import type {
+  PickResult,
+  GraphItemRef,
+  ScreenPoint,
+  ViewportState,
+  InteractionRenderState,
+  InteractionStyleInput,
+  RenderThemeInput,
+  InteractionStyleMode,
+  ResolvedInteractionStyleSet,
+  ResolvedTheme,
+  DisplayDetailOptions,
+  ViewportPartial,
+  ViewportConstraints,
+  WorldRectangle,
+  FitBoundsOptions,
+  InteractionRenderStateInput,
+  ViewportSize,
+  GraphRegionCaptureOptions,
+  GraphRegionCaptureStart,
+  GraphNodeDragGroupOptions,
+  GraphNodeDragGroupStart
+} from '@graphspotlight/renderer'
 import {
   createViewportConstraints,
   createViewport,
   worldToScreen,
   resolveGraphItemAnchor,
-  type PickResult,
-  type GraphItemRef,
   screenToWorld,
   resolveRenderTheme,
   mergeInteractionRenderState,
   renderColorScheme,
-  type ScreenPoint,
-  type ViewportState,
-  type InteractionRenderState,
-  type InteractionStyleInput,
-  type RenderThemeInput,
-  type InteractionStyleMode,
-  type ResolvedInteractionStyleSet,
-  type ResolvedTheme,
-  type DisplayDetailOptions,
-  type ViewportPartial,
-  type ViewportConstraints,
-  type WorldRectangle,
-  type FitBoundsOptions,
-  type InteractionRenderStateInput,
-  type ViewportSize,
-  type GraphRegionCaptureOptions,
-  type GraphRegionCaptureStart,
-  type GraphNodeDragGroupOptions,
-  type GraphNodeDragGroupStart
-} from '@graphspotlight/renderer'
-import { normalizeDisplayDetailOptions } from '@graphspotlight/renderer/internal'
+  normalizeDisplayDetailOptions
+} from '@graphspotlight/renderer/internal'
 import {
   normalizeAdditionalLabels,
   type AdditionalLabel,
@@ -178,9 +181,22 @@ import {
   createPresentationSnapshot,
   createRenderSnapshot
 } from './engine-render-snapshot.js'
+import { getItemPlace, type GraphItemPlace } from './item-place.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphAnimationHandle } from './animation.js'
+import {
+  hideItems,
+  setHiddenItems,
+  showAllItems,
+  showOnlyItems,
+  undoHide,
+  type GraphHiddenItems,
+  type GraphItemIds
+} from './hidden-items.js'
+import { changePins, setPinnedNodeIds } from './pins.js'
+import { hasMadeRoom } from './position-memory.js'
+import { prepareLayoutTransition } from './layout-transition.js'
 import type {
   GraphSimulationOptions,
   GraphSimulationHandle
@@ -237,6 +253,7 @@ export class GraphEngine<
 
   private readonly state = new EngineState(this)
   private readonly startupInteractionStyles: InteractionStylePalettes
+  private warnedOfLayout = false
   private inputSourceRefresh: {
     readonly previous: GraphSnapshot<NodeData, EdgeData>
     readonly version: number
@@ -280,6 +297,8 @@ export class GraphEngine<
     this.state.interactionStyles =
       this.startupInteractionStyles[renderColorScheme(this.state.theme)]
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
+    this.state.pins.set(options.pinnedNodeIds ?? [])
+    this.state.pinOnDrag = options.pinOnDrag ?? false
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
     this.state.lifecycleObserverErrorHandler =
@@ -292,6 +311,7 @@ export class GraphEngine<
     if (options.store && options.graph) {
       this.store.loadGraph(options.graph)
     }
+    if (options.graph) warnIgnoredFields(options.graph)
 
     this.state.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,
@@ -442,10 +462,38 @@ export class GraphEngine<
       // Closed groups only exist in the view.
       ...(view.status === 'current' ? view.snapshot.nodes : [])
     ])
-    const result = this.store.loadGraph(graph)
-    if (this.store.snapshot().nodes.some(({ position }) => position !== null))
+    const transition = hasMadeRoom(graph)
+      ? prepareLayoutTransition(this.state, true)
+      : null
+    const result = this.store.loadGraph(this.withPinnedPlaces(graph))
+    transition?.start()
+    warnIgnoredFields(graph)
+    const { pins } = this.state
+    if (
+      this.store
+        .snapshot()
+        .nodes.some(({ key, position }) => position !== null && !pins.has(key))
+    )
       arrangedTogether.forgetPrevious()
     return result
+  }
+
+  /** New data without positions leaves pinned nodes where they are. */
+  private withPinnedPlaces(
+    graph: RawGraphInput<NodeData, EdgeData>
+  ): RawGraphInput<NodeData, EdgeData> {
+    const { pins } = this.state
+    if (pins.ids.length === 0 || !Array.isArray(graph?.nodes)) return graph
+    let kept = false
+    const nodes = graph.nodes.map((node) => {
+      if (!node || node.position !== undefined || !pins.has(String(node.id)))
+        return node
+      const position = this.store.getNode(node.id)?.position
+      if (!position) return node
+      kept = true
+      return { ...node, position }
+    })
+    return kept ? { ...graph, nodes } : graph
   }
 
   /**
@@ -588,6 +636,15 @@ export class GraphEngine<
     return pick(this.state, point)
   }
 
+  /**
+   * Where a node or an edge and its labels are on screen, for your own elements
+   * next to it. Null while no part of it is in view. Read it again after
+   * `render:after`, because a moving camera or node changes it.
+   */
+  getItemPlace(item: GraphItemRef): GraphItemPlace | null {
+    return getItemPlace(this.state, item)
+  }
+
   /** Visible keyboard focus independent of pointer hit-testing. Opt into painted centers with the second argument. */
   pickFocused(
     fallback?: GraphItemRef,
@@ -676,7 +733,7 @@ export class GraphEngine<
 
   getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData> {
     assertActive(this.state)
-    return this.state.styleRules
+    return this.state.controlStyles?.app ?? this.state.styleRules
   }
 
   /** Preflight a complete ordered rule configuration before publishing it. */
@@ -882,6 +939,93 @@ export class GraphEngine<
     scheduleRenderIfMounted(this.state, 'manual')
   }
 
+  /** What `hideItems` and `showOnlyItems` have hidden. */
+  getHiddenItems(): GraphHiddenItems {
+    return this.state.hiddenItems.current
+  }
+
+  /**
+   * Hides these nodes and edges, in addition to those hidden already. A group
+   * stands for all of its members. Everything else keeps its place, and so does
+   * the camera. Returns false when nothing changes.
+   */
+  hideItems(items: GraphItemIds): boolean {
+    return hideItems(this.state, items)
+  }
+
+  /**
+   * Hides everything except these nodes and the edges between them. Edges
+   * without nodes stay with both of their ends. Items that arrive later show.
+   * Without any item, nothing changes.
+   */
+  showOnlyItems(items: GraphItemIds): boolean {
+    return showOnlyItems(this.state, items)
+  }
+
+  /** Shows everything that `hideItems` and `showOnlyItems` have hidden. */
+  showAllItems(): boolean {
+    return showAllItems(this.state)
+  }
+
+  /** Takes back the last of these three calls. */
+  undoHide(): boolean {
+    return undoHide(this.state)
+  }
+
+  canUndoHide(): boolean {
+    return this.state.hiddenItems.canUndo
+  }
+
+  /** Replaces the hidden items, for example with stored ones. It ends undo. */
+  setHiddenItems(items: GraphItemIds): boolean {
+    return setHiddenItems(this.state, items)
+  }
+
+  /** The pinned nodes. The array stays the same until a pin changes. */
+  getPinnedNodeIds(): readonly GraphId[] {
+    return this.state.pins.ids
+  }
+
+  isNodePinned(id: GraphId): boolean {
+    return this.state.pins.has(String(id))
+  }
+
+  /**
+   * Replaces the pinned nodes. A pinned node keeps its place in every layout,
+   * simulation and update, and people can still drag it. An id without a node
+   * stays in the list. Returns false when nothing changes.
+   */
+  setPinnedNodeIds(ids: readonly GraphId[]): boolean {
+    return setPinnedNodeIds(this.state, ids)
+  }
+
+  /** Pins these nodes where they are, in addition to those pinned already. */
+  pinNodes(ids: readonly GraphId[]): boolean {
+    return changePins(this.state, ids, true)
+  }
+
+  /** Lets layouts move these nodes again, or all nodes when left out. */
+  unpinNodes(ids?: readonly GraphId[]): boolean {
+    return ids === undefined
+      ? setPinnedNodeIds(this.state, [])
+      : changePins(this.state, ids, false)
+  }
+
+  /** Pins each node that someone drags or moves with the keyboard. */
+  setPinOnDrag(enabled: boolean): void {
+    assertActive(this.state)
+    this.state.pinOnDrag = enabled
+  }
+
+  /**
+   * Input-host hook: a person has moved these nodes.
+   *
+   * @internal
+   */
+  nodesMoved(ids: readonly GraphId[]): void {
+    if (this.state.pinOnDrag && !this.state.destroyed) this.pinNodes(ids)
+  }
+
   resize(size: ViewportSize): ViewportState {
     return resize(this.state, size)
   }
@@ -982,16 +1126,34 @@ export class GraphEngine<
     result: CustomLayoutResult,
     options: Omit<GraphEngineLayoutOptions, 'measureNodes'> = {}
   ): GraphEngineLayoutApplication {
-    return applyLayoutResult(
+    const transition = prepareLayoutTransition(this.state, options.animate)
+    const application = applyLayoutResult(
       this.state,
       completeLayoutResult(this.state, result),
       options
     )
+    const animation = transition?.start()
+    return animation
+      ? Object.freeze({ ...application, animation })
+      : application
   }
 
+  /**
+   * Runs the `layout` of this engine. Without one, it resolves with null and
+   * says so once in the console. `startInitialLayout(engine, { rearrange: true })`
+   * arranges the graph automatically.
+   */
   async runLayout(
     options: GraphEngineLayoutOptions = {}
   ): Promise<GraphEngineLayoutRun | null> {
+    if (!this.state.layout && !this.state.destroyed && !this.warnedOfLayout) {
+      this.warnedOfLayout = true
+      globalThis.console?.warn(
+        'runLayout() did nothing, because this graph has no layout. ' +
+          'Pass `layout`, call engine.startLayout(layout), or arrange the nodes ' +
+          'automatically with startInitialLayout(engine, { rearrange: true }).'
+      )
+    }
     return executeLayout(this.state, this.state.layout, options)
   }
 

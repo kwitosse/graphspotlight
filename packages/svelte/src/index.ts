@@ -6,12 +6,18 @@
  */
 export { default as Graph } from './Graph.svelte'
 export { default as GraphControls } from './GraphControls.svelte'
+export { default as GraphLegend } from './GraphLegend.svelte'
 export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
+export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
+export { default as GraphLoading } from './GraphLoading.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
+export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
+export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
+export { default as GraphStylePicker } from './GraphStylePicker.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
@@ -21,25 +27,44 @@ export type {
   GraphFilterExports,
   GraphFilterProps,
   GraphHandle,
+  GraphHiddenNoteProps,
+  GraphLegendProps,
+  GraphLoadingProps,
   GraphMinimapProps,
+  GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
+  GraphPopoverProps,
   GraphProps,
   GraphSearchExports,
   GraphSearchProps,
+  GraphStylePickerExports,
+  GraphStylePickerProps,
   GraphTimelineExports,
   GraphTimelineProps
 } from './props.js'
+export { getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,
+  GraphFilterRange,
+  GraphFilterRanges,
+  GraphHiddenItems,
   GraphItem,
+  GraphItemIds,
   GraphMenuEntry,
   GraphMenuItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphNeighborhoodDirection,
+  GraphPopoverSide,
+  GraphStyleChoice,
+  GraphStyleField
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'
@@ -72,5 +97,7 @@ export type {
 export type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   RenderThemeInput
 } from '@graphspotlight/renderer'

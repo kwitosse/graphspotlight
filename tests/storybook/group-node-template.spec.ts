@@ -134,8 +134,9 @@ for (const dpr of [1, 2]) {
           [intake, fill, outsideCurve, middle]
         )
       expect(bitmap).toEqual({
-        width: width * 2,
-        height: height * 2,
+        // Firefox reports sizes with a small rounding error.
+        width: Math.round(width * 2),
+        height: Math.round(height * 2),
         pixels: [teal, group, background, edge]
       })
 

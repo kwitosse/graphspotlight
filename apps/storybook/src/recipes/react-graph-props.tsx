@@ -8,7 +8,9 @@ import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import {
   Graph,
   type GraphCenterOptions,
-  type GraphRef
+  type GraphRef,
+  type GraphSvgExport,
+  type GraphSvgExportOptions
 } from '@graphspotlight/react'
 
 interface Service {
@@ -87,17 +89,21 @@ export function ServiceMap() {
     [onlyHealthy]
   )
 
-  function savePng() {
-    const image = map.current?.exportImage({
-      scope: 'graph',
-      scale: 'fit',
-      pixelRatio: 2
-    })
-    if (!image) return
+  function save(file: { readonly dataUrl: string } | null, name: string) {
+    if (!file) return
     const link = document.createElement('a')
-    link.href = image.dataUrl
-    link.download = 'service-map.png'
+    link.href = file.dataUrl
+    link.download = name
     link.click()
+  }
+  function savePng() {
+    const options = { scope: 'graph', scale: 'fit', pixelRatio: 2 } as const
+    save(map.current?.exportImage(options) ?? null, 'service-map.png')
+  }
+  function saveSvg() {
+    const options: GraphSvgExportOptions = { scope: 'graph', padding: 24 }
+    const image: GraphSvgExport | null = map.current?.exportSvg(options) ?? null
+    save(image, 'service-map.svg')
   }
 
   return (
@@ -126,6 +132,9 @@ export function ServiceMap() {
       </button>{' '}
       <button type="button" onClick={savePng}>
         Save as PNG
+      </button>{' '}
+      <button type="button" onClick={saveSvg}>
+        Save as SVG
       </button>
       <Graph<Service>
         ref={map}

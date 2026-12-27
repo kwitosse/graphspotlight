@@ -1,26 +1,29 @@
 import { getSourceNodeSize } from '@graphspotlight/core'
 import type { EngineState } from './engine-state.js'
 import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
+import type {
+  RenderSnapshot,
+  RenderNode,
+  NodeBadge,
+  ResolvedNodeStyle,
+  RenderEdge,
+  ViewportState,
+  InteractionRenderState,
+  ResolvedTheme,
+  ResolvedInteractionStyleSet,
+  RenderLabel
+} from '@graphspotlight/renderer'
 import {
-  type RenderSnapshot,
   resolveNodeStyle,
   resolveEdgeStyle,
   DEFAULT_INTERACTION_RENDER_STATE,
   resolveDisplayDetail,
   freezeRenderSnapshot,
   GRAPHORA_STYLE_ATTRIBUTE,
-  type RenderNode,
-  type RenderEdge,
-  type ViewportState,
-  type InteractionRenderState,
-  type ResolvedTheme,
-  type ResolvedInteractionStyleSet,
-  type RenderLabel,
-  resolveLabelStyle
-} from '@graphspotlight/renderer'
-import {
+  resolveLabelStyle,
   addIncidentEdges,
   areFewChanges,
+  denseEdgeStep,
   edgeEndPlaces,
   prepareEdge,
   prepareLabel,
@@ -31,6 +34,7 @@ import {
   recordPlaces,
   replaceRecords
 } from '@graphspotlight/renderer/internal'
+import { fadeEverything, findClearItems } from './clear-items.js'
 import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
 import { getEvaluatedStyles } from './engine-rendering.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
@@ -75,7 +79,8 @@ export function createArtifactRepairSnapshot<NodeData, EdgeData>(
       id: edge.id,
       theme: runtime.theme,
       attributes: edge.attributes,
-      baseStyle: styles.edges.get(edge.key)?.edge
+      baseStyle: styles.edges.get(edge.key)?.edge,
+      edgeCount: render.edges.length
     })
   }))
   return {
@@ -145,7 +150,15 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     }
     return runtime.renderSnapshotCache.snapshot
   }
-  const interaction = projectInteraction(runtime.interaction, snapshot)
+  const clear = hasHighlight(runtime.interaction)
+    ? null
+    : findClearItems(runtime, snapshot)
+  const projected = projectInteraction(
+    clear ? { ...runtime.interaction, ...clear } : runtime.interaction,
+    snapshot
+  )
+  const interaction =
+    clear && !hasHighlight(projected) ? fadeEverything(projected) : projected
   const patched = patchRenderSnapshot(runtime, snapshot, interaction)
   if (patched) return cacheRenderSnapshot(runtime, snapshot, patched)
   const styles = getEvaluatedStyles(runtime, snapshot)
@@ -187,9 +200,10 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       renderNodes.get(edge.sourceKey),
       renderNodes.get(edge.targetKey),
       edgeProvenance.get(edge.key),
-      routes.get(edge.key)?.points,
+      runtime.animationRoutes?.get(edge.key) ?? routes.get(edge.key)?.points,
       interaction,
-      styles
+      styles,
+      snapshot.edges.length
     )
   )
 
@@ -233,7 +247,7 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
     viewport: runtime.viewport,
     interaction: runtime.interaction,
     interactionStyles: runtime.interactionStyles,
-    layoutArtifacts: runtime.layoutArtifacts,
+    layoutArtifacts: currentLayoutArtifacts(runtime),
     atRest: isAtRest(runtime),
     snapshot,
     ...(presentation && { presentation })
@@ -247,31 +261,38 @@ function createNodeRecord<NodeData, EdgeData>(
   interaction: InteractionRenderState,
   styles: EvaluatedStyles
 ): RenderNode<NodeData> {
-  const { interactionStyles } = runtime
+  const { interactionStyles, theme } = runtime
   const cache = runtime.renderRecords
   const position =
     runtime.previewPositions?.get(node.key) ??
     runtime.simulationPositions?.get(node.key) ??
     runtime.animationPositions?.get(node.key) ??
     node.position ??
+    runtime.heldPlaces?.get(node.key) ??
     origin
   const cached = cache.nodes.get(node)
   const baseStyle = styles.nodes.get(node.key)?.node
+  const pinned = runtime.pins.has(node.key)
   const style =
     cached &&
+    cached.pinned === pinned &&
     cached.baseStyle === baseStyle &&
     cached.interaction === interaction &&
     cached.interactionStyles === interactionStyles &&
+    cached.theme === theme &&
     !(GRAPHORA_STYLE_ATTRIBUTE in node.attributes)
       ? cached.record.style
-      : resolveNodeStyle({
-          id: node.id,
-          theme: runtime.theme,
-          baseStyle,
-          attributes: node.attributes,
-          interaction,
-          interactionStyles
-        })
+      : markPinned(
+          resolveNodeStyle({
+            id: node.id,
+            theme,
+            baseStyle,
+            attributes: node.attributes,
+            interaction,
+            interactionStyles
+          }),
+          pinned && theme.pin ? theme.pin : undefined
+        )
 
   const measurement =
     getSourceNodeSize(node.attributes) ?? runtime.nodeMeasurements.get(node.key)
@@ -284,6 +305,7 @@ function createNodeRecord<NodeData, EdgeData>(
     cached.baseStyle = baseStyle
     cached.interaction = interaction
     cached.interactionStyles = interactionStyles
+    cached.theme = theme
     return cached.record
   }
 
@@ -314,9 +336,24 @@ function createNodeRecord<NodeData, EdgeData>(
     baseStyle,
     interaction,
     interactionStyles,
-    measurement
+    theme,
+    measurement,
+    pinned
   })
   return renderNode
+}
+
+/** The marker of a pinned node comes after the node's own badges. */
+function markPinned(
+  style: ResolvedNodeStyle,
+  marker: NodeBadge | undefined
+): ResolvedNodeStyle {
+  return marker
+    ? Object.freeze({
+        ...style,
+        badges: Object.freeze([...(style.badges ?? []), marker])
+      })
+    : style
 }
 
 function createEdgeRecord<NodeData, EdgeData>(
@@ -327,10 +364,12 @@ function createEdgeRecord<NodeData, EdgeData>(
   provenance: RenderEdge['provenance'],
   route: RenderEdge['route'],
   interaction: InteractionRenderState,
-  styles: EvaluatedStyles
+  styles: EvaluatedStyles,
+  edgeCount: number
 ): RenderEdge<EdgeData> {
-  const { interactionStyles } = runtime
+  const { interactionStyles, theme } = runtime
   const cache = runtime.renderRecords
+  const denseStep = denseEdgeStep(edgeCount)
   const cached = cache.edges.get(edge)
   const baseStyle = styles.edges.get(edge.key)?.edge
   const style =
@@ -338,15 +377,18 @@ function createEdgeRecord<NodeData, EdgeData>(
     cached.baseStyle === baseStyle &&
     cached.interaction === interaction &&
     cached.interactionStyles === interactionStyles &&
+    cached.theme === theme &&
+    cached.denseStep === denseStep &&
     !(GRAPHORA_STYLE_ATTRIBUTE in edge.attributes)
       ? cached.record.style
       : resolveEdgeStyle({
           id: edge.id,
-          theme: runtime.theme,
+          theme,
           baseStyle,
           attributes: edge.attributes,
           interaction,
-          interactionStyles
+          interactionStyles,
+          edgeCount
         })
 
   const sourcePoint = anchorSource?.position ?? origin
@@ -378,6 +420,8 @@ function createEdgeRecord<NodeData, EdgeData>(
     cached.baseStyle = baseStyle
     cached.interaction = interaction
     cached.interactionStyles = interactionStyles
+    cached.theme = theme
+    cached.denseStep = denseStep
     return cached.record
   }
   const record: RenderEdge<EdgeData> = Object.freeze({
@@ -405,7 +449,14 @@ function createEdgeRecord<NodeData, EdgeData>(
     ...(anchors?.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
     style
   })
-  cache.edges.set(edge, { record, baseStyle, interaction, interactionStyles })
+  cache.edges.set(edge, {
+    record,
+    baseStyle,
+    interaction,
+    interactionStyles,
+    theme,
+    denseStep
+  })
   return record
 }
 
@@ -488,7 +539,7 @@ function patchRenderSnapshot<NodeData, EdgeData>(
   if (
     cached === null ||
     cached.interactionStyles !== runtime.interactionStyles ||
-    cached.layoutArtifacts !== runtime.layoutArtifacts ||
+    cached.layoutArtifacts !== currentLayoutArtifacts(runtime) ||
     runtime.edgeAnchors !== null ||
     runtime.additionalLabels.length > 0
   )
@@ -577,7 +628,8 @@ function patchRenderSnapshot<NodeData, EdgeData>(
           old.provenance,
           old.route,
           interaction,
-          styles
+          styles,
+          view.edges.length
         )
       )
     )

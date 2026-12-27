@@ -55,7 +55,8 @@ Managed image presets report actually painted fallback resources in
 Canvas/layer drawing can still cause encoding to fail with a CORS error.
 
 For a reproducible capture, request application fonts with `document.fonts.load()`
-and wait for `document.fonts.ready`. After fonts change, call
+and wait for `document.fonts.ready`. The next
+frame then uses them. After other font changes, call
 `renderer.invalidateLabels()` and render before taking a viewport copy.
 Font readiness does not guarantee coverage for every glyph. Supply a fallback
 stack and inspect the exported text on the target host. Use `assets: 'error'`

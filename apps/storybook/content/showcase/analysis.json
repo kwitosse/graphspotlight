@@ -24,6 +24,14 @@
     "search": "community detection modularity louvain betweenness centrality broker influencer hub karate club optimizeModularity estimateBetweenness createAnalysisStyles"
   },
   {
+    "id": "late-trains--show-heat",
+    "file": "LateTrains",
+    "task": "explore",
+    "title": "Show where a value is high",
+    "description": "Shade the part of a rail network where trains run late.",
+    "search": "heat map heatmap heat overlay hotspot density intensity delay createHeatLayer"
+  },
+  {
     "id": "similarity-groups--group-by-similarity",
     "file": "FamilyTreeCut",
     "task": "explore",
@@ -78,6 +86,14 @@
     "title": "Reroute when a road closes",
     "description": "Close a road and see the next fastest route at once.",
     "search": "what-if weighted shortest path route travel time disruption reroute weightedShortestPath"
+  },
+  {
+    "id": "payment-trail--follow-payments",
+    "file": "PaymentTrail",
+    "task": "explore",
+    "title": "Follow payments in time order",
+    "description": "Find paths where each payment comes after the one before it and keeps its amount.",
+    "search": "temporal path time-respecting money trail fraud parallel edges condition consecutive edges round trip findPaths"
   },
   {
     "id": "supply-trace--trace-supply",

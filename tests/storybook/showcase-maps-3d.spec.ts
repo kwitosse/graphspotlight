@@ -42,15 +42,17 @@ test('network in 3D: opens on what depends on Leaf C', async ({ page }) => {
   await expect(frame.locator('#status')).toContainText('App 2')
 })
 
-test('network on a map: two controls, grouped offices, plain diagram', async ({
-  page
-}) => {
-  await page.goto(
-    '/storybook/iframe.html?id=explore-demos--vanilla-geographic-infrastructure&viewMode=story'
-  )
-  const frame = page.frameLocator('iframe.catalog-frame')
-  await expect(frame.getByLabel('Group nearby locations')).toBeChecked()
-  await expect(frame.locator('#search')).toBeHidden()
-  await frame.getByRole('button', { name: 'Show topology' }).click()
-  await expect(frame.getByRole('button', { name: 'Show map' })).toBeVisible()
-})
+test(
+  'network on a map: two controls, grouped offices, plain diagram',
+  { tag: '@webgl' },
+  async ({ page }) => {
+    await page.goto(
+      '/storybook/iframe.html?id=explore-demos--vanilla-geographic-infrastructure&viewMode=story'
+    )
+    const frame = page.frameLocator('iframe.catalog-frame')
+    await expect(frame.getByLabel('Group nearby locations')).toBeChecked()
+    await expect(frame.locator('#search')).toBeHidden()
+    await frame.getByRole('button', { name: 'Show topology' }).click()
+    await expect(frame.getByRole('button', { name: 'Show map' })).toBeVisible()
+  }
+)

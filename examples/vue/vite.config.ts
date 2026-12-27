@@ -26,6 +26,10 @@ export default defineConfig({
         /index\.js$/,
         'internal.js'
       ),
+      '@graphspotlight/renderer/pdf': packageEntry('renderer').replace(
+        /index\.js$/,
+        'pdf.js'
+      ),
       '@graphspotlight/analytics': packageEntry('analytics'),
       '@graphspotlight/core': packageEntry('core'),
       '@graphspotlight/engine': packageEntry('engine'),

@@ -22,7 +22,7 @@ test('visual ownership paints the configured meter and releases a mounted edge o
   const appearance = (await data()).result
   expect(appearance.transform).toBe('log')
   expect(appearance.canvas).toEqual(appearance.paints.slice(0, 3))
-  expect(appearance.omittedDecoratedNode).toBe(true)
+  expect(appearance.omittedDecoratedNode).toBe(false)
   await action('Mount the live traffic label')
   await expect(page.getByText('Live link: link', { exact: true })).toBeVisible()
   await action('Remove the live traffic label')

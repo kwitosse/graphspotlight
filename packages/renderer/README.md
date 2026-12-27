@@ -26,7 +26,7 @@ primitives, and implements the public `GraphRenderer` lifecycle.
 
 `setVisuals({ node, edge })` installs pure custom bounds/draw/hit callbacks;
 `invalidateVisuals()` refreshes captured application state and picking indexes.
-Node visuals fit their measured body envelope. Expanded rectangle bodies and
+Node visuals may reach past their node body. Expanded rectangle bodies and
 virtualized HTML cards are available through
 [measured HTML nodes](../../docs/concepts/measured-html-nodes.md).
 `distanceToEdgePath` exposes the same
@@ -110,8 +110,9 @@ Edge, arrow, and label behavior:
 Drawing, labels, arrow direction, and picking share the same derived route.
 Derivation never modifies graph records or the renderer snapshot.
 
-By default, labels that would cover each other are left out, and labels disappear
-when the view is zoomed far out. Pass `labels: { mode: 'all' }` to draw every
+By default, labels that would cover each other are left out. Larger nodes keep
+their name first, or nodes with a higher `label.priority` in their style. When
+the view is zoomed far out, only a few names stay. Pass `labels: { mode: 'all' }` to draw every
 label. You can also tune the default:
 
 ```ts
@@ -417,6 +418,11 @@ remain the fallback. See [styling](../../docs/concepts/styling.md) and the
 PNG/SVG example (`examples/vanilla/image-export/`)
 for limits, precedence and the opt-in control.
 
+`OnDemandCanvasGraphRenderer` is `CanvasGraphRenderer` for a smaller first
+download. It loads the code for crossing jumps, style transitions and edge flow
+when options for one of them are first set. The framework components use it. See
+[bundle size](../../docs/concepts/bundle-size.md).
+
 `CanvasGraphRenderer({ crossings: { enabled: true } })` adds bounded crossing
 jumps to built-in paths. `setEdgeCrossings` replaces the policy, while
 `getEdgeCrossings` reports the last live paint's accepted bridges and omissions.
@@ -502,6 +508,10 @@ geometry/label layout. Custom visual/layer `svg` hooks return a safe primitive
 AST; unsupported custom visuals can be omitted, rejected or explicitly embedded
 as bounded per-visual PNGs. HTML stays omitted with metadata. See
 [SVG export](../../docs/concepts/svg-export.md) for safety, fonts and limits.
+
+`exportGraphPdf()` from `@graphspotlight/renderer/pdf` turns the same drawing into
+a PDF in the browser. It is a separate entry point, so only apps that import it
+load it. See [PDF export](../../docs/concepts/pdf-export.md) for fonts.
 
 ## App-owned annotations
 

@@ -56,6 +56,10 @@ async function bundle(code: string) {
             replacement: path.join(root, 'packages/renderer/dist/internal.js')
           },
           {
+            find: '@graphspotlight/renderer/pdf',
+            replacement: path.join(root, 'packages/renderer/dist/pdf.js')
+          },
+          {
             find: '@graphspotlight/layouts/runtime',
             replacement: path.join(root, 'packages/layouts/dist/runtime.js')
           },
@@ -145,6 +149,19 @@ describe('on-demand engine modules', () => {
   }, 30_000)
 })
 
+describe('React entry points', () => {
+  it.each(['react/dist/index.js', 'spatial/dist/react.js'])(
+    'lets a server component import %s',
+    async (file) => {
+      const code = await readFile(path.join(root, 'packages', file), 'utf8')
+      // Only comments may stand before the directive.
+      expect(code).toMatch(
+        /^(?:\/\/.*\n|\/\*(?:[^*]|\*(?!\/))*\*\/\s*)*'use client';?\n/
+      )
+    }
+  )
+})
+
 describe('slim renderer', () => {
   it('leaves export, animation and crossing code out of the bundle', async () => {
     const optional = [
@@ -169,6 +186,26 @@ describe('slim renderer', () => {
     }
     expect(await used('CanvasGraphRenderer')).toEqual(optional)
     expect(await used('SlimCanvasGraphRenderer')).toEqual([])
+  }, 30_000)
+})
+
+describe('PDF export', () => {
+  it('is only in the bundle of an app that imports it', async () => {
+    const parts = async (code: string) =>
+      (await bundle(code))
+        .filter((item) => item.type === 'chunk')
+        .flatMap((chunk) => Object.keys(chunk.modules))
+        .filter((id) => /\/renderer\/dist\/pdf/.test(id))
+    expect(
+      await parts(
+        "import * as renderer from '@graphspotlight/renderer'\nglobalThis.all = renderer"
+      )
+    ).toEqual([])
+    expect(
+      await parts(
+        "import { exportGraphPdf } from '@graphspotlight/renderer/pdf'\nglobalThis.pdf = exportGraphPdf"
+      )
+    ).not.toEqual([])
   }, 30_000)
 })
 

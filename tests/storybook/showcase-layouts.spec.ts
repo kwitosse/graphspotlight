@@ -54,6 +54,35 @@ test('choose a layout moves the same nodes into each arrangement', async ({
   }
 })
 
+test('nodes move to the chosen layout unless motion is reduced', async ({
+  page
+}) => {
+  /** How many different pictures appear in the second after the choice. */
+  const pictures = async () => {
+    await open(page, 'choose-layout--compare-layouts')
+    await page.evaluate(() => {
+      const canvas =
+        document.querySelector<HTMLCanvasElement>('.surface canvas')!
+      const seen = new Set<string>()
+      const look = () => {
+        seen.add(canvas.toDataURL())
+        requestAnimationFrame(look)
+      }
+      look()
+      Object.assign(window, { seen })
+    })
+    await page.getByRole('radio', { name: 'Circle' }).check({ force: true })
+    await page.waitForTimeout(1000)
+    return page.evaluate(
+      () => (window as unknown as { seen: Set<string> }).seen.size
+    )
+  }
+  // WebKit without a graphics card draws only a few frames in that second.
+  expect(await pictures()).toBeGreaterThan(3)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await pictures()).toBeLessThanOrEqual(3)
+})
+
 test('new devices join without changing the known ones', async ({ page }) => {
   const { pixels, status } = await open(page, 'grow-graph--add-without-moving')
   const before = await pixels()
@@ -78,9 +107,61 @@ test('new services join along the arrows', async ({ page }) => {
   await expect(add).toBeDisabled()
 })
 
+test('tasks keep their order while a renovation plan grows', async ({
+  page
+}) => {
+  const { pixels, status } = await open(page, 'keep-order--stable-hierarchy')
+  const add = page.getByRole('button', { name: 'Add a task' })
+  const remove = page.getByRole('button', { name: 'Remove it' })
+  const kept = 'All tasks kept their order.'
+  for (const task of ['Skip hire', 'Heating', 'Scaffold', 'Balcony']) {
+    const before = await pixels()
+    await add.click()
+    await expect(status).toHaveText(`${task} is the newest task. ${kept}`)
+    await expect.poll(pixels).not.toBe(before)
+    await expect(status).toContainText(kept)
+  }
+  await remove.click()
+  await expect(status).toHaveText(`Scaffold is the newest task. ${kept}`)
+
+  // Without the option, the same steps reorder the columns.
+  await page.getByRole('checkbox', { name: 'Keep the order' }).uncheck()
+  await expect(status).toContainText('changed places')
+})
+
+test('rules change where the steps of an order stand', async ({ page }) => {
+  const { pixels, status } = await open(page, 'layer-rules--set-rules')
+  await expect(status).toContainText('one straight line')
+  const seen = new Set([await pixels()])
+  for (const [name, text] of [
+    ['Refunded first', 'Every order ends in the last layer.'],
+    ['Endings in the last layer', 'Endings come right after'],
+    ['Usual way straight', 'The usual way bends.']
+  ] as const) {
+    await page.getByRole('checkbox', { name }).uncheck()
+    await expect(status).toContainText(text)
+    await expect.poll(async () => seen.has(await pixels())).toBe(false)
+    seen.add(await pixels())
+  }
+})
+
+test('a long recipe folds into rows and its tools into a block', async ({
+  page
+}) => {
+  const { pixels, status } = await open(page, 'fold-layers--fit-long-shapes')
+  await expect(status).toHaveText('The recipe wraps like a text.')
+  const folded = await pixels()
+  await page.getByRole('checkbox', { name: 'Tools as a block' }).uncheck()
+  await expect.poll(pixels).not.toBe(folded)
+  const long = await pixels()
+  await page.getByRole('checkbox', { name: 'next row' }).uncheck()
+  await expect(status).toContainText('one long line')
+  await expect.poll(pixels).not.toBe(long)
+})
+
 test('shops follow a warehouse that was dragged', async ({ page }) => {
   const { pixels } = await open(page, 'fixed-nodes--arrange-around-fixed')
-  const from = await at(page, 0.721, 0.379)
+  const from = await at(page, 0.738, 0.379)
   const to = await at(page, 0.87, 0.6)
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()

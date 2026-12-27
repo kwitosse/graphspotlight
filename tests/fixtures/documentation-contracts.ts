@@ -120,6 +120,45 @@ export const contractFixtures: Fixture[] = [
     edgeAggregation: { id: 'a', codecId: 'app', config: {} },
     presentation: { codecId: 'app-v1', config: { safe: [null, 1, true] } }
   }),
+  view('notes, boxes and arrows', {
+    annotations: {
+      version: 1,
+      annotations: [
+        { id: 'n', text: 'Note', anchor: { type: 'node', id: 1 } },
+        {
+          id: 'b',
+          text: '',
+          anchor: { type: 'world', position: { x: 0, y: 0 } },
+          shape: { type: 'box', size: { width: 10, height: 5 } },
+          color: '#b45309'
+        },
+        {
+          id: 'a',
+          text: '',
+          anchor: { type: 'edge', id: 'e' },
+          shape: { type: 'arrow', to: { type: 'node', id: 1 } }
+        }
+      ]
+    }
+  }),
+  view(
+    'unknown annotation shape',
+    {
+      annotations: {
+        version: 1,
+        annotations: [
+          {
+            id: 'n',
+            text: '',
+            anchor: { type: 'node', id: 1 },
+            shape: { type: 'star' }
+          }
+        ]
+      }
+    },
+    false,
+    false
+  ),
   view('legacy unknown keys ignored', {
     extra: 1,
     filters: [{ ...filter, extra: 1 }],

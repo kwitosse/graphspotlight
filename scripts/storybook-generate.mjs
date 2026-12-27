@@ -665,6 +665,130 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-neighborhood.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--neighborhood',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Focus on the neighborhood of a node',
+    description:
+      'Show what is within a few steps of a node, upstream or downstream.',
+    search:
+      'GraphNeighborhood React neighborhood neighbors focus node steps hops depth upstream downstream ancestors descendants lineage impact hide fade',
+    test: 'graph-neighborhood.spec.ts'
+  })
+})
+for (const [file, id, title, description, search] of [
+  [
+    'filter-range.tsx',
+    'filter-range',
+    'Filter by amount or date',
+    'Keep the items between two values, and hide or fade the rest.',
+    'GraphFilter range React number slider histogram amount date from to minimum maximum handles defaultRanges onRangesChange fade hideUnconnected orphans large graph'
+  ],
+  [
+    'hide-nodes.tsx',
+    'hide-nodes',
+    'Hide nodes or show only a selection',
+    'Hide what is in the way, keep what matters, and undo each step.',
+    'GraphHiddenNote getHideMenuItems hideItems showOnlyItems showAllItems undoHide setHiddenItems React hide keep only selection isolate remove clean up undo large graph'
+  ],
+  [
+    'style-picker.tsx',
+    'style-picker',
+    'Color and size by data',
+    'Let people choose what colors and sizes show, each with its legend.',
+    'GraphStylePicker React color by size by degree connections gradient categories legend field menu appearance encode partition ranking'
+  ],
+  [
+    'engine-narrow-down.ts',
+    'narrow-down-without-react',
+    'Filter, hide and color without React',
+    'Attach the range filter, the note and the style menus to an engine.',
+    'attachGraphHiddenNote attachGraphStylePicker attachGraphFilter range engine vanilla JavaScript without framework hide color by size by'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'narrow-down.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
+    'graph-popover.tsx',
+    'popover',
+    'Show a popover at a node',
+    'Keep your own content next to a node or edge while the graph moves.',
+    'GraphPopover React popover popup callout bubble card overlay at node edge anchor follow nodeId edgeId side header onClose tour floating tippy popper'
+  ],
+  [
+    'graph-loading.tsx',
+    'loading',
+    'Show that a large graph is on its way',
+    'Show an indicator while the first layout runs.',
+    'GraphLoading React loading spinner progress indicator busy first layout wait large graph empty blank delayMs'
+  ],
+  [
+    'engine-popover.ts',
+    'popover-without-react',
+    'Popover without React',
+    'Attach a popover and an indicator, and place your own element next to a node.',
+    'attachGraphPopover attachGraphLoading getItemPlace vanilla JavaScript popover loading position of a node on screen label bounds overlay'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-popover.spec.ts'
+    })
+  })
+targets.push({
+  relative: 'apps/storybook/src/recipes/graph-pins.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--pins',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Pin nodes and make room for new ones',
+    description:
+      'Keep the places that people choose, and move others aside for new nodes.',
+    search:
+      'pinnedNodeIds pinOnDrag onPinnedNodesChange makeRoom React pin unpin lock fix fixed sticky node position drag marker theme pin live data insert room',
+    test: 'graph-pins.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-pins.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--pins-without-react',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Pin nodes without React',
+    description:
+      'Pin through the engine, read pins in your own layout and save them with the view.',
+    search:
+      'pinNodes unpinNodes isNodePinned setPinnedNodeIds pinOnDrag fixedNodes fixedNodeIds makeRoom pins:changed saved view vanilla JavaScript custom layout',
+    test: 'graph-pins.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/custom-explore.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -768,6 +892,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/move-without-dragging.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--move-without-dragging',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Move nodes without dragging',
+    description:
+      'Press a button and click the new place, for people who cannot drag.',
+    search:
+      'GraphControls showMove accessibility WCAG 2.5.7 dragging single pointer click to place keyboard arrow keys groupDescription screen reader',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/controlled-tree.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -809,6 +948,36 @@ targets.push({
       'See which nodes and edges existed in each year, with a slider and a play button.',
     search:
       'GraphTimeline nodeTime React time slider temporal dynamic graph history over time evolution animation years play',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/timeline-span.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline-span',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Select a time range and compare',
+    description:
+      'Drag two handles to show a period, and compare the selected node with everything else.',
+    search:
+      'GraphTimeline selectSpan defaultSpan compareSelection onSpanChange time range period window brush histogram events two handles',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-span.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline-span-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Select a time range without React',
+    description:
+      'Attach a timeline with two handles to an element of your page.',
+    search:
+      'attachGraphTimeline selectSpan getSpan setSpan vanilla JavaScript time range period',
     test: 'graph-timeline.spec.ts'
   })
 })
@@ -858,6 +1027,52 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-legend.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--legend',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Explain colors, sizes and lines',
+    description:
+      'Add a legend from your style scales that highlights and hides what it explains.',
+    search:
+      'GraphLegend React legend key color size edge style scale categories filter highlight hide show toggle',
+    test: 'graph-legend.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-legend.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--legend-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add a legend without React',
+    description:
+      'Attach the legend to an element of your page and use your own colors.',
+    search:
+      'attachGraphLegend GraphLegendHandle vanilla JavaScript legend key colors update',
+    test: 'graph-legend.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/explore/Explorer.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'explore-step-by-step--explore',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Expand, undo, save and export',
+    description:
+      'Load neighbors on click, go back a step, save and restore the graph and download it.',
+    search:
+      'React explore expand neighbors on demand lazy load undo step save restore localStorage export PNG CSV',
+    test: 'explore-step-by-step.spec.ts',
+    links: ['../docs/guides/explore-step-by-step.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -870,6 +1085,36 @@ targets.push({
     search:
       'React styleRules viewFilters onNodeDoubleClick double click curve-horizontal curved edges bezier s-curve filter hide nodes',
     test: 'react-graph-props.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-node-cards.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-node-cards--own-components',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Draw nodes as your own React components',
+    description:
+      'Return any React content per node, drag it, arrange it and close groups with a click.',
+    search:
+      'React renderNode custom node card component HTML node animate layout transition collapseOnClick group reveal',
+    test: 'react-node-cards.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-graph-editor.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-graph-editor--small-editor',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Edit a graph in React',
+    description:
+      'Move, connect, add and delete nodes in React, with undo and redo.',
+    search:
+      'React editor getRenderer getElement createEdgeEditing undo redo delete node Shift drag connect',
+    test: 'react-graph-editor.spec.ts'
   })
 })
 targets.push({
@@ -1056,6 +1301,22 @@ targets.push({
   relative: 'apps/storybook/src/recipes/xml-limits.ts',
   story: xmlBudgets,
   verifyTypeEvidence: true
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/neo4j-expand.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'neo4j--expand-on-click',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Load neighbors from Neo4j',
+    description:
+      'Turn Cypher query results into a graph and load more with a click.',
+    search:
+      'Neo4j Cypher graph database neighbors expand on demand driver Query API elementId placeholder missing nodes merge',
+    test: 'neo4j.spec.ts',
+    links: ['../docs/guides/neo4j.html']
+  })
 })
 const csvDiagnostics = claim({
   id: 'csv-diagnostics--inspect-import',
@@ -1408,6 +1669,36 @@ targets.push({
     search:
       'halo haloWidth glow fade transition interactionFadeMs edgeLabel theme dark light selection hover',
     test: 'glow-and-fade.spec.ts#select-and-hover'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/node-icons-and-badges.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-icons-and-badges--from-data',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Show icons, images and badges on nodes',
+    description:
+      'Put an icon, a picture and small marks on nodes from your data, and names inside wide nodes.',
+    search:
+      'icon image photo avatar logo badge glyph status count marker label inside node ellipsis truncate style rules NodeBadge',
+    test: 'node-icons-and-badges.spec.ts#from-data'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/overview-names.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'overview-names--important-first',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Show important names in an overview',
+    description:
+      'Choose which names show when a large graph is zoomed out, and how small its nodes get.',
+    search:
+      'label priority importance zoom out overview large graph minSize smallest node size names hide disappear',
+    test: 'overview-names.spec.ts#important-first'
   })
 })
 targets.push({

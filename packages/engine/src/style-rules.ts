@@ -4,6 +4,15 @@ import type {
   GraphNode,
   GraphSnapshot
 } from '@graphspotlight/core'
+import type {
+  ResolvedEdgeMarkerStyle,
+  ResolvedLabelStyle,
+  InteractionStyleInput,
+  EdgeStyleInput,
+  LabelStyleInput,
+  NodeStyleInput,
+  ResolvedTheme
+} from '@graphspotlight/renderer'
 import {
   isBuiltInEdgeShape,
   isBuiltInNodeShape,
@@ -11,16 +20,8 @@ import {
   resolveLabelStyle,
   resolveNodeStyle,
   MAX_STROKE_DASH_ENTRIES,
-  type ResolvedEdgeMarkerStyle,
-  type ResolvedLabelStyle,
-  type InteractionStyleInput,
-  type EdgeStyleInput,
-  type LabelStyleInput,
-  type NodeStyleInput,
-  type ResolvedTheme
-} from '@graphspotlight/renderer'
-import {
   normalizeEdgeMarker,
+  normalizeNodeBadges,
   normalizeStrokeDash,
   rememberLabelTokens
 } from '@graphspotlight/renderer/internal'
@@ -111,8 +112,14 @@ const fields = {
     'strokeWidth',
     'haloWidth',
     'radius',
+    'minSize',
     'opacity',
-    'visible'
+    'visible',
+    'icon',
+    'iconColor',
+    'image',
+    'imageFit',
+    'badges'
   ],
   edge: [
     'shape',
@@ -122,6 +129,7 @@ const fields = {
     'opacity',
     'visible',
     'curved',
+    'cornerRadius',
     'arrow',
     'strokeDash',
     'strokeDashOffset',
@@ -130,6 +138,7 @@ const fields = {
   ],
   label: [
     'fill',
+    'priority',
     'fontFamily',
     'fontSize',
     'fontWeight',
@@ -140,6 +149,7 @@ const fields = {
     'ellipsis',
     'direction',
     'rotation',
+    'placement',
     'pathLabelOverlap',
     'backgroundStroke',
     'backgroundStrokeWidth',
@@ -151,6 +161,12 @@ const fields = {
   arrow: ['end', 'size'],
   marker: ['shape', 'size']
 } as const
+const CHOICES: Readonly<Record<string, readonly string[] | undefined>> = {
+  rotation: ['none', 'along-edge'],
+  pathLabelOverlap: ['avoid', 'allow'],
+  placement: ['below', 'inside'],
+  imageFit: ['cover', 'contain']
+}
 function tokens(
   input: unknown,
   kind: keyof typeof fields
@@ -178,6 +194,10 @@ function tokens(
       result[key] = tokens(value, 'marker')
       continue
     }
+    if (key === 'badges') {
+      result[key] = normalizeNodeBadges(value, true)
+      continue
+    }
     if (key === 'strokeDash') {
       result[key] = normalizeStrokeDash(value as readonly number[])
       continue
@@ -196,18 +216,17 @@ function tokens(
       result.arrow = tokens(value, 'arrow')
       continue
     }
-    if (key === 'rotation' || key === 'pathLabelOverlap') {
-      const valid =
-        key === 'rotation'
-          ? value === 'none' || value === 'along-edge'
-          : value === 'avoid' || value === 'allow'
-      if (!valid) throw new TypeError(`Invalid label token: ${key}.`)
+    const choices = CHOICES[key]
+    if (choices) {
+      if (!choices.includes(value as string))
+        throw new TypeError(`Invalid ${kind} token: ${key}.`)
       result[key] = value
       continue
     }
     if (
       key === 'direction' ||
       key === 'ellipsis' ||
+      key === 'priority' ||
       [
         'maxWidth',
         'maxLines',
@@ -225,7 +244,7 @@ function tokens(
               Number.isFinite(value) &&
               (key === 'backgroundPadding' || key === 'backgroundStrokeWidth'
                 ? value >= 0
-                : value > 0) &&
+                : value > 0 || key === 'priority') &&
               (key !== 'maxLines' ||
                 (Number.isSafeInteger(value) && value <= 256))
       if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)
@@ -241,8 +260,10 @@ function tokens(
           ? typeof value === 'boolean'
           : [
                 'radius',
+                'minSize',
                 'strokeWidth',
                 'haloWidth',
+                'cornerRadius',
                 'backgroundStrokeWidth',
                 'fontSize',
                 'size',
@@ -538,6 +559,7 @@ function equalLabelGeometry(
       'lineHeight',
       'ellipsis',
       'direction',
+      'placement',
       'backgroundPadding'
     ]) &&
     equalFields(
@@ -600,6 +622,7 @@ export function equalStyleGeometry<N, E>(
       !equalFields(left, right, [
         'shape',
         'curved',
+        'cornerRadius',
         'strokeWidth',
         'visible'
       ]) ||

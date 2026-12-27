@@ -5,6 +5,141 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## 0.1.0-alpha.7 (not published yet)
+
+**Default pictures change**
+
+Saved positions stay as they are. Everything else can look different after the update:
+
+- The hierarchical, tree, radial, concentric, circular, grid, constrained DAG and
+  circle pack layouts know the size of your nodes without `measureNodes`, so cards no
+  longer overlap.
+- The hierarchical layout keeps siblings in the order of your data, crosses fewer
+  edges, makes room for edge labels and node names, and arranges unconnected parts in
+  rows. `packComponents: false` puts them side by side as before.
+- Bends of routed edges are rounded. The edge style `cornerRadius: 0` keeps them sharp.
+- Above 150 edges, edges without a style of their own become translucent and their
+  arrows smaller. The theme option `denseEdge: false` turns that off.
+- After a layout, the view frames whole nodes and their names. It stops at zoom 1.25,
+  or at zoom 2 when you pass fit options. `maxZoom` sets another limit.
+- The ELK adapter draws its own routes by default instead of straight edges.
+- `<Graph>` in React and Vue fills a parent that has a height. Before, it was 1 px
+  tall without a style or class of its own.
+- Group boxes are rounded, names appear on hover only where there is room, and edge
+  labels stay clear of nodes.
+
+**Changed behavior**
+
+- The built-in tooltip stays open while the pointer is on it, so people can read it
+  with a screen magnifier or select its text. It closes 300 ms after the pointer leaves
+  the item. A test that expects it to be gone at once has to wait.
+- The built-in tooltip of a node appears beside the node instead of over its name.
+  With `tooltip` alone, a node whose whole name is visible no longer gets one, because
+  it only repeated the name. A function as `tooltip` works as before.
+- With `animate: true` in `layoutOptions`, a new layout starts from the places on the
+  screen. Without it, React and Vue still start from the positions in your data.
+- New nodes prefer a free place whose edges cross no other node, so they can land
+  elsewhere than before.
+- Setting `layout` back to `undefined` arranges the graph again if your data has no
+  positions. Before, open groups could stay on top of each other.
+
+**New**
+
+- **React components as nodes:** `renderNode` draws nodes with your own components.
+  The graph measures them, keeps them apart and lets people drag them. Buttons,
+  links and fields inside keep working. It needs the default Canvas renderer, and an
+  exported image leaves the components out.
+- **Groups in React:** `collapseOnClick` opens and closes a group with a click on its
+  box. `rearrangeOnCollapse={false}` leaves the other nodes in place.
+- **Go to a hidden node in React:** `centerOnNode(id, { reveal: true })` opens closed
+  groups and branches first.
+- **Moving between layouts:** `animate: true` in `layoutOptions` moves nodes, bent
+  edges and the camera together from the current picture to the new layout, in every
+  framework. A tree that changes its direction does not shrink to a line on the way,
+  and new nodes grow out of their group or a neighbor. A second change continues from
+  the current picture. With reduced motion, or more than 20,000 nodes and edges in
+  view, the new layout appears at once.
+- **Hints in the console:** one message when the graph has no height, and one when a
+  node or edge has a field without effect, such as `color`.
+- **Companion packages in React:** the ref has `getRenderer()` and `getElement()`, for
+  example for `@graphspotlight/editing`.
+- **For coding assistants:** the `GUIDE.md` in each package covers its own framework
+  and is shorter. It has new recipes for React cards, an editor with undo and moving
+  between layouts.
+- **Nodes:** the styles `icon`, `iconColor`, `image`, `imageFit` and `badges`, and
+  labels inside a node with `placement: 'inside'`. They work in Canvas, WebGL, PNG and
+  SVG.
+- **Legend:** `GraphLegend` explains colors, sizes and lines in all four frameworks.
+  A click on an entry hides its nodes. `attachGraphLegend` works without a framework.
+- **PDF in the browser:** `exportGraphPdf()` from `@graphspotlight/renderer/pdf` saves the
+  graph as a vector PDF with searchable text, without a server. Apps that do not import
+  it do not grow. Text outside Western European alphabets needs a font file, otherwise
+  it becomes a picture. HTML on top of the graph, such as `renderNode`, is left out.
+- **Neighborhood of a node:** `GraphNeighborhood` shows only what is within a few
+  steps of a node, in one direction or both, and hides or fades the rest. At the end,
+  positions and camera are as before. In Angular it is `graphspotlight-neighborhood`,
+  and `attachGraphNeighborhood` works without a framework.
+- **Range of numbers or dates:** a facet of `GraphFilter` with `range: true` shows bars
+  and two handles. `others: 'fade'` keeps filtered items pale, and `hideUnconnected`
+  also takes nodes that lost all of their edges. Color scales in `GraphLegend` get the
+  same handles.
+- **Hide and keep:** `engine.hideItems`, `showOnlyItems`, `showAllItems` and `undoHide`
+  hide nodes and edges by ID. `getHideMenuItems` has the entries for the context menu,
+  and `GraphHiddenNote` shows how many are hidden. Saved views keep it.
+- **Color by and size by:** `GraphStylePicker` lets people choose the field that colors
+  and sizes show, or the number of connections, each with its legend. All three work in
+  all four frameworks and without one.
+- **Popover at a node:** `GraphPopover` keeps your own content at the selected node or
+  edge, or at one that you choose. It follows the camera, stays inside the graph and
+  takes another side when there is no room. In all four frameworks, and as
+  `attachGraphPopover` without one. `engine.getItemPlace()` tells where a node and its
+  name are on screen, for elements of your own.
+- **Loading sign:** `GraphLoading` shows that the first layout of a large graph is
+  still running.
+- **Pinned nodes:** a pinned node stays in place in every layout and when data
+  changes. `pinOnDrag` pins what people drag, `pinnedNodeIds` keeps the pins in your
+  state, and the engine has `pinNodes` and `unpinNodes`. A small marker shows them, and
+  the theme field `pin` changes it or turns it off. Saved views keep the pins.
+- **Room for new nodes:** with `makeRoom`, nearby nodes move aside when a new node
+  finds no place next to its neighbor without crossing others.
+- **Time range:** with `selectSpan`, the timeline has two handles to choose a period,
+  move it and play it. `compareSelection` turns the other bars gray. In all four
+  frameworks and without one.
+- **Paths in time order:** `findPaths` in `@graphspotlight/analytics` lists the ways
+  between two nodes, fewest steps first. `canContinue` decides which edge may follow
+  another, for example only a later payment.
+- **Neo4j:** the new optional package `@graphspotlight/adapter-neo4j` turns query
+  results into a graph.
+- **Stable hierarchies:** `keepOrder: true` in the hierarchical layout keeps the order
+  that people know when data changes. The picture can have more crossings than a new one.
+- **Rules for hierarchies:** `firstLayer`, `lastLayer`, `sameLayer` and `nodeOrder` say
+  where nodes go. `mainPath` keeps the main way on one straight line. `maxLayersPerRow`
+  folds a long chain into rows, and `maxLeavesPerLayer` turns many leaves into a block.
+- **Layouts:** `edgeRouting: 'orthogonal'` for the hierarchical layout. The ELK adapter
+  accepts `ports`, open groups and ELK's own options. `createObstacleRouter()` works
+  directly as `layout`.
+- `exportSvg` in all four frameworks, `runLayout()` without a `layout`, and CSV export
+  of the fields in `data`.
+- **Move nodes without dragging:** `showMove` in `GraphControls` adds a button. Press
+  it, then click the new place of the selected nodes.
+- **Groups for screen readers:** the item list names the group of a node. Translate it
+  with `groupDescription` in `itemList`.
+- **Your own layouts** can ask for node sizes, label sizes and the last picture with the
+  capabilities `measuresNodes`, `labelRoom` and `previousPositions`.
+
+**Fixed**
+
+- A badge or other drawing that reaches past its node no longer blanks the graph.
+- A node or edge that the keyboard reaches no longer hides under the minimap, buttons
+  or a panel. The timeline slider is higher and easier to hit.
+- Labels that start with a Hebrew or Arabic letter run from right to left.
+- Edges that a filter, the timeline or a closed group hid for a while get the bends
+  of their layout back.
+- A change of the filters no longer stops the camera on its way to a search result.
+- A tap on a result of the graph search opens it in WebKit too, and the first click
+  after the browser's own right-click menu is no longer lost there. Names are
+  drawn again there, too, when their web font arrives late.
+
 ## 0.1.0-alpha.6
 
 Published on December 27, 2026. All 24 packages carry an npm provenance

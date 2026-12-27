@@ -8,7 +8,7 @@ export interface GraphAnimationScheduler {
 export interface GraphAnimationOptions {
   readonly durationMs?: number
   readonly reducedMotion?: boolean
-  readonly easing?: 'linear' | 'ease-in-out'
+  readonly easing?: 'linear' | 'ease-in-out' | 'ease-out'
   readonly scheduler?: GraphAnimationScheduler
 }
 export interface GraphAnimationResult {
@@ -21,6 +21,17 @@ export interface GraphAnimationHandle {
 export interface GraphAnimationController extends GraphAnimationHandle {
   start(): void
 }
+
+/** How far a movement has come after this share of its time. */
+export const ease = (
+  easing: NonNullable<GraphAnimationOptions['easing']>,
+  time: number
+): number =>
+  easing === 'linear'
+    ? time
+    : easing === 'ease-out'
+      ? time * (2 - time)
+      : time * time * (3 - 2 * time)
 
 export function createAnimationController(
   options: GraphAnimationOptions,
@@ -36,7 +47,8 @@ export function createAnimationController(
   if (
     options.easing !== undefined &&
     options.easing !== 'linear' &&
-    options.easing !== 'ease-in-out'
+    options.easing !== 'ease-in-out' &&
+    options.easing !== 'ease-out'
   )
     throw new Error('Unknown animation easing.')
   const source = options.scheduler ?? defaultAnimationScheduler
@@ -130,8 +142,7 @@ export function createAnimationController(
         duration === 0 || reduced
           ? 1
           : Math.max(0, Math.min(1, (time - start) / duration))
-      const progress = easing === 'linear' ? raw : raw * raw * (3 - 2 * raw)
-      callbacks.frame(progress, raw === 1)
+      callbacks.frame(ease(easing, raw), raw === 1)
       if (terminal) return
       if (raw === 1) {
         const applied = callbacks.complete(() => {

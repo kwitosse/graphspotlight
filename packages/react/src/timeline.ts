@@ -27,9 +27,13 @@ export interface GraphTimelineRef {
   play(): void
   pause(): void
   isPlaying(): boolean
-  /** Null while no item has a time. */
+  /** Null while no item has a time. With `selectSpan`, the end of the span. */
   getTime(): number | null
   setTime(time: GraphTime): void
+  /** Null without `selectSpan`, and while no item has a time. */
+  getSpan(): readonly [number, number] | null
+  /** Does nothing without `selectSpan`. */
+  setSpan(span: readonly [GraphTime, GraphTime]): void
 }
 
 export type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(
@@ -62,7 +66,9 @@ function GraphTimelineInner<NodeData, EdgeData>(
       pause: () => handleRef.current?.pause(),
       isPlaying: () => handleRef.current?.isPlaying() ?? false,
       getTime: () => handleRef.current?.getTime() ?? null,
-      setTime: (time) => handleRef.current?.setTime(time)
+      setTime: (time) => handleRef.current?.setTime(time),
+      getSpan: () => handleRef.current?.getSpan() ?? null,
+      setSpan: (span) => handleRef.current?.setSpan(span)
     }),
     []
   )
@@ -123,9 +129,10 @@ function GraphTimelineInner<NodeData, EdgeData>(
 }
 
 /**
- * A slider with a play button that shows the graph as it was at one moment. Put
- * it inside `Graph` and say when nodes or edges exist. Nodes keep their places
- * while others come and go. Works with every renderer.
+ * A slider with a play button that shows the graph as it was at one moment, or
+ * during a span with `selectSpan`. Put it inside `Graph` and say when nodes or
+ * edges exist. Nodes keep their places while others come and go. Works with
+ * every renderer.
  */
 export const GraphTimeline = /* @__PURE__ */ React.forwardRef(
   GraphTimelineInner

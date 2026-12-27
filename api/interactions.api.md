@@ -316,6 +316,7 @@ interface GraphInputHost<N = unknown, E = unknown> {
     pick?(point: Readonly<Point>): PickResult<N, E> | null;
     pickFocused?(fallback?: GraphItemRef, useRenderedAnchor?: boolean): PickResult<N, E> | null;
     canDragNode?(id: GraphId): boolean;
+    nodesMoved?(ids: readonly GraphId[]): void;
     startNodeDragGroup?(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
     captureRegionSelection?(options: GraphRegionCaptureOptions): GraphRegionCaptureStart;
     updateNodePosition?(id: GraphId, position: Point): unknown;
@@ -396,11 +397,19 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly edgesLabel?: string;
     readonly instructions?: string;
     readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string;
+    readonly groupDescription?: (group: GraphListGroup) => string;
     readonly movedLabel?: (item: GraphListItem<NodeData, EdgeData>, offset: Point) => string;
 }
 
 // GraphKeyboardCommand
 type GraphKeyboardCommand = 'clearFocus' | 'clearHighlight' | 'clearSelection' | 'fitFocused' | 'fitSelected' | 'focusNextNode' | 'focusPreviousNode' | 'toggleFocusedSelection';
+
+// GraphListGroup
+interface GraphListGroup {
+    readonly label: string;
+    readonly isClosed: boolean;
+    readonly nodeCount: number;
+}
 
 // GraphListItem
 type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
@@ -544,6 +553,12 @@ type GraphTooltipEvent<NodeData = unknown, EdgeData = unknown> = CanvasTooltipEv
 
 // GraphTooltipItem
 type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTooltipEvent<N>;
+
+// GraphTooltipPlace
+interface GraphTooltipPlace {
+    readonly bounds: Box;
+    readonly labels: readonly GraphItemLabel[];
+}
 
 // HighlightNeighborsTrigger
 type HighlightNeighborsTrigger = 'both' | 'hover' | 'selection';
@@ -1054,7 +1069,7 @@ function moveFocus(target: FocusTarget, visible: readonly Exclude<FocusTarget, n
 function nodeIdsInLasso(state: LassoState, nodes: readonly LassoSelectableNode[]): readonly GraphId[];
 
 // placeGraphTooltip
-function placeGraphTooltip(element: HTMLElement, item: GraphTooltipItem): void;
+function placeGraphTooltip(element: HTMLElement, item: GraphTooltipItem, place?: GraphTooltipPlace): void;
 
 // queryRegionSelection
 function queryRegionSelection(state: LassoState, data: GraphRegionCaptureData, input?: RegionSelectionPolicy): RegionSelectionHits;
@@ -1115,4 +1130,16 @@ function updatePan(state: PanState, input: PanUpdateInput): PanStateUpdate;
 
 // zoomViewportByWheel
 function zoomViewportByWheel(viewport: ViewportState, input: WheelZoomInput): ViewportControlUpdate;
+```
+
+## Used by the exports, but not exported
+
+```ts
+// Box
+interface Box {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
 ```

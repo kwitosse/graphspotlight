@@ -74,6 +74,7 @@ export {
   resolveVisibleLabelIds
 } from './canvas-renderer.js'
 export { CanvasGraphRenderer } from './full-canvas-renderer.js'
+export { OnDemandCanvasGraphRenderer } from './on-demand-canvas-renderer.js'
 export {
   resolveEdgeGeometries,
   distanceToEdgePath,
@@ -95,12 +96,13 @@ export type {
   AutomaticLabelOptions,
   SlimCanvasGraphRendererOptions
 } from './canvas-renderer.js'
-export type { CanvasGraphRendererOptions } from './full-canvas-renderer.js'
+export type { CanvasGraphRendererOptions } from './on-demand-canvas-renderer.js'
 
 export type {
   BuiltInNodeShape,
   BuiltInEdgeShape,
   CanvasPickResult,
+  DenseEdgeStyle,
   EdgePickResult,
   GraphImageExport,
   GraphImageAssetFallback,
@@ -111,6 +113,7 @@ export type {
   GraphItemRef,
   GraphItemAnchor,
   GraphItemAnchorResult,
+  GraphItemLabel,
   GraphRenderFrame,
   GraphRendererFrameCapability,
   InteractionRenderState,
@@ -343,9 +346,9 @@ export {
 export {
   normalizeEdgeCrossingOptions,
   resolveEdgeCrossings,
-  traceEdgeCrossingDisplay,
   edgeCrossingContains
 } from './edge-crossings.js'
+export { traceEdgeCrossingDisplay } from './edge-paths.js'
 export type {
   EdgeCrossingOptions,
   ResolvedEdgeCrossingOptions,
@@ -373,6 +376,7 @@ export type {
   EdgeMarkerBounds,
   EdgeMarkerPrimitive
 } from './edge-decorations.js'
+export type { NodeBadge, NodeBadgePosition } from './contract.js'
 export type { EdgeMarkerShape, ResolvedEdgeMarkerStyle } from './contract.js'
 export { pickRenderLabel } from './label-picking.js'
 export type { LabelHit, LabelPickResult } from './contract.js'
@@ -431,6 +435,7 @@ export {
 } from './annotations.js'
 export type {
   GraphAnnotationAnchor,
+  GraphAnnotationShape,
   GraphAnnotation,
   GraphAnnotationsDocument,
   GraphAnnotationsState,
@@ -449,6 +454,7 @@ export type {
   GraphAnnotationMeasure,
   GraphAnnotationStatus,
   ResolvedGraphAnnotation,
+  ResolvedGraphAnnotationShape,
   GraphAnnotationResolution,
   GraphAnnotationLayer
 } from './annotation-layer.js'

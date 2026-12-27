@@ -209,8 +209,8 @@ CHUNK_PAGES = {name.removeprefix("docs/").removesuffix(".html").replace("/", "_"
 # The repository map opens with a saved map of this repository and names it once per bundle.
 REPO_MAP_SAMPLE = re.compile(r"(?:react/repo-map|blog/demos)/assets/index-[\w-]{8}\.js")
 PUBLISHED = (
-    "adapter-csv", "adapter-diagram", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre", "analytics",
-    "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
+    "adapter-csv", "adapter-diagram", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre",
+    "adapter-neo4j", "analytics", "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
     "layout-elk", "layout-webgl", "layouts", "react", "renderer", "renderer-webgl", "spatial", "svelte", "vue",
 )
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"

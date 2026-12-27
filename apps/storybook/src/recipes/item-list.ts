@@ -4,6 +4,7 @@ import {
   attachGraphItemList,
   selectionToInteractionRenderState,
   type GraphInputPolicy,
+  type GraphItemListOptions,
   type GraphItemListHost,
   type GraphListItem,
   type SelectionState
@@ -15,6 +16,12 @@ import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 function itemLabel(item: GraphListItem): string {
   if (item.type === 'node') return String(item.node.label)
   return `${item.source?.label} ${item.edge.label} ${item.target?.label}`
+}
+
+const texts: GraphItemListOptions = {
+  label: 'Services and calls',
+  itemLabel,
+  groupDescription: ({ label }) => `Part of ${label}`
 }
 
 /** `container` needs an accessible name and `role="group"`. */
@@ -38,6 +45,9 @@ export function mountKeyboardGraph(
       ]
     }
   })
+  engine.setViewGroups({
+    groups: [{ id: 'sales', label: 'Sales', nodeIds: ['orders', 'payments'] }]
+  })
   engine.mount(container)
 
   // Pointer and keyboard share the selection, the camera and the policy.
@@ -57,7 +67,7 @@ export function mountKeyboardGraph(
     onSelectionChange,
     onViewportChange: ({ zoom }) => onZoom(zoom)
   })
-  list.update({ label: 'Services and calls', itemLabel })
+  list.update(texts)
 
   // The visible status uses the same names as the list.
   const stopStatus = host.onAnyLifecycle(({ type, reasons }) => {

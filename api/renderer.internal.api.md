@@ -7,6 +7,90 @@ Entry point: @hidden
 ## Exports
 
 ```ts
+// CARD_ATTRIBUTE
+const CARD_ATTRIBUTE = "data-graphspotlight-card";
+
+// ContourGrid
+interface ContourGrid {
+    readonly values: Float32Array;
+    readonly columns: number;
+    readonly rows: number;
+    readonly left: number;
+    readonly top: number;
+    readonly step: number;
+}
+
+// DEFAULT_INTERACTION_RENDER_STATE
+const DEFAULT_INTERACTION_RENDER_STATE: InteractionRenderState;
+
+// DEFAULT_MIN_NODE_SIZE
+const DEFAULT_MIN_NODE_SIZE = 4;
+
+// DEFAULT_RENDER_THEME
+const DEFAULT_RENDER_THEME: ResolvedTheme;
+
+// FULL_OUTLINE_SIZE
+const FULL_OUTLINE_SIZE = 6;
+
+// FilledArea
+interface FilledArea {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly fill: string;
+    readonly opacity?: number;
+}
+
+// GRAPHORA_STYLE_ATTRIBUTE
+const GRAPHORA_STYLE_ATTRIBUTE = "graphora:style";
+
+// MAX_STROKE_DASH_ENTRIES
+const MAX_STROKE_DASH_ENTRIES = 32;
+
+// NODE_IMAGE_LIMITS
+const NODE_IMAGE_LIMITS: {
+    readonly maxEntries: 1000;
+    readonly maxImagePixels: 16000000;
+    readonly maxTotalPixels: 64000000;
+};
+
+// NODE_SHAPE_OUTLINES
+const NODE_SHAPE_OUTLINES: Readonly<Record<PolygonShape, readonly ScreenPoint[]>>;
+
+// NodeDecorations
+class NodeDecorations {
+    readonly images: NodeImages;
+    constructor(invalidate: () => void, cache?: CanvasImageCache);
+    paintAll(context: CanvasRenderingContext2D, snapshot: RenderSnapshot, nodes: readonly RenderNode[]): void;
+    paint(context: CanvasRenderingContext2D, snapshot: RenderSnapshot, node: RenderNode, center: ScreenPoint, zoom: number, withBody?: boolean): void;
+    missingImages(nodes: readonly RenderNode[]): GraphImageAssetFallback[];
+}
+
+// OnDemandCanvasGraphRenderer
+class OnDemandCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
+    constructor(options?: CanvasGraphRendererOptions<NodeData, EdgeData>);
+    setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void;
+    get frame(): GraphRendererFrameCapability | undefined;
+    setEdgeCrossings(options: EdgeCrossingOptions): void;
+    getEdgeCrossings(): EdgeCrossingReport | null;
+    setEdgeFlow(options: EdgeFlowOptions): void;
+    setEdgeFlowPaused(paused: boolean): void;
+    getEdgeFlowReport(): EdgeFlowReport | null;
+    setStyleTransitions(options: StyleTransitionOptions): void;
+    finishCurrentStyleTransitions(): void;
+    getStyleTransitionReport(): StyleTransitionReport | null;
+    exportImage(options?: GraphImageExportOptions): GraphImageExport;
+    exportSvg(options?: GraphSvgExportOptions): GraphSvgExport;
+}
+
+// OpaqueRgb
+type OpaqueRgb = readonly [
+    number,
+    number,
+    number
+];
+
 // RecordChanges @hidden
 interface RecordChanges<T> {
     readonly base: readonly T[];
@@ -31,17 +115,58 @@ interface SceneExtentItem {
     };
 }
 
+// SlimCanvasGraphRenderer
+class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements GraphRenderer<NodeData, EdgeData> {
+    get frame(): GraphRendererFrameCapability | undefined;
+    constructor(options?: SlimCanvasGraphRendererOptions<NodeData, EdgeData>);
+    setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void;
+    setLabels(options?: AutomaticLabelOptions): void;
+    invalidateVisuals(): void;
+    addLayer(layer: GraphLayer<NodeData, EdgeData>, options?: {
+        readonly enabled?: boolean;
+    }): GraphLayerHandle;
+    setInvalidationHandler(handler: (() => void) | null): void;
+    invalidateLabels(): void;
+    mount(container: HTMLElement): void;
+    unmount(): void;
+    destroy(): void;
+    resize(size: ViewportSize): void;
+    render(snapshot: RenderSnapshot<NodeData, EdgeData>, frame?: GraphRenderFrame): void;
+    getLabelPlacements(): LabelPlacementReport | null;
+    getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: RenderedFitOptions, panExtent?: WorldRectangle): ViewportState | undefined;
+    getLayerBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
+    getItemAnchor(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
+    getItemLabels(item: GraphItemRef): readonly GraphItemLabel[];
+    getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
+    getCustomNodeBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
+    getCustomNodeSelectionBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
+    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): PickResult<NodeData, EdgeData>;
+    pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): LabelPickResult<NodeData, EdgeData> | null;
+}
+
 // addIncidentEdges @hidden
 function addIncidentEdges(ends: Int32Array, nodeCount: number, node: number, result: Set<number>): void;
 
 // areFewChanges @hidden
 function areFewChanges(count: number, total: number): boolean;
 
+// colorOver
+function colorOver(background: string, areas: readonly FilledArea[], point: {
+    readonly x: number;
+    readonly y: number;
+}): string;
+
+// constrainViewportToBounds
+function constrainViewportToBounds(viewport: ViewportState, rectangle: WorldRectangle): ViewportState;
+
 // createEdgeAutoPan @hidden
 function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
     stop(): void;
     update(point: Readonly<Point>, options: EdgeAutoPanOptions | false): void;
 };
+
+// createEdgeOverlayLayer
+function createEdgeOverlayLayer<N = unknown, E = unknown>(options: EdgeOverlayLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
 // createEdgeShaper @hidden
 function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>): {
@@ -51,6 +176,15 @@ function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData,
     shapeAt(place: number): EdgePathGeometry;
 };
 
+// createHtmlNodeLayer
+function createHtmlNodeLayer<N = unknown, E = unknown>(options: HtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
+
+// createViewport
+function createViewport(partial?: ViewportPartial): ViewportState;
+
+// createViewportConstraints
+function createViewportConstraints(value: ViewportConstraints): Readonly<ViewportConstraints>;
+
 // createWorldStrokeScaler @hidden
 function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, optionName?: string): (<Mark extends {
     readonly style: {
@@ -58,14 +192,74 @@ function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, option
     };
 }>(marks: readonly Mark[], zoom: number, keepCssPixels?: (mark: Mark) => boolean) => readonly Mark[]) | undefined;
 
+// denseEdgeStep
+function denseEdgeStep(edgeCount: number): number;
+
+// edgeAnchorInView @hidden
+function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): GraphItemAnchor | undefined;
+
 // edgeEndPlaces @hidden
 function edgeEndPlaces(edges: RecordChanges<RenderEdge>, nodes: RecordChanges<RenderNode>): Int32Array;
+
+// exportGraphImage
+function exportGraphImage(renderer: Pick<GraphRenderer, 'exportImage'>, options?: GraphImageExportOptions): GraphImageExport;
+
+// exportGraphSvg
+function exportGraphSvg(renderer: GraphRenderer, options?: GraphSvgExportOptions): GraphSvgExport;
+
+// fitBounds
+function fitBounds(viewport: ViewportState, bounds: GraphBounds | null, options?: FitBoundsOptions): ViewportState;
 
 // fitSceneExtents @hidden
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
 
+// fitWorldRectangle
+function fitWorldRectangle(viewport: ViewportState, rectangle: WorldRectangle, options?: FitBoundsOptions): ViewportState;
+
+// focusFromPointer @hidden
+function focusFromPointer(element: HTMLElement): void;
+
+// freezeRenderSnapshot
+function freezeRenderSnapshot<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>): RenderSnapshot<NodeData, EdgeData>;
+
+// graphScreenPoint
+function graphScreenPoint(surface: HTMLElement, event: {
+    readonly clientX: number;
+    readonly clientY: number;
+}): ScreenPoint;
+
+// hasNodeDecorations
+function hasNodeDecorations(style: ResolvedNodeStyle): boolean;
+
+// interpolateOpaqueColor
+function interpolateOpaqueColor(from: OpaqueRgb, to: OpaqueRgb, progress: number): OpaqueRgb;
+
+// isBuiltInEdgeShape
+function isBuiltInEdgeShape(value: unknown): value is BuiltInEdgeShape;
+
+// isBuiltInNodeShape
+function isBuiltInNodeShape(value: unknown): value is BuiltInNodeShape;
+
+// isCardTarget
+function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
+
 // isZoomDependentEdge @hidden
 function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;
+
+// itemLabels @hidden
+function itemLabels(item: GraphItemRef, labels: readonly PositionedRenderLabel[], { width, height }: ViewportSize): readonly GraphItemLabel[];
+
+// loadLargeGraphTools
+function loadLargeGraphTools(): Promise<void>;
+
+// mergeInteractionRenderState
+function mergeInteractionRenderState(input?: InteractionRenderStateInput): InteractionRenderState;
+
+// nodeBodyExtent
+function nodeExtent(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'style'>): {
+    x: number;
+    y: number;
+};
 
 // normalizeDisplayDetailOptions @hidden
 function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly<Required<DisplayDetailOptions>>;
@@ -73,8 +267,29 @@ function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly
 // normalizeEdgeMarker @hidden
 function normalizeEdgeMarker(input: Partial<ResolvedEdgeMarkerStyle>, base?: Partial<ResolvedEdgeMarkerStyle>): ResolvedEdgeMarkerStyle;
 
+// normalizeNodeBadges
+function normalizeNodeBadges(input: unknown, strict?: boolean): readonly NodeBadge[] | undefined;
+
 // normalizeStrokeDash @hidden
 function normalizeStrokeDash(input: readonly number[]): readonly number[];
+
+// observeFontLoads
+function observeFontLoads(document: Document | null | undefined, onLoad: (names: (fontFamily: string) => boolean) => void): () => void;
+
+// paintedNodeShape
+function paintedNodeShape(node: Pick<RenderNode, 'boundary' | 'style'>): BuiltInNodeShape | undefined;
+
+// panBy
+function panBy(viewport: ViewportState, delta: ScreenPoint): ViewportState;
+
+// parseGraphAnnotations
+function parseGraphAnnotations(input: unknown, options?: GraphAnnotationLimits): GraphAnnotationsDocument;
+
+// parseOpaqueColor
+function parseOpaqueColor(value: string): OpaqueRgb | null;
+
+// placeRenderLabels
+function placeRenderLabels<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, measure: LabelBoundsMeasurer, options?: LabelPlacementOptions, context?: LabelPlacementContext): LabelPlacementReport;
 
 // prepareEdge @hidden
 function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E>;
@@ -97,17 +312,80 @@ function recordPlaces({ base }: RecordChanges<RenderEdge | RenderLabel | RenderN
 // rememberLabelTokens @hidden
 function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T;
 
+// renderColorScheme
+function renderColorScheme(theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>): RenderColorScheme;
+
 // replaceRecords @hidden
 function replaceRecords<T extends object>(records: readonly T[], replacements: ReadonlyMap<number, T>): readonly T[];
+
+// resolveDisplayDetail
+function resolveDisplayDetail(options: DisplayDetailOptions, context: DisplayDetailContext, previous?: DisplayDetailDecision): DisplayDetailDecision;
+
+// resolveEdgeStyle
+function resolveEdgeStyle(input: ResolveEdgeStyleInput): ResolvedEdgeStyle;
+
+// resolveGraphItemAnchor
+function resolveGraphItemAnchor<NodeData, EdgeData>(renderer: Pick<GraphRenderer<NodeData, EdgeData>, 'getItemAnchor' | 'getItemAnchorResult'>, item: GraphItemRef, viewport: ViewportState, snapshot?: RenderSnapshot<NodeData, EdgeData>): GraphItemAnchorResult;
 
 // resolveGraphRegionLimits @hidden
 function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegionLimits;
 
+// resolveInteractionStyles
+function resolveInteractionStyles(input?: InteractionStyleInput, mode?: InteractionStyleMode, scheme?: RenderColorScheme): ResolvedInteractionStyleSet;
+
+// resolveLabelStyle
+function resolveLabelStyle(input: ResolveLabelStyleInput): ResolvedLabelStyle;
+
+// resolveNodeStyle
+function resolveNodeStyle(input: ResolveNodeStyleInput): ResolvedNodeStyle;
+
+// resolveRenderTheme
+function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme;
+
+// rgbPaint
+function rgbPaint(color: OpaqueRgb): string;
+
 // sameNodeBody @hidden
 function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
 
+// sameNumbers
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean;
+
+// screenToWorld
+function screenToWorld(viewport: ViewportState, point: ScreenPoint): WorldPoint;
+
 // selfLoopExtents @hidden
 function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number): SceneExtentItem[];
+
+// setViewport
+function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;
+
+// smoothRings
+function smoothRings(rings: readonly (readonly Corner[])[]): GraphSvgPathCommand[];
+
+// textDirection @hidden
+function textDirection(text: string, wanted?: 'ltr' | 'rtl'): 'ltr' | 'rtl';
+
+// traceContours
+function traceContours(grid: ContourGrid, level: number): Corner[][];
+
+// traceSmoothRings
+function traceSmoothRings(context: Pick<CanvasRenderingContext2D, 'closePath' | 'moveTo' | 'quadraticCurveTo'>, commands: readonly GraphSvgPathCommand[]): void;
+
+// translucentTrim @hidden
+function translucentTrim(strokeWidth: number, marker: EdgeMarkerGeometry): number;
+
+// usesFont
+function usesFont({ theme, labels }: Pick<RenderSnapshot, 'labels' | 'theme'>, names: (fontFamily: string) => boolean): boolean;
+
+// warnOnce
+function warnOnce(message: string): void;
+
+// worldToScreen
+function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
+
+// zoomAt
+function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: number): ViewportState;
 
 // zoomDependentEdges @hidden
 function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
@@ -116,6 +394,12 @@ function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeDat
 ## Used by the exports, but not exported
 
 ```ts
+// Corner
+type Corner = readonly [
+    number,
+    number
+];
+
 // EdgeFans
 interface EdgeFans {
     readonly order: Uint32Array;
@@ -123,4 +407,18 @@ interface EdgeFans {
     readonly count: Uint32Array;
     readonly centerable: Uint8Array;
 }
+
+// NodeImages
+class NodeImages {
+    constructor(invalidate: () => void, shared?: CanvasImageCache | undefined);
+    beginFrame(): void;
+    peek(url: string): CanvasImageState | undefined;
+    request(url: string): void;
+    use(url: string): CanvasImageState | undefined;
+    release(): void;
+    destroy(): void;
+}
+
+// PolygonShape
+type PolygonShape = 'hexagon' | 'octagon' | 'pentagon' | 'triangle';
 ```

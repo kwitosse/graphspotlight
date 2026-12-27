@@ -110,7 +110,8 @@ export class BrowserWorkerForceLayoutTransport<
   private disposed = false
   readonly capabilities: LayoutCapabilities = Object.freeze({
     abortSignal: true,
-    nodeGeometry: 'optional'
+    nodeGeometry: 'optional',
+    measuresNodes: 'sized'
   })
 
   constructor(

@@ -17,7 +17,10 @@ import type {
   LayoutNodePosition,
   LayoutResult
 } from '@graphspotlight/layouts'
-import type { GraphAnimationOptions } from './animation.js'
+import type {
+  GraphAnimationHandle,
+  GraphAnimationOptions
+} from './animation.js'
 import type { CreateLayoutGeometryOptions } from './layout-geometry.js'
 import type { GraphId, RawGraphInput, GraphStore } from '@graphspotlight/core'
 import type { GraphStyleRules } from './style-rules.js'
@@ -62,12 +65,28 @@ export interface GraphEngineLayoutOptions {
    * large nodes can overlap.
    */
   readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
+  /**
+   * Brings the graph into view after the layout. `true` fits whole nodes and
+   * their names with a small margin, at most at zoom 1.25. Options without
+   * `maxZoom` stop at zoom 2, so that a few nodes do not fill the view.
+   */
   readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
+  /**
+   * Moves nodes, edges and camera smoothly from the current picture to the new
+   * one. `true` takes half a second. The layout itself is applied at once, so
+   * whatever interrupts the movement leaves the finished layout.
+   *
+   * The first layout appears without movement, and so does every layout for
+   * people who prefer reduced motion. Graphs with more than 20,000 nodes and
+   * edges in view change at once, and a device that cannot draw the movement
+   * smoothly ends it early.
+   */
+  readonly animate?: boolean | GraphAnimationOptions
 }
 
 export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptions {
-  /** Continue a camera-only animation across valid source and group updates. Defaults to cancel. */
+  /** Continue a camera-only animation across valid source, filter and group updates. Defaults to cancel. */
   readonly graphUpdates?: 'cancel' | 'continue'
   /** Adopt an explicit target zoom range. A target from this engine’s getFitViewport opts in automatically. */
   readonly useTargetZoomLimits?: boolean
@@ -76,7 +95,7 @@ export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptio
 export interface GraphEngineLayoutAnimationOptions
   extends
     GraphAnimationOptions,
-    Omit<GraphEngineLayoutOptions, 'measureNodes'> {
+    Omit<GraphEngineLayoutOptions, 'measureNodes' | 'animate'> {
   /** Explicit starts for newly visible members, e.g. their former group center. */
   readonly fromPositions?: readonly LayoutNodePosition[]
   /**
@@ -91,7 +110,10 @@ export interface GraphEngineLayoutApplication {
   readonly appliedNodeCount: number
   readonly appliedVersion: number
   readonly bounds: LayoutResult['bounds']
+  /** The camera for this layout. An animated one is still on its way there. */
   readonly viewport: ViewportState
+  /** The movement to this layout, when `animate` started one. */
+  readonly animation?: GraphAnimationHandle
 }
 
 export interface GraphEngineLayoutRun extends GraphEngineLayoutApplication {
@@ -159,6 +181,14 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   interactionStyleMode?: InteractionStyleMode
   /** Raise selected items within their paint layers and the dragged node above other nodes. */
   raiseActiveItems?: boolean
+  /**
+   * Nodes that keep their place in every layout, simulation and update. People
+   * can still drag them. An id without a node stays pinned until the node
+   * arrives.
+   */
+  pinnedNodeIds?: readonly GraphId[]
+  /** Pins each node that someone drags or moves with the keyboard. */
+  pinOnDrag?: boolean
   renderScheduler?: GraphEngineRenderScheduler
   resizeObserverFactory?: GraphEngineResizeObserverFactory | null
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler

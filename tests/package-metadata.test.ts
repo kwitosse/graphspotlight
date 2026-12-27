@@ -11,7 +11,11 @@ import path from 'node:path'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { build } from 'vite'
-import { mitLicense, packageMetadata } from '../scripts/package-metadata.mjs'
+import {
+  mitLicense,
+  packageMetadata,
+  unpublishedFiles
+} from '../scripts/package-metadata.mjs'
 import { noticesForModules, bundleNotices } from '../scripts/bundle-notices.mjs'
 import { applyPackageMetadata } from '../scripts/apply-package-metadata.mjs'
 import { packageSideEffects } from '../scripts/package-side-effects.mjs'
@@ -42,6 +46,7 @@ describe('approved scoped package metadata', () => {
       // Only the evidenced import-side-effect contract may be declared.
       expect(manifest.sideEffects).toEqual(packageSideEffects(folder))
       expect(manifest.files).toContain('LICENSE')
+      expect(manifest.files).toEqual(expect.arrayContaining(unpublishedFiles))
       expect(await readFile(`packages/${folder}/LICENSE`, 'utf8')).toBe(
         mitLicense
       )

@@ -1,13 +1,20 @@
 import { expect, test } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from '../e2e/support/clipboard.js'
 
 const story =
   '/storybook/iframe.html?id=lazy-group-loading--load-on-demand&viewMode=story'
 
 test('lazy-group-loading retries by keyboard, opens locally and copies the running recipe', async ({
   context,
-  page
+  page,
+  browserName
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await context.grantPermissions(clipboardPermissions(browserName))
+  await recordClipboardWrites(context)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(story)
@@ -66,7 +73,7 @@ test('lazy-group-loading retries by keyboard, opens locally and copies the runni
   await expect(
     page.getByRole('status').filter({ hasText: 'Copied.' })
   ).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code)
+  expect(await readClipboard(page, browserName)).toBe(code)
   expect(errors).toEqual([])
 })
 

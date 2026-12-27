@@ -149,7 +149,8 @@ describe('built-in shape registry', () => {
         expect(nodeContains(n, { x: p.x * 1.001, y: p.y * 1.001 })).toBe(false)
       }
       const renderer = new CanvasGraphRenderer()
-      for (const zoom of [0.25, 1, 2.5]) {
+      // Smaller nodes have a larger area for the pointer.
+      for (const zoom of [0.5, 1, 2.5]) {
         const base = snapshot(shape)
         const s = {
           ...base,
