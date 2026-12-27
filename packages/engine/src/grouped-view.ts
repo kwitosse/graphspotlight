@@ -18,6 +18,7 @@ import type {
 
 import {
   closedGroupAttributes,
+  mergedEdgeAttributes,
   normalizeGroupStyle,
   type GraphGroupStyle
 } from './group-style.js'
@@ -51,6 +52,13 @@ export interface GraphViewGroup {
    * views do not store it.
    */
   summary?(nodes: readonly GraphNode[]): string
+  /**
+   * Shows how much the closed group stands for: the area of its node grows with
+   * the nodes inside, and the edge to another such group gets wider with the
+   * edges in it. Items that a filter hides do not count. Defaults to false.
+   * Saved views do not store it.
+   */
+  readonly showAmount?: boolean
 }
 export interface GraphViewGrouping {
   readonly groups: readonly GraphViewGroup[]
@@ -223,6 +231,7 @@ export function isSameGroup(a: GraphViewGroup, b: GraphViewGroup): boolean {
       a.label === b.label &&
       a.attributes === b.attributes &&
       a.summary === b.summary &&
+      a.showAmount === b.showAmount &&
       (a.style === b.style ||
         JSON.stringify(a.style) === JSON.stringify(b.style)) &&
       (members === others ||
@@ -359,7 +368,8 @@ export function evaluateGrouping<N, E>(
         label: closedGroupLabel(definition, visibleMembers),
         attributes: closedGroupAttributes(
           definition.attributes,
-          definition.style
+          definition.style,
+          definition.showAmount ? visibleMembers.length : undefined
         ),
         position,
         needsLayout: position === null,
@@ -377,6 +387,12 @@ export function evaluateGrouping<N, E>(
       })
     )
   }
+  /** The closed nodes that show how much they stand for. */
+  const amounts = new Set(
+    grouping.groups.flatMap(({ id, showAmount }) =>
+      showAmount ? groupViewNodeId(id) : []
+    )
+  )
   const buckets = new Map<
     string,
     {
@@ -507,6 +523,8 @@ export function evaluateGrouping<N, E>(
       originals,
       ({ sourceKey }) => representative.get(sourceKey) !== bucket.source
     )
+    if (amounts.has(bucket.source) && amounts.has(bucket.target))
+      attributes = mergedEdgeAttributes(attributes, originals.length)
     let summary
     if (aggregation) {
       const { config, guard } = aggregation

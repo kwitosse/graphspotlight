@@ -526,6 +526,32 @@ interface NeighborhoodVisit {
     readonly parentEdgeId: GraphId | null;
 }
 
+// OverviewGroup
+interface OverviewGroup {
+    readonly id: string;
+    readonly parentId?: string;
+    readonly label: string;
+    readonly nodeIds: readonly GraphId[];
+    readonly showAmount: true;
+}
+
+// OverviewGroups
+interface OverviewGroups {
+    readonly groups: readonly OverviewGroup[];
+    readonly defaultCollapsedGroupIds: readonly string[];
+}
+
+// OverviewGroupsOptions
+interface OverviewGroupsOptions<NodeData = unknown> {
+    readonly groupBy?: readonly ((node: GraphNode<NodeData>) => string | null | undefined)[];
+    readonly maxGroups?: number;
+    readonly maxGroupSize?: number;
+    readonly labels?: {
+        readonly around?: (node: GraphNode<NodeData>) => string;
+        readonly other?: string;
+    };
+}
+
 // PageRankOptions
 interface PageRankOptions<EdgeData = unknown> extends IterativeAnalysisOptions<EdgeData> {
     readonly direction?: TraversalDirection;
@@ -745,6 +771,9 @@ function createDegreeMetrics<NodeData = unknown, EdgeData = unknown>(graph: Grap
 
 // createGraphAnalysisIndex
 function createGraphAnalysisIndex<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>): GraphAnalysisIndex<NodeData, EdgeData>;
+
+// createOverviewGroups
+function createOverviewGroups<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, options?: OverviewGroupsOptions<N>): OverviewGroups;
 
 // createWeaklyConnectedComponents
 function createWeaklyConnectedComponents<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>): readonly (readonly GraphId[])[];

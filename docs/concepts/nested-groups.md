@@ -112,6 +112,28 @@ that your app set for the same group.
 For a line around any set of nodes, also one that overlaps with others, use an
 [outline](custom-layers.md#outline-any-set-of-nodes).
 
+## Show how much a closed group holds
+
+All closed groups look the same by default. With `showAmount: true`, the area of
+the closed node grows with the nodes inside, and the edge to another such group
+gets wider with the edges in it. Layouts keep room for the larger nodes. What a
+filter hides does not count.
+
+```ts
+engine.setViewGroups({
+  groups: [
+    { id: 'shop', nodeIds: ['api', 'cart', 'prices'], showAmount: true },
+    { id: 'reports', nodeIds: ['jobs'], showAmount: true }
+  ],
+  collapsedGroupIds: ['shop', 'reports']
+})
+```
+
+Your own look wins: a `graphora:nodeSize` or `graphora:style` in the
+`attributes` of the group, and your style rules. Saved views do not store the
+option. `createOverviewGroups`
+[sets it for you](../guides/large-graphs.md#start-with-an-overview).
+
 ## Boxes in pictures
 
 The Canvas underlay follows current rendered node bounds, filters and camera

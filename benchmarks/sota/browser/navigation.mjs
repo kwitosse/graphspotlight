@@ -14,6 +14,9 @@ import {
   GraphSearch
 } from '@graphspotlight/react'
 
+import { createOverviewGroups } from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+
 import { createCompany, groupByTeam } from './company.mjs'
 
 const element = React.createElement
@@ -32,16 +35,13 @@ const facets = ['department', 'team', 'status'].map((field) => ({
   nodeValue: (node) => node.data?.[field]
 }))
 
-function App({ graph, groups }) {
+function App({ graph, ...grouping }) {
   const [near, setNear] = React.useState(null)
   return element(
     Graph,
     {
       graph,
-      ...(groups && {
-        groups,
-        defaultCollapsedGroupIds: groups.map(({ id }) => id)
-      }),
+      ...grouping,
       onReady: (view) => (engine = view.getEngine()),
       style: { width: 1280, height: 800 }
     },
@@ -91,13 +91,21 @@ window.bench = {
         }
       }
   },
-  /** `setup` is `plain` or `teams`, which starts with all groups closed. */
+  /**
+   * `setup` is `plain`, `teams` with the groups of the app, or `overview` with
+   * groups that the library finds. Both start with all groups closed.
+   */
   async open(setup) {
     longest = 0
     const before = performance.now()
-    const groups = setup === 'teams' ? groupByTeam(graph.nodes) : undefined
+    let grouping
+    if (setup === 'teams') {
+      const groups = groupByTeam(graph.nodes)
+      grouping = { groups, defaultCollapsedGroupIds: groups.map((g) => g.id) }
+    } else if (setup === 'overview')
+      grouping = createOverviewGroups(createGraphStore(graph).snapshot())
     createRoot(document.querySelector('#graph')).render(
-      element(App, { graph, groups })
+      element(App, { graph, ...grouping })
     )
     while (!engine) await frame()
     return { ms: (await this.settle()) - before, blockedMs: longest }
