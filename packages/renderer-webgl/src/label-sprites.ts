@@ -59,6 +59,7 @@ interface Sprite {
   readonly rotation: number | undefined
   readonly haloWidth: number | undefined
   readonly borderWidth: number | undefined
+  readonly belowNode: boolean
   /** Column, and row counted through all pages. */
   readonly x: number
   readonly y: number
@@ -187,13 +188,13 @@ export class LabelSprites {
       uniforms.uPages,
       Array.from({ length: PAGES }, (_, page) => page)
     )
-    this.bindPages(this.textures)
+    this.bindPages(this.textures[0])
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer)
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW, 0, at)
     gl.bindVertexArray(this.vao)
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, at / FIELDS)
     gl.bindVertexArray(null)
-    this.bindPages(this.textures.map(() => null))
+    this.bindPages(null)
     return true
   }
 
@@ -223,7 +224,8 @@ export class LabelSprites {
       known.style === label.style &&
       known.rotation === label.rotation &&
       known.haloWidth === label.haloWidth &&
-      known.borderWidth === borderWidth(label)
+      known.borderWidth === borderWidth(label) &&
+      known.belowNode === isBelowNode(label)
     )
       return known
     const sprite = this.sprites.get(this.keyOf(label))
@@ -240,7 +242,7 @@ export class LabelSprites {
     let look = this.styleKeys.get(style)
     if (look === undefined)
       this.styleKeys.set(style, (look = JSON.stringify(style)))
-    return `${look} ${rotation} ${haloWidth} ${borderWidth(label)} ${label.layoutCenter === undefined} ${authoredFontSize} ${text}`
+    return `${look} ${rotation} ${haloWidth} ${borderWidth(label)} ${isBelowNode(label)} ${authoredFontSize} ${text}`
   }
 
   /** Returns whether every label has a picture afterwards. */
@@ -320,6 +322,7 @@ export class LabelSprites {
           rotation: label.rotation,
           haloWidth: label.haloWidth,
           borderWidth: borderWidth(label),
+          belowNode: isBelowNode(label),
           x: this.x,
           y: this.y,
           width,
@@ -410,18 +413,24 @@ export class LabelSprites {
     gl.bindTexture(gl.TEXTURE_2D, null)
   }
 
-  private bindPages(textures: readonly (WebGLTexture | null)[]): void {
+  /** Every unit the shader reads gets a texture, also before all exist. */
+  private bindPages(first: WebGLTexture | null): void {
     const { gl } = this
-    textures.forEach((texture, page) => {
+    for (let page = 0; page < PAGES; page++) {
       gl.activeTexture(gl.TEXTURE0 + page)
-      gl.bindTexture(gl.TEXTURE_2D, texture)
-    })
+      gl.bindTexture(gl.TEXTURE_2D, first && (this.textures[page] ?? first))
+    }
     gl.activeTexture(gl.TEXTURE0)
   }
 }
 
 function borderWidth(label: PositionedRenderLabel): number {
   return label.backgroundBorderWidth ?? label.backgroundStrokeWidth ?? 0
+}
+
+/** Text below a node hangs from its top. Any other is centered, see `drawLabels`. */
+function isBelowNode(label: PositionedRenderLabel): boolean {
+  return label.ownerType === 'node' && label.layoutCenter === undefined
 }
 
 /** Size in device pixels, with room for the halo, the border and smoothing. */
