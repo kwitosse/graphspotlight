@@ -274,6 +274,9 @@ function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | 
 // itemLabels @hidden
 function itemLabels(item: GraphItemRef, labels: readonly PositionedRenderLabel[], { width, height }: ViewportSize): readonly GraphItemLabel[];
 
+// largeGraphTools
+function largeGraphTools(): LargeGraphTools | undefined;
+
 // loadLargeGraphTools
 function loadLargeGraphTools(): Promise<void>;
 
@@ -420,9 +423,6 @@ function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
 
 // zoomAt
 function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: number): ViewportState;
-
-// zoomDependentEdges @hidden
-function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
 ```
 
 ## Used by the exports, but not exported
@@ -441,6 +441,9 @@ interface EdgeFans {
     readonly count: Uint32Array;
     readonly centerable: Uint8Array;
 }
+
+// LargeGraphTools
+type LargeGraphTools = typeof import('./large-graph-tools.js');
 
 // NodeImages
 class NodeImages {

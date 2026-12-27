@@ -23,3 +23,15 @@ Parallel laufen das Issue-Backlog (#481 bis #496) und das Release 0.1.0-alpha.7.
 | S10     | `packages/renderer/src/styles*`, `themes*`, `packages/engine/src/extensions*`                                  |
 | S11     | `packages/export-browser`, `packages/renderer/src/pdf`, `svg-export*`, Begleitliste in `packages/interactions` |
 | S12     | `docs`, `packages/react`, `vue`, `svelte`, `angular`                                                           |
+
+## 2026-12-27: Vorgaben aus A6 und Ziele nach der Baseline
+
+Die Vorgaben aus A6 gelten unverändert: Anzeige bis 100.000 Knoten und 200.000 Kanten, Bearbeitung bis 10.000 Knoten, öffentliche API bleibt kompatibel, WebGL2 als Basis.
+
+Die Baseline steht in [S0.md](reports/S0.md). Sie bestätigt die Ziele aus dem Plan mit diesen Anpassungen:
+
+- **Bildraten:** Die Cloud-Maschine hat keine Grafikkarte. Bis zu einer Messung auf echtem Gerät zählt die Skriptzeit je Bild: unter 16,7 ms beim Schwenken und Zoomen, unter 50 ms bei Hover und Auswahl.
+- **Labels (S3):** Überlappungen sind schon bei null. S3 misst sich an Lesbarkeit, Schriftsystemen und der Zeit je Bild mit vielen sichtbaren Labels.
+- **Kräftebasierte Layouts und Bäume (S4):** Sie liegen gleichauf oder vor den Vergleichen. Der Hebel lag beim hierarchischen Layout.
+- **Stabilität (S6):** Eine kleine Änderung soll die übrigen Knoten im Mittel um weniger als eine Kantenlänge verschieben, ohne Überlappungen und mit höchstens 20 % mehr Kreuzungen als ein frisches Layout.
+- **Downloadgröße:** Die Grenzen in `scripts/bundle-size.mjs` bleiben, wie sie sind. Neue Funktionen laden bei Bedarf nach.

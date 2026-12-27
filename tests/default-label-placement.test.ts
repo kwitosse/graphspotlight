@@ -163,7 +163,9 @@ describe('labels of merged edges', () => {
   it('stay visible as long as node names do', () => {
     expect(shown(1)).toEqual(['2 links', 'one long label'])
     expect(shown(0.4)).toEqual(['2 links'])
-    expect(shown(0.4, { mode: 'placement', minZoom: 0.3 })).toEqual(['2 links'])
+    expect(
+      shown(0.4, { mode: 'placement', minZoom: 0.3, maxPlacementMs: 10_000 })
+    ).toEqual(['2 links'])
     expect(shown(0.3)).toEqual([])
   })
 

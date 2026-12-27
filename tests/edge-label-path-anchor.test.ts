@@ -18,7 +18,7 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
-import { zoomDependentEdges } from '@graphspotlight/renderer/internal'
+import { isZoomDependentEdge } from '@graphspotlight/renderer/internal'
 
 /**
  * Directed service topology (GAP-R18): each link carries the provider-side and
@@ -267,8 +267,11 @@ describe('path-anchored edge labels', () => {
         ]
       }
     })
-    const edges = zoomDependentEdges(snapshot, resolveEdgeGeometries(snapshot))
-    expect([...edges].map(({ id }) => id).sort()).toEqual([
+    const shapes = resolveEdgeGeometries(snapshot)
+    const edges = snapshot.edges.filter((edge) =>
+      isZoomDependentEdge(edge, shapes.get(edge.key)?.kind)
+    )
+    expect(edges.map(({ id }) => id).sort()).toEqual([
       'first',
       'loop',
       'second',

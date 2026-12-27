@@ -1,13 +1,13 @@
+import { BoundsTracker } from './bounds.js'
 import { EdgeIndexes } from './edge-indexes.js'
 import { createGeneratedEdgeId, normalizeGraphId } from './ids.js'
+import { ItemList } from './item-list.js'
 import { readRawGraph } from './validate.js'
 import type {
   GraphAttributes,
-  GraphBounds,
   GraphEdge,
   GraphId,
   GraphNode,
-  InternalGraphId,
   Point,
   RawEdge,
   RawGraphInput,
@@ -24,48 +24,12 @@ function readonlyPoint(point: Point): Point {
   return Object.freeze({ x: point.x, y: point.y })
 }
 
-export function calculateBounds(
-  nodes: readonly GraphNode<unknown>[]
-): GraphBounds | null {
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  let hasPosition = false
-
-  for (const node of nodes) {
-    if (!node.position) {
-      continue
-    }
-
-    hasPosition = true
-    minX = Math.min(minX, node.position.x)
-    minY = Math.min(minY, node.position.y)
-    maxX = Math.max(maxX, node.position.x)
-    maxY = Math.max(maxY, node.position.y)
-  }
-
-  if (!hasPosition) {
-    return null
-  }
-
-  return Object.freeze({
-    minX,
-    minY,
-    maxX,
-    maxY,
-    width: maxX - minX,
-    height: maxY - minY
-  })
-}
-
-/** Store state. Only the store that owns it may patch its indexes. */
+/** The graph of one store, which is the only one that may change it. */
 export interface GraphStoreState<NodeData = unknown, EdgeData = unknown> {
-  readonly nodeByKey: ReadonlyMap<InternalGraphId, GraphNode<NodeData>>
-  readonly nodes: readonly GraphNode<NodeData>[]
-  readonly edges: readonly GraphEdge<EdgeData>[]
+  readonly nodes: ItemList<GraphNode<NodeData>>
+  readonly edges: ItemList<GraphEdge<EdgeData>>
   readonly edgeIndexes: EdgeIndexes<EdgeData>
-  readonly bounds: GraphBounds | null
+  readonly bounds: BoundsTracker
 }
 
 export function createGraphNode<NodeData = unknown>(
@@ -127,27 +91,60 @@ export function createGraphEdge<EdgeData = unknown>(
   })
 }
 
-export function createGraphStoreState<NodeData = unknown, EdgeData = unknown>(
-  nodeRecords: readonly GraphNode<NodeData>[],
-  edgeRecords: readonly GraphEdge<EdgeData>[]
-): GraphStoreState<NodeData, EdgeData> {
-  const nodeByKey = new Map<InternalGraphId, GraphNode<NodeData>>()
-  const nodes = nodeRecords.map((node, index) => {
-    const nextNode: GraphNode<NodeData> =
-      node.index === index ? node : Object.freeze({ ...node, index })
-    nodeByKey.set(nextNode.key, nextNode)
-    return nextNode
-  })
-  const edges = edgeRecords.map((edge, index): GraphEdge<EdgeData> =>
-    edge.index === index ? edge : Object.freeze({ ...edge, index })
-  )
+// Both lists write their fields out: spreading a frozen record is about seven
+// times slower, and one removal renumbers every item behind it.
 
+class NodeList<NodeData> extends ItemList<GraphNode<NodeData>> {
+  override renumber(
+    node: GraphNode<NodeData>,
+    index: number
+  ): GraphNode<NodeData> {
+    const copy: Record<keyof GraphNode, unknown> = {
+      id: node.id,
+      key: node.key,
+      data: node.data,
+      label: node.label,
+      attributes: node.attributes,
+      position: node.position,
+      needsLayout: node.needsLayout,
+      index
+    }
+    return Object.freeze(copy as unknown as GraphNode<NodeData>)
+  }
+}
+
+class EdgeList<EdgeData> extends ItemList<GraphEdge<EdgeData>> {
+  override renumber(
+    edge: GraphEdge<EdgeData>,
+    index: number
+  ): GraphEdge<EdgeData> {
+    const copy: Record<keyof GraphEdge, unknown> = {
+      id: edge.id,
+      key: edge.key,
+      source: edge.source,
+      target: edge.target,
+      sourceKey: edge.sourceKey,
+      targetKey: edge.targetKey,
+      data: edge.data,
+      label: edge.label,
+      directed: edge.directed,
+      attributes: edge.attributes,
+      generatedId: edge.generatedId,
+      index
+    }
+    return Object.freeze(copy as unknown as GraphEdge<EdgeData>)
+  }
+}
+
+export function createGraphStoreState<NodeData = unknown, EdgeData = unknown>(
+  nodes: ItemList<GraphNode<NodeData>> = new NodeList(),
+  edges: ItemList<GraphEdge<EdgeData>> = new EdgeList()
+): GraphStoreState<NodeData, EdgeData> {
   return {
-    nodeByKey,
-    nodes: Object.freeze(nodes),
-    edges: Object.freeze(edges),
-    edgeIndexes: new EdgeIndexes(),
-    bounds: calculateBounds(nodes)
+    nodes,
+    edges,
+    edgeIndexes: new EdgeIndexes(edges),
+    bounds: new BoundsTracker(() => nodes.read())
   }
 }
 
@@ -167,9 +164,11 @@ function matchesAttributes(
 
 /** Whether a graph still has the item fields that these records came from. */
 export function matchesRawGraph<NodeData, EdgeData>(
-  { nodes, edges }: GraphStoreState<NodeData, EdgeData>,
+  state: GraphStoreState<NodeData, EdgeData>,
   graph: RawGraphInput<NodeData, EdgeData>
 ): boolean {
+  const nodes = state.nodes.read()
+  const edges = state.edges.read()
   const rawEdges = graph.edges ?? []
   return (
     nodes.length === graph.nodes?.length &&
@@ -220,15 +219,13 @@ export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
     }
   )
 
-  return {
-    nodeByKey: byKey.nodes,
+  return createGraphStoreState(
     // The copies drop the spare capacity that push reserved.
-    nodes: Object.freeze([...nodes]),
-    edges: Object.freeze([...edges]),
-    // Validation knows explicit edge ids only.
-    edgeIndexes: new EdgeIndexes(
+    new NodeList([...nodes], byKey.nodes),
+    new EdgeList(
+      [...edges],
+      // Validation knows explicit edge ids only.
       byKey.edges.size === edges.length ? byKey.edges : undefined
-    ),
-    bounds: calculateBounds(nodes)
-  }
+    )
+  )
 }
