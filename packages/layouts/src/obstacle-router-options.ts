@@ -10,6 +10,12 @@ export interface ObstaclePortSides {
 export interface ObstacleRouterOptions {
   /** Resolve application-owned constraints once per edge at the start of each run. */
   readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined
+  /**
+   * `shared` lets edges of one node use the same line near it. `separate` gives
+   * each edge its own line and its own place on the side of the node. Sides from
+   * `portSides` keep their middle. Default: `shared`.
+   */
+  readonly ends?: 'shared' | 'separate'
   readonly clearance?: number
   readonly laneSpacing?: number
   readonly maxGridPoints?: number
@@ -18,9 +24,9 @@ export interface ObstacleRouterOptions {
 }
 
 export type ResolvedObstacleRouterOptions = Required<
-  Omit<ObstacleRouterOptions, 'portSides'>
+  Omit<ObstacleRouterOptions, 'portSides' | 'ends'>
 > &
-  Pick<ObstacleRouterOptions, 'portSides'>
+  Pick<ObstacleRouterOptions, 'portSides' | 'ends'>
 
 /**
  * Applies the router defaults and rejects invalid limits.
@@ -50,5 +56,7 @@ export function resolveObstacleRouterOptions(
     if (!Number.isSafeInteger(resolved[field]) || resolved[field] < 1)
       throw new RangeError(`${field} must be a positive safe integer.`)
   }
+  if (![undefined, 'shared', 'separate'].includes(resolved.ends))
+    throw new TypeError('ends must be shared or separate.')
   return resolved
 }

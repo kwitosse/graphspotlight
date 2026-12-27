@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createObstacleRouter } from '@graphspotlight/layouts'
 import {
   Graph,
@@ -50,7 +50,15 @@ const layoutOptions = {
 export function GardenPipes() {
   const look = useLook()
   const view = useRef<GraphRef<Place>>(null)
-  const router = useMemo(() => createObstacleRouter({ clearance: 4 }), [])
+  const [separate, setSeparate] = useState(true)
+  const router = useMemo(
+    () =>
+      createObstacleRouter({
+        clearance: 4,
+        ends: separate ? 'separate' : 'shared'
+      }),
+    [separate]
+  )
   useEffect(() => () => router.dispose(), [router])
 
   const styleRules = useMemo(
@@ -79,21 +87,35 @@ export function GardenPipes() {
     [look]
   )
   return (
-    <Graph
-      // Changing colors drops the routes, so start again in the other mode.
-      key={look.mode}
-      ref={view}
-      className="surface"
-      ariaLabel="Water pipes in a garden"
-      graph={graph}
-      graphUpdatePolicy="preserve"
-      layout={router}
-      layoutOptions={layoutOptions}
-      theme={look.theme}
-      interactionStyles={look.interactionStyles}
-      styleRules={styleRules}
-      onReady={(graph) => graph.fitToView({ padding: 40, extent: 'rendered' })}
-      onNodeDragEnd={() => void view.current?.runLayout(layoutOptions)}
-    />
+    <>
+      <div className="toolbar">
+        <label>
+          <input
+            type="checkbox"
+            checked={separate}
+            onChange={(event) => setSeparate(event.target.checked)}
+          />{' '}
+          Give each pipe its own line
+        </label>
+      </div>
+      <Graph
+        // Changing colors drops the routes, so start again in the other mode.
+        key={look.mode + String(separate)}
+        ref={view}
+        className="surface"
+        ariaLabel="Water pipes in a garden"
+        graph={graph}
+        graphUpdatePolicy="preserve"
+        layout={router}
+        layoutOptions={layoutOptions}
+        theme={look.theme}
+        interactionStyles={look.interactionStyles}
+        styleRules={styleRules}
+        onReady={(graph) =>
+          graph.fitToView({ padding: 40, extent: 'rendered' })
+        }
+        onNodeDragEnd={() => void view.current?.runLayout(layoutOptions)}
+      />
+    </>
   )
 }

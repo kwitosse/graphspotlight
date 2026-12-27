@@ -22,12 +22,7 @@ export async function run({ graph: name, nodesFrom, library, runs, budgetMs }) {
       edges: graph.edges.length,
       routed: elk.routes.size,
       straight: measureQuality(graph, elk.positions),
-      quality: {
-        ...measureQuality(graph, elk.positions, elk.routes),
-        // The way from the border to the middle of a node is not drawn.
-        bendsPerEdge: elk.bends / graph.edges.length
-      },
-      sharedLength: sharedLength(graph, elk.positions, elk.routes)
+      ...judge(graph, elk.positions, elk.routes)
     }
   const placed =
     elk?.positions ??
@@ -39,34 +34,83 @@ export async function run({ graph: name, nodesFrom, library, runs, budgetMs }) {
       )
     )
   const snapshot = createStore(graph, placed).snapshot()
+  const options =
+    library === 'graphspotlight-separate' ? { ends: 'separate' } : {}
   const output = { edgeRoutes: 'required', labelPlacements: 'ignore' }
   // A new router each time, because one that has run before keeps its routes.
   const { result, timing } = await measure(
     (router) => runLayout(router, graph, snapshot, { output }),
     {
-      prepare: () => layouts.createObstacleRouter(),
+      prepare: () => layouts.createObstacleRouter(options),
       runs,
       warmup: 1,
       budgetMs
     }
   )
-  const router = layouts.createObstacleRouter()
+  const router = layouts.createObstacleRouter(options)
   const { timing: again } = await measure(
     () => runLayout(router, graph, snapshot, { output }),
     { runs, warmup: 1, budgetMs }
   )
-  const routes = routesOf(result)
+  const routes = drawnRoutes(graph, placed, routesOf(result))
   return {
     nodes: graph.nodes.length,
     edges: graph.edges.length,
     ms: timing,
     againMs: again,
-    drag: await measureDrag(graph, snapshot, result, { runs, budgetMs }),
+    drag: await measureDrag(graph, snapshot, result, options, {
+      runs,
+      budgetMs
+    }),
     routed: routes.size,
     straight: measureQuality(graph, placed),
-    quality: measureQuality(graph, placed, routes),
-    sharedLength: sharedLength(graph, placed, routes)
+    ...judge(graph, placed, routes)
   }
+}
+
+/** Numbers for routes from border to border. */
+function judge(graph, positions, routes) {
+  const bends = [...routes.values()].reduce(
+    (sum, points) => sum + Math.max(0, points.length - 2),
+    0
+  )
+  const { unrelated, related } = sharedLength(graph, positions, routes)
+  return {
+    quality: {
+      ...measureQuality(graph, positions, routes),
+      // The way from the border to the middle of a node is not drawn.
+      bendsPerEdge: bends / graph.edges.length
+    },
+    sharedLength: unrelated,
+    joinedLength: related
+  }
+}
+
+/** Leaves out what the two nodes of each edge cover. */
+function drawnRoutes(graph, positions, routes) {
+  const half = { x: graph.size.width / 2, y: graph.size.height / 2 }
+  const cut = (points) => {
+    const [center] = points
+    const isInside = (point) =>
+      Math.abs(point.x - center.x) < half.x &&
+      Math.abs(point.y - center.y) < half.y
+    let at = 0
+    while (at < points.length - 2 && isInside(points[at + 1])) at++
+    const [from, to] = [points[at], points[at + 1]]
+    const axis = from.x === to.x ? 'y' : 'x'
+    const start = {
+      ...from,
+      [axis]: center[axis] + Math.sign(to[axis] - from[axis]) * half[axis]
+    }
+    return [start, ...points.slice(at + 1)]
+  }
+  return new Map(
+    [...routes].map(([index, bends]) => {
+      const { source, target } = graph.edges[index]
+      const points = [positions.get(source), ...bends, positions.get(target)]
+      return [index, cut(cut(points).reverse()).reverse()]
+    })
+  )
 }
 
 async function routeWithElk(graph) {
@@ -87,13 +131,12 @@ async function routeWithElk(graph) {
       targets: [target]
     }))
   })
-  let bends = 0
   const routes = new Map(
     edges.map(
-      ({ id, sections: [{ startPoint, endPoint, bendPoints = [] }] }) => {
-        bends += bendPoints.length
-        return [Number(id.slice(1)), [startPoint, ...bendPoints, endPoint]]
-      }
+      ({ id, sections: [{ startPoint, endPoint, bendPoints = [] }] }) => [
+        Number(id.slice(1)),
+        [startPoint, ...bendPoints, endPoint]
+      ]
     )
   )
   const positions = new Map(
@@ -102,11 +145,11 @@ async function routeWithElk(graph) {
       { x: x + graph.size.width / 2, y: y + graph.size.height / 2 }
     ])
   )
-  return { positions, routes, bends }
+  return { positions, routes }
 }
 
 /** The node whose number of edges is closest to 20 moves by its own size. */
-async function measureDrag(graph, snapshot, result, limits) {
+async function measureDrag(graph, snapshot, result, routerOptions, limits) {
   const degree = new Map(snapshot.nodes.map(({ key }) => [key, 0]))
   for (const { sourceKey, targetKey } of snapshot.edges)
     for (const key of [sourceKey, targetKey])
@@ -129,7 +172,7 @@ async function measureDrag(graph, snapshot, result, limits) {
         movedKeys: new Set([moved]),
         earlier: new Map(),
         rightAngled: true,
-        options: layouts.resolveObstacleRouterOptions(),
+        options: layouts.resolveObstacleRouterOptions(routerOptions),
         check: () => undefined
       }),
     { ...limits, warmup: 3 }
@@ -137,14 +180,13 @@ async function measureDrag(graph, snapshot, result, limits) {
   return { edges, ms: timing }
 }
 
-/** Share of the drawn length where edges without a common node lie on top of each other. */
+/** Share of the drawn length where edges with or without a common node lie on top of each other. */
 function sharedLength(graph, positions, routes) {
   const lines = new Map()
   let total = 0
   graph.edges.forEach((edge, index) => {
-    const points = [
+    const points = routes.get(index) ?? [
       positions.get(edge.source),
-      ...(routes.get(index) ?? []),
       positions.get(edge.target)
     ]
     for (let i = 1; i < points.length; i++) {
@@ -165,22 +207,24 @@ function sharedLength(graph, positions, routes) {
       }
     }
   })
-  let shared = 0
+  let unrelated = 0
+  let related = 0
   for (const list of lines.values())
     for (let i = 0; i < list.length; i++)
       for (let j = i + 1; j < list.length; j++) {
         const { edge: e, from, to } = list[i]
         const other = list[j]
+        const length = Math.max(
+          0,
+          Math.min(to, other.to) - Math.max(from, other.from)
+        )
         if (
           [e.source, e.target].some(
             (id) => id === other.edge.source || id === other.edge.target
           )
         )
-          continue
-        shared += Math.max(
-          0,
-          Math.min(to, other.to) - Math.max(from, other.from)
-        )
+          related += length
+        else unrelated += length
       }
-  return shared / total
+  return { unrelated: unrelated / total, related: related / total }
 }

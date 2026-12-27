@@ -89,7 +89,8 @@ narrow passage it uses a smaller distance. The first and last line of a route
 stay at the middle of a node side. Two such lines can still overlap for a short
 stretch when a crowded diagram leaves no other way.
 
-Edges that start or end at the same node may share a line near it. Parallel and
+Edges that start or end at the same node may share a line near it, unless you give
+[each edge its own line](#a-line-of-its-own-for-each-edge). Parallel and
 opposite edges between the same two nodes, and several self-loops of one node,
 use different sides or separate lines. `laneSpacing: 0` turns the separation off
 and permits shared lines.
@@ -98,6 +99,26 @@ Try the [interactive routing example](../../vanilla/obstacle-routing/index.html)
 a loop, a movable blocker and an unrelated connection. Dragging or the move button
 shows how many paths were rerouted, reused or fell back. Picking reports the exact
 edge ID of the displayed route.
+
+## A line of its own for each edge
+
+By default, edges of one node leave from the middle of its sides and can share a
+line. With `ends: 'separate'`, each edge has its own line and its own place on the
+side of the node, so that you can follow it from end to end:
+
+```ts
+const router = createObstacleRouter({ ends: 'separate' })
+```
+
+The places are `laneSpacing` apart, and closer where many edges meet at a small
+node. They use the middle three quarters of a side. Two nodes that face each other
+get a straight edge where the default needs a small step. In our benchmark graphs
+this left out between 15 and 35 % of the bends.
+
+A side from `portSides` keeps its middle. With `laneSpacing: 0`, the option has no
+effect. For `rerouteOnDrag`, repeat the option there. The points of a route still
+start and end at the middle of its nodes. If an edge uses another place, the second
+point lies inside the node, where the node covers the line.
 
 ## Work limits and cancellation
 

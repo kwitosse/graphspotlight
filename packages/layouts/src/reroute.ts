@@ -204,7 +204,13 @@ export async function rerouteEdges({
       const route = waiting.has(edge.key) ? undefined : next.get(edge.key)
       return route ? [{ ends: edge, points: route.points }] : []
     })
-    await routeJobs([...jobs], placed, index, options.laneSpacing, budget)
+    await routeJobs(
+      [...jobs],
+      placed,
+      index,
+      rightAngled ? options : { laneSpacing: options.laneSpacing },
+      budget
+    )
     for (const job of jobs) {
       if (!job.route) continue
       const points = rightAngled

@@ -14,7 +14,11 @@ import {
   type RoutingBudget,
   type RoutingEnds
 } from './routing-grid.js'
-import { separateRoutes, type SeparableRoute } from './routing-lanes.js'
+import {
+  separateRoutes,
+  straightenEnds,
+  type SeparableRoute
+} from './routing-lanes.js'
 import type { LayoutEdgeRoute, LayoutPadding, LayoutSize } from './types.js'
 
 const sideNames: readonly ObstaclePortSide[] = [
@@ -114,6 +118,7 @@ export function createRoutingBox(
   const box = {
     key,
     center: Object.freeze({ ...position }),
+    half: Object.freeze({ x: size.width / 2, y: size.height / 2 }),
     left: position.x - size.width / 2 - padding.left - clearance,
     right: position.x + size.width / 2 + padding.right + clearance,
     top: position.y - size.height / 2 - padding.top - clearance,
@@ -206,23 +211,36 @@ export async function routeJobs(
   open: RouteJob[],
   placed: readonly SeparableRoute[],
   index: BoxIndex,
-  laneSpacing: number,
+  {
+    laneSpacing,
+    ends
+  }: Pick<ResolvedObstacleRouterOptions, 'laneSpacing' | 'ends'>,
   budget: RoutingBudget
 ): Promise<void> {
+  const separate = ends === 'separate' && laneSpacing > 0
   const used = new UsedLines(index)
-  const use = ({ ends, points }: SeparableRoute) => {
+  const use = ({ ends, points, sourceRoom, targetRoom }: SeparableRoute) => {
     for (let at = 1; at < points.length; at++) {
       const a = points[at - 1],
         b = points[at]
       // The grid has no place for a slanted line.
       if (a.x !== b.x && a.y !== b.y) continue
-      used.add({ ends, a, b, fixed: at === 1 || at === points.length - 1 })
+      used.add({
+        ends,
+        a,
+        b,
+        fixed:
+          (at === 1 && !sourceRoom) || (at === points.length - 1 && !targetRoom)
+      })
     }
   }
   placed.forEach(use)
   // Short edges have the fewest ways to go, so they choose first.
   open.sort((a, b) => a.length - b.length)
-  const found: (SeparableRoute & { readonly job: RouteJob })[] = []
+  const found: (SeparableRoute & {
+    readonly job: RouteJob
+    readonly direct: readonly Point[]
+  })[] = []
   for (const job of open) {
     const { edge, source, target, siblings } = job
     job.status = 'no-path'
@@ -233,6 +251,7 @@ export async function routeJobs(
         target,
         boxes: index,
         used,
+        separate,
         budget,
         lane: siblings.indexOf(edge.key),
         sourceSide: edge.sourceSide,
@@ -240,7 +259,25 @@ export async function routeJobs(
       })
       if (!points || !validRoute(points, source, target, index, budget)) return
       job.status = 'routed'
-      const route = { job, ends: edge, points }
+      // A side that the application has chosen keeps its middle.
+      const sourceRoom =
+        separate && edge.sourceSide === undefined ? source : undefined
+      const targetRoom =
+        separate && edge.targetSide === undefined ? target : undefined
+      const route = {
+        job,
+        ends: edge,
+        direct: points,
+        points: separate
+          ? straightenEnds(
+              { ends: edge, points, sourceRoom, targetRoom },
+              index,
+              budget
+            )
+          : points,
+        sourceRoom,
+        targetRoom
+      }
       use(route)
       found.push(route)
     })
@@ -250,17 +287,18 @@ export async function routeJobs(
     placed,
     index,
     laneSpacing,
+    separate,
     budget
   )
-  for (const [at, { job, points }] of found.entries()) {
+  for (const [at, { job, direct }] of found.entries()) {
     if (at % BATCH === 0) await budget.checkpoint()
     const { edge, source, target } = job
     let final = separated[at]
     try {
-      if (!validRoute(final, source, target, index, budget)) final = points
+      if (!validRoute(final, source, target, index, budget)) final = direct
     } catch (error) {
       if (!(error instanceof RoutingWorkLimit)) throw error
-      final = points
+      final = direct
     }
     job.route = Object.freeze({
       id: edge.id,

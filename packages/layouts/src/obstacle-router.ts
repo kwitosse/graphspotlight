@@ -216,7 +216,7 @@ export class ObstacleRouter<
       if (!job.route) open.push(job)
       if (count % 16 === 15) await budget.checkpoint()
     }
-    await routeJobs(open, placed, index, this.options.laneSpacing, budget)
+    await routeJobs(open, placed, index, this.options, budget)
     const nextCache = new Map<string, CachedRoute>()
     const diagnostics: ObstacleEdgeDiagnostic[] = []
     const routes: LayoutEdgeRoute[] = []
