@@ -207,6 +207,7 @@ export function liveOrders(
     makeRoom: true,
     pinnedNodeIds: ['shop'],
     pinOnDrag: true,
+    rerouteOnDrag: true,
     onpinnedNodesChange: (ids) => report(`Pinned ${ids.join(', ')}`),
     layout: ring,
     rendererFactory: createRenderer,

@@ -789,6 +789,36 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-reroute.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--reroute-on-drag',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Route edges again after a drag',
+    description:
+      'Lead edges around the other nodes again when someone has moved a node.',
+    search:
+      'rerouteOnDrag setRerouteOnDrag React edge routing reroute drag move node obstacle avoid nodes bends right angles orthogonal undo createEditHistory',
+    test: 'graph-reroute.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/outside-names.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--names-outside',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Place names around a circle',
+    description:
+      'Turn the names of a circle, rings or a dendrogram away from the middle.',
+    search:
+      "placement 'outside' outward label name rotate radial circular circle ring dendrogram ray leaf labels React text around",
+    test: 'outside-names.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/custom-explore.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -1103,6 +1133,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/card-rows.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'card-rows--columns-of-tables',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Connect edges to rows inside a card',
+    description:
+      'Lead lines from column to column between table cards and follow a column in both directions.',
+    search:
+      'GraphRow GraphRowTarget GraphRowPath sourceRow targetRow selectedRow onSelectedRowChange database schema ER diagram table column field foreign key column lineage dbt port handle row',
+    test: 'card-rows.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-editor.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -1129,6 +1174,21 @@ targets.push({
       'Reach, select and move graph items with the keyboard, and translate the hidden list.',
     search:
       'itemList accessibility keyboard screen reader arrow keys hidden list translate default',
+    test: 'graph-item-list.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/item-list-order.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-item-list--read-in-picture-order',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Read the graph in the order of the picture',
+    description:
+      'Let the keyboard and screen readers follow rows or columns instead of the data.',
+    search:
+      'itemList order rows columns reading order accessibility screen reader keyboard sequence',
     test: 'graph-item-list.spec.ts'
   })
 })
@@ -1687,6 +1747,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/fit-nodes-to-text.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'fit-nodes-to-text--from-label',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Size nodes to fit their text',
+    description:
+      'Make each node as large as its name needs, with padding, a largest width and several lines.',
+    search:
+      'fitLabel NodeLabelFit node size width height text label cut truncated ellipsis padding maxWidth maxLines minWidth wrap box auto size Chinese Japanese',
+    test: 'fit-nodes-to-text.spec.ts#from-label'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/overview-names.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1699,6 +1774,21 @@ targets.push({
     search:
       'label priority importance zoom out overview large graph minSize smallest node size names hide disappear',
     test: 'overview-names.spec.ts#important-first'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/cluster-names.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'overview-names--cluster-names',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Name whole clusters in an overview',
+    description:
+      'Write one large name over each cluster while the graph is zoomed out.',
+    search:
+      'cluster names region area title community topic zoom out overview large label fade layer any layout force',
+    test: 'cluster-names.spec.ts'
   })
 })
 targets.push({
@@ -2295,6 +2385,36 @@ targets.push({
     search:
       'saved view bookmark JSON codec serialize restore filter projection edge aggregation presentation camera clamp service codecs',
     test: 'saved-service-view.spec.ts#saved-service-view'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/shared-view-link.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'shared-view-link--open-a-colleagues-view',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open the view of a colleague from a link',
+    description:
+      'Share camera, selection, groups and filters by a link that holds no data.',
+    search:
+      'share link bookmark saved view second session access permission reference removed nodes unknown filter partial restore',
+    test: 'shared-view-link.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/input-trace.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'input-trace--record-and-replay',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Record an input problem and replay it',
+    description:
+      'Write down input, updates and results without names or data, and replay them.',
+    search:
+      'bug report trace record replay input region selection update graph preserve replace privacy alias deterministic',
+    test: 'input-trace.spec.ts'
   })
 })
 targets.push({

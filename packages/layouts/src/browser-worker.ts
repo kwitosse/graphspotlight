@@ -497,14 +497,18 @@ export function freezeWorkerLayoutResult(result: unknown): LayoutResult {
       typeof position.key !== 'string' ||
       point === undefined ||
       !Number.isFinite(point.x) ||
-      !Number.isFinite(point.y)
+      !Number.isFinite(point.y) ||
+      (position.outward !== undefined && !Number.isFinite(position.outward))
     ) {
       throw new Error('Browser Worker layout returned an invalid result.')
     }
     return Object.freeze({
       id,
       key: position.key,
-      position: Object.freeze({ x: point.x as number, y: point.y as number })
+      position: Object.freeze({ x: point.x as number, y: point.y as number }),
+      ...(position.outward === undefined
+        ? {}
+        : { outward: position.outward as number })
     })
   })
   const bounds =

@@ -28,8 +28,6 @@ the next section first.
 - **Your diagrams use tables or swimlanes that people edit.** Our
   [swimlane layout](../concepts/diagram-layouts.md) places nodes in lanes and draws
   them, but people cannot move or resize a lane.
-- **Edges connect to groups.** In GraphSpotlight, an edge connects two nodes. A
-  group only gets edges while it is collapsed.
 - **You need a contract.** GraphSpotlight is a public alpha without paid support
   or guaranteed response times. yWorks offers support by its developers.
 
@@ -98,8 +96,8 @@ engine.fitToView({ padding: 24, extent: 'rendered' })
 
 - yFiles nodes have no ID. If the tag does not contain one, keep a `Map` from
   node to a number and read it in `nodeId`.
-- `skippedEdges` contains the edges that start or end at a group. Decide which
-  node inside the group they mean.
+- An edge to a group ends at its box. `skippedEdges` contains edges with a loose
+  end, to an empty group, or between a group and its own content.
 - Styles, node sizes, ports, bends and further labels are not converted.
 - Leave out `keepPositions` and call `engine.runLayout()` to arrange the graph
   again.
@@ -211,8 +209,8 @@ draws [groups](../concepts/react.md#group-nodes) with a button to close them. Th
   graphs. Call `engine.runLayout()` for a fresh arrangement, which can move
   every node.
 - **Groups.** A group is a frame around its members, not a node. It has no size
-  of its own and cannot be dragged. To move its members together, select them and
-  use [`dragSelectedNodes`](../concepts/interactions.md#moving-a-selected-group).
+  of its own. To move its members together, let people
+  [drag a group by its box](../concepts/nested-groups.md#drag-a-group-by-its-box).
   Only the hierarchical and the automatic layout
   [keep frames apart](../concepts/nested-groups.md#layouts-and-open-groups).
 - **Edge labels.** Only the hierarchical layout makes room for them. In the others,

@@ -22,12 +22,16 @@
 - To keep nodes in place through new layouts and data, use `pinOnDrag` or
   `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
   yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
+- With a hierarchical layout or `createObstacleRouter()`, set `rerouteOnDrag` so that
+  edges lead around nodes again after a drag. Do not run the layout again for that.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place. In Vue, Svelte and Angular, read the changing
   value before you build the predicate, as shown in the starter. The predicate
   runs later, so a value that is only read inside it does not count as used.
 - For cards made of your own React components, use `renderNode`. Do not build
-  layers or renderers for them.
+  layers or renderers for them. To connect edges to rows of a card, such as
+  table columns, wrap each row in `GraphRow id="…"` and set `sourceRow` and
+  `targetRow` in the `attributes` of the edge. Do not compute points yourself.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
@@ -69,6 +73,8 @@
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
+- On a circle, rings or a dendrogram, set `theme={{ label: { placement: 'outside' } }}`
+  so that names stand around it. Do not place or rotate labels yourself.
 - `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. `tooltip`
   alone shows nothing for a node whose name is visible. Pass a function for more. Add
   `highlightNeighborsOn="selection"` to keep it after a click. For a

@@ -145,7 +145,8 @@ import {
   updateGraphPresentation,
   moveGraphCamera,
   type GraphPresentation,
-  type ParentFill
+  type ParentFill,
+  withGroupBoxes
 } from '@graphspotlight/engine/internal'
 import {
   warnOnce,
@@ -203,9 +204,16 @@ import {
   handleGraphPointerDown,
   createGraphHoverEffects,
   handleGraphWheel,
+  attachSharedScroll,
+  graphTouchAction,
+  isGraphWheelTarget,
   type GraphHoverEffects
 } from '@graphspotlight/interactions/internal'
-import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
+import type {
+  CustomGraphLayout,
+  GraphLayout,
+  ObstacleRouterOptions
+} from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import type {
   CanvasGraphRenderer,
@@ -242,6 +250,9 @@ import {
 } from './node-content.js'
 export type { GraphTooltipRender } from './tooltip.js'
 export type { GraphNodeContent, GraphNodeRender } from './node-content.js'
+import type { GraphRowPath, GraphRowTarget } from './rows.js'
+export { GraphRow } from './rows.js'
+export type { GraphRowPath, GraphRowProps, GraphRowTarget } from './rows.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
 
 export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
@@ -375,6 +386,12 @@ export interface GraphProps<
    */
   readonly renderNode?: GraphNodeRender<NodeData>
   /**
+   * The selected `GraphRow` in a card of `renderNode`, or null for none. Its path
+   * is highlighted instead of `highlight`. When set, the app decides: a click
+   * only calls `onSelectedRowChange`. Without it, the graph keeps track itself.
+   */
+  readonly selectedRow?: GraphRowTarget | null
+  /**
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known
    * positions, and places new nodes next to their neighbors. Use it for live
@@ -428,6 +445,12 @@ export interface GraphProps<
   readonly pinnedNodeIds?: readonly GraphId[]
   /** Pins each node that someone drags or moves with the keyboard. */
   readonly pinOnDrag?: boolean
+  /**
+   * After someone moves a node, routes its edges again, and those that it now
+   * covers. It needs a layout with edge routes, such as the hierarchical one.
+   * Pass router options to change the distances. Off by default.
+   */
+  readonly rerouteOnDrag?: boolean | ObstacleRouterOptions
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /**
@@ -564,6 +587,14 @@ export interface GraphProps<
   readonly onSelectionChange?: (
     selection: GraphSelectionState,
     proposal?: GraphRegionProposal
+  ) => void
+  /**
+   * Someone selected a `GraphRow` or none. `path` names all rows, nodes and edges
+   * that lead to it and that it leads to.
+   */
+  readonly onSelectedRowChange?: (
+    row: GraphRowTarget | null,
+    path: GraphRowPath | null
   ) => void
   /** Someone pinned or unpinned nodes. Receives all pinned nodes. */
   readonly onPinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void
@@ -743,6 +774,8 @@ interface Runtime<NodeData, EdgeData> {
     readonly nodeId: GraphId
     readonly options: GraphCenterOptions
   }
+  /** The cards of `renderNode`, which can have rows. */
+  readonly cards: NodeContentStore<NodeData>
   /** Continues with the first layout once the cards have their sizes. */
   awaitCards?: () => void
   /** Set when the graph's own positions decide the first camera. */
@@ -764,6 +797,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   pan: true,
   zoom: true,
   wheelAction: 'zoom',
+  sharedScroll: false,
   wheelZoomSensitivity: 0.002,
   wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
@@ -779,6 +813,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   dragThresholdPx: 4,
   longPressMs: 500,
   dragSelectedNodes: false,
+  dragGroups: false,
   maxDragNodes: 256,
   maxDragSelectionIds: 4096,
   maxDragViewNodes: 20000,
@@ -870,6 +905,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
   }, [])
   useCommittedEffect(() => fillRef.current?.update())
+  const sharedScrollRef = React.useRef<ReturnType<
+    typeof attachSharedScroll
+  > | null>(null)
+  React.useEffect(() => sharedScrollRef.current?.sync())
 
   React.useImperativeHandle(
     ref,
@@ -1003,6 +1042,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       interactionStyles: props.interactionStyles,
       interactionStyleMode: props.interactionStyleMode,
       layoutRun: null,
+      cards,
       follower: createNewNodeFollower(engine),
       structure: structureRef,
       work: Promise.resolve(),
@@ -1033,7 +1073,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       isCurrent: (graph) =>
         runtime.active && latestProps(runtime).graph === graph,
       preparePreservedGraph(graph, live) {
-        positionMemory.capture(live, runtime.engine.getNodeMeasurements())
+        positionMemory.capture(live, runtime.engine.getNodeSizes())
         return awaitsFirstLayout(
           positionMemory,
           graph,
@@ -1061,6 +1101,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         latestPropsRef.current.onViewportChange?.(viewport, 'layout')
     })
     const removeWheel = listenRuntimeWheel(runtime.input, container)
+    const sharedScroll = attachSharedScroll(
+      container,
+      () => resolveInteractionOptions(latestPropsRef.current.interactive),
+      (target) => isGraphWheelTarget(container, target)
+    )
+    sharedScrollRef.current = sharedScroll
 
     function retireRuntime(hostDestroyed: boolean) {
       if (!runtime.active) return
@@ -1099,6 +1145,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       }
       release(offDestroy)
       release(removeWheel)
+      release(() => sharedScroll.dispose())
       release(() => runtime.follower.dispose())
       release(() => runtime.input.dispose({ hostDestroyed }))
       release(() => runtime.hoverEffects.dispose())
@@ -1174,12 +1221,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     try {
       pins.update({
         pinnedNodeIds: props.pinnedNodeIds,
-        pinOnDrag: props.pinOnDrag
+        pinOnDrag: props.pinOnDrag,
+        rerouteOnDrag: props.rerouteOnDrag
       })
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
-  }, [props.pinnedNodeIds, props.pinOnDrag])
+  }, [props.pinnedNodeIds, props.pinOnDrag, props.rerouteOnDrag])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -1281,6 +1329,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
               preserve ? 'preserve' : 'replace'
             )
           : undefined
+      if (updated === 'applied') cards.keepSizes()
       const interruptsLayout =
         updated === 'applied' && runtime.layoutRun !== null
       // The new graph ends this run. That is not a failure to report.
@@ -1516,6 +1565,24 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     )
   }, [...engineKey, hasCards])
 
+  // Without dependencies: new data, filters and highlights change the path.
+  React.useEffect(() => {
+    if (!hasCards) return
+    const { selectedRow, onSelectedRowChange, highlight, interactive } = props
+    const { shape = 'line' } = props.theme?.edge ?? {}
+    cards.updateRows({
+      selectedRow,
+      onSelectedRowChange,
+      highlight,
+      isCurved: shape !== 'line',
+      selectable: resolveInteractionOptions(interactive).selection,
+      onReveal(viewport) {
+        const runtime = runtimeRef.current
+        if (runtime) reportUserMove(runtime, viewport)
+      }
+    })
+  })
+
   // The first frame came before the boxes around groups, so make room for them.
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -1581,6 +1648,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const input = runtimeRef.current?.input
     if (!input) return
+    cards.press(event.target)
     handleGraphPointerDown(
       event.currentTarget,
       input,
@@ -2229,7 +2297,10 @@ function createRuntimeInput<N, E>(
   return createGraphInputController(runtime.engine, runtime.renderer, {
     policy: () => {
       const props = latestProps(runtime),
-        policy = resolveInteractionOptions(props.interactive)
+        policy = withGroupBoxes(
+          resolveInteractionOptions(props.interactive),
+          props.groupBackground
+        )
       return {
         ...policy,
         longPressMs: props.onLongPress === undefined ? 0 : policy.longPressMs
@@ -2258,7 +2329,10 @@ function createRuntimeInput<N, E>(
     onPanCancel: (reason) => latestProps(runtime).onPanCancel?.(reason),
     onHoverChange: (pick) => updateRuntimeHover(runtime, pick),
     onClick(pick, input) {
-      if (pick !== null) handleRuntimeClick(runtime, pick, input.nativeEvent!)
+      if (pick === null) return
+      handleRuntimeClick(runtime, pick, input.nativeEvent!)
+      if (runtime.active)
+        runtime.cards.click(pick.type === 'node' ? pick.nodeId : null)
     },
     onSelectionChange: (selection, proposal) =>
       selectRuntimeTarget(runtime, selection, proposal),
@@ -2443,6 +2517,9 @@ function selectRuntimeTarget<NodeData, EdgeData>(
   if (!resolveInteractionOptions(props.interactive).selection) {
     return
   }
+  runtime.cards
+    .currentRows()
+    ?.nodesSelected(createSelectionState(selection).selectedNodeIds)
 
   if (props.selection !== undefined) {
     if (proposal)
@@ -2460,9 +2537,10 @@ function screenPointFromEvent(
   return graphScreenPoint(event.currentTarget, event)
 }
 
-function touchActionOf(input: GraphProps['interactive']): 'none' | 'auto' {
-  const { touch, touchOwnership } = resolveInteractionOptions(input)
-  return touch && touchOwnership === 'graph' ? 'none' : 'auto'
+function touchActionOf(
+  input: GraphProps['interactive']
+): ReturnType<typeof graphTouchAction> {
+  return graphTouchAction(resolveInteractionOptions(input))
 }
 
 function resolveInteractionOptions(

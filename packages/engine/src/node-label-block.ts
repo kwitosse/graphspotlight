@@ -1,4 +1,9 @@
-import type { RenderLabel } from '@graphspotlight/renderer'
+import type { Point } from '@graphspotlight/core'
+import type { RenderLabel, RenderNode } from '@graphspotlight/renderer'
+import {
+  outsideLabelFrame,
+  type SceneExtentItem
+} from '@graphspotlight/renderer/internal'
 
 /** Conservative screen-pixel size of a label with its background and halo. */
 export function estimateLabelSize({
@@ -46,5 +51,37 @@ export function estimateNodeLabelBlock(
   return {
     width: width + 2 * Math.abs(label.screenOffset?.x ?? 0),
     height: gap + height + offsetY
+  }
+}
+
+/** Conservative place of a label that runs away from the middle of the picture. */
+export function outsideLabelExtent(
+  label: RenderLabel,
+  node: RenderNode,
+  { x, y }: Point
+): SceneExtentItem {
+  const { width, height } = estimateLabelSize(label)
+  const { border, offset, angle } = outsideLabelFrame(
+    label.outward!,
+    node,
+    { width },
+    // The default of the renderers, see `nodeGap`.
+    Math.max(6, label.style.fontSize * 0.75),
+    node.style.strokeWidth
+  )
+  const c = Math.abs(Math.cos(angle)),
+    s = Math.abs(Math.sin(angle))
+  const halfWidth = (width * c + height * s) / 2,
+    halfHeight = (width * s + height * c) / 2
+  return {
+    center: { x: x + border.x, y: y + border.y },
+    halfWidth: 0,
+    halfHeight: 0,
+    margin: {
+      left: halfWidth - offset.x,
+      right: halfWidth + offset.x,
+      top: halfHeight - offset.y,
+      bottom: halfHeight + offset.y
+    }
   }
 }

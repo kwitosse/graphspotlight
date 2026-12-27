@@ -17,6 +17,7 @@ import {
   createEdgeAutoPan
 } from '@graphspotlight/renderer/internal'
 import type {
+  GraphGroupDragOptions,
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
   GraphNodeDragGroupStart,
@@ -61,6 +62,20 @@ import {
   type LassoState
 } from './lasso.js'
 
+/** Texts of the short hint while a person scrolls past the graph. */
+export interface SharedScrollOptions {
+  /** Shown for the mouse wheel. An empty string shows none. Defaults to English. */
+  readonly wheelHint?: string
+  /** Shown for one finger. An empty string shows none. Defaults to English. */
+  readonly touchHint?: string
+}
+
+/** Paddings of the group boxes on screen. */
+export interface GraphGroupDragArea {
+  readonly padding?: number
+  readonly nestedPadding?: number
+}
+
 export interface GraphInputPolicy {
   readonly hover?: boolean
   readonly click?: boolean
@@ -77,9 +92,18 @@ export interface GraphInputPolicy {
   /**
    * What a plain wheel or two-finger scroll does. `zoom` zooms at the pointer.
    * `pan` moves the graph. `page` leaves the event to the page. Pinching and
-   * Ctrl or Command with the wheel zoom in every mode. Default 'zoom'.
+   * Ctrl or Command with the wheel zoom in every mode. `auto` moves the graph
+   * for a trackpad and zooms for a mouse wheel. Browsers do not name the device,
+   * so this is a guess that can be wrong. Default 'zoom'.
    */
-  readonly wheelAction?: 'zoom' | 'pan' | 'page'
+  readonly wheelAction?: 'zoom' | 'pan' | 'page' | 'auto'
+  /**
+   * Share scrolling with the page around the graph: a plain wheel and one finger
+   * scroll the page, Ctrl or Command with the wheel zooms, and two fingers move
+   * and zoom the graph. A tap still selects. A short hint explains this. Replaces
+   * `wheelAction` and `touchOwnership`. Default false.
+   */
+  readonly sharedScroll?: boolean | SharedScrollOptions
   /** Enable wheel and Ctrl+wheel zoom while a non-touch pointer pans or drags. Default false. */
   readonly wheelZoomDuringGesture?: boolean
   /** Exponential sensitivity per CSS pixel for regular wheel events. */
@@ -107,6 +131,14 @@ export interface GraphInputPolicy {
   readonly dragThresholdPx?: number
   readonly longPressMs?: number
   readonly dragSelectedNodes?: boolean
+  /**
+   * Lets people drag an open group by its box and a closed one by its node. All
+   * nodes inside move along. A drag on the background of a box then moves the
+   * group instead of the camera. Pass the paddings of the boxes when they differ
+   * from those of `createGroupBackgroundLayer`; the framework components do so.
+   * Off by default.
+   */
+  readonly dragGroups?: boolean | GraphGroupDragArea
   readonly maxDragNodes?: number
   readonly maxDragSelectionIds?: number
   readonly maxDragViewNodes?: number
@@ -158,6 +190,10 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   startNodeDragGroup?(
     options: GraphNodeDragGroupOptions
   ): GraphNodeDragGroupStart
+  /** The innermost open group whose box contains a point. */
+  pickGroup?(point: Readonly<Point>, area: GraphGroupDragArea): string | null
+  /** Starts a drag of all nodes in a group. */
+  startGroupDrag?(options: GraphGroupDragOptions): GraphNodeDragGroupStart
   captureRegionSelection?(
     options: GraphRegionCaptureOptions
   ): GraphRegionCaptureStart
@@ -287,6 +323,8 @@ export interface GraphInputController {
       readonly pageHeight: number
       readonly deltaX?: number
       readonly metaKey?: boolean
+      /** For `wheelAction: 'auto'`. */
+      readonly trackpad?: boolean
     }
   ): boolean
   doubleClick(
@@ -326,6 +364,8 @@ export function createGraphInputController<N, E>(
   let modifiedClickSelection: GraphInputPolicy['modifiedClickSelection'] = false
   /** A touch that the page owns. It is a tap unless the page scrolls. */
   let pageTouch: GraphPointerInput | null = null
+  /** With shared scrolling, the first finger where it is now. */
+  let firstTouch: GraphPointerInput | null = null
   let drag = DEFAULT_NODE_DRAG_STATE,
     pan = DEFAULT_PAN_STATE
   let dragData: N | undefined
@@ -346,6 +386,8 @@ export function createGraphInputController<N, E>(
     session: GraphNodeDragGroupSession
     grab: Readonly<Point>
     input: GraphPointerInput
+    /** The members of a view group instead of the selection. */
+    isViewGroup: boolean
     off: () => void
   } | null = null
   let gestureRevision = 0
@@ -478,7 +520,8 @@ export function createGraphInputController<N, E>(
       dragGraphUpdate: 'cancel' as 'cancel' | 'defer',
       pan: true,
       zoom: true,
-      wheelAction: 'zoom' as 'zoom' | 'pan' | 'page',
+      wheelAction: 'zoom' as 'zoom' | 'pan' | 'page' | 'auto',
+      sharedScroll: false as boolean | SharedScrollOptions,
       wheelZoomSensitivity: 0.002,
       wheelZoomDuringGesture: false,
       wheelLineHeightPx: 16,
@@ -489,10 +532,11 @@ export function createGraphInputController<N, E>(
       doubleClickZoomDurationMs: 0,
       doubleClickZoomGraphUpdates: 'cancel' as 'cancel' | 'continue',
       touch: true,
-      touchOwnership: 'graph' as const,
+      touchOwnership: 'graph' as 'graph' | 'page',
       dragThresholdPx: 4,
       longPressMs: 500,
       dragSelectedNodes: false,
+      dragGroups: false as boolean | GraphGroupDragArea,
       maxDragNodes: 256,
       maxDragSelectionIds: 4096,
       maxDragViewNodes: 20000,
@@ -500,7 +544,11 @@ export function createGraphInputController<N, E>(
       edgeAutoPan: false as false | EdgeAutoPanOptions,
       ...source
     }
-    result.wheelAction = source.wheelAction ?? 'zoom'
+    result.sharedScroll = source.sharedScroll ?? false
+    result.wheelAction = result.sharedScroll
+      ? 'page'
+      : (source.wheelAction ?? 'zoom')
+    if (result.sharedScroll) result.touchOwnership = 'page'
     result.wheelZoomDuringGesture = source.wheelZoomDuringGesture ?? false
     result.wheelZoomSensitivity = source.wheelZoomSensitivity ?? 0.002
     result.pinchZoomSensitivity = source.pinchZoomSensitivity ?? 0.002
@@ -526,7 +574,8 @@ export function createGraphInputController<N, E>(
       !Number.isFinite(result.doubleClickZoomDurationMs) ||
       result.doubleClickZoomDurationMs < 0 ||
       !['cancel', 'continue'].includes(result.doubleClickZoomGraphUpdates) ||
-      !['zoom', 'pan', 'page'].includes(result.wheelAction) ||
+      !['zoom', 'pan', 'page', 'auto'].includes(result.wheelAction) ||
+      !['boolean', 'object'].includes(typeof result.sharedScroll) ||
       typeof result.middleButtonPan !== 'boolean' ||
       typeof result.wheelZoomDuringGesture !== 'boolean'
     )
@@ -551,6 +600,12 @@ export function createGraphInputController<N, E>(
       throw new Error('Invalid graph pointer policy.')
     if (
       typeof result.dragSelectedNodes !== 'boolean' ||
+      (typeof result.dragGroups !== 'boolean' &&
+        (typeof result.dragGroups !== 'object' ||
+          ![
+            result.dragGroups.padding ?? 0,
+            result.dragGroups.nestedPadding ?? 0
+          ].every((value) => value >= 0 && value < Infinity))) ||
       ![
         [result.maxDragNodes, 2048],
         [result.maxDragSelectionIds, 16384],
@@ -1262,6 +1317,69 @@ export function createGraphInputController<N, E>(
       }
     }
   }
+  /** Takes over a drag of several nodes. False when it has ended already. */
+  const ownGroup = (
+    session: GraphNodeDragGroupSession,
+    input: GraphPointerInput,
+    isViewGroup: boolean
+  ): boolean => {
+    const captured: NonNullable<typeof group> = {
+      session,
+      grab: screenToWorld(host.getViewport(), input.point),
+      input,
+      isViewGroup,
+      off: () => {}
+    }
+    group = captured
+    captured.off = session.onEnd((state) => {
+      if (group === captured) cancel(state.reason)
+    })
+    return group === captured && pointers.has(input.pointerId)
+  }
+  /** Starts to drag the group under the pointer. False when there is none. */
+  const startViewGroup = (
+    input: GraphPointerInput,
+    picked: PickResult<N, E> | null,
+    p: ReturnType<typeof policy>
+  ): boolean => {
+    const { provenance } = (picked ?? {}) as {
+      provenance?: { kind: string; groupId?: string }
+    }
+    const groupId =
+      picked?.type === 'node'
+        ? provenance?.kind === 'group'
+          ? provenance.groupId
+          : undefined
+        : host.pickGroup?.(
+            input.point,
+            typeof p.dragGroups === 'object' ? p.dragGroups : {}
+          )
+    if (groupId === undefined || groupId === null) return false
+    const result = host.startGroupDrag?.({
+      groupId,
+      maxDragViewNodes: p.maxDragViewNodes
+    }) ?? { ok: false as const, reason: 'unsupported-host' }
+    if (!result.ok) {
+      options.onDragGroupReject?.(result.reason)
+      return false
+    }
+    if (!ownGroup(result.session, input, true)) return true
+    // The first member stands for the group in the events.
+    const [first] = result.session.getState().members
+    const viewport = host.getViewport()
+    drag = startNodeDrag({
+      nodeId: first.id,
+      nodePosition: first.position,
+      screenPoint: input.point,
+      viewport,
+      pointerId: input.pointerId
+    }).state
+    dragData = undefined
+    restoreDragOnCancel = p.dragCancelBehavior === 'restore'
+    const observe = options.onDragLifecycle
+    dragLifecycle = observe ? { observe, viewport, started: false } : undefined
+    return true
+  }
   const cancel = (reason = 'cancelled', hostActive = true): void => {
     if (region) {
       const owned = region,
@@ -1350,11 +1468,17 @@ export function createGraphInputController<N, E>(
     }).state
   }
   const canTouch = (input: GraphPointerInput, p: Required<GraphInputPolicy>) =>
-    input.pointerType !== 'touch' || (p.touch && p.touchOwnership === 'graph')
+    input.pointerType !== 'touch' ||
+    (p.touch &&
+      (p.touchOwnership === 'graph' || (!!p.sharedScroll && pointers.size > 0)))
   const ownedByPage = (
     input: GraphPointerInput,
     p: Required<GraphInputPolicy>
-  ) => input.pointerType === 'touch' && p.touch && p.touchOwnership === 'page'
+  ) =>
+    input.pointerType === 'touch' &&
+    p.touch &&
+    p.touchOwnership === 'page' &&
+    !(p.sharedScroll && pointers.size > 0)
   const staysInPlace = (
     from: GraphPointerInput,
     to: GraphPointerInput,
@@ -1367,9 +1491,25 @@ export function createGraphInputController<N, E>(
       if (disposed || input.allowed === false) return false
       const p = policy()
       if (ownedByPage(input, p)) {
+        const first = firstTouch
         pageTouch =
           pointers.size === 0 && input.isPrimary !== false ? input : null
-        return false
+        firstTouch = p.sharedScroll ? pageTouch : null
+        if (!p.sharedScroll || !first || pageTouch || (!p.pan && !p.zoom))
+          return false
+        // The second finger takes the gesture back from the page.
+        invalidatePendingRegion('new-gesture')
+        if (disposed || pointers.size > 0) return false
+        pointers.set(first.pointerId, first)
+        gestureRevision++
+        gestureOwnerToken = inputCallToken
+        deferredDragIds = []
+        start = first.point
+        pressTarget = null
+        modifiedClickSelection = false
+        pressMoved = true
+        options.onCapture?.(first.pointerId, true)
+        if (disposed || !pointers.has(first.pointerId)) return false
       }
       const middlePan =
         input.pointerType === 'mouse' &&
@@ -1522,17 +1662,7 @@ export function createGraphInputController<N, E>(
             options.onDragGroupReject?.(result.reason)
             return false
           }
-          group = {
-            session: result.session,
-            grab: screenToWorld(host.getViewport(), input.point),
-            input,
-            off: () => {}
-          }
-          const captured = group
-          captured.off = result.session.onEnd((state) => {
-            if (group === captured) cancel(state.reason)
-          })
-          if (group !== captured || !pointers.has(input.pointerId)) return false
+          if (!ownGroup(result.session, input, false)) return false
         }
         const anchor = group?.session
           .getState()
@@ -1558,6 +1688,13 @@ export function createGraphInputController<N, E>(
           cancel()
           return false
         }
+      } else if (
+        !modifiedClickSelection &&
+        p.drag &&
+        p.dragGroups !== false &&
+        startViewGroup(input, picked, p)
+      ) {
+        if (group === null || !pointers.has(input.pointerId)) return false
       } else if (p.pan && !modifiedClickSelection) beginPan(input)
       if (input.pointerType === 'touch') {
         const previous = host.getInteractionState()
@@ -1594,6 +1731,7 @@ export function createGraphInputController<N, E>(
       if (disposed) return false
       const p = policy(),
         tracked = pointers.has(input.pointerId)
+      if (firstTouch?.pointerId === input.pointerId) firstTouch = input
       if (
         pageTouch?.pointerId === input.pointerId &&
         !staysInPlace(pageTouch, input, p)
@@ -1649,7 +1787,9 @@ export function createGraphInputController<N, E>(
       if (
         tracked &&
         ownedGroup &&
-        (!p.drag || !p.dragSelectedNodes || !ownedGroup.session.isCurrent())
+        (!p.drag ||
+          !(ownedGroup.isViewGroup ? p.dragGroups : p.dragSelectedNodes) ||
+          !ownedGroup.session.isCurrent())
       ) {
         if (group === ownedGroup)
           cancel(ownedGroup.session.getState().reason ?? 'policy-changed')
@@ -1886,6 +2026,7 @@ export function createGraphInputController<N, E>(
       return true
     },
     pointerUp(input) {
+      if (firstTouch?.pointerId === input.pointerId) firstTouch = null
       if (!disposed && pageTouch?.pointerId === input.pointerId) {
         const pressed = pageTouch,
           p = policy()
@@ -1968,6 +2109,8 @@ export function createGraphInputController<N, E>(
     pointerCancel(pointerId, reason = 'pointer-cancel') {
       if (pointerId === undefined || pageTouch?.pointerId === pointerId)
         pageTouch = null
+      if (pointerId === undefined || firstTouch?.pointerId === pointerId)
+        firstTouch = null
       if (
         !disposed &&
         pointers.size > 0 &&
@@ -2052,9 +2195,14 @@ export function createGraphInputController<N, E>(
     wheel(point, deltaY, pinchWheel = false, units) {
       if (disposed) return false
       const p = policy()
-      if (p.wheelAction !== 'zoom' && !pinchWheel && !units?.metaKey) {
-        if (p.wheelAction === 'page' || !p.pan || pointers.size > 0)
-          return false
+      const action =
+        p.wheelAction === 'auto'
+          ? units?.trackpad
+            ? 'pan'
+            : 'zoom'
+          : p.wheelAction
+      if (action !== 'zoom' && !pinchWheel && !units?.metaKey) {
+        if (action === 'page' || !p.pan || pointers.size > 0) return false
         const scale =
           units?.mode === 1
             ? p.wheelLineHeightPx

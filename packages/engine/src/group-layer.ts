@@ -1,3 +1,4 @@
+import type { Point } from '@graphspotlight/core'
 import type {
   CanvasGraphLayer,
   GraphLayerBounds,
@@ -6,11 +7,16 @@ import type {
 } from '@graphspotlight/renderer'
 import {
   colorOver,
+  screenToWorld,
   textDirection,
   type FilledArea
 } from '@graphspotlight/renderer/internal'
 import { createRenderSnapshot } from './engine-render-snapshot.js'
 import type { GraphEngine } from './graph-engine.js'
+import {
+  readGroupBoxPadding,
+  type GraphGroupBoxPadding
+} from './group-box-padding.js'
 import { groupTint, namePaper } from './group-style.js'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
 import type { GraphViewSnapshot } from './view.js'
@@ -50,7 +56,9 @@ export function groupLevels(
 /** World rectangles around the visible members of open groups. */
 export function groupRectangles<N, E>(
   groups: readonly GraphViewGroupSnapshot[],
-  layer: Pick<GraphLayerContext<N, E>, 'snapshot'>,
+  layer: {
+    readonly snapshot: Pick<GraphLayerContext<N, E>['snapshot'], 'nodes'>
+  },
   padding: number,
   nestedPadding: number
 ): readonly GroupRectangle[] {
@@ -125,6 +133,50 @@ export function groupBoxAt<N, E>(
   return found?.group
 }
 
+/** The innermost open group at a point on the surface. */
+export function pickGroupBox<N, E>(
+  engine: GraphEngine<N, E>,
+  point: Readonly<Point>,
+  options: GraphGroupBoxPadding
+): GraphViewGroupSnapshot | undefined {
+  const { padding, nestedPadding } = {
+    ...engine['state'].groupBoxPadding,
+    ...options
+  }
+  const viewport = engine.getViewport()
+  const { x, y } = screenToWorld(viewport, point)
+  const at = (y: number) => groupBoxAt(engine, { x, y }, padding, nestedPadding)
+  return at(y) ?? at(y + GROUP_NAME_REACH / viewport.zoom)
+}
+
+/**
+ * Gives the option that lets people drag groups the paddings of the boxes that a
+ * framework component draws. Without boxes there is nothing to drag.
+ *
+ * @internal
+ */
+export function withGroupBoxes<
+  Policy extends { readonly dragGroups?: boolean | GraphGroupBoxPadding }
+>(
+  policy: Policy,
+  background: boolean | GraphGroupBoxPadding | undefined
+): Policy {
+  if (!policy.dragGroups) return policy
+  if (background === false) return { ...policy, dragGroups: false }
+  const own = typeof policy.dragGroups === 'object' ? policy.dragGroups : {}
+  const drawn = typeof background === 'object' ? background : {}
+  return {
+    ...policy,
+    dragGroups: {
+      padding: own.padding ?? drawn.padding ?? GROUP_PADDING,
+      nestedPadding:
+        own.nestedPadding ?? drawn.nestedPadding ?? NESTED_GROUP_PADDING
+    }
+  }
+}
+
+/** How far the name on the top border reaches over it, in CSS pixels. */
+const GROUP_NAME_REACH = 8
 /** Leaves room for the button of `createGroupControlLayer`, in CSS pixels. */
 const GROUP_LABEL_INSET = 28
 const GROUP_LABEL_SIZE = 12
@@ -149,12 +201,7 @@ export function createGroupBackgroundLayer<N, E>(options: {
   /** Write each group's name on its top border. Defaults to false. */
   readonly labels?: boolean
 }): CanvasGraphLayer<N, E> {
-  const padding = options.padding ?? 16
-  const nestedPadding = options.nestedPadding ?? 0
-  if (
-    ![padding, nestedPadding].every((value) => value >= 0 && value < Infinity)
-  )
-    throw new Error('Group padding must be finite and nonnegative.')
+  const { padding, nestedPadding } = readGroupBoxPadding(options)
   const { fill = GROUP_FILL, stroke = GROUP_STROKE } = options
   const rectangles = (layer: GraphLayerContext<N, E>) =>
     groupRectangles(

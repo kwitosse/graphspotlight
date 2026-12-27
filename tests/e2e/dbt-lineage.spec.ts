@@ -55,6 +55,31 @@ test('shows what depends on a model', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('follows a column through the project', async ({ page }) => {
+  await page.goto(path)
+  await page.getByLabel('Columns').check()
+  const column = (model: string, name: string) =>
+    page
+      .locator('.column-card')
+      .filter({ has: page.getByText(model, { exact: true }) })
+      .getByRole('button', { name, exact: true })
+  await column('stg_orders', 'order_id').click()
+  await expect(column('orders', 'order_id')).toHaveAttribute(
+    'data-on-path',
+    'true'
+  )
+  await expect(column('order_status_history', 'order_id')).toHaveAttribute(
+    'data-on-path',
+    'true'
+  )
+  await expect(column('stg_payments', 'order_id')).not.toHaveAttribute(
+    'data-on-path'
+  )
+  // A file without described columns has nothing to show.
+  await parts(page).files.setInputFiles(file('manifest.json', chain(3)))
+  await expect(page.getByLabel('Columns')).toHaveCount(0)
+})
+
 test('opens a large project around one model and sends nothing', async ({
   page
 }) => {

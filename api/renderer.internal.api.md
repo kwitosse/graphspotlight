@@ -91,6 +91,13 @@ type OpaqueRgb = readonly [
     number
 ];
 
+// OutsideLabelFrame
+interface OutsideLabelFrame {
+    readonly border: ScreenPoint;
+    readonly offset: ScreenPoint;
+    readonly angle: number;
+}
+
 // RecordChanges @hidden
 interface RecordChanges<T> {
     readonly base: readonly T[];
@@ -210,14 +217,23 @@ function exportGraphSvg(renderer: GraphRenderer, options?: GraphSvgExportOptions
 // fitBounds
 function fitBounds(viewport: ViewportState, bounds: GraphBounds | null, options?: FitBoundsOptions): ViewportState;
 
+// fitNodeToLabel
+function fitNodeToLabel(text: string, shape: ResolvedNodeStyle['shape'], fit: NodeLabelFit, styles: readonly ResolvedLabelStyle[]): RenderSize;
+
 // fitSceneExtents @hidden
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
 
 // fitWorldRectangle
 function fitWorldRectangle(viewport: ViewportState, rectangle: WorldRectangle, options?: FitBoundsOptions): ViewportState;
 
+// fittedLabelStyle
+function fittedLabelStyle(style: ResolvedLabelStyle, fit: NodeLabelFit): ResolvedLabelStyle;
+
 // focusFromPointer @hidden
 function focusFromPointer(element: HTMLElement): void;
+
+// fontVersion
+function fontVersion(): number;
 
 // freezeRenderSnapshot
 function freezeRenderSnapshot<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>): RenderSnapshot<NodeData, EdgeData>;
@@ -243,6 +259,12 @@ function isBuiltInNodeShape(value: unknown): value is BuiltInNodeShape;
 // isCardTarget
 function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
 
+// isFittedSize
+function isFittedSize(size: RenderSize): boolean;
+
+// isOutside
+function isOutside(label: Pick<RenderLabel, 'layoutCenter' | 'outward' | 'ownerType' | 'screenOffset' | 'style'>): boolean;
+
 // isZoomDependentEdge @hidden
 function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;
 
@@ -267,6 +289,9 @@ function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly
 // normalizeEdgeMarker @hidden
 function normalizeEdgeMarker(input: Partial<ResolvedEdgeMarkerStyle>, base?: Partial<ResolvedEdgeMarkerStyle>): ResolvedEdgeMarkerStyle;
 
+// normalizeLabelFit
+function normalizeLabelFit(input: unknown, strict?: boolean): NodeLabelFit | false | undefined;
+
 // normalizeNodeBadges
 function normalizeNodeBadges(input: unknown, strict?: boolean): readonly NodeBadge[] | undefined;
 
@@ -275,6 +300,9 @@ function normalizeStrokeDash(input: readonly number[]): readonly number[];
 
 // observeFontLoads
 function observeFontLoads(document: Document | null | undefined, onLoad: (names: (fontFamily: string) => boolean) => void): () => void;
+
+// outsideLabelFrame @hidden
+function outsideLabelFrame(outward: number, node: RenderNode | undefined, { width }: Pick<RenderSize, 'width'>, gap: number, outlineWidth: number): OutsideLabelFrame;
 
 // paintedNodeShape
 function paintedNodeShape(node: Pick<RenderNode, 'boundary' | 'style'>): BuiltInNodeShape | undefined;
@@ -299,6 +327,9 @@ function prepareLabel(label: RenderLabel): RenderLabel;
 
 // prepareNode @hidden
 function prepareNode<N>(node: RenderNode<N>): RenderNode<N>;
+
+// raiseFontVersion
+function raiseFontVersion(): void;
 
 // raiseRecords @hidden
 function raiseRecords<T extends object>(records: readonly T[], places: readonly number[]): readonly T[];

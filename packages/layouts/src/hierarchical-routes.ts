@@ -32,6 +32,8 @@ export interface RankedBox {
   /** Center of the node body, where its edges start and end. */
   readonly center: Point
   readonly bodySize: Size
+  /** Stands for a whole group, so its padding is on screen as well. */
+  readonly isGroup?: boolean
 }
 
 export interface RankedEdge {
@@ -106,7 +108,7 @@ export function routeRankedEdges(
   const rankClearance = Math.min(clearance, options.rankSpacing / 4)
   const obstacles = new Map<string, Obstacle>()
   const bodies: Obstacle[] = []
-  for (const { key, box, boxSize, center, bodySize } of boxes) {
+  for (const { key, box, boxSize, center, bodySize, isGroup } of boxes) {
     const obstacle = (
       middle: Point,
       size: Size,
@@ -128,7 +130,11 @@ export function routeRankedEdges(
     }
     obstacles.set(key, obstacle(box, boxSize, rankClearance, clearance))
     const margin = Math.min(STRAIGHT_CLEARANCE, rankClearance, clearance)
-    bodies.push(obstacle(center, bodySize, margin, margin))
+    bodies.push(
+      isGroup
+        ? obstacle(box, boxSize, margin, margin)
+        : obstacle(center, bodySize, margin, margin)
+    )
   }
   const ranks = collectRanks([...obstacles.values()])
   const bodyRanks = collectRanks(bodies)
@@ -627,13 +633,21 @@ export function passages(
   return places
 }
 
+/** Edges between other places of the same nodes do not share a way. */
+export function portsOf(
+  source: number | undefined,
+  target: number | undefined
+): readonly number[] {
+  return [source, target].flatMap((port) => port ?? [])
+}
+
 function pairKey(edge: RankedEdge): string {
   const { sourceKey, targetKey, sourcePort, targetPort } = edge
   return JSON.stringify([
     ...(sourceKey < targetKey
       ? [sourceKey, targetKey]
       : [targetKey, sourceKey]),
-    sourcePort ?? targetPort ?? ''
+    ...portsOf(sourcePort, targetPort)
   ])
 }
 

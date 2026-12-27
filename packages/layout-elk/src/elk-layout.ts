@@ -1,8 +1,9 @@
-import type {
-  GraphBounds,
-  GraphId,
-  InternalGraphId,
-  Point
+import {
+  resolveEdgeGroups,
+  type GraphBounds,
+  type GraphId,
+  type InternalGraphId,
+  type Point
 } from '@graphspotlight/core'
 import {
   createLayoutAbortError,
@@ -396,6 +397,14 @@ export class ElkLayout<
     }
     Object.assign(layoutOptions, this.#layoutOptions)
 
+    const groups =
+      openGroups.length === 0 ? undefined : readElkGroups(openGroups)
+    const groupIds = new Map(
+      groups?.ordered.map(({ id }, index) => [id, `g${String(index)}`])
+    )
+    const memberKeys = new Map(
+      openGroups.map(({ id, nodeKeys }) => [id, new Set<string>(nodeKeys)])
+    )
     const ends = snapshot.edges.map((edge) => {
       const source = nodeIds.get(edge.sourceKey)
       const target = nodeIds.get(edge.targetKey)
@@ -404,7 +413,20 @@ export class ElkLayout<
           `ELK layout edge ${JSON.stringify(edge.id)} references an inactive node.`
         )
       }
-      return { edge, source, target, places: this.#ports?.(edge.id) }
+      const places = this.#ports?.(edge.id)
+      const named = resolveEdgeGroups(edge, (id) => memberKeys.get(id))
+      const box = (end: 'source' | 'target') => {
+        const id = places?.[end] ? undefined : named?.[end]
+        return id === undefined ? undefined : groupIds.get(id)
+      }
+      return {
+        edge,
+        source,
+        target,
+        places,
+        // ELK can end an edge at the box of a group.
+        boxes: { source: box('source'), target: box('target') }
+      }
     })
     const ported = new Set(
       ends.flatMap(({ source, target, places }) => [
@@ -431,12 +453,13 @@ export class ElkLayout<
       else ports.set(nodeId, new Map([[port.id, port]]))
       return port.id
     }
-    const edges = ends.map(({ edge, source, target, places }, index) => {
+    const edges = ends.map((end, index) => {
+      const { edge, source, target, places } = end
       const own = readElkOptions(this.#edgeOptions?.(edge.id))
       return {
         id: `e${String(index)}`,
-        sources: [attach(source, places?.source, exit)],
-        targets: [attach(target, places?.target, entry)],
+        sources: [end.boxes.source ?? attach(source, places?.source, exit)],
+        targets: [end.boxes.target ?? attach(target, places?.target, entry)],
         ...(Object.keys(own).length > 0 && { layoutOptions: own })
       }
     })
@@ -453,10 +476,9 @@ export class ElkLayout<
         ...(fixed && { ports: [...fixed.values()] })
       }
     })
-    if (openGroups.length === 0)
+    if (groups === undefined)
       return { id: 'graphora-root', layoutOptions, children: nodes, edges }
 
-    const groups = readElkGroups(openGroups)
     const root: ElkJsonNode[] = []
     const members = new Map<LayoutGroup, ElkJsonNode[]>()
     groups.ordered.forEach((group, index) => {

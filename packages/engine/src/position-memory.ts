@@ -66,7 +66,7 @@ export interface GraphPositionGroups {
 }
 
 export interface GraphPositionMemory {
-  /** Pass `engine.getNodeMeasurements()` too when nodes are measured in the page. */
+  /** Pass `engine.getNodeSizes()` too, so that new nodes keep clear of large ones. */
   capture(
     snapshot: GraphSnapshot,
     measurements?: readonly GraphNodeMeasurement[]

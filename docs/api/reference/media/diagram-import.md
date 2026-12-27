@@ -53,12 +53,17 @@ diagram to the layout:
 ```ts
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
 
-const direction = result.ok ? result.document.direction : undefined
-const layout = createHierarchicalLayout({ direction: direction ?? 'TB' })
+const diagram = result.ok ? result.document : undefined
+const layout = createHierarchicalLayout({
+  direction: diagram?.direction ?? 'TB',
+  // Mermaid subgraphs can have a `direction` of their own.
+  groupDirections: diagram?.groupDirections
+})
 ```
 
-A layout that you pass decides about the places itself, so the boxes of groups
-can overlap. Without one, the members of a group stay together.
+The hierarchical layout and the automatic one keep the boxes of groups apart.
+[Other layouts](../concepts/nested-groups.md#layouts-and-open-groups) need a
+wrapper for that.
 
 ## What is read
 
@@ -67,6 +72,7 @@ can overlap. Without one, the members of a group stay together.
 | Nodes, labels, directions | Yes                                       | Yes, also HTML and record labels              |
 | Edges and their labels    | All link types, chains and `&`            | Chains, node lists, subgraphs as ends         |
 | Groups                    | `subgraph`, nested                        | Clusters, nested                              |
+| Edges to groups           | Links to a subgraph                       | `lhead` and `ltail` with `compound=true`      |
 | Shapes                    | Bracket and `@{ shape: … }` forms         | `shape`, `style=rounded`                      |
 | Colors and lines          | `style`, `classDef`, `class`, `linkStyle` | `color`, `fillcolor`, `style`, `penwidth`     |
 | Arrowheads                | Arrow, circle, cross                      | `dir`, `arrowhead`, `arrowtail`               |
@@ -89,10 +95,9 @@ it occurs:
 - Shapes without an equivalent become the closest one. A database cylinder is
   drawn as a pill.
 - Fonts, text colors, gradients, images, themes and settings are not applied.
-- Hints that only move nodes, such as `rank=same`, invisible links or a direction
-  inside a subgraph, are left out.
-- An edge cannot end at a group. If a Mermaid link does, a node with the name of
-  the group appears inside it and takes the link.
+- Hints that only move nodes, such as `rank=same` or invisible links, are left out.
+- A link between a Mermaid subgraph and its own content gets a node with the name
+  of the subgraph inside it.
 - Functions behind a Mermaid `click` are never called.
 
 ```ts

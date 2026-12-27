@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:64218671a82b54d42b8160b732f51d7c4afb17bfa3f727c9b40b338f31ac76d2",
+    "revision": "sha256:a683da3295a11b426fd4a984638537435158745ed92355a030c79d1cf69c5589",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 16120,
-      "sha256": "94e1ae9768a12db9268f4cdec4d42a70a7e8fca6a32bc01c707b29f6403e8fac",
+      "bytes": 17189,
+      "sha256": "186d0c722e0eac3af2173d715fa6511f76a71a6e55426ce964ca0aac5de8e1a6",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -104,8 +104,8 @@
       "id": "graph-library/docs/concepts/saved-views.md",
       "title": "Save And Revisit An Exploration",
       "category": "concepts",
-      "bytes": 6355,
-      "sha256": "8c60a1e0981a5de86e06e4b6ca13e39ff2d3f14b4fa99ad00fc2face798a239d",
+      "bytes": 7216,
+      "sha256": "0187327119d6f15126c038b053d618b5dff8fa50e2b57bfc15fb7654513fe07c",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -217,13 +217,13 @@
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/accessibility-and-input.md:112:1",
+      "id": "graph-library/docs/concepts/accessibility-and-input.md:133:1",
       "source": "graph-library/docs/concepts/accessibility-and-input.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "reusable exploration helpers",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 112,
+      "line": 133,
       "ordinal": 1
     },
     {
