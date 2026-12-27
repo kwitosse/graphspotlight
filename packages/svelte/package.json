@@ -37,7 +37,7 @@
   "devDependencies": {
     "svelte": "5.62.0",
     "@sveltejs/package": "3.0.3",
-    "typescript": "5.9.3"
+    "typescript": "6.0.3"
   },
   "scripts": {
     "build": "svelte-package --input src --output dist"
