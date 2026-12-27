@@ -79,7 +79,7 @@ export function mountMenuEditor(
   const history = createEditHistory(engine.store)
 
   const describe = ({ nodeIds, edgeIds }: EditSelection) =>
-    `${nodeIds.length} dishes and ${edgeIds.length} links selected`
+    `${nodeIds.length} selected, with ${edgeIds.length} links`
   const show = (result: EditCommandResult) => {
     if (result.ok)
       report(`${result.command}: ${describe(result.selection)}`, result.ok)

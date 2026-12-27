@@ -97,7 +97,8 @@ export interface EditCommands {
   run(command: EditCommand): EditCommandResult
   /**
    * Listens for keys on an element that contains the graph. Keys in form fields
-   * keep their meaning. Returns a function that stops it.
+   * keep their meaning. A click on the graph then focuses the element, so that
+   * the keys arrive. Returns a function that stops it.
    */
   bindKeys(target: HTMLElement, keys?: EditCommandKeys): () => void
   dispose(): void
@@ -344,12 +345,17 @@ export function createEditCommands<N, E>(
         run('paste')
       }
       const document = target.ownerDocument
+      // Without a tab index, a click would leave the focus where it was.
+      const makesFocusable =
+        target !== document.body && !target.hasAttribute('tabindex')
+      if (makesFocusable) target.tabIndex = -1
       target.addEventListener('keydown', onKeyDown)
       document.addEventListener('paste', onPaste)
       const stop = (): void => {
         clearTimeout(pasting)
         target.removeEventListener('keydown', onKeyDown)
         document.removeEventListener('paste', onPaste)
+        if (makesFocusable) target.removeAttribute('tabindex')
         unbind.delete(stop)
       }
       unbind.add(stop)

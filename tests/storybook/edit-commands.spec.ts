@@ -9,7 +9,7 @@ test('edits with keys and undoes everything, also after a layout', async ({
   )
   const map = page.getByRole('group', { name: 'Menu', exact: true })
   const said = page.locator('output').first()
-  const dishes = page.getByRole('option')
+  const dishes = map.getByRole('option')
   await map.scrollIntoViewIfNeeded()
   await pictureSettled(map.locator('canvas').first())
   const box = (await map.boundingBox())!
@@ -19,10 +19,10 @@ test('edits with keys and undoes everything, also after a layout', async ({
 
   await page.mouse.click(...at(-160, -50))
   await page.keyboard.press('Control+d')
-  await expect(said).toHaveText('duplicate: 1 dishes and 0 links selected')
+  await expect(said).toHaveText('duplicate: 1 selected, with 0 links')
   await expect(dishes).toHaveCount(8)
   await page.keyboard.press('Control+a')
-  await expect(said).toHaveText('select-all: 5 dishes and 3 links selected')
+  await expect(said).toHaveText('select-all: 5 selected, with 3 links')
   await page.keyboard.press('Delete')
   await expect(dishes).toHaveCount(0)
 
