@@ -48,6 +48,7 @@ import {
   nodeZoom,
   paintedNodeShape
 } from './node-shapes.js'
+import { isOutside, outsideLabelFrame } from './outside-labels.js'
 import { reachBelow } from './node-decorations.js'
 import {
   contrastRatio,
@@ -750,7 +751,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
               ...orientationAndBorder(
                 label,
                 block,
-                edgeLabelFrame(placedLabel, options, geometries)?.angle
+                item.rotation ??
+                  edgeLabelFrame(placedLabel, options, geometries)?.angle
               ),
               textLayout: block,
               haloWidth: haloWidth(label)
@@ -899,9 +901,30 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       }
     return point
   }
+  const outsideFrame = (label: RenderLabel, block: LabelTextLayout) => {
+    if (!isOutside(label)) return undefined
+    const node = nodeOwner(label.ownerKey)
+    const { border, offset, angle } = outsideLabelFrame(
+      label.outward!,
+      node,
+      block,
+      nodeLabelGap(label.style.fontSize),
+      node ? nodeOutlineWidth(node, zoom) : 0
+    )
+    const scale = node ? nodeZoom(node, zoom) : zoom
+    const { x, y } = worldToScreen(snapshot.viewport, label.position)
+    return {
+      point: {
+        x: x + border.x * scale + offset.x,
+        y: y + border.y * scale + offset.y
+      },
+      angle
+    }
+  }
   const position = (label: RenderLabel, node?: RenderNode) => {
     const block = layout(label)
-    const frame = edgeLabelFrame(label, options, geometries)
+    const frame =
+      outsideFrame(label, block) ?? edgeLabelFrame(label, options, geometries)
     const point = frame?.point ?? anchor(label, block, node)
     return {
       label,
@@ -1181,6 +1204,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           bounds.bottom > height)) ||
       (!allowLegacyOverlap &&
         collisions.hits(bounds, allowPathOverlap ? pathBoxes : undefined))
+    const accept = () => {
+      if (allowPathOverlap) pathBoxes.add(bounds)
+      collisions.add(bounds, !entry.rotation)
+      labels.push(positioned(entry))
+      return true
+    }
     // The body that `clear` keeps free is the place of an inside label.
     const own = clear === true && isInsideNode(label)
     // Neighbors of an active item come in crowds, so they need free space, too.
@@ -1194,6 +1223,17 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         label.layoutCenter
       )
         return false
+      if (isOutside(label)) {
+        // Better below the node than not at all.
+        entry = position({ ...label, outward: undefined })
+        bounds = labelCollisionBox(
+          entry.point,
+          entry.block,
+          0,
+          padding + (backgroundBorderWidth ?? 0) / 2
+        )
+        if (!taken()) return accept()
+      }
       const center = worldToScreen(snapshot.viewport, label.position)
       if (center.x < 0 || center.x > width || center.y < 0 || center.y > height)
         return false
@@ -1212,10 +1252,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       )
       if (taken()) return false
     }
-    if (allowPathOverlap) pathBoxes.add(bounds)
-    collisions.add(bounds, !rotation)
-    labels.push(positioned(entry))
-    return true
+    return accept()
   }
   // Active labels go first, so dense bodies can never evict the selection.
   for (const entry of candidates) place(entry, entry.priority)
@@ -1262,7 +1299,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       fieldsOf,
       index?.values,
       sizes,
-      names && ((at) => isAuthored(source[at]) || names.allows(sizeAt(at)))
+      names &&
+        ((at) =>
+          isAuthored(source[at]) ||
+          // Next to a circle there is room for many.
+          isOutside(source[at]) ||
+          names.allows(sizeAt(at)))
     )
   for (let i = next(0); i < queue.length; i = next(i + 1)) {
     const at = queue[i]
@@ -1277,7 +1319,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       sizes[at * 3 + 2] =
         nodeLabelGap(entry.label.style.fontSize) + entry.block.nodeAnchorOffset
     }
-    if (onScreen(entry) && place(entry, 0) && !isAuthored(source[at]))
+    if (
+      onScreen(entry) &&
+      place(entry, 0) &&
+      !isAuthored(source[at]) &&
+      !isOutside(source[at])
+    )
       names?.add(sizeAt(at))
   }
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })

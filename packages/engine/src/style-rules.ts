@@ -164,7 +164,7 @@ const fields = {
 const CHOICES: Readonly<Record<string, readonly string[] | undefined>> = {
   rotation: ['none', 'along-edge'],
   pathLabelOverlap: ['avoid', 'allow'],
-  placement: ['below', 'inside'],
+  placement: ['below', 'inside', 'outside'],
   imageFit: ['cover', 'contain']
 }
 function tokens(

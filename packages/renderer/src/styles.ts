@@ -876,7 +876,9 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...(input?.rotation === 'along-edge' || input?.rotation === 'none'
       ? { rotation: input.rotation }
       : {}),
-    ...(input?.placement === 'inside' || input?.placement === 'below'
+    ...(input?.placement === 'inside' ||
+    input?.placement === 'below' ||
+    input?.placement === 'outside'
       ? { placement: input.placement }
       : {}),
     ...(input?.pathLabelOverlap === 'allow' ||

@@ -271,6 +271,11 @@ export function applyLayoutResult<NodeData, EdgeData>(
     runtime.renderSuppressionDepth += 1
     runtime.viewportGeneration++
     runtime.viewport = constrainCamera(runtime, nextViewport)
+    runtime.outward = outwardAfter(
+      runtime,
+      result,
+      result.positions.length < snapshotBefore.nodes.length
+    )
     // A result for some of the nodes, such as an insertion, is no new layout.
     if (result.positions.length === snapshotBefore.nodes.length)
       clearLayoutArtifacts(runtime)
@@ -369,6 +374,19 @@ export function applyLayoutResult<NodeData, EdgeData>(
     bounds: result.bounds,
     viewport: runtime.viewport
   })
+}
+
+/** The directions of names once this result applies. */
+export function outwardAfter<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  { positions }: LayoutResult,
+  partial: boolean
+): ReadonlyMap<string, number> {
+  const next = new Map(partial ? runtime.outward : [])
+  for (const { key, outward } of positions)
+    if (outward === undefined) next.delete(key)
+    else next.set(key, outward)
+  return next
 }
 
 export function clearLayoutArtifacts<NodeData, EdgeData>(
@@ -557,6 +575,12 @@ export function validateLayoutResultForView<NodeData, EdgeData>(
     throw new TypeError('Layout result positions must be an array.')
   }
   validateLayoutBounds(result.bounds)
+  if (
+    result.positions.some(
+      (node) => node?.outward !== undefined && !Number.isFinite(node.outward)
+    )
+  )
+    throw new TypeError('The outward angle of a node must be finite.')
   const seenKeys = new Set<InternalGraphId>()
   const nodesByKey = new Map(snapshot.nodes.map((node) => [node.key, node]))
 

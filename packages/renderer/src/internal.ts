@@ -28,6 +28,11 @@ export {
   zoomDependentEdges
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
+export {
+  isOutside,
+  outsideLabelFrame,
+  type OutsideLabelFrame
+} from './outside-labels.js'
 export { observeFontLoads, usesFont } from './font-loads.js'
 export { loadLargeGraphTools } from './large-graphs.js'
 export { itemLabels } from './label-picking.js'

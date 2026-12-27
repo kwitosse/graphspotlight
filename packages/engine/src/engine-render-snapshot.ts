@@ -222,7 +222,9 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       runtime.additionalLabels
     ).map((label) => {
       const layoutCenter = placements.get(String(label.id))
-      return layoutCenter === undefined ? label : { ...label, layoutCenter }
+      const placed =
+        layoutCenter === undefined ? label : { ...label, layoutCenter }
+      return withOutward(runtime, placed)
     }),
     theme: runtime.theme,
     interaction,
@@ -232,6 +234,17 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     ...(runtime.blendedView === snapshot && { blend: true })
   })
   return cacheRenderSnapshot(runtime, snapshot, renderSnapshot)
+}
+
+/** Only labels that ask for it, so that others stay as they are. */
+function withOutward<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  label: RenderLabel
+): RenderLabel {
+  if (label.style.placement !== 'outside' || label.ownerType !== 'node')
+    return label
+  const outward = runtime.outward.get(label.ownerKey)
+  return outward === undefined ? label : { ...label, outward }
 }
 
 function cacheRenderSnapshot<NodeData, EdgeData>(
@@ -651,7 +664,10 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     const label = keepEqual(
       labelChanges.base[place],
       prepareLabel(
-        layoutCenter === undefined ? next : { ...next, layoutCenter }
+        withOutward(
+          runtime,
+          layoutCenter === undefined ? next : { ...next, layoutCenter }
+        )
       )
     )
     if (label !== old) newLabels.set(place, label)

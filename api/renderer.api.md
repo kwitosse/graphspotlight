@@ -1846,6 +1846,7 @@ interface RenderLabel {
     readonly text: string;
     readonly layoutCenter?: WorldPoint;
     readonly position: WorldPoint;
+    readonly outward?: number;
     readonly screenOffset?: ScreenPoint;
     readonly pathAnchor?: EdgeLabelPathAnchor;
     readonly style: ResolvedLabelStyle;
@@ -1875,6 +1876,7 @@ interface RenderLabelPlacement {
     readonly worldCenter: WorldPoint | null;
     readonly bounds: LabelRectangle | null;
     readonly fallback?: 'owner';
+    readonly rotation?: number;
 }
 
 // RenderNode
@@ -2037,7 +2039,7 @@ interface ResolvedInteractionStyleSet {
 
 // ResolvedLabelStyle
 interface ResolvedLabelStyle {
-    readonly placement?: 'below' | 'inside';
+    readonly placement?: 'below' | 'inside' | 'outside';
     readonly priority?: number;
     readonly maxWidth?: number;
     readonly maxLines?: number;

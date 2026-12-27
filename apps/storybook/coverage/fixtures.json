@@ -94,6 +94,7 @@
   "obstacle-router": "layout",
   "open-group-placement": "data",
   "outline-layer": "visuals",
+  "outside-names": "visuals",
   "pdf-export": "integration",
   "position-work-cancellation": "edit",
   "radial-layout": "layout",

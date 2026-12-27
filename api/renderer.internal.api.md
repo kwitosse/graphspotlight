@@ -91,6 +91,13 @@ type OpaqueRgb = readonly [
     number
 ];
 
+// OutsideLabelFrame
+interface OutsideLabelFrame {
+    readonly border: ScreenPoint;
+    readonly offset: ScreenPoint;
+    readonly angle: number;
+}
+
 // RecordChanges @hidden
 interface RecordChanges<T> {
     readonly base: readonly T[];
@@ -243,6 +250,9 @@ function isBuiltInNodeShape(value: unknown): value is BuiltInNodeShape;
 // isCardTarget
 function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
 
+// isOutside
+function isOutside(label: Pick<RenderLabel, 'layoutCenter' | 'outward' | 'ownerType' | 'screenOffset' | 'style'>): boolean;
+
 // isZoomDependentEdge @hidden
 function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;
 
@@ -275,6 +285,9 @@ function normalizeStrokeDash(input: readonly number[]): readonly number[];
 
 // observeFontLoads
 function observeFontLoads(document: Document | null | undefined, onLoad: (names: (fontFamily: string) => boolean) => void): () => void;
+
+// outsideLabelFrame @hidden
+function outsideLabelFrame(outward: number, node: RenderNode | undefined, { width }: Pick<RenderSize, 'width'>, gap: number, outlineWidth: number): OutsideLabelFrame;
 
 // paintedNodeShape
 function paintedNodeShape(node: Pick<RenderNode, 'boundary' | 'style'>): BuiltInNodeShape | undefined;
