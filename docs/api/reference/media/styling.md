@@ -368,7 +368,11 @@ style overrides, plus `icon`, `iconColor`, `image`, `imageFit` and `badges`. See
 [Add icons, images and badges](../guides/styling.md#add-icons-images-and-badges).
 
 Edges support stroke, stroke width, opacity, visibility, curved flag, arrow end
-settings, and label style overrides.
+settings, and label style overrides. An arrow is 8 CSS pixels long by default,
+and three times the stroke width on wider lines, up to 24. An `arrow.size` from
+an attribute, a style rule or the theme is used as it is. A theme with the
+default size of 8 counts as not set. Hovering and selecting do not change the
+arrow size.
 
 Labels support fill, font family, font size, font weight, visibility and bounded
 plain-text formatting. `placement: 'inside'` writes a node label

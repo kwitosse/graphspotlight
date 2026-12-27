@@ -1,4 +1,6 @@
+import { GRAPHORA_EDGE_GROUPS_ATTRIBUTE } from '@graphspotlight/core'
 import type {
+  EdgeGroups,
   GraphAttributes,
   GraphEdge,
   GraphId,
@@ -13,11 +15,14 @@ import type {
   LayoutGeometrySnapshot,
   LayoutClosedGroup,
   LayoutGroup,
+  LayoutLabelGeometry,
   LayoutNodePosition,
   LayoutInput,
   LayoutOutputRequest,
+  LayoutPadding,
   LayoutResult,
   LayoutRunContext,
+  LayoutSize,
   LayoutViewIdentity
 } from './types.js'
 
@@ -53,6 +58,8 @@ export interface LayoutWorkerEdgeDto {
   readonly targetKey: InternalGraphId
   readonly directed: boolean
   readonly fields?: LayoutWorkerFields
+  /** The groups at whose boxes the edge starts or ends. */
+  readonly groups?: EdgeGroups
 }
 
 /** Source identity, finite coordinates and topology only; never `data`. */
@@ -73,6 +80,10 @@ export interface LayoutWorkerInput {
   readonly previousPositions?: readonly LayoutNodePosition[]
   /** The closed groups. Pass them on as well. */
   readonly closedGroups?: readonly LayoutClosedGroup[]
+  /** The sizes of the labels. Pass them on as well. */
+  readonly labelSizes?: readonly LayoutLabelGeometry[]
+  /** The pinned nodes. Pass them on as well. */
+  readonly fixedNodes?: readonly LayoutNodePosition[]
   readonly output?: LayoutOutputRequest
   readonly options?: LayoutWorkerPlainValue
 }
@@ -174,6 +185,7 @@ export function createLayoutWorkerInput<N = unknown, E = unknown>(
       sourceKey: edge.sourceKey,
       targetKey: edge.targetKey,
       directed: edge.directed !== false,
+      ...plainEdgeGroups(edge),
       ...(fields === undefined ? {} : { fields })
     }
   })
@@ -204,14 +216,14 @@ export function createLayoutWorkerInput<N = unknown, E = unknown>(
     ...(context?.previousPositions === undefined
       ? {}
       : {
-          previousPositions: context.previousPositions.map(
-            ({ id, key, position: { x, y } }) => ({
-              id,
-              key,
-              position: { x, y }
-            })
-          )
+          previousPositions: context.previousPositions.map(plainPosition)
         }),
+    ...(context?.fixedNodes === undefined
+      ? {}
+      : { fixedNodes: context.fixedNodes.map(plainPosition) }),
+    ...(context?.labelSizes === undefined
+      ? {}
+      : { labelSizes: context.labelSizes.map(plainLabel) }),
     ...(context?.closedGroups === undefined
       ? {}
       : {
@@ -268,7 +280,10 @@ export function createLayoutInputFromWorkerDto(
     sourceKey: edge.sourceKey,
     targetKey: edge.targetKey,
     directed: edge.directed,
-    attributes: (edge.fields ?? {}) as GraphAttributes,
+    attributes: {
+      ...edge.fields,
+      ...(edge.groups && { [GRAPHORA_EDGE_GROUPS_ATTRIBUTE]: edge.groups })
+    } as GraphAttributes,
     generatedId: false,
     index
   }))
@@ -476,25 +491,53 @@ function plainValue(
   )
 }
 
+function plainSize({ width, height }: LayoutSize): LayoutSize {
+  return { width, height }
+}
+
+function plainPadding(padding: LayoutPadding): LayoutPadding {
+  const { top, right, bottom, left } = padding
+  return { top, right, bottom, left }
+}
+
+function plainLabel(label: LayoutLabelGeometry): LayoutLabelGeometry {
+  return {
+    id: label.id,
+    ownerType: label.ownerType,
+    ownerId: label.ownerId,
+    ownerKey: label.ownerKey,
+    size: plainSize(label.size),
+    padding: plainPadding(label.padding)
+  }
+}
+
+function plainPosition({
+  id,
+  key,
+  position: { x, y }
+}: LayoutNodePosition): LayoutNodePosition {
+  return { id, key, position: { x, y } }
+}
+
+function plainEdgeGroups({ attributes }: Pick<GraphEdge, 'attributes'>): {
+  groups?: EdgeGroups
+} {
+  const named = attributes?.[GRAPHORA_EDGE_GROUPS_ATTRIBUTE] as
+    EdgeGroups | undefined
+  if (typeof named !== 'object' || named === null) return {}
+  const { source, target } = named
+  return {
+    groups: {
+      ...(typeof source === 'string' && { source }),
+      ...(typeof target === 'string' && { target })
+    }
+  }
+}
+
 function plainGeometry(
   geometry: LayoutGeometrySnapshot
 ): LayoutGeometrySnapshot {
   const frozen = validatedGeometryForCopy(geometry)
-  const box = (value: { width: number; height: number }) => ({
-    width: value.width,
-    height: value.height
-  })
-  const padding = (value: {
-    top: number
-    right: number
-    bottom: number
-    left: number
-  }) => ({
-    top: value.top,
-    right: value.right,
-    bottom: value.bottom,
-    left: value.left
-  })
   const provenance = frozen.provenance
   return {
     units: 'world',
@@ -511,17 +554,10 @@ function plainGeometry(
     nodes: frozen.nodes.map((node) => ({
       id: node.id,
       key: node.key,
-      size: box(node.size),
-      padding: padding(node.padding)
+      size: plainSize(node.size),
+      padding: plainPadding(node.padding)
     })),
-    labels: frozen.labels.map((label) => ({
-      id: label.id,
-      ownerType: label.ownerType,
-      ownerId: label.ownerId,
-      ownerKey: label.ownerKey,
-      size: box(label.size),
-      padding: padding(label.padding)
-    }))
+    labels: frozen.labels.map(plainLabel)
   }
 }
 

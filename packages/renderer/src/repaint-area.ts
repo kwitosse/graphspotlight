@@ -1,0 +1,425 @@
+import { differentEdges, differentPlaces } from './changed-places.js'
+import type { RenderEdge, RenderSnapshot } from './contract.js'
+import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
+import { createEdgeShaper, type EdgePathGeometry } from './edge-geometry.js'
+import { MAX_FADE_ITEMS, sameFrame } from './interaction-fade.js'
+import type { PositionedRenderLabel } from './label-rendering.js'
+import { withStroke } from './moved-edges.js'
+import { recordChanges } from './record-changes.js'
+import {
+  edgeScreenBounds,
+  nodeScreenBounds,
+  type ScreenBounds
+} from './spatial-scene.js'
+import { createScreenProjector, type ScreenPoint } from './viewport.js'
+
+/** Side of a tile in bitmap pixels. */
+const TILE = 32
+/** With a larger share of the page, a complete paint is simpler and as fast. */
+const MAX_SHARE = 0.5
+
+/** With more changed nodes and edges than this, everything is painted. */
+const MAX_CHANGES = 2_000
+/** With more rectangles, looking at the rows that a line crosses is faster. */
+const MAX_TESTED_RECTANGLES = 12
+
+const EMPTY: ScreenBounds = {
+  minX: Infinity,
+  minY: Infinity,
+  maxX: -Infinity,
+  maxY: -Infinity
+}
+
+/**
+ * The tiles of a page that have to be painted again. Tiles end between bitmap
+ * pixels, so clipping to them leaves no seams.
+ */
+export class RepaintArea {
+  private readonly columns: number
+  private readonly rows: number
+  /** Side of a tile in CSS pixels. */
+  private readonly side: number
+  private readonly marks: Uint8Array
+  /** Marked tiles of each row before each column. */
+  private sums: Uint32Array | null = null
+  private envelope: ScreenBounds = EMPTY
+  /** The marked tiles as few rectangles, in tiles. */
+  private rectangles: ScreenBounds[] | null = null
+
+  constructor(
+    width: number,
+    height: number,
+    private readonly ratio: number
+  ) {
+    this.side = TILE / ratio
+    this.columns = Math.ceil(width / this.side)
+    this.rows = Math.ceil(height / this.side)
+    this.marks = new Uint8Array(this.columns * this.rows)
+  }
+
+  add(bounds: ScreenBounds): void {
+    this.sums = this.rectangles = null
+    this.visitBox(bounds, (row, from, to) => {
+      this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
+      return false
+    })
+  }
+
+  /** A straight line that reaches this far to each side. */
+  addLine(a: ScreenPoint, b: ScreenPoint, reach: number): void {
+    this.sums = this.rectangles = null
+    this.visitLine(a, b, reach, (row, from, to) => {
+      this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
+      return false
+    })
+  }
+
+  touches(bounds: ScreenBounds): boolean {
+    this.sums ??= this.sumRows()
+    return this.isClose(bounds) && this.visitBox(bounds, this.isMarked)
+  }
+
+  touchesLine(a: ScreenPoint, b: ScreenPoint, reach: number): boolean {
+    this.sums ??= this.sumRows()
+    const rectangles = (this.rectangles ??= this.mergeTiles())
+    if (rectangles.length > MAX_TESTED_RECTANGLES)
+      return this.visitLine(a, b, reach, this.isMarked)
+    const { side } = this
+    const dx = Math.abs(b.x - a.x),
+      dy = Math.abs(b.y - a.y)
+    const centerX = (a.x + b.x) / 2,
+      centerY = (a.y + b.y) / 2
+    for (const box of rectangles) {
+      const halfX = ((box.maxX - box.minX) * side) / 2 + reach,
+        halfY = ((box.maxY - box.minY) * side) / 2 + reach
+      const x = box.minX * side + halfX - reach - centerX,
+        y = box.minY * side + halfY - reach - centerY
+      if (
+        Math.abs(x) <= halfX + dx / 2 &&
+        Math.abs(y) <= halfY + dy / 2 &&
+        Math.abs((b.x - a.x) * y - (b.y - a.y) * x) <= dx * halfY + dy * halfX
+      )
+        return true
+    }
+    return false
+  }
+
+  /** A quick test that most items of a large graph fail. */
+  isClose({ minX, minY, maxX, maxY }: ScreenBounds): boolean {
+    this.sums ??= this.sumRows()
+    const { envelope } = this
+    return (
+      minX <= envelope.maxX &&
+      maxX >= envelope.minX &&
+      minY <= envelope.maxY &&
+      maxY >= envelope.minY
+    )
+  }
+
+  /**
+   * Adds the labels that look different. Returns false if everything has to be
+   * painted: when most of the page changes, or when the other labels come in a
+   * new order, because then any of them can cover another one.
+   */
+  addLabels(
+    before: readonly PositionedRenderLabel[],
+    after: readonly PositionedRenderLabel[]
+  ): boolean {
+    if (before === after) return !this.isLarge
+    const old = new Map(before.map((label, index) => [label.id, index]))
+    const kept = new Set<number>()
+    let latest = -1
+    for (const label of after) {
+      const index = old.get(label.id)
+      if (index !== undefined && isEqual(before[index], label)) {
+        if (index < latest) return false
+        latest = index
+        kept.add(index)
+      } else this.add(labelPaintBounds(label))
+    }
+    before.forEach((label, index) => {
+      if (!kept.has(index)) this.add(labelPaintBounds(label))
+    })
+    return !this.isLarge
+  }
+
+  touchesLabel(label: PositionedRenderLabel): boolean {
+    return this.touches(labelPaintBounds(label))
+  }
+
+  get isLarge(): boolean {
+    let count = 0
+    for (const mark of this.marks) count += mark
+    return count > this.marks.length * MAX_SHARE
+  }
+
+  /** Limits painting to the marked tiles until the context is restored. */
+  clip(context: CanvasRenderingContext2D): void {
+    context.setTransform(1, 0, 0, 1, 0, 0)
+    context.beginPath()
+    for (const box of (this.rectangles ??= this.mergeTiles()))
+      context.rect(
+        box.minX * TILE,
+        box.minY * TILE,
+        (box.maxX - box.minX) * TILE,
+        (box.maxY - box.minY) * TILE
+      )
+    context.clip()
+    context.setTransform(this.ratio, 0, 0, this.ratio, 0, 0)
+  }
+
+  /** Equal runs in successive rows become one rectangle. */
+  private mergeTiles(): ScreenBounds[] {
+    const { columns, rows, marks } = this
+    const result: ScreenBounds[] = []
+    // First row by the first and last column of a run.
+    let open = new Map<number, number>()
+    for (let row = 0; row <= rows; row++) {
+      const next = new Map<number, number>()
+      for (let column = 0; row < rows && column < columns; column++) {
+        if (!marks[row * columns + column]) continue
+        const from = column
+        while (column < columns && marks[row * columns + column]) column++
+        const run = from * (columns + 1) + column
+        next.set(run, open.get(run) ?? row)
+      }
+      for (const [run, start] of open)
+        if (!next.has(run))
+          result.push({
+            minX: Math.floor(run / (columns + 1)),
+            maxX: run % (columns + 1),
+            minY: start,
+            maxY: row
+          })
+      open = next
+    }
+    return result
+  }
+
+  private readonly isMarked = (
+    row: number,
+    from: number,
+    to: number
+  ): boolean => {
+    const sums = this.sums!
+    const start = row * (this.columns + 1)
+    return sums[start + to + 1] > sums[start + from]
+  }
+
+  private sumRows(): Uint32Array {
+    const { columns, rows, marks } = this
+    const sums = new Uint32Array((columns + 1) * rows)
+    let left = columns,
+      right = 0,
+      top = rows,
+      bottom = 0
+    for (let row = 0; row < rows; row++)
+      for (let column = 0; column < columns; column++) {
+        const at = row * (columns + 1) + column
+        const mark = marks[row * columns + column]
+        sums[at + 1] = sums[at] + mark
+        if (mark === 0) continue
+        left = Math.min(left, column)
+        right = Math.max(right, column + 1)
+        top = Math.min(top, row)
+        bottom = row + 1
+      }
+    this.envelope =
+      right === 0
+        ? EMPTY
+        : {
+            minX: left * this.side,
+            maxX: right * this.side,
+            minY: top * this.side,
+            maxY: bottom * this.side
+          }
+    return sums
+  }
+
+  /** Visits the tiles of each row until a visit returns true. */
+  private visitBox(
+    { minX, minY, maxX, maxY }: ScreenBounds,
+    visit: (row: number, from: number, to: number) => boolean
+  ): boolean {
+    const { side } = this
+    const from = Math.max(0, Math.floor(minX / side)),
+      to = Math.min(this.columns - 1, Math.floor(maxX / side))
+    if (!(from <= to)) return false
+    const last = Math.min(this.rows - 1, Math.floor(maxY / side))
+    for (let row = Math.max(0, Math.floor(minY / side)); row <= last; row++)
+      if (visit(row, from, to)) return true
+    return false
+  }
+
+  private visitLine(
+    a: ScreenPoint,
+    b: ScreenPoint,
+    reach: number,
+    visit: (row: number, from: number, to: number) => boolean
+  ): boolean {
+    const { side } = this
+    const dx = b.x - a.x,
+      dy = b.y - a.y
+    const last = Math.min(
+      this.rows - 1,
+      Math.floor((Math.max(a.y, b.y) + reach) / side)
+    )
+    let row = Math.max(0, Math.floor((Math.min(a.y, b.y) - reach) / side))
+    for (; row <= last; row++) {
+      // The part of the center line that can reach into this row.
+      let start = 0,
+        end = 1
+      if (dy !== 0) {
+        const top = (row * side - reach - a.y) / dy,
+          bottom = ((row + 1) * side + reach - a.y) / dy
+        start = Math.max(0, Math.min(top, bottom))
+        end = Math.min(1, Math.max(top, bottom))
+        if (start > end) continue
+      }
+      const x1 = a.x + dx * start,
+        x2 = a.x + dx * end
+      const from = Math.max(0, Math.floor((Math.min(x1, x2) - reach) / side)),
+        to = Math.min(
+          this.columns - 1,
+          Math.floor((Math.max(x1, x2) + reach) / side)
+        )
+      if (from <= to && visit(row, from, to)) return true
+    }
+    return false
+  }
+}
+
+/** Everything that drawing a label can cover, with room for wide glyphs. */
+function labelPaintBounds(label: PositionedRenderLabel): ScreenBounds {
+  const { screenPoint, style } = label
+  const extent = label.screenExtent ?? label.textLayout
+  const reach =
+    style.fontSize / 2 +
+    (label.haloWidth ?? style.fontSize / 2) +
+    (label.backgroundBorderWidth ?? label.backgroundStrokeWidth ?? 0) +
+    1
+  return {
+    minX: screenPoint.x - extent.width / 2 - reach,
+    maxX: screenPoint.x + extent.width / 2 + reach,
+    minY: screenPoint.y - extent.height / 2 - reach,
+    maxY: screenPoint.y + extent.height / 2 + reach
+  }
+}
+
+/** Compares plain records, which label layouts consist of. */
+function isEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (
+    typeof a !== 'object' ||
+    typeof b !== 'object' ||
+    a === null ||
+    b === null
+  )
+    return false
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) =>
+      isEqual(
+        (a as Record<string, unknown>)[key],
+        (b as Record<string, unknown>)[key]
+      )
+    )
+  )
+}
+
+/**
+ * The part of the page that changed nodes and edges cover in both snapshots.
+ * Null if everything has to be painted.
+ */
+export function changedArea(
+  before: RenderSnapshot,
+  after: RenderSnapshot,
+  ratio: number,
+  /** The painted CSS-pixel width of an authored stroke. */
+  strokeWidthOf: (width: number) => number
+): RepaintArea | null {
+  if (!canKeepPicture(before, after)) return null
+  const nodes = [
+    recordChanges(before.nodes),
+    recordChanges(after.nodes)
+  ] as const
+  const nodePlaces = differentPlaces(...nodes)
+  const edgePlaces =
+    nodePlaces &&
+    differentEdges(
+      nodes,
+      [recordChanges(before.edges), recordChanges(after.edges)],
+      nodePlaces
+    )
+  if (!edgePlaces || nodePlaces.size + edgePlaces.size > MAX_CHANGES)
+    return null
+  const { width, height } = after.viewport
+  const area = new RepaintArea(width, height, ratio)
+  const project = createScreenProjector(after.viewport)
+  const { zoom } = after.viewport
+  for (const { base, changed } of nodes)
+    for (const place of nodePlaces) {
+      const node = changed.get(place) ?? base[place]
+      area.add(nodeScreenBounds(node, project(node.position), zoom))
+    }
+  if (edgePlaces.size > 0)
+    for (const snapshot of [before, after]) {
+      const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+      const arrows = snapshot.displayDetail?.arrows ?? true
+      for (const place of edgePlaces)
+        addEdge(
+          area,
+          withStroke(edgeAt(place), strokeWidthOf),
+          shapeAt(place),
+          arrows
+        )
+    }
+  return area
+}
+
+/**
+ * Whether two snapshots show the same page, so that only changed items need
+ * paint. Smaller graphs fade between two complete pictures instead.
+ */
+function canKeepPicture(before: RenderSnapshot, after: RenderSnapshot) {
+  const a = before.displayDetail,
+    b = after.displayDetail
+  return (
+    after.nodes.length + after.edges.length > MAX_FADE_ITEMS &&
+    sameFrame(before, after) &&
+    before.theme.parallelEdges === after.theme.parallelEdges &&
+    (a?.arrows ?? true) === (b?.arrows ?? true) &&
+    before.theme.label.fontFamily === after.theme.label.fontFamily &&
+    (a?.nodeVisuals ?? a?.nodeLabels) === (b?.nodeVisuals ?? b?.nodeLabels) &&
+    // Then an unchanged node can show or hide its icon.
+    (b?.nodeVisuals ?? b?.nodeLabels) !== 'important'
+  )
+}
+
+function addEdge(
+  area: RepaintArea,
+  edge: RenderEdge,
+  geometry: EdgePathGeometry,
+  arrows: boolean
+): void {
+  const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
+  if (geometry.kind !== 'line') {
+    area.add(edgeScreenBounds(edge.style, geometry, markers))
+    return
+  }
+  // The bounds of a long diagonal line would cover most of the page.
+  const { strokeWidth, haloWidth = 0 } = edge.style
+  area.addLine(
+    geometry.source,
+    geometry.target,
+    strokeWidth / 2 + haloWidth + 1
+  )
+  for (const { bounds } of markers)
+    area.add({
+      minX: bounds.minX - 1 - strokeWidth / 2,
+      minY: bounds.minY - 1 - strokeWidth / 2,
+      maxX: bounds.maxX + 1 + strokeWidth / 2,
+      maxY: bounds.maxY + 1 + strokeWidth / 2
+    })
+}

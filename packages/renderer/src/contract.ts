@@ -455,6 +455,10 @@ export interface ResolvedEdgeStyle {
 
 export interface RenderArrowStyle {
   readonly end: boolean
+  /**
+   * Length in CSS pixels. By default 8, and on wider lines three times the
+   * stroke width, up to 24.
+   */
   readonly size: number
 }
 

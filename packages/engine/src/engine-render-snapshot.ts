@@ -27,6 +27,7 @@ import {
   edgeEndPlaces,
   fittedLabelStyle,
   isFittedSize,
+  largeGraphTools,
   prepareEdge,
   prepareLabel,
   prepareNode,
@@ -56,6 +57,8 @@ import type { AdditionalLabel } from './additional-labels.js'
 
 const origin = Object.freeze({ x: 0, y: 0 })
 const NO_PROVENANCE = Object.freeze([])
+/** Making the records of a smaller graph again takes about a millisecond. */
+const MIN_KEPT_ITEMS = 1_000
 
 export function createPresentationSnapshot<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -589,21 +592,32 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     hasEdgeBoxes(view)
   )
     return null
-  const previous = cached.snapshot
+  let previous = cached.snapshot
   const nodePlaces = new Set<number>()
   const edgePlaces = new Set<number>()
-  if (
-    cached.view !== view &&
-    (!cached.atRest ||
+  if (cached.view !== view) {
+    if (
+      !cached.atRest ||
       !isAtRest(runtime) ||
       !isSourceOnlyView(cached.view) ||
       !isSourceOnlyView(view) ||
       runtime.styleRules.nodes.length > 0 ||
-      runtime.styleRules.edges.length > 0 ||
-      !collectReplaced(cached.view.nodes, view.nodes, nodePlaces) ||
-      !collectReplaced(cached.view.edges, view.edges, edgePlaces))
-  )
-    return null
+      runtime.styleRules.edges.length > 0
+    )
+      return null
+    const collect = (
+      items: Pick<GraphViewSnapshot<NodeData, EdgeData>, 'nodes' | 'edges'>
+    ) =>
+      collectReplaced(items.nodes, view.nodes, nodePlaces) &&
+      collectReplaced(items.edges, view.edges, edgePlaces)
+    if (!collect(cached.view)) {
+      const kept = keepSnapshotRecords(runtime, cached, view, interaction)
+      nodePlaces.clear()
+      edgePlaces.clear()
+      if (!kept || !collect(kept.items)) return null
+      previous = { ...previous, ...kept.records }
+    }
+  }
 
   const before = previous.interaction
   if (hasHighlight(before) !== hasHighlight(interaction)) return null
@@ -738,6 +752,56 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     version: view.sourceVersion,
     sourceVersion: view.sourceVersion,
     ...(view.view === undefined ? {} : { view: view.view })
+  })
+}
+
+/** Records for a large graph that lost or got a few items, see keepRecords. */
+function keepSnapshotRecords<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  {
+    snapshot,
+    view: before,
+    layoutArtifacts
+  }: RenderSnapshotCache<NodeData, EdgeData>,
+  view: GraphViewSnapshot<NodeData, EdgeData>,
+  interaction: InteractionRenderState
+) {
+  if (
+    before.nodes.length + before.edges.length < MIN_KEPT_ITEMS ||
+    denseEdgeStep(before.edges.length) !== denseEdgeStep(view.edges.length) ||
+    layoutArtifacts.edgeRoutes !== null ||
+    layoutArtifacts.labelPlacements !== null
+  )
+    return null
+  const styles = getEvaluatedStyles(runtime, view)
+  const { theme, interactionStyles } = runtime
+  return largeGraphTools()?.keepRecords(snapshot, before, view, {
+    node: (node) => createNodeRecord(runtime, node, interaction, styles),
+    edge: (edge, source, target) =>
+      createEdgeRecord(
+        runtime,
+        null,
+        edge,
+        source,
+        target,
+        undefined,
+        undefined,
+        interaction,
+        styles,
+        view.edges.length
+      ),
+    nodeLabel(node) {
+      const label = createNodeLabel(
+        node,
+        theme,
+        interaction,
+        interactionStyles,
+        styles
+      )
+      return label && withOutward(runtime, label)
+    },
+    edgeLabel: (edge) =>
+      createEdgeLabel(edge, theme, interaction, interactionStyles, styles)
   })
 }
 

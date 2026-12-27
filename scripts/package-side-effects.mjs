@@ -21,6 +21,7 @@ const contract = {
   layouts: [
     './dist/force-worker.js',
     './dist/simulation-worker.js',
+    './dist/hierarchical-worker.js',
     './dist/incremental-worker.js'
   ],
   interactions: false,

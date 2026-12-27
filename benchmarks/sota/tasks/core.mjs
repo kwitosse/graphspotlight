@@ -6,6 +6,9 @@ import process from 'node:process'
 import { createLoadGraph } from '../graphs.mjs'
 import { measure, summarize } from '../timing.mjs'
 
+/** Removed nodes lie behind those the other operations use. */
+const removalStart = (nodes) => Math.min(500, nodes / 2 - 1)
+
 const adapters = {
   async graphspotlight() {
     const { createGraphStore } = await import('./library.mjs')
@@ -30,7 +33,8 @@ const adapters = {
         'add-edge': (store, i) =>
           store.addEdge({ id: `newe${i}`, source: `n${i}`, target: 'n1' }),
         'remove-edge': (store, i) => store.removeEdge(`e${i}`),
-        'remove-node': (store, i) => store.removeNode(`n${i + 500}`)
+        'remove-node': (store, i, nodes) =>
+          store.removeNode(`n${i + removalStart(nodes)}`)
       },
       batch: (store, ids) =>
         store.applyBatch(
@@ -63,7 +67,8 @@ const adapters = {
         'add-edge': (graph, i) =>
           graph.addEdgeWithKey(`newe${i}`, `n${i}`, 'n1'),
         'remove-edge': (graph, i) => graph.dropEdge(`e${i}`),
-        'remove-node': (graph, i) => graph.dropNode(`n${i + 500}`)
+        'remove-node': (graph, i, nodes) =>
+          graph.dropNode(`n${i + removalStart(nodes)}`)
       },
       batch(graph, ids) {
         for (const i of ids) graph.setNodeAttribute(`n${i}`, 'weight', i)
@@ -80,13 +85,11 @@ export async function run({ library, nodes, runs, budgetMs }) {
     warmup: 2,
     budgetMs
   })
-  global.gc()
-  global.gc()
-  const before = process.memoryUsage().heapUsed
-  const graph = adapter.load(input)
-  global.gc()
-  global.gc()
-  const heapMB = (process.memoryUsage().heapUsed - before) / 1e6
+  const { graph, heapMB } = measureHeap(
+    () => adapter.load(input),
+    // Five graphs with a million nodes need too much memory.
+    nodes < 1_000_000 ? 5 : 1
+  )
 
   const ids = Array.from({ length: Math.min(1000, nodes / 4) }, (_, i) => i)
   const { timing: batch } = await measure(() => adapter.batch(graph, ids), {
@@ -96,10 +99,32 @@ export async function run({ library, nodes, runs, budgetMs }) {
   const operations = {}
   for (const [name, operation] of Object.entries(adapter.operations)) {
     // Builds lookups that exist only after a first use.
-    operation(graph, 0)
+    operation(graph, 0, nodes)
     operations[name] = eachMicros(operation, graph, nodes, runs * 5)
   }
   return { load, heapMB, operations, batch }
+}
+
+/**
+ * Memory of one graph. Garbage of earlier work can be freed late and hide a
+ * small graph, so this takes the middle of several.
+ */
+function measureHeap(load, rounds) {
+  const graphs = []
+  const sizes = []
+  for (let round = 0; round < rounds; round++) {
+    const before = heapUsed()
+    graphs.push(load())
+    sizes.push((heapUsed() - before) / 1e6)
+  }
+  sizes.sort((a, b) => a - b)
+  return { graph: graphs[0], heapMB: sizes[rounds >> 1] }
+}
+
+function heapUsed() {
+  global.gc()
+  global.gc()
+  return process.memoryUsage().heapUsed
 }
 
 /** Microseconds of single calls, each on another item. */
@@ -109,7 +134,7 @@ function eachMicros(operation, graph, nodes, count) {
   for (let run = 1; run <= Math.min(count, nodes / 4); run++) {
     if (run > 5 && performance.now() - startedAt > 3000) break
     const before = performance.now()
-    operation(graph, run * 2)
+    operation(graph, run * 2, nodes)
     samples.push((performance.now() - before) * 1000)
   }
   const { median, p95, runs } = summarize(samples)

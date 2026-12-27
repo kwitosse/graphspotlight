@@ -1,7 +1,7 @@
 import type { InteractionRenderState, RenderSnapshot } from './contract.js'
 
 /** Larger graphs change at once, so that feedback never waits for a fade. */
-const MAX_FADE_ITEMS = 2000
+export const MAX_FADE_ITEMS = 2000
 
 /**
  * Blends the picture before a hover, focus, selection or highlight change, or
@@ -102,7 +102,7 @@ export class InteractionFade {
   }
 }
 
-function sameFrame(from: RenderSnapshot, to: RenderSnapshot): boolean {
+export function sameFrame(from: RenderSnapshot, to: RenderSnapshot): boolean {
   const a = from.viewport,
     b = to.viewport
   return (
