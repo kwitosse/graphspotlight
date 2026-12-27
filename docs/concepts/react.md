@@ -234,6 +234,8 @@ const groups = [
   `layout={createHierarchicalLayout()}`. Wrap other layouts in
   [`createGroupedLayout`](nested-groups.md#layouts-and-open-groups), otherwise
   boxes can overlap.
+- A group opens where its closed node was. The others only make room and keep
+  their order. The same is true when a filter shows a few more nodes.
 - `style` on a group gives it its own color, border and text. `summary` adds a
   second line to the closed group, for example a total. See
   [the look of a group](nested-groups.md#give-a-group-its-own-look).

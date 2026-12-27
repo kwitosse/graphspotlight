@@ -206,10 +206,9 @@ async function fitIntoPicture<NodeData, EdgeData>(
     const members = new Set(visibleNodeKeys)
     const { positions } = await run(
       createFirstLayout(
-        open.filter(
-          (group) =>
-            group.id !== id &&
-            group.visibleNodeKeys.every((key) => members.has(key))
+        // With the group itself, which keeps its members close together.
+        open.filter(({ visibleNodeKeys }) =>
+          visibleNodeKeys.every((key) => members.has(key))
         )
       ),
       members
