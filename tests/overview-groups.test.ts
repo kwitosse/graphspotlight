@@ -232,9 +232,12 @@ describe('groups that show how much they hold', () => {
     expect(width('large')).toBe(120)
     expect(width('small')).toBe(24)
     expect(width('plain')).toBeUndefined()
-    expect(style('large', 'middle')).toMatchObject({ strokeWidth: 4 })
+    expect(style('large', 'middle')).toEqual({ strokeWidth: 4, opacity: 0.6 })
     // A single edge must not look stronger than several.
-    expect(style('large', 'small')).toMatchObject({ strokeWidth: 1 })
+    expect(style('large', 'small')).toEqual({
+      strokeWidth: 1,
+      opacity: 0.15 + 0.45 / 8
+    })
     expect(style('small', 'plain')).toBeUndefined()
 
     engine.setViewFilters([

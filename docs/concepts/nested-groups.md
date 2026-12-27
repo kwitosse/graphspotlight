@@ -116,7 +116,7 @@ For a line around any set of nodes, also one that overlaps with others, use an
 
 All closed groups look the same by default. With `showAmount: true`, the area of
 the closed node grows with the nodes inside, and the edge to another such group
-gets wider with the edges in it. Layouts keep room for the larger nodes. What a
+gets wider and darker with the edges in it. Layouts keep room for the larger nodes. What a
 filter hides does not count.
 
 ```ts

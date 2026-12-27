@@ -117,6 +117,9 @@ function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>
 // runGraphLayout
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
 
+// setGroupOpener @internal
+function setGroupOpener(engine: object, open: OpenGroups): () => void;
+
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
 
@@ -138,4 +141,7 @@ interface GraphPinProps {
     readonly pinOnDrag?: boolean | undefined;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
 }
+
+// OpenGroups
+type OpenGroups = (ids: ReadonlySet<string>) => void;
 ```

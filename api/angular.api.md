@@ -391,6 +391,7 @@ class GraphDetailsComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
     readonly fields: import("@angular/core").InputSignal<boolean>;
     readonly connections: import("@angular/core").InputSignal<boolean>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphDetailsTexts | undefined>;
     readonly itemChange: import("@angular/core").OutputEmitterRef<Item | null>;
     constructor();
@@ -413,6 +414,11 @@ class GraphDetailsComponent {
         };
         "labels": {
             "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
             "isSignal": true;
             "required": false;
         };
@@ -949,6 +955,7 @@ class GraphSearchComponent {
     readonly edges: import("@angular/core").InputSignal<boolean>;
     readonly maxResults: import("@angular/core").InputSignal<number | undefined>;
     readonly zoom: import("@angular/core").InputSignal<number | undefined>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphSearchTexts | undefined>;
     readonly result: import("@angular/core").OutputEmitterRef<Item>;
     focus(): void;
@@ -971,6 +978,11 @@ class GraphSearchComponent {
         };
         "maxResults": {
             "alias": "maxResults";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
             "isSignal": true;
             "required": false;
         };

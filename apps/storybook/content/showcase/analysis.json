@@ -29,7 +29,7 @@
     "task": "explore",
     "title": "Open a large graph as an overview",
     "description": "Let the library group 6,000 pages, see how large each group is and open one after another.",
-    "search": "large graph overview 100000 nodes hairball automatic groups cluster collapse expand drill down level of detail createOverviewGroups showAmount"
+    "search": "large graph overview 100000 nodes hairball automatic groups cluster collapse expand drill down level of detail createOverviewGroups showAmount openGroups"
   },
   {
     "id": "late-trains--show-heat",
