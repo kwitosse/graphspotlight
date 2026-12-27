@@ -7,19 +7,31 @@ function evidence(page: Page) {
     .then((text) => JSON.parse(text || '{}'))
 }
 
+/** The first paints can still clear the groups, so wait for one of them. */
+async function groupWith(page: Page, member: string) {
+  let group:
+    | { id: string; members: string[]; point: { x: number; y: number } }
+    | undefined
+  await expect
+    .poll(async () => {
+      group = (await evidence(page)).clusters?.find(
+        (cluster: { members: string[] }) => cluster.members.includes(member)
+      )
+      return group !== undefined
+    })
+    .toBe(true)
+  return group!
+}
+
 test('geo-clusters: opens a map marker and chooses an exact source location by mouse and keyboard', async ({
   page
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/storybook/iframe.html?id=geo-clusters--open-locations')
-  await expect.poll(async () => (await evidence(page)).status).toBe('ready')
-  const initial = await evidence(page),
+  const dock = await groupWith(page, 'dock-00'),
     list = page.getByRole('region', { name: 'Map location groups' }),
-    map = page.getByLabel('Synthetic location map'),
-    dock = initial.clusters.find((cluster: { members: string[] }) =>
-      cluster.members.includes('dock-00')
-    )
+    map = page.getByLabel('Synthetic location map')
   expect(dock.members).toHaveLength(15)
   await map.click({ position: dock.point })
   await expect(list.getByRole('status')).toHaveText('Locations 1–12 of 15.')
@@ -131,7 +143,7 @@ test('geo-clusters: uses the current dateline projection and holds membership th
     anchor: { longitude: -180, latitude: 0 },
     point: { x: 360, y: 180 }
   })
-  const initial = await seam(),
+  const initial = await groupWith(page, 'east-beacon'),
     camera = page.getByLabel('Camera'),
     map = page.getByLabel('Synthetic location map')
   await map.click({ position: initial.point })

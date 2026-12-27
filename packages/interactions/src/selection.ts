@@ -1,8 +1,6 @@
-import { type GraphId } from '@graphspotlight/core'
-import {
-  DEFAULT_INTERACTION_RENDER_STATE,
-  type InteractionRenderState
-} from '@graphspotlight/renderer'
+import type { GraphId } from '@graphspotlight/core'
+import type { InteractionRenderState } from '@graphspotlight/renderer'
+import { DEFAULT_INTERACTION_RENDER_STATE } from '@graphspotlight/renderer/internal'
 
 export interface SelectionState {
   readonly selectedNodeIds: readonly GraphId[]

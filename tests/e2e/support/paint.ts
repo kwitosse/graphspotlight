@@ -33,6 +33,32 @@ export function framesSettled(status: Locator): Promise<number> {
 }
 
 /**
+ * Waits until a canvas shows something and stands still, and returns its
+ * picture. A slow browser can show an empty canvas or the start of a transition
+ * for a while, so this counts the browser's own frames and not only time.
+ */
+export function pictureSettled(canvas: Locator): Promise<string> {
+  return canvas.evaluate(async (element: HTMLCanvasElement) => {
+    const blank = document.createElement('canvas')
+    let picture = ''
+    let same = 0
+    let since = performance.now()
+    while (same < 10 || performance.now() - since < 500) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const next = element.toDataURL()
+      blank.width = element.width
+      blank.height = element.height
+      same++
+      if (next === picture && next !== blank.toDataURL()) continue
+      picture = next
+      same = 0
+      since = performance.now()
+    }
+    return picture
+  })
+}
+
+/**
  * Waits until the page has kept its scroll position for five frames. WebKit
  * can send a click that comes sooner to the place before the scroll.
  */

@@ -15,6 +15,13 @@ const MIN_ARROWS = 3
 const MAJORITY = 0.8
 /** Columns beyond the first that a search for a free place looks at. */
 const MAX_COLUMNS = 64
+/** Free lanes on each side to look at when the edges cross another node. */
+const MAX_CLEAR_LANES = 6
+/**
+ * Edges through other nodes are as bad as this many steps. More of them count
+ * the same, or a busy node would send its neighbors far away.
+ */
+const CROSSING_STEPS = 4
 
 /**
  * Finds the direction that most arrows share. In a layered picture they all go
@@ -52,10 +59,15 @@ export interface DirectedGrowthInput {
   readonly pending: ReadonlySet<string>
   readonly occupied: OccupiedPlaces
   roomOf(key: string): NodeRoom
+  /** How many nodes the edges of a new node run through at this point. */
+  countCrossed(key: string, point: Point): number
   /** Whether a node belongs to one place, like a member of a collapsed group. */
   isAnchored(key: string): boolean
-  /** Gives a node a place, without a direction if there is no point. */
-  place(key: string, point: Point | null): void
+  /**
+   * Gives a node a place, without a direction if there is no point. `ideal` is
+   * where it would be without other nodes.
+   */
+  place(key: string, point: Point | null, ideal?: Point): void
 }
 
 /**
@@ -107,7 +119,9 @@ export function createDirectedGrowth(
 
   const findLane = createLaneSearch(occupied, laneAxis, pointAt)
 
-  const findPoint = (key: string): Point | null => {
+  const findPoint = (
+    key: string
+  ): { point: Point | null; ideal: Point } | null => {
     if (input.isAnchored(key)) return null
     const room = input.roomOf(key)
     const before = [...(sources.get(key) ?? [])].filter((id) => placed.has(id))
@@ -160,15 +174,25 @@ export function createDirectedGrowth(
       for (const way of ways) {
         const at = column + way * index * step
         for (const side of [1, -1] as const) {
-          const found = findLane(at, lane, side, room, cost - extra)
-          const total = extra + Math.abs(found - lane)
-          if (total >= cost) continue
-          cost = total
-          point = pointAt(at, found)
+          let from = lane
+          for (let tries = 0; tries < MAX_CLEAR_LANES; tries += 1) {
+            const found = findLane(at, from, side, room, cost - extra)
+            const way = extra + Math.abs(found - lane)
+            if (way >= cost) break
+            const free = pointAt(at, found)
+            const crossed = input.countCrossed(key, free)
+            const total = way + (crossed > 0 ? CROSSING_STEPS * step : 0)
+            if (total < cost) {
+              cost = total
+              point = free
+            }
+            if (crossed === 0) break
+            from = found + (side * occupied.apart(room, room, laneAxis)) / 2
+          }
         }
       }
     }
-    return point
+    return { point, ideal: pointAt(column, lane) }
   }
 
   /** Lets a chain grow from its placed end, instead of meeting in the middle. */
@@ -198,7 +222,8 @@ export function createDirectedGrowth(
       const sorted = [...wave].sort()
       const ready = sorted.filter((key) => !waits(key, wave))
       for (const key of ready.length > 0 ? ready : [sorted[0]!]) {
-        input.place(key, findPoint(key))
+        const found = findPoint(key)
+        input.place(key, found?.point ?? null, found?.ideal)
         wave.delete(key)
         for (const next of neighbors.get(key) ?? [])
           if (pending.has(next)) wave.add(next)
@@ -220,8 +245,8 @@ function bodyGap(
 }
 
 /**
- * Finds the nearest free lane of a column on one side. Places never become free
- * again, so stretches without room are skipped in later searches.
+ * Finds the nearest free lane of a column on one side. Places only become free
+ * again when all are read anew, so stretches without room are skipped in later searches.
  */
 function createLaneSearch(
   occupied: OccupiedPlaces,
@@ -229,6 +254,7 @@ function createLaneSearch(
   pointAt: (column: number, lane: number) => Point
 ) {
   const fullByColumn = new Map<string, (readonly [number, number])[]>()
+  let { revision } = occupied
 
   return (
     column: number,
@@ -237,6 +263,10 @@ function createLaneSearch(
     room: NodeRoom,
     limit: number
   ): number => {
+    if (revision !== occupied.revision) {
+      revision = occupied.revision
+      fullByColumn.clear()
+    }
     const { size, label, groups, unseen } = room
     const id = [
       column,

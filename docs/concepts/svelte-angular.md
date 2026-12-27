@@ -122,6 +122,12 @@ neighbors, [in the direction of the edges](../guides/common-tasks.md#load-more-d
 <graphspotlight-graph [graph]="graph()" graphUpdatePolicy="preserve" />
 ```
 
+Add `makeRoom` to [move nearby nodes aside](../guides/common-tasks.md#make-room-for-new-nodes)
+where a new node finds no good place. With `pinOnDrag`, a node
+[stays where a person drops it](../guides/common-tasks.md#pin-nodes-so-that-they-stay-in-place),
+also in a new layout. `pinnedNodeIds` keeps the pins in your state, together with
+`onpinnedNodesChange` in Svelte or as `[(pinnedNodeIds)]` in Angular.
+
 `viewport` moves the camera whenever its value changes, and `defaultViewport` sets
 only the first one. In Angular, `[(viewport)]` keeps your state in line. In Svelte,
 update it in `onviewportChange`.
@@ -131,7 +137,7 @@ graph: the component starts as soon as valid data arrives.
 
 ## Center a node and download an image
 
-The mounted component has `centerOnNode`, `fitToView` and `exportImage`.
+The mounted component has `centerOnNode`, `fitToView`, `exportImage` and `exportSvg`.
 
 In Svelte:
 
@@ -173,7 +179,8 @@ showOrders() {
 ```
 
 `exportImage` returns the same object as in
-[React](../guides/common-tasks.md#download-a-png).
+[React](../guides/common-tasks.md#download-a-png). `exportSvg` returns a
+[vector document](svg-export.md).
 
 ## Zoom buttons, minimap, groups and trees
 
@@ -246,10 +253,16 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
   with `nodeTime` or `edgeTime`. A function returns a number, a `Date` or a span
   such as `{ from: 2019, to: 2023 }`. `ontimeChange` in Svelte and
   `(timeChange)` in Angular report the moment, with dates in milliseconds. The
-  component has `play()`, `pause()` and `setTime()`.
+  component has `play()`, `pause()` and `setTime()`. With `selectSpan`, two handles
+  choose [a time range](../guides/timeline.md#select-a-time-range), and
+  `onspanChange` or `(spanChange)` reports its start and end.
+- `GraphLegend` in Svelte and `graphspotlight-legend` (`GraphLegendComponent`) in
+  Angular explain colors, sizes and lines through `sections`. Pointing at an entry
+  highlights its nodes, and a click hides them. See
+  [scales and legends](style-scales.md#show-a-legend).
 - `getGraphEngine()` in Svelte and `injectGraphEngine()` in Angular give your own
   components inside the graph its engine. It is null until the graph is ready.
-- To place the controls, the minimap or the timeline somewhere else, pass them
+- To place the controls, the minimap, the legend or the timeline somewhere else, pass them
   the engine from the ready event as `engine`.
 
 Open the example with all parts in [Svelte](../../svelte/building-blocks/index.html)
@@ -290,7 +303,23 @@ In Angular:
   inside the element, set `[fields]="false"` and read the item from `(itemChange)`.
 - `onresult`, `onhiddenChange` and `onitemChange` in Svelte, and `(result)`,
   `(hiddenChange)` and `(itemChange)` in Angular, report what people do.
-- The search has `focus()`. The filter has `getHidden()` and `setHidden()`.
+- The search has `focus()`. The filter has `getHidden()`, `setHidden()`, `getRanges()`
+  and `setRanges()`.
+- `<GraphHiddenNote />` in Svelte and `<graphspotlight-hidden-note />` in Angular tell
+  how many items people have hidden and undo it. Add the entries of
+  `getHideMenuItems` to the context menu.
+- `<GraphStylePicker {fields} />` in Svelte and
+  `<graphspotlight-style-picker [fields]="fields" />` in Angular let people choose what
+  colors and sizes show.
+- `<GraphNeighborhood {nodeId} steps={2} />` in Svelte and
+  `<graphspotlight-neighborhood [nodeId]="nodeId" [steps]="2" />` in Angular show
+  only what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own
+  content at the selected node or edge, or at the one in `nodeId` or `edgeId`. The
+  content works as in the details. `onclose` and `(closed)` report that a person
+  closed it.
+- `<GraphLoading />` and `<graphspotlight-loading />` show a sign while the first
+  layout of a large graph runs.
 
 All options are in [search, filter and inspect](../guides/explore.md).
 

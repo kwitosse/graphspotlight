@@ -181,8 +181,12 @@ that no indirect relationship exists.
 `setViewProjection(undefined)` disables it. Existing two-argument
 `setViewConfiguration(filters, grouping)` preserves it. The optional third
 argument supplies a new projection, or `null` explicitly disables it, in one
-configuration transaction. Projection and grouping together are unsupported in
-this first slice; no existing aggregation is duplicated.
+configuration transaction.
+
+Projection and grouping work together. A path through hidden nodes that ends
+inside a closed group belongs to the merged edge of that group. Its provenance
+lists the paths in `projections`. Semantic aggregation cannot be combined with
+projection.
 
 Unknown authorized IDs, invalid budgets, and synthetic/source identity collisions
 fail atomically. A subsequent source edit deleting authorized evidence makes the
@@ -201,8 +205,8 @@ reentrant projection changes cannot silently pass restoration guards.
 The existing [exploration example](../../vanilla/exploration/index.html)
 offers Docs → API through hidden Web, evidence inspection, virtual selection,
 filter changes, and PNG/SVG export. This is a bounded relationship workflow,
-not all-path enumeration, transitive closure, weighted analytics, port semantics
-or compound-group projection.
+not all-path enumeration, transitive closure, weighted analytics or port
+semantics.
 
 ## Summarizing parallel service relationships
 
@@ -269,7 +273,7 @@ PNG/SVG export the visible summary and its full bucket metrics, including when
 only one original member is selected. Source serialization still exports originals.
 The activity flow excludes synthetic summaries.
 
-Virtual projection requires grouping and aggregation to be disabled. Use the
+Virtual projection requires aggregation to be disabled. Use the
 fourth argument of
 `setViewConfiguration(filters, grouping, projection, aggregation)` to switch
 modes atomically; null explicitly disables a mode. Earlier calls preserve the

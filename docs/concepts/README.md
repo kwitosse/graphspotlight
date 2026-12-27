@@ -44,7 +44,7 @@ Start here when learning how the current GraphSpotlight packages fit together.
 - `styling.md`: theme defaults, explicit item style overrides, interaction
   overlays, and current styling limits.
 - [Style scales and legends](style-scales.md): numeric, logarithmic, color,
-  category and radius mappings with app-owned legend models.
+  category and radius mappings, and `GraphLegend`.
 - [Ready-made styles](ready-made-styles.md): metric cards, rings, pies, portraits
   and moving, gradient or road-like edges from one function call.
 - [Custom Canvas visuals](custom-canvas-visuals.md): bounded node/edge drawings,
@@ -57,6 +57,8 @@ Start here when learning how the current GraphSpotlight packages fit together.
   images, higher resolution, layer omissions and managed resource policies.
 - [Standalone SVG](svg-export.md): safe vector primitives, shared measured labels,
   explicit per-visual raster fallback, fonts and standalone document limits.
+- [PDF export](pdf-export.md): vector pages made in the browser, embedded fonts
+  and pictures for text that no font can write.
 - `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
   current limits.
 

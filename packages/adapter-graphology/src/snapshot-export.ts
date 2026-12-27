@@ -1,8 +1,8 @@
-import {
-  type GraphSnapshot,
-  type GraphNode,
-  type GraphEdge,
-  type GraphAttributes
+import type {
+  GraphSnapshot,
+  GraphNode,
+  GraphEdge,
+  GraphAttributes
 } from '@graphspotlight/core'
 import {
   JsonWork,

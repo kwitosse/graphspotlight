@@ -10,8 +10,9 @@ graph structure should determine node positions.
 
 `createConstrainedDagLayout` places a directed acyclic workflow into exact
 business stages. It uses measured row packing and performs no crossing
-optimization. The existing Dagre-backed `createHierarchicalLayout` remains
-available for unconstrained hierarchical placement.
+optimization. To put only some nodes into the first, last or same layer, with
+cycles, few crossings and routed edges, use the
+[rules of the hierarchical layout](../guides/layouts.md#rules-for-layers-and-order).
 
 ```ts
 import { createConstrainedDagLayout } from '@graphspotlight/layouts'
@@ -298,7 +299,8 @@ A chart with 63 cards of 150 × 56 units shrinks from 8,508 × 462 to 2,770 ×
 - The option works in strict and spanning trees, but not together with
   `subtreePacking: 'compact'`.
 
-Measure cards with `measureNodes`. Without it, nodes count as points.
+The engine passes the size of each card to the layout. When you call `layout.run()`
+yourself without `geometry`, nodes count as points.
 
 The engine draws the edges of the tree with right angles. They run along the side
 of a stack, so no edge passes behind a card. An edge that already is a straight

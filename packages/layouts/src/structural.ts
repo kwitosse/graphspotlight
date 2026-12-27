@@ -109,7 +109,7 @@ export function prepareStructuralGraph<N, E>(
   snapshot: LayoutInput<N, E>,
   context: LayoutRunContext | undefined,
   options: StructuralOptions,
-  minimumPaddedWidth?: number
+  minimumPaddedWidth?: (key: string) => number
 ): StructuralGraph<N, E> {
   if (
     !Array.isArray(snapshot.nodes) ||
@@ -259,7 +259,10 @@ export function prepareStructuralGraph<N, E>(
       if (minimumPaddedWidth !== undefined) {
         const paddedWidth =
           box.size.width + box.padding.left + box.padding.right
-        const reservedWidth = Math.max(minimumPaddedWidth, paddedWidth)
+        const reservedWidth = Math.max(
+          minimumPaddedWidth(source.key),
+          paddedWidth
+        )
         reservedWidths!.set(source.key, reservedWidth)
         if (paddedWidth < reservedWidth) {
           box = Object.freeze({

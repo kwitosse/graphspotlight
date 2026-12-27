@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   createApp,
   defineComponent,
@@ -27,6 +27,10 @@ import {
   type GraphNodeClickEvent,
   type GraphSelectionState
 } from '@graphspotlight/vue'
+import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+
+// Tooltips and highlights load on demand. See on-demand-features.test.ts.
+beforeAll(loadGraphHoverDetails)
 
 interface TestNodeData {
   readonly label: string
@@ -716,6 +720,25 @@ describe('Graph Vue binding', () => {
     mountGraph({ layout, onError })
     await flush()
     expect(onError.mock.calls).toEqual([[failure]])
+  })
+
+  it('spreads the nodes when the first layout fails', async () => {
+    const onError = vi.fn()
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'failing',
+      run: () => Promise.reject(new Error('no tree'))
+    }
+    const graph = { nodes: ['a', 'b', 'c'].map((id) => ({ id })) }
+    const mounted = mountGraph({ graph, layout, onError })
+    const places = () =>
+      mounted
+        .api()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position && `${position.x} ${position.y}`)
+    await vi.waitFor(() => expect(places()).not.toContain(null))
+    expect(new Set(places()).size).toBe(3)
+    expect(onError).toHaveBeenCalledOnce()
   })
 
   it('retires its runtime when the engine is destroyed externally', async () => {

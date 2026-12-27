@@ -5,11 +5,7 @@ import {
   type KnowledgeRow,
   type KnowledgeSource
 } from './source'
-import type {
-  DriverInteger,
-  DriverNode,
-  DriverRelationship
-} from './driverTypes'
+import type { DriverNode, DriverRelationship } from './driverTypes'
 
 /** Answers from memory with the same shape of objects as the Neo4j driver. */
 export function createSampleSource(delayMs = 250): KnowledgeSource {
@@ -90,9 +86,9 @@ export function createSampleSource(delayMs = 250): KnowledgeSource {
   }
 }
 
-/** Stands in for the driver's Integer class. */
-function integer(value: number): DriverInteger {
-  return { inSafeRange: () => true, toNumber: () => value }
+/** Neo4j integers have 64 bits. The driver wraps them in an object like this. */
+function integer(value: number) {
+  return { low: value, high: 0 }
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {

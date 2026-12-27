@@ -10,6 +10,7 @@ import {
   type RenderLabelLayouts,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import { textDirection } from '@graphspotlight/renderer/internal'
 
 // Enough for every label of a 10,000-node graph, see CanvasLabelMetricsCache.
 const MAX_METRIC_ENTRIES = 16384
@@ -50,7 +51,7 @@ export class CanvasLabelPainter {
       Object.assign(
         (text: string, label: RenderLabel) => {
           const font = fontOf(label)
-          const direction = label.style.direction ?? 'ltr'
+          const direction = textDirection(label.text, label.style.direction)
           const prefix = `${font}\u0000${direction}\u0000`
           const cached = this.metrics.get(prefix + text)
           if (cached) return cached

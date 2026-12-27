@@ -86,13 +86,13 @@ export interface MaximumFlowResult {
 
 const MAX_K = 100
 
-function invalid(field: string, message: string): never {
+export function invalid(field: string, message: string): never {
   throw new GraphError([
     { code: 'INVALID_GRAPH', itemType: 'graph', field, message }
   ])
 }
 
-function positiveInteger(
+export function positiveInteger(
   value: number | undefined,
   fallback: number,
   field: string,

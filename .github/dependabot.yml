@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    # The other examples belong to the root lockfile. benchmarks/adoption stays
+    # on the versions it was measured with.
+    directories:
+      - /
+      - /examples/geo-maplibre
+      - /examples/migrations
+      - /examples/solid/controlled-graph
+    schedule:
+      interval: weekly
+    # Wait a week before a new version is proposed.
+    cooldown:
+      default-days: 7
+    # Keep the ranges that apps see unless a new version is outside of them.
+    versioning-strategy: increase-if-necessary
+    open-pull-requests-limit: 5
+    # Major versions come one by one, because each needs its own look.
+    groups:
+      minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]

@@ -1,4 +1,5 @@
 import type { AutomaticLabelOptions } from './canvas-renderer.js'
+import { ICON_LINES } from './node-icons.js'
 import type { CanvasNodeVisual } from './custom-visuals.js'
 import type { ResolvedTheme } from './contract.js'
 import type { CanvasIconKind } from './visual-presets.js'
@@ -122,80 +123,6 @@ export function createAtlasTheme(mode: 'light' | 'dark'): AtlasTheme {
   }
 }
 
-// Glyphs share a 32-unit grid and the same contours in Canvas and SVG.
-const glyphs: Record<
-  CanvasIconKind,
-  readonly (readonly (readonly [number, number])[])[]
-> = {
-  server: [
-    [
-      [-8, -7],
-      [8, -7],
-      [8, -1.5],
-      [-8, -1.5],
-      [-8, -7]
-    ],
-    [
-      [-8, 1.5],
-      [8, 1.5],
-      [8, 7],
-      [-8, 7],
-      [-8, 1.5]
-    ],
-    [
-      [-5, -4.25],
-      [-4, -4.25]
-    ],
-    [
-      [-5, 4.25],
-      [-4, 4.25]
-    ]
-  ],
-  document: [
-    [
-      [-6, -8],
-      [2, -8],
-      [6, -4],
-      [6, 8],
-      [-6, 8],
-      [-6, -8]
-    ],
-    [
-      [2, -8],
-      [2, -4],
-      [6, -4]
-    ],
-    [
-      [-3, 0],
-      [3, 0]
-    ],
-    [
-      [-3, 4],
-      [1, 4]
-    ]
-  ],
-  image: [
-    [
-      [-8, -7],
-      [8, -7],
-      [8, 7],
-      [-8, 7],
-      [-8, -7]
-    ],
-    [
-      [-8, 4],
-      [-3, -1],
-      [1, 3],
-      [4, 0],
-      [8, 4]
-    ],
-    [
-      [3, -4],
-      [3.5, -4]
-    ]
-  ]
-}
-
 function icon(kind: CanvasIconKind): CanvasNodeVisual {
   return {
     bounds: ({ radius: r }) => ({ minX: -r, minY: -r, maxX: r, maxY: r }),
@@ -219,7 +146,7 @@ function icon(kind: CanvasIconKind): CanvasNodeVisual {
       ctx.lineJoin = 'round'
       ctx.lineCap = 'round'
       ctx.beginPath()
-      for (const [start, ...points] of glyphs[kind]) {
+      for (const [start, ...points] of ICON_LINES[kind]) {
         ctx.moveTo(...start)
         for (const point of points) ctx.lineTo(...point)
       }
@@ -244,7 +171,7 @@ function icon(kind: CanvasIconKind): CanvasNodeVisual {
       if (r * snapshot.viewport.zoom < 9) return [circle]
       return [
         circle,
-        ...glyphs[kind].map((points) => ({
+        ...ICON_LINES[kind].map((points) => ({
           type: 'polyline' as const,
           points: points.map(([x, y]) => [(x * r) / 16, (y * r) / 16] as const),
           fill: 'none',

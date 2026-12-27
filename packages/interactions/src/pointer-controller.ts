@@ -1,19 +1,21 @@
 import type { GraphId, Point } from '@graphspotlight/core'
+import type {
+  EdgeAutoPanOptions,
+  PickResult,
+  GraphItemRef,
+  LabelHit,
+  InteractionRenderState,
+  ScreenPoint,
+  WorldPoint,
+  ViewportState
+} from '@graphspotlight/renderer'
 import {
   panBy,
   screenToWorld,
   zoomAt,
-  type EdgeAutoPanOptions,
   setViewport,
-  type PickResult,
-  type GraphItemRef,
-  type LabelHit,
-  type InteractionRenderState,
-  type ScreenPoint,
-  type WorldPoint,
-  type ViewportState
-} from '@graphspotlight/renderer'
-import { createEdgeAutoPan } from '@graphspotlight/renderer/internal'
+  createEdgeAutoPan
+} from '@graphspotlight/renderer/internal'
 import type {
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
@@ -151,6 +153,8 @@ export interface GraphInputHost<N = unknown, E = unknown> {
     useRenderedAnchor?: boolean
   ): PickResult<N, E> | null
   canDragNode?(id: GraphId): boolean
+  /** A person has moved these nodes and let go of them. */
+  nodesMoved?(ids: readonly GraphId[]): void
   startNodeDragGroup?(
     options: GraphNodeDragGroupOptions
   ): GraphNodeDragGroupStart
@@ -1229,7 +1233,15 @@ export function createGraphInputController<N, E>(
               position: position ?? event.position
             }
           : event
+        const moved =
+          origin !== null &&
+          (finalEvent.position.x !== origin.x ||
+            finalEvent.position.y !== origin.y)
         try {
+          if (hostActive && legacyStarted && reason === null && moved)
+            host.nodesMoved?.(
+              finalGroup?.members.map(({ id }) => id) ?? [event.nodeId]
+            )
           // After new data, the dragged position is out of date.
           if (hostActive && legacyStarted && reason !== 'graph-updated')
             options.onDragEnd?.(

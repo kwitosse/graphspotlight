@@ -8,7 +8,7 @@ for (const framework of ['React', 'Vue']) {
   test(
     framework.toLowerCase() +
       ' events preserve native payloads and public graph controls',
-    async ({ page, context }) => {
+    async ({ page, context, browserName }) => {
       await page.goto(
         '/storybook/iframe.html?id=binding-events--' +
           framework.toLowerCase() +
@@ -152,31 +152,34 @@ for (const framework of ['React', 'Vue']) {
           .toMatchObject({ selection: [] })
       }
 
-      const touchBounds = await readBounds()
-      const cdp = await context.newCDPSession(page)
-      try {
-        await cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchStart',
-          touchPoints: [
-            {
-              id: 1,
-              x: touchBounds.x + background.x,
-              y: touchBounds.y + background.y
-            }
-          ]
-        })
-        await expect
-          .poll(() => latest('long press'))
-          .toMatchObject({
-            nativeType: 'pointerdown',
-            screenPoint: expect.any(Object)
+      // Real touches need the Chromium DevTools protocol.
+      if (browserName === 'chromium') {
+        const touchBounds = await readBounds()
+        const cdp = await context.newCDPSession(page)
+        try {
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [
+              {
+                id: 1,
+                x: touchBounds.x + background.x,
+                y: touchBounds.y + background.y
+              }
+            ]
           })
-      } finally {
-        await cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchEnd',
-          touchPoints: []
-        })
-        await cdp.detach()
+          await expect
+            .poll(() => latest('long press'))
+            .toMatchObject({
+              nativeType: 'pointerdown',
+              screenPoint: expect.any(Object)
+            })
+        } finally {
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchEnd',
+            touchPoints: []
+          })
+          await cdp.detach()
+        }
       }
       if (framework === 'React') {
         await canvas.dblclick({ position: background })
@@ -318,7 +321,12 @@ test('Vue filters, centers and exports through props and its ref', async ({
   await act(locate)
   await expect
     .poll(() => latest('located storage'))
-    .toEqual({ centered: true, zoom: 1.5, image: 'image/png' })
+    .toEqual({
+      centered: true,
+      zoom: 1.5,
+      image: 'image/png',
+      vector: 'image/svg+xml'
+    })
   await canvas.dblclick()
   await expect
     .poll(() => latest('node double click'))

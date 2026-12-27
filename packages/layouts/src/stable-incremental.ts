@@ -336,7 +336,8 @@ export class StableIncrementalLayout<
       })
       const fixed = new Set([
         ...(this.options.fixedNodeKeys ?? []),
-        ...(this.options.controlledNodeKeys ?? [])
+        ...(this.options.controlledNodeKeys ?? []),
+        ...(context?.fixedNodes?.map(({ key }) => key) ?? [])
       ])
       const explicit =
         this.options.movableNodeKeys === undefined
@@ -558,9 +559,11 @@ export class StableIncrementalLayout<
         fail('cancelled', 'cancelled-or-superseded')
       if (
         error instanceof Error &&
-        /Fixed node .* requires an explicit position|Incremental region cannot contain node|Fixed node .* lies outside its region/.test(
-          error.message
-        )
+        [
+          ' requires an explicit position',
+          'Incremental region cannot contain node',
+          ' lies outside its region'
+        ].some((text) => error.message.includes(text))
       )
         fail('conflict', 'solver-constraint-conflict')
       if (!(error instanceof StableIncrementalFailure)) {

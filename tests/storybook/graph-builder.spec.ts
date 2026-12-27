@@ -1,5 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from '../e2e/support/clipboard.js'
 import { build } from 'esbuild'
 
 const story =
@@ -9,7 +14,7 @@ const size = '{ width: 1000px !important; height: 600px !important }'
 test.use({
   viewport: { width: 1280, height: 900 },
   contextOptions: { reducedMotion: 'reduce' },
-  permissions: ['clipboard-read', 'clipboard-write']
+  permissions: ({ browserName }, use) => use(clipboardPermissions(browserName))
 })
 
 /** The canvas once two looks at it are the same. */
@@ -74,8 +79,10 @@ for (const [layout, colors, nodes, lines] of [
   ['Arcs', 'Graphite, light', 'Key figure', 'Road']
 ] as const)
   test(`the copied code draws the same picture: ${layout}`, async ({
-    page
+    page,
+    browserName
   }) => {
+    await recordClipboardWrites(page)
     await page.goto(story)
     await page.addStyleTag({ content: `.example-stage .surface ${size}` })
     const choose = (name: string, label: string) =>
@@ -99,7 +106,7 @@ for (const [layout, colors, nodes, lines] of [
 
     await page.getByRole('button', { name: 'Copy code' }).first().click()
     await expect(page.getByText('Copied.')).toBeVisible()
-    await run(page, await page.evaluate(() => navigator.clipboard.readText()))
+    await run(page, await readClipboard(page, browserName))
     expect((await picture(page)) === shown).toBe(true)
   })
 

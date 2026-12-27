@@ -269,8 +269,10 @@ test('fixed bottom ports share a painted, pickable and exported route at two zoo
         const document = new DOMParser().parseFromString(text, 'image/svg+xml')
         return [...document.querySelectorAll('path')].some((path) => {
           const d = path.getAttribute('d') ?? ''
-          return bends.every((point) =>
-            d.includes('L' + point.x + ' ' + point.y)
+          const points = [...d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)]
+          // Rounded bends pass their corner within the default radius.
+          return bends.every((bend) =>
+            points.some(([, x, y]) => Math.hypot(+x - bend.x, +y - bend.y) <= 8)
           )
         })
       }, bends)

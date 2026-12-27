@@ -113,12 +113,14 @@ test.describe('on a phone', () => {
     viewport,
     userAgent,
     deviceScaleFactor,
-    isMobile: true,
+    // Firefox has no mobile mode.
+    isMobile: ({ browserName }, use) => use(browserName !== 'firefox'),
     hasTouch: true
   })
 
   test('keeps the details below the graph and opens the menu on a long press', async ({
-    page
+    page,
+    browserName
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await open(page, 'explore')
@@ -133,6 +135,8 @@ test.describe('on a phone', () => {
     expect(box.y).toBeGreaterThan(area.y + area.height / 2)
     expect(box.width).toBeGreaterThan(area.width - 40)
 
+    // Real touches need the Chromium DevTools protocol.
+    if (browserName !== 'chromium') return
     const { x, y } = await middleOf(page, 'Services of a shop')
     const session = await page.context().newCDPSession(page)
     const touch = (type: 'touchStart' | 'touchEnd') =>

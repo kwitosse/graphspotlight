@@ -139,7 +139,8 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
         : new Set(options.movableNodeKeys)
     const fixed = new Set([
       ...(options.fixedNodeKeys ?? []),
-      ...(options.controlledNodeKeys ?? [])
+      ...(options.controlledNodeKeys ?? []),
+      ...(context?.fixedNodes?.map(({ key }) => key) ?? [])
     ])
     const nodeByKey = new Map(snapshot.nodes.map((node) => [node.key, node]))
     for (const measured of geometry?.nodes ?? []) {

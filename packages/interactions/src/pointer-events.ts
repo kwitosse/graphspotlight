@@ -1,10 +1,10 @@
-import { type GraphId, type Point } from '@graphspotlight/core'
-import {
-  type GraphItemAnchor,
-  type LabelHit,
-  type PickResult,
-  type ScreenPoint,
-  type ViewportState
+import type { GraphId, Point } from '@graphspotlight/core'
+import type {
+  GraphItemAnchor,
+  LabelHit,
+  PickResult,
+  ScreenPoint,
+  ViewportState
 } from '@graphspotlight/renderer'
 import { validateFiniteNumber, validatePoint } from './state-utils.js'
 

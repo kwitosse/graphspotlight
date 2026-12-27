@@ -131,6 +131,9 @@ export type {
   SavedViewHistory
 } from './saved-view.js'
 export { createGroupBackgroundLayer } from './group-layer.js'
+export type { GraphGroupStyle } from './group-style.js'
+export { createOutlineLayer } from './outline-layer.js'
+export type { GraphOutline, OutlineLayerOptions } from './outline-layer.js'
 export { createRegionLayer } from './region-layer.js'
 export type { RegionLayerOptions } from './region-layer.js'
 export {
@@ -145,6 +148,33 @@ export type {
   GraphControlsOptions,
   GraphControlTexts
 } from './graph-controls.js'
+export { attachGraphLegend } from './graph-legend.js'
+export type {
+  GraphLegendHandle,
+  GraphLegendItem,
+  GraphLegendOptions,
+  GraphLegendScale,
+  GraphLegendSection,
+  GraphLegendTexts
+} from './graph-legend.js'
+export { attachGraphStylePicker } from './graph-style-picker.js'
+export type {
+  GraphStyleChoice,
+  GraphStyleField,
+  GraphStylePickerHandle,
+  GraphStylePickerOptions,
+  GraphStylePickerTexts,
+  GraphStyleValue
+} from './graph-style-picker.js'
+export { attachGraphHiddenNote, getHideMenuItems } from './graph-hidden-note.js'
+export type {
+  GraphHiddenNoteHandle,
+  GraphHiddenNoteOptions,
+  GraphHiddenNoteTexts,
+  GraphHideMenuTexts
+} from './graph-hidden-note.js'
+export type { GraphHiddenItems, GraphItemIds } from './hidden-items.js'
+export type { GraphMoveTexts } from './node-mover.js'
 export { attachGraphContextMenu } from './graph-context-menu.js'
 export type {
   GraphContextMenuHandle,
@@ -167,14 +197,36 @@ export type {
   GraphFilterHandle,
   GraphFilterHidden,
   GraphFilterOptions,
+  GraphFilterRange,
+  GraphFilterRanges,
   GraphFilterTexts,
   GraphFilterValue
 } from './graph-filter.js'
+export { attachGraphLoading } from './graph-loading.js'
+export type {
+  GraphLoadingHandle,
+  GraphLoadingOptions,
+  GraphLoadingTexts
+} from './graph-loading.js'
+export { attachGraphNeighborhood } from './graph-neighborhood.js'
+export type {
+  GraphNeighborhoodDirection,
+  GraphNeighborhoodHandle,
+  GraphNeighborhoodOptions
+} from './graph-neighborhood.js'
 export type {
   GraphItem,
   GraphItemControlOptions,
   GraphItemSelection
 } from './graph-items.js'
+export { attachGraphPopover } from './graph-popover.js'
+export type {
+  GraphPopoverHandle,
+  GraphPopoverOptions,
+  GraphPopoverSide,
+  GraphPopoverTexts
+} from './graph-popover.js'
+export type { GraphItemBounds, GraphItemPlace } from './item-place.js'
 export { attachGraphSearch } from './graph-search.js'
 export type {
   GraphSearchControlOptions,
@@ -219,6 +271,8 @@ export type {
   GraphEngineLifecycleEventType,
   GraphEngineLifecycleListener,
   GraphEngineLifecycleObserverErrorHandler,
+  GraphEngineHiddenChangedEvent,
+  GraphEnginePinsChangedEvent,
   GraphEngineRenderAfterEvent,
   GraphEngineRenderBeforeEvent,
   GraphEngineRenderErrorEvent,

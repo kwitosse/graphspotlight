@@ -7,25 +7,39 @@ import {
 } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
+  getHideMenuItems,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
+  GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphHiddenNoteComponent,
+  GraphLoadingComponent,
   GraphMinimapComponent,
+  GraphNeighborhoodComponent,
   GraphPanelComponent,
+  GraphPopoverComponent,
   GraphSearchComponent,
+  GraphStylePickerComponent,
   GraphTimelineComponent,
   injectGraphEngine,
   type GraphContextMenuEvent,
-  type GraphPanelPosition
+  type GraphFilterRanges,
+  type GraphHiddenItems,
+  type GraphLegendItem,
+  type GraphLegendScale,
+  type GraphLegendSection,
+  type GraphPanelPosition,
+  type GraphStyleField
 } from '@graphspotlight/angular'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
   GraphEngine,
   GraphFilterFacet,
   GraphItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphStyleRules
 } from '@graphspotlight/engine'
 import type { HoverTarget } from '@graphspotlight/interactions'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
@@ -58,9 +72,19 @@ const owned: RawGraph<Owned> = {
     { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
   ],
   edges: [
-    { id: 'web-orders', source: 'web', target: 'orders' },
-    { id: 'orders-payments', source: 'orders', target: 'payments' },
-    { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+    { id: 'web-orders', source: 'web', target: 'orders', directed: true },
+    {
+      id: 'orders-payments',
+      source: 'orders',
+      target: 'payments',
+      directed: true
+    },
+    {
+      id: 'payments-ledger',
+      source: 'payments',
+      target: 'ledger',
+      directed: true
+    }
   ]
 }
 
@@ -126,6 +150,70 @@ const withMail: RawGraph = {
   ]
 }
 
+// The colors of the graph and its legend. Scales of the renderer package fit too.
+const colors: GraphLegendScale = {
+  legend: [
+    { kind: 'value', input: 'app', output: '#2563eb' },
+    { kind: 'value', input: 'service', output: '#d97706' },
+    { kind: 'missing', input: null, output: '#64748b' }
+  ]
+}
+const colorOf = (kind?: string) =>
+  String(colors.legend.find(({ input }) => input === (kind ?? null))?.output)
+const network: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { kind: 'app' } },
+    { id: 'search', label: 'Search', data: { kind: 'service' } },
+    { id: 'chat', label: 'Chat', data: { kind: 'service' } },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-search', source: 'web', target: 'search' },
+    { id: 'web-chat', source: 'web', target: 'chat' },
+    { id: 'chat-mail', source: 'chat', target: 'mail', label: 'planned' }
+  ]
+}
+const networkStyles: GraphStyleRules<{ kind: string }> = {
+  nodes: [
+    {
+      id: 'kind',
+      appearance: ({ data }) => ({ node: { fill: colorOf(data?.kind) } })
+    }
+  ],
+  edges: [
+    {
+      id: 'planned',
+      when: ({ label }) => label === 'planned',
+      appearance: { edge: { strokeDash: [6, 4] } }
+    }
+  ]
+}
+const planned: GraphLegendItem = {
+  label: 'Planned',
+  color: '#64748b',
+  size: 2,
+  dashed: true,
+  edge: (edge) => edge.label === 'planned'
+}
+const web: GraphLegendItem = { label: 'Start', node: ({ id }) => id === 'web' }
+const kinds: Record<string, string> = { app: 'App', service: 'Service' }
+const kindSection: GraphLegendSection<{ kind: string }> = {
+  title: 'Kind',
+  scale: colors,
+  nodeValue: (node) => node.data?.kind,
+  format: (kind) => (kind === null ? 'Unknown' : kinds[kind]!),
+  items: [web]
+}
+const lineSection: GraphLegendSection = {
+  title: 'Lines',
+  scale: { legend: [{ kind: 'value', input: 'used', output: '#94a3b8' }] },
+  edgeValue: (edge) => (edge.label === 'planned' ? undefined : 'used'),
+  format: () => 'In use',
+  items: [planned]
+}
+type Sections = ReturnType<GraphLegendComponent['sections']>
+const legendSections: Sections = [kindSection, lineSection]
+
 // Your own component inside the graph reaches the engine around it.
 @Component({
   selector: 'center-button',
@@ -143,6 +231,32 @@ class CenterButton {
   }
 }
 
+interface Machine {
+  readonly hall: string
+  readonly load: number
+}
+/** Invented machines with their load in percent. */
+const machines: RawGraph<Machine> = {
+  nodes: [
+    { id: 'press', label: 'Press', data: { hall: 'A', load: 20 } },
+    { id: 'saw', label: 'Saw', data: { hall: 'A', load: 45 } },
+    { id: 'drill', label: 'Drill', data: { hall: 'B', load: 70 } },
+    { id: 'oven', label: 'Oven', data: { hall: 'B', load: 95 } }
+  ],
+  edges: [
+    { id: 'press-saw', source: 'press', target: 'saw' },
+    { id: 'saw-drill', source: 'saw', target: 'drill' },
+    { id: 'drill-oven', source: 'drill', target: 'oven' }
+  ]
+}
+const machineFields: GraphStyleField<Machine>[] = [
+  { label: 'Load', nodeValue: ({ data }) => data?.load },
+  { label: 'Hall', nodeValue: ({ data }) => data?.hall }
+]
+const machineFacets: GraphFilterFacet<Machine>[] = [
+  { label: 'Load', range: true, nodeValue: ({ data }) => data?.load }
+]
+
 @Component({
   selector: 'example-app',
   standalone: true,
@@ -151,11 +265,17 @@ class CenterButton {
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
+    GraphLegendComponent,
     GraphDetailsComponent,
     GraphFilterComponent,
+    GraphHiddenNoteComponent,
+    GraphLoadingComponent,
     GraphMinimapComponent,
+    GraphNeighborhoodComponent,
     GraphPanelComponent,
+    GraphPopoverComponent,
     GraphSearchComponent,
+    GraphStylePickerComponent,
     GraphTimelineComponent
   ],
   template: `
@@ -170,7 +290,7 @@ class CenterButton {
         ariaLabel="Grouped services"
       >
         <graphspotlight-panel><center-button /></graphspotlight-panel>
-        <graphspotlight-controls />
+        <graphspotlight-controls [showMove]="true" />
         <graphspotlight-minimap label="Service overview" />
       </graphspotlight-graph>
     </div>
@@ -243,6 +363,36 @@ class CenterButton {
     </div>
     <output aria-label="Shown year">{{ year() }}</output>
 
+    <h2>Explain colors and lines</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="network"
+        [styleRules]="networkStyles"
+        ariaLabel="Services by kind"
+      >
+        <graphspotlight-legend [sections]="legendSections" />
+      </graphspotlight-graph>
+    </div>
+    <h2>Select a period</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="history"
+        ariaLabel="Services that started in a period"
+      >
+        <graphspotlight-timeline
+          #period
+          [nodeTime]="yearOf"
+          [labels]="{ group: 'Period' }"
+          [selectSpan]="ranged"
+          [defaultSpan]="firstPeriod"
+          [compareSelection]="compared"
+          (spanChange)="years.set($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="moveOn(period)">One year later</button>
+    <output aria-label="Shown period">{{ years().join(' to ') }}</output>
+
     <h2>Find, filter and inspect</h2>
     <div class="graph">
       <graphspotlight-graph
@@ -258,6 +408,11 @@ class CenterButton {
           {{ advice() }}
         </graphspotlight-details>
         <graphspotlight-context-menu [items]="menu" />
+        <graphspotlight-neighborhood
+          [nodeId]="onlyPayments() ? 'payments' : null"
+          [steps]="2"
+          direction="in"
+        />
       </graphspotlight-graph>
     </div>
     <!-- Your own buttons can use the controls too. -->
@@ -265,7 +420,63 @@ class CenterButton {
     <button type="button" (click)="filter.setHidden({ Team: ['Shop'] })">
       Only finance
     </button>
+    <button type="button" (click)="onlyPayments.set(!onlyPayments())">
+      Only what leads to payments
+    </button>
     <output aria-label="Chosen entry">{{ chosen() }}</output>
+
+    <h2>Narrow down and color by data</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="machines" ariaLabel="Machines">
+        <graphspotlight-style-picker
+          #picker
+          [fields]="machineFields"
+          [connections]="true"
+          defaultColorBy="Load"
+          (choiceChange)="change.set('Color: ' + $event.colorBy)"
+        />
+        <graphspotlight-filter
+          #loadFilter
+          position="top-left"
+          [facets]="machineFacets"
+          [hideUnconnected]="true"
+          (rangesChange)="reportLoad($event)"
+        />
+        <graphspotlight-context-menu [items]="hideMenu" />
+        <graphspotlight-hidden-note
+          (hiddenItemsChange)="reportHidden($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="toggleBusy(loadFilter)">
+      Busy machines only
+    </button>
+    <button type="button" (click)="toggleColor(picker)">
+      Color by hall or load
+    </button>
+    <output aria-label="Last change">{{ change() }}</output>
+
+    <h2>Show a popover at a node</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="owned" ariaLabel="Services with a popover">
+        <graphspotlight-loading [delayMs]="200" [labels]="waiting" />
+        <!-- With undefined it belongs to the selected node or edge. -->
+        <graphspotlight-popover
+          [nodeId]="tour()"
+          side="right"
+          [fields]="false"
+          [labels]="{ close: 'Close popover' }"
+          (closed)="tour.set(undefined)"
+          (itemChange)="pointed.set($event)"
+        >
+          {{ owner() }}
+        </graphspotlight-popover>
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="tour.set('ledger')">
+      Point at the ledger
+    </button>
+    <output aria-label="Popover at">{{ pointedName() }}</output>
 
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
@@ -273,6 +484,9 @@ class CenterButton {
       <graphspotlight-graph
         [graph]="live()"
         [graphUpdatePolicy]="updatePolicy"
+        [makeRoom]="true"
+        [(pinnedNodeIds)]="pinned"
+        [pinOnDrag]="true"
         [layout]="ring"
         [rendererFactory]="createRenderer"
         [defaultSelection]="startSelection"
@@ -307,17 +521,53 @@ class CenterButton {
   ]
 })
 class Example {
+  readonly machines = machines
+  readonly machineFields = machineFields
+  readonly machineFacets = machineFacets
+  readonly change = signal('None')
+  readonly hideMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+    getHideMenuItems(engine, target)
+
+  reportLoad({ Load }: GraphFilterRanges): void {
+    this.change.set(Load ? `Load from ${Load[0]}` : 'Every load')
+  }
+  reportHidden({ nodeIds }: GraphHiddenItems): void {
+    this.change.set(`Hidden: ${nodeIds.join(', ') || 'None'}`)
+  }
+  toggleBusy(filter: GraphFilterComponent): void {
+    const isLimited = filter.getRanges()['Load'] !== undefined
+    filter.setRanges(isLimited ? {} : { Load: [50, null] })
+  }
+  toggleColor(picker: GraphStylePickerComponent): void {
+    const isLoad = picker.getChoice().colorBy === 'Load'
+    picker.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+  }
+
   readonly owned = owned
   readonly facets: GraphFilterFacet<Owned>[] = [
     { label: 'Team', nodeValue: ({ data }) => data?.team }
   ]
   readonly shown = signal<GraphItem<Owned> | null>(null)
   readonly chosen = signal('None')
+  readonly onlyPayments = signal(false)
   readonly advice = computed(() => {
     const item = this.shown()
     return item?.type === 'node'
       ? `Ask the ${item.node.data?.team} team`
       : 'A call between two services'
+  })
+  readonly waiting = { loading: 'One moment' }
+  readonly tour = signal<GraphId | undefined>(undefined)
+  readonly pointed = signal<GraphItem<Owned> | null>(null)
+  readonly owner = computed(() => {
+    const item = this.pointed()
+    return item?.type === 'node'
+      ? `Owned by ${item.node.data?.team}`
+      : 'A call between two services'
+  })
+  readonly pointedName = computed(() => {
+    const item = this.pointed()
+    return item?.type === 'node' ? item.node.label : 'None'
   })
   readonly menu = (target: GraphMenuTarget<Owned>) => [
     target.type === 'node' && {
@@ -329,6 +579,16 @@ class Example {
   readonly history = history
   readonly year = signal(2024)
   readonly yearOf = (node: GraphNode<{ year: number }>) => node.data?.year
+  readonly network = network
+  readonly networkStyles = networkStyles
+  readonly legendSections = legendSections
+  readonly ranged: ReturnType<GraphTimelineComponent['selectSpan']> = true
+  readonly compared: ReturnType<GraphTimelineComponent['compareSelection']> =
+    true
+  readonly firstPeriod: ReturnType<GraphTimelineComponent['defaultSpan']> = [
+    2020, 2022
+  ]
+  readonly years = signal<readonly [number, number]>([2020, 2022])
   readonly groups = groups
   readonly team = team
   readonly teams = teams
@@ -346,6 +606,7 @@ class Example {
     createTreeLayout({ nodeGap: 100, levelGap: 80 })
 
   readonly live = signal(orders)
+  readonly pinned = signal<readonly GraphId[]>(['shop'])
   readonly action = signal('None')
   readonly selection =
     signal<ReturnType<GraphComponent['selection']>>(undefined)
@@ -369,7 +630,8 @@ class Example {
     highlightedEdgeIds: ['buy']
   }
   readonly theme: ReturnType<GraphComponent['theme']> = {
-    node: { fill: '#0f766e', stroke: '#134e4a' }
+    node: { fill: '#0f766e', stroke: '#134e4a' },
+    pin: { position: 'top-right', color: '#b45309' }
   }
   readonly selectionLook: ReturnType<GraphComponent['interactionStyles']> = {
     selection: { node: { stroke: '#f59e0b' } }
@@ -377,6 +639,10 @@ class Example {
   readonly styleMode: ReturnType<GraphComponent['interactionStyleMode']> =
     'merge'
 
+  moveOn(timeline: GraphTimelineComponent): void {
+    const span = timeline.getSpan()
+    if (span) timeline.setSpan([span[0] + 1, span[1] + 1])
+  }
   addMail(): void {
     this.live.set(withMail)
   }
