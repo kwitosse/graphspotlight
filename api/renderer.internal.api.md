@@ -179,6 +179,9 @@ function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData,
 // createHtmlNodeLayer
 function createHtmlNodeLayer<N = unknown, E = unknown>(options: HtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// createRecordFilter @hidden
+function createRecordFilter<T extends object>(passes: (record: T) => boolean): (records: readonly T[]) => readonly T[];
+
 // createViewport
 function createViewport(partial?: ViewportPartial): ViewportState;
 
