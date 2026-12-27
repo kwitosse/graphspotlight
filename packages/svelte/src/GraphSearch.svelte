@@ -22,6 +22,7 @@
     edges: props.edges,
     maxResults: props.maxResults,
     zoom: props.zoom,
+    openGroups: props.openGroups,
     labels: props.labels,
     onResult: (item) => props.onresult?.(item),
     ...reportsOf(source)

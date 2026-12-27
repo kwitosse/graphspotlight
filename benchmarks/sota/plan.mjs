@@ -217,6 +217,10 @@ export function createPlan({ quick }) {
             'input',
             { library, nodes, view, events: 60 }
           )
+  add('navigation', quick ? '10000' : '100000', 'navigation', {
+    nodes: quick ? 10_000 : 100_000,
+    runs: 3
+  })
   for (const library of [OWN, `${OWN}-webgl`])
     if (!quick)
       add('leak', library, 'browser', { mode: 'leak', library, nodes: 200 })
