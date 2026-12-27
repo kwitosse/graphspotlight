@@ -1,17 +1,13 @@
 import type { RenderLabel } from '@graphspotlight/renderer'
 
-/** Conservative screen-pixel block of a node label hung below its node. */
-export function estimateNodeLabelBlock(
-  label: Pick<RenderLabel, 'text' | 'style' | 'screenOffset'>,
-  nodeStrokeWidth: number
-): {
-  width: number
-  height: number
-} {
-  const style = label.style
+/** Conservative screen-pixel size of a label with its background and halo. */
+export function estimateLabelSize({
+  text,
+  style
+}: Pick<RenderLabel, 'text' | 'style'>): { width: number; height: number } {
   const lineHeight = style.lineHeight ?? style.fontSize * 1.25
   // Engine has no text metrics; 0.6em per character covers common UI fonts.
-  const natural = Array.from(label.text).length * style.fontSize * 0.6
+  const natural = Array.from(text).length * style.fontSize * 0.6
   const lines =
     style.maxWidth !== undefined && natural > style.maxWidth
       ? Math.min(
@@ -24,16 +20,31 @@ export function estimateNodeLabelBlock(
   const insets = style.backgroundInsets
   const horizontal = (insets?.left ?? padding) + (insets?.right ?? padding)
   const vertical = (insets?.top ?? padding) + (insets?.bottom ?? padding)
+  const halo = Math.max(3, style.fontSize / 3)
+  return {
+    width: width + horizontal + halo,
+    height: lines * lineHeight + vertical + halo
+  }
+}
+
+/** Conservative screen-pixel block of a node label hung below its node. */
+export function estimateNodeLabelBlock(
+  label: Pick<RenderLabel, 'text' | 'style' | 'screenOffset'>,
+  nodeStrokeWidth: number
+): {
+  width: number
+  height: number
+} {
+  const { width, height } = estimateLabelSize(label)
   const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
   // Gap below the body covers the Canvas label anchor before and after VIS-04
   // (#354): half the node outline plus max(5, 0.4em), which is never smaller
   // than the earlier max(4, 0.25em). The halo uses VIS-04's default width,
   // max(3, fontSize / 3). A larger renderer `nodeGap` is not visible here.
   const gap =
-    Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
-  const halo = Math.max(3, style.fontSize / 3)
+    Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, label.style.fontSize * 0.4)
   return {
-    width: width + horizontal + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
-    height: gap + lines * lineHeight + vertical + halo + offsetY
+    width: width + 2 * Math.abs(label.screenOffset?.x ?? 0),
+    height: gap + height + offsetY
   }
 }

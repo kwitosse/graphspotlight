@@ -61,6 +61,7 @@ test.describe('touch navigation', () => {
       'Templates',
       'Common tasks',
       'Test a component',
+      'Explore step by step',
       'Map your records in TypeScript',
       'Map your records in React',
       'Move from another library',

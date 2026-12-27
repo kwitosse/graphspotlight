@@ -238,10 +238,12 @@ export function mountVueEventBridge(
       if (command === 'vue locate') {
         const centered = reference.centerOnNode('store', closeUp)
         const image = reference.exportImage({ pixelRatio: 1 })
+        const vector = reference.exportSvg({ scope: 'graph' })
         publish('located storage', {
           centered,
           zoom: reference.getViewport()?.zoom,
-          image: image?.type
+          image: image?.type,
+          vector: vector?.type
         })
         return
       }

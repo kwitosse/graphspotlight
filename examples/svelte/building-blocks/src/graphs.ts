@@ -1,33 +1,50 @@
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
-import type { GraphEngine } from '@graphspotlight/engine'
+import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
+  getHideMenuItems,
   Graph,
   GraphContextMenu,
   GraphControls,
+  GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
+  GraphLoading,
   GraphMinimap,
+  GraphNeighborhood,
   GraphPanel,
+  GraphPopover,
   GraphSearch,
+  GraphStylePicker,
   GraphTimeline,
   type GraphContextMenuProps,
   type GraphControlsProps,
   type GraphDetailsProps,
   type GraphEngineContext,
+  type GraphLegendItem,
+  type GraphLegendProps,
+  type GraphLegendScale,
+  type GraphLegendSection,
   type GraphFilterExports,
   type GraphFilterProps,
+  type GraphHiddenNoteProps,
   type GraphItem,
+  type GraphLoadingProps,
   type GraphMenuTarget,
   type GraphMinimapProps,
+  type GraphNeighborhoodProps,
   type GraphPanelPosition,
   type GraphPanelProps,
+  type GraphPopoverProps,
   type GraphSearchExports,
   type GraphSearchProps,
   type GraphProps,
+  type GraphStylePickerExports,
+  type GraphStylePickerProps,
   type GraphTimelineExports,
   type GraphTimelineProps
 } from '@graphspotlight/svelte'
@@ -36,11 +53,17 @@ export const parts = {
   Graph,
   GraphContextMenu,
   GraphControls,
+  GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphHiddenNote,
+  GraphLoading,
   GraphMinimap,
+  GraphNeighborhood,
   GraphPanel,
+  GraphPopover,
   GraphSearch,
+  GraphStylePicker,
   GraphTimeline
 }
 
@@ -181,6 +204,10 @@ export function liveOrders(
   return {
     graph,
     graphUpdatePolicy: 'preserve',
+    makeRoom: true,
+    pinnedNodeIds: ['shop'],
+    pinOnDrag: true,
+    onpinnedNodesChange: (ids) => report(`Pinned ${ids.join(', ')}`),
     layout: ring,
     rendererFactory: createRenderer,
     selection,
@@ -193,7 +220,10 @@ export function liveOrders(
       highlightedNodeIds: ['shop', 'orders'],
       highlightedEdgeIds: ['buy']
     },
-    theme: { node: { fill: '#0f766e', stroke: '#134e4a' } },
+    theme: {
+      node: { fill: '#0f766e', stroke: '#134e4a' },
+      pin: { position: 'top-right', color: '#b45309' }
+    },
     interactionStyles: { selection: { node: { stroke: '#f59e0b' } } },
     interactionStyleMode: 'merge',
     onnodeClick: ({ nodeId }) => report(`Clicked ${nodeId}`),
@@ -307,6 +337,107 @@ export function togglePlaying(timeline: GraphTimelineExports): void {
   else timeline.play()
 }
 
+// The colors of the graph and its legend. Scales of the renderer package fit too.
+const colors: GraphLegendScale = {
+  legend: [
+    { kind: 'value', input: 'app', output: '#2563eb' },
+    { kind: 'value', input: 'service', output: '#d97706' },
+    { kind: 'missing', input: null, output: '#64748b' }
+  ]
+}
+const colorOf = (kind?: string) =>
+  String(colors.legend.find(({ input }) => input === (kind ?? null))?.output)
+const network: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { kind: 'app' } },
+    { id: 'search', label: 'Search', data: { kind: 'service' } },
+    { id: 'chat', label: 'Chat', data: { kind: 'service' } },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-search', source: 'web', target: 'search' },
+    { id: 'web-chat', source: 'web', target: 'chat' },
+    { id: 'chat-mail', source: 'chat', target: 'mail', label: 'planned' }
+  ]
+}
+const networkStyles: GraphStyleRules<{ kind: string }> = {
+  nodes: [
+    {
+      id: 'kind',
+      appearance: ({ data }) => ({ node: { fill: colorOf(data?.kind) } })
+    }
+  ],
+  edges: [
+    {
+      id: 'planned',
+      when: ({ label }) => label === 'planned',
+      appearance: { edge: { strokeDash: [6, 4] } }
+    }
+  ]
+}
+export function networkGraph(onready: Change<'onready'>): GraphProps {
+  return {
+    graph: network,
+    styleRules: networkStyles,
+    onready,
+    ariaLabel: 'Services by kind'
+  }
+}
+
+const planned: GraphLegendItem = {
+  label: 'Planned',
+  color: '#64748b',
+  size: 2,
+  dashed: true,
+  edge: (edge) => edge.label === 'planned'
+}
+const web: GraphLegendItem = { label: 'Start', node: ({ id }) => id === 'web' }
+const kinds: Record<string, string> = { app: 'App', service: 'Service' }
+const kindSection: GraphLegendSection<{ kind: string }> = {
+  title: 'Kind',
+  scale: colors,
+  nodeValue: (node) => node.data?.kind,
+  format: (kind) => (kind === null ? 'Unknown' : kinds[kind]!),
+  items: [web]
+}
+const lineSection: GraphLegendSection = {
+  title: 'Lines',
+  scale: { legend: [{ kind: 'value', input: 'used', output: '#94a3b8' }] },
+  edgeValue: (edge) => (edge.label === 'planned' ? undefined : 'used'),
+  format: () => 'In use',
+  items: [planned]
+}
+export const kindLegend: GraphLegendProps = {
+  sections: [kindSection],
+  position: 'top-left'
+}
+/** Outside the graph, the legend needs its engine. */
+export function lineLegend(engine: GraphEngine | null): GraphLegendProps {
+  return { engine, label: 'Line legend', sections: [lineSection] }
+}
+
+export const periodGraph: GraphProps = {
+  graph: history,
+  ariaLabel: 'Services that started in a period'
+}
+export const firstPeriod = [2020, 2022] as const
+export function period(
+  onspanChange: GraphTimelineProps['onspanChange']
+): GraphTimelineProps {
+  return {
+    nodeTime: (node: GraphNode<{ year: number }>) => node.data?.year,
+    labels: { group: 'Period' },
+    selectSpan: true,
+    defaultSpan: firstPeriod,
+    compareSelection: true,
+    onspanChange
+  }
+}
+export function moveOn(timeline: GraphTimelineExports): void {
+  const span = timeline.getSpan()
+  if (span) timeline.setSpan([span[0] + 1, span[1] + 1])
+}
+
 interface Owned {
   team: string
 }
@@ -320,9 +451,19 @@ export const ownedGraph: GraphProps = {
       { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
     ],
     edges: [
-      { id: 'web-orders', source: 'web', target: 'orders' },
-      { id: 'orders-payments', source: 'orders', target: 'payments' },
-      { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+      { id: 'web-orders', source: 'web', target: 'orders', directed: true },
+      {
+        id: 'orders-payments',
+        source: 'orders',
+        target: 'payments',
+        directed: true
+      },
+      {
+        id: 'payments-ledger',
+        source: 'payments',
+        target: 'ledger',
+        directed: true
+      }
     ]
   }
 }
@@ -388,3 +529,120 @@ export const sideMenu = (
   engine,
   items: () => [{ label: 'Nothing to do', disabled: true, onSelect() {} }]
 })
+export const aroundPayments: GraphNeighborhoodProps = {
+  nodeId: 'payments',
+  steps: 2,
+  direction: 'in'
+}
+export const sideNeighborhood = (
+  engine: GraphEngine | null,
+  isOpen: boolean
+): GraphNeighborhoodProps => ({
+  engine,
+  nodeId: isOpen ? 'orders' : null,
+  others: 'fade',
+  fitToView: false
+})
+
+interface Machine {
+  readonly hall: string
+  readonly load: number
+}
+/** Invented machines with their load in percent. */
+const machines: RawGraph<Machine> = {
+  nodes: [
+    { id: 'press', label: 'Press', data: { hall: 'A', load: 20 } },
+    { id: 'saw', label: 'Saw', data: { hall: 'A', load: 45 } },
+    { id: 'drill', label: 'Drill', data: { hall: 'B', load: 70 } },
+    { id: 'oven', label: 'Oven', data: { hall: 'B', load: 95 } }
+  ],
+  edges: [
+    { id: 'press-saw', source: 'press', target: 'saw' },
+    { id: 'saw-drill', source: 'saw', target: 'drill' },
+    { id: 'drill-oven', source: 'drill', target: 'oven' }
+  ]
+}
+const machineFields: GraphStylePickerProps['fields'] = [
+  { label: 'Load', nodeValue: ({ data }: GraphNode<Machine>) => data?.load },
+  { label: 'Hall', nodeValue: ({ data }: GraphNode<Machine>) => data?.hall }
+]
+const machineFacets: GraphFilterProps['facets'] = [
+  {
+    label: 'Load',
+    range: true,
+    nodeValue: ({ data }: GraphNode<Machine>) => data?.load
+  }
+]
+export const machineGraph: GraphProps = {
+  graph: machines,
+  ariaLabel: 'Machines'
+}
+export const machinePicker = (report: Report): GraphStylePickerProps => ({
+  fields: machineFields,
+  connections: true,
+  defaultColorBy: 'Load',
+  onchoiceChange: ({ colorBy }) => report(`Color: ${colorBy}`)
+})
+export const machineFilter = (report: Report): GraphFilterProps => ({
+  position: 'top-left',
+  facets: machineFacets,
+  hideUnconnected: true,
+  onrangesChange: ({ Load }) =>
+    report(Load ? `Load from ${Load[0]}` : 'Every load')
+})
+export const hideMenu: GraphContextMenuProps = {
+  items: (target, engine) => getHideMenuItems(engine, target)
+}
+export const machineNote = (report: Report): GraphHiddenNoteProps => ({
+  onhiddenItemsChange: ({ nodeIds }) =>
+    report(`Hidden: ${nodeIds.join(', ') || 'None'}`)
+})
+/** Next to the graph, each part needs its engine. */
+export const sidePicker = (
+  engine: GraphEngine | null
+): GraphStylePickerProps => ({
+  engine,
+  position: 'static',
+  fields: [
+    { label: 'Team', nodeValue: ({ data }: GraphNode<Owned>) => data?.team }
+  ]
+})
+export const sideNote = (engine: GraphEngine | null): GraphHiddenNoteProps => ({
+  engine,
+  position: 'static'
+})
+export function toggleBusy(filter: GraphFilterExports): void {
+  const isLimited = filter.getRanges().Load !== undefined
+  filter.setRanges(isLimited ? {} : { Load: [50, null] })
+}
+export function toggleColor(picker: GraphStylePickerExports): void {
+  const isLoad = picker.getChoice().colorBy === 'Load'
+  picker.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+}
+
+export const waiting = (
+  children: GraphLoadingProps['children']
+): GraphLoadingProps => ({ delayMs: 200, class: 'loading', children })
+/** Without `nodeId` it belongs to the selected node or edge. */
+export const ownedPopover = (
+  children: GraphPopoverProps['children'],
+  nodeId: string | null,
+  onclose: GraphPopoverProps['onclose'],
+  report: Report
+): GraphPopoverProps => ({
+  ...(nodeId && { nodeId }),
+  side: 'right',
+  class: 'popover',
+  labels: { close: 'Close popover' },
+  children,
+  onclose,
+  onitemChange: (item) =>
+    report(item?.type === 'node' ? String(item.node.label) : 'None')
+})
+/** Outside the graph, it needs the engine and an element around both. */
+export const outsidePopover = (
+  engine: GraphEngine | null
+): GraphPopoverProps => ({ engine, edgeId: 'orders-payments' })
+export const outsideLoading = (
+  engine: GraphEngine | null
+): GraphLoadingProps => ({ engine })

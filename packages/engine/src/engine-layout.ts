@@ -11,12 +11,13 @@ import {
   createLayoutPreviewGate,
   type LayoutPreviewGate
 } from './layout-preview.js'
+import { getSourceNodeSize } from '@graphspotlight/core'
 import {
   hasRoomFor,
   reportLayoutFit,
   validateFitOptions
 } from './engine-camera.js'
-import { fitBounds } from '@graphspotlight/renderer'
+import { fitBounds } from '@graphspotlight/renderer/internal'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   hasCompleteNodeGeometry,
@@ -34,12 +35,15 @@ import type {
 import { createLayoutAbortError } from '@graphspotlight/layouts/runtime'
 import {
   completeLayoutResult,
+  estimateLabelSizes,
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds
 } from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
+import { holdPicture } from './layout-transition.js'
+import { holdPins, pinnedPlaces } from './pins.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphViewIdentity, GraphViewState } from './view.js'
@@ -232,7 +236,9 @@ export async function executeLayout<NodeData, EdgeData>(
   if (layout) for (const suspend of runtime.suspendFilters.values()) suspend()
   const owner = ++runtime.positionOwnerSequence
   runtime.simulation?.cancel('layout-started')
-  runtime.animation?.cancel()
+  // An animated layout takes over from a movement that is still under way.
+  const holds = layout !== undefined && holdPicture(runtime, options.animate)
+  if (!holds || !runtime.layoutTransition) runtime.animation?.cancel()
   assertActive(runtime)
   if (owner !== runtime.positionOwnerSequence)
     throw createLayoutAbortError(
@@ -286,15 +292,35 @@ export async function executeLayout<NodeData, EdgeData>(
       )
   }
   const groups = describeOpenGroups(snapshot.groups)
+  const measuresNodes =
+    nodeGeometryCapability !== 'ignored' &&
+    (capabilities?.measuresNodes === true ||
+      (capabilities?.measuresNodes === 'sized' &&
+        snapshot.nodes.some(
+          ({ attributes }) => getSourceNodeSize(attributes) !== undefined
+        )))
+  const wantsGeometry =
+    runtime.nodeMeasurements.size > 0 ||
+    (groups !== undefined && capabilities?.groups === true)
   const closedGroups = describeClosedGroups(snapshot)
   if (
-    (runtime.nodeMeasurements.size || (groups && capabilities?.groups)) &&
+    (wantsGeometry || measuresNodes || nodeGeometryCapability === 'required') &&
     runtime.layoutGeometry === null &&
     (nodeGeometryCapability !== 'ignored' || wantsArtifacts)
-  )
+  ) {
     runtime.engine.setLayoutGeometry(runtime.engine.createLayoutGeometry())
+    if (!wantsGeometry) runtime.automaticGeometry = runtime.layoutGeometry
+  }
+  // A custom layout that never asked for sizes does not get those that an
+  // earlier built-in layout left behind.
+  const isLeftBehind =
+    runtime.layoutGeometry !== null &&
+    runtime.layoutGeometry === runtime.automaticGeometry &&
+    nodeGeometryCapability !== 'required' &&
+    !measuresNodes &&
+    !wantsGeometry
   const geometry =
-    nodeGeometryCapability === 'ignored' && !wantsArtifacts
+    isLeftBehind || (nodeGeometryCapability === 'ignored' && !wantsArtifacts)
       ? undefined
       : runtime.layoutGeometry
   for (const field of ['edgeRoutes', 'labelPlacements'] as const) {
@@ -320,10 +346,20 @@ export async function executeLayout<NodeData, EdgeData>(
   }
   const abortController =
     capabilities?.abortSignal === true ? new AbortController() : undefined
+  const labelSizes = capabilities?.labelRoom
+    ? estimateLabelSizes(runtime)
+    : undefined
+  const previousPositions = capabilities?.previousPositions
+    ? runtime.arrangedTogether.pictureBefore(layout.name, snapshot.nodes)
+    : undefined
+  const fixedNodes = pinnedPlaces(runtime, snapshot)
   const context: LayoutRunContext = Object.freeze({
     ...(geometry === undefined || geometry === null ? {} : { geometry }),
     ...(groups && { groups }),
+    ...(labelSizes && { labelSizes }),
+    ...(previousPositions && { previousPositions }),
     ...(closedGroups && { closedGroups }),
+    ...(fixedNodes && { fixedNodes }),
     output: Object.freeze(output),
     ...(abortController && { signal: abortController.signal })
   })
@@ -342,7 +378,11 @@ export async function executeLayout<NodeData, EdgeData>(
     snapshot.view,
     abortController
   )
-  if (capabilities?.edgeRoutesByDefault) run.keepsUnmovedRoutes = true
+  if (
+    capabilities?.edgeRoutesByDefault &&
+    nodeGeometryCapability !== 'required'
+  )
+    run.keepsUnmovedRoutes = true
   if (request) request.run = run
   if (request?.preview) run.preview = request.preview
   runtime.activeLayoutRuns.set(runId, run)
@@ -450,6 +490,12 @@ export async function executeLayout<NodeData, EdgeData>(
     }
 
     validateRequestedArtifactUpdates(result, capabilities, output)
+    // Pins may have changed during the run.
+    const pins = pinnedPlaces(runtime, snapshot)
+    if (pins) {
+      validateLayoutResultForView(result, snapshot)
+      result = holdPins(runtime, result, snapshot, pins)
+    }
 
     let restorePositions: LayoutNodePosition[] | null = null
     if (run.preview) {
@@ -554,7 +600,12 @@ export async function executeLayout<NodeData, EdgeData>(
       false
     )
     runtime.lifecycleEvents.finishPendingDestroy()
-    if (!runtime.destroyed) reportLayoutFit(runtime, camera)
+    if (!runtime.destroyed)
+      reportLayoutFit(
+        runtime,
+        camera,
+        runtime.layoutTransition?.camera ?? undefined
+      )
 
     return Object.freeze({
       ...application,

@@ -292,7 +292,7 @@ export function checkExamples(blocks, { installed } = {}) {
     const types = Object.entries(context).filter(
       ([name]) => /^[A-Z]/.test(name) && !names.has(name)
     )
-    const typeNames = types.map(([name]) => name.replace(/<.*/, ''))
+    const typeNames = types.map(([name]) => name.split('<', 1)[0])
     const missing = new Map(
       first[index]
         .filter(({ code }) => missingName.has(code))
@@ -454,7 +454,7 @@ export function checkCommands(blocks) {
       ))
         if (here && !existsSync(path.join(root, file)))
           problems.push(`${at} ${file} does not exist`)
-      for (const [name] of text.matchAll(/@graphspotlight\/[a-z-]+/g))
+      for (const [name] of text.matchAll(/@graphspotlight\/[a-z][a-z\d-]*/g))
         if (!packages.has(name)) problems.push(`${at} ${name} is not a package`)
     })
   }

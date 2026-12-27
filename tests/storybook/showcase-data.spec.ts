@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { inflateSync } from 'node:zlib'
 
 import { expect, test, type Page } from '@playwright/test'
 
@@ -194,6 +195,56 @@ test('the files from the server can be opened and downloaded', async ({
     const bytes = await readFile(await download.path(), 'latin1')
     expect(bytes.slice(0, 200)).toContain(start)
   }
+})
+
+test('a graph downloads as a PDF with letters, lines and pictures of names', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=tour-pdf--download-as-pdf&viewMode=story'
+  )
+  const waiting = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PDF' }).click()
+  const download = await waiting
+  expect(download.suggestedFilename()).toBe('world-tour.pdf')
+  const file = await readFile(await download.path())
+  const latin = file.toString('latin1')
+  expect(latin).toMatch(/^%PDF-1\.7\n/)
+  expect(latin).toMatch(/startxref\n\d+\n%%EOF\n$/)
+
+  const streams = [
+    ...latin.matchAll(/<<([^\n]*)\/Length (\d+)>>\nstream\n/g)
+  ].map((match) => {
+    const start = match.index + match[0].length
+    const data = file.subarray(start, start + Number(match[2]))
+    return {
+      dictionary: match[1],
+      data: match[1].includes('/FlateDecode') ? inflateSync(data) : data
+    }
+  })
+  const text = streams
+    .filter(({ dictionary }) => !dictionary.includes('/Image'))
+    .map(({ data }) => data.toString('latin1'))
+    .join('\n')
+  const hex = (value: string) => Buffer.from(value, 'latin1').toString('hex')
+  expect(text).toContain(`<${hex('Berlin')}> Tj`)
+  expect(text).toContain(`<${hex('São Paulo')}> Tj`)
+  // Hidden text over the pictures: 東, and the first letter of Αθήνα.
+  expect(text).toContain('<6771>')
+  expect(text).toContain('<0391>')
+
+  // Athens, Cairo, Mumbai and Tokyo, each with letters on a clear background.
+  const masks = streams.filter(({ dictionary }) =>
+    dictionary.includes('/DeviceGray')
+  )
+  expect(masks).toHaveLength(4)
+  for (const { data } of masks) {
+    expect(data.includes(0)).toBe(true)
+    expect(data.filter((alpha) => alpha === 255).length).toBeGreaterThan(200)
+  }
+  await expect(page.locator('.toolbar output')).toContainText(
+    'Αθήνα, القاهرة, मुंबई, 東京'
+  )
 })
 
 test('a wide graph prints as two pages', async ({ page }) => {

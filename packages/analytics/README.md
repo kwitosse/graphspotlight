@@ -27,6 +27,8 @@ Included helpers:
 - bounded neighborhood traversal with hop distances and exact parent-edge paths
 - weighted shortest paths with exact edge IDs
 - loopless k-shortest route alternatives (Yen) with a work budget
+- `findPaths`: paths whose consecutive edges fit together, for example payments in
+  time order, with edge IDs and limits for steps, results and work
 - maximum flow (Edmonds–Karp) with per-edge flow, route decomposition and the
   minimum cut; unit capacity counts edge-disjoint routes
 - strongly connected components, cycle diagnostics and topological ordering
@@ -103,6 +105,20 @@ Both return `null` for missing endpoints, validate every weight/capacity and
 stop at `maxEdgeVisits`. A budget stop keeps only proven routes
 (`status: 'edges'`) or a valid partial flow without a minimum cut. See the
 specification.
+
+## Paths in time order
+
+```ts
+import { findPaths } from '@graphspotlight/analytics'
+
+const result = findPaths(snapshot, 'card', 'shop', {
+  canContinue: (previous, next) => next.data!.time >= previous.data!.time,
+  maxSteps: 6
+})
+result?.paths[0]?.edgeIds // the exact edges, also between parallel ones
+```
+
+See [the guide](../../docs/guides/analytics.md#find-paths-in-time-order).
 
 ## Shortest-path centrality
 

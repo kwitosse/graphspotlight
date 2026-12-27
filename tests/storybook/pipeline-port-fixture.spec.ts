@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { pictureSettled } from '../e2e/support/paint.js'
 
 test('routes the pipeline in two orientations and retains the last published diagram after refusal', async ({
   page
@@ -27,7 +28,7 @@ test('routes the pipeline in two orientations and retains the last published dia
   await expect(result).toHaveText('Applied the permitted alternate.')
   await expect(page.getByText('Displayed layout: Vertical')).toBeVisible()
   await expect.poll(image).not.toEqual(horizontal)
-  const accepted = await image()
+  const accepted = await pictureSettled(canvas)
 
   await requirement.selectOption('blocked')
   await run.click()
@@ -40,7 +41,7 @@ test('routes the pipeline in two orientations and retains the last published dia
     .getByText('Port assignments and diagnostics', { exact: true })
     .click()
   await expect(page.getByLabel('Pipeline diagnostics')).toContainText(
-    'This ELK adapter does not map semantic anchors or port constraints to ELK ports.'
+    'ELK needs to know the ports. Pass a function as the ports option that returns the sides of each edge.'
   )
   await page.getByText('Copyable example', { exact: true }).click()
   await expect(page.locator('details pre code')).toContainText(

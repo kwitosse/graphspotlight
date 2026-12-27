@@ -1,9 +1,9 @@
+import type { PickResult, WorldPoint } from '@graphspotlight/renderer'
 import {
   screenToWorld,
   graphScreenPoint,
-  type PickResult,
-  type WorldPoint
-} from '@graphspotlight/renderer'
+  isCardTarget
+} from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
 import {
@@ -45,10 +45,11 @@ export interface GraphContextMenuOptions<
 > {
   /**
    * The entries for a node, an edge or the background. Without entries, the
-   * browser shows its own menu.
+   * browser shows its own menu. Pass the engine on to `getHideMenuItems`.
    */
   readonly items: (
-    target: GraphMenuTarget<NodeData, EdgeData>
+    target: GraphMenuTarget<NodeData, EdgeData>,
+    engine: GraphEngine<NodeData, EdgeData>
   ) => readonly GraphMenuEntry[]
   /** Translate the names that screen readers announce. */
   readonly labels?: GraphContextMenuTexts
@@ -90,10 +91,11 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
   let openedAt = engine.getViewport()
   let press: { id: number; x: number; y: number; timer: number } | null = null
 
-  /** The surface or its drawing, but not a panel above it. */
+  /** The surface, its drawing or a node card, but not a panel above it. */
   const isGraph = (target: EventTarget | null) => {
     if (target === surface) return true
     const element = target as Element
+    if (isCardTarget(surface, element)) return true
     return (
       element.localName === 'canvas' &&
       (element.parentElement === surface ||
@@ -126,7 +128,7 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
     x: number,
     y: number
   ): boolean {
-    const entries = options.items(target).filter((entry) => !!entry)
+    const entries = options.items(target, engine).filter((entry) => !!entry)
     if (!entries.some((entry) => typeof entry === 'object')) return false
     close(false)
     focusedBefore = (surface.getRootNode() as Document | ShadowRoot)

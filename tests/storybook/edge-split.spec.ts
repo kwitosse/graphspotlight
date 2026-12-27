@@ -1,10 +1,17 @@
 import { expect, test } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from '../e2e/support/clipboard.js'
 
 test('edge split previews a directed port path, rejects, commits and restores in one step', async ({
   page,
-  context
+  context,
+  browserName
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await context.grantPermissions(clipboardPermissions(browserName))
+  await recordClipboardWrites(context)
   await page.goto(
     '/storybook/iframe.html?id=edge-split--insert-node&viewMode=story'
   )
@@ -19,6 +26,7 @@ test('edge split previews a directed port path, rejects, commits and restores in
   const click = (name: string) =>
     page.getByRole('button', { name, exact: true }).click()
 
+  await expect(status).not.toBeEmpty()
   const initial = await report()
   await click('Preview split')
   const preview = await report()
@@ -100,7 +108,7 @@ test('edge split previews a directed port path, rejects, commits and restores in
   await page.getByText('Copyable example', { exact: true }).click()
   await click('Copy code')
   await expect(page.getByText('Copied.', { exact: true })).toBeVisible()
-  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  const copied = await readClipboard(page, browserName)
   expect(copied).toContain('planEdgeSplit(store, request, { ports })')
   expect(copied).toContain('history.commitEdgeSplit(pending)')
 })

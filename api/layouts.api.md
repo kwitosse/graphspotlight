@@ -103,6 +103,7 @@ class CirclePackLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly capabilities: Readonly<{
         edgeRoutes: false;
         labelPlacements: false;
+        measuresNodes: true;
         nodeGeometry: "optional";
     }>;
     constructor(options?: CirclePackLayoutOptions<N, E>);
@@ -140,6 +141,7 @@ interface CirclePackSpacing {
 class CircularLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "circular";
     readonly capabilities: Readonly<{
+        measuresNodes: true;
         nodeGeometry: "optional";
     }>;
     readonly options: ResolvedCircularLayoutOptions;
@@ -203,6 +205,7 @@ class ConcentricLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly capabilities: Readonly<{
         edgeRoutes: false;
         labelPlacements: false;
+        measuresNodes: true;
         nodeGeometry: "optional";
     }>;
     constructor(options?: ConcentricLayoutOptions<N, E>);
@@ -237,6 +240,7 @@ class ConstrainedDagLayout<N = unknown, E = unknown> implements GraphLayout<N, E
     readonly capabilities: Readonly<{
         edgeRoutes: false;
         labelPlacements: false;
+        measuresNodes: true;
         nodeGeometry: "optional";
     }>;
     constructor(options?: ConstrainedDagLayoutOptions);
@@ -514,6 +518,7 @@ interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
 class GridLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "grid";
     readonly capabilities: Readonly<{
+        measuresNodes: true;
         nodeGeometry: "optional";
     }>;
     readonly options: ResolvedGridLayoutOptions;
@@ -530,6 +535,12 @@ interface GridLayoutOptions {
     readonly center?: Point;
 }
 
+// GroupedLayoutOptions
+interface GroupedLayoutOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly layout: GraphLayout<NodeData, EdgeData>;
+    readonly inside?: GraphLayout<NodeData, EdgeData>;
+}
+
 // HierarchicalLayout
 class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "hierarchical";
@@ -538,7 +549,10 @@ class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements Grap
         edgeRoutesByDefault: true;
         groups: true;
         labelPlacements: false;
+        labelRoom: true;
+        measuresNodes: true;
         nodeGeometry: "optional";
+        previousPositions: boolean;
     }>;
     readonly options: ResolvedHierarchicalLayoutOptions;
     constructor(options?: HierarchicalLayoutOptions);
@@ -549,12 +563,25 @@ class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements Grap
 // HierarchicalLayoutDirection
 type HierarchicalLayoutDirection = 'BT' | 'LR' | 'RL' | 'TB';
 
+// HierarchicalLayoutEdgeRouting
+type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal';
+
 // HierarchicalLayoutOptions
 interface HierarchicalLayoutOptions {
     readonly direction?: HierarchicalLayoutDirection;
     readonly rankSpacing?: number;
     readonly nodeSpacing?: number;
     readonly edgeSpacing?: number;
+    readonly edgeRouting?: HierarchicalLayoutEdgeRouting;
+    readonly packComponents?: boolean;
+    readonly keepOrder?: boolean;
+    readonly firstLayer?: readonly GraphId[];
+    readonly lastLayer?: readonly GraphId[];
+    readonly sameLayer?: readonly (readonly GraphId[])[];
+    readonly nodeOrder?: readonly (readonly GraphId[])[];
+    readonly mainPath?: readonly GraphId[];
+    readonly maxLeavesPerLayer?: number;
+    readonly maxLayersPerRow?: number;
     readonly center?: Point;
 }
 
@@ -655,9 +682,12 @@ type LayoutArtifactUpdate<T> = {
 interface LayoutCapabilities {
     readonly abortSignal?: boolean;
     readonly nodeGeometry?: 'ignored' | 'optional' | 'required';
+    readonly measuresNodes?: 'sized' | boolean;
     readonly edgeRoutes?: boolean;
     readonly edgeRoutesByDefault?: boolean;
     readonly labelPlacements?: boolean;
+    readonly labelRoom?: boolean;
+    readonly previousPositions?: boolean;
     readonly groups?: boolean;
 }
 
@@ -843,9 +873,13 @@ class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly capabilities: Readonly<{
         abortSignal: true;
         edgeRoutes: boolean;
-        groups?: true | undefined;
+        edgeRoutesByDefault?: true;
+        groups?: true;
         labelPlacements: boolean;
-        nodeGeometry: "ignored" | "optional" | "required";
+        labelRoom?: true;
+        measuresNodes?: 'sized' | true;
+        nodeGeometry: NonNullable<LayoutCapabilities['nodeGeometry']>;
+        previousPositions?: true;
     }>;
     constructor(options: LayoutPipelineOptions<N, E>);
     run(input: LayoutInput<N, E>, context?: LayoutRunContext): Promise<LayoutPipelineResult>;
@@ -937,7 +971,10 @@ type LayoutRevision = number | string;
 interface LayoutRunContext {
     readonly geometry?: LayoutGeometrySnapshot;
     readonly groups?: readonly LayoutGroup[];
+    readonly labelSizes?: readonly LayoutLabelGeometry[];
+    readonly previousPositions?: readonly LayoutNodePosition[];
     readonly closedGroups?: readonly LayoutClosedGroup[];
+    readonly fixedNodes?: readonly LayoutNodePosition[];
     readonly output?: LayoutOutputRequest;
     readonly signal?: AbortSignal;
 }
@@ -984,6 +1021,7 @@ interface LayoutWorkerInput {
     readonly snapshot: LayoutWorkerSnapshotDto;
     readonly geometry?: LayoutGeometrySnapshot;
     readonly groups?: readonly LayoutGroup[];
+    readonly previousPositions?: readonly LayoutNodePosition[];
     readonly closedGroups?: readonly LayoutClosedGroup[];
     readonly output?: LayoutOutputRequest;
     readonly options?: LayoutWorkerPlainValue;
@@ -1214,6 +1252,7 @@ class ObstacleRouter<NodeData = unknown, EdgeData = unknown> implements GraphLay
     readonly name = "obstacle-router";
     readonly capabilities: Readonly<{
         edgeRoutes: true;
+        edgeRoutesByDefault: true;
         labelPlacements: false;
         nodeGeometry: "required";
     }>;
@@ -1296,6 +1335,7 @@ class RadialLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly capabilities: Readonly<{
         edgeRoutes: false;
         labelPlacements: false;
+        measuresNodes: true;
         nodeGeometry: "optional";
     }>;
     constructor(options?: RadialLayoutOptions);
@@ -1370,10 +1410,20 @@ interface ResolvedGridLayoutOptions {
 
 // ResolvedHierarchicalLayoutOptions
 interface ResolvedHierarchicalLayoutOptions {
+    readonly firstLayer: readonly GraphId[];
+    readonly lastLayer: readonly GraphId[];
+    readonly sameLayer: readonly (readonly GraphId[])[];
+    readonly nodeOrder: readonly (readonly GraphId[])[];
+    readonly mainPath: readonly GraphId[];
+    readonly maxLeavesPerLayer?: number;
+    readonly maxLayersPerRow?: number;
     readonly direction: HierarchicalLayoutDirection;
     readonly rankSpacing: number;
     readonly nodeSpacing: number;
     readonly edgeSpacing: number;
+    readonly edgeRouting: HierarchicalLayoutEdgeRouting;
+    readonly packComponents: boolean;
+    readonly keepOrder: boolean;
     readonly center: Point;
 }
 
@@ -1455,6 +1505,7 @@ class StableHierarchyLayout<N = unknown, E = unknown> implements GraphLayout<N, 
     readonly capabilities: Readonly<{
         edgeRoutes: false;
         labelPlacements: false;
+        measuresNodes: true;
         nodeGeometry: "optional";
     }>;
     constructor(options?: StableHierarchyLayoutOptions);
@@ -1724,6 +1775,9 @@ function createForceSimulation<N = unknown, E = unknown>(options?: ForceSimulati
 
 // createGridLayout
 function createGridLayout<NodeData = unknown, EdgeData = unknown>(options?: GridLayoutOptions): GridLayout<NodeData, EdgeData>;
+
+// createGroupedLayout
+function createGroupedLayout<NodeData = unknown, EdgeData = unknown>(options: GroupedLayoutOptions<NodeData, EdgeData>): GraphLayout<NodeData, EdgeData>;
 
 // createHierarchicalLayout
 function createHierarchicalLayout<NodeData = unknown, EdgeData = unknown>(options?: HierarchicalLayoutOptions): HierarchicalLayout<NodeData, EdgeData>;

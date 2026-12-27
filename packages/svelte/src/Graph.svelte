@@ -15,6 +15,8 @@
   import {
     awaitsFirstLayout,
     centerGraphOnNode,
+    createGraphPins,
+    roomOptions,
     finishLayout,
     isArranging,
     onLayoutFit,
@@ -24,27 +26,11 @@
     updateGraphViewport,
     type GraphPresentation
   } from '@graphspotlight/engine/internal'
-  import {
-    attachGraphInput,
-    attachGraphItemList,
-    type GraphDomInputHandle,
-    type GraphItemListHandle,
-    createGraphInputEvents,
-    createHighlightState,
-    createSelectionState,
-    highlightToInteractionRenderState,
-    resolveGraphInputPolicy,
-    selectionToInteractionRenderState,
-    type SelectionState
-  } from '@graphspotlight/interactions'
+  import type { GraphDomInputHandle, GraphItemListHandle, SelectionState } from '@graphspotlight/interactions'
+  import { attachGraphInput, attachGraphItemList, createGraphInputEvents, createHighlightState, createSelectionState, highlightToInteractionRenderState, resolveGraphInputPolicy, selectionToInteractionRenderState } from '@graphspotlight/interactions/internal'
   import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
-  import {
-    CanvasGraphRenderer,
-    createViewport,
-    exportGraphImage,
-    type GraphRenderer,
-    type ViewportState
-  } from '@graphspotlight/renderer'
+  import type { GraphRenderer, ViewportState } from '@graphspotlight/renderer'
+  import { OnDemandCanvasGraphRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphspotlight/renderer/internal'
   import { graphHosts, setGraphEngine } from './host.js'
   import type { GraphHandle, GraphProps } from './props.js'
 
@@ -108,6 +94,8 @@
     if (props.onerror) props.onerror(error)
     else console.error(error)
   }
+
+  const pins = createGraphPins((ids) => props.onpinnedNodesChange?.(ids))
 
   const structure = createGraphStructure({
     onChange: () => (ownCollapse += 1),
@@ -189,7 +177,7 @@
     keptViewport = null
     framing = undefined
     try {
-      renderer = factory?.() ?? new CanvasGraphRenderer()
+      renderer = factory?.() ?? new OnDemandCanvasGraphRenderer()
       applied = presentation()
       appliedTheme = theme
       appliedStyles = [interactionStyles, interactionStyleMode]
@@ -215,7 +203,8 @@
         ),
         interactionStyles,
         interactionStyleMode,
-        ...applied
+        ...applied,
+        ...pins.engineOptions(props)
       })
     } catch (error) {
       failed = true
@@ -250,7 +239,8 @@
           ? graph
           : positionMemory.prepare(graph, {
               groups: presentation().viewGroups,
-              view: mounted.viewSnapshot()
+              view: mounted.viewSnapshot(),
+              ...roomOptions(mounted, props.graph, props.makeRoom)
             })
       },
       onDeferredGraphUpdateError: report,
@@ -274,6 +264,7 @@
       props.onviewportChange?.(viewport, 'layout')
     )
     const unsubscribe = mounted.onAny((event) => props.ongraphEvent?.(event))
+    const detachPins = pins.attach(mounted)
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
       input = null
@@ -289,6 +280,7 @@
         ownFollower.dispose()
         unmountStructure?.()
         unsubscribe()
+        detachPins()
         detach()
       } finally {
         mounted.destroy()
@@ -402,6 +394,17 @@
     if (engine) untrack(() => follower?.update(options))
   })
 
+  $effect(() => {
+    const { pinnedNodeIds, pinOnDrag } = props
+    untrack(() => {
+      try {
+        pins.update({ pinnedNodeIds, pinOnDrag })
+      } catch (error) {
+        report(error)
+      }
+    })
+  })
+
   // A drawn frame also updates the highlight that follows the selection.
   let appliedNeighbors = untrack(() => neighborsFollow())
   function neighborsFollow() {
@@ -426,6 +429,11 @@
     const requested = layoutRequest !== handledLayoutRequest
     const settled = first && restored
     let needsLayout = !preserve || (first && !settled) || layoutChanged || requested
+    // The positions of an old layout are no reason to keep them.
+    const anew =
+      !first &&
+      layoutChanged &&
+      graph.nodes.every(({ position }) => position === undefined)
     let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
     try {
       if (appliedGraph !== graph) {
@@ -491,12 +499,16 @@
             }
             return job.finished
           },
-          () => current
+          () => current,
+          {
+            ...layoutOptions,
+            ...(fit !== undefined && { fitToView: fit })
+          }
         )
       } else if (chosen === undefined) {
         const job = startInitialLayout(mounted, {
           ...layoutOptions,
-          rearrange,
+          rearrange: rearrange || anew,
           ...(fit !== undefined && { fitToView: fit })
         })
         if (job) {
@@ -623,6 +635,9 @@
 
   export const exportImage: GraphHandle['exportImage'] = (options) =>
     mountedRenderer && exportGraphImage(mountedRenderer, options)
+
+  export const exportSvg: GraphHandle['exportSvg'] = (options) =>
+    mountedRenderer && exportGraphSvg(mountedRenderer, options)
 
   export const fitToView: GraphHandle['fitToView'] = (options) => {
     const viewport = engine?.fitToView(options) ?? null

@@ -1,10 +1,10 @@
 import * as React from 'react'
-import {
-  attachGraphResultList,
-  type GraphResultListState,
-  type GraphResultListOptions,
-  type GraphResultListHandle
+import type {
+  GraphResultListState,
+  GraphResultListOptions,
+  GraphResultListHandle
 } from '@graphspotlight/interactions'
+import { attachGraphResultList } from '@graphspotlight/interactions/internal'
 
 export interface GraphResultListProps extends GraphResultListOptions {
   readonly state: GraphResultListState

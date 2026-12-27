@@ -279,3 +279,124 @@ describe('serializeCsvGraph', () => {
     })
   })
 })
+
+describe('serializeCsvGraph with data fields', () => {
+  const day = new Date('2026-05-04T03:02:01Z')
+  const graph: RawGraph = {
+    nodes: [
+      { id: 'a', label: 'A', data: { team: 'Web, shop', cpu: -0.5, up: true } },
+      { id: 'b', data: { team: '=1+1', since: day, tags: ['x', 'y'] } },
+      { id: 'c', data: { cpu: 7n, team: null, owner: { name: 'Zoë' } } },
+      { id: 'd' }
+    ],
+    edges: [
+      { id: 'ab', source: 'a', target: 'b', data: { since: 2020 } },
+      { id: 'bc', source: 'b', target: 'c' }
+    ]
+  }
+  const nodeIssue = (value: unknown, nodeFields: 'all' | string[] = 'all') =>
+    serializeCsvGraph({ nodes: [{ id: 'a', data: { value } }] }, { nodeFields })
+
+  it('names the data that is not in the tables', () => {
+    const result = serializeCsvGraph(graph)
+    if (!result.ok) throw new Error('No export')
+    expect(result.nodes.text).toBe('id,label\r\na,A\r\nb,\r\nc,\r\nd,\r\n')
+    expect(result.omittedFields).toEqual({
+      nodes: ['team', 'cpu', 'up', 'since', 'tags', 'owner'],
+      edges: ['since']
+    })
+  })
+
+  it('writes every field, and reads it back as text', () => {
+    const result = serializeCsvGraph(graph, {
+      nodeFields: 'all',
+      edgeFields: 'all'
+    })
+    if (!result.ok) throw new Error('No export')
+    expect(result.nodes.text.split('\r\n')).toEqual([
+      'id,label,team,cpu,up,since,tags,owner',
+      'a,A,"Web, shop",-0.5,true,,,',
+      'b,,=1+1,,,2026-05-04T03:02:01.000Z,"[""x"",""y""]",',
+      'c,,,7,,,,"{""name"":""Zoë""}"',
+      'd,,,,,,,',
+      ''
+    ])
+    expect(result.edges.text).toBe(
+      'id,source,target,directed,label,since\r\nab,a,b,true,,2020\r\nbc,b,c,true,,\r\n'
+    )
+    expect(result.omittedFields).toEqual({ nodes: [], edges: [] })
+    const again = parseCsvGraph(result)
+    if (!again.ok) throw new Error('No import')
+    expect(again.graph.nodes[0]!.data).toMatchObject({
+      team: 'Web, shop',
+      cpu: '-0.5'
+    })
+    // An imported graph has its columns as data. They are not written twice.
+    const second = serializeCsvGraph(again.graph, {
+      nodeFields: 'all',
+      edgeFields: 'all'
+    })
+    expect(second).toEqual(result)
+  })
+
+  it('writes a chosen list in its order', () => {
+    const result = serializeCsvGraph(graph, {
+      nodeFields: ['cpu', 'team', 'cpu', 'unknown'],
+      spreadsheetSafe: true
+    })
+    if (!result.ok) throw new Error('No export')
+    // Numbers stay numbers. Only text can be a formula.
+    expect(result.nodes.text).toBe(
+      'id,label,cpu,team,unknown\r\na,A,-0.5,"Web, shop",\r\nb,,,\'=1+1,\r\nc,,7,,\r\nd,,,,\r\n'
+    )
+    expect(result.omittedFields).toEqual({
+      nodes: ['up', 'since', 'tags', 'owner'],
+      edges: ['since']
+    })
+  })
+
+  it('never writes two columns of one name', () => {
+    const result = serializeCsvGraph(
+      {
+        nodes: [
+          { id: 1, label: 'New name', data: { id: 1, label: 'Old', ' ': 2 } },
+          { id: 2, data: ['no', 'names'] }
+        ]
+      },
+      { nodeFields: 'all' }
+    )
+    if (!result.ok) throw new Error('No export')
+    expect(result.nodes.text).toBe('id,label\r\n1,New name\r\n2,\r\n')
+    expect(result.omittedFields.nodes).toEqual(['label', ' ', 'data'])
+    const formulas = serializeCsvGraph(
+      { nodes: [{ id: 'a', data: { '=x': 1, "'=x": 2 } }] },
+      { nodeFields: 'all', spreadsheetSafe: true }
+    )
+    expect(formulas).toMatchObject({
+      nodes: { text: "id,label,'=x\r\na,,1\r\n" },
+      omittedFields: { nodes: ["'=x"] }
+    })
+  })
+
+  it('reports values without a text and wrong options', () => {
+    const loop: Record<string, unknown> = {}
+    loop.self = loop
+    for (const value of [() => 1, Symbol('x'), loop]) {
+      expect(nodeIssue(value)).toMatchObject({
+        ok: false,
+        issues: [
+          { code: 'INVALID_NODE', table: 'nodes', itemId: 'a', field: 'value' }
+        ]
+      })
+      expect(nodeIssue(value, [])).toMatchObject({
+        ok: true,
+        omittedFields: { nodes: ['value'] }
+      })
+    }
+    for (const wrong of ['team', [1], null])
+      expect(nodeIssue(1, wrong as never)).toMatchObject({
+        ok: false,
+        issues: [{ code: 'CSV_OPTIONS', field: 'nodeFields' }]
+      })
+  })
+})

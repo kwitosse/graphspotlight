@@ -1,11 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   createCircularLayout,
   createForceLayout,
   createRadialLayout,
   createTreeLayout
 } from '@graphspotlight/layouts'
-import { Graph, type GraphRef } from '@graphspotlight/react'
+import { Graph } from '@graphspotlight/react'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { Choice } from '../Example'
 import { useLook, type Tone } from './look'
@@ -75,12 +75,15 @@ const options = Object.entries(layouts).map(([value, { label }]) => ({
   value: value as LayoutName,
   label
 }))
-const fitToView = { padding: 32, extent: 'rendered' } as const
+// Every node moves from its old place to the new one, and the camera follows.
+const layoutOptions = {
+  animate: true,
+  fitToView: { padding: 32, extent: 'rendered' }
+} as const
 
 export function ChooseLayout() {
   const look = useLook()
   const [name, setName] = useState<LayoutName>('tree')
-  const graphRef = useRef<GraphRef>(null)
   const styleRules = useMemo(
     () => ({
       nodes: [
@@ -102,15 +105,6 @@ export function ChooseLayout() {
     [look]
   )
 
-  async function arrange(next: LayoutName) {
-    setName(next)
-    const engine = graphRef.current?.getEngine()
-    if (!engine) return
-    // Calculate the new positions, then move every node there.
-    const result = await layouts[next].layout.run(engine.viewSnapshot())
-    engine.animateLayoutResult(result, { durationMs: 700, fitToView })
-  }
-
   return (
     <>
       <div className="toolbar">
@@ -118,7 +112,7 @@ export function ChooseLayout() {
           label="Layout"
           options={options}
           value={name}
-          onChange={arrange}
+          onChange={setName}
         />
         <ul className="legend end">
           {families.map(({ name, tone }) => (
@@ -135,15 +129,13 @@ export function ChooseLayout() {
         </ul>
       </div>
       <Graph
-        ref={graphRef}
         className="surface"
         style={narrow ? { height: 560 } : undefined}
         rendererFactory={rendererFactory}
         ariaLabel="European languages and their families"
         graph={graph}
-        graphUpdatePolicy="preserve"
-        layout={layouts.tree.layout}
-        fitToViewOnLayout={fitToView}
+        layout={layouts[name].layout}
+        layoutOptions={layoutOptions}
         theme={look.theme}
         interactionStyles={look.interactionStyles}
         styleRules={styleRules}

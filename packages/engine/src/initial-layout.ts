@@ -1,6 +1,11 @@
 import type { GraphLayout } from '@graphspotlight/layouts'
 
-import { awaitsHostSize, FIT_MAX_ZOOM } from './engine-camera.js'
+import {
+  awaitsHostSize,
+  FIT_MAX_ZOOM,
+  FIT_PADDING,
+  resolveLayoutFit
+} from './engine-camera.js'
 import { measureContainer } from './engine-lifecycle.js'
 import type {
   GraphEngineLayoutHandle,
@@ -10,9 +15,8 @@ import type {
 } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
 import type { EngineState } from './engine-state.js'
+import { holdPicture } from './layout-transition.js'
 
-// The rendered fit needs room for this padding on both sides.
-const FIT_PADDING = 24
 // The boxes and names of open groups reach past their nodes.
 const GROUP_FIT_PADDING = 80
 
@@ -42,6 +46,8 @@ export interface GraphInitialLayoutHandle {
  * without a size, for example in a hidden tab, is framed once it has one. The
  * framework bindings use this when the application supplies no layout.
  *
+ * Pinned nodes keep their place and do not count as placed.
+ *
  * With `rearrange`, it also starts when some nodes are already placed, for
  * example after a filter revealed more of them. Placed nodes are its starting
  * point and can move.
@@ -62,8 +68,20 @@ export function startInitialLayout<NodeData, EdgeData>(
   const state = engine['state']
   const layout: GraphLayout<NodeData, EdgeData> & { structure?: number } = {
     name: 'force',
-    capabilities: { abortSignal: true, nodeGeometry: 'optional' },
+    capabilities: {
+      abortSignal: true,
+      nodeGeometry: 'optional',
+      // Measuring every text of a large graph would keep the page waiting.
+      get labelRoom() {
+        return engine.snapshot().nodes.length <= 100
+      }
+    },
     async run(input, context) {
+      if (context?.fixedNodes && !rearrange) {
+        // Pinned nodes alone are no picture to start from.
+        const nodes = input.nodes.map((node) => ({ ...node, position: null }))
+        input = { ...input, nodes }
+      }
       kernel ??= await import('./initial-layout-kernel.js')
       const { groups } = engine.viewSnapshot()
       layout.structure = kernel.describeStructure(input, context, groups)
@@ -81,14 +99,18 @@ export function startInitialLayout<NodeData, EdgeData>(
     startOptions: GraphEngineScopedLayoutOptions
   ): GraphEngineLayoutHandle | undefined => {
     const { nodes } = engine.snapshot()
+    const isPinned = (node: (typeof nodes)[number]) =>
+      node.position !== null && state.pins.has(node.key)
     if (
       nodes.length < 2 ||
-      (!rearrange && nodes.some((node) => node.position !== null))
+      nodes.every(isPinned) ||
+      (!rearrange &&
+        nodes.some((node) => node.position !== null && !isPinned(node)))
     )
       return undefined
     const { activeLayouts, simulation } = engine.getDiagnostics().runtime
-    if (activeLayouts > 0 || simulation !== null || state.animation !== null)
-      return undefined
+    if (activeLayouts > 0 || simulation !== null) return undefined
+    if (state.animation !== null && !state.layoutTransition) return undefined
     const { width, height } = engine.getViewport()
     const wanted = engine
       .viewSnapshot()
@@ -127,7 +149,10 @@ export function startInitialLayout<NodeData, EdgeData>(
     if (job === undefined) stopListening()
   }
   if (job === undefined) return undefined
-  const reveal = concealGraph(state)
+  // An animated layout starts from the picture that is on screen.
+  const reveal = holdPicture(state, options.animate)
+    ? () => {}
+    : concealGraph(state)
   let cancelled = false
   const finish = async (): Promise<GraphEngineLayoutRun | null> => {
     try {
@@ -167,10 +192,19 @@ export function startInitialLayout<NodeData, EdgeData>(
  * does. While the graph is empty, filtered out, not placed yet or its host has
  * no room, it waits. It moves the camera at most once, and never after
  * something else has moved it.
+ *
+ * With `afterLayout`, it waits for the first layout that the application runs.
+ * It then frames the result if a node would be cut off. A layout with its own
+ * `fitToView` needs no help.
  */
 export function frameInitialGraph<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
-  { fitToView }: Pick<GraphEngineLayoutOptions, 'fitToView'> = {}
+  {
+    fitToView,
+    afterLayout = false
+  }: Pick<GraphEngineLayoutOptions, 'fitToView'> & {
+    readonly afterLayout?: boolean
+  } = {}
 ): { readonly pending: boolean } {
   const { center, zoom } = engine.getViewport()
   const cameraMoved = () => {
@@ -181,16 +215,7 @@ export function frameInitialGraph<NodeData, EdgeData>(
       now.center.y !== center.y
     )
   }
-  const fit =
-    typeof fitToView === 'object'
-      ? fitToView
-      : fitToView
-        ? {}
-        : ({
-            padding: FIT_PADDING,
-            extent: 'rendered',
-            maxZoom: FIT_MAX_ZOOM
-          } as const)
+  const fit = resolveLayoutFit(fitToView || true, Infinity)
   const padding = (side: 'top' | 'right' | 'bottom' | 'left') =>
     typeof fit.padding === 'number' ? fit.padding : (fit.padding?.[side] ?? 0)
 
@@ -221,6 +246,27 @@ export function frameInitialGraph<NodeData, EdgeData>(
     return true
   }
 
+  if (afterLayout) {
+    let waiting = fitToView === undefined
+    if (waiting) {
+      const stop = engine.onAnyLifecycle(({ type }) => {
+        if (type === 'layout:completed') {
+          waiting = false
+          stop()
+          if (!cameraMoved() && isCutOff(engine)) engine.fitToView(fit)
+        } else if (type === 'layout:error') {
+          waiting = false
+          stop()
+        }
+      })
+    }
+    return {
+      get pending() {
+        return waiting && !cameraMoved()
+      }
+    }
+  }
+
   let settled = fitToView === false || settle()
   if (!settled) {
     const stop = engine.onLifecycle('render:after', () => {
@@ -236,6 +282,27 @@ export function frameInitialGraph<NodeData, EdgeData>(
       return !settled && !cameraMoved()
     }
   }
+}
+
+/** Whether a placed node reaches out of a view that has a size. */
+function isCutOff<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>
+): boolean {
+  const state = engine['state']
+  const container = state.mountOwner?.container
+  if (!container || measureContainer(container) === null) return false
+  const { center, zoom, width, height } = engine.getViewport()
+  if (Math.min(width, height) <= 2 * FIT_PADDING) return false
+  const { nodes } = state.layoutGeometry ?? engine.createLayoutGeometry()
+  const sizes = new Map(nodes.map(({ key, size }) => [key, size]))
+  return engine.viewSnapshot().nodes.some(({ key, position }) => {
+    const size = sizes.get(key) ?? { width: 0, height: 0 }
+    return (
+      position !== null &&
+      (Math.abs(position.x - center.x) + size.width / 2 > width / 2 / zoom ||
+        Math.abs(position.y - center.y) + size.height / 2 > height / 2 / zoom)
+    )
+  })
 }
 
 /**

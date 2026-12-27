@@ -111,6 +111,23 @@ describe('WebGL scene', () => {
     expect(resolve('nonsense')).toEqual([0, 0, 0, 1])
   })
 
+  it('passes on the smallest size of nodes', () => {
+    const sizeOf = (style: object) => {
+      const { engine, current } = capture({
+        nodes: [{ id: 'a', attributes: { 'graphora:style': style } }],
+        edges: []
+      })
+      const { nodes } = buildWebGLScene(current(), colors)
+      engine.destroy()
+      return nodes[NODE_INSTANCE_FLOATS - 1]
+    }
+    expect(sizeOf({})).toBe(4)
+    expect(sizeOf({ minSize: 9 })).toBe(9)
+    expect(sizeOf({ minSize: 0 })).toBe(0)
+    // An active node keeps the full width of its outline.
+    expect(sizeOf({ minSize: 9, haloWidth: 6 })).toBe(-9)
+  })
+
   it('builds node instances in screen pixels with shared body extents', () => {
     const { current } = capture(triangle)
     const snapshot = current()

@@ -4,10 +4,15 @@ import {
   type GraphSnapshot,
   type NodePositionUpdate
 } from '@graphspotlight/core'
+import type {
+  GraphAnnotations,
+  GraphAnnotationsDocument
+} from '@graphspotlight/renderer'
 import {
+  parseGraphAnnotations,
   createViewport,
   constrainViewportToBounds
-} from '@graphspotlight/renderer'
+} from '@graphspotlight/renderer/internal'
 import type { GraphEngine } from './index.js'
 import {
   GraphViewRuntime,
@@ -24,6 +29,7 @@ import {
   normalizeGrouping,
   type GraphViewGrouping
 } from './grouped-view.js'
+import type { GraphHiddenItems } from './hidden-items.js'
 import { normalizeProjection, type GraphViewProjection } from './projection.js'
 import {
   normalizeEdgeAggregation,
@@ -93,6 +99,12 @@ export interface SavedView {
   readonly projection?: GraphViewProjection | null
   readonly edgeAggregation?: SavedViewEdgeAggregation | null
   readonly presentation?: SavedViewPresentation | null
+  /** Notes, boxes and arrows on the graph. */
+  readonly annotations?: GraphAnnotationsDocument | null
+  /** The pinned nodes. Left out when there are none. */
+  readonly pinnedNodeIds?: readonly GraphId[]
+  /** What `hideItems` has hidden. Left out when nothing is. */
+  readonly hiddenItems?: GraphHiddenItems
   readonly interaction: {
     readonly selectedNodeIds: readonly GraphId[]
     readonly selectedEdgeIds: readonly GraphId[]
@@ -110,6 +122,12 @@ export interface SavedViewFilterCodec<N = unknown, E = unknown> {
   ) => GraphViewFilter<N, E>
 }
 export interface SavedViewOptions<N = unknown, E = unknown> {
+  /**
+   * The notes, boxes and arrows of the graph. Capturing stores them with the
+   * view, and restoring replaces them. A view that was stored without any
+   * leaves them as they are.
+   */
+  readonly annotations?: GraphAnnotations
   readonly presentationCodec?: SavedViewPresentationCodec<N, E>
   readonly codecs?: readonly SavedViewFilterCodec<N, E>[]
   readonly filterCodecIds?: Readonly<Record<string, string>>
@@ -130,6 +148,7 @@ export type SavedViewRestorePhase =
   | 'interaction'
   | 'camera'
   | 'presentation'
+  | 'annotations'
 export interface SavedViewRestoreResult {
   readonly presentationReport?: SavedViewJson | null
   readonly state: SavedView
@@ -154,6 +173,14 @@ export class SavedViewRestoreError extends Error {
     this.name = 'SavedViewRestoreError'
     this.appliedPhases = Object.freeze([...phases])
   }
+}
+
+/** A registry can have lower limits of its own. */
+const ANNOTATION_LIMITS = {
+  maxAnnotations: 2000,
+  maxTextLength: 65536,
+  maxTotalTextLength: 1048576,
+  maxDocumentLength: 8000000
 }
 
 function fail(field: string): never {
@@ -433,6 +460,10 @@ export function parseSavedView(
       config: descriptor.config as SavedViewJson
     }
   }
+  const annotations =
+    record.annotations === undefined || record.annotations === null
+      ? undefined
+      : parseGraphAnnotations(record.annotations, ANNOTATION_LIMITS)
   const syntheticPositions = positions(
     record.syntheticPositions,
     'syntheticPositions'
@@ -444,6 +475,19 @@ export function parseSavedView(
     if (!configured.has(String(update.id))) fail('syntheticPositions')
   const layoutId =
     record.layoutId === null ? null : text(record.layoutId, 'layoutId')
+  // Files from before pins existed have none.
+  const pinnedNodeIds =
+    record.pinnedNodeIds === undefined
+      ? []
+      : ids(record.pinnedNodeIds, 'pinnedNodeIds')
+  const hidden =
+    record.hiddenItems === undefined
+      ? null
+      : object(record.hiddenItems, 'hiddenItems')
+  const hiddenItems = hidden && {
+    nodeIds: ids(hidden.nodeIds, 'hiddenItems.nodeIds'),
+    edgeIds: ids(hidden.edgeIds, 'hiddenItems.edgeIds')
+  }
   // Rebuild grouping without undefined optional fields so serializing the result
   // remains valid JSON under the core's strict opaque-data serialization rules.
   return freeze({
@@ -461,6 +505,12 @@ export function parseSavedView(
     ...(projection === null ? {} : { projection }),
     ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
     ...(presentation === undefined ? {} : { presentation }),
+    ...(annotations && { annotations }),
+    ...(pinnedNodeIds.length === 0 ? {} : { pinnedNodeIds }),
+    ...(hiddenItems &&
+      hiddenItems.nodeIds.length + hiddenItems.edgeIds.length > 0 && {
+        hiddenItems
+      }),
     interaction: {
       selectedNodeIds: ids(interaction.selectedNodeIds, 'selectedNodeIds'),
       selectedEdgeIds: ids(interaction.selectedEdgeIds, 'selectedEdgeIds'),
@@ -596,9 +646,14 @@ export function captureSavedView<N, E>(
       ? {}
       : { projection: config.projection }),
     ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
+    pinnedNodeIds: engine.getPinnedNodeIds(),
+    hiddenItems: engine.getHiddenItems(),
     ...(capturedPresentation === undefined
       ? {}
       : { presentation: capturedPresentation }),
+    ...(options.annotations && {
+      annotations: options.annotations.capture()
+    }),
     interaction: {
       selectedNodeIds: uniqueIds(interaction.selectedNodeIds),
       selectedEdgeIds: uniqueIds(interaction.selectedEdgeIds),
@@ -637,6 +692,15 @@ export function restoreSavedView<N, E>(
     }
     return [{ id: node.id, position: update.position }]
   })
+  /** The look belongs to the app, so groups keep the one they have now. */
+  const looks = new Map(
+    engine
+      .getViewConfiguration()
+      .grouping?.groups.map(({ id, style, summary }) => [
+        id,
+        { ...(style && { style }), ...(summary && { summary }) }
+      ])
+  )
   const grouping =
     state.grouping === null
       ? undefined
@@ -644,6 +708,7 @@ export function restoreSavedView<N, E>(
           ...state.grouping,
           groups: state.grouping.groups.map((group) => ({
             ...group,
+            ...looks.get(group.id),
             nodeIds: (group.nodeIds ?? []).flatMap((nodeId) => {
               const node = sourceNodes.get(String(nodeId))
               if (node) return [node.id]
@@ -765,6 +830,17 @@ export function restoreSavedView<N, E>(
         ? null
         : keepEdge(state.interaction.focusedEdgeId)
   }
+  const pinnedNodeIds = (state.pinnedNodeIds ?? []).flatMap(
+    (nodeId) => keepNode(nodeId) ?? []
+  )
+  const hiddenItems: GraphHiddenItems = {
+    nodeIds: (state.hiddenItems?.nodeIds ?? []).flatMap(
+      (nodeId) => keepNode(nodeId) ?? []
+    ),
+    edgeIds: (state.hiddenItems?.edgeIds ?? []).flatMap(
+      (edgeId) => keepEdge(edgeId) ?? []
+    )
+  }
   const constraints = engine.getViewportConstraints()
   const requestedViewport = createViewport({
     ...engine.getViewport(),
@@ -778,6 +854,8 @@ export function restoreSavedView<N, E>(
     camera: { center: viewport.center, zoom: viewport.zoom },
     grouping: groupJson(grouping),
     sourcePositions,
+    pinnedNodeIds,
+    hiddenItems,
     interaction
   })
   const phases: SavedViewRestorePhase[] = []
@@ -893,6 +971,7 @@ export function restoreSavedView<N, E>(
       aggregation ?? null
     )
     if (!configured.ok) throw configured.error
+    engine.setHiddenItems(hiddenItems)
     guard(true)
     phases.push(phase)
     phase = 'synthetic-positions'
@@ -902,6 +981,7 @@ export function restoreSavedView<N, E>(
     phases.push(phase)
     phase = 'interaction'
     engine.setInteractionState(interaction)
+    engine.setPinnedNodeIds(pinnedNodeIds)
     guard(true)
     phases.push(phase)
     phase = 'camera'
@@ -945,6 +1025,11 @@ export function restoreSavedView<N, E>(
         interaction: engine.getInteractionState(),
         position: engine.getPositionRevision()
       }
+    }
+    if (options.annotations && state.annotations) {
+      phase = 'annotations'
+      options.annotations.replace(state.annotations.annotations)
+      phases.push(phase)
     }
   } catch (error) {
     failure = new SavedViewRestoreError(phase, phases, error)

@@ -1,17 +1,32 @@
-import type { GraphBounds, InternalGraphId, Point } from '@graphspotlight/core'
+import type {
+  GraphBounds,
+  GraphId,
+  InternalGraphId,
+  Point
+} from '@graphspotlight/core'
 import {
   createLayoutAbortError,
   freezeLayoutGeometrySnapshot,
   type GraphLayout,
   type LayoutEdgeRoute,
   type LayoutGeometrySnapshot,
+  type LayoutGroup,
   type LayoutInput,
   type LayoutNodeGeometry,
   type LayoutNodePosition,
   type LayoutResult,
-  type LayoutRunContext
+  type LayoutRunContext,
+  type ObstaclePortSide
 } from '@graphspotlight/layouts'
 
+import { readElkGroups } from './groups.js'
+import {
+  elkPort,
+  readElkOptions,
+  type ElkLayoutOptionValues,
+  type ElkPortResolver,
+  type ElkRequestPort
+} from './options.js'
 import {
   ElkLayoutUnsupportedError,
   preflightElkLayout,
@@ -51,6 +66,7 @@ export interface ElkJsonEdge {
   readonly sources: readonly string[]
   readonly targets: readonly string[]
   readonly sections?: readonly ElkJsonEdgeSection[]
+  readonly layoutOptions?: Readonly<Record<string, string>>
 }
 
 export interface ElkJsonNode {
@@ -73,7 +89,7 @@ export interface ElkLayoutEngine {
   layout(graph: ElkJsonNode): Promise<ElkJsonNode>
 }
 
-export interface ElkLayoutOptions extends ElkLayoutRequirements {
+export interface ElkLayoutOptions extends Omit<ElkLayoutRequirements, 'ports'> {
   readonly elk: ElkLayoutEngine
   readonly direction?: ElkLayoutDirection
   readonly rankSpacing?: number
@@ -82,6 +98,27 @@ export interface ElkLayoutOptions extends ElkLayoutRequirements {
   readonly edgeRouting?: ElkLayoutEdgeRouting
   readonly modelOrder?: ElkLayoutModelOrder
   readonly center?: Point
+  /**
+   * More options of ELK Layered by their id, for example
+   * `{ 'elk.layered.wrapping.strategy': 'MULTI_EDGE' }`. They win over the
+   * options above. A spacing given here does not grow with node padding.
+   */
+  readonly layoutOptions?: ElkLayoutOptionValues
+  /** ELK options of one node, for example its rank. */
+  readonly nodeLayoutOptions?: (
+    nodeId: GraphId
+  ) => ElkLayoutOptionValues | undefined
+  /** ELK options of one edge, for example its priority. */
+  readonly edgeLayoutOptions?: (
+    edgeId: GraphId
+  ) => ElkLayoutOptionValues | undefined
+  /**
+   * Fixes the ends of edges to a side of their node, and to a place on it. ELK
+   * takes these places into account for the order and the routes. Other ends on
+   * the same node use the middle of the side where the flow enters or leaves.
+   * `true` only asks for ports without giving them, so the run is refused.
+   */
+  readonly ports?: ElkPortResolver | boolean
 }
 
 export interface ResolvedElkLayoutOptions {
@@ -101,6 +138,48 @@ const ELK_DIRECTIONS: Record<ElkLayoutDirection, string> = {
   RL: 'LEFT'
 }
 
+/** A node body, and the room to keep free around it. */
+export interface ElkNodeBox {
+  readonly width: number
+  readonly height: number
+  readonly padding?: LayoutNodeGeometry['padding']
+}
+
+const NO_PADDING = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 })
+
+/** The body of a node with the default style. */
+const UNMEASURED_NODE_SIZE = Object.freeze({ width: 32, height: 32 })
+
+// The defaults of ELK Layered, to which the padding is added.
+const ELK_EDGE_NODE_BETWEEN_LAYERS = 10
+const ELK_SELF_LOOP_SPACING = 10
+const ELK_COMPONENT_SPACING = 20
+
+/** ELK has one distance for all nodes, so the largest padding counts. */
+function largestPadding(
+  boxes: readonly ElkNodeBox[]
+): LayoutNodeGeometry['padding'] {
+  const room = { top: 0, right: 0, bottom: 0, left: 0 }
+  for (const { padding } of boxes)
+    if (padding)
+      for (const side of ['top', 'right', 'bottom', 'left'] as const)
+        room[side] = Math.max(room[side], padding[side])
+  return room
+}
+
+/** What goes to ELK. Its answer is read as plain nodes. */
+interface ElkRequestNode extends ElkJsonNode {
+  readonly ports?: readonly ElkRequestPort[]
+}
+
+/** The sides on which edges enter and leave a node. */
+const FLOW_SIDES = {
+  TB: ['top', 'bottom'],
+  BT: ['bottom', 'top'],
+  LR: ['left', 'right'],
+  RL: ['right', 'left']
+} as const
+
 /**
  * Optional ELK Layered adapter for measured directed graphs. It maps Graphora
  * center coordinates and measured boxes to ELK top-left boxes and back, and can
@@ -115,12 +194,18 @@ export class ElkLayout<
     abortSignal: true,
     nodeGeometry: 'optional' as const,
     edgeRoutes: true,
+    edgeRoutesByDefault: true,
+    groups: true,
     labelPlacements: false
   })
 
   readonly options: ResolvedElkLayoutOptions
   readonly #elk: ElkLayoutEngine
   readonly #requirements: ElkLayoutRequirements
+  readonly #layoutOptions: Readonly<Record<string, string>>
+  readonly #nodeOptions: ElkLayoutOptions['nodeLayoutOptions']
+  readonly #edgeOptions: ElkLayoutOptions['edgeLayoutOptions']
+  readonly #ports: ElkPortResolver | undefined
 
   constructor(options: ElkLayoutOptions) {
     if (
@@ -139,9 +224,14 @@ export class ElkLayout<
       ...(options.fixedNodeKeys === undefined
         ? {}
         : { fixedNodeKeys: Object.freeze([...options.fixedNodeKeys]) }),
-      ...(options.ports === undefined ? {} : { ports: options.ports }),
+      ...(typeof options.ports === 'boolean' ? { ports: options.ports } : {}),
       ...(options.compound === undefined ? {} : { compound: options.compound })
     })
+    this.#layoutOptions = readElkOptions(options.layoutOptions)
+    this.#nodeOptions = options.nodeLayoutOptions
+    this.#edgeOptions = options.edgeLayoutOptions
+    this.#ports =
+      typeof options.ports === 'function' ? options.ports : undefined
     this.options = normalizeElkLayoutOptions(options)
   }
 
@@ -161,50 +251,33 @@ export class ElkLayout<
         : freezeLayoutGeometrySnapshot(context.geometry)
     const geometry = resolveNodeGeometry(snapshot, geometrySnapshot)
     const wantsRoutes =
-      geometrySnapshot !== undefined &&
       context?.output?.edgeRoutes !== undefined &&
       context.output.edgeRoutes !== 'ignore'
     if (context?.output?.labelPlacements === 'required') {
       throw new Error('ELK layout does not support required label placements.')
-    }
-    if (context?.output?.edgeRoutes === 'required' && !wantsRoutes) {
-      throw new Error('ELK layout edge routes require measured node geometry.')
     }
 
     if (snapshot.nodes.length === 0) {
       return freezeResult([], null, geometrySnapshot, wantsRoutes ? [] : null)
     }
 
-    const boxes = snapshot.nodes.map((node) => {
+    const boxes = snapshot.nodes.map((node): ElkNodeBox => {
       const measured = geometry.get(node.key)
-      const size =
-        geometrySnapshot === undefined
-          ? { width: 1, height: 1 }
-          : (measured?.size ?? { width: 0, height: 0 })
-      const padding = measured?.padding ?? {
-        top: 0,
-        right: 0,
-        bottom: 0,
-        left: 0
-      }
       return {
-        size,
-        padding,
-        width: size.width + padding.left + padding.right,
-        height: size.height + padding.top + padding.bottom
+        ...(geometrySnapshot === undefined
+          ? UNMEASURED_NODE_SIZE
+          : (measured?.size ?? { width: 0, height: 0 })),
+        padding: measured?.padding ?? NO_PADDING
       }
     })
-    const request = this.createElkGraph(snapshot, boxes)
+    const request = this.createElkGraph(snapshot, boxes, context?.groups)
     const response = await raceAbort(this.#elk.layout(request), signal)
     throwIfAborted(signal)
 
     const laidOut = readElkNodes(response, snapshot.nodes.length)
     const rawCenters = laidOut.map((node, index): Point => {
-      const box = boxes[index]
-      return {
-        x: node.x + box.padding.left + box.size.width / 2,
-        y: node.y + box.padding.top + box.size.height / 2
-      }
+      const { width, height } = boxes[index]
+      return { x: node.x + width / 2, y: node.y + height / 2 }
     })
     const rawBounds =
       geometrySnapshot === undefined
@@ -267,11 +340,26 @@ export class ElkLayout<
     return freezeResult(positions, bounds, geometrySnapshot, routes)
   }
 
-  /** The exact ELK JSON request for a snapshot; useful for evidence and tests. */
+  /**
+   * The exact ELK JSON request for a snapshot; useful for evidence and tests.
+   * Padding goes into the spacing, so that edges end at the box itself.
+   */
   createElkGraph(
     snapshot: LayoutInput<NodeData, EdgeData>,
-    boxes: readonly { readonly width: number; readonly height: number }[]
+    boxes: readonly ElkNodeBox[],
+    openGroups: readonly LayoutGroup[] = []
   ): ElkJsonNode {
+    const room = largestPadding(boxes)
+    const horizontal =
+      this.options.direction === 'LR' || this.options.direction === 'RL'
+    const width = room.left + room.right
+    const height = room.top + room.bottom
+    const along = horizontal
+      ? Math.max(room.left, room.right)
+      : Math.max(room.top, room.bottom)
+    const across = horizontal
+      ? Math.max(room.top, room.bottom)
+      : Math.max(room.left, room.right)
     const nodeIds = new Map<InternalGraphId, string>(
       snapshot.nodes.map((node, index) => [node.key, `n${String(index)}`])
     )
@@ -279,38 +367,126 @@ export class ElkLayout<
       'elk.algorithm': 'layered',
       'elk.direction': ELK_DIRECTIONS[this.options.direction],
       'elk.randomSeed': '1',
-      'elk.spacing.nodeNode': String(this.options.nodeSpacing),
+      'elk.spacing.nodeNode': String(
+        this.options.nodeSpacing + (horizontal ? height : width)
+      ),
       'elk.layered.spacing.nodeNodeBetweenLayers': String(
-        this.options.rankSpacing
+        this.options.rankSpacing + (horizontal ? width : height)
       ),
       'elk.spacing.edgeEdge': String(this.options.edgeSpacing),
-      'elk.spacing.edgeNode': String(this.options.edgeSpacing),
+      'elk.spacing.edgeNode': String(this.options.edgeSpacing + across),
       'elk.edgeRouting':
         this.options.edgeRouting === 'orthogonal' ? 'ORTHOGONAL' : 'POLYLINE',
+      ...(width + height > 0 && {
+        'elk.layered.spacing.edgeNodeBetweenLayers': String(
+          ELK_EDGE_NODE_BETWEEN_LAYERS + along
+        ),
+        'elk.spacing.nodeSelfLoop': String(
+          ELK_SELF_LOOP_SPACING + Math.max(along, across)
+        ),
+        'elk.spacing.componentComponent': String(
+          ELK_COMPONENT_SPACING + Math.max(width, height)
+        )
+      }),
       'elk.padding': '[top=0,left=0,bottom=0,right=0]'
     }
     if (this.options.modelOrder === 'nodes-and-edges') {
       layoutOptions['elk.layered.considerModelOrder.strategy'] =
         'NODES_AND_EDGES'
     }
+    Object.assign(layoutOptions, this.#layoutOptions)
+
+    const ends = snapshot.edges.map((edge) => {
+      const source = nodeIds.get(edge.sourceKey)
+      const target = nodeIds.get(edge.targetKey)
+      if (source === undefined || target === undefined) {
+        throw new Error(
+          `ELK layout edge ${JSON.stringify(edge.id)} references an inactive node.`
+        )
+      }
+      return { edge, source, target, places: this.#ports?.(edge.id) }
+    })
+    const ported = new Set(
+      ends.flatMap(({ source, target, places }) => [
+        ...(places?.source ? [source] : []),
+        ...(places?.target ? [target] : [])
+      ])
+    )
+    const ports = new Map<string, Map<string, ElkRequestPort>>()
+    const [entry, exit] = FLOW_SIDES[this.options.direction]
+    const attach = (
+      nodeId: string,
+      place: NonNullable<ReturnType<ElkPortResolver>>['source'],
+      free: ObstaclePortSide
+    ): string => {
+      // ELK has no place for a free end on a node with fixed ports.
+      if (!ported.has(nodeId)) return nodeId
+      const port = elkPort(
+        nodeId,
+        place ?? free,
+        boxes[Number(nodeId.slice(1))]
+      )
+      const known = ports.get(nodeId)
+      if (known) known.set(port.id, port)
+      else ports.set(nodeId, new Map([[port.id, port]]))
+      return port.id
+    }
+    const edges = ends.map(({ edge, source, target, places }, index) => {
+      const own = readElkOptions(this.#edgeOptions?.(edge.id))
+      return {
+        id: `e${String(index)}`,
+        sources: [attach(source, places?.source, exit)],
+        targets: [attach(target, places?.target, entry)],
+        ...(Object.keys(own).length > 0 && { layoutOptions: own })
+      }
+    })
+    const nodes = snapshot.nodes.map((node, index): ElkRequestNode => {
+      const id = nodeIds.get(node.key)!
+      const own = readElkOptions(this.#nodeOptions?.(node.id))
+      const fixed = ports.get(id)
+      if (fixed) own['elk.portConstraints'] = 'FIXED_POS'
+      return {
+        id,
+        width: boxes[index].width,
+        height: boxes[index].height,
+        ...(Object.keys(own).length > 0 && { layoutOptions: own }),
+        ...(fixed && { ports: [...fixed.values()] })
+      }
+    })
+    if (openGroups.length === 0)
+      return { id: 'graphora-root', layoutOptions, children: nodes, edges }
+
+    const groups = readElkGroups(openGroups)
+    const root: ElkJsonNode[] = []
+    const members = new Map<LayoutGroup, ElkJsonNode[]>()
+    groups.ordered.forEach((group, index) => {
+      const children: ElkJsonNode[] = []
+      members.set(group, children)
+      const outer = groups.parentOf(group)
+      const { top, right, bottom, left } = group.padding
+      ;(outer ? members.get(outer)! : root).push({
+        id: `g${String(index)}`,
+        layoutOptions: {
+          ...layoutOptions,
+          'elk.padding': `[top=${top},left=${left},bottom=${bottom},right=${right}]`
+        },
+        children
+      })
+    })
+    snapshot.nodes.forEach((node, index) => {
+      const group = groups.groupOf(node.key)
+      ;(group ? members.get(group)! : root).push(nodes[index])
+    })
     return {
       id: 'graphora-root',
-      layoutOptions,
-      children: snapshot.nodes.map((node, index) => ({
-        id: nodeIds.get(node.key)!,
-        width: boxes[index].width,
-        height: boxes[index].height
-      })),
-      edges: snapshot.edges.map((edge, index) => {
-        const source = nodeIds.get(edge.sourceKey)
-        const target = nodeIds.get(edge.targetKey)
-        if (source === undefined || target === undefined) {
-          throw new Error(
-            `ELK layout edge ${JSON.stringify(edge.id)} references an inactive node.`
-          )
-        }
-        return { id: `e${String(index)}`, sources: [source], targets: [target] }
-      })
+      layoutOptions: {
+        ...layoutOptions,
+        'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+        'elk.json.edgeCoords': 'ROOT',
+        'elk.json.shapeCoords': 'ROOT'
+      },
+      children: root,
+      edges
     }
   }
 }
@@ -404,14 +580,18 @@ interface ElkBox {
 }
 
 function readElkNodes(response: ElkJsonNode, count: number): ElkBox[] {
-  const children = response?.children
-  if (!Array.isArray(children) || children.length !== count) {
-    throw new Error('ELK layout response does not contain every node.')
-  }
   const byId = new Map<string, ElkJsonNode>()
-  for (const child of children as readonly ElkJsonNode[]) {
-    byId.set(child.id, child)
+  const collect = (children: readonly ElkJsonNode[] | undefined): void => {
+    if (!Array.isArray(children)) return
+    for (const child of children as readonly ElkJsonNode[]) {
+      byId.set(child.id, child)
+      collect(child.children)
+    }
   }
+  collect(response?.children)
+  for (let index = 0; index < count; index += 1)
+    if (!byId.has(`n${String(index)}`))
+      throw new Error('ELK layout response does not contain every node.')
   return Array.from({ length: count }, (_, index) => {
     const node = byId.get(`n${String(index)}`)
     if (
@@ -480,8 +660,8 @@ function centerAnchoredRoute(
   orthogonal: boolean
 ): Point[] {
   const points: Point[] = [{ x: source.x, y: source.y }]
-  // ELK attaches to the padded box. Continue its first/last segment on
-  // the same axis inside the node before connecting to the body center.
+  // ELK ends an edge anywhere on a side. Continue its first and last segment
+  // on the same axis inside the node before connecting to the center.
   const section = inner.filter(
     (p, i) => i === 0 || p.x !== inner[i - 1].x || p.y !== inner[i - 1].y
   )
@@ -532,10 +712,7 @@ function pointBounds(points: readonly Point[]): GraphBounds | null {
 
 function boxBounds(
   centers: readonly Point[],
-  boxes: readonly {
-    readonly size: { readonly width: number; readonly height: number }
-    readonly padding: LayoutNodeGeometry['padding']
-  }[]
+  boxes: readonly ElkNodeBox[]
 ): GraphBounds | null {
   if (centers.length === 0) return null
   let minX = Infinity
@@ -543,11 +720,11 @@ function boxBounds(
   let maxX = -Infinity
   let maxY = -Infinity
   centers.forEach((center, index) => {
-    const { size, padding } = boxes[index]
-    minX = Math.min(minX, center.x - size.width / 2 - padding.left)
-    minY = Math.min(minY, center.y - size.height / 2 - padding.top)
-    maxX = Math.max(maxX, center.x + size.width / 2 + padding.right)
-    maxY = Math.max(maxY, center.y + size.height / 2 + padding.bottom)
+    const { width, height, padding = NO_PADDING } = boxes[index]
+    minX = Math.min(minX, center.x - width / 2 - padding.left)
+    minY = Math.min(minY, center.y - height / 2 - padding.top)
+    maxX = Math.max(maxX, center.x + width / 2 + padding.right)
+    maxY = Math.max(maxY, center.y + height / 2 + padding.bottom)
   })
   return Object.freeze({
     minX,

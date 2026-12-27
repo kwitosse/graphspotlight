@@ -86,26 +86,22 @@ interface CanvasGraphLayer<NodeData = unknown, EdgeData = unknown> extends Layer
     readonly type: 'canvas';
     readonly order?: CanvasLayerOrder;
     bounds?(context: GraphLayerContext<NodeData, EdgeData>): readonly GraphLayerBounds[];
+    labelBackgrounds?(context: GraphLayerContext<NodeData, EdgeData>): readonly {
+        readonly fill: string;
+        readonly height: number;
+        readonly opacity?: number;
+        readonly width: number;
+        readonly x: number;
+        readonly y: number;
+    }[];
     svg?(context: GraphLayerContext<NodeData, EdgeData>): readonly GraphSvgPrimitive[];
     mount?(context: GraphLayerMountContext<NodeData, EdgeData>): (() => void) | void;
     draw(context: CanvasRenderingContext2D, layer: GraphLayerContext<NodeData, EdgeData>): void;
 }
 
 // CanvasGraphRenderer
-class CanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
+class CanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends OnDemandCanvasGraphRenderer<NodeData, EdgeData> {
     constructor(options?: CanvasGraphRendererOptions<NodeData, EdgeData>);
-    setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void;
-    get frame(): GraphRendererFrameCapability | undefined;
-    setEdgeCrossings(options: EdgeCrossingOptions): void;
-    getEdgeCrossings(): EdgeCrossingReport | null;
-    setEdgeFlow(options: EdgeFlowOptions): void;
-    setEdgeFlowPaused(paused: boolean): void;
-    getEdgeFlowReport(): EdgeFlowReport | null;
-    setStyleTransitions(options: StyleTransitionOptions): void;
-    finishCurrentStyleTransitions(): void;
-    getStyleTransitionReport(): StyleTransitionReport | null;
-    exportImage(options?: GraphImageExportOptions): GraphImageExport;
-    exportSvg(options?: GraphSvgExportOptions): GraphSvgExport;
 }
 
 // CanvasGraphRendererOptions
@@ -315,6 +311,12 @@ const DEFAULT_VIEWPORT_PADDING: ViewportPadding;
 
 // DEFAULT_VIEWPORT_STATE
 const DEFAULT_VIEWPORT_STATE: ViewportState;
+
+// DenseEdgeStyle
+interface DenseEdgeStyle {
+    readonly opacity: number;
+    readonly arrowSize: number;
+}
 
 // DisplayDetailContext
 interface DisplayDetailContext {
@@ -815,6 +817,8 @@ interface GraphAnnotation {
     readonly text: string;
     readonly anchor: GraphAnnotationAnchor;
     readonly screenOffset?: ScreenPoint;
+    readonly shape?: GraphAnnotationShape;
+    readonly color?: string;
 }
 
 // GraphAnnotationAnchor
@@ -871,6 +875,18 @@ interface GraphAnnotationResolution {
     readonly annotations: readonly ResolvedGraphAnnotation[];
 }
 
+// GraphAnnotationShape
+type GraphAnnotationShape = {
+    readonly size: {
+        readonly height: number;
+        readonly width: number;
+    };
+    readonly type: 'box';
+} | {
+    readonly to: GraphAnnotationAnchor;
+    readonly type: 'arrow';
+};
+
 // GraphAnnotationStatus
 type GraphAnnotationStatus = 'invalid-geometry' | 'offscreen' | 'owner-hidden' | 'owner-missing' | 'stale-source' | 'visible';
 
@@ -884,6 +900,7 @@ interface GraphAnnotationStyle {
     readonly maxLines?: number;
     readonly padding?: number;
     readonly direction?: 'ltr' | 'rtl';
+    readonly shapeColor?: string;
 }
 
 // GraphAnnotationView
@@ -1011,6 +1028,18 @@ type GraphItemAnchorResult = {
 } | {
     readonly status: 'unknown';
 };
+
+// GraphItemLabel
+interface GraphItemLabel {
+    readonly text: string;
+    readonly complete: boolean;
+    readonly bounds: {
+        readonly bottom: number;
+        readonly left: number;
+        readonly right: number;
+        readonly top: number;
+    };
+}
 
 // GraphItemRef
 interface GraphItemRef {
@@ -1220,6 +1249,7 @@ interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
         minY: number;
     }>>;
     getCustomNodeSelectionBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): ReturnType<NonNullable<GraphRenderer<NodeData, EdgeData>['getCustomNodeBounds']>>;
+    getItemLabels?(item: GraphItemRef): readonly GraphItemLabel[];
     pickLabel?(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData>): LabelPickResult<NodeData, EdgeData> | null;
 }
 
@@ -1631,6 +1661,19 @@ interface MovingEdgeVisualOptions<E = unknown> extends EdgeVisualOptions<E> {
 // NODE_SHAPE_OUTLINES
 const NODE_SHAPE_OUTLINES: Readonly<Record<PolygonShape, readonly ScreenPoint[]>>;
 
+// NodeBadge
+interface NodeBadge {
+    readonly position?: NodeBadgePosition;
+    readonly text?: number | string;
+    readonly icon?: string;
+    readonly color?: string;
+    readonly textColor?: string;
+    readonly size?: number;
+}
+
+// NodeBadgePosition
+type NodeBadgePosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+
 // NodeLabelPresentationOptions
 interface NodeLabelPresentationOptions {
     readonly avoidNodeOverlap?: boolean;
@@ -1677,6 +1720,23 @@ interface NumericScaleOptions {
     readonly missing: number;
     readonly transform?: 'linear' | 'log';
     readonly clamp?: boolean;
+}
+
+// OnDemandCanvasGraphRenderer
+class OnDemandCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
+    constructor(options?: CanvasGraphRendererOptions<NodeData, EdgeData>);
+    setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void;
+    get frame(): GraphRendererFrameCapability | undefined;
+    setEdgeCrossings(options: EdgeCrossingOptions): void;
+    getEdgeCrossings(): EdgeCrossingReport | null;
+    setEdgeFlow(options: EdgeFlowOptions): void;
+    setEdgeFlowPaused(paused: boolean): void;
+    getEdgeFlowReport(): EdgeFlowReport | null;
+    setStyleTransitions(options: StyleTransitionOptions): void;
+    finishCurrentStyleTransitions(): void;
+    getStyleTransitionReport(): StyleTransitionReport | null;
+    exportImage(options?: GraphImageExportOptions): GraphImageExport;
+    exportSvg(options?: GraphSvgExportOptions): GraphSvgExport;
 }
 
 // PickResult
@@ -1861,6 +1921,8 @@ interface RenderThemeInput {
     readonly edge?: EdgeStyleInput;
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
+    readonly denseEdge?: Partial<DenseEdgeStyle> | false;
+    readonly pin?: NodeBadge | false;
 }
 
 // RenderViewIdentity
@@ -1883,6 +1945,7 @@ interface ResolveEdgeStyleInput {
     readonly style?: EdgeStyleInput;
     readonly interaction?: InteractionRenderState;
     readonly interactionStyles?: ResolvedInteractionStyleSet;
+    readonly edgeCount?: number;
 }
 
 // ResolveLabelStyleInput
@@ -1932,6 +1995,7 @@ interface ResolvedEdgeStyle {
     readonly opacity: number;
     readonly visible: boolean;
     readonly curved: boolean;
+    readonly cornerRadius?: number;
     readonly arrow: RenderArrowStyle;
 }
 
@@ -1942,7 +2006,21 @@ interface ResolvedGraphAnnotation {
     readonly anchor: ScreenPoint | null;
     readonly center: ScreenPoint | null;
     readonly textLayout: LabelTextLayout | null;
+    readonly shape: ResolvedGraphAnnotationShape | null;
 }
+
+// ResolvedGraphAnnotationShape
+type ResolvedGraphAnnotationShape = {
+    readonly from: ScreenPoint;
+    readonly to: ScreenPoint;
+    readonly type: 'arrow';
+} | {
+    readonly height: number;
+    readonly type: 'box';
+    readonly width: number;
+    readonly x: number;
+    readonly y: number;
+};
 
 // ResolvedGraphRegionLimits
 type ResolvedGraphRegionLimits = Required<GraphRegionLimits>;
@@ -1959,6 +2037,8 @@ interface ResolvedInteractionStyleSet {
 
 // ResolvedLabelStyle
 interface ResolvedLabelStyle {
+    readonly placement?: 'below' | 'inside';
+    readonly priority?: number;
     readonly maxWidth?: number;
     readonly maxLines?: number;
     readonly lineHeight?: number;
@@ -1988,6 +2068,12 @@ interface ResolvedNodeStyle {
     readonly opacity: number;
     readonly visible: boolean;
     readonly haloWidth?: number;
+    readonly minSize?: number;
+    readonly icon?: string;
+    readonly iconColor?: string;
+    readonly image?: string;
+    readonly imageFit?: 'contain' | 'cover';
+    readonly badges?: readonly NodeBadge[];
 }
 
 // ResolvedTheme
@@ -1998,6 +2084,8 @@ interface ResolvedTheme {
     readonly edge: ResolvedEdgeStyle;
     readonly label: ResolvedLabelStyle;
     readonly edgeLabel?: ResolvedLabelStyle;
+    readonly denseEdge?: DenseEdgeStyle;
+    readonly pin?: NodeBadge | false;
 }
 
 // RoadEdgeVisualOptions
@@ -2040,6 +2128,7 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: RenderedFitOptions, panExtent?: WorldRectangle): ViewportState | undefined;
     getLayerBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
     getItemAnchor(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
+    getItemLabels(item: GraphItemRef): readonly GraphItemLabel[];
     getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
     getCustomNodeSelectionBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
@@ -2055,6 +2144,7 @@ interface SlimCanvasGraphRendererOptions<NodeData = unknown, EdgeData = unknown>
     readonly worldEdgeStroke?: WorldStrokeOptions;
     readonly worldInteractionNodeStroke?: WorldStrokeOptions;
     readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
+    readonly images?: CanvasImageCache;
 }
 
 // SparklineVisualOptions
@@ -2338,7 +2428,8 @@ function createGradientEdgeVisual<N = unknown, E = unknown>(options?: GradientEd
 // createGraphAnnotationLayer
 function createGraphAnnotationLayer(options: {
     readonly id: string;
-    readonly measureText: GraphAnnotationMeasure;
+    readonly makeRoom?: boolean;
+    readonly measureText?: GraphAnnotationMeasure;
     readonly registry: GraphAnnotations;
     readonly sourceContext: () => GraphAnnotationContext;
     readonly style?: GraphAnnotationStyle;
@@ -2566,7 +2657,7 @@ function screenToWorld(viewport: ViewportState, point: ScreenPoint): WorldPoint;
 function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;
 
 // strokedEdgeGeometry
-function strokedEdgeGeometry(geometry: EdgePathGeometry, markers: readonly EdgeMarkerGeometry[], strokeWidth: number, scale?: number): EdgePathGeometry;
+function strokedEdgeGeometry(geometry: EdgePathGeometry, markers: readonly EdgeMarkerGeometry[], strokeWidth: number, scale?: number, opacity?: number): EdgePathGeometry;
 
 // traceEdgeCrossingDisplay
 function traceEdgeCrossingDisplay(sink: EdgeCrossingPathSink, display: EdgeCrossingDisplay): void;

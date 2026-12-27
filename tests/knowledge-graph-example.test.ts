@@ -3,6 +3,7 @@ import {
   createNeighborLoader,
   snapshotToRawGraph
 } from '@graphspotlight/core'
+import neo4j from 'neo4j-driver'
 import { expect, it } from 'vitest'
 
 import {
@@ -51,17 +52,12 @@ it('loads the complete sample neighbor by neighbor', async () => {
 })
 
 it('turns driver rows into nodes and directed edges with plain values', () => {
-  const integer = (value: number, safe = true) => ({
-    inSafeRange: () => safe,
-    toNumber: () => value,
-    toString: () => (safe ? String(value) : '9007199254740993')
-  })
   const relationship = {
     elementId: 'r1',
     type: 'WORKS_AT',
     startNodeElementId: 'a',
     endNodeElementId: 'b',
-    properties: { since: integer(2012), utilization: integer(88) }
+    properties: { since: neo4j.int(2012), utilization: neo4j.int(88) }
   }
   const node = (elementId: string, labels: string[], properties: object) => ({
     elementId,
@@ -70,7 +66,10 @@ it('turns driver rows into nodes and directed edges with plain values', () => {
   })
   const graph = toGraph([
     {
-      node: node('a', ['Person'], { name: 'Amara', big: integer(0, false) }),
+      node: node('a', ['Person'], {
+        name: 'Amara',
+        big: neo4j.int('9007199254740993')
+      }),
       relationships: [relationship],
       degree: 3
     },

@@ -52,7 +52,8 @@ export async function checkIncidentInvestigation(page, { touch = false } = {}) {
     mapButtons.map((button) => button.boundingBox())
   )
   for (const [index, box] of boxes.entries()) {
-    assert.ok(box.width >= 44 && box.height >= 44)
+    // Firefox reports sizes with a small rounding error.
+    assert.ok(box.width > 43.99 && box.height > 43.99)
     assert.ok(box.x >= 0 && box.x + box.width <= width)
     for (const other of boxes.slice(index + 1)) {
       assert.ok(

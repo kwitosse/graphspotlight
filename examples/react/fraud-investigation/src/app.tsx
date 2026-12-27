@@ -60,6 +60,8 @@ const fresh: CaseState = {
   filters: { kinds: new Set(), minAmount: 0 },
   keepPlaces: false
 }
+const WHOLE_CASE: readonly [number, number] = [CASE_START, CASE_END]
+
 const startWith = (account: string): CaseState => ({
   ...fresh,
   opened: new Set([account, ...data.neighbors(account)]),
@@ -71,7 +73,7 @@ export function App() {
   const [closedGroups, setClosedGroups] =
     useState<readonly string[]>(quietGroups)
   const [step, setStep] = useState<number | null>(null)
-  const [time, setTime] = useState(CASE_END)
+  const [span, setSpan] = useState(WHOLE_CASE)
   const [file, setFile] = useState<ReadonlySet<string>>(new Set())
   const timeline = useRef<GraphTimelineRef>(null)
   const graphRef = useRef<GraphRef<ViewNode, ViewLink>>(null)
@@ -162,18 +164,18 @@ export function App() {
     setClosedGroups(quietGroups)
     setState({ ...fresh, ...next })
     timeline.current?.pause()
-    if (!play) timeline.current?.setTime(CASE_END)
+    if (!play) timeline.current?.setSpan(WHOLE_CASE)
     else if (matchMedia('(prefers-reduced-motion: reduce)').matches)
-      timeline.current?.setTime(CASE_END)
+      timeline.current?.setSpan(WHOLE_CASE)
     else {
-      timeline.current?.setTime(CASE_START)
+      timeline.current?.setSpan([CASE_START, CASE_START])
       timeline.current?.play()
     }
   }
   function restart(account: string) {
     setStep(null)
     timeline.current?.pause()
-    timeline.current?.setTime(CASE_END)
+    timeline.current?.setSpan(WHOLE_CASE)
     setState(startWith(account))
   }
   function toggleKind(kind: Kind) {
@@ -347,10 +349,10 @@ export function App() {
             closedGroups={closedGroups}
             focus={focus}
             keepPlaces={state.keepPlaces}
-            time={time}
+            span={span}
             timeline={timeline}
             graphRef={graphRef}
-            onTimeChange={setTime}
+            onSpanChange={setSpan}
             onSelect={select}
             onExpand={openNeighbors}
             onClosedGroups={setClosedGroups}

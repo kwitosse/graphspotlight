@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { Chrome, Source } from './Chrome'
-import { exportCsvSelection, visibleCsvGraph } from './recipes/csv-export'
+import {
+  describeOmitted,
+  exportCsvSelection,
+  visibleCsvGraph
+} from './recipes/csv-export'
 import source from './recipes/csv-export?raw'
 
 export default {
@@ -30,7 +34,14 @@ export const ExportTables = {
             setResult(
               exportCsvSelection(scope, hideArchive, {
                 delimiter: fields.get('separator') === ';' ? ';' : ',',
-                spreadsheetSafe: fields.has('spreadsheetSafe')
+                spreadsheetSafe: fields.has('spreadsheetSafe'),
+                ...(fields.get('fields') === 'all' && {
+                  nodeFields: 'all',
+                  edgeFields: 'all'
+                }),
+                ...(fields.get('fields') === 'team' && {
+                  nodeFields: ['team']
+                })
               })
             )
           }}
@@ -67,6 +78,14 @@ export const ExportTables = {
             </select>
           </label>
           <label>
+            Data columns{' '}
+            <select name="fields">
+              <option value="">None</option>
+              <option value="team">Only the team</option>
+              <option value="all">All fields</option>
+            </select>
+          </label>
+          <label>
             <input type="checkbox" name="spreadsheetSafe" /> Prefix formula-like
             cells for spreadsheets
           </label>
@@ -80,7 +99,8 @@ export const ExportTables = {
           <>
             <p role="status">
               Reimported {result.graph.nodes.length} nodes and {edgeCount}{' '}
-              {edgeCount === 1 ? 'edge' : 'edges'}.
+              {edgeCount === 1 ? 'edge' : 'edges'}.{' '}
+              {describeOmitted(result.omittedFields)}
             </p>
             <ul>
               {(['nodes', 'edges'] as const).map((table) => {

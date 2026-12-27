@@ -219,8 +219,14 @@ describe('labels of large graphs', () => {
         ...base,
         viewport: { ...base.viewport, center, zoom }
       })
-    expect(pass(0.2)).toBe(0)
+    expect(
+      resolveRenderLabelLayouts(snapshot(0.2), measure, { minZoom: 0.4 }).labels
+    ).toHaveLength(0)
     expect(texts).toHaveLength(0)
+    // Without a limit, a few names show, and no other text is measured.
+    expect(pass(0.2)).toBeGreaterThan(0)
+    expect(texts.length).toBeLessThan(20)
+    texts.length = 0
     expect(pass(1)).toBeGreaterThan(50)
     const measured = texts.length
     expect(measured).toBeLessThan(1500)

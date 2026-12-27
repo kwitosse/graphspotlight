@@ -5,8 +5,9 @@ description: Store camera, positions, groups, selection and filters of a graph a
 
 # Save And Revisit An Exploration
 
-Saved views retain camera, runtime positions, grouping/collapse, selection/focus,
-filter configuration and an application layout choice. They do not contain source
+Saved views retain camera, runtime positions, pinned nodes, hidden items,
+grouping/collapse,
+selection/focus, filter configuration and an application layout choice. They do not contain source
 business data or undo graph edits. Restoring against newer topology preserves new
 source items and reports saved IDs that no longer exist.
 
@@ -55,6 +56,9 @@ evaluate code from JSON or use Function/toString serialization. Unknown codec ID
 layout IDs and malformed config are errors, not instructions to guess behavior.
 Opaque callback closures are not frozen by configuration getters.
 
+Pass a note registry as `annotations` to store arrows, boxes and notes with the
+view, see [save notes with the view](annotations.md#save-notes-with-the-view).
+
 For direct persistence use `captureSavedView`, `parseSavedView` and
 `restoreSavedView`. The application owns storage and may use JSON.stringify on a
 captured value. Functions, cycles, undefined nested values, non-finite numbers and
@@ -70,6 +74,9 @@ their current stored representations. Configured synthetic positions include
 groups hidden by filters or expansion; visible aggregate selections are retained
 only if that aggregate still exists. Source topology, attributes and business-data
 references remain current. Hover and highlights are transient and reset.
+
+`pinnedNodeIds` is only in a saved view when nodes were pinned. Views saved by an
+older version restore without pins.
 
 Camera dimensions/constraints remain those of the mounted view. Positive saved
 zoom is clamped to current limits and reported through `zoomClamped`. Restored

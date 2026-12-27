@@ -333,11 +333,17 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
           policies.get(id)!.releaseNodeIds!.map(String)
         )
       )
+      const pinned = engine
+        .getPinnedNodeIds()
+        .map(String)
+        .filter((key) => engine.store.getNode(key)?.position)
       const solver = createLocalInsertionLayout<N, E>({
         ...insertion,
         addedNodeKeys: added,
-        movableNodeKeys: [...released].filter((k) => memberKeys.has(k)),
-        fixedNodeKeys: fixed,
+        movableNodeKeys: [...released].filter(
+          (k) => memberKeys.has(k) && !pinned.includes(k)
+        ),
+        fixedNodeKeys: [...fixed.map(String), ...pinned],
         controlledNodeKeys: controlled,
         regions,
         origin: b.origin

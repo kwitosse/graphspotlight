@@ -11,7 +11,8 @@ import type {
   ViewportState,
   ViewportConstraints,
   InteractionRenderState,
-  GraphRendererFrameCapability
+  GraphRendererFrameCapability,
+  RenderSnapshot
 } from '@graphspotlight/renderer'
 import type {
   GraphEngineFitOptions,
@@ -33,9 +34,13 @@ import {
   GraphViewRuntime
 } from './view.js'
 import { ArrangedNodes } from './arranged-nodes.js'
+import type { ClearItems } from './clear-items.js'
+import { HiddenItems } from './hidden-items.js'
+import { PinnedNodes } from './pins.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
+import type { LayoutTransition } from './layout-transition.js'
 import type { Point, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
@@ -70,7 +75,13 @@ export class EngineState<NodeData, EdgeData> {
 
   theme!: ResolvedTheme
 
+  /** The rules of the app, then those of a control. */
   styleRules!: ResolvedGraphStyleRules<NodeData, EdgeData>
+  /** Both parts, while a control has rules of its own. */
+  controlStyles: {
+    readonly app: ResolvedGraphStyleRules<NodeData, EdgeData>
+    readonly control: ResolvedGraphStyleRules<NodeData, EdgeData>
+  } | null = null
 
   styleEvaluation: {
     view: GraphViewSnapshot<NodeData, EdgeData>
@@ -92,6 +103,12 @@ export class EngineState<NodeData, EdgeData> {
 
   raiseActiveItems = false
 
+  readonly hiddenItems = new HiddenItems()
+
+  readonly pins = new PinnedNodes()
+  /** Pins what a person moves. */
+  pinOnDrag = false
+
   viewRuntime!: GraphViewRuntime<NodeData, EdgeData>
 
   syntheticInteractionMembership: ReadonlyMap<string, string> = new Map<
@@ -107,6 +124,13 @@ export class EngineState<NodeData, EdgeData> {
   positionWorkCancellation = 0
 
   animationPositions: ReadonlyMap<string, Point> | null = null
+  animationRoutes: ReadonlyMap<string, readonly Point[]> | null = null
+  /** Set while the drawing moves to a layout that is already applied. */
+  layoutTransition: LayoutTransition | null = null
+  /** The last picture on screen. An animated layout starts from it. */
+  lastDrawn: RenderSnapshot<NodeData, EdgeData> | null = null
+  /** Where nodes without a position wait for an animated layout. */
+  heldPlaces: ReadonlyMap<string, Point> | null = null
 
   previewRun: ActiveLayoutRun | null = null
 
@@ -172,6 +196,11 @@ export class EngineState<NodeData, EdgeData> {
   } | null = null
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
+  /** What stays clear while everything else fades, unless items are highlighted. */
+  readonly clearItems = new Map<
+    GraphFilterControl,
+    (view: GraphViewSnapshot<NodeData, EdgeData>) => ClearItems | null
+  >()
   /** The view that playback just reached. Its picture blends in. */
   blendedView: object | null = null
   /** The fit of the last layout, while the host has no room for it. */
@@ -219,8 +248,13 @@ export class EngineState<NodeData, EdgeData> {
   keepsUnmovedRoutes = false
   /** The view that such routes were last compared with. */
   routesCheckedFor: object | null = null
+  routesCheckedIn: object | null = null
+  /** The layout artifacts without the routes that do not fit this view. */
+  shownArtifacts: GraphLayoutArtifacts | null = null
 
   layoutGeometry: LayoutGeometrySnapshot | null = null
+  /** The current geometry, if a layout and not the application asked for it. */
+  automaticGeometry: LayoutGeometrySnapshot | null = null
 
   layoutGeometryGeneration = 0
 

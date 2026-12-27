@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphStore, snapshotToRawGraph } from '@graphspotlight/core'
+import {
+  createGraphStore,
+  snapshotToRawGraph,
+  type RawGraph
+} from '@graphspotlight/core'
 import { createEditHistory } from '@graphspotlight/editing'
 import {
   createGraphEngine,
@@ -7,6 +11,7 @@ import {
   type GraphAnimationScheduler,
   type GraphEngineRenderer
 } from '@graphspotlight/engine'
+import { onLayoutFit } from '@graphspotlight/engine/internal'
 import {
   createGraphInputController,
   startNodeDrag,
@@ -87,10 +92,10 @@ const target = {
   bounds: null
 }
 const container = { clientWidth: 600, clientHeight: 400 } as HTMLElement
-function setup() {
+function setup(source: RawGraph = graph) {
   const drawing = renderer()
   const engine = createGraphEngine({
-    graph,
+    graph: source,
     renderer: drawing.renderer,
     viewport: createViewport({ width: 600, height: 400 }),
     resizeObserverFactory: null,
@@ -849,6 +854,20 @@ describe('engine layout and camera animation', () => {
     expect(drawing.painted().edges[0].route).toHaveLength(3)
     engine.destroy()
   })
+  it('applies an animated layout at once when the browser asks for reduced motion', () => {
+    const { engine, drawing } = setup()
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    try {
+      const applied = engine.applyLayoutResult(target, { animate: true })
+      expect(applied.animation).toBe(undefined)
+      engine.render()
+      expect(drawing.painted().nodes[0].position).toEqual({ x: 100, y: 100 })
+    } finally {
+      vi.unstubAllGlobals()
+      engine.destroy()
+    }
+  })
+
   it('honors browser Reduced Motion and a newer animation cancels the old target', async () => {
     const { engine } = setup(),
       time = clock()
@@ -1095,6 +1114,105 @@ describe('engine layout and camera animation', () => {
     time.advance(50)
     await expanded.finished
     expect(engine.store.getNode('a')!.position).toEqual({ x: 100, y: 100 })
+    engine.destroy()
+  })
+})
+
+describe('a layout run that animates', () => {
+  const layout = {
+    name: 'fixed',
+    run: () => ({
+      positions: [
+        { id: 'a', key: 'a', position: { x: 100, y: 100 } },
+        { id: 'b', key: 'b', position: { x: 300, y: 100 } }
+      ],
+      bounds: {
+        minX: 100,
+        minY: 100,
+        maxX: 300,
+        maxY: 100,
+        width: 200,
+        height: 0
+      }
+    })
+  }
+  const drawnAt = (drawing: ReturnType<typeof renderer>) =>
+    drawing.painted().nodes.map(({ position }) => position.x)
+
+  it('glides from the old places to the new ones with the camera', async () => {
+    const { engine, drawing } = setup()
+    const time = clock()
+    engine.setLayout(layout)
+    await engine.runLayout({
+      animate: { durationMs: 100, easing: 'linear', scheduler: time.scheduler },
+      fitToView: { padding: 40 }
+    })
+    // The graph already holds the result, the picture is on its way.
+    expect(engine.store.getNode('b')?.position).toEqual({ x: 300, y: 100 })
+    expect(drawnAt(drawing)).toEqual([0, 200])
+    const { zoom } = engine.getViewport()
+    time.advance(50)
+    expect(drawnAt(drawing)).toEqual([50, 250])
+    time.advance(50)
+    engine.render()
+    expect(drawnAt(drawing)).toEqual([100, 300])
+    expect(engine.getViewport().center).toEqual({ x: 200, y: 100 })
+    expect(engine.getViewport().zoom).toBeGreaterThan(zoom)
+    expect(engine.store.getNode('b')?.position).toEqual({ x: 300, y: 100 })
+    engine.destroy()
+  })
+
+  it('reports the final camera at once, and leaves the camera to a person who moves it', async () => {
+    for (const isMoved of [false, true]) {
+      const { engine } = setup()
+      const time = clock()
+      const fits: number[] = []
+      onLayoutFit(engine, ({ center }) => fits.push(center.x))
+      engine.setLayout(layout)
+      await engine.runLayout({
+        animate: { durationMs: 100, scheduler: time.scheduler },
+        fitToView: true
+      })
+      expect(fits).toEqual([200])
+      time.advance(50)
+      if (isMoved) engine.setViewport({ center: { x: 7, y: 7 } })
+      time.advance(50)
+      await Promise.resolve()
+      expect(fits).toEqual([200])
+      expect(engine.getViewport().center.x).toBe(isMoved ? 7 : 200)
+      engine.destroy()
+    }
+  })
+
+  it('jumps for reduced motion, without animate and for a first layout', async () => {
+    const time = clock()
+    for (const [places, animate] of [
+      [graph.nodes, { reducedMotion: true, scheduler: time.scheduler }],
+      [graph.nodes, undefined],
+      [[{ id: 'a' }, { id: 'b' }], { scheduler: time.scheduler }]
+    ] as const) {
+      const { engine, drawing } = setup({ nodes: places, edges: graph.edges })
+      engine.setLayout(layout)
+      await engine.runLayout({ animate })
+      engine.render()
+      expect(drawnAt(drawing)).toEqual([100, 300])
+      expect(time.pending()).toBe(0)
+      engine.destroy()
+    }
+  })
+
+  it('stops for a newer layout', async () => {
+    const { engine, drawing } = setup()
+    const time = clock()
+    engine.setLayout(layout)
+    const animate = { durationMs: 100, scheduler: time.scheduler }
+    await engine.runLayout({ animate })
+    time.advance(30)
+    engine.setLayout({ ...layout, run: () => target })
+    await engine.runLayout()
+    engine.render()
+    expect(drawnAt(drawing)[0]).toBe(100)
+    expect(time.pending()).toBe(0)
     engine.destroy()
   })
 })

@@ -15,6 +15,11 @@ import {
   buildNeighbors,
   createRandom
 } from './distance-positions.js'
+import {
+  makeRoomForEdgeLabels,
+  MAX_EDGES_WITH_LABELS,
+  MAX_LABELED_NODES
+} from './edge-label-room.js'
 import { applyFlatForces } from './flat-forces.js'
 import { arrangeByMerging } from './multilevel-positions.js'
 import { alignWithPrevious } from './previous-positions.js'
@@ -28,7 +33,8 @@ import type {
   GraphLayout,
   LayoutInput,
   LayoutResult,
-  LayoutRunContext
+  LayoutRunContext,
+  LayoutSize
 } from './types.js'
 
 // Keeps a frame of 16 ms free for input and drawing on a typical device.
@@ -37,6 +43,8 @@ const WORK_SLICE_MS = 10
 const LINK_GAP = 22
 /** Room around a node that has its own size. */
 const NODE_GAP = 8
+/** A node that has no size of its own. */
+const USUAL_NODE_SIZE = { width: 32, height: 32 }
 /** The forces settle linked nodes slightly farther apart than their target. */
 const START_STRETCH = 1.2
 /** The nodes start in good places, so the forces only have to refine them. */
@@ -84,6 +92,8 @@ const REARRANGING_LARGE = { ...REFINING_LARGE, startAlpha: 0.6 }
 /** Every update runs again, so stronger forces would stretch the graph. */
 const SETTLING_LARGE = { ...REFINING_LARGE, startAlpha: 0.08 }
 
+const ORIGIN: Point = { x: 0, y: 0 }
+
 interface Body extends SimulationNodeDatum {
   readonly radius: number
 }
@@ -115,7 +125,8 @@ export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
     ...(!previousPositions && { configurationKey: 'initial' }),
     capabilities: Object.freeze({
       abortSignal: true,
-      nodeGeometry: 'optional' as const
+      nodeGeometry: 'optional' as const,
+      labelRoom: true
     }),
     async run(
       input: LayoutInput<NodeData, EdgeData>,
@@ -138,7 +149,11 @@ function* arrangeResult(
   previous: readonly (Point | undefined)[] | undefined
 ): Generator<void, LayoutResult> {
   const arranged = yield* arrange(input, context, previous)
-  const points = previous ? alignWithPrevious(arranged, previous) : arranged
+  const aligned =
+    previous && !context?.fixedNodes
+      ? alignWithPrevious(arranged, previous)
+      : arranged
+  const points = fitEdgeLabels(input, context, aligned, !previous)
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
@@ -164,6 +179,50 @@ function* arrangeResult(
         : { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY },
     ...(context?.geometry && { provenance: context.geometry.provenance })
   }
+}
+
+/** Makes room for edge labels in a graph that is small enough to show them. */
+function fitEdgeLabels(
+  { nodes, edges }: LayoutInput,
+  context: LayoutRunContext | undefined,
+  points: Point[],
+  canTurn: boolean
+): Point[] {
+  const { labelSizes, fixedNodes } = context ?? {}
+  if (
+    !labelSizes ||
+    fixedNodes ||
+    nodes.length > MAX_LABELED_NODES ||
+    edges.length > MAX_EDGES_WITH_LABELS
+  )
+    return points
+  const names = new Map<string, LayoutSize>()
+  const labels = new Map<string, LayoutSize>()
+  for (const { ownerType, ownerKey, size } of labelSizes)
+    (ownerType === 'node' ? names : labels).set(ownerKey, size)
+  if (labels.size === 0) return points
+  const measured = new Map(
+    context?.geometry?.nodes.map(({ key, size }) => [key, size])
+  )
+  const indexes = new Map(nodes.map(({ key }, index) => [key, index]))
+  return makeRoomForEdgeLabels(
+    points,
+    nodes.map(({ key, attributes }) => ({
+      ...(measured.get(key) ??
+        getSourceNodeSize(attributes) ??
+        USUAL_NODE_SIZE),
+      name: names.get(key)
+    })),
+    edges.flatMap(({ key, sourceKey, targetKey }) => {
+      const source = indexes.get(sourceKey)
+      const target = indexes.get(targetKey)
+      const label = labels.get(key)
+      return source === undefined || target === undefined || !label
+        ? []
+        : [{ source, target, label }]
+    }),
+    canTurn && nodes.every(({ position }) => position === null)
+  )
 }
 
 /** Like `map`, but lets the caller pause between chunks of items. */
@@ -230,6 +289,11 @@ function* arrange(
       previous
     )
 
+  const pins = new Map<number, Point>()
+  for (const { key, position } of context?.fixedNodes ?? []) {
+    const index = indexes.get(key)
+    if (index !== undefined) pins.set(index, position)
+  }
   const placed = nodes.some(({ position }) => position !== null)
   const start = placed
     ? nodes.map(
@@ -247,16 +311,23 @@ function* arrange(
         previous
       )
 
-  const phase = !placed ? REFINING : previous ? SETTLING : REARRANGING
+  const center = pins.size > 0 ? moveToPins(start, pins, placed) : ORIGIN
+  // The other nodes have to find their way around the pinned ones.
+  const settles = !placed && pins.size === 0
+  const phase = settles ? REFINING : previous ? SETTLING : REARRANGING
   const ticks = Math.max(
     MIN_TICKS,
     Math.round(phase.ticks * Math.min(1, FULL_TICK_NODES / nodes.length))
   )
-  const bodies: Body[] = start.map(({ x, y }, index) => ({
-    x,
-    y,
-    radius: radii[index]!
-  }))
+  const bodies: Body[] = start.map(({ x, y }, index) => {
+    const pin = pins.get(index)
+    return {
+      x,
+      y,
+      radius: radii[index]!,
+      ...(pin && { fx: pin.x, fy: pin.y })
+    }
+  })
   const simulation = forceSimulation(bodies)
     .stop()
     .randomSource(createSeededRandom(options.seed))
@@ -269,8 +340,8 @@ function* arrange(
       ).distance((_link, index) => distances[index]!)
     )
     .force('charge', forceManyBody().strength(options.chargeStrength))
-    .force('x', forceX(0).strength(phase.centerStrength))
-    .force('y', forceY(0).strength(phase.centerStrength))
+    .force('x', forceX(center.x).strength(phase.centerStrength))
+    .force('y', forceY(center.y).strength(phase.centerStrength))
     .force(
       'collision',
       forceCollide<Body>(({ radius }) => radius).strength(0.7)
@@ -280,6 +351,29 @@ function* arrange(
     yield
   }
   return bodies.map(({ x, y }) => ({ x: x!, y: y! }))
+}
+
+/**
+ * Puts the pinned nodes in place and, unless the others have places already,
+ * brings the picture to them. Returns its middle.
+ */
+function moveToPins(
+  points: Point[],
+  pins: ReadonlyMap<number, Point>,
+  placed: boolean
+): Point {
+  const move = { x: 0, y: 0 }
+  if (!placed)
+    for (const [index, pin] of pins) {
+      move.x += (pin.x - points[index]!.x) / pins.size
+      move.y += (pin.y - points[index]!.y) / pins.size
+    }
+  for (const [index, { x, y }] of points.entries())
+    points[index] = pins.get(index) ?? { x: x + move.x, y: y + move.y }
+  return {
+    x: averageOf(points.map(({ x }) => x)),
+    y: averageOf(points.map(({ y }) => y))
+  }
 }
 
 /** The same steps for graphs that would keep the page waiting. */
