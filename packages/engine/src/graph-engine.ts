@@ -207,6 +207,7 @@ import type {
   GraphEngineLifecycleListener
 } from './lifecycle.js'
 import { EngineState } from './engine-state.js'
+import { listNodeSizes } from './node-size.js'
 
 /**
  * Creates a graph engine. Pass a `graph` and a `renderer`, then call `mount`
@@ -796,6 +797,15 @@ export class GraphEngine<
   /** Inspect immutable runtime body measurements without source graph writes. */
   getNodeMeasurements(): readonly GraphNodeMeasurement[] {
     return this.state.nodeMeasurements.snapshot()
+  }
+
+  /**
+   * The nodes that have a size of their own: set with the size attribute,
+   * measured in the page, or fitted to the label with `fitLabel`. Others are as
+   * large as the radius in their style.
+   */
+  getNodeSizes(): readonly GraphNodeMeasurement[] {
+    return listNodeSizes(this.state)
   }
 
   updateNodeMeasurements(

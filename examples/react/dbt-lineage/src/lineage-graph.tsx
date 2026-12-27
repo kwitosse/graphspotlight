@@ -3,7 +3,6 @@ import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import { Graph, type GraphRef, type RawGraph } from '@graphspotlight/react'
 import {
   createAtlasTheme,
-  GRAPHORA_NODE_SIZE_ATTRIBUTE,
   type CanvasNodeVisual
 } from '@graphspotlight/renderer'
 import { kindNames, stateColors, stateNames } from './labels'
@@ -16,6 +15,7 @@ const layout = createHierarchicalLayout<Item>({
 })
 const layoutOptions = { measureNodes: { padding: 0 } }
 const fit = { padding: 32, extent: 'rendered', maxZoom: 1.1 } as const
+const FONT = 'system-ui, sans-serif'
 /** Below this zoom nobody can read a card. */
 const READABLE = 0.6
 
@@ -92,17 +92,10 @@ function toGraph(
   return {
     nodes: shown.map((item) => ({
       id: item.id,
-      // The hidden list for keyboards and screen readers reads the label.
-      label: [item.title, kindNames[item.kind], stateNames[item.state]]
-        .filter(Boolean)
-        .join(', '),
-      data: item,
-      attributes: {
-        [GRAPHORA_NODE_SIZE_ATTRIBUTE]: {
-          width: Math.min(300, Math.max(150, item.title.length * 8 + 36)),
-          height: 48
-        }
-      }
+      // The card gets its size from these two lines. The hidden list for
+      // keyboards and screen readers reads them, too.
+      label: `${item.title},\n${describe(item)}`,
+      data: item
     })),
     edges: shown.flatMap(({ id: target }) =>
       parents
@@ -111,6 +104,10 @@ function toGraph(
         .map((source) => ({ id: `${source}->${target}`, source, target }))
     )
   }
+}
+
+function describe({ kind, state }: Item): string {
+  return [kindNames[kind], stateNames[state]].filter(Boolean).join(', ')
 }
 
 function createCards(dark: boolean) {
@@ -131,12 +128,10 @@ function createCards(dark: boolean) {
       context.fillRect(left, -14, 5, 28)
       context.fillStyle = theme.label.fill
       context.textBaseline = 'middle'
-      context.font = '600 14px system-ui, sans-serif'
+      context.font = `600 14px ${FONT}`
       context.fillText(data.title, left + 13, -8, room)
-      context.font = '12px system-ui, sans-serif'
-      const state = stateNames[data.state]
-      const kind = kindNames[data.kind]
-      context.fillText(state ? `${kind}, ${state}` : kind, left + 13, 10, room)
+      context.font = `12px ${FONT}`
+      context.fillText(describe(data), left + 13, 10, room)
     },
     hitTest: () => true
   }
@@ -144,10 +139,20 @@ function createCards(dark: boolean) {
     theme: {
       ...theme,
       backgroundColor: dark ? '#0d1426' : '#fafbfe',
-      node: { ...theme.node, shape: 'rounded-rect' as const },
+      node: {
+        ...theme.node,
+        shape: 'rounded-rect' as const,
+        fitLabel: { padding: { x: 18, y: 7 }, maxWidth: 600, minWidth: 150 }
+      },
       edge: { ...theme.edge, shape: 'curve-horizontal' as const },
-      // The card draws its own text.
-      label: { ...theme.label, visible: false }
+      // The card draws its own text. Its size still follows this font.
+      label: {
+        ...theme.label,
+        visible: false,
+        fontFamily: FONT,
+        fontSize: 14,
+        fontWeight: '600'
+      }
     },
     interactionStyles,
     visuals: { node: () => card }

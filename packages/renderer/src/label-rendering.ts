@@ -490,6 +490,42 @@ function fitInsideNode(
   return result
 }
 
+/** Below this many CSS pixels nobody can read the letters. */
+const MIN_LETTER_PIXELS = 4
+
+/** Draws a label in the node that was sized for it. */
+function growWithNode(
+  label: RenderLabel,
+  node: RenderNode,
+  zoom: number,
+  backgroundColor: string,
+  sizer: LabelSizer | null
+): RenderLabel {
+  const { x, y } = node.position
+  const { fill, opacity } = node.style
+  const key = [zoom, x, y, fill, opacity, backgroundColor].join()
+  const cached = insideLabels.get(label)
+  if (cached?.key === key) return cached.label
+  const { style } = label
+  const color =
+    style.backgroundFill === undefined
+      ? insideTextColor(style.fill, node, backgroundColor)
+      : style.fill
+  const scaled = sizer ? sizer(label) : label
+  const visible = style.fontSize * zoom >= MIN_LETTER_PIXELS
+  const result: RenderLabel = Object.freeze({
+    ...scaled,
+    layoutCenter: node.position,
+    style: Object.freeze({
+      ...scaled.style,
+      fill: color,
+      visible: style.visible && visible
+    })
+  })
+  insideLabels.set(label, { key, label: result })
+  return result
+}
+
 /** Half the width of a body over a band of this half height at its center. */
 function bodyHalfWidth(node: RenderNode, halfHeight: number): number {
   const contains = (x: number) =>
@@ -640,9 +676,20 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const sizer = worldSize
     ? worldLabelSizer(worldSize, zoom)
     : nodeSize && nodeLabelSizer(nodeSize, zoom, nodeOwner)
+  let bodySizer: LabelSizer | null | undefined
   const sized = (label: RenderLabel): RenderLabel => {
-    const result = sizer ? sizer(label) : label
     const node = isInsideNode(label) ? nodeOwner(label.ownerKey) : undefined
+    if (node && label.scalesWithZoom) {
+      if (bodySizer === undefined) bodySizer = worldLabelSizer({}, zoom)
+      return growWithNode(
+        label,
+        node,
+        zoom,
+        snapshot.theme.backgroundColor,
+        bodySizer
+      )
+    }
+    const result = sizer ? sizer(label) : label
     return node
       ? fitInsideNode(result, node, zoom, snapshot.theme.backgroundColor)
       : result
@@ -1182,7 +1229,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       (!allowLegacyOverlap &&
         collisions.hits(bounds, allowPathOverlap ? pathBoxes : undefined))
     // The body that `clear` keeps free is the place of an inside label.
-    const own = clear === true && isInsideNode(label)
+    // A node that was sized for its label always has room for it.
+    const own = isInsideNode(label) && (clear === true || label.scalesWithZoom)
     // Neighbors of an active item come in crowds, so they need free space, too.
     if (!own && !isAuthored(label) && (clear || priority <= 1) && taken()) {
       // Try the opposite side of the same active node before suppressing it.

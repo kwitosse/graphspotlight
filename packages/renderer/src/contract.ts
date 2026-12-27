@@ -238,6 +238,11 @@ export interface RenderLabel {
   /** Presentation offset in screen CSS pixels; explicit layoutCenter wins. */
   readonly screenOffset?: ScreenPoint
   /**
+   * The sizes in the style are graph units, so the text keeps its place in a
+   * node that was sized for it. Set for nodes with `fitLabel`.
+   */
+  readonly scalesWithZoom?: boolean
+  /**
    * Edge labels only: opt-in preference relative to the rendered path's source
    * or target end. Explicit layoutCenter wins; pathAnchor wins over screenOffset.
    */
@@ -367,6 +372,33 @@ export interface ResolvedNodeStyle {
   readonly imageFit?: 'cover' | 'contain'
   /** Small marks on the corners of the body. An empty list removes them. */
   readonly badges?: readonly NodeBadge[]
+  /**
+   * Makes the node as large as its label needs and writes the label inside.
+   * The text then grows with the node when a person zooms in. `true` uses the
+   * defaults of `NodeLabelFit`. A size of your own or a measured one wins.
+   * Circles and diamonds become boxes, as with every node that has a size.
+   */
+  readonly fitLabel?: boolean | NodeLabelFit
+}
+
+/** How a node gets its size from its label, in graph units. */
+export interface NodeLabelFit {
+  /** Room between the text and the sides. Omitted: 12 beside and 8 above and below. */
+  readonly padding?: number | { readonly x?: number; readonly y?: number }
+  /**
+   * Largest width of the text. Longer labels continue on the next line.
+   * Omitted: `maxWidth` of the label style, or else 240.
+   */
+  readonly maxWidth?: number
+  /**
+   * Most lines of text. The last one ends with an ellipsis if there is more.
+   * Omitted: `maxLines` of the label style, or else as many as it takes.
+   */
+  readonly maxLines?: number
+  /** Smallest width of the node, so that short names get equal boxes. */
+  readonly minWidth?: number
+  /** Smallest height of the node. */
+  readonly minHeight?: number
 }
 
 export type NodeBadgePosition =

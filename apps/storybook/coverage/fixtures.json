@@ -41,6 +41,7 @@
   "find-paths": "explore",
   "finished-visuals": "visuals",
   "first-impression": "visuals",
+  "fit-label-sizes": "visuals",
   "force-layout": "layout",
   "geo-anchors": "layout",
   "geo-saved-state": "layout",

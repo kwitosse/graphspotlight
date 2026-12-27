@@ -406,9 +406,9 @@ If most directed edges point the same way, new nodes continue in that direction:
 a new source lands before its target, a new target after its source. The usual
 length of these edges then replaces `newNodeDistance`.
 
-Sizes come from the `graphora:nodeSize` attribute. For nodes measured in the page,
-pass the sizes along: `positions.capture(engine.snapshot(),
-engine.getNodeMeasurements())`.
+Sizes come from the `graphora:nodeSize` attribute. For nodes measured in the page or
+fitted to their label, pass the sizes along: `positions.capture(engine.snapshot(),
+engine.getNodeSizes())`.
 
 Hidden positions remain in this helper instance until `clear()`; they are not
 persisted globally.

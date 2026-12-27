@@ -194,6 +194,7 @@ export function destroy<NodeData, EdgeData>(
   runtime.syntheticInteractionMembership = new Map<string, string>()
   runtime.styleEvaluation = null
   runtime.nodeMeasurements.clear()
+  runtime.fittedNodes.clear()
   runtime.styleRules = normalizeStyleRules({})
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.routesCheckedFor = null

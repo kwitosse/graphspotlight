@@ -292,7 +292,58 @@ const theme = {
 
 Labels inside use one line unless you set `maxLines`. The text is black or white,
 whichever is easier to read, unless you set the label `fill`. Give nodes a
-[size](#override-individual-nodes-and-edges) that leaves room for the text.
+[size](#override-individual-nodes-and-edges) that leaves room for the text, or let
+the text decide:
+
+### Size nodes to fit their text
+
+`fitLabel` makes each node as large as its label needs and writes the label inside.
+You need no guess from the number of letters, which fails for wide letters and for
+Chinese or Japanese.
+
+```ts
+const theme = {
+  node: { shape: 'rounded-rect' as const, fitLabel: true }
+}
+```
+
+Pass an object to change how the text fits. Every field is optional:
+
+```ts
+const theme = {
+  node: {
+    shape: 'rounded-rect' as const,
+    fitLabel: {
+      // Room beside, and above and below, the text. One number sets both.
+      padding: { x: 14, y: 8 },
+      // Longer names continue on the next line, here at most three.
+      maxWidth: 180,
+      maxLines: 3,
+      // Short names get boxes of the same width.
+      minWidth: 100
+    }
+  }
+}
+```
+
+Without `maxLines`, a name gets as many lines as it takes and is never cut. The sizes
+are graph units, so the text grows and shrinks with its node. Letters under 4 pixels are
+not drawn. Layouts, edges, clicks and PNG, SVG and PDF exports use the size of the node,
+with Canvas and WebGL.
+
+- Set it for some nodes with a [style rule](../concepts/styling.md) or in the
+  style of a single node.
+- A size of your own (`graphora:nodeSize`) and a size measured in the page win.
+- Circles and diamonds become boxes. The other shapes stretch, and slanted sides get
+  the extra room they need.
+- Nodes keep their size when `label.visible` hides the text. A custom visual can
+  draw the text itself and read `node.size`.
+- When a web font loads after the first picture, the nodes get their new size at once,
+  but stay where they are. To place them by the final size, wait for
+  `document.fonts.load('14px "Your font"')` before you show the graph.
+- On a server there is no font to measure, so the size is an estimate.
+
+`engine.getNodeSizes()` lists all nodes with a size of their own.
 
 ## Make interaction feedback visible
 

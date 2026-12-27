@@ -1041,7 +1041,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       isCurrent: (graph) =>
         runtime.active && latestProps(runtime).graph === graph,
       preparePreservedGraph(graph, live) {
-        positionMemory.capture(live, runtime.engine.getNodeMeasurements())
+        positionMemory.capture(live, runtime.engine.getNodeSizes())
         return awaitsFirstLayout(
           positionMemory,
           graph,

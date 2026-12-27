@@ -23,6 +23,7 @@ import { normalizeLabelInsets } from './label-layout.js'
 
 import { parseOpaqueColor } from './opaque-color.js'
 import { normalizeNodeBadges } from './node-decorations.js'
+import { normalizeLabelFit } from './fitted-nodes.js'
 import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
 
 /**
@@ -803,6 +804,11 @@ function mergeNodeStyle<TBase extends NodeStyleInput>(
     const badges =
       input.badges === undefined ? undefined : normalizeNodeBadges(input.badges)
     if (badges) result.badges = badges
+    const fitLabel =
+      input.fitLabel === undefined
+        ? undefined
+        : normalizeLabelFit(input.fitLabel)
+    if (fitLabel !== undefined) result.fitLabel = fitLabel
   }
   return result as TBase & NodeStyleInput
 }

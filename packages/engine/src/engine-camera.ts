@@ -520,7 +520,9 @@ export function sceneExtentItems<NodeData, EdgeData>(
     render.labels
       .filter(
         (label) =>
-          label.ownerType === 'node' && label.layoutCenter === undefined
+          label.ownerType === 'node' &&
+          label.layoutCenter === undefined &&
+          !label.scalesWithZoom
       )
       .map((label) => [label.ownerKey, label])
   )
