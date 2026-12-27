@@ -23,5 +23,14 @@ export default tseslint.config(
     ]
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended
+  ...tseslint.configs.recommended,
+  {
+    // New in the recommended set of ESLint 10. The code does not follow them
+    // yet, so they need a change of their own.
+    rules: {
+      'no-unassigned-vars': 'off',
+      'no-useless-assignment': 'off',
+      'preserve-caught-error': 'off'
+    }
+  }
 )

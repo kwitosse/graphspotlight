@@ -111,6 +111,6 @@
     "package": "node build.mjs --package"
   },
   "devDependencies": {
-    "@types/vscode": "1.150.0"
+    "@types/vscode": "1.101.0"
   }
 }

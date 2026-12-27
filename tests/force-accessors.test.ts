@@ -59,7 +59,7 @@ const SERVICE_FORCE_LINUX_ARM64_GOLDEN = [
 
 const allocations = vi.hoisted(() => ({ solvers: 0 }))
 vi.mock(
-  '../packages/layouts/node_modules/d3-force/src/index.js',
+  '../packages/layouts/node_modules/d3-force/dist/d3-force.mjs',
   async (importOriginal) => {
     const actual = await importOriginal<typeof import('d3-force')>()
     return {
