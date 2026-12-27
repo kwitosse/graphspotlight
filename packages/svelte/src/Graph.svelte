@@ -234,7 +234,7 @@
       },
       ...(preserves() && { initialGraph: graph }),
       preparePreservedGraph(graph, live) {
-        positionMemory.capture(live, mounted.getNodeMeasurements())
+        positionMemory.capture(live, mounted.getNodeSizes())
         return awaitsLayout(graph)
           ? graph
           : positionMemory.prepare(graph, {

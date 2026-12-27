@@ -1,4 +1,5 @@
-import { getSourceNodeSize } from '@graphspotlight/core'
+import { fontVersion } from '@graphspotlight/renderer/internal'
+import { ownNodeSize } from './node-size.js'
 import type { EngineState } from './engine-state.js'
 import {
   type CreateLayoutGeometryOptions,
@@ -82,7 +83,7 @@ export function createLayoutGeometry<NodeData, EdgeData>(
     },
     snapshot.view,
     (key) => styles.nodes.get(key)?.node,
-    (key) => runtime.nodeMeasurements.get(key)
+    (node) => ownNodeSize(runtime, node, styles)
   )
   if (!options.measureLabels) return geometry
   const generation = runtime.layoutGeometryGeneration
@@ -124,7 +125,10 @@ export function estimateLabelSizes<NodeData, EdgeData>(
   const measured = new Map(
     runtime.layoutGeometry?.labels.map((label) => [label.id, label])
   )
-  const { labels } = createArtifactRepairSnapshot(runtime)
+  // The size of a fitted node already has room for its label.
+  const labels = createArtifactRepairSnapshot(runtime).labels.filter(
+    ({ scalesWithZoom }) => !scalesWithZoom
+  )
   if (labels.length === 0) return undefined
   return Object.freeze(
     labels.map((label) =>
@@ -165,10 +169,9 @@ export function setLayoutGeometry<NodeData, EdgeData>(
         )
   if (nextGeometry !== null) {
     const nodes = new Map(nextGeometry.nodes.map((node) => [node.key, node]))
+    const styles = getEvaluatedStyles(runtime, viewSnapshot)
     for (const node of viewSnapshot.nodes) {
-      const measurement =
-        getSourceNodeSize(node.attributes) ??
-        runtime.nodeMeasurements.get(node.key)
+      const measurement = ownNodeSize(runtime, node, styles)
       const supplied = nodes.get(node.key)
       if (
         measurement &&
@@ -182,6 +185,7 @@ export function setLayoutGeometry<NodeData, EdgeData>(
     }
   }
   runtime.layoutGeometry = nextGeometry
+  runtime.layoutGeometryFonts = fontVersion()
   runtime.layoutGeometryGeneration += 1
   releaseLayoutArtifacts(runtime)
   invalidateActiveLayoutsForGeometryChange(runtime)

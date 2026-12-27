@@ -1242,7 +1242,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           initialGraph: props.graph,
           isCurrent: (graph) => next.active && props.graph === graph,
           preparePreservedGraph(graph, live) {
-            positionMemory.capture(live, created.getNodeMeasurements())
+            positionMemory.capture(live, created.getNodeSizes())
             return awaitsFirstLayout(positionMemory, graph, currentLayout())
               ? graph
               : positionMemory.prepare(graph, {

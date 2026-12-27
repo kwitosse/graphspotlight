@@ -21,6 +21,7 @@ import {
   resolveNodeStyle,
   MAX_STROKE_DASH_ENTRIES,
   normalizeEdgeMarker,
+  normalizeLabelFit,
   normalizeNodeBadges,
   normalizeStrokeDash,
   rememberLabelTokens
@@ -119,7 +120,8 @@ const fields = {
     'iconColor',
     'image',
     'imageFit',
-    'badges'
+    'badges',
+    'fitLabel'
   ],
   edge: [
     'shape',
@@ -196,6 +198,10 @@ function tokens(
     }
     if (key === 'badges') {
       result[key] = normalizeNodeBadges(value, true)
+      continue
+    }
+    if (key === 'fitLabel') {
+      result[key] = normalizeLabelFit(value, true)
       continue
     }
     if (key === 'strokeDash') {
@@ -584,7 +590,7 @@ export function equalStyleGeometry<N, E>(
       !equalFields(
         resolveNodeStyle({ ...input, baseStyle: a.nodes.get(node.key)?.node }),
         resolveNodeStyle({ ...next, baseStyle: b.nodes.get(node.key)?.node }),
-        ['radius', 'shape', 'strokeWidth', 'visible']
+        ['radius', 'shape', 'strokeWidth', 'visible', 'fitLabel']
       )
     )
       return false

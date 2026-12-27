@@ -57,6 +57,7 @@ import type {
   InteractionStylePalettes,
   PendingRender
 } from './engine-rendering.js'
+import type { FittedNodes } from './node-size.js'
 import {
   type GraphLayoutArtifacts,
   EMPTY_LAYOUT_ARTIFACTS
@@ -94,6 +95,9 @@ export class EngineState<NodeData, EdgeData> {
   styleGeometryRevision = 0
 
   readonly nodeMeasurements = new NodeMeasurementRegistry()
+  readonly fittedNodes: FittedNodes = new Map()
+  /** The fonts that sizes in `layoutGeometry` were measured with. */
+  layoutGeometryFonts = 0
 
   additionalLabels!: readonly AdditionalLabel[]
 

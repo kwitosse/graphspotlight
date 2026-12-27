@@ -1208,6 +1208,8 @@ export class SlimCanvasGraphRenderer<
       geometries,
       scene.labelContext
     ).labels) {
+      // The body that it is in has the same scale and is larger.
+      if (label.scalesWithZoom) continue
       const extent = label.screenExtent ?? label.textLayout
       const halo = includeLabelHalo ? (label.haloWidth ?? 0) / 2 : 0
       const halfWidth = extent.width / 2 + halo,

@@ -1,4 +1,4 @@
-import { getSourceNodeSize } from '@graphspotlight/core'
+import { ownNodeSize } from './node-size.js'
 import type { EngineState } from './engine-state.js'
 import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
 import type {
@@ -25,6 +25,8 @@ import {
   areFewChanges,
   denseEdgeStep,
   edgeEndPlaces,
+  fittedLabelStyle,
+  isFittedSize,
   prepareEdge,
   prepareLabel,
   prepareNode,
@@ -294,8 +296,7 @@ function createNodeRecord<NodeData, EdgeData>(
           pinned && theme.pin ? theme.pin : undefined
         )
 
-  const measurement =
-    getSourceNodeSize(node.attributes) ?? runtime.nodeMeasurements.get(node.key)
+  const measurement = ownNodeSize(runtime, node, styles)
   if (
     cached &&
     cached.record.position === position &&
@@ -317,14 +318,14 @@ function createNodeRecord<NodeData, EdgeData>(
       ? Math.max(measurement.width, measurement.height) / 2
       : style.radius,
     ...(measurement ? { boundary: 'rectangle' as const } : {}),
-    size: Object.freeze(
-      measurement
-        ? { width: measurement.width, height: measurement.height }
-        : {
-            width: style.radius * 2,
-            height: style.radius * 2
-          }
-    ),
+    size: !measurement
+      ? Object.freeze({ width: style.radius * 2, height: style.radius * 2 })
+      : isFittedSize(measurement)
+        ? measurement
+        : Object.freeze({
+            width: measurement.width,
+            height: measurement.height
+          }),
     label: node.label,
     data: node.data,
     attributes: node.attributes,
@@ -947,6 +948,7 @@ function createNodeLabel<NodeData>(
     interactionStyles
   })
   if (!style.visible) return undefined
+  const { fitLabel: fit } = node.style
   return {
     id: `node:${node.key}:label`,
     ownerType: 'node',
@@ -954,7 +956,9 @@ function createNodeLabel<NodeData>(
     ownerKey: node.key,
     text: node.label,
     position: node.position,
-    style
+    ...(fit && typeof fit === 'object' && isFittedSize(node.size)
+      ? { style: fittedLabelStyle(style, fit), scalesWithZoom: true }
+      : { style })
   }
 }
 

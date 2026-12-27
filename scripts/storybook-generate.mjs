@@ -1687,6 +1687,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/fit-nodes-to-text.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'fit-nodes-to-text--from-label',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Size nodes to fit their text',
+    description:
+      'Make each node as large as its name needs, with padding, a largest width and several lines.',
+    search:
+      'fitLabel NodeLabelFit node size width height text label cut truncated ellipsis padding maxWidth maxLines minWidth wrap box auto size Chinese Japanese',
+    test: 'fit-nodes-to-text.spec.ts#from-label'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/overview-names.ts',
   verifyTypeEvidence: true,
   story: claim({

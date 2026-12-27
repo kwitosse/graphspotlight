@@ -897,7 +897,7 @@ export class GraphComponent {
       },
       ...(this.preserves() && { initialGraph: graph }),
       preparePreservedGraph: (graph, live) => {
-        this.positionMemory.capture(live, engine.getNodeMeasurements())
+        this.positionMemory.capture(live, engine.getNodeSizes())
         return this.awaitsLayout(graph)
           ? graph
           : this.positionMemory.prepare(graph, {
