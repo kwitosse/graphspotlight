@@ -7,7 +7,7 @@ workspace builds. See [project status](docs/project-status.md) and
 
 ## 0.1.0-alpha.6
 
-Published on December 26, 2026. All 24 packages carry an npm provenance
+Published on December 27, 2026. All 24 packages carry an npm provenance
 attestation.
 
 **Breaking changes before the beta**

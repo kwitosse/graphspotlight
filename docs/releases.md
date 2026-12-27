@@ -167,7 +167,7 @@ and then fails. Fix the cause and re-run only the failed job.
 - Development versions stay `0.0.0`. `0.1.0-alpha.1` and `0.1.0-alpha.2`
   were published on December 23, 2026, `0.1.0-alpha.3`
   and `0.1.0-alpha.4` on December 24, `0.1.0-alpha.5` on December 25, and
-  `0.1.0-alpha.6` on December 26. The next registry candidate is `0.1.0-alpha.7`.
+  `0.1.0-alpha.6` on December 27. The next registry candidate is `0.1.0-alpha.7`.
 - The root MIT notice retains its original contributor attribution. Verify the
   author and repository fields in each packed manifest against the approved
   public source and retained notices before release.
