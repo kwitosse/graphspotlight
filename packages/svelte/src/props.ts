@@ -39,9 +39,11 @@ import type {
   GraphEdgeClickEvent,
   GraphItemListOptions,
   GraphInputPolicy,
+  GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
   GraphNodeDragEvent,
+  GraphRegionEvent,
   HighlightStateInput,
   HoverTarget,
   SelectionState,
@@ -54,6 +56,8 @@ import type {
   ObstacleRouterOptions
 } from '@graphspotlight/layouts'
 import type {
+  AutomaticLabelOptions,
+  CanvasVisualsOptions,
   GraphImageExport,
   GraphImageExportOptions,
   GraphSvgExport,
@@ -156,6 +160,15 @@ export interface GraphProps {
   /** The first camera. A layout then does not move it to fit the graph. */
   readonly defaultViewport?: ViewportPartial
   /**
+   * When and how the default Canvas renderer draws labels. By default, labels
+   * that would cover each other are hidden until you zoom in.
+   * `{ mode: 'all' }` always draws all of them. With a `rendererFactory`, pass
+   * these options to that renderer instead.
+   */
+  readonly labels?: AutomaticLabelOptions
+  /** Your own drawings for nodes and edges, for the default Canvas renderer. */
+  readonly visuals?: CanvasVisualsOptions<any, any>
+  /**
    * Draws the graph with another renderer, for example WebGL. Keep the function
    * outside the template, because a new one creates the graph again.
    */
@@ -246,6 +259,12 @@ export interface GraphProps {
    * it. Call `nativeEvent.preventDefault()` to suppress the browser menu.
    */
   readonly oncontextMenu?: (event: GraphContextMenuRequest<any, any>) => void
+  /** A touch that stays in place. The `longPressMs` policy sets how long. */
+  readonly onlongPress?: (event: GraphLongPressEvent<any, any>) => void
+  /** A drag of a group that cannot start, with the reason. */
+  readonly ondragGroupReject?: (reason: string) => void
+  /** Reports each step of a region selection, see `regionSelection`. */
+  readonly onregionChange?: (event: GraphRegionEvent) => void
   readonly onselectionChange?: (selection: SelectionState) => void
   /** Someone pinned or unpinned nodes. Receives all pinned nodes. */
   readonly onpinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void

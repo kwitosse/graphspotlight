@@ -28,10 +28,10 @@
     type GraphPresentation
   } from '@graphspotlight/engine/internal'
   import type { GraphDomInputHandle, GraphItemListHandle, SelectionState } from '@graphspotlight/interactions'
-  import { attachGraphInput, attachGraphItemList, createGraphInputEvents, createHighlightState, createSelectionState, highlightToInteractionRenderState, resolveGraphInputPolicy, selectionToInteractionRenderState } from '@graphspotlight/interactions/internal'
+  import { attachGraphInput, attachGraphItemList, createGraphInputEvents, createHighlightState, createLongPressEvent, createSelectionState, highlightToInteractionRenderState, resolveGraphInputPolicy, selectionToInteractionRenderState } from '@graphspotlight/interactions/internal'
   import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
   import type { GraphRenderer, ViewportState } from '@graphspotlight/renderer'
-  import { OnDemandCanvasGraphRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphspotlight/renderer/internal'
+  import { createComponentRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphspotlight/renderer/internal'
   import { graphHosts, setGraphEngine } from './host.js'
   import type { GraphHandle, GraphProps } from './props.js'
 
@@ -39,6 +39,7 @@
   let surface = $state<HTMLDivElement>()
   let engine = $state.raw<GraphEngine | null>(null)
   let mountedRenderer: GraphRenderer | null = null
+  let updateDrawing: ReturnType<typeof createComponentRenderer>['update'] | undefined
   let input = $state.raw<GraphDomInputHandle | null>(null)
   /** The `graph` prop that was handled last. A drag can delay showing it. */
   let appliedGraph: RawGraphInput | undefined
@@ -178,7 +179,8 @@
     keptViewport = null
     framing = undefined
     try {
-      renderer = factory?.() ?? new OnDemandCanvasGraphRenderer()
+      const { labels, visuals } = props
+      ;({ renderer, update: updateDrawing } = createComponentRenderer(factory, { labels, visuals }))
       applied = presentation()
       appliedTheme = theme
       appliedStyles = [interactionStyles, interactionStyleMode]
@@ -218,9 +220,9 @@
     appliedGraph = graph
     reportFailedDataFilters(mounted, report)
     const detach = attachGraphInput(surface, mounted, renderer, {
-      // A long press only opens a menu when the app has one.
+      // Without a menu or a listener, a long press stays a click.
       policy: () =>
-        props.oncontextMenu ? policy() : { ...policy(), longPressMs: 0 },
+        props.oncontextMenu || props.onlongPress ? policy() : { ...policy(), longPressMs: 0 },
       get cursorFeedback() {
         return props.cursorFeedback ?? true
       },
@@ -255,6 +257,10 @@
         onNodeDragEnd: (event) => props.onnodeDragEnd?.(event)
       }),
       onContextMenu: (event) => void props.oncontextMenu?.(event),
+      onLongPress: (target, input) =>
+        props.onlongPress?.(createLongPressEvent(mounted, target, input)),
+      onDragGroupReject: (reason) => props.ondragGroupReject?.(reason),
+      onRegionChange: (event) => props.onregionChange?.(event),
       onSelectionChange: (selection) => select(mounted, selection),
       get onNodeDoubleClick() {
         return props.onnodeDoubleClick
@@ -547,6 +553,19 @@
       report(error)
     }
   }
+
+  $effect(() => {
+    const { labels, visuals } = props
+    // Also notices a change inside a reactive `labels` object.
+    if (!engine || JSON.stringify(labels) === null) return
+    untrack(() => {
+      try {
+        updateDrawing?.({ labels, visuals })
+      } catch (error) {
+        report(error)
+      }
+    })
+  })
 
   $effect(() => {
     const mounted = engine

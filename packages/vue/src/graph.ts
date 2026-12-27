@@ -122,6 +122,8 @@ import type {
   GraphRenderer,
   InteractionStyleInput,
   InteractionStyleMode,
+  AutomaticLabelOptions,
+  CanvasVisualsOptions,
   LabelHit,
   PickResult,
   RenderThemeInput,
@@ -131,7 +133,7 @@ import type {
   WorldPoint
 } from '@graphspotlight/renderer'
 import {
-  OnDemandCanvasGraphRenderer,
+  createComponentRenderer,
   createViewport,
   exportGraphImage,
   exportGraphSvg,
@@ -274,6 +276,7 @@ export interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
 type AnyGraph = RawGraphInput<unknown, unknown>
 type AnyEngine = GraphEngine<unknown, unknown>
 type AnyRenderer = GraphRenderer<unknown, unknown>
+type Drawing = Parameters<ReturnType<typeof createComponentRenderer>['update']>[0]
 type AnyPick = PickResult<unknown, unknown>
 
 interface Runtime {
@@ -281,6 +284,7 @@ interface Runtime {
   readonly engine: AnyEngine
   readonly follower: GraphNewNodeFollower
   readonly renderer: AnyRenderer
+  updateDrawing(drawing: Drawing): void
   selection: SelectionState
   hover: HoverState
   input: GraphInputController | null
@@ -496,6 +500,15 @@ const graphProps = {
     >,
     default: undefined
   },
+  /**
+   * When and how the default Canvas renderer draws labels. By default, labels
+   * that would cover each other are hidden until you zoom in.
+   * `{ mode: 'all' }` always draws all of them. With a `rendererFactory`, pass
+   * these options to that renderer instead.
+   */
+  labels: { type: Object as PropType<AutomaticLabelOptions> },
+  /** Your own drawings for nodes and edges, for the default Canvas renderer. */
+  visuals: { type: Object as PropType<CanvasVisualsOptions<any, any>> },
   /**
    * Draws the graph with another renderer, for example WebGL. Keep the
    * function stable, because a new one builds the graph view again.
@@ -861,6 +874,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
     }
 
+    const drawing = (): Drawing => ({
+      labels: props.labels,
+      visuals: props.visuals
+    })
+
     function attachInput(
       current: Runtime,
       surface: HTMLDivElement
@@ -1167,8 +1185,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
       const keptViewport = preserve ? preservedViewport : null
       let current: Runtime | null = null
       try {
-        const renderer = (props.rendererFactory?.() ??
-          new OnDemandCanvasGraphRenderer()) as AnyRenderer
+        const { renderer, update: updateDrawing } = createComponentRenderer(
+          props.rendererFactory as (() => AnyRenderer) | undefined,
+          drawing()
+        )
         const presentation = presentationProps()
         const created = createGraphEngine<unknown, unknown>({
           graph:
@@ -1197,6 +1217,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           active: true,
           engine: created,
           renderer,
+          updateDrawing,
           selection,
           hover: createHoverState(),
           input: null,
@@ -1431,6 +1452,16 @@ export const Graph = /* @__PURE__ */ defineComponent({
         if (failed) start(false)
       }
     )
+
+    watch(drawing, (next) => {
+      const current = runtime
+      if (current === null) return
+      try {
+        current.updateDrawing(next)
+      } catch (error) {
+        report(error, current)
+      }
+    })
 
     watch(
       () => props.theme,

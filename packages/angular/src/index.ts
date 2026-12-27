@@ -73,6 +73,8 @@ import type {
   GraphItemListHandle,
   GraphItemListOptions,
   GraphInputPolicy,
+  GraphLongPressEvent,
+  GraphRegionEvent,
   HighlightStateInput,
   HoverTarget,
   SelectionState,
@@ -83,6 +85,7 @@ import {
   attachGraphItemList,
   createGraphInputEvents,
   createHighlightState,
+  createLongPressEvent,
   createSelectionState,
   highlightToInteractionRenderState,
   resolveGraphInputPolicy,
@@ -95,6 +98,8 @@ import type {
 } from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import type {
+  AutomaticLabelOptions,
+  CanvasVisualsOptions,
   GraphImageExport,
   GraphImageExportOptions,
   GraphSvgExport,
@@ -107,7 +112,7 @@ import type {
   ViewportState
 } from '@graphspotlight/renderer'
 import {
-  OnDemandCanvasGraphRenderer,
+  createComponentRenderer,
   createViewport,
   exportGraphImage,
   exportGraphSvg
@@ -333,6 +338,15 @@ export class GraphComponent {
   /** The first camera. A layout then does not move it to fit the graph. */
   readonly defaultViewport = input<ViewportPartial>()
   /**
+   * When and how the default Canvas renderer draws labels. By default, labels
+   * that would cover each other are hidden until you zoom in.
+   * `{ mode: 'all' }` always draws all of them. With a `rendererFactory`, pass
+   * these options to that renderer instead.
+   */
+  readonly labels = input<AutomaticLabelOptions>()
+  /** Your own drawings for nodes and edges, for the default Canvas renderer. */
+  readonly visuals = input<CanvasVisualsOptions<any, any>>()
+  /**
    * Draws the graph with another renderer, for example WebGL. Keep the function
    * in a field, because a new one creates the graph again.
    */
@@ -430,6 +444,12 @@ export class GraphComponent {
    * it. Call `nativeEvent.preventDefault()` to suppress the browser menu.
    */
   readonly contextMenu = output<GraphContextMenuRequest<any, any>>()
+  /** A touch that stays in place. The `longPressMs` policy sets how long. */
+  readonly longPress = output<GraphLongPressEvent<any, any>>()
+  /** A drag of a group that cannot start, with the reason. */
+  readonly dragGroupReject = output<string>()
+  /** Reports each step of a region selection, see `regionSelection`. */
+  readonly regionChange = output<GraphRegionEvent>()
   readonly selectionChange = output<SelectionState>()
   readonly pinnedNodeIdsChange = output<readonly GraphId[]>()
   readonly collapsedGroupIdsChange = output<readonly string[]>()
@@ -453,6 +473,7 @@ export class GraphComponent {
   private readonly errorListeners = countListeners(this.error)
   /** Without the item list, the menu keys need a tab stop of their own. */
   protected readonly menuListeners = countListeners(this.contextMenu)
+  private readonly longPressListeners = countListeners(this.longPress)
   /** The `graph` input that was handled last. A drag can delay showing it. */
   private appliedGraph: RawGraphInput | undefined
   private applied: GraphPresentation = {}
@@ -460,6 +481,8 @@ export class GraphComponent {
   private appliedTheme: RenderThemeInput | undefined
   private appliedStyles: readonly unknown[] = []
   private appliedHighlight: HighlightStateInput | undefined
+  private updateDrawing:
+    ReturnType<typeof createComponentRenderer>['update'] | undefined
   private appliedFactory: (() => GraphRenderer) | undefined
   private readonly positionMemory = createGraphPositionMemory()
   private readonly pins = createGraphPins((ids) =>
@@ -511,6 +534,9 @@ export class GraphComponent {
       this.nodeDrag,
       this.nodeDragEnd,
       this.contextMenu,
+      this.longPress,
+      this.dragGroupReject,
+      this.regionChange,
       this.selectionChange,
       this.collapsedGroupIdsChange,
       this.collapsedNodeIdsChange,
@@ -614,6 +640,18 @@ export class GraphComponent {
       untracked(() => {
         try {
           this.pins.update(props)
+        } catch (error) {
+          this.report(error)
+        }
+      })
+    })
+
+    effect(() => {
+      const drawing = { labels: this.labels(), visuals: this.visuals() }
+      if (!this.engine()) return
+      untracked(() => {
+        try {
+          this.updateDrawing?.(drawing)
         } catch (error) {
           this.report(error)
         }
@@ -849,7 +887,12 @@ export class GraphComponent {
     this.state = 'started'
     this.appliedFactory = this.rendererFactory()
     try {
-      renderer = this.appliedFactory?.() ?? new OnDemandCanvasGraphRenderer()
+      const own = createComponentRenderer(this.appliedFactory, {
+        labels: this.labels(),
+        visuals: this.visuals()
+      })
+      renderer = own.renderer
+      this.updateDrawing = own.update
       this.applied = this.presentation()
       this.appliedTheme = theme
       this.appliedStyles = [interactionStyles, interactionStyleMode]
@@ -892,10 +935,12 @@ export class GraphComponent {
     const { interactive, cursorFeedback, tooltip } = this
     const { highlightNeighbors, highlightNeighborsOn } = this
     const detach = attachGraphInput(surface, engine, renderer, {
-      // A long press only opens a menu when the app has one.
+      // Without a menu or a listener, a long press stays a click.
       policy: () => {
         const policy = withGroupBoxes(interactive(), this.groupBackground())
-        return this.menuListeners() > 0 ? policy : { ...policy, longPressMs: 0 }
+        return this.menuListeners() + this.longPressListeners() > 0
+          ? policy
+          : { ...policy, longPressMs: 0 }
       },
       get cursorFeedback() {
         return cursorFeedback()
@@ -931,6 +976,10 @@ export class GraphComponent {
         onNodeDragEnd: (event) => this.nodeDragEnd.emit(event)
       }),
       onContextMenu: (event) => this.contextMenu.emit(event),
+      onLongPress: (target, input) =>
+        this.longPress.emit(createLongPressEvent(engine, target, input)),
+      onDragGroupReject: (reason) => this.dragGroupReject.emit(reason),
+      onRegionChange: (event) => this.regionChange.emit(event),
       onSelectionChange: (selection) => this.select(engine, selection),
       onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
       onViewportChange: (viewport) => this.reportUserMove(viewport)

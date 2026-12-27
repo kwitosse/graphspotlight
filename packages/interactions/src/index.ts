@@ -201,6 +201,7 @@ export type {
   GraphContextMenuRequest,
   GraphEdgeClickEvent,
   GraphInputEventListeners,
+  GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDragEvent,
   GraphPointerEventBase
