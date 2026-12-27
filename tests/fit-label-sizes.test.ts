@@ -53,7 +53,11 @@ describe('sizes from labels', () => {
     expect(long.width).toBeLessThanOrEqual(142)
     expect(long.height).toBeGreaterThan(30)
 
-    engine.mount({} as HTMLElement)
+    engine.mount(
+      typeof document === 'undefined'
+        ? ({} as HTMLElement)
+        : document.createElement('div')
+    )
     engine.render()
     expect(labels.map((label) => label.scalesWithZoom)).toEqual([true, true])
     engine.destroy()
