@@ -13,6 +13,13 @@ import {
   runLayout
 } from './library.mjs'
 
+/**
+ * Runs before the timed ones in graphs with fewer than 1,000 edges. After about
+ * ten runs, the engine has optimized the code and the time halves. The median
+ * must not lie close to that step. Larger graphs would take too long.
+ */
+const WARMUP = 20
+
 export async function run({ graph: name, nodesFrom, library, runs, budgetMs }) {
   const graph = createGraph(name)
   const elk = nodesFrom === 'elk' ? await routeWithElk(graph) : null
@@ -43,7 +50,7 @@ export async function run({ graph: name, nodesFrom, library, runs, budgetMs }) {
     {
       prepare: () => layouts.createObstacleRouter(options),
       runs,
-      warmup: 1,
+      warmup: graph.edges.length < 1000 ? WARMUP : 1,
       budgetMs
     }
   )
