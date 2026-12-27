@@ -212,6 +212,36 @@ describe('hierarchical layout order', () => {
     }
   })
 
+  it('crosses few edges on many graphs with cards of all sizes', async () => {
+    let sum = 0
+    for (let seed = 1; seed <= 60; seed++)
+      sum += (
+        await layoutCounts(
+          mixedCards(false, seed),
+          createHierarchicalLayout(),
+          PADDED
+        )
+      ).crossings
+    expect(sum / 60).toBeLessThan(6.8) // It was 8.2.
+  })
+
+  it('moves long edges as a whole to save crossings', async () => {
+    // Sorting rank by rank ended at 2.8, 35.4, 52.8 and 115.8.
+    const limits = [2.5, 31, 41, 100]
+    for (const [index, [, widths, degree]] of SWEEP.entries()) {
+      let sum = 0
+      for (let seed = 1; seed <= 5; seed++)
+        sum += (
+          await layoutCounts(
+            randomLayers(seed, widths, degree),
+            createHierarchicalLayout(),
+            PADDED
+          )
+        ).crossings
+      expect(sum / 5).toBeLessThan(limits[index])
+    }
+  })
+
   it('returns the same picture for the same graph', () => {
     const snapshot = createGraphStore(
       randomLayers(2, [20, 25, 20, 15, 10], 2)

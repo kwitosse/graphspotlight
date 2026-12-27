@@ -167,8 +167,8 @@ export function manyComponents(): RawGraph {
 }
 
 /** Thirty cards from 60 x 36 to 340 x 90. */
-export function mixedCards(tree = false): RawGraph {
-  const random = seededRandom(9)
+export function mixedCards(tree = false, seed = 9): RawGraph {
+  const random = seededRandom(seed)
   const sizes = [
     [60, 36],
     [260, 160],
