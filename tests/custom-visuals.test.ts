@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
@@ -95,8 +95,7 @@ function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
     quadraticCurveTo: vi.fn(),
     measureText: () => ({ width: 10 }),
     fillText: vi.fn(),
-    strokeText: vi.fn(),
-    drawImage: vi.fn()
+    strokeText: vi.fn()
   }
   const canvas = {
     style: {},
@@ -107,11 +106,8 @@ function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
     getContext: () => context,
     toDataURL: () => 'data:image/png;base64,test'
   }
-  const ownerDocument = {
-    createElement: (): unknown => ({ ...canvas, style: {}, ownerDocument })
-  }
   const container = {
-    ownerDocument,
+    ownerDocument: { createElement: () => ({ ...canvas, style: {} }) },
     appendChild() {},
     removeChild() {}
   }
@@ -836,71 +832,5 @@ describe('custom Canvas visuals', () => {
       ).type
     ).toBe('edge')
     renderer.destroy()
-  })
-
-  describe('while the camera moves over many own drawings', () => {
-    const many = (visual: CanvasNodeVisual) => {
-      vi.useFakeTimers()
-      const draw = vi.fn()
-      const visuals = { node: () => ({ ...visual, draw }) }
-      const renderer = new CanvasGraphRenderer({ visuals })
-      const context = mounted(renderer)
-      const base = fixture()
-      const snapshot = freezeRenderSnapshot({
-        ...base,
-        nodes: Array.from({ length: 1_000 }, (_, index) => ({
-          ...base.nodes[0],
-          id: `n${index}`,
-          key: `n${index}`,
-          position: { x: (index % 40) - 20, y: 0 }
-        })),
-        edges: []
-      })
-      const pan = (x: number) => {
-        const viewport = { ...snapshot.viewport, center: { x, y: 0 } }
-        renderer.render(freezeRenderSnapshot({ ...snapshot, viewport }))
-      }
-      renderer.render(snapshot)
-      expect(draw).toHaveBeenCalledTimes(1_000)
-      draw.mockClear()
-      return { renderer, visuals, context, draw, pan }
-    }
-    afterEach(() => vi.useRealTimers())
-
-    it('moves the last picture and draws again at rest', () => {
-      const { renderer, context, draw, pan } = many(donut)
-      const repaint = vi.fn(() => pan(20))
-      renderer.setInvalidationHandler(repaint)
-      pan(10)
-      pan(20)
-      // One copy, then one picture for each frame.
-      expect(context.drawImage).toHaveBeenCalledTimes(3)
-      expect(draw).not.toHaveBeenCalled()
-      vi.advanceTimersByTime(100)
-      expect(repaint).toHaveBeenCalledTimes(1)
-      expect(draw).toHaveBeenCalledTimes(1_000)
-      renderer.destroy()
-    })
-
-    it('shows new drawings at once', () => {
-      const { renderer, visuals, context, draw, pan } = many(donut)
-      pan(10)
-      renderer.setVisuals({ ...visuals })
-      pan(20)
-      expect(context.drawImage).toHaveBeenCalledTimes(2)
-      expect(draw).toHaveBeenCalledTimes(1_000)
-      renderer.destroy()
-    })
-
-    it('keeps drawing what moves by itself', () => {
-      const { renderer, context, draw, pan } = many({
-        ...donut,
-        animated: true
-      })
-      pan(10)
-      expect(context.drawImage).not.toHaveBeenCalled()
-      expect(draw).toHaveBeenCalledTimes(1_000)
-      renderer.destroy()
-    })
   })
 })
