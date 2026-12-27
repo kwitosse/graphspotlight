@@ -706,7 +706,11 @@ function describeStep(step: Step): string {
   return JSON.stringify(step)
 }
 
-function runSequence(seed: number, steps: number): void {
+/**
+ * Reading after every step hides mistakes in work that the store puts off until
+ * the next read, so `readEvery` leaves some steps unread.
+ */
+function runSequence(seed: number, steps: number, readEvery = 1): void {
   const random = new Random(seed)
   const store = createGraphStore<Data, Data>()
   let model: Model = { nodes: new Map(), edges: new Map(), sequence: 0 }
@@ -719,7 +723,8 @@ function runSequence(seed: number, steps: number): void {
     history.push(describeStep(step))
     const context = `seed ${String(seed)}, step ${String(stepIndex)}:\n${history.join('\n')}`
     const versionBefore = store.getVersion()
-    const snapshotBefore = store.snapshot()
+    const reads = stepIndex % readEvery === readEvery - 1
+    const snapshotBefore = reads ? store.snapshot() : undefined
     events.length = 0
 
     let expected: Model | Rejection
@@ -746,8 +751,10 @@ function runSequence(seed: number, steps: number): void {
       ).toContain(expected.code)
       // Failed mutations, including batches, are atomic.
       expect(store.getVersion(), context).toBe(versionBefore)
-      expect(store.snapshot().nodes, context).toBe(snapshotBefore.nodes)
-      expect(store.snapshot().edges, context).toBe(snapshotBefore.edges)
+      if (snapshotBefore !== undefined) {
+        expect(store.snapshot().nodes, context).toBe(snapshotBefore.nodes)
+        expect(store.snapshot().edges, context).toBe(snapshotBefore.edges)
+      }
       expect(events, context).toEqual([])
     } else {
       expect(actualError, context).toBeUndefined()
@@ -762,6 +769,7 @@ function runSequence(seed: number, steps: number): void {
       expect(events.at(-1)?.type, context).toBe('graph:changed')
     }
 
+    if (!reads) continue
     try {
       expectStoreMatchesModel(store, model)
     } catch (error) {
@@ -781,6 +789,12 @@ describe('GraphStore random mutation sequences', () => {
   it(`keeps IDs, adjacency, provenance and versions consistent (${String(seeds.length)} seeded sequences)`, () => {
     for (const seed of seeds) {
       runSequence(seed >>> 0, 60)
+    }
+  })
+
+  it('stays consistent when several changes happen between two reads', () => {
+    for (const seed of seeds) {
+      runSequence(seed >>> 0, 60, 2 + ((seed >>> 0) % 9))
     }
   })
 

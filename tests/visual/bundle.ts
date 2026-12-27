@@ -6,10 +6,10 @@ import * as esbuild from 'esbuild'
 
 const packages = fileURLToPath(new URL('../../packages', import.meta.url))
 
-/** The page script with this repository's built packages. */
-export async function bundle(): Promise<string> {
+/** A page script with this repository's built packages. */
+export async function bundle(page = 'page.ts'): Promise<string> {
   const { outputFiles } = await esbuild.build({
-    entryPoints: [fileURLToPath(new URL('./page.ts', import.meta.url))],
+    entryPoints: [fileURLToPath(new URL(page, import.meta.url))],
     bundle: true,
     write: false,
     format: 'iife',
