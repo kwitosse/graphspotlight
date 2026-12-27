@@ -80,6 +80,18 @@ describe('a small change to an arranged graph', () => {
     expect(movedNodes(before, after)).not.toContain('a55')
   })
 
+  it('arranges the graph again when most links lead elsewhere', async () => {
+    const before = await arrange(links)
+    const names = [...before.keys()]
+    const swapped = new Map(
+      names.map((name, index) => [name, names[(index * 37) % names.length]!])
+    )
+    const next = links.map(([a, b]): Link => [swapped.get(a)!, swapped.get(b)!])
+    expect(await arrange(next, before, names)).toEqual(
+      await arrange(next, before)
+    )
+  })
+
   it('puts a new part without a link to the others into free space', async () => {
     const before = await arrange(links)
     const after = await arrange(

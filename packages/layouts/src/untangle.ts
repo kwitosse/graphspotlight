@@ -9,11 +9,17 @@ const LARGEST_PIECE = 16
 const MOST_TIES = 8
 /** Many tangled pieces have no better place. */
 const TRIES_PER_MOVE = 2
+/** How far a small separate part may move, in usual link lengths. */
+const FARTHEST = 12
 const TURNS = 24
 const REACHES = [1, 1.5, 2.2]
+/** How much work to do before the caller may pause it. */
+const ITEMS_PER_TURN = 8192
+const PIECES_PER_TURN = 256
+const TRIES_PER_TURN = 8
 
 /** Counts what a straight link would cross, without looking at all links. */
-export class LinkGrid {
+class LinkGrid {
   private readonly cells = new Map<number, number[]>()
   private readonly seen: Uint32Array
   private round = 0
@@ -25,7 +31,6 @@ export class LinkGrid {
     private readonly cell: number
   ) {
     this.seen = new Uint32Array(links.length)
-    for (let link = 0; link < links.length; link++) this.add(link)
   }
 
   add(link: number): void {
@@ -128,7 +133,7 @@ interface Piece {
  * Moves pieces that hang on one node, and small separate parts, to places
  * where their links cross fewer others. The worst pieces come first.
  */
-export function untangle({
+export function* untangle({
   neighbors: { offsets, targets },
   links,
   x,
@@ -149,23 +154,50 @@ export function untangle({
   readonly taken: TakenPlaces
   /** Pieces with a node that rests (0) stay. Moved nodes get 1. */
   readonly mobility: Float64Array
-}): void {
+}): Generator<void, void> {
+  const pieces = yield* findPieces(offsets, targets, links, mobility)
+  yield
+  // No piece gets farther than this from the nodes that may move.
+  const margin = FARTHEST * usual
+  let left = Infinity
+  let right = -Infinity
+  let top = Infinity
+  let bottom = -Infinity
+  for (let node = 0; node < x.length; node++) {
+    if (mobility[node] === 0) continue
+    left = Math.min(left, x[node]! - margin)
+    right = Math.max(right, x[node]! + margin)
+    top = Math.min(top, y[node]! - margin)
+    bottom = Math.max(bottom, y[node]! + margin)
+  }
   const grid = new LinkGrid(links, x, y, usual)
-  const pieces = findPieces(offsets, targets, links, x.length).filter(
-    ({ nodes }) => nodes.every((node) => mobility[node]! > 0)
-  )
-  for (const piece of pieces)
+  for (const [link, [a, b]] of links.entries()) {
+    if (link % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
+    if (
+      Math.max(x[a]!, x[b]!) < left ||
+      Math.min(x[a]!, x[b]!) > right ||
+      Math.max(y[a]!, y[b]!) < top ||
+      Math.min(y[a]!, y[b]!) > bottom
+    )
+      continue
+    grid.add(link)
+  }
+  for (const [index, piece] of pieces.entries()) {
+    if (index % PIECES_PER_TURN === PIECES_PER_TURN - 1) yield
     for (const link of piece.links) piece.crossings += grid.crossingsOf(link)
+  }
+  yield
   pieces.sort(
     (a, b) => b.crossings / b.nodes.length - a.crossings / a.nodes.length
   )
   const moved = new Set<number>()
-  let left = most
+  let room = most
   let tries = TRIES_PER_MOVE * most
   for (const piece of pieces) {
-    if (piece.crossings === 0 || left <= 0 || tries <= 0) break
+    if (piece.crossings === 0 || room <= 0 || tries <= 0) break
     if (piece.nodes.some((node) => moved.has(node))) continue
     tries--
+    if (tries % TRIES_PER_TURN === 0) yield
     const { nodes, anchor, root } = piece
     for (const link of piece.links) grid.remove(link)
     const cost = (cos: number, sin: number, toX: number, toY: number) => {
@@ -233,7 +265,7 @@ export function untangle({
           )
         }
     } else
-      for (let ring = 1; ring <= 12; ring++)
+      for (let ring = 1; ring <= FARTHEST; ring++)
         for (let turn = 0; turn < 12; turn++) {
           const angle = ((turn + ring / 2) / 12) * 2 * Math.PI
           attempt(
@@ -257,105 +289,115 @@ export function untangle({
         mobility[node] = 1
         moved.add(node)
       }
-      left -= nodes.length
+      room -= nodes.length
     }
     for (const link of piece.links) grid.add(link)
   }
 }
 
-function findPieces(
+/** Finds the pieces of which all nodes may move. */
+function* findPieces(
   offsets: Uint32Array,
   targets: Uint32Array,
   links: readonly (readonly [number, number])[],
-  count: number
-): Piece[] {
-  // Taking away the leaves again and again leaves only the parts with circles.
-  const degree = new Int32Array(count)
-  for (let node = 0; node < count; node++)
-    degree[node] = offsets[node + 1]! - offsets[node]!
-  const parent = new Int32Array(count).fill(-1)
-  const taken = new Uint8Array(count)
-  const inside: (number[] | undefined)[] = new Array(count)
-  const order: number[] = []
-  for (let node = 0; node < count; node++)
-    if (degree[node] === 1) order.push(node)
-  const hanging: number[] = []
-  for (const node of order) {
-    if (taken[node]) continue
-    let up = -1
-    for (let at = offsets[node]!; at < offsets[node + 1]!; at++)
-      if (!taken[targets[at]!]) up = targets[at]!
-    if (up < 0) continue
-    taken[node] = 1
-    parent[node] = up
-    hanging.push(node)
-    if (--degree[up]! === 1) order.push(up)
-  }
-  for (const node of hanging) {
-    const own = (inside[node] ??= [])
-    own.push(node)
-    const up = (inside[parent[node]!] ??= [])
-    if (up.length + own.length <= LARGEST_PIECE + 1) up.push(...own)
-    else inside[parent[node]!] = new Array(LARGEST_PIECE + 2).fill(-1)
-  }
+  mobility: Float64Array
+): Generator<void, Piece[]> {
+  const count = mobility.length
   const at = new Map<number, number[]>()
-  for (const [link, ends] of links.entries())
+  for (const [link, ends] of links.entries()) {
+    if (link % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
     for (const end of ends) {
+      if (mobility[end] === 0) continue
       const list = at.get(end)
       if (list) list.push(link)
       else at.set(end, [link])
     }
+  }
   const linksOf = (nodes: readonly number[]) => [
     ...new Set(nodes.flatMap((node) => at.get(node) ?? []))
   ]
-  const pieces: Piece[] = hanging.flatMap((root) => {
-    const nodes = inside[root]!
-    return nodes.length > LARGEST_PIECE
-      ? []
-      : {
-          nodes,
-          links: linksOf(nodes),
-          anchor: parent[root]!,
-          root,
-          crossings: 0
-        }
-  })
+  // Taking away the leaves again and again leaves only the parts with circles.
+  const degree = new Int32Array(count)
+  const order: number[] = []
   for (let node = 0; node < count; node++) {
-    const ties = targets.subarray(offsets[node]!, offsets[node + 1]!)
-    if (taken[node] || ties.length < 2 || ties.length > MOST_TIES) continue
-    pieces.push({
-      nodes: [node],
-      links: linksOf([node]),
-      anchor: -1,
-      root: node,
-      ties: [...ties],
-      crossings: 0
-    })
+    degree[node] = offsets[node + 1]! - offsets[node]!
+    if (degree[node] === 1) order.push(node)
+  }
+  yield
+  const taken = new Uint8Array(count)
+  /** The nodes that hang on each node, or false for too many of them. */
+  const hanging = new Map<number, readonly number[] | false>()
+  const pieces: Piece[] = []
+  let steps = 0
+  for (const root of order) {
+    if (++steps % ITEMS_PER_TURN === 0) yield
+    if (taken[root]) continue
+    let anchor = -1
+    for (let edge = offsets[root]!; edge < offsets[root + 1]!; edge++)
+      if (!taken[targets[edge]!]) anchor = targets[edge]!
+    if (anchor < 0) continue
+    taken[root] = 1
+    if (--degree[anchor]! === 1) order.push(anchor)
+    const below = hanging.get(root) ?? []
+    const nodes =
+      below && below.length < LARGEST_PIECE && mobility[root]! > 0
+        ? [root, ...below]
+        : false
+    if (nodes)
+      pieces.push({ nodes, links: linksOf(nodes), anchor, root, crossings: 0 })
+    const others = hanging.get(anchor) ?? []
+    hanging.set(anchor, nodes && others && [...others, ...nodes])
   }
   const visited = new Uint8Array(count)
-  for (let start = 0; start < count; start++) {
-    if (visited[start]) continue
-    visited[start] = 1
-    const nodes = [start]
-    for (const node of nodes)
-      for (let edge = offsets[node]!; edge < offsets[node + 1]!; edge++) {
-        const next = targets[edge]!
-        if (visited[next]) continue
-        visited[next] = 1
-        nodes.push(next)
-      }
+  for (const node of at.keys()) {
+    if (++steps % ITEMS_PER_TURN === 0) yield
+    const ties = targets.subarray(offsets[node]!, offsets[node + 1]!)
+    if (!taken[node] && ties.length >= 2 && ties.length <= MOST_TIES)
+      pieces.push({
+        nodes: [node],
+        links: linksOf([node]),
+        anchor: -1,
+        root: node,
+        ties: [...ties],
+        crossings: 0
+      })
+    if (visited[node]) continue
+    const part = smallPart(node, offsets, targets, visited)
     if (
-      nodes.length > 1 &&
-      nodes.length <= LARGEST_PIECE &&
-      nodes.length < count / 2
+      part &&
+      part.length < count / 2 &&
+      part.every((member) => mobility[member]! > 0)
     )
       pieces.push({
-        nodes,
-        links: linksOf(nodes),
+        nodes: part,
+        links: linksOf(part),
         anchor: -1,
-        root: start,
+        root: node,
         crossings: 0
       })
   }
   return pieces
+}
+
+/** All nodes connected to one, or undefined when there are many. */
+function smallPart(
+  first: number,
+  offsets: Uint32Array,
+  targets: Uint32Array,
+  visited: Uint8Array
+): number[] | undefined {
+  const nodes = [first]
+  const known = new Set(nodes)
+  for (const node of nodes) {
+    // Every node here leads to the same part, so one of them is enough.
+    visited[node] = 1
+    for (let edge = offsets[node]!; edge < offsets[node + 1]!; edge++) {
+      const next = targets[edge]!
+      if (known.has(next)) continue
+      if (known.size === LARGEST_PIECE) return undefined
+      known.add(next)
+      nodes.push(next)
+    }
+  }
+  return nodes
 }

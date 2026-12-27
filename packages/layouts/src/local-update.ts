@@ -45,6 +45,9 @@ const PIVOT_COUNT = 50
 const LARGE_PIVOT_COUNT = 20
 /** The part of the way to the matching distances that one update goes. */
 const MATCHED_SHARE = 0.15
+/** How much work to do before the caller may pause it. */
+const ITEMS_PER_TURN = 8192
+const NODES_PER_TURN = 64
 const DIRECTIONS = 16
 /** Distances to try for a new node, as shares of its link length. */
 const REACHES = [1, 1.5]
@@ -74,55 +77,64 @@ export function* updateLocally(
 ): Generator<void, Point[] | undefined> {
   const { keys, links, lengths, radii, previous } = update
   const count = keys.length
-  const places = keys.map((key) => previous.get(key))
-  const added = places.flatMap((place, node) => (place ? [] : [node]))
+  const places: (Point | undefined)[] = []
+  const added: number[] = []
+  const changed: number[] = []
+  let centerX = 0
+  let centerY = 0
+  for (const [node, key] of keys.entries()) {
+    if (node % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
+    const place = previous.get(key)
+    places.push(place)
+    if (!place) added.push(node)
+    else {
+      centerX += place.x
+      centerY += place.y
+      if (update.changed?.has(key)) changed.push(node)
+    }
+  }
   const known = count - added.length
-  const left = new Set(previous.keys())
-  for (const key of keys) left.delete(key)
-  const changed = keys.flatMap((key, node) =>
-    places[node] && update.changed?.has(key) ? [node] : []
-  )
-  const changes = added.length + left.size + changed.length
-  if (
-    known < 2 ||
-    changes === 0 ||
-    added.length + left.size > MOST_CHANGES * count
-  )
+  centerX /= known
+  centerY /= known
+  const left: Point[] = []
+  if (previous.size > known) {
+    const shown = new Set(keys)
+    yield
+    let index = 0
+    for (const [key, { x, y }] of previous) {
+      if (++index % ITEMS_PER_TURN === 0) yield
+      if (!shown.has(key)) left.push({ x: x - centerX, y: y - centerY })
+    }
+  }
+  const changes = added.length + left.length + changed.length
+  if (known < 2 || changes === 0 || changes > MOST_CHANGES * count)
     return undefined
   yield
 
   const neighbors = buildNeighbors(count, links)
+  yield
   const total = lengths.reduce((sum, length) => sum + length, 0)
   const usual = lengths.length > 0 ? total / lengths.length : 2 * radii[0]!
   const x = new Float64Array(count)
   const y = new Float64Array(count)
-  let centerX = 0
-  let centerY = 0
-  for (const place of places) {
-    if (!place) continue
-    centerX += place.x / known
-    centerY += place.y / known
-  }
-  // The forces pull to the origin.
+  const taken = new TakenPlaces(x, y, radii, 2 * usual)
   for (const [node, place] of places.entries()) {
+    if (node % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
     if (!place) continue
+    // The forces pull to the origin.
     x[node] = place.x - centerX
     y[node] = place.y - centerY
+    taken.add(node)
   }
-  const taken = new TakenPlaces(x, y, radii, 2 * usual)
-  for (const [node, place] of places.entries()) if (place) taken.add(node)
   yield
-  placeNodes(added, neighbors, lengthOf(links, lengths), taken, usual, x, y)
+  const lengthBetween = yield* lengthsAt(added, links, lengths)
+  yield* placeNodes(added, neighbors, lengthBetween, taken, usual, x, y)
   yield
 
   const mobility = spread([...added, ...changed], neighbors, count)
-  const vacated = [...left].map((key) => {
-    const place = previous.get(key)!
-    return { x: place.x - centerX, y: place.y - centerY }
-  })
   settleAround(
     [
-      ...vacated,
+      ...left,
       ...[...added, ...changed].map((node) => ({ x: x[node]!, y: y[node]! }))
     ],
     REACH * usual,
@@ -131,7 +143,7 @@ export function* updateLocally(
     mobility
   )
   yield
-  untangle({
+  yield* untangle({
     neighbors,
     links,
     x,
@@ -142,7 +154,7 @@ export function* updateLocally(
     mobility
   })
   yield
-  matchDistances(neighbors, x, y, mobility)
+  yield* matchDistances(neighbors, x, y, mobility)
   yield
 
   const bodies = {
@@ -155,11 +167,18 @@ export function* updateLocally(
     MIN_TICKS,
     Math.round(TICKS * Math.min(1, FULL_TICK_NODES / count))
   )
+  const source = new Uint32Array(links.length)
+  const target = new Uint32Array(links.length)
+  for (const [link, ends] of links.entries()) {
+    if (link % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
+    source[link] = ends[0]
+    target[link] = ends[1]
+  }
   yield* applyFlatForces(
     bodies,
     {
-      source: Uint32Array.from(links, ([source]) => source),
-      target: Uint32Array.from(links, ([, target]) => target),
+      source,
+      target,
       weight: new Float64Array(links.length).fill(1),
       length: lengths
     },
@@ -187,15 +206,19 @@ export function* updateLocally(
   )
 }
 
-/** The length of the link between two nodes. */
-function lengthOf(
+/** Looks up the length of the link between a new node and another one. */
+function* lengthsAt(
+  added: readonly number[],
   links: readonly (readonly [number, number])[],
   lengths: Float64Array
-): (a: number, b: number) => number | undefined {
-  const byEnds = new Map<string, number>()
-  for (const [link, [a, b]] of links.entries())
-    byEnds.set(a < b ? `${a} ${b}` : `${b} ${a}`, lengths[link]!)
-  return (a, b) => byEnds.get(a < b ? `${a} ${b}` : `${b} ${a}`)
+): Generator<void, (added: number, other: number) => number | undefined> {
+  const byNode = new Map(added.map((node) => [node, new Map<number, number>()]))
+  for (const [link, [a, b]] of links.entries()) {
+    if (link % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
+    byNode.get(a)?.set(b, lengths[link]!)
+    byNode.get(b)?.set(a, lengths[link]!)
+  }
+  return (node, other) => byNode.get(node)?.get(other)
 }
 
 /** Lets the nodes around a change follow it, the closest ones most. */
@@ -207,18 +230,18 @@ function settleAround(
   mobility: Float64Array
 ): void {
   const cellOf = (value: number) => Math.floor(value / reach)
-  const around = new Map<string, Point[]>()
+  const around = new Map<number, Point[]>()
   for (const change of changes)
     for (let down = -1; down <= 1; down++)
       for (let right = -1; right <= 1; right++) {
-        const key = `${cellOf(change.x) + right} ${cellOf(change.y) + down}`
+        const key = (cellOf(change.x) + right) * 1e6 + cellOf(change.y) + down
         const list = around.get(key)
         if (list) list.push(change)
         else around.set(key, [change])
       }
   for (let node = 0; node < mobility.length; node++)
     for (const change of around.get(
-      `${cellOf(x[node]!)} ${cellOf(y[node]!)}`
+      cellOf(x[node]!) * 1e6 + cellOf(y[node]!)
     ) ?? []) {
       const away = Math.hypot(change.x - x[node]!, change.y - y[node]!) / reach
       if (away < 1)
@@ -255,7 +278,7 @@ function spread(
 }
 
 /** Puts new nodes one after another into free places beside their neighbors. */
-function placeNodes(
+function* placeNodes(
   added: readonly number[],
   { offsets, targets }: Neighbors,
   lengthBetween: (a: number, b: number) => number | undefined,
@@ -263,7 +286,7 @@ function placeNodes(
   usual: number,
   x: Float64Array,
   y: Float64Array
-): void {
+): Generator<void, void> {
   const waiting = new Set(added)
   const place = (node: number, options: readonly Point[]) => {
     let best = options[0]!
@@ -315,8 +338,11 @@ function placeNodes(
           queue.push(neighbor)
       }
   }
-  for (const node of added)
+  for (const [index, node] of added.entries()) {
+    if (index % NODES_PER_TURN === NODES_PER_TURN - 1) yield
     if (waiting.has(node) && besideNeighbors(node)) follow(node)
+  }
+  yield
   // A new part of its own goes to the free place closest to the middle.
   let turn = 0
   for (const node of added) {
@@ -337,7 +363,7 @@ function placeNodes(
 
 /** Finds the nodes around a point without looking at all of them. */
 export class TakenPlaces {
-  private readonly cells = new Map<string, number[]>()
+  private readonly cells = new Map<number, number[]>()
 
   constructor(
     private readonly x: Float64Array,
@@ -390,8 +416,8 @@ export class TakenPlaces {
     return found
   }
 
-  private keyOf(x: number, y: number): string {
-    return `${Math.floor(x / this.cell)} ${Math.floor(y / this.cell)}`
+  private keyOf(x: number, y: number): number {
+    return Math.floor(x / this.cell) * 1e6 + Math.floor(y / this.cell)
   }
 }
 
@@ -399,12 +425,12 @@ export class TakenPlaces {
  * Brings the distances of moving nodes to all others a little closer to those
  * in the graph. Forces alone only look at the nodes around.
  */
-function matchDistances(
+function* matchDistances(
   { offsets, targets }: Neighbors,
   x: Float64Array,
   y: Float64Array,
   mobility: Float64Array
-): void {
+): Generator<void, void> {
   const count = x.length
   const pivots = Math.min(
     count > FULL_TICK_NODES ? LARGE_PIVOT_COUNT : PIVOT_COUNT,
@@ -412,9 +438,9 @@ function matchDistances(
   )
   const hops = new Int32Array(count)
   const queue = new Uint32Array(count)
-  const visit = (
+  function* visit(
     each: (node: number, hop: number, dx: number, dy: number) => void
-  ) => {
+  ): Generator<void, void> {
     for (let pivot = 0; pivot < pivots; pivot++) {
       const start = Math.floor(((pivot + 0.5) * count) / pivots)
       hops.fill(-1)
@@ -430,12 +456,14 @@ function matchDistances(
           queue[end++] = next
           each(next, hops[next]!, x[next]! - x[start]!, y[next]! - y[start]!)
         }
+        if (head % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
       }
+      yield
     }
   }
   let drawn = 0
   let wanted = 0
-  visit((_, hop, dx, dy) => {
+  yield* visit((_, hop, dx, dy) => {
     drawn += Math.sqrt(dx * dx + dy * dy) / hop
     wanted++
   })
@@ -444,7 +472,7 @@ function matchDistances(
   const pullX = new Float64Array(count)
   const pullY = new Float64Array(count)
   const weight = new Float64Array(count)
-  visit((node, hop, dx, dy) => {
+  yield* visit((node, hop, dx, dy) => {
     const distance = Math.sqrt(dx * dx + dy * dy) || 1
     const off = (hop * scale) / distance - 1
     const w = 1 / (hop * hop)
