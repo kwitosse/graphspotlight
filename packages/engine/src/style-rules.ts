@@ -16,6 +16,7 @@ import type {
 import {
   isBuiltInEdgeShape,
   isBuiltInNodeShape,
+  largeGraphTools,
   resolveEdgeStyle,
   resolveLabelStyle,
   resolveNodeStyle,
@@ -83,6 +84,10 @@ export interface EvaluatedStyles {
   readonly nodes: ReadonlyMap<string, NodeAppearance>
   readonly edges: ReadonlyMap<string, EdgeAppearance>
   readonly shared?: SharedAppearances
+  readonly evaluated?: {
+    readonly nodes?: Evaluation<NodeAppearance>
+    readonly edges?: Evaluation<EdgeAppearance>
+  }
 }
 
 /**
@@ -451,6 +456,29 @@ function mergeAppearance<A extends NodeAppearance | EdgeAppearance>(
       : { label: Object.freeze({ ...a?.label, ...b.label }) })
   }) as A
 }
+/** Styling fewer items again takes about a millisecond. */
+const MIN_REMEMBERED_ITEMS = 256
+
+/**
+ * Appearances by what the rules returned. After a change to the graph all rules
+ * run again, but nearly always say the same as before. Then nothing has to be
+ * checked, merged and compared again.
+ */
+interface AppearanceMemo<A> {
+  readonly rules: readonly unknown[]
+  /** Checked results of a callback. */
+  readonly values: Map<string, A>
+  /** What all rules for one item add up to. */
+  readonly merged: Map<string, A>
+}
+
+interface Evaluation<A> {
+  readonly byKey: ReadonlyMap<string, A>
+  /** The same in the order of the records. */
+  readonly list: readonly (A | undefined)[]
+  readonly memo: AppearanceMemo<A>
+}
+
 function evaluate<
   Record extends { id: GraphId; key: string },
   A extends NodeAppearance | EdgeAppearance
@@ -460,13 +488,29 @@ function evaluate<
   kind: 'node' | 'edge',
   normalize: (value: unknown) => A,
   checkCurrent: () => void,
-  share: (value: A) => A
-): ReadonlyMap<string, A> {
-  const result = new Map<string, A>()
-  if (rules.length === 0) return result
+  share: (value: A) => A,
+  previous: Evaluation<A> | undefined
+): Evaluation<A> | undefined {
+  if (rules.length === 0) return undefined
+  const known = previous?.memo.rules === rules ? previous.memo : undefined
+  const printPlain =
+    records.length < MIN_REMEMBERED_ITEMS
+      ? undefined
+      : largeGraphTools()?.printPlain
+  // Keeps only what this evaluation uses, so old appearances do not pile up.
+  const memo: AppearanceMemo<A> = {
+    rules,
+    values: new Map(),
+    merged: new Map()
+  }
+  const byKey = new Map<string, A>()
+  const list: (A | undefined)[] = []
+  const parts: A[] = []
   for (const record of records) {
-    let merged: A | undefined
-    for (const rule of rules) {
+    parts.length = 0
+    let print: string | null = printPlain ? '' : null
+    for (let index = 0; index < rules.length; index++) {
+      const rule = rules[index]
       try {
         if (rule.when) {
           const matches = rule.when(record)
@@ -477,19 +521,25 @@ function evaluate<
             )
           if (!matches) continue
         }
-        const candidate =
-          typeof rule.appearance === 'function'
-            ? (rule.appearance as (item: Record) => A | null | undefined)(
-                record
-              )
-            : rule.appearance
+        if (typeof rule.appearance !== 'function') {
+          parts.push(rule.appearance)
+          if (print !== null) print += `|${index}`
+          continue
+        }
+        const candidate = (
+          rule.appearance as (item: Record) => A | null | undefined
+        )(record)
         checkCurrent()
         if (candidate == null) continue
-        const value =
-          typeof rule.appearance === 'function'
-            ? normalize(candidate)
-            : candidate
-        merged = mergeAppearance(merged, value)
+        const text = printPlain ? printPlain(candidate) : null
+        let value =
+          text === null
+            ? undefined
+            : (memo.values.get(text) ?? known?.values.get(text))
+        value ??= normalize(candidate)
+        if (text !== null) memo.values.set(text, value)
+        parts.push(value)
+        print = print === null || text === null ? null : `${print}|${text}`
       } catch (cause) {
         throw new GraphStyleEvaluationError(
           `Style rule ${JSON.stringify(rule.id)} failed for ${kind} ${JSON.stringify(record.id)}.`,
@@ -498,15 +548,28 @@ function evaluate<
         )
       }
     }
-    if (merged !== undefined) result.set(record.key, share(merged))
+    if (parts.length === 0) {
+      list.push(undefined)
+      continue
+    }
+    let merged =
+      print === null
+        ? undefined
+        : (memo.merged.get(print) ?? known?.merged.get(print))
+    merged ??= share(
+      parts.reduce<A | undefined>(mergeAppearance, undefined) as A
+    )
+    if (print !== null) memo.merged.set(print, merged)
+    byKey.set(record.key, merged)
+    list.push(merged)
   }
-  return result
+  return { byKey, list, memo }
 }
 export function evaluateStyleRules<N, E>(
   snapshot: GraphSnapshot<N, E>,
   rules: ResolvedGraphStyleRules<N, E>,
   checkCurrent: () => void,
-  previous?: SharedAppearances
+  previous?: EvaluatedStyles
 ): EvaluatedStyles {
   // Keeps only what this evaluation uses, so old appearances do not pile up.
   const shared = new Map<string, object>()
@@ -515,7 +578,7 @@ export function evaluateStyleRules<N, E>(
     let known = shared.get(key)
     if (!known) {
       known =
-        previous?.get(key) ??
+        previous?.shared?.get(key) ??
         (kind === 'label' ? rememberLabelTokens(value) : value)
       shared.set(key, known)
     }
@@ -527,25 +590,53 @@ export function evaluateStyleRules<N, E>(
       parts[kind] = shareOne(kind, part)
     return Object.freeze(parts) as unknown as A
   }
+  const nodes = evaluate(
+    snapshot.nodes,
+    rules.nodes,
+    'node',
+    (value) => appearance(value, 'node'),
+    checkCurrent,
+    share,
+    previous?.evaluated?.nodes
+  )
+  const edges = evaluate(
+    snapshot.edges,
+    rules.edges,
+    'edge',
+    (value) => appearance(value, 'edge'),
+    checkCurrent,
+    share,
+    previous?.evaluated?.edges
+  )
   return {
     shared,
-    nodes: evaluate(
-      snapshot.nodes,
-      rules.nodes,
-      'node',
-      (value) => appearance(value, 'node'),
-      checkCurrent,
-      share
-    ),
-    edges: evaluate(
-      snapshot.edges,
-      rules.edges,
-      'edge',
-      (value) => appearance(value, 'edge'),
-      checkCurrent,
-      share
-    )
+    evaluated: { nodes, edges },
+    nodes: nodes?.byKey ?? EMPTY_EVALUATED_STYLES.nodes,
+    edges: edges?.byKey ?? EMPTY_EVALUATED_STYLES.edges
   }
+}
+/**
+ * Adds the places of records that look different now. `aligned` promises that
+ * both evaluations saw the same records in the same order.
+ */
+export function collectRestyled(
+  kind: 'nodes' | 'edges',
+  before: EvaluatedStyles,
+  after: EvaluatedStyles,
+  records: readonly { readonly key: string }[],
+  aligned: boolean,
+  places: Set<number>
+): void {
+  const old = before.evaluated?.[kind]?.list
+  const next = after.evaluated?.[kind]?.list
+  if (old === next) return
+  for (let place = 0; place < records.length; place++)
+    if (
+      aligned
+        ? old?.[place] !== next?.[place]
+        : before[kind].get(records[place].key) !== next?.[place]
+    )
+      places.add(place)
 }
 function equalFields<T>(a: T, b: T, fields: readonly (keyof T)[]): boolean {
   return fields.every((field) => a[field] === b[field])

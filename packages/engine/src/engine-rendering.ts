@@ -716,7 +716,7 @@ export function evaluateStyles<NodeData, EdgeData>(
       checkCurrent,
       runtime.styleEvaluation?.result instanceof GraphStyleEvaluationError
         ? undefined
-        : runtime.styleEvaluation?.result.shared
+        : runtime.styleEvaluation?.result
     )
     checkCurrent()
     return result
