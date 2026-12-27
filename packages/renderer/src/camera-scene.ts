@@ -1,4 +1,5 @@
 import type { RenderSnapshot } from './contract.js'
+import { MIN_REUSED_EDGES } from './large-graphs.js'
 import type { EdgeMarkerGeometry } from './edge-decorations.js'
 import {
   createEdgeShaper,
@@ -7,17 +8,14 @@ import {
 } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import {
-  areFewChanges,
   differentEdges,
   differentPlaces,
-  eachInOrder,
-  recordChanges
-} from './record-changes.js'
+  eachInOrder
+} from './changed-places.js'
+import { areFewChanges, recordChanges } from './record-changes.js'
 import type { ScreenBounds, SpatialScene } from './spatial-scene.js'
 import type { ScreenPoint, ViewportState } from './viewport.js'
 
-/** Below this many edges, resolving them again costs less than a millisecond. */
-export const MIN_REUSED_EDGES = 1_000
 // Canvas coordinates are 32-bit floats. These limits keep the error of a moved
 // scene far below what antialiasing can show.
 const MAX_SHIFT_PIXELS = 4_096
@@ -139,6 +137,13 @@ export class CameraScene<NodeData, EdgeData> {
       margin: widest + strokeWidth(widest) + 1
     }
   }
+}
+
+export function createCameraScene<NodeData, EdgeData>(): CameraScene<
+  NodeData,
+  EdgeData
+> {
+  return new CameraScene()
 }
 
 function changedEdges(

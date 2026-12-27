@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  addChangedLabels,
-  RepaintArea
-} from '../packages/renderer/src/repaint-area.js'
+import { RepaintArea } from '../packages/renderer/src/repaint-area.js'
 import type { PositionedRenderLabel } from '@graphspotlight/renderer'
 
 const box = (minX: number, minY: number, maxX: number, maxY: number) => ({
@@ -95,7 +92,7 @@ describe('RepaintArea', () => {
   })
 })
 
-describe('addChangedLabels', () => {
+describe('RepaintArea.addLabels', () => {
   const label = (id: string, x: number, text = id) =>
     ({
       id,
@@ -110,7 +107,7 @@ describe('addChangedLabels', () => {
     after: PositionedRenderLabel[]
   ) => {
     const area = new RepaintArea(1000, 200, 1)
-    return { known: addChangedLabels(area, before, after), area }
+    return { known: area.addLabels(before, after), area }
   }
   const at = (x: number) => box(x, 100, x, 100)
 

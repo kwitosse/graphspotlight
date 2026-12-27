@@ -1,12 +1,25 @@
+import { differentEdges, differentPlaces } from './changed-places.js'
+import type { RenderEdge, RenderSnapshot } from './contract.js'
+import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
+import { createEdgeShaper, type EdgePathGeometry } from './edge-geometry.js'
+import { MAX_FADE_ITEMS, sameFrame } from './interaction-fade.js'
 import type { PositionedRenderLabel } from './label-rendering.js'
-import type { ScreenBounds } from './spatial-scene.js'
-import type { ScreenPoint } from './viewport.js'
+import { withStroke } from './moved-edges.js'
+import { recordChanges } from './record-changes.js'
+import {
+  edgeScreenBounds,
+  nodeScreenBounds,
+  type ScreenBounds
+} from './spatial-scene.js'
+import { createScreenProjector, type ScreenPoint } from './viewport.js'
 
 /** Side of a tile in bitmap pixels. */
 const TILE = 32
 /** With a larger share of the page, a complete paint is simpler and as fast. */
 const MAX_SHARE = 0.5
 
+/** With more changed nodes and edges than this, everything is painted. */
+const MAX_CHANGES = 2_000
 /** With more rectangles, looking at the rows that a line crosses is faster. */
 const MAX_TESTED_RECTANGLES = 12
 
@@ -101,6 +114,37 @@ export class RepaintArea {
       minY <= envelope.maxY &&
       maxY >= envelope.minY
     )
+  }
+
+  /**
+   * Adds the labels that look different. Returns false if everything has to be
+   * painted: when most of the page changes, or when the other labels come in a
+   * new order, because then any of them can cover another one.
+   */
+  addLabels(
+    before: readonly PositionedRenderLabel[],
+    after: readonly PositionedRenderLabel[]
+  ): boolean {
+    if (before === after) return !this.isLarge
+    const old = new Map(before.map((label, index) => [label.id, index]))
+    const kept = new Set<number>()
+    let latest = -1
+    for (const label of after) {
+      const index = old.get(label.id)
+      if (index !== undefined && isEqual(before[index], label)) {
+        if (index < latest) return false
+        latest = index
+        kept.add(index)
+      } else this.add(labelPaintBounds(label))
+    }
+    before.forEach((label, index) => {
+      if (!kept.has(index)) this.add(labelPaintBounds(label))
+    })
+    return !this.isLarge
+  }
+
+  touchesLabel(label: PositionedRenderLabel): boolean {
+    return this.touches(labelPaintBounds(label))
   }
 
   get isLarge(): boolean {
@@ -246,7 +290,7 @@ export class RepaintArea {
 }
 
 /** Everything that drawing a label can cover, with room for wide glyphs. */
-export function labelPaintBounds(label: PositionedRenderLabel): ScreenBounds {
+function labelPaintBounds(label: PositionedRenderLabel): ScreenBounds {
   const { screenPoint, style } = label
   const extent = label.screenExtent ?? label.textLayout
   const reach =
@@ -260,33 +304,6 @@ export function labelPaintBounds(label: PositionedRenderLabel): ScreenBounds {
     minY: screenPoint.y - extent.height / 2 - reach,
     maxY: screenPoint.y + extent.height / 2 + reach
   }
-}
-
-/**
- * Adds the labels that look different. Returns false if the others are painted
- * in a new order, because then any of them can cover another one.
- */
-export function addChangedLabels(
-  area: RepaintArea,
-  before: readonly PositionedRenderLabel[],
-  after: readonly PositionedRenderLabel[]
-): boolean {
-  if (before === after) return true
-  const old = new Map(before.map((label, index) => [label.id, index]))
-  const kept = new Set<number>()
-  let latest = -1
-  for (const label of after) {
-    const index = old.get(label.id)
-    if (index !== undefined && isEqual(before[index], label)) {
-      if (index < latest) return false
-      latest = index
-      kept.add(index)
-    } else area.add(labelPaintBounds(label))
-  }
-  before.forEach((label, index) => {
-    if (!kept.has(index)) area.add(labelPaintBounds(label))
-  })
-  return true
 }
 
 /** Compares plain records, which label layouts consist of. */
@@ -309,4 +326,100 @@ function isEqual(a: unknown, b: unknown): boolean {
       )
     )
   )
+}
+
+/**
+ * The part of the page that changed nodes and edges cover in both snapshots.
+ * Null if everything has to be painted.
+ */
+export function changedArea(
+  before: RenderSnapshot,
+  after: RenderSnapshot,
+  ratio: number,
+  /** The painted CSS-pixel width of an authored stroke. */
+  strokeWidthOf: (width: number) => number
+): RepaintArea | null {
+  if (!canKeepPicture(before, after)) return null
+  const nodes = [
+    recordChanges(before.nodes),
+    recordChanges(after.nodes)
+  ] as const
+  const nodePlaces = differentPlaces(...nodes)
+  const edgePlaces =
+    nodePlaces &&
+    differentEdges(
+      nodes,
+      [recordChanges(before.edges), recordChanges(after.edges)],
+      nodePlaces
+    )
+  if (!edgePlaces || nodePlaces.size + edgePlaces.size > MAX_CHANGES)
+    return null
+  const { width, height } = after.viewport
+  const area = new RepaintArea(width, height, ratio)
+  const project = createScreenProjector(after.viewport)
+  const { zoom } = after.viewport
+  for (const { base, changed } of nodes)
+    for (const place of nodePlaces) {
+      const node = changed.get(place) ?? base[place]
+      area.add(nodeScreenBounds(node, project(node.position), zoom))
+    }
+  if (edgePlaces.size > 0)
+    for (const snapshot of [before, after]) {
+      const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+      const arrows = snapshot.displayDetail?.arrows ?? true
+      for (const place of edgePlaces)
+        addEdge(
+          area,
+          withStroke(edgeAt(place), strokeWidthOf),
+          shapeAt(place),
+          arrows
+        )
+    }
+  return area
+}
+
+/**
+ * Whether two snapshots show the same page, so that only changed items need
+ * paint. Smaller graphs fade between two complete pictures instead.
+ */
+function canKeepPicture(before: RenderSnapshot, after: RenderSnapshot) {
+  const a = before.displayDetail,
+    b = after.displayDetail
+  return (
+    after.nodes.length + after.edges.length > MAX_FADE_ITEMS &&
+    sameFrame(before, after) &&
+    before.theme.parallelEdges === after.theme.parallelEdges &&
+    (a?.arrows ?? true) === (b?.arrows ?? true) &&
+    before.theme.label.fontFamily === after.theme.label.fontFamily &&
+    (a?.nodeVisuals ?? a?.nodeLabels) === (b?.nodeVisuals ?? b?.nodeLabels) &&
+    // Then an unchanged node can show or hide its icon.
+    (b?.nodeVisuals ?? b?.nodeLabels) !== 'important'
+  )
+}
+
+function addEdge(
+  area: RepaintArea,
+  edge: RenderEdge,
+  geometry: EdgePathGeometry,
+  arrows: boolean
+): void {
+  const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
+  if (geometry.kind !== 'line') {
+    area.add(edgeScreenBounds(edge.style, geometry, markers))
+    return
+  }
+  // The bounds of a long diagonal line would cover most of the page.
+  const { strokeWidth, haloWidth = 0 } = edge.style
+  area.addLine(
+    geometry.source,
+    geometry.target,
+    strokeWidth / 2 + haloWidth + 1
+  )
+  for (const { bounds } of markers)
+    area.add({
+      minX: bounds.minX - 1 - strokeWidth / 2,
+      minY: bounds.minY - 1 - strokeWidth / 2,
+      maxX: bounds.maxX + 1 + strokeWidth / 2,
+      maxY: bounds.maxY + 1 + strokeWidth / 2
+    })
 }

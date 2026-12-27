@@ -6,6 +6,7 @@ import {
   GRAPHORA_STYLE_ATTRIBUTE as STYLE,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 
 import { hasNear } from './pixels'
 
@@ -25,7 +26,8 @@ interface Options {
   readonly pixelRatio: number
 }
 
-function run({ seed, shape, raise, labels, pixelRatio }: Options) {
+async function run({ seed, shape, raise, labels, pixelRatio }: Options) {
+  await loadLargeGraphTools()
   let state = seed
   const next = () =>
     (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32
@@ -177,7 +179,7 @@ function run({ seed, shape, raise, labels, pixelRatio }: Options) {
 
 declare global {
   interface Window {
-    partialPaint: (options: Options) => PartialPaintResult
+    partialPaint: (options: Options) => Promise<PartialPaintResult>
   }
 }
 window.partialPaint = run
