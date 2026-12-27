@@ -344,7 +344,7 @@ weights must be pure; arbitrary application callback exceptions propagate.
 
 The first question about a snapshot reads its whole topology. Later questions
 about the same snapshot reuse it. In a graph with 100,000 nodes and 200,000
-edges, the first path search takes about 50 ms and the next ones less than 1 ms
+edges, the first path search takes about 60 ms and the next ones less than 1 ms
 when the nodes are close. Keep one snapshot for several questions, and take a
 new one after a change.
 
