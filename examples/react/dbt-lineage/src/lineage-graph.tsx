@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
-import { Graph, type GraphRef, type RawGraph } from '@graphspotlight/react'
+import {
+  Graph,
+  GraphRow,
+  type GraphRef,
+  type RawGraph
+} from '@graphspotlight/react'
 import {
   createAtlasTheme,
   type CanvasNodeVisual
@@ -15,7 +20,11 @@ const layout = createHierarchicalLayout<Item>({
 })
 const layoutOptions = { measureNodes: { padding: 0 } }
 const fit = { padding: 32, extent: 'rendered', maxZoom: 1.1 } as const
+/** Tall boxes need room below the controls. */
+const columnFit = { ...fit, padding: 60 }
 const FONT = 'system-ui, sans-serif'
+/** More would make the boxes taller than the page. */
+const MOST_COLUMNS = 12
 /** Below this zoom nobody can read a card. */
 const READABLE = 0.6
 
@@ -25,6 +34,7 @@ export function LineageGraph({
   selected,
   highlighted,
   dark,
+  showsColumns,
   onSelect
 }: {
   lineage: Lineage
@@ -34,10 +44,15 @@ export function LineageGraph({
   /** Items that stay bright, or null to dim nothing. */
   highlighted: ReadonlySet<string> | null
   dark: boolean
+  /** Lists the columns and connects those with the same name. */
+  showsColumns: boolean
   onSelect(id: string): void
 }) {
   const view = useRef<GraphRef<Item>>(null)
-  const graph = useMemo(() => toGraph(lineage, visible), [lineage, visible])
+  const graph = useMemo(
+    () => toGraph(lineage, visible, showsColumns),
+    [lineage, visible, showsColumns]
+  )
   const cards = useMemo(() => createCards(dark), [dark])
   const highlight = useMemo(
     () =>
@@ -70,8 +85,11 @@ export function LineageGraph({
       graph={graph}
       layout={layout}
       layoutOptions={layoutOptions}
-      fitToViewOnLayout={fit}
+      fitToViewOnLayout={showsColumns ? columnFit : fit}
       {...cards}
+      renderNode={
+        showsColumns ? ({ data }) => <ColumnCard item={data!} /> : undefined
+      }
       highlight={highlight}
       selection={{ selectedNodeIds: selected ? [selected] : [] }}
       onSelectionChange={({ selectedNodeIds, selectedEdgeIds }) => {
@@ -84,9 +102,28 @@ export function LineageGraph({
   )
 }
 
+function ColumnCard({ item }: { item: Item }) {
+  const more = item.columns.length - MOST_COLUMNS
+  return (
+    <div className="column-card">
+      <strong>{item.title}</strong>
+      <small>
+        <i data-state={item.state} /> {describe(item)}
+      </small>
+      {item.columns.slice(0, MOST_COLUMNS).map((name) => (
+        <GraphRow key={name} id={name}>
+          {name}
+        </GraphRow>
+      ))}
+      {more > 0 && <small>and {more} more</small>}
+    </div>
+  )
+}
+
 function toGraph(
   { items, parents }: Lineage,
-  visible: ReadonlySet<string>
+  visible: ReadonlySet<string>,
+  showsColumns: boolean
 ): RawGraph<Item> {
   const shown = [...items.values()].filter(({ id }) => visible.has(id))
   return {
@@ -101,7 +138,24 @@ function toGraph(
       parents
         .get(target)!
         .filter((source) => visible.has(source))
-        .map((source) => ({ id: `${source}->${target}`, source, target }))
+        .flatMap((source) => {
+          const edge = { id: `${source}->${target}`, source, target }
+          // dbt does not say which column comes from which, so names decide.
+          const shared = showsColumns
+            ? items
+                .get(source)!
+                .columns.filter((name) =>
+                  items.get(target)!.columns.includes(name)
+                )
+            : []
+          return shared.length === 0
+            ? [edge]
+            : shared.map((name) => ({
+                ...edge,
+                id: `${edge.id}.${name}`,
+                attributes: { sourceRow: name, targetRow: name }
+              }))
+        })
     )
   }
 }

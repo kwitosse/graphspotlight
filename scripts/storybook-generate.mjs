@@ -1103,6 +1103,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/card-rows.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'card-rows--columns-of-tables',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Connect edges to rows inside a card',
+    description:
+      'Lead lines from column to column between table cards and follow a column in both directions.',
+    search:
+      'GraphRow GraphRowTarget GraphRowPath sourceRow targetRow selectedRow onSelectedRowChange database schema ER diagram table column field foreign key column lineage dbt port handle row',
+    test: 'card-rows.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-editor.tsx',
   verifyTypeEvidence: true,
   story: claim({

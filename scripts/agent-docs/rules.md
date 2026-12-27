@@ -27,7 +27,9 @@
   value before you build the predicate, as shown in the starter. The predicate
   runs later, so a value that is only read inside it does not count as used.
 - For cards made of your own React components, use `renderNode`. Do not build
-  layers or renderers for them.
+  layers or renderers for them. To connect edges to rows of a card, such as
+  table columns, wrap each row in `GraphRow id="…"` and set `sourceRow` and
+  `targetRow` in the `attributes` of the edge. Do not compute points yourself.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,

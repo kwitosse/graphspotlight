@@ -30,6 +30,8 @@ export interface Item {
   tests: number
   /** Names of the tests that failed or warned. */
   problems: string[]
+  /** Those that a YAML file of the project describes. */
+  columns: string[]
 }
 
 export interface Lineage {
@@ -148,7 +150,8 @@ export function readLineage(manifest: Json, runResults?: Json): Lineage {
           ? seconds
           : null,
       tests: 0,
-      problems: []
+      problems: [],
+      columns: Object.keys(record(resource.columns))
     })
   }
 
