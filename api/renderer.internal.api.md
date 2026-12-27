@@ -45,6 +45,9 @@ interface FilledArea {
 // GRAPHORA_STYLE_ATTRIBUTE
 const GRAPHORA_STYLE_ATTRIBUTE = "graphora:style";
 
+// GraphPickFilter
+type GraphPickFilter = (type: RenderItemKind, key: string) => boolean;
+
 // MAX_STROKE_DASH_ENTRIES
 const MAX_STROKE_DASH_ENTRIES = 32;
 
@@ -147,8 +150,8 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
     getCustomNodeSelectionBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
-    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): PickResult<NodeData, EdgeData>;
-    pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): LabelPickResult<NodeData, EdgeData> | null;
+    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): PickResult<NodeData, EdgeData>;
+    pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): LabelPickResult<NodeData, EdgeData> | null;
 }
 
 // addIncidentEdges @hidden

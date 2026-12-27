@@ -1,5 +1,6 @@
 import type { GraphId } from '@graphspotlight/core'
 import type {
+  GraphPickFilter,
   GraphRenderer,
   RenderEdge,
   RenderEdgeSource,
@@ -510,11 +511,16 @@ export function createEdgeBundlingRenderer<
       else renderer.unmount()
     },
     render,
-    pick: (point: ScreenPoint, snapshot?: RenderSnapshot<N, E>) => {
+    pick: (
+      point: ScreenPoint,
+      snapshot?: RenderSnapshot<N, E>,
+      skip?: GraphPickFilter
+    ) => {
       assertActive()
       return renderer.pick(
         point,
-        snapshot ? evaluate(snapshot).snapshot : last?.result.snapshot
+        snapshot ? evaluate(snapshot).snapshot : last?.result.snapshot,
+        skip
       )
     },
     setInvalidationHandler: (next: (() => void) | null) => {

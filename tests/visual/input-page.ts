@@ -4,6 +4,7 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
   attachGraphItemList,
+  createGraphInputModes,
   type GraphInputPolicy
 } from '@graphspotlight/interactions'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
@@ -17,7 +18,9 @@ export interface InputState {
   readonly scroll: number
 }
 
-function mount(policy: GraphInputPolicy) {
+function mount(options: GraphInputPolicy | 'tools') {
+  const modes = createGraphInputModes()
+  const policy = options === 'tools' ? modes.policy : () => options
   document.body.innerHTML =
     '<style>body{margin:0;height:3000px}#graph{width:600px;height:400px}</style><div id="graph"></div>'
   const host = document.querySelector<HTMLElement>('#graph')!
@@ -42,8 +45,9 @@ function mount(policy: GraphInputPolicy) {
   })
   engine.mount(host)
   attachGraphInput(host, engine, renderer, { policy })
+  if (options === 'tools') modes.bindKeys(host, { hold: { Space: 'hand' } })
   attachGraphItemList(host, engine, {
-    policy: () => policy,
+    policy,
     onSelectionChange: ({ selectedNodeIds, selectedEdgeIds }) =>
       engine.setInteractionState({
         ...engine.getInteractionState(),

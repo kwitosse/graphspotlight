@@ -43,7 +43,10 @@ import type {
   ResolvedInteractionStyleSet,
   PickResult
 } from '@graphspotlight/renderer'
-import { mergeInteractionRenderState } from '@graphspotlight/renderer/internal'
+import {
+  mergeInteractionRenderState,
+  type GraphPickFilter
+} from '@graphspotlight/renderer/internal'
 import { GraphStyleEvaluationError } from './style-rules.js'
 import {
   createPresentationSnapshot,
@@ -356,7 +359,8 @@ export function refreshView<NodeData, EdgeData>(
 
 export function pick<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  point: ScreenPoint
+  point: ScreenPoint,
+  skip?: GraphPickFilter
 ): GraphViewPickResult<NodeData, EdgeData> | null {
   assertActive(runtime)
   if (
@@ -370,7 +374,8 @@ export function pick<NodeData, EdgeData>(
   try {
     const picked = runtime.renderer.pick(
       point,
-      createPresentationSnapshot(runtime, snapshot)
+      createPresentationSnapshot(runtime, snapshot),
+      skip
     )
     return addPickProvenance(picked, snapshot)
   } catch (error) {
@@ -378,6 +383,29 @@ export function pick<NodeData, EdgeData>(
       return null
     throw error
   }
+}
+
+/** Nobody steps through more items than this at one point. */
+const MAX_PICKED_ITEMS = 50
+
+export function pickAll<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  point: ScreenPoint
+): readonly GraphViewPickResult<NodeData, EdgeData>[] {
+  const found = new Map<string, GraphViewPickResult<NodeData, EdgeData>>()
+  const nameOf = (type: string, key: string) => `${type}:${key}`
+  while (found.size < MAX_PICKED_ITEMS) {
+    const picked = pick(runtime, point, (type, key) =>
+      found.has(nameOf(type, key))
+    )
+    if (picked?.type !== 'node' && picked?.type !== 'edge') break
+    const item = picked.type === 'node' ? picked.node : picked.edge
+    const name = nameOf(picked.type, item.key)
+    // A renderer that knows no filter answers with the same item again.
+    if (found.has(name)) break
+    found.set(name, picked)
+  }
+  return [...found.values()]
 }
 
 export function setInteractionState<NodeData, EdgeData>(

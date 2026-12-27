@@ -57,7 +57,7 @@ class WebGLGraphRenderer<NodeData = unknown, EdgeData = unknown> implements Grap
     destroy(): void;
     resize(size: ViewportSize): void;
     render(snapshot: RenderSnapshot<NodeData, EdgeData>): void;
-    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): PickResult<NodeData, EdgeData> | null;
+    pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): PickResult<NodeData, EdgeData> | null;
     pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): LabelPickResult<NodeData, EdgeData> | null;
     getItemLabels(item: GraphItemRef): readonly GraphItemLabel[];
     exportImage(options?: GraphImageExportOptions): GraphImageExport;

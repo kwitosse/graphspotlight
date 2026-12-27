@@ -142,6 +142,9 @@ type FocusTarget = {
     readonly type: 'node';
 } | null;
 
+// GRAPH_INPUT_MODES
+const GRAPH_INPUT_MODES: Readonly<Record<'hand' | 'select', GraphInputPolicy>>;
+
 // GraphAnnotationEditorOptions
 interface GraphAnnotationEditorOptions {
     readonly label?: string;
@@ -323,6 +326,7 @@ interface GraphInputHost<N = unknown, E = unknown> {
     getInteractionState(): InteractionRenderState;
     setInteractionState(state: InteractionRenderState): unknown;
     pick?(point: Readonly<Point>): PickResult<N, E> | null;
+    pickAll?(point: Readonly<Point>): readonly PickResult<N, E>[];
     pickFocused?(fallback?: GraphItemRef, useRenderedAnchor?: boolean): PickResult<N, E> | null;
     canDragNode?(id: GraphId): boolean;
     nodesMoved?(ids: readonly GraphId[]): void;
@@ -336,6 +340,30 @@ interface GraphInputHost<N = unknown, E = unknown> {
         updateNodePosition(id: GraphId, position: Point): unknown;
     };
     acquireMotion?(reason: string): () => void;
+}
+
+// GraphInputModeKeys
+interface GraphInputModeKeys<Mode extends string> {
+    readonly press?: Readonly<Record<string, Mode>>;
+    readonly hold?: Readonly<Record<string, Mode>>;
+}
+
+// GraphInputModes
+interface GraphInputModes<Mode extends string> {
+    getMode(): Mode;
+    setMode(mode: Mode): void;
+    hold(mode: Mode): () => void;
+    policy(): GraphInputPolicy;
+    onChange(listener: (mode: Mode) => void): () => void;
+    bindKeys(target: HTMLElement, keys: GraphInputModeKeys<Mode>): () => void;
+    dispose(): void;
+}
+
+// GraphInputModesOptions
+interface GraphInputModesOptions<Mode extends string> {
+    readonly modes?: Readonly<Record<Mode, GraphInputPolicy>>;
+    readonly initial?: Mode;
+    readonly base?: GraphInputPolicy;
 }
 
 // GraphInputPanLifecycleEvent
@@ -354,6 +382,7 @@ interface GraphInputPolicy {
     readonly click?: boolean;
     readonly selection?: boolean;
     readonly modifiedClickSelection?: 'add' | 'toggle' | false;
+    readonly selectBehind?: boolean;
     readonly drag?: boolean;
     readonly dragCancelBehavior?: 'keep' | 'restore';
     readonly dragGraphUpdate?: 'cancel' | 'defer';
@@ -1025,6 +1054,9 @@ function createGraphInputEvents<N, E>(host: {
     getViewport(): ViewportState;
 }, listeners: GraphInputEventListeners<N, E>): Required<Pick<GraphInputControllerOptions<N, E>, 'onClick' | 'onDrag' | 'onDragEnd' | 'onDragStart' | 'onHoverChange'>>;
 
+// createGraphInputModes
+function createGraphInputModes<Mode extends string = keyof typeof GRAPH_INPUT_MODES>(options?: GraphInputModesOptions<Mode>): GraphInputModes<Mode>;
+
 // createGraphRegionOverlay
 function createGraphRegionOverlay(surface: HTMLElement): GraphRegionOverlay;
 
@@ -1054,6 +1086,11 @@ function endNodeDrag(state: NodeDragState, input?: NodeDragEndInput): NodeDragSt
 
 // endPan
 function endPan(state: PanState, input?: PanEndInput): PanStateUpdate;
+
+// expandSelection
+function expandSelection(graph: Pick<GraphSnapshot, 'edges'>, state: SelectionState, options?: {
+    readonly direction?: NeighborDirection;
+}): SelectionStateUpdate;
 
 // fitViewportToBounds
 function fitViewportToBounds(viewport: ViewportState, bounds: GraphBounds | null, options?: FitBoundsOptions): ViewportControlUpdate;

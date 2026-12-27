@@ -360,6 +360,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setViewFilterEnabled(id: string, enabled: boolean): GraphViewRefreshResult<NodeData, EdgeData>;
     refreshView(): GraphViewRefreshResult<NodeData, EdgeData>;
     pick(point: ScreenPoint): GraphViewPickResult<NodeData, EdgeData> | null;
+    pickAll(point: ScreenPoint): readonly GraphViewPickResult<NodeData, EdgeData>[];
     getItemPlace(item: GraphItemRef): GraphItemPlace | null;
     pickFocused(fallback?: GraphItemRef, useRenderedAnchor?: boolean): PickResult<NodeData, EdgeData> | null;
     getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData>;

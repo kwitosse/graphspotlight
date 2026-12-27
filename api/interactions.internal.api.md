@@ -226,6 +226,7 @@ interface RegionGestureOwner<N, E> {
     clearTimer(): void;
     endPress(): void;
     endMotion(): void;
+    click(input: GraphPointerInput, keepsSelection: boolean): void;
     autoPan(point: Readonly<Point>, settings: EdgeAutoPanOptions | false): void;
 }
 

@@ -117,6 +117,7 @@ import {
   setViewFilterEnabled,
   refreshView,
   pick,
+  pickAll,
   setInteractionState
 } from './engine-view.js'
 import {
@@ -645,6 +646,17 @@ export class GraphEngine<
     // Until the first layout is ready, every node sits unseen at the origin.
     if (this.state.concealment !== null) return null
     return pick(this.state, point)
+  }
+
+  /**
+   * Every node and edge at a point, the topmost first, for example for a list
+   * of what lies on top of each other. Holds at most 50 items.
+   */
+  pickAll(
+    point: ScreenPoint
+  ): readonly GraphViewPickResult<NodeData, EdgeData>[] {
+    if (this.state.concealment !== null) return []
+    return pickAll(this.state, point)
   }
 
   /**

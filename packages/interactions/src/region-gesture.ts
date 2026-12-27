@@ -51,6 +51,8 @@ export interface RegionGestureOwner<N, E> {
   /** Forgets the press, so that it becomes neither a pan nor a click. */
   endPress(): void
   endMotion(): void
+  /** A press that stayed in place is a click after all. */
+  click(input: GraphPointerInput, keepsSelection: boolean): void
   autoPan(point: Readonly<Point>, settings: false | EdgeAutoPanOptions): void
 }
 
@@ -383,7 +385,10 @@ export function createRegionGesture<N, E>(
           policy().dragThresholdPx
       )
     ) {
+      const { activation, operation } = item.policy
       cancelRegion('below-threshold')
+      if (activation === 'background')
+        gesture.click(input, operation !== 'replace')
       return true
     }
     let hits: ReturnType<typeof queryRegionSelection>,

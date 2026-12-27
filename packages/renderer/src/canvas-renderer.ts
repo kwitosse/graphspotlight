@@ -102,6 +102,7 @@ import type {
   GraphItemAnchorResult,
   GraphItemLabel,
   PickResult,
+  GraphPickFilter,
   LabelPickResult,
   RenderEdge,
   RenderNode,
@@ -1449,7 +1450,8 @@ export class SlimCanvasGraphRenderer<
   pick(
     point: ScreenPoint,
     snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this
-      .lastSnapshot ?? undefined
+      .lastSnapshot ?? undefined,
+    skip?: GraphPickFilter
   ): PickResult<NodeData, EdgeData> {
     const worldPoint =
       snapshot === undefined
@@ -1458,7 +1460,7 @@ export class SlimCanvasGraphRenderer<
 
     if (snapshot !== undefined) {
       if (this.labelOptions.pickable) {
-        const label = this.pickLabel(point, snapshot)
+        const label = this.pickLabel(point, snapshot, skip)
         if (label) return label
       }
       const quick = this.quickCandidates(snapshot, worldPoint)
@@ -1467,11 +1469,13 @@ export class SlimCanvasGraphRenderer<
         ? NO_GEOMETRIES
         : (scene?.geometries ?? resolveEdgeGeometries(snapshot))
       const visuals = this.visuals.prepare(snapshot, geometries)
-      const nodeCandidates =
+      let nodeCandidates =
         quick?.nodes ??
         (scene === null
           ? snapshot.nodes
           : scene.nodes.query(point).map((index) => snapshot.nodes[index]))
+      if (skip)
+        nodeCandidates = nodeCandidates.filter(({ key }) => !skip('node', key))
       const { zoom } = snapshot.viewport
       const node =
         findPickedNode(nodeCandidates, worldPoint, (node, { x, y }) => {
@@ -1517,6 +1521,7 @@ export class SlimCanvasGraphRenderer<
         const edge = edges.native[index]
         const custom = visuals?.edges.get(edge.key)
         if (
+          skip?.('edge', edge.key) ||
           !edge.style.visible ||
           edge.style.opacity <= 0 ||
           (edge.style.strokeWidth <= 0 &&
@@ -1621,7 +1626,8 @@ export class SlimCanvasGraphRenderer<
   pickLabel(
     point: ScreenPoint,
     snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this
-      .lastSnapshot ?? undefined
+      .lastSnapshot ?? undefined,
+    skip?: GraphPickFilter
   ): LabelPickResult<NodeData, EdgeData> | null {
     this.assertActive()
     if (!snapshot || !this.context || !this.canvas) return null
@@ -1664,7 +1670,13 @@ export class SlimCanvasGraphRenderer<
         context.restore()
       }
     }
-    return pickRenderLabel(point, snapshot, labels)
+    return pickRenderLabel(
+      point,
+      snapshot,
+      skip
+        ? labels.filter(({ ownerType, ownerKey }) => !skip(ownerType, ownerKey))
+        : labels
+    )
   }
 
   /** @internal */

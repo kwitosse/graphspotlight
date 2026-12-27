@@ -62,6 +62,11 @@ export interface GraphInputPolicy {
   readonly selection?: boolean
   /** Add or toggle nodes and edges on a Control/Meta-modified primary click. */
   readonly modifiedClickSelection?: false | 'add' | 'toggle'
+  /**
+   * Alt or Option and a click selects what lies beneath the selected node or
+   * edge, and after the last one the topmost again. Default false.
+   */
+  readonly selectBehind?: boolean
   readonly drag?: boolean
   /** Restore drag-start positions on cancellation while input still owns them. Default 'keep'. */
   readonly dragCancelBehavior?: 'keep' | 'restore'
@@ -173,6 +178,8 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   getInteractionState(): InteractionRenderState
   setInteractionState(state: InteractionRenderState): unknown
   pick?(point: Readonly<Point>): PickResult<N, E> | null
+  /** Every node and edge at a point, the topmost first, for `selectBehind`. */
+  pickAll?(point: Readonly<Point>): readonly PickResult<N, E>[]
   /** Focused node or edge used by keyboard context actions on a DOM surface. */
   pickFocused?(
     fallback?: GraphItemRef,
@@ -377,6 +384,7 @@ export const DEFAULT_INPUT_POLICY: Required<GraphInputPolicy> = Object.freeze({
   click: true,
   selection: true,
   modifiedClickSelection: false,
+  selectBehind: false,
   drag: true,
   dragCancelBehavior: 'keep',
   dragGraphUpdate: 'cancel',
@@ -641,6 +649,15 @@ export function createGraphInputController<N, E>(
           suppressClick = true
         },
         endMotion: endGestureMotion,
+        click(input, keepsSelection) {
+          const p = policy()
+          commitClick(
+            input,
+            keepsSelection ? { ...p, selection: false } : p,
+            false,
+            gestureRevision
+          )
+        },
         autoPan: (point, settings) => autoPan.update(point, settings)
       })
       return
@@ -815,6 +832,30 @@ export function createGraphInputController<N, E>(
     if (longPress !== null) clearTimeout(longPress)
     longPress = null
   }
+  /** The item beneath the selected one, for a click with only Alt held. */
+  const pickBehind = (
+    { point, nativeEvent, ...input }: GraphPointerInput,
+    { selection, selectBehind }: Required<GraphInputPolicy>
+  ): PickResult<N, E> | undefined => {
+    const held = (key: 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey') =>
+      input[key] ?? nativeEvent?.[key] ?? false
+    if (
+      !(selection && selectBehind && held('altKey')) ||
+      held('ctrlKey') ||
+      held('metaKey') ||
+      held('shiftKey')
+    )
+      return undefined
+    const items = host.pickAll?.(point) ?? []
+    const { selectedNodeIds, selectedEdgeIds } = host.getInteractionState()
+    const selected = items.findIndex((item) =>
+      item.type === 'node'
+        ? selectedNodeIds.some((id) => String(id) === String(item.nodeId))
+        : item.type === 'edge' &&
+          selectedEdgeIds.some((id) => String(id) === String(item.edgeId))
+    )
+    return items[(selected + 1) % items.length]
+  }
   const commitClick = (
     input: GraphPointerInput,
     p: Required<GraphInputPolicy>,
@@ -822,7 +863,7 @@ export function createGraphInputController<N, E>(
     revision: number
   ) => {
     if (!disposed && gestureRevision === revision) {
-      const picked = pick(input.point)
+      const picked = pickBehind(input, p) ?? pick(input.point)
       if (p.click && picked !== null && picked.type !== 'miss')
         options.onClick?.(picked, input)
       if (

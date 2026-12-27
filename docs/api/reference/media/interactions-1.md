@@ -89,6 +89,67 @@ pan, and zoom. Use callbacks such as `onNodeClick`, `onEdgeClick`,
 to [show the label of the hovered item](./common-tasks.md#highlight-the-neighbors-of-a-node).
 Context menus and richer tooltips stay in your app.
 
+## Switch between a select tool and a hand tool
+
+`createGraphInputModes` keeps a set of policies and the one in use:
+
+```ts
+import {
+  attachGraphInput,
+  createGraphInputModes
+} from '@graphspotlight/interactions'
+
+const modes = createGraphInputModes()
+attachGraphInput(surface, engine, renderer, { policy: modes.policy })
+modes.bindKeys(surface, {
+  press: { v: 'select', h: 'hand' },
+  hold: { Space: 'hand' }
+})
+```
+
+With `select`, a drag on the background selects with a rectangle, and the middle
+mouse button or two fingers move the graph. With `hand`, every press moves the
+graph and nothing gets selected. Holding the space bar uses the hand until it is
+let go. A key that arrives during a drag waits for its end.
+
+Pass your own tools as `modes`. Each is an input policy, and `base` holds what
+all of them share. `modes.setMode` is for your buttons, and `modes.onChange`
+tells them which tool is in use. In React, pass `modes.policy()` as `interactive`
+and set state in `onChange`.
+
+## Select nodes that lie on top of each other
+
+Set `selectBehind: true` in the policy. Alt or Option and a click then selects
+what lies beneath the selected item, and after the last one the topmost again.
+Some Linux desktops use Alt and a drag to move windows.
+
+For touch, show a list: `engine.pickAll(point)` returns every node and edge at a
+point, the topmost first.
+
+## Select the neighbors of a selection
+
+`expandSelection` adds the neighbors of the selected nodes and the edges to them.
+Each call goes one step further:
+
+```ts
+const selection = expandSelection(
+  engine.viewSnapshot(),
+  createSelectionState(engine.getInteractionState()),
+  { direction: 'out' }
+)
+engine.setInteractionState(
+  selectionToInteractionRenderState(
+    selection.state,
+    engine.getInteractionState()
+  )
+)
+```
+
+`viewSnapshot()` follows only what filters and groups show. `snapshot()` follows
+the whole graph.
+
+<a href="../../storybook/?path=/story/selection-tools--selection-tools" target="_self">Try the tools in Storybook</a>.
+
 ## Refine selection with a bounded region
 
 Opt into the shared controller with `regionSelection`; the default remains off.

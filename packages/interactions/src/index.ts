@@ -99,6 +99,7 @@ export {
   toggleSelection,
   replaceSelection,
   clearSelection,
+  expandSelection,
   selectionToInteractionRenderState
 } from './selection.js'
 export type {
@@ -159,6 +160,12 @@ export {
   isGraphGestureEscape
 } from './dom.js'
 export type { GraphSnapDragPolicy } from './snap-policy.js'
+export { createGraphInputModes, GRAPH_INPUT_MODES } from './input-modes.js'
+export type {
+  GraphInputModeKeys,
+  GraphInputModes,
+  GraphInputModesOptions
+} from './input-modes.js'
 export { resolveRegionSelectionPolicy } from './region-policy.js'
 export {
   queryRegionSelection,
