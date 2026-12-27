@@ -256,34 +256,42 @@ export function evaluateGrouping<N, E>(
   }
   const byId = new Map(grouping.groups.map((g) => [g.id, g]))
   const collapsed = new Set(grouping.collapsedGroupIds)
+  /** For each group, itself and the groups around it, from the inside out. */
+  const around = new Map<string, readonly string[]>()
+  /** The outermost closed group around the nodes of each group. */
+  const closedAround = new Map<string, string | undefined>()
+  for (const { id } of grouping.groups) {
+    const ids: string[] = []
+    let next: string | undefined = id
+    while (next !== undefined) {
+      ids.push(next)
+      next = byId.get(next)!.parentId
+    }
+    around.set(id, ids)
+    closedAround.set(
+      id,
+      [...ids].reverse().find((group) => collapsed.has(group))
+    )
+  }
   const direct = new Map<string, string>()
   const members = new Map(grouping.groups.map((g) => [g.id, [] as string[]]))
   for (const g of grouping.groups)
     for (const id of g.nodeIds ?? []) direct.set(String(id), g.id)
-  const ancestors = (key: string): string[] => {
-    const result: string[] = []
-    let id = direct.get(key)
-    while (id !== undefined) {
-      result.push(id)
-      id = byId.get(id)!.parentId
-    }
-    return result
-  }
+  const ancestors = (key: string) => around.get(direct.get(key)!) ?? []
   for (const n of source.nodes)
     for (const id of ancestors(n.key)) members.get(id)!.push(n.key)
-  const allSourceKeys = new Set(
-    [...source.nodes, ...source.edges].map((i) => i.key)
-  )
+  // Only these can collide with the keys that are made here.
+  const reservedKeys = new Set<string>()
+  for (const { key } of [...source.nodes, ...source.edges])
+    if (key.startsWith('["graphora",')) reservedKeys.add(key)
   // Reserve every configured group, even when currently empty or expanded.
   for (const group of grouping.groups)
-    if (allSourceKeys.has(groupViewNodeId(group.id)))
+    if (reservedKeys.has(groupViewNodeId(group.id)))
       throw new Error('Synthetic group ID collides with source identity.')
   const representative = new Map<string, string>()
   const represented = new Map<string, GraphNode<N>[]>()
   for (const node of nodes) {
-    const owner = ancestors(node.key)
-      .reverse()
-      .find((id) => collapsed.has(id))
+    const owner = closedAround.get(direct.get(node.key)!)
     const key = owner === undefined ? node.key : groupViewNodeId(owner)
     representative.set(node.key, key)
     if (owner !== undefined) {
@@ -309,11 +317,15 @@ export function evaluateGrouping<N, E>(
     const a = representative.get(edge.sourceKey)!,
       b = representative.get(edge.targetKey)!
     if (a === b && a !== edge.sourceKey) {
-      const list = internalEdges.get(a) ?? []
-      for (const key of evidence(edge)) if (!list.includes(key)) list.push(key)
-      internalEdges.set(a, list)
+      const keys = internalEdges.get(a) ?? []
+      for (const key of evidence(edge)) keys.push(key)
+      internalEdges.set(a, keys)
     }
   }
+  // Several hidden paths can share an edge. Plain edges are here only once.
+  if (projected)
+    for (const [key, keys] of internalEdges)
+      internalEdges.set(key, [...new Set(keys)])
   const nodeProvenance: ViewNodeProvenance[] = outputNodes.map((n) =>
     Object.freeze({
       kind: 'source',
@@ -439,7 +451,7 @@ export function evaluateGrouping<N, E>(
       identity.push(attribute, edgeType)
     }
     const key = JSON.stringify(identity)
-    if (allSourceKeys.has(key))
+    if (reservedKeys.has(key))
       throw new Error('Synthetic edge ID collides with source identity.')
     const bucket = buckets.get(key)
     if (bucket) bucket.originals.push(edge)
