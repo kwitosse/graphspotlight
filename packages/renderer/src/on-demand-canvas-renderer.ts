@@ -11,7 +11,8 @@ import type {
   GraphImageExportType,
   GraphRendererFrameCapability,
   GraphRenderFrame,
-  RenderEdge
+  RenderEdge,
+  RenderSnapshot
 } from './contract.js'
 import type { CanvasVisualsOptions } from './custom-visuals.js'
 import type {
@@ -53,8 +54,10 @@ import type {
 } from './style-transitions.js'
 import {
   paintSvgSnapshot,
+  RASTER_DETAILS,
   resolveSvgLimits,
   svgSnapshotAtScale,
+  withFullDetail,
   type GraphSvgExport,
   type GraphSvgExportOptions
 } from './svg-export.js'
@@ -385,6 +388,36 @@ export class OnDemandCanvasGraphRenderer<
   }
 
   exportImage(options: GraphImageExportOptions = {}): GraphImageExport {
+    return this.exportInDetail(options.scope, (snapshot) =>
+      this.paintImage(options, snapshot)
+    )
+  }
+
+  /**
+   * A file of the whole graph or a selection shows every detail, also when the
+   * live view leaves some out. If that is too much for the limits of the export,
+   * the file shows what the live view does.
+   */
+  private exportInDetail<Result>(
+    scope: GraphImageExportOptions['scope'],
+    run: (snapshot: RenderSnapshot<NodeData, EdgeData> | null) => Result
+  ): Result {
+    const live = this.lastSnapshot
+    const full =
+      live && scope && scope !== 'viewport' ? withFullDetail(live) : live
+    if (full === live) return run(live)
+    try {
+      return run(full)
+    } catch (error) {
+      if (error instanceof RangeError) return run(live)
+      throw error
+    }
+  }
+
+  private paintImage(
+    options: GraphImageExportOptions,
+    current: RenderSnapshot<NodeData, EdgeData> | null
+  ): GraphImageExport {
     this.assertActive()
     const flowCapture = this.edgeFlow?.capture()
 
@@ -394,7 +427,7 @@ export class OnDemandCanvasGraphRenderer<
       )
     }
 
-    if (this.lastSnapshot === null) {
+    if (this.lastSnapshot === null || current === null) {
       throw new Error(
         'CanvasGraphRenderer must render a snapshot before exporting an image.'
       )
@@ -458,7 +491,7 @@ export class OnDemandCanvasGraphRenderer<
         )
       dataUrl = encodeBitmap(this.canvas, type, quality)
     } else {
-      const selected = selectImageExportSnapshot(this.lastSnapshot, config)
+      const selected = selectImageExportSnapshot(current, config)
       empty = selected.nodes.length === 0 && selected.edges.length === 0
       const scratch = createCanvas(this.container)
       if (scratch === this.canvas)
@@ -574,9 +607,18 @@ export class OnDemandCanvasGraphRenderer<
   }
 
   exportSvg(options: GraphSvgExportOptions = {}): GraphSvgExport {
+    return this.exportInDetail(options.scope, (snapshot) =>
+      this.paintSvg(options, snapshot)
+    )
+  }
+
+  private paintSvg(
+    options: GraphSvgExportOptions,
+    current: RenderSnapshot<NodeData, EdgeData> | null
+  ): GraphSvgExport {
     this.assertActive()
     const flowCapture = this.edgeFlow?.capture()
-    if (!this.container || !this.canvas || !this.lastSnapshot)
+    if (!this.container || !this.canvas || !this.lastSnapshot || !current)
       throw new Error(
         'SVG export requires a mounted renderer and rendered snapshot.'
       )
@@ -587,21 +629,21 @@ export class OnDemandCanvasGraphRenderer<
       { ...options, scale: undefined, pixelRatio: 1 },
       1
     )
-    const scale = options.scale
-    if (scale !== undefined) {
+    if (options.scale !== undefined) {
       if (config.scope === 'viewport')
         throw new TypeError('SVG scale requires graph or selection scope.')
-      if (!Number.isFinite(scale) || scale <= 0)
-        throw new RangeError('SVG scale must be finite and positive.')
+      if (
+        options.scale !== 'fit' &&
+        (!Number.isFinite(options.scale) || options.scale <= 0)
+      )
+        throw new RangeError("SVG scale must be 'fit' or finite and positive.")
     }
-    const selected = selectImageExportSnapshot(this.lastSnapshot, config)
+    const selected = selectImageExportSnapshot(current, config)
     if (
       selected.nodes.length + selected.edges.length + selected.labels.length >
       250000
     )
       throw new RangeError('SVG input exceeds the hard record-work limit.')
-    const source =
-      scale === undefined ? selected : svgSnapshotAtScale(selected, scale)
     const scratch = createCanvas(this.container)
     if (scratch === this.canvas)
       throw new Error(
@@ -613,6 +655,11 @@ export class OnDemandCanvasGraphRenderer<
     const metrics = new CanvasLabelMetricsCache(context, scratch)
     const previousScene = this.cachedScene
     let rasterPixels = 0
+    let isRasterized = false
+    // What the last attempt drew, up to where it failed.
+    let largestPicture = 0
+    let lastDensity = 0
+    let failure: unknown
     try {
       const info = this.layers.exportInfo()
       if (Array.isArray(config.layers))
@@ -631,6 +678,21 @@ export class OnDemandCanvasGraphRenderer<
           )
           .map((layer) => layer.id)
       )
+      const scale =
+        options.scale === 'fit'
+          ? fitImageExportScale(
+              (candidate) =>
+                this.imageExportBounds(
+                  svgSnapshotAtScale(selected, candidate),
+                  metrics,
+                  false,
+                  layerIds
+                ),
+              config
+            )
+          : options.scale
+      const source =
+        scale === undefined ? selected : svgSnapshotAtScale(selected, scale)
       const plan = planImageExport(
         source,
         config.scope === 'viewport'
@@ -666,80 +728,111 @@ export class OnDemandCanvasGraphRenderer<
         geometries,
         scene?.labelContext
       )
-      return paintSvgSnapshot({
-        snapshot,
-        nativeNodes: native.nodes,
-        edges: native.edges,
-        width: plan.displayWidth,
-        height: plan.displayHeight,
-        offset: plan.offset,
-        labels: resolved.labels,
-        baselineBelow: (label, anchor) => metrics.baselineBelow(label, anchor),
-        labelPlacementReport: resolved.placementReport,
-        geometries,
-        crossingDisplays: scene?.crossingDisplays,
-        edgeCrossings: scene?.crossings ?? undefined,
-        edgeFlow,
-        styleTransitions:
-          styleSample &&
-          this.effects!.scopedStyleTransitionReport(snapshot, styleSample),
-        styleSample,
-        visuals,
-        runtime: this.visuals,
-        images: this.decorations.images,
-        layers: this.layers,
-        layerIds,
-        options: { ...options, scope: config.scope },
-        rasterize: (bounds, draw) => {
-          const width = Math.ceil(bounds.maxX - bounds.minX) + 2,
-            height = Math.ceil(bounds.maxY - bounds.minY) + 2
-          rasterPixels += width * height
-          if (
-            !Number.isSafeInteger(width) ||
-            !Number.isSafeInteger(height) ||
-            width < 1 ||
-            height < 1 ||
-            width > config.maxDimension ||
-            height > config.maxDimension ||
-            rasterPixels > limits.maxRasterPixels
-          )
-            throw new RangeError(
-              'SVG Canvas fallback exceeds raster allocation limits.'
-            )
-          const canvas = createCanvas(this.container!)
-          if (canvas === this.canvas)
-            throw new Error('SVG raster fallback requires a detached Canvas.')
-          try {
-            canvas.width = width
-            canvas.height = height
-            const rasterContext = canvas.getContext('2d')
-            if (!rasterContext)
-              throw new Error('SVG raster fallback requires a 2D context.')
-            rasterContext.setTransform(
-              1,
-              0,
-              0,
-              1,
-              1 - bounds.minX,
-              1 - bounds.minY
-            )
-            draw(rasterContext)
-            try {
-              const url = canvas.toDataURL('image/png')
-              if (!url.startsWith('data:image/png;base64,'))
-                throw new Error('PNG encoding failed.')
-              return url
-            } catch (cause) {
-              throw new Error(
-                'SVG raster fallback requires origin-clean Canvas images and layers.',
-                { cause }
+      const paint = (detail: (typeof RASTER_DETAILS)[number]) =>
+        paintSvgSnapshot({
+          detail,
+          snapshot,
+          nativeNodes: native.nodes,
+          edges: native.edges,
+          width: plan.displayWidth,
+          height: plan.displayHeight,
+          offset: plan.offset,
+          labels: resolved.labels,
+          baselineBelow: (label, anchor) =>
+            metrics.baselineBelow(label, anchor),
+          labelPlacementReport: resolved.placementReport,
+          geometries,
+          crossingDisplays: scene?.crossingDisplays,
+          edgeCrossings: scene?.crossings ?? undefined,
+          edgeFlow,
+          styleTransitions:
+            styleSample &&
+            this.effects!.scopedStyleTransitionReport(snapshot, styleSample),
+          styleSample,
+          visuals,
+          runtime: this.visuals,
+          images: this.decorations.images,
+          layers: this.layers,
+          layerIds,
+          options: { ...options, scope: config.scope },
+          rasterize: (bounds, draw, visualDensity) => {
+            isRasterized = true
+            const density = visualDensity ?? 1
+            if (visualDensity === undefined)
+              largestPicture = Math.max(
+                largestPicture,
+                bounds.maxX,
+                bounds.maxY
               )
+            else lastDensity = visualDensity
+            const width = (Math.ceil(bounds.maxX - bounds.minX) + 2) * density,
+              height = (Math.ceil(bounds.maxY - bounds.minY) + 2) * density
+            rasterPixels += width * height
+            if (
+              !Number.isSafeInteger(width) ||
+              !Number.isSafeInteger(height) ||
+              width < 1 ||
+              height < 1 ||
+              width > config.maxDimension ||
+              height > config.maxDimension ||
+              rasterPixels > limits.maxRasterPixels
+            )
+              throw new RangeError(
+                'SVG Canvas fallback exceeds raster allocation limits.'
+              )
+            const canvas = createCanvas(this.container!)
+            if (canvas === this.canvas)
+              throw new Error('SVG raster fallback requires a detached Canvas.')
+            try {
+              canvas.width = width
+              canvas.height = height
+              const rasterContext = canvas.getContext('2d')
+              if (!rasterContext)
+                throw new Error('SVG raster fallback requires a 2D context.')
+              rasterContext.setTransform(
+                density,
+                0,
+                0,
+                density,
+                (1 - bounds.minX) * density,
+                (1 - bounds.minY) * density
+              )
+              draw(rasterContext)
+              try {
+                const url = canvas.toDataURL('image/png')
+                if (!url.startsWith('data:image/png;base64,'))
+                  throw new Error('PNG encoding failed.')
+                return url
+              } catch (cause) {
+                throw new Error(
+                  'SVG raster fallback requires origin-clean Canvas images and layers.',
+                  { cause }
+                )
+              }
+            } finally {
+              releaseScratchCanvas(canvas)
             }
-          } finally {
-            releaseScratchCanvas(canvas)
           }
+        })
+      for (const detail of RASTER_DETAILS) {
+        // Pictures that are small already would fail in the same place again.
+        if (
+          isRasterized &&
+          detail.imagePixels >= largestPicture &&
+          detail.density >= lastDensity
+        )
+          continue
+        try {
+          rasterPixels = largestPicture = lastDensity = 0
+          return paint(detail)
+        } catch (error) {
+          const isLast = detail === RASTER_DETAILS.at(-1)
+          if (isLast || !isRasterized || !(error instanceof RangeError))
+            throw error
+          failure = error
         }
-      })
+      }
+      throw failure
     } finally {
       metrics.clear()
       this.cachedScene = previousScene

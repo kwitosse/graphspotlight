@@ -51,6 +51,35 @@ test('reaches, selects and moves graph items with the keyboard', async ({
   await expect(list).not.toBeFocused()
 })
 
+test('follows connections and jumps to a name with the keyboard', async ({
+  page
+}) => {
+  await open(page, 'use-the-keyboard')
+  const graph = page.getByRole('group', { name: 'Service map' })
+  const list = graph.getByRole('listbox')
+  await page.getByLabel('Keyboard access').focus()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('p')
+  const payments = list.getByRole('option', { name: 'Payments', exact: true })
+  await expect(payments).toHaveAttribute('aria-description', '1 connection')
+  await page.keyboard.press('Alt+ArrowRight')
+  await expect(graph.locator('[aria-live]')).toHaveText(
+    'Payments has no outgoing connections'
+  )
+  await page.keyboard.press('Alt+ArrowLeft')
+  await page.keyboard.press('Alt+ArrowLeft')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Selected items')).toHaveText('orders')
+
+  await page.getByLabel('Keyboard access').selectOption('german')
+  await list.focus()
+  await page.keyboard.press('Alt+ArrowUp')
+  await expect(list.locator('[aria-description]')).toHaveAttribute(
+    'aria-description',
+    /^Verbindung \d von \d von /
+  )
+})
+
 test('keeps the layout, passes axe and translates or removes the list', async ({
   page
 }) => {
