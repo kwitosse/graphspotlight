@@ -9,7 +9,6 @@
     "types": ["vite/client"],
     "jsx": "react-jsx",
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
       "@graphspotlight/*": ["../../packages/*/dist/index.d.ts"]
     }

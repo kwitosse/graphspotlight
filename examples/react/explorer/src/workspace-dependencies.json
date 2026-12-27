@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:c256756e81fc4b0d3fd265b251aa4ac795fccd4ec585f539df06437d8dd61aa3",
+    "revision": "sha256:282bfea9aa43d2aa0729cc537dd6046bc64a916baa8c2bf773f6783581c77ec2",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -80,7 +80,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional angular package",
       "manifestPath": "packages/angular/package.json",
-      "manifestSha256": "eacd6ec42d5804f7d111112fdb5425ffe8b263f77324489f271c20f5f914ce90"
+      "manifestSha256": "07a6c1b9515d599514a32eb3a04c993d34ba271932bf39f40eb8f701cfbb091e"
     },
     {
       "name": "@graphspotlight/core",
@@ -200,7 +200,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional svelte package",
       "manifestPath": "packages/svelte/package.json",
-      "manifestSha256": "296f9c2890f4c47b5edb2afa2eae63f6466b426350a72f6d515b8a918146ffbf"
+      "manifestSha256": "0c8cfa35ab5e92369ccae53c4f6caeb88270ebabf1908ed2bbbd949f2e26af52"
     },
     {
       "name": "@graphspotlight/vue",

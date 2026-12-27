@@ -45,10 +45,18 @@ updates:
       # version, so a pull request for one of them can never pass.
       - dependency-name: '@angular/*'
         update-types: ['version-update:semver-major']
+      # Angular 20 refuses TypeScript 6 and newer.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # VitePress 1 brings Shiki 2, and the docs should use only that one.
+      - dependency-name: shiki
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@shikijs/*'
+        update-types: ['version-update:semver-major']
+      # Its packages come without a license text. Raise them by hand together
+      # with third-party-licenses/storybook-*.
       - dependency-name: storybook
-        update-types: ['version-update:semver-major']
       - dependency-name: '@storybook/*'
-        update-types: ['version-update:semver-major']
     # Major versions come one by one, because each needs its own look.
     groups:
       eslint:
