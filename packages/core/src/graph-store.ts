@@ -227,6 +227,151 @@ function validateAttributes(
   }
 }
 
+type KeyTest = (key: InternalGraphId) => boolean
+
+/** Checks a node before it is added and returns its key. */
+function validateNewNode(
+  node: RawNode<unknown>,
+  isTaken: KeyTest
+): InternalGraphId {
+  if (!isRecord(node)) {
+    throwGraphError({
+      code: 'INVALID_NODE',
+      message: 'Node must be an object.',
+      itemType: 'node'
+    })
+  }
+
+  if (!isValidGraphId(node.id)) {
+    throwGraphError({
+      code: 'INVALID_NODE',
+      message: 'Node must have a string or finite number id.',
+      itemType: 'node',
+      field: 'id'
+    })
+  }
+
+  if (node.position !== undefined) {
+    validatePoint(node.position, node.id)
+  }
+  validateNodeValues(node)
+
+  const key = normalizeGraphId(node.id)
+
+  if (isTaken(key)) {
+    throwGraphError({
+      code: 'DUPLICATE_NODE_ID',
+      message: `Node id ${JSON.stringify(node.id)} already exists after normalization.`,
+      itemType: 'node',
+      itemId: node.id,
+      field: 'id'
+    })
+  }
+  return key
+}
+
+/** Checks an edge before it is added, apart from an id that is taken. */
+function validateNewEdge(edge: RawEdge<unknown>, hasNode: KeyTest) {
+  if (!isRecord(edge)) {
+    throwGraphError({
+      code: 'INVALID_EDGE',
+      message: 'Edge must be an object.',
+      itemType: 'edge'
+    })
+  }
+
+  const itemId = isValidGraphId(edge.id) ? edge.id : undefined
+
+  if (edge.id !== undefined && !isValidGraphId(edge.id)) {
+    throwGraphError({
+      code: 'INVALID_EDGE',
+      message: 'Edge id must be a string or finite number when provided.',
+      itemType: 'edge',
+      field: 'id'
+    })
+  }
+
+  if (!isValidGraphId(edge.source)) {
+    throwGraphError({
+      code: 'INVALID_EDGE',
+      message: 'Edge source must be a string or finite number node id.',
+      itemType: 'edge',
+      itemId,
+      field: 'source'
+    })
+  }
+
+  if (!isValidGraphId(edge.target)) {
+    throwGraphError({
+      code: 'INVALID_EDGE',
+      message: 'Edge target must be a string or finite number node id.',
+      itemType: 'edge',
+      itemId,
+      field: 'target'
+    })
+  }
+  validateEdgeValues(edge)
+
+  const sourceKey = normalizeGraphId(edge.source)
+  const targetKey = normalizeGraphId(edge.target)
+
+  if (!hasNode(sourceKey)) {
+    throwGraphError({
+      code: 'MISSING_EDGE_SOURCE',
+      message: missingEdgeEndMessage('source', edge),
+      itemType: 'edge',
+      itemId,
+      field: 'source'
+    })
+  }
+
+  if (!hasNode(targetKey)) {
+    throwGraphError({
+      code: 'MISSING_EDGE_TARGET',
+      message: missingEdgeEndMessage('target', edge),
+      itemType: 'edge',
+      itemId,
+      field: 'target'
+    })
+  }
+  return { itemId, sourceKey, targetKey }
+}
+
+function validateNewEdgeId(
+  edgeId: GraphId,
+  isGenerated: boolean,
+  isTaken: KeyTest
+): void {
+  if (isTaken(normalizeGraphId(edgeId))) {
+    throwGraphError({
+      code: isGenerated ? 'GENERATED_EDGE_ID_COLLISION' : 'DUPLICATE_EDGE_ID',
+      message: isGenerated
+        ? `Generated edge id ${JSON.stringify(edgeId)} collides with an existing edge id.`
+        : `Edge id ${JSON.stringify(edgeId)} already exists after normalization.`,
+      itemType: 'edge',
+      itemId: edgeId,
+      field: 'id'
+    })
+  }
+}
+
+function requireItem<Item>(
+  id: GraphId,
+  itemType: 'node' | 'edge',
+  find: (key: InternalGraphId) => Item | undefined
+): Item {
+  const isValid = isValidGraphId(id)
+  const item = isValid ? find(normalizeGraphId(id)) : undefined
+  if (item === undefined)
+    throwGraphError({
+      code: itemType === 'node' ? 'UNKNOWN_NODE_ID' : 'UNKNOWN_EDGE_ID',
+      message: `${itemType === 'node' ? 'Node' : 'Edge'} id ${JSON.stringify(id)} does not exist.`,
+      itemType,
+      itemId: isValid ? id : undefined
+    })
+  return item
+}
+
 function validateAttributeUpdateMode(
   mode: AttributeUpdateMode,
   itemType: 'node' | 'edge'
@@ -356,40 +501,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   addNode(node: RawNode<NodeData>): GraphMutationResult {
-    if (!isRecord(node)) {
-      throwGraphError({
-        code: 'INVALID_NODE',
-        message: 'Node must be an object.',
-        itemType: 'node'
-      })
-    }
-
-    if (!isValidGraphId(node.id)) {
-      throwGraphError({
-        code: 'INVALID_NODE',
-        message: 'Node must have a string or finite number id.',
-        itemType: 'node',
-        field: 'id'
-      })
-    }
-
-    if (node.position !== undefined) {
-      validatePoint(node.position, node.id)
-    }
-    validateNodeValues(node)
-
-    const key = normalizeGraphId(node.id)
-
-    if (this.state.nodes.has(key)) {
-      throwGraphError({
-        code: 'DUPLICATE_NODE_ID',
-        message: `Node id ${JSON.stringify(node.id)} already exists after normalization.`,
-        itemType: 'node',
-        itemId: node.id,
-        field: 'id'
-      })
-    }
-
+    validateNewNode(node, (key) => this.state.nodes.has(key))
     this.state.nodes.closeHoles()
     const nextNode = createGraphNode(node, this.state.nodes.nextIndex)
     this.state.nodes.append(nextNode)
@@ -410,69 +522,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   addEdge(edge: RawEdge<EdgeData>): GraphMutationResult {
-    if (!isRecord(edge)) {
-      throwGraphError({
-        code: 'INVALID_EDGE',
-        message: 'Edge must be an object.',
-        itemType: 'edge'
-      })
-    }
-
-    const itemId = isValidGraphId(edge.id) ? edge.id : undefined
-
-    if (edge.id !== undefined && !isValidGraphId(edge.id)) {
-      throwGraphError({
-        code: 'INVALID_EDGE',
-        message: 'Edge id must be a string or finite number when provided.',
-        itemType: 'edge',
-        field: 'id'
-      })
-    }
-
-    if (!isValidGraphId(edge.source)) {
-      throwGraphError({
-        code: 'INVALID_EDGE',
-        message: 'Edge source must be a string or finite number node id.',
-        itemType: 'edge',
-        itemId,
-        field: 'source'
-      })
-    }
-
-    if (!isValidGraphId(edge.target)) {
-      throwGraphError({
-        code: 'INVALID_EDGE',
-        message: 'Edge target must be a string or finite number node id.',
-        itemType: 'edge',
-        itemId,
-        field: 'target'
-      })
-    }
-    validateEdgeValues(edge)
-
-    const sourceKey = normalizeGraphId(edge.source)
-    const targetKey = normalizeGraphId(edge.target)
-
-    if (!this.state.nodes.has(sourceKey)) {
-      throwGraphError({
-        code: 'MISSING_EDGE_SOURCE',
-        message: missingEdgeEndMessage('source', edge),
-        itemType: 'edge',
-        itemId,
-        field: 'source'
-      })
-    }
-
-    if (!this.state.nodes.has(targetKey)) {
-      throwGraphError({
-        code: 'MISSING_EDGE_TARGET',
-        message: missingEdgeEndMessage('target', edge),
-        itemType: 'edge',
-        itemId,
-        field: 'target'
-      })
-    }
-
+    const { sourceKey, targetKey } = validateNewEdge(edge, (key) =>
+      this.state.nodes.has(key)
+    )
     const generatedId = edge.id === undefined
     const edgeId =
       edge.id ??
@@ -481,20 +533,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         targetKey,
         this.nextGeneratedEdgeSequence
       )
-    const edgeKey = normalizeGraphId(edgeId)
-
-    if (this.state.edges.has(edgeKey)) {
-      throwGraphError({
-        code: generatedId ? 'GENERATED_EDGE_ID_COLLISION' : 'DUPLICATE_EDGE_ID',
-        message: generatedId
-          ? `Generated edge id ${JSON.stringify(edgeId)} collides with an existing edge id.`
-          : `Edge id ${JSON.stringify(edgeId)} already exists after normalization.`,
-        itemType: 'edge',
-        itemId: edgeId,
-        field: 'id'
-      })
-    }
-
+    validateNewEdgeId(edgeId, generatedId, (key) => this.state.edges.has(key))
     this.state.edges.closeHoles()
     const nextEdge = createGraphEdge(edge, this.state.edges.nextIndex, {
       id: edgeId,
@@ -851,44 +890,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       draftEdges.remove(edge.key)
       detachDraftEdge(edge)
     }
-    const requiredNode = (id: GraphId): GraphNode<NodeData> => {
-      if (!isValidGraphId(id)) {
-        throwGraphError({
-          code: 'UNKNOWN_NODE_ID',
-          message: `Node id ${JSON.stringify(id)} does not exist.`,
-          itemType: 'node'
-        })
-      }
-      const node = draftNodes.get(normalizeGraphId(id))
-      if (node === undefined) {
-        throwGraphError({
-          code: 'UNKNOWN_NODE_ID',
-          message: `Node id ${JSON.stringify(id)} does not exist.`,
-          itemType: 'node',
-          itemId: id
-        })
-      }
-      return node
-    }
-    const requiredEdge = (id: GraphId): GraphEdge<EdgeData> => {
-      if (!isValidGraphId(id)) {
-        throwGraphError({
-          code: 'UNKNOWN_EDGE_ID',
-          message: `Edge id ${JSON.stringify(id)} does not exist.`,
-          itemType: 'edge'
-        })
-      }
-      const edge = draftEdges.get(normalizeGraphId(id))
-      if (edge === undefined) {
-        throwGraphError({
-          code: 'UNKNOWN_EDGE_ID',
-          message: `Edge id ${JSON.stringify(id)} does not exist.`,
-          itemType: 'edge',
-          itemId: id
-        })
-      }
-      return edge
-    }
+    const requiredNode = (id: GraphId) =>
+      requireItem(id, 'node', (key) => draftNodes.get(key))
+    const requiredEdge = (id: GraphId) =>
+      requireItem(id, 'edge', (key) => draftEdges.get(key))
 
     for (const [operationIndex, operation] of queuedOperations.entries()) {
       const candidate: unknown = operation
@@ -904,35 +909,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       switch (operation.type) {
         case 'add-node': {
           const rawNode = operation.node
-          const rawNodeCandidate: unknown = rawNode
-          if (!isRecord(rawNodeCandidate)) {
-            throwGraphError({
-              code: 'INVALID_NODE',
-              message: 'Node must be an object.',
-              itemType: 'node'
-            })
-          }
-          if (!isValidGraphId(rawNode.id)) {
-            throwGraphError({
-              code: 'INVALID_NODE',
-              message: 'Node must have a string or finite number id.',
-              itemType: 'node',
-              field: 'id'
-            })
-          }
-          if (rawNode.position !== undefined)
-            validatePoint(rawNode.position, rawNode.id)
-          validateNodeValues(rawNode)
-          const key = normalizeGraphId(rawNode.id)
-          if (draftNodes.has(key)) {
-            throwGraphError({
-              code: 'DUPLICATE_NODE_ID',
-              message: `Node id ${JSON.stringify(rawNode.id)} already exists after normalization.`,
-              itemType: 'node',
-              itemId: rawNode.id,
-              field: 'id'
-            })
-          }
+          const key = validateNewNode(rawNode, (key) => draftNodes.has(key))
           const node = createGraphNode<NodeData>(
             rawNode,
             original.nodes.nextIndex
@@ -945,63 +922,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         }
         case 'add-edge': {
           const rawEdge = operation.edge
-          const rawEdgeCandidate: unknown = rawEdge
-          if (!isRecord(rawEdgeCandidate)) {
-            throwGraphError({
-              code: 'INVALID_EDGE',
-              message: 'Edge must be an object.',
-              itemType: 'edge'
-            })
-          }
-          const itemId = isValidGraphId(rawEdge.id) ? rawEdge.id : undefined
-          if (rawEdge.id !== undefined && !isValidGraphId(rawEdge.id)) {
-            throwGraphError({
-              code: 'INVALID_EDGE',
-              message:
-                'Edge id must be a string or finite number when provided.',
-              itemType: 'edge',
-              field: 'id'
-            })
-          }
-          if (!isValidGraphId(rawEdge.source)) {
-            throwGraphError({
-              code: 'INVALID_EDGE',
-              message: 'Edge source must be a string or finite number node id.',
-              itemType: 'edge',
-              itemId,
-              field: 'source'
-            })
-          }
-          if (!isValidGraphId(rawEdge.target)) {
-            throwGraphError({
-              code: 'INVALID_EDGE',
-              message: 'Edge target must be a string or finite number node id.',
-              itemType: 'edge',
-              itemId,
-              field: 'target'
-            })
-          }
-          validateEdgeValues(rawEdge)
-          const sourceKey = normalizeGraphId(rawEdge.source)
-          const targetKey = normalizeGraphId(rawEdge.target)
-          if (!draftNodes.has(sourceKey)) {
-            throwGraphError({
-              code: 'MISSING_EDGE_SOURCE',
-              message: missingEdgeEndMessage('source', rawEdge),
-              itemType: 'edge',
-              itemId,
-              field: 'source'
-            })
-          }
-          if (!draftNodes.has(targetKey)) {
-            throwGraphError({
-              code: 'MISSING_EDGE_TARGET',
-              message: missingEdgeEndMessage('target', rawEdge),
-              itemType: 'edge',
-              itemId,
-              field: 'target'
-            })
-          }
+          const { itemId, sourceKey, targetKey } = validateNewEdge(
+            rawEdge,
+            (key) => draftNodes.has(key)
+          )
           const restoreGeneratedId = (
             operation as typeof operation & {
               [restoreGeneratedEdgeId]?: true
@@ -1026,20 +950,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           const edgeId =
             rawEdge.id ??
             createGeneratedEdgeId(sourceKey, targetKey, generatedEdgeSequence)
-          const edgeKey = normalizeGraphId(edgeId)
-          if (draftEdges.has(edgeKey)) {
-            throwGraphError({
-              code: generatingId
-                ? 'GENERATED_EDGE_ID_COLLISION'
-                : 'DUPLICATE_EDGE_ID',
-              message: generatingId
-                ? `Generated edge id ${JSON.stringify(edgeId)} collides with an existing edge id.`
-                : `Edge id ${JSON.stringify(edgeId)} already exists after normalization.`,
-              itemType: 'edge',
-              itemId: edgeId,
-              field: 'id'
-            })
-          }
+          validateNewEdgeId(edgeId, generatingId, (key) => draftEdges.has(key))
           const edge = createGraphEdge<EdgeData>(
             rawEdge,
             original.edges.nextIndex,
@@ -1470,58 +1381,20 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     id: GraphId,
     index: IndexNeed = 'final-index'
   ): GraphNode<NodeData> {
-    if (!isValidGraphId(id)) {
-      throwGraphError({
-        code: 'UNKNOWN_NODE_ID',
-        message: `Node id ${JSON.stringify(id)} does not exist.`,
-        itemType: 'node',
-        itemId: isValidGraphId(id) ? id : undefined
-      })
-    }
-
-    const key = normalizeGraphId(id)
     const { nodes } = this.state
-    const node = index === 'any-index' ? nodes.find(key) : nodes.get(key)
-
-    if (!node) {
-      throwGraphError({
-        code: 'UNKNOWN_NODE_ID',
-        message: `Node id ${JSON.stringify(id)} does not exist.`,
-        itemType: 'node',
-        itemId: id
-      })
-    }
-
-    return node
+    return requireItem(id, 'node', (key) =>
+      index === 'any-index' ? nodes.find(key) : nodes.get(key)
+    )
   }
 
   private getRequiredEdge(
     id: GraphId,
     index: IndexNeed = 'final-index'
   ): GraphEdge<EdgeData> {
-    if (!isValidGraphId(id)) {
-      throwGraphError({
-        code: 'UNKNOWN_EDGE_ID',
-        message: `Edge id ${JSON.stringify(id)} does not exist.`,
-        itemType: 'edge',
-        itemId: isValidGraphId(id) ? id : undefined
-      })
-    }
-
-    const key = normalizeGraphId(id)
     const { edges } = this.state
-    const edge = index === 'any-index' ? edges.find(key) : edges.get(key)
-
-    if (!edge) {
-      throwGraphError({
-        code: 'UNKNOWN_EDGE_ID',
-        message: `Edge id ${JSON.stringify(id)} does not exist.`,
-        itemType: 'edge',
-        itemId: id
-      })
-    }
-
-    return edge
+    return requireItem(id, 'edge', (key) =>
+      index === 'any-index' ? edges.find(key) : edges.get(key)
+    )
   }
 
   private replaceNode(
