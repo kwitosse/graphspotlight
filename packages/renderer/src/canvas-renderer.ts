@@ -792,7 +792,7 @@ export class SlimCanvasGraphRenderer<
       let area: RepaintArea | null =
         moved &&
         options.before &&
-        !this.layers.hasEnabledLayers() &&
+        !this.layers.hasEnabledLayers('canvas') &&
         // What an own drawing shows can depend on any other item.
         !this.visuals.hasResolvers()
           ? tools!.changedArea(

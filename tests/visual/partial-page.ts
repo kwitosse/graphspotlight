@@ -27,10 +27,12 @@ interface Options {
   readonly pixelRatio: number
   /** Give every third node a drawing of the app, far outside its circle. */
   readonly own?: boolean
+  /** Measure nodes at random, as HTML cards do, below an HTML layer. */
+  readonly measured?: boolean
 }
 
 async function run(options: Options) {
-  const { seed, shape, raise, labels, pixelRatio, own } = options
+  const { seed, shape, raise, labels, pixelRatio, own, measured } = options
   await loadLargeGraphTools()
   let state = seed
   const next = () =>
@@ -131,6 +133,7 @@ async function run(options: Options) {
       hover: { node: { radius: 26 }, label: { fontSize: 18 } }
     }
   })
+  if (measured) renderer.addLayer({ id: 'page', type: 'html', mount: () => {} })
   engine.mount(host)
   const flush = () => {
     while (scheduled) {
@@ -157,6 +160,10 @@ async function run(options: Options) {
     const node = pick(nodes)
     const action = next()
     if (action < 0.35) engine.updateNodePosition(node.id, place())
+    if (measured && action < 0.6)
+      engine.updateNodeMeasurements([
+        { id: node.id, width: 20 + below(90), height: 10 + below(60) }
+      ])
     if (action > 0.9)
       engine.setViewport({
         ...engine.getViewport(),

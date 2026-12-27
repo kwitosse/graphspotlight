@@ -16,17 +16,25 @@ import { sortManyByWeight } from './many-label-order.js'
 import { recordChanges } from './record-changes.js'
 
 interface Ranges {
-  readonly nodes: object
-  readonly edges: object
-  readonly settings: readonly unknown[]
   readonly boxes: Float64Array
   /** Places of the labels with a box, the most important first. */
   readonly order: Uint32Array
   readonly zooms: Float64Array
+}
+
+/** The ranges of the labels asked for last, for a graph and its later forms. */
+interface Known {
+  readonly nodes: object
+  readonly edges: object
+  readonly settings: readonly unknown[]
+  /** Records that these ranges have in place of those of the base. */
+  labels: ReadonlyMap<number, RenderLabel>
+  moved: ReadonlyMap<number, RenderNode>
+  ranges: Ranges
   /** Places of the labels of each node. */
   placesByNode?: ReadonlyMap<string, readonly number[]>
 }
-const known = new WeakMap<object, Ranges>()
+const known = new WeakMap<object, Known>()
 
 /**
  * With more labels to look at again, comparing all of them anew is as fast. Each
@@ -50,57 +58,86 @@ export function manyLabelRanges(
   const nodeChanges = recordChanges(nodes)
   const { base } = labelChanges
   const { base: baseEdges } = recordChanges(edges)
-  let ranges = known.get(base)
+  let last = known.get(base)
   if (
-    ranges?.nodes !== nodeChanges.base ||
-    ranges.edges !== baseEdges ||
-    ranges.settings.some((value, i) => value !== settings[i])
+    last?.nodes !== nodeChanges.base ||
+    last.edges !== baseEdges ||
+    last.settings.some((value, i) => value !== settings[i])
   ) {
-    ranges = {
-      ...compareAll(base, nodeChanges.base, edges, boxOf),
+    last = {
       nodes: nodeChanges.base,
       edges: baseEdges,
-      settings
+      settings,
+      labels: labelChanges.changed,
+      moved: nodeChanges.changed,
+      ranges: compareAll(labels, nodes, edges, boxOf)
     }
-    if (arePreparedRecords(base)) known.set(base, ranges)
+    if (arePreparedRecords(base)) known.set(base, last)
+    return last.ranges.zooms
   }
-  if (labelChanges.changed.size + nodeChanges.changed.size === 0)
-    return ranges.zooms
-  const byNode = (ranges.placesByNode ??= placesByNode(base))
-  const places = new Set(labelChanges.changed.keys())
-  const moved = new Map<string, RenderNode>()
-  for (const node of nodeChanges.changed.values()) {
-    moved.set(node.key, node)
-    for (const at of byNode.get(node.key) ?? []) places.add(at)
-  }
-  const baseOwners = renderNodesByKey(nodeChanges.base)
-  const weighBase = createLabelWeights(nodeChanges.base, edges)
-  const weigh = createLabelWeights(nodes, edges)
-  const next: Changes = {
-    boxes: new Map(),
-    weightOf: (at) => {
-      const { ownerKey } = labels[at]
-      return weigh(labels[at], moved.get(ownerKey) ?? baseOwners.get(ownerKey))
+  const { ranges } = last
+  const labelAt = (at: number, changed: Known['labels']) =>
+    changed.get(at) ?? base[at]
+  const nodeAt = (at: number, changed: Known['moved']) =>
+    changed.get(at) ?? nodeChanges.base[at]
+  const places = new Set(changedPlaces(last.labels, labelChanges.changed))
+  const movedBefore = new Map<string, RenderNode>()
+  const newPlaces = changedPlaces(last.moved, nodeChanges.changed)
+  if (newPlaces.length > 0) {
+    const byNode = (last.placesByNode ??= placesByNode(base))
+    for (const place of newPlaces) {
+      const node = nodeAt(place, last.moved)
+      movedBefore.set(node.key, node)
+      for (const at of byNode.get(node.key) ?? []) places.add(at)
     }
   }
-  for (const at of places) {
-    const { ownerKey } = labels[at]
-    const baseOwner = baseOwners.get(ownerKey)
-    const owner = moved.get(ownerKey) ?? baseOwner
-    const box = owner && boxOf(labels[at], owner)
-    // A new color, for example, changes nothing here.
-    if (
-      !box ||
-      box.some((value, i) => value !== ranges.boxes[at * RANGE_FIELDS + i]) ||
-      compareLabelWeights(next.weightOf(at), weighBase(base[at], baseOwner))
-    )
-      next.boxes.set(at, box)
+  if (places.size > 0) {
+    const owners = renderNodesByKey(nodes)
+    const weigh = createLabelWeights(nodes, edges)
+    const boxes: Changes['boxes'] = new Map()
+    const weightOf = (at: number) => {
+      const label = labelAt(at, labelChanges.changed)
+      return weigh(label, owners.get(label.ownerKey))
+    }
+    for (const at of places) {
+      const label = labelAt(at, labelChanges.changed)
+      const owner = owners.get(label.ownerKey)
+      const box = owner && boxOf(label, owner)
+      // A new color, for example, changes nothing here.
+      if (
+        !box ||
+        box.some((value, i) => value !== ranges.boxes[at * RANGE_FIELDS + i]) ||
+        compareLabelWeights(
+          weightOf(at),
+          weigh(
+            labelAt(at, last.labels),
+            movedBefore.get(label.ownerKey) ?? owner
+          )
+        )
+      )
+        boxes.set(at, box)
+    }
+    if (boxes.size > 0)
+      last.ranges =
+        compareChanged(ranges, { boxes, weightOf }) ??
+        compareAll(labels, nodes, edges, boxOf)
   }
-  if (next.boxes.size === 0) return ranges.zooms
-  return (
-    compareChanged(ranges, next) ??
-    compareAll(labels, nodes, edges, boxOf).zooms
-  )
+  last.labels = labelChanges.changed
+  last.moved = nodeChanges.changed
+  return last.ranges.zooms
+}
+
+/** Places with another record in the second map than in the first. */
+function changedPlaces<T>(
+  before: ReadonlyMap<number, T>,
+  after: ReadonlyMap<number, T>
+): number[] {
+  if (before === after) return []
+  const places: number[] = []
+  for (const [place, record] of after)
+    if (before.get(place) !== record) places.push(place)
+  for (const place of before.keys()) if (!after.has(place)) places.push(place)
+  return places
 }
 
 interface Changes {
@@ -125,7 +162,7 @@ function compareAll(
   nodes: readonly RenderNode[],
   edges: readonly RenderEdge[],
   boxOf: LabelRangeBox
-) {
+): Ranges {
   const owners = renderNodesByKey(nodes)
   const boxes = new Float64Array(labels.length * RANGE_FIELDS)
   const used: number[] = []
@@ -143,11 +180,11 @@ function compareAll(
   return { boxes, order, zooms: compareNearby(order, boxes) }
 }
 
-/** The new zooms, or null if too many labels depend on the changed ones. */
+/** The new ranges, or null if too many labels depend on the changed ones. */
 function compareChanged(
   before: Ranges,
   { boxes: changed, weightOf }: Changes
-): Float64Array | null {
+): Ranges | null {
   if (changed.size > MAX_REPEATED) return null
   const boxes = before.boxes.slice()
   const zooms = before.zooms.slice()
@@ -225,7 +262,7 @@ function compareChanged(
         again[other] = 1
     }
   }
-  return zooms
+  return { boxes, order: all, zooms }
 }
 
 /** Compares each label only with those nearby, on a grid per zoom level. */

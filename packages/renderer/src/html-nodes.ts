@@ -161,6 +161,13 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
         throw new AggregateError(errors, 'HTML node card cleanup failed.')
     }
 
+    function fail(entry: CardEntry<N, E>, error: unknown): never {
+      cards.delete(entry.node.key)
+      const errors: unknown[] = [error]
+      attempt(() => close(entry), errors)
+      throw new AggregateError(errors, 'HTML node card update failed.')
+    }
+
     function report(
       entry: CardEntry<N, E>,
       epoch: number,
@@ -285,6 +292,8 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
       for (const key of measured.keys())
         if (!known.has(key)) measured.delete(key)
 
+      // Reading a size after each write would lay out the page for every card.
+      const written: [entry: CardEntry<N, E>, readOffsets: boolean][] = []
       for (const { node, index } of candidates) {
         let entry = cards.get(node.key)
         const created = !entry
@@ -392,6 +401,15 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
             entry.observer === null ||
             !entry.claimed ||
             entry.card?.shouldMeasureAfterUpdate?.() !== false
+          written.push([entry, readOffsets])
+        } catch (error) {
+          fail(entry, error)
+        }
+      }
+      for (const [entry, readOffsets] of written) {
+        if (stopped || entry.closed) continue
+        const { node } = entry
+        try {
           report(entry, entry.observationEpoch, snapshot, readOffsets)
           const matches =
             node.boundary === 'rectangle' &&
@@ -401,10 +419,7 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
           entry.shell.style.visibility =
             !entry.lost && entry.shown ? 'visible' : 'hidden'
         } catch (error) {
-          cards.delete(node.key)
-          const errors: unknown[] = [error]
-          attempt(() => close(entry), errors)
-          throw new AggregateError(errors, 'HTML node card update failed.')
+          fail(entry, error)
         }
       }
     }
