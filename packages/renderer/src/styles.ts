@@ -558,6 +558,13 @@ export function resolveNodeStyle(
   return resolved
 }
 
+const MAX_DEFAULT_ARROW_SIZE = 24
+
+/** Arrows of a default size stay clearly wider than their line. */
+function arrowSizeFor(strokeWidth: number): number {
+  return Math.min(MAX_DEFAULT_ARROW_SIZE, strokeWidth * 3)
+}
+
 export function resolveEdgeStyle(
   input: ResolveEdgeStyleInput
 ): ResolvedEdgeStyle {
@@ -583,13 +590,27 @@ export function resolveEdgeStyle(
     ...overlays
   ])
   if (memo?.value !== undefined) return memo.value as ResolvedEdgeStyle
+  const ownStyle = edgeStyleFromAttributes(input.attributes)
   let style = mergeEdgeStyle(
     input.baseStyle === undefined
       ? base
       : mergeEdgeStyle(base, input.baseStyle),
-    edgeStyleFromAttributes(input.attributes)
+    ownStyle
   )
   if (input.style !== undefined) style = mergeEdgeStyle(style, input.style)
+  if (
+    theme.edge.arrow.size === DEFAULT_RENDER_THEME.edge.arrow.size &&
+    [input.baseStyle, ownStyle, input.style].every(
+      (chosen) => chosen?.arrow?.size === undefined
+    )
+  )
+    style = {
+      ...style,
+      arrow: {
+        ...style.arrow,
+        size: Math.max(style.arrow.size, arrowSizeFor(style.strokeWidth))
+      }
+    }
 
   const shape = style.shape
   const { curved, cornerRadius } = style

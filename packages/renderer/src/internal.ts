@@ -24,8 +24,7 @@ export {
 export {
   createEdgeShaper,
   isZoomDependentEdge,
-  selfLoopExtents,
-  zoomDependentEdges
+  selfLoopExtents
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
 export {
@@ -45,7 +44,7 @@ export {
   outsideLabelFrame,
   type OutsideLabelFrame
 } from './outside-labels.js'
-export { loadLargeGraphTools } from './large-graphs.js'
+export { largeGraphTools, loadLargeGraphTools } from './large-graphs.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'

@@ -103,6 +103,48 @@ Successful mutations return `{ ok: true, version }`, increment the version once,
 emit granular events, then emit one `graph:changed` event. Invalid mutations
 throw before state changes or events.
 
+### What a change costs
+
+A change to one item takes about the same time in a small and a large graph.
+`getNodes()`, `getEdges()` and `snapshot()` return frozen arrays that later
+changes leave alone. The first read after a change copies the array; further
+reads return the same one. After a removal, the first read also gives the items
+behind it their new `index`.
+
+So change first and read afterwards, or put related changes into one
+`applyBatch`. Ten removals followed by one read renumber the graph once.
+
+### Load a large graph in portions
+
+`applyBatch` can add each portion as it arrives. Because the loop waits for the
+next frame, a fast source cannot outrun the drawing.
+
+```ts
+import type { GraphBatchOperation, GraphStore } from '@graphspotlight/core'
+
+async function loadPortions(
+  store: GraphStore,
+  portions: AsyncIterable<readonly GraphBatchOperation[]>
+): Promise<void> {
+  for await (const portion of portions) {
+    store.applyBatch(portion)
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+}
+```
+
+Send the nodes of an edge before the edge or in the same portion. A portion with
+an error changes nothing, and the portions before it stay.
+
+### What renderers, layouts and analysis can rely on
+
+- `getNodes()[node.index]` is that node, and the same holds for edges. Use
+  `index` to address your own typed arrays, and never store it: it changes when
+  an item in front of it is removed. Store `key` instead.
+- A record is replaced when one of its fields changes, never edited. An equal
+  reference means that nothing about the item changed.
+- `getVersion()` grows by one with every successful change or batch.
+
 ## Collections and atomic updates
 
 `store.nodes(ids?)` and `store.edges(ids?)` capture existing normalized IDs.

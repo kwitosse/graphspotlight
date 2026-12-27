@@ -21,10 +21,17 @@ export async function run({ family, library, graph: name, runs, budgetMs }) {
       return other.x === x && other.y === y
     }),
     longestBlockMs: library.startsWith('graphspotlight')
-      ? await longestBlock(run)
+      ? await typicalLongestBlock(run)
       : undefined,
     quality: measureQuality(graph, first.positions, first.routes)
   }
+}
+
+/** The middle of five runs. A single run also shows pauses of the machine. */
+async function typicalLongestBlock(run) {
+  const blocks = []
+  for (let i = 0; i < 5; i += 1) blocks.push(await longestBlock(run))
+  return blocks.sort((a, b) => a - b)[2]
 }
 
 /** The longest time that the layout kept the event loop from other work. */

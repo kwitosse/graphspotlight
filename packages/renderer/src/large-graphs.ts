@@ -3,6 +3,9 @@ type LargeGraphTools = typeof import('./large-graph-tools.js')
 /** With fewer items, looking at every one of them is as fast. */
 export const LARGE_GRAPH_ITEMS = 256
 
+/** Below this many edges, resolving them again costs less than a millisecond. */
+export const MIN_REUSED_EDGES = 1_000
+
 let tools: LargeGraphTools | undefined
 let loading: Promise<void> | undefined
 

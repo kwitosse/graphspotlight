@@ -71,7 +71,7 @@ function mountDecision(surface: HTMLElement) {
           id: 'active-outcome',
           when: ({ id }) => id === outcomes[outcome].id,
           appearance: {
-            edge: { stroke: '#195a89', strokeWidth: 5 },
+            edge: { stroke: '#195a89', strokeWidth: 5, arrow: { size: 8 } },
             label: { fontWeight: '700' }
           }
         }
