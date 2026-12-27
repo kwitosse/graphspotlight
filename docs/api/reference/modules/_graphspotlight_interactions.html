@@ -314,7 +314,10 @@ set <code>nodeBounds: 'visual'</code> to use declared custom Canvas visual bound
 the renderer provides no footprint, the measured body remains authoritative.
 This does not measure arbitrary HTML or text.</li>
 <li><code>wheelAction</code> defaults to <code>'zoom'</code>. <code>'pan'</code> moves the graph and <code>'page'</code> lets the
-page scroll. Pinching and Ctrl or Command with the wheel zoom in every mode.</li>
+page scroll. Pinching and Ctrl or Command with the wheel zoom in every mode.
+<code>'auto'</code> moves the graph for a trackpad and zooms for a mouse wheel, by a guess.</li>
+<li><code>sharedScroll</code> defaults to false. With it, the wheel and one finger scroll the
+page, two fingers move and zoom the graph, and a short hint explains this.</li>
 <li><code>wheelLineHeightPx</code> defaults to 16. It affects line-mode wheel units only.
 <code>doubleClickZoomDurationMs</code> defaults to 0; a positive duration uses the
 engine's camera animation, which honors reduced-motion preference.</li>

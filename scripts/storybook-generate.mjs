@@ -2313,6 +2313,36 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/shared-view-link.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'shared-view-link--open-a-colleagues-view',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open the view of a colleague from a link',
+    description:
+      'Share camera, selection, groups and filters by a link that holds no data.',
+    search:
+      'share link bookmark saved view second session access permission reference removed nodes unknown filter partial restore',
+    test: 'shared-view-link.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/input-trace.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'input-trace--record-and-replay',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Record an input problem and replay it',
+    description:
+      'Write down input, updates and results without names or data, and replay them.',
+    search:
+      'bug report trace record replay input region selection update graph preserve replace privacy alias deterministic',
+    test: 'input-trace.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/analysis-freshness.ts',
   verifyTypeEvidence: true,
   story: claim({

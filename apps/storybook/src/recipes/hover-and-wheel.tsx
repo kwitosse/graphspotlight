@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { SharedScrollOptions } from '@graphspotlight/interactions'
 import { createCircularLayout } from '@graphspotlight/layouts'
 import {
   Graph,
@@ -40,6 +41,12 @@ const describe: GraphTooltipRender<Service> = (
       Team: {item.node.data?.team}
     </>
   )
+}
+
+// Your own words for the short hint. Leave them out for the English default.
+const scrollHints: SharedScrollOptions = {
+  wheelHint: 'Hold Ctrl or ⌘ and scroll to zoom the services',
+  touchHint: 'Move the services with two fingers'
 }
 
 export function ServiceExplorer() {
@@ -110,7 +117,9 @@ export function ServiceExplorer() {
             : { backgroundColor: '#ffffff' }
         }
         interactive={
-          wheelAction === 'shared' ? { sharedScroll: true } : { wheelAction }
+          wheelAction === 'shared'
+            ? { sharedScroll: scrollHints }
+            : { wheelAction }
         }
         highlightNeighbors={neighbors !== 'never'}
         highlightNeighborsOn={neighbors === 'never' ? 'hover' : neighbors}

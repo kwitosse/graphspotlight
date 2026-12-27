@@ -192,7 +192,9 @@ test.describe('shared scrolling', () => {
     await page.mouse.wheel(0, 60)
     await expect.poll(scroll).toBeGreaterThan(top)
     const hint = page.locator('.graphspotlight-scroll-hint')
-    await expect(hint).toHaveText(/ \+ scroll to zoom the graph$/)
+    await expect(hint).toHaveText(
+      'Hold Ctrl or ⌘ and scroll to zoom the services'
+    )
     expect(await image()).toBe(before)
     await expect(hint).toHaveCount(0)
 

@@ -124,6 +124,13 @@ Saved positions stay as they are. Everything else can look different after the u
   it, then click the new place of the selected nodes.
 - **Groups for screen readers:** the item list names the group of a node. Translate it
   with `groupDescription` in `itemList`.
+- **Reading order for screen readers:** `order: 'rows'` or `'columns'` in
+  `itemList` reads the nodes in the order of the picture. The default stays the order of
+  the data.
+- **Graphs inside a long page:** with `sharedScroll`, the wheel and one finger scroll the
+  page, and Ctrl or Command with the wheel or two fingers zoom the graph. A short hint
+  explains it. `wheelAction: 'auto'` moves the graph for a trackpad and zooms for a mouse
+  wheel. Browsers do not name the device, so this is a guess.
 - **Your own layouts** can ask for node sizes, label sizes and the last picture with the
   capabilities `measuresNodes`, `labelRoom` and `previousPositions`.
 

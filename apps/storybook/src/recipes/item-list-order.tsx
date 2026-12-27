@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { GraphItemOrder } from '@graphspotlight/interactions'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import { Graph, type GraphItemListOptions } from '@graphspotlight/react'
 
@@ -21,7 +22,7 @@ const graph = {
 const layout = createHierarchicalLayout({ direction: 'LR' })
 
 export function PictureOrder() {
-  const [order, setOrder] = useState<'data' | 'columns'>('columns')
+  const [order, setOrder] = useState<Extract<GraphItemOrder, string>>('columns')
   const itemList = useMemo<GraphItemListOptions>(() => ({ order }), [order])
   return (
     <>

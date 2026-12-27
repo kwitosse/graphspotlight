@@ -165,6 +165,9 @@ function isGraphWheelTarget(surface: HTMLElement, target: EventTarget | null): b
 // loadGraphHoverDetails
 function loadGraphHoverDetails(): Promise<void>;
 
+// loadSharedScroll
+function loadSharedScroll(): Promise<void>;
+
 // resolveGraphInputPolicy
 function resolveGraphInputPolicy(interactive: GraphInputPolicy | boolean | undefined): GraphInputPolicy;
 

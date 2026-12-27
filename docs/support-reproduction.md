@@ -90,3 +90,23 @@ The [local integration inspector](guides/integration-inspector.html) adds an
 optional three-node example with actual fixture callback evidence, correlated
 layout terminals and an explicit redacted preview. It reuses this separate support
 recipe; it does not replay an arbitrary application or infer generic style winners.
+
+## Record a problem with mouse input
+
+Some problems need an exact order: press, drag, a data update in the middle,
+release. The <a href="/storybook/?path=/story/input-trace--record-and-replay" target="_self">input trace recipe</a>
+writes this order down as a small JSON file and plays it again on a new graph.
+
+- **It contains** pointer positions in the graph, rounded node positions, which
+  nodes are connected, and the results: whether an update waited, whether a
+  selection was proposed or cancelled, and whether its proposal was still valid.
+- **It leaves out** IDs, labels, data, attributes and error texts. Nodes are
+  called `n1`, `n2` and so on. Nothing is sent anywhere. Read the file before you
+  share it, because positions and connections can also say something about you.
+- **It has a limit.** Later steps are counted in `lost`, and such a recording is
+  refused instead of replayed in part.
+
+Copy `input-trace.ts` into your app for the time of the investigation. It covers
+the mouse, rectangle selection, `updateGraph` and the selection callback. The
+engine reports node drags and layouts in its own events, see
+[runtime diagnostics](concepts/runtime-diagnostics.md).
