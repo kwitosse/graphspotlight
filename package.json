@@ -70,6 +70,8 @@
     "perf:smoke": "pnpm perf:manual -- --nodes 1000 --density 1.8 --runs 1",
     "release:check": "pnpm release:policy:check && pnpm build && pnpm api:check && pnpm test && pnpm typecheck && pnpm lint && pnpm format && pnpm docs:api:check && pnpm site:build && pnpm test:e2e:built && pnpm test:e2e:deployment:built && pnpm test:e2e:recovery",
     "test": "vitest run",
+    "test:visual": "playwright test --config playwright.visual.config.ts",
+    "bench:sota": "node benchmarks/sota/run.mjs",
     "test:e2e": "playwright test",
     "test:e2e:built": "GRAPHORA_SKIP_BUILD=1 playwright test",
     "test:e2e:deployment": "playwright test --config playwright.deployment.config.ts",
