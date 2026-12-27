@@ -84,6 +84,7 @@
   "layout-webgl": "scale",
   "layouts-runtime": "layout",
   "local-artifact-repair": "layout",
+  "local-update": "layout",
   "mandatory-intermediates": "explore",
   "measured-no-overlap": "layout",
   "measured-placement": "layout",

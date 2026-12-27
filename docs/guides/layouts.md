@@ -167,8 +167,10 @@ result with forces. This leaves fewer folds and crossings than
 positions are its starting point. Use `createForceLayout()` to tune distances.
 
 When new data replaces a graph that was arranged automatically, the nodes stay
-close to where they were. Changes to names or other data move nothing. To get
-the same with your own `createInitialLayout()`, pass the old positions:
+close to where they were. If up to about a fifth of the nodes are new, gone
+or linked differently, only nodes near a change move, and all others keep their exact place. Changes to
+names or other data move nothing. To get the same with your own
+`createInitialLayout()`, pass the old positions:
 
 ```ts
 const previousPositions = new Map(
@@ -178,6 +180,10 @@ const previousPositions = new Map(
 )
 const layout = createInitialLayout({ previousPositions })
 ```
+
+The layout finds new and removed nodes by itself. If links or sizes of the other
+nodes changed too, name these nodes in `changedNodeKeys`. When nothing else
+changed and you leave that out, all nodes may move a little.
 
 The work is split into short slices on the main thread, so the page keeps
 responding. It needs no worker file. Above 2,000 nodes it merges neighbors into

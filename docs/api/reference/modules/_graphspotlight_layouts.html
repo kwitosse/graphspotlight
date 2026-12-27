@@ -216,7 +216,8 @@ future optional packages can own bundler-specific Worker construction behind
 the transport boundary.</p>
 <p>The browser Worker adapters (<code>createBrowserWorkerForceLayout</code>,
 <code>createBrowserWorkerForceSimulation</code>, <code>createBrowserWorkerLayout</code>,
-<code>createBrowserWorkerIncrementalLayout</code> and their transports) are exported from
+<code>createBrowserWorkerHierarchicalLayout</code>, <code>createBrowserWorkerIncrementalLayout</code>
+and their transports) are exported from
 <code>@graphspotlight/layouts/browser</code>. Bundlers emit a Worker file for every module that
 contains <code>new Worker(new URL(...))</code>, so keeping them off the root entry means a
 CPU-only app ships no Worker files.</p>
