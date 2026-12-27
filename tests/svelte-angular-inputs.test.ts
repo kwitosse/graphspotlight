@@ -196,6 +196,24 @@ describe.each([
   ['Svelte', mountSvelte],
   ['Angular', mountAngular]
 ])('%s inputs', (_name, mountGraph) => {
+  it.each([undefined, null])('waits for data that is %s', async (loading) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const onError = vi.fn()
+    const view = await mountGraph({ graph: loading as never }, onError)
+    expect(onError).not.toHaveBeenCalled()
+    await view.update({ graph: { nodes: [{ id: 'a' }, { id: 'b' }] } })
+    expect(onError).not.toHaveBeenCalled()
+    expect(view.engine().snapshot().nodes).toHaveLength(2)
+  })
+
+  it('reports a wrong graph and draws the next one', async () => {
+    const onError = vi.fn()
+    const view = await mountGraph({ graph: [] as never }, onError)
+    expect(onError.mock.calls[0]?.[0]).toMatchObject({ name: 'GraphError' })
+    await view.update({ graph: { nodes: [{ id: 'a' }] } })
+    expect(view.engine().snapshot().nodes).toHaveLength(1)
+  })
+
   it('keeps running when inputs change while a filter fails', async () => {
     const errors: unknown[] = []
     const uncaught: unknown[] = []

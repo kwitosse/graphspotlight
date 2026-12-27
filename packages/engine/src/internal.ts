@@ -13,6 +13,7 @@ export {
 } from './structure.js'
 export {
   awaitsFirstLayout,
+  hasNoPlaces,
   finishLayout,
   runGraphLayout,
   isArranging,

@@ -64,6 +64,26 @@ frameInitialGraph(engine)
 Also check that the graph has nodes, the container exists, and a renderer was
 given to `createGraphEngine()`.
 
+## A message about the graph or a missing name
+
+A graph is an object with a `nodes` list and an `edges` list. While your data is
+still loading, pass an empty graph. The components also accept `undefined` or
+`null` and stay empty until a graph arrives.
+
+```ts
+const empty = { nodes: [], edges: [] }
+```
+
+The most common mistakes and what to change:
+
+| You see                                                     | Change                                                                                |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| An empty Canvas and a console message about a missing graph | Pass the graph as `graph`, not as separate `nodes` and `edges`                        |
+| Nodes but no edges                                          | Name the list `edges` instead of `links`, and use `source` and `target` in every edge |
+| Nodes without names                                         | Put the name in `label` instead of `name` or `title`                                  |
+| `… does not reference an existing node`                     | Add the missing node or remove the edge                                               |
+| A message about `layout`                                    | Pass a layout object such as `createForceLayout()`, not its name or class             |
+
 ## Only one node is visible
 
 Nodes without positions start at the origin, so they cover each other. The
