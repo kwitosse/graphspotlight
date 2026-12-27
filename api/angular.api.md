@@ -730,6 +730,32 @@ interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
     readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
 }
 
+// GraphListConnection
+interface GraphListConnection {
+    readonly label: string;
+    readonly position: number;
+    readonly count: number;
+    readonly missing?: 'in' | 'out';
+}
+
+// GraphListGroup
+interface GraphListGroup {
+    readonly label: string;
+    readonly isClosed: boolean;
+    readonly nodeCount: number;
+}
+
+// GraphListItem
+type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
+    readonly edge: GraphEdge<EdgeData>;
+    readonly source: GraphNode<NodeData> | undefined;
+    readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
+} | {
+    readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
+};
+
 // GraphLoadingComponent @experimental
 class GraphLoadingComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;

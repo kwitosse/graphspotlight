@@ -132,6 +132,9 @@ export type {
   GraphViewGroup
 } from '@graphspotlight/engine'
 export type {
+  GraphListConnection,
+  GraphListGroup,
+  GraphListItem,
   GraphTooltipContent,
   GraphTooltipItem,
   HighlightNeighborsTrigger,
