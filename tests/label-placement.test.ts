@@ -235,9 +235,10 @@ describe('measured label placement', () => {
       )
     }
     expect(
-      placeRenderLabels(input, measure, options).placements.map(
-        (item) => item.status
-      )
+      placeRenderLabels(input, measure, {
+        ...options,
+        minZoom: 0.65
+      }).placements.map((item) => item.status)
     ).toEqual(['zoom', 'hidden'])
     const emphasized = placeRenderLabels(
       { ...input, interaction: { ...base.interaction, focusedNodeId: 'a' } },

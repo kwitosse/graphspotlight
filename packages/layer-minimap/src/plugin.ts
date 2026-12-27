@@ -10,6 +10,7 @@ import type {
   ViewportPartial,
   ViewportState
 } from '@graphspotlight/renderer'
+import { focusFromPointer } from '@graphspotlight/renderer/internal'
 import {
   createMinimapContent,
   minimapToWorld,
@@ -371,7 +372,7 @@ function createLayer<N, E>(
         if (!inside) navigate(point)
         canvas.setPointerCapture(pointer.pointerId)
         canvas.style.cursor = 'grabbing'
-        canvas.focus({ preventScroll: true })
+        focusFromPointer(canvas)
         pointer.preventDefault()
       })
       listen(canvas, 'pointermove', (event) => {

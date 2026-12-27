@@ -144,7 +144,9 @@ for (const worker of [false, true])
       }
     }, painted)
     expect(exported.width).toBeGreaterThan(0)
-    expect(exported.pixel).toEqual(exported.live)
+    // WebKit can round one channel differently in the file.
+    for (const [index, value] of exported.pixel.entries())
+      expect(Math.abs(value - exported.live[index]!)).toBeLessThanOrEqual(1)
     await page.getByRole('button', { name: 'Step', exact: true }).click()
     await expect
       .poll(async () =>

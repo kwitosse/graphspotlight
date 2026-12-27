@@ -79,8 +79,13 @@ export function projectGroupedInteraction<N, E>(
         ? null
         : (internalEdges.get(String(interaction.focusedEdgeId)) ?? null)),
     focusedEdgeId: edge(interaction.focusedEdgeId),
-    highlightedNodeIds: unique(interaction.highlightedNodeIds.map(visibleNode)),
-    highlightedEdgeIds: unique(interaction.highlightedEdgeIds.map(visibleEdge)),
+    highlightedNodeIds: unique([
+      ...interaction.highlightedNodeIds.map(node),
+      ...interaction.highlightedEdgeIds.map((id) =>
+        internalEdges.get(String(id))
+      )
+    ]),
+    highlightedEdgeIds: unique(interaction.highlightedEdgeIds.map(edge)),
     draggingNodeId: visibleNode(interaction.draggingNodeId)
   })
   const sameIds = (a: readonly GraphId[], b: readonly GraphId[]) =>

@@ -16,11 +16,17 @@ import {
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
+  GraphLegendComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphHiddenNoteComponent,
+  GraphLoadingComponent,
   GraphMinimapComponent,
+  GraphNeighborhoodComponent,
   GraphPanelComponent,
+  GraphPopoverComponent,
   GraphSearchComponent,
+  GraphStylePickerComponent,
   GraphTimelineComponent,
   type GraphCenterOptions
 } from '@graphspotlight/angular'
@@ -254,6 +260,9 @@ class Example {
     graph.collapsedNodeIdsChange.subscribe((ids) =>
       this.closedNodes.set(ids.join(', ') || 'None')
     )
+    graph.pinnedNodeIdsChange.subscribe((ids) =>
+      this.lastInput.set(`pinned ${ids.join(', ')}`)
+    )
     view.setInput('graph', this.graph)
     view.setInput('styleRules', styleRules)
     view.setInput('edgeAnchors', edgeAnchors)
@@ -291,7 +300,13 @@ class Example {
 
   measureImage(): void {
     const image = this.component?.instance.exportImage({ scope: 'graph' })
-    this.imageSize.set(image ? `${image.width} by ${image.height} pixels` : '')
+    const vector = this.component?.instance.exportSvg({ scope: 'graph' })
+    this.imageSize.set(
+      image
+        ? `${image.width} by ${image.height} pixels` +
+            (vector ? ', also as SVG' : '')
+        : ''
+    )
   }
 
   inspect(): void {
@@ -361,6 +376,9 @@ class Example {
     timeline.setInput('formatTime', (year: number) => `Year ${year}`)
     timeline.setInput('labels', { group: 'Outside timeline' })
     time.timeChange.subscribe((year) => this.timelineState.set(`${year}`))
+    time.spanChange.subscribe((years) =>
+      this.timelineState.set(years.join(' to '))
+    )
     time.playingChange.subscribe((playing) =>
       this.timelineState.set(
         playing ? 'playing' : `paused at ${time.getTime()}`
@@ -368,6 +386,24 @@ class Example {
     )
     this.timeline = time
     this.explore(engine, this.below)
+
+    const legend = this.below.createComponent(GraphLegendComponent)
+    const { instance: key } = legend
+    legend.setInput('engine', engine)
+    legend.setInput('position', 'top-left')
+    legend.setInput('label', 'Outside legend')
+    legend.setInput('labels', { from: 'Lowest', to: 'Highest' })
+    legend.setInput('sections', [
+      {
+        title: 'Direction',
+        items: [
+          {
+            label: 'Sends',
+            edge: ({ id }: { id: string }) => id === 'sends'
+          }
+        ]
+      }
+    ])
 
     const { instance: buttons } = controls
     const { instance: overview } = minimap
@@ -386,8 +422,12 @@ class Example {
           ].length
         }`,
         graph.fitToViewOnLayout() === undefined && 'default fit',
+        `${graph.pinnedNodeIds()?.length ?? 0} pinned`,
+        graph.pinOnDrag() || 'dragging does not pin',
+        graph.makeRoom() || 'known nodes stay',
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
         buttons.showZoom() && buttons.showFitToView() && 'all buttons',
+        buttons.showMove() && 'move button',
         `padding ${buttons.fitOptions()?.padding}`,
         `${overview.label()}: ${overview.width()} by ${overview.height()}, ${overview.position()}`,
         overview.appearance() && 'own appearance',
@@ -398,7 +438,9 @@ class Example {
         `${time.range()?.join(' to ')} by ${time.step()}`,
         `starts at ${time.formatTime()?.(Number(time.defaultTime()))}`,
         `${time.labels()?.group}, ${time.playDurationMs()} ms`,
-        time.autoPlay() || 'waits for play'
+        time.autoPlay() || 'waits for play',
+        key.engine() === engine &&
+          `${key.label()}: ${key.sections().length} section, ${key.position()}, ${key.labels()?.from} to ${key.labels()?.to}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -420,6 +462,9 @@ class Example {
       { label: 'Name', nodeValue: ({ id }: { id: string }) => id }
     ])
     filter.setInput('defaultHidden', {})
+    filter.setInput('defaultRanges', {})
+    filter.setInput('others', 'hide')
+    filter.setInput('hideUnconnected', true)
     filter.setInput('labels', { filter: 'Filter services' })
     const details = outlet.createComponent(GraphDetailsComponent)
     details.setInput('engine', engine)
@@ -428,11 +473,49 @@ class Example {
     menu.setInput('engine', engine)
     menu.setInput('items', () => [{ label: 'Restart', onSelect() {} }])
     menu.setInput('labels', { canvas: 'Services' })
+    const around = outlet.createComponent(GraphNeighborhoodComponent)
+    around.setInput('engine', engine)
+    around.setInput('nodeId', null)
+    around.setInput('steps', 2)
+    around.setInput('direction', 'both')
+    around.setInput('others', 'fade')
+    around.setInput('fitToView', false)
 
+    const loading = outlet.createComponent(GraphLoadingComponent)
+    loading.setInput('engine', engine)
+    loading.setInput('delayMs', 500)
+    loading.setInput('labels', { loading: 'Arranging the services' })
+    const note = outlet.createComponent(GraphHiddenNoteComponent)
+    note.setInput('engine', engine)
+    note.setInput('labels', { showAll: 'Show every service' })
+    const picker = outlet.createComponent(GraphStylePickerComponent)
+    picker.setInput('engine', engine)
+    picker.setInput('fields', [
+      { label: 'Name', nodeValue: ({ id }: { id: string }) => id }
+    ])
+    picker.setInput('connections', true)
+    picker.setInput('defaultColorBy', null)
+    picker.setInput('defaultSizeBy', null)
+    picker.setInput('colors', ['#1d4ed8', '#b45309'])
+    picker.setInput('gradient', ['#93c5fd', '#1e3a8a'])
+    picker.setInput('labels', { color: 'Color services' })
+    // Closed, because neither names an item.
+    const popover = outlet.createComponent(GraphPopoverComponent)
+    popover.setInput('engine', engine)
+    popover.setInput('nodeId', null)
+    popover.setInput('edgeId', null)
+    popover.setInput('side', 'bottom')
+    popover.setInput('labels', { close: 'Close popover' })
+
+    const { instance: wait } = loading
+    const { instance: bubble } = popover
     const { instance: field } = search
     const { instance: list } = filter
     const { instance: panel } = details
     const { instance: actions } = menu
+    const { instance: focus } = around
+    const { instance: undo } = note
+    const { instance: look } = picker
     field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
     list.hiddenChange.subscribe((hidden) =>
       this.explored.set(`Hidden: ${JSON.stringify(hidden)}`)
@@ -440,6 +523,19 @@ class Example {
     panel.itemChange.subscribe((item) => {
       if (!item) this.explored.set('Details closed')
     })
+    bubble.closed.subscribe(() => this.explored.set('Popover closed'))
+    bubble.itemChange.subscribe((item) => {
+      if (item) this.explored.set(`Popover at a ${item.type}`)
+    })
+    list.rangesChange.subscribe((ranges) =>
+      this.explored.set(`Ranges: ${JSON.stringify(ranges)}`)
+    )
+    undo.hiddenItemsChange.subscribe(({ nodeIds }) =>
+      this.explored.set(`${nodeIds.length} hidden`)
+    )
+    look.choiceChange.subscribe(({ colorBy }) =>
+      this.explored.set(`Colors show ${colorBy}`)
+    )
     this.search = field
     this.filter = list
     this.exploreSummary.set(
@@ -448,6 +544,11 @@ class Example {
           list.engine() === engine &&
           panel.engine() === engine &&
           actions.engine() === engine &&
+          focus.engine() === engine &&
+          wait.engine() === engine &&
+          bubble.engine() === engine &&
+          undo.engine() === engine &&
+          look.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -455,11 +556,29 @@ class Example {
         `${list.labels()?.filter} at ${list.position()}`,
         `${list.facets().length} list`,
         list.defaultHidden() && !list.defaultOpen() && 'closed',
+        list.defaultRanges() &&
+          list.hideUnconnected() &&
+          `${list.others()} the rest`,
+        `${undo.labels()?.showAll} at the ${undo.position()}`,
+        `${look.labels()?.color} at ${look.position()}`,
+        look.defaultColorBy() === null &&
+          look.defaultSizeBy() === null &&
+          look.connections() &&
+          `${look.fields().length} field, ${look.colors()?.length} colors, from ${look.gradient()?.[0]}`,
         `${panel.labels()?.connections} at ${panel.position()}`,
         panel.fields() && panel.connections() && 'fields and neighbors',
         `menu for ${actions.labels()?.canvas}: ${
-          actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }).length
-        } entry`
+          actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }, engine)
+            .length
+        } entry`,
+        `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
+        focus.nodeId() === null && !focus.fitToView() && 'no focus yet',
+        `${wait.labels()?.loading} after ${wait.delayMs()} ms`,
+        bubble.nodeId() === null &&
+          bubble.edgeId() === null &&
+          bubble.header() &&
+          bubble.fields() &&
+          `${bubble.labels()?.close} at the ${bubble.side()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -494,12 +613,18 @@ class Example {
     for (const construct of [
       () => new GraphComponent(),
       () => new GraphControlsComponent(),
+      () => new GraphLegendComponent(),
       () => new GraphMinimapComponent(),
       () => new GraphTimelineComponent(),
       () => new GraphSearchComponent(),
       () => new GraphFilterComponent(),
       () => new GraphDetailsComponent(),
-      () => new GraphContextMenuComponent()
+      () => new GraphContextMenuComponent(),
+      () => new GraphNeighborhoodComponent(),
+      () => new GraphLoadingComponent(),
+      () => new GraphPopoverComponent(),
+      () => new GraphHiddenNoteComponent(),
+      () => new GraphStylePickerComponent()
     ])
       try {
         construct()
@@ -511,6 +636,8 @@ class Example {
     const parts = [
       'ɵcmp' in GraphControlsComponent && GraphControlsComponent.ɵcmp,
       'ɵfac' in GraphControlsComponent && GraphControlsComponent.ɵfac,
+      'ɵcmp' in GraphLegendComponent && GraphLegendComponent.ɵcmp,
+      'ɵfac' in GraphLegendComponent && GraphLegendComponent.ɵfac,
       'ɵcmp' in GraphMinimapComponent && GraphMinimapComponent.ɵcmp,
       'ɵfac' in GraphMinimapComponent && GraphMinimapComponent.ɵfac,
       'ɵcmp' in GraphPanelComponent && GraphPanelComponent.ɵcmp,
@@ -524,7 +651,17 @@ class Example {
       'ɵcmp' in GraphDetailsComponent && GraphDetailsComponent.ɵcmp,
       'ɵfac' in GraphDetailsComponent && GraphDetailsComponent.ɵfac,
       'ɵcmp' in GraphContextMenuComponent && GraphContextMenuComponent.ɵcmp,
-      'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac
+      'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac,
+      'ɵcmp' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵcmp,
+      'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac,
+      'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,
+      'ɵfac' in GraphLoadingComponent && GraphLoadingComponent.ɵfac,
+      'ɵcmp' in GraphPopoverComponent && GraphPopoverComponent.ɵcmp,
+      'ɵfac' in GraphPopoverComponent && GraphPopoverComponent.ɵfac,
+      'ɵcmp' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵcmp,
+      'ɵfac' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵfac,
+      'ɵcmp' in GraphStylePickerComponent && GraphStylePickerComponent.ɵcmp,
+      'ɵfac' in GraphStylePickerComponent && GraphStylePickerComponent.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [

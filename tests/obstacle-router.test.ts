@@ -53,6 +53,36 @@ function fixture(extraEdges = false) {
   measure()
   return { router, engine, measure }
 }
+describe('obstacle router as the only layout', () => {
+  it('measures the nodes and draws its routes without further options', async () => {
+    const { nodes, edges } = fixture().engine.snapshot()
+    const engine = createGraphEngine({
+      graph: {
+        nodes: nodes.map(({ id, position }) => ({ id, position: position! })),
+        edges: edges.map(({ id, source, target }) => ({ id, source, target }))
+      },
+      layout: createObstacleRouter()
+    })
+    await engine.runLayout()
+    const { edgeRoutes } = engine.getLayoutArtifacts()
+    expect(edgeRoutes?.map(({ id }) => id)).toEqual(['ab', 'cd'])
+    // The route leaves the straight line, on which the blocker lies.
+    expect(edgeRoutes![0].points.some(({ y }) => Math.abs(y) > 16)).toBe(true)
+
+    await engine.runLayout({
+      measureNodes: { padding: 8 },
+      output: { edgeRoutes: 'ignore' }
+    })
+    expect(engine.getLayoutArtifacts().edgeRoutes).toBeNull()
+
+    // A route depends on every node, so none outlives a move.
+    await engine.runLayout()
+    engine.updateNodePosition('blocker', { x: 150, y: 90 })
+    expect(engine.getLayoutArtifacts().edgeRoutes).toBeNull()
+    engine.destroy()
+  })
+})
+
 function routes(result: LayoutResult) {
   if (result.edgeRoutes?.mode !== 'replace')
     throw new Error('Expected replacement routes.')

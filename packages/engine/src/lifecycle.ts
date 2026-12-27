@@ -1,3 +1,5 @@
+import type { GraphId } from '@graphspotlight/core'
+import type { GraphHiddenItems } from './hidden-items.js'
 import type { GraphViewIdentity, GraphViewRefreshReason } from './view.js'
 import type {
   GraphSimulationProgress,
@@ -119,6 +121,22 @@ export interface GraphEngineViewErrorEvent {
   readonly error: unknown
 }
 
+/** Someone or the application pinned or unpinned nodes. */
+export interface GraphEnginePinsChangedEvent {
+  readonly type: 'pins:changed'
+  readonly snapshotVersion: number
+  /** All nodes that are pinned now. */
+  readonly pinnedNodeIds: readonly GraphId[]
+}
+
+/** Someone or the application hid items or showed them again. */
+export interface GraphEngineHiddenChangedEvent {
+  readonly type: 'hidden:changed'
+  readonly snapshotVersion: number
+  /** Everything that is hidden now. */
+  readonly hiddenItems: GraphHiddenItems
+}
+
 /** Engine work events, intentionally separate from core graph mutations. */
 export type GraphEngineLifecycleEvent =
   | GraphEngineSimulationEvent
@@ -133,6 +151,8 @@ export type GraphEngineLifecycleEvent =
   | GraphEngineLayoutErrorEvent
   | GraphEngineViewChangedEvent
   | GraphEngineViewErrorEvent
+  | GraphEngineHiddenChangedEvent
+  | GraphEnginePinsChangedEvent
   | GraphEngineDestroyedEvent
 
 export type GraphEngineLifecycleEventType = GraphEngineLifecycleEvent['type']

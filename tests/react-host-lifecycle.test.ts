@@ -1,8 +1,17 @@
 // @vitest-environment happy-dom
 import * as React from 'react'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest'
 import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
 import {
   Graph,
@@ -10,6 +19,10 @@ import {
   type GraphProps,
   type GraphRef
 } from '@graphspotlight/react'
+import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+
+// Tooltips and highlights load on demand. See on-demand-features.test.ts.
+beforeAll(loadGraphHoverDetails)
 
 const graph = {
   nodes: ['web', 'orders', 'stock'].map((id) => ({ id, label: id })),
@@ -112,6 +125,23 @@ afterEach(async () => {
   container.remove()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+})
+
+it('sets the touch style that a strict policy removes from server HTML', async () => {
+  const element = React.createElement(Graph, { graph, ref })
+  const page = document.createElement('div')
+  document.body.append(page)
+  page.innerHTML = renderToString(element)
+  const host = page.firstElementChild as HTMLElement
+  host.removeAttribute('style')
+  let hydrated: Root
+  await act(async () => {
+    hydrated = hydrateRoot(page, element)
+  })
+  await settle()
+  expect(host.style.touchAction).toBe('none')
+  await act(async () => hydrated.unmount())
+  page.remove()
 })
 
 describe('a graph in a host without a size', () => {
@@ -299,7 +329,7 @@ describe('an item that changes under a resting pointer', () => {
   }
   const base = {
     graph: placed,
-    tooltip: true,
+    tooltip: (item) => (item.type === 'node:tooltip' ? item.node.label : null),
     highlightNeighbors: true,
     defaultViewport: { center: { x: 0, y: 0 }, zoom: 1 }
   }

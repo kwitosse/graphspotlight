@@ -25,6 +25,8 @@ interface CsvFailure {
 interface CsvGraphExportOptions {
     readonly delimiter?: string;
     readonly spreadsheetSafe?: boolean;
+    readonly nodeFields?: 'all' | readonly string[];
+    readonly edgeFields?: 'all' | readonly string[];
 }
 
 // CsvGraphExportResult
@@ -32,6 +34,7 @@ type CsvGraphExportResult = CsvFailure | {
     readonly edges: NonNullable<CsvGraphInput['edges']>;
     readonly nodes: CsvGraphInput['nodes'];
     readonly ok: true;
+    readonly omittedFields: CsvOmittedFields;
 };
 
 // CsvGraphInput
@@ -72,6 +75,12 @@ type CsvIssueCode = 'CSV_HEADER' | 'CSV_LIMIT' | 'CSV_MAPPING' | 'CSV_OPTIONS' |
 interface CsvNodeColumns {
     readonly id: string;
     readonly label?: string;
+}
+
+// CsvOmittedFields
+interface CsvOmittedFields {
+    readonly nodes: readonly string[];
+    readonly edges: readonly string[];
 }
 
 // CsvParseOptions

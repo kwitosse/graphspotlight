@@ -3,14 +3,24 @@ import {
   attachGraphContextMenu,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphHiddenNote,
+  attachGraphLoading,
+  attachGraphNeighborhood,
+  attachGraphPopover,
   attachGraphSearch,
+  attachGraphStylePicker,
   type GraphContextMenuOptions,
   type GraphDetailsOptions,
   type GraphEngine,
   type GraphFilterOptions,
+  type GraphHiddenNoteOptions,
   type GraphItem,
   type GraphItemControlOptions,
-  type GraphSearchControlOptions
+  type GraphLoadingOptions,
+  type GraphNeighborhoodOptions,
+  type GraphPopoverOptions,
+  type GraphSearchControlOptions,
+  type GraphStylePickerOptions
 } from '@graphspotlight/engine'
 
 import { selectionProposals } from './companion.js'
@@ -184,6 +194,108 @@ export function GraphFilter<NodeData = unknown, EdgeData = unknown>({
   return placed(element, { position, view, className, style })
 }
 
+export interface GraphStylePickerProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphStylePickerOptions<NodeData, EdgeData>, 'onError'> {
+  /**
+   * Corner of the graph. Defaults to `top-right`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * Two menus with which people choose what the colors and sizes in the graph
+ * show, each with its legend. Keep `fields` outside the component. Put it inside
+ * `Graph`. Works with every renderer.
+ */
+export function GraphStylePicker<NodeData = unknown, EdgeData = unknown>({
+  position = 'top-right',
+  view,
+  className,
+  style,
+  ...options
+}: GraphStylePickerProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphStylePickerOptions<NodeData, EdgeData>>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphStylePicker(element.current!, engine, connected)
+  )
+  // A long legend scrolls inside the graph.
+  const inside = position !== 'static' && view === undefined
+  return placed(element, {
+    position,
+    view,
+    className,
+    style: inside
+      ? {
+          zIndex: 100,
+          display: 'flex',
+          maxHeight: 'calc(100% - 24px)',
+          ...style
+        }
+      : style
+  })
+}
+
+export interface GraphHiddenNoteProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphHiddenNoteOptions {
+  /**
+   * Defaults to `bottom`, the middle of the lower edge. `static` leaves it where
+   * you put it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'bottom' | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * Tells how many items `hideItems` and `showOnlyItems` have hidden, with buttons
+ * to undo and to show all. Without hidden items, it is not visible. Put it
+ * inside `Graph`. Works with every renderer.
+ */
+export function GraphHiddenNote<NodeData = unknown, EdgeData = unknown>({
+  position = 'bottom',
+  view,
+  className,
+  style,
+  ...options
+}: GraphHiddenNoteProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphHiddenNoteOptions>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphHiddenNote(element.current!, engine, connected)
+  )
+  const isCentered = position === 'bottom' && view === undefined
+  return placed(element, {
+    position: position === 'bottom' ? 'bottom-left' : position,
+    view,
+    className,
+    style: isCentered
+      ? { right: 12, width: 'fit-content', margin: '0 auto', ...style }
+      : style
+  })
+}
+
 export interface GraphDetailsProps<
   NodeData = unknown,
   EdgeData = unknown
@@ -280,4 +392,127 @@ export function GraphContextMenu<NodeData = unknown, EdgeData = unknown>({
     attachGraphContextMenu
   )
   return null
+}
+
+export interface GraphNeighborhoodProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphNeighborhoodOptions, 'onViewportChange' | 'onError'> {
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+}
+
+/**
+ * Shows only what is within a number of steps of a node, and hides or fades the
+ * rest. Nodes keep their places, and the camera returns when it ends.
+ * Put it inside `Graph`. Works with every renderer.
+ */
+export function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({
+  view,
+  ...options
+}: GraphNeighborhoodProps<NodeData, EdgeData>): null {
+  useControl<NodeData, EdgeData, GraphNeighborhoodOptions>(
+    view,
+    options,
+    attachGraphNeighborhood
+  )
+  return null
+}
+
+export interface GraphPopoverProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphPopoverOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions
+> {
+  /**
+   * Your own content for an item. It replaces the list of the texts and numbers
+   * in `data`, unless `fields` is on.
+   */
+  readonly children?: (item: GraphItem<NodeData, EdgeData>) => React.ReactNode
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  /** For the element around the popover. */
+  readonly className?: string
+}
+
+/**
+ * A popover at the selected node or edge, or at the one that `nodeId` or
+ * `edgeId` names. It follows its item when the camera or the node moves, and
+ * stays inside the graph. Put it inside `Graph`. Works with every renderer.
+ */
+export function GraphPopover<NodeData = unknown, EdgeData = unknown>({
+  children,
+  view,
+  className,
+  ...options
+}: GraphPopoverProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  const [item, setItem] = React.useState<GraphItem<NodeData, EdgeData> | null>(
+    null
+  )
+  useControl<NodeData, EdgeData, GraphPopoverOptions<NodeData, EdgeData>>(
+    view,
+    {
+      ...options,
+      fields: options.fields ?? children === undefined,
+      onItemChange(next) {
+        setItem(next)
+        options.onItemChange?.(next)
+      }
+    },
+    (engine, connected) =>
+      attachGraphPopover(element.current!, engine, connected)
+  )
+  return React.createElement(
+    'div',
+    { className },
+    React.createElement(
+      'div',
+      { ref: element, style: { display: 'none' } },
+      children && item && React.createElement('div', null, children(item))
+    )
+  )
+}
+
+export interface GraphLoadingProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphLoadingOptions {
+  /** Your own content instead of the sign and the text. */
+  readonly children?: React.ReactNode
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  /** For the element around the indicator. */
+  readonly className?: string
+}
+
+/**
+ * Tells people that the graph is on its way while its first layout runs. It
+ * appears after a short delay, and only while there is nothing else to see. Put
+ * it inside `Graph`. Works with every renderer.
+ */
+export function GraphLoading<NodeData = unknown, EdgeData = unknown>({
+  children,
+  view,
+  className,
+  ...options
+}: GraphLoadingProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphLoadingOptions>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphLoading(element.current!, engine, connected)
+  )
+  return React.createElement(
+    'div',
+    { className },
+    React.createElement(
+      'div',
+      { ref: element, style: { visibility: 'hidden' } },
+      children
+    )
+  )
 }

@@ -72,6 +72,14 @@
     "search": "annotation comment sticky note callout overlay HTML layer worldToScreen"
   },
   {
+    "id": "power-cut--mark-up-and-save",
+    "file": "PowerCut",
+    "task": "visuals",
+    "title": "Add arrows, boxes and notes",
+    "description": "Point at what matters in a graph and save it together with the view.",
+    "search": "annotation arrow callout box highlight comment markup note SavedView createGraphAnnotationLayer"
+  },
+  {
     "id": "color-themes--pick-colors",
     "file": "ColorThemes",
     "task": "visuals",

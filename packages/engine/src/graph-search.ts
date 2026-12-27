@@ -295,7 +295,7 @@ export function attachGraphSearch<NodeData, EdgeData>(
   })
   input.addEventListener('blur', close)
   // Keeps the focus in the field, so that a press on a row does not close it.
-  list.addEventListener('pointerdown', (event) => event.preventDefault())
+  // Preventing pointerdown as well would cancel the tap in WebKit.
   list.addEventListener('mousedown', (event) => event.preventDefault())
   input.addEventListener('keydown', (event) => {
     if (event.isComposing) return

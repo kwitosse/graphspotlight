@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 import { PDFDocument } from 'pdf-lib'
 
 test('two-sheet-print keeps scale and reciprocal edge references in a two-page PDF', async ({
-  page
+  page,
+  browserName
 }, testInfo) => {
   await page.goto(
     '/storybook/iframe.html?id=two-sheet-print--follow-across-sheets'
@@ -118,27 +119,30 @@ test('two-sheet-print keeps scale and reciprocal edge references in a two-page P
   const markup = await preview.evaluate((element: HTMLIFrameElement) =>
     fetch(element.src).then((result) => result.text())
   )
-  const pdfPage = await page.context().newPage()
-  try {
-    await pdfPage.setContent(markup)
-    await pdfPage.evaluate(async () => {
-      await document.fonts.ready
-    })
-    const pdf = await pdfPage.pdf({
-      path: testInfo.outputPath('two-sheet-print.pdf'),
-      preferCSSPageSize: true,
-      printBackground: true,
-      scale: 1
-    })
-    const document = await PDFDocument.load(pdf)
-    expect(document.getPageCount()).toBe(2)
-    for (const sheet of document.getPages()) {
-      const { width, height } = sheet.getSize()
-      expect(Math.abs(width - (210 * 72) / 25.4)).toBeLessThan(1)
-      expect(Math.abs(height - (148 * 72) / 25.4)).toBeLessThan(1)
+  // Playwright writes PDF files only with Chromium.
+  if (browserName === 'chromium') {
+    const pdfPage = await page.context().newPage()
+    try {
+      await pdfPage.setContent(markup)
+      await pdfPage.evaluate(async () => {
+        await document.fonts.ready
+      })
+      const pdf = await pdfPage.pdf({
+        path: testInfo.outputPath('two-sheet-print.pdf'),
+        preferCSSPageSize: true,
+        printBackground: true,
+        scale: 1
+      })
+      const document = await PDFDocument.load(pdf)
+      expect(document.getPageCount()).toBe(2)
+      for (const sheet of document.getPages()) {
+        const { width, height } = sheet.getSize()
+        expect(Math.abs(width - (210 * 72) / 25.4)).toBeLessThan(1)
+        expect(Math.abs(height - (148 * 72) / 25.4)).toBeLessThan(1)
+      }
+    } finally {
+      await pdfPage.close()
     }
-  } finally {
-    await pdfPage.close()
   }
 
   await page.getByText('Copyable example', { exact: true }).click()

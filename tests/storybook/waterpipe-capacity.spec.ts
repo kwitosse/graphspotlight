@@ -1,11 +1,17 @@
 import { expect, test } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from '../e2e/support/clipboard.js'
 
 const storyId = 'waterpipe-capacity--move-the-bottleneck'
 const storyPath = '/storybook/iframe.html?id=' + storyId + '&viewMode=story'
 
 test('waterpipe-capacity is discoverable from the guide and the catalog and is copyable', async ({
   context,
-  page
+  page,
+  browserName
 }) => {
   await page.goto('/docs/concepts/custom-canvas-visuals.html')
   await page
@@ -29,12 +35,13 @@ test('waterpipe-capacity is discoverable from the guide and the catalog and is c
     './?path=/story/' + storyId
   )
 
+  await context.grantPermissions(clipboardPermissions(browserName))
+  await recordClipboardWrites(context)
   await page.goto(storyPath)
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByText('Copyable example', { exact: true }).click()
   await page.getByRole('button', { name: 'Copy code' }).click()
   await expect(page.getByText('Copied.', { exact: true })).toBeVisible()
-  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  const copied = await readClipboard(page, browserName)
   expect(copied).toContain('export function WaterpipeCapacity()')
   expect(copied).toContain('maximumFlow(snapshot')
   expect(copied).toContain('createWaterpipeEdgeVisual')
@@ -122,12 +129,14 @@ test.describe('touch at 320 CSS pixels', () => {
   test.use({
     viewport: { width: 320, height: 680 },
     hasTouch: true,
-    isMobile: true
+    // Firefox has no mobile mode.
+    isMobile: ({ browserName }, use) => use(browserName !== 'firefox')
   })
 
   test('waterpipe-capacity supports direct taps and native scrolling at 320 CSS pixels', async ({
     page,
-    context
+    context,
+    browserName
   }) => {
     await page.goto(storyPath)
     const slider = page.getByRole('slider', { name: 'Capacity for S→A' })
@@ -163,6 +172,8 @@ test.describe('touch at 320 CSS pixels', () => {
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBe(320)
 
+    // Real touches need the Chromium DevTools protocol.
+    if (browserName !== 'chromium') return
     // A real one-finger swipe starting on A→B must scroll the page without
     // selecting the pipe. The browser can cancel the SDK's pending tap.
     await canvas.scrollIntoViewIfNeeded()

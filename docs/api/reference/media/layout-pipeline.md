@@ -36,7 +36,6 @@ const pipeline = createLayoutPipeline({
   labels: labelLayout
 })
 
-engine.setLayoutGeometry(engine.createLayoutGeometry())
 const job = engine.startLayout(pipeline, {
   fitToView: false,
   output: { edgeRoutes: 'required', labelPlacements: 'required' }
@@ -45,9 +44,11 @@ await job.finished
 // job.cancel() cancels this job; it does not dispose shared child layouts.
 ```
 
-Supply current complete measured node geometry for repair, packing or routing,
-and measured label geometry for the label owners you place. Engine output
-requests default to `ignore`; explicitly request the artifacts you want. Direct
+Repair, packing and routing need the size of every node. The engine measures the
+nodes when you have not supplied sizes; use `measureNodes: { padding: 8 }` for
+room around them. Supply measured label geometry for the label owners you place.
+A pipeline with a routing stage draws its routes unless the run says
+`edgeRoutes: 'ignore'`. Label placements have to be requested. Direct
 `pipeline.run(snapshot, context)` evaluates all configured stages unless ignored.
 It returns a frozen result; it never applies anything itself.
 

@@ -7,18 +7,27 @@
   An edge has `id`, `source`, `target` and `directed: true` for an arrow.
 - Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
   with `styleRules`, or with the style attribute shown under "Draw nodes as
-  cards".
+  cards". The console names such a field once.
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
-- The graph fills its element. Give it a height, or it stays blank.
+- The graph fills its parent. Give the parent or the graph a height, or it stays
+  blank.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
   every render and can arrange the graph again.
 - Set `graphUpdatePolicy="preserve"` when data is added later.
   Without it, a new `graph` object arranges and frames everything
   again.
+  Add `makeRoom` to let nearby nodes move aside for new ones.
+- To keep nodes in place through new layouts and data, use `pinOnDrag` or
+  `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
+  yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
-  come back in the same place.
+  come back in the same place. In Vue, Svelte and Angular, read the changing
+  value before you build the predicate, as shown in the starter. The predicate
+  runs later, so a value that is only read inside it does not count as used.
+- For cards made of your own React components, use `renderNode`. Do not build
+  layers or renderers for them.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
@@ -28,6 +37,25 @@
   `GraphDetails` or `GraphContextMenu items={(target) => [{ label, onSelect }]}`
   inside `Graph`. Do not build them yourself. Angular has
   `graphspotlight-search`, `-filter`, `-details` and `-context-menu`.
+- For a number or a date, set `range: true` on the facet of `GraphFilter`. It shows
+  bars and two handles. Do not build a slider.
+- To let people hide nodes or keep only some, use
+  `GraphContextMenu items={(target, engine) => getHideMenuItems(engine, target)}` and
+  `GraphHiddenNote`. In code, call `engine.hideItems({ nodeIds })`, `showOnlyItems`,
+  `showAllItems` or `undoHide`. Angular has `graphspotlight-hidden-note`.
+- To let people choose what colors and sizes show, put
+  `GraphStylePicker fields={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`
+  inside `Graph`, with `fields` outside the component. It brings its legend. Angular has
+  `graphspotlight-style-picker`.
+- To show only what is within some steps of a node, upstream or downstream, put
+  `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
+  `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.
+  Angular has `graphspotlight-neighborhood`.
+- To show your own content at a node or edge, put `GraphPopover` inside `Graph`,
+  with a function `(item) => …` as child. It opens for the selected item, or for
+  `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
+  gets its first layout, add `GraphLoading`. Angular has `graphspotlight-popover`
+  and `-loading`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
@@ -41,7 +69,8 @@
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
-- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. Add
+- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. `tooltip`
+  alone shows nothing for a node whose name is visible. Pass a function for more. Add
   `highlightNeighborsOn="selection"` to keep it after a click. For a
   graph inside a scrolling page, set `interactive={{ wheelAction: 'page' }}`.
 - Without React, `createGraphEngine` holds the graph, `CanvasGraphRenderer`

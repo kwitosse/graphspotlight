@@ -5,7 +5,7 @@ description: Attach notes to a node, an edge or a fixed position without changin
 
 # Graph annotations
 
-Annotations attach your own notes to a node, an edge or a fixed world position. They do not create graph items or change labels, layout, selection or camera.
+Annotations attach your own notes to a node, an edge or a fixed world position. A note can also draw a box or an arrow. They do not create graph items or change labels, layout, selection or camera.
 
 The notes are independent and application-owned; they follow their source node, source edge or world coordinate. The
 [image export example](../../vanilla/image-export/index.html)
@@ -29,25 +29,74 @@ const notes = createGraphAnnotations({
     }
   ]
 })
-const measure = document.createElement('canvas').getContext('2d')!
 const layer = createGraphAnnotationLayer({
   id: 'notes',
   registry: notes,
   sourceContext: () => ({
     source: engine.snapshot(),
     view: engine.viewSnapshot()
-  }),
-  measureText(text, style) {
-    measure.font = `normal ${style.fontSize}px ${style.fontFamily}`
-    measure.direction = style.direction ?? 'ltr'
-    return measure.measureText(text)
-  }
+  })
 })
 const handle = renderer.addLayer(layer)
 const detachEditor = attachGraphAnnotationEditor(editorContainer, notes)
 await document.fonts.ready
 layer.invalidateMeasurements()
 ```
+
+## Boxes and arrows
+
+Add `shape` to draw something along with the text. With an empty `text`, only
+the shape appears. `color` is a hex color, black or white.
+
+```ts
+import type { GraphAnnotation } from '@graphspotlight/renderer'
+
+const marks: GraphAnnotation[] = [
+  {
+    id: 'kitchen',
+    text: 'Everything went dark',
+    anchor: { type: 'world', position: { x: 230, y: 65 } },
+    shape: { type: 'box', size: { width: 270, height: 100 } },
+    color: '#b45309'
+  },
+  {
+    id: 'cause',
+    text: 'Switched on at 7:10',
+    anchor: { type: 'world', position: { x: 60, y: 190 } },
+    shape: { type: 'arrow', to: { type: 'node', id: 'kettle' } },
+    color: '#dc2626'
+  }
+]
+```
+
+- A box has its middle at the anchor. Its size is in graph units, so it zooms
+  with the graph. The text stands on its top border.
+- An arrow runs from the anchor to `to`. Both can be a node, an edge or a fixed
+  position. It stops at the edge of a node and follows it. While one of its ends
+  is hidden, the arrow and its text are hidden too.
+- For a note without a shape, `color` fills the paper. The text turns black or
+  white, whichever is easier to read.
+
+<a href="../../storybook/?path=/story/power-cut--mark-up-and-save" target="_self">Try it with a power cut</a>.
+A box marks a fixed area. For a line that follows a set of nodes, use an
+[outline](custom-layers.md#outline-any-set-of-nodes).
+
+## Save notes with the view
+
+Pass the registry to both functions:
+
+```ts
+import { captureSavedView, restoreSavedView } from '@graphspotlight/engine'
+
+const json = JSON.stringify(captureSavedView(engine, { annotations: notes }))
+restoreSavedView(engine, json, { annotations: notes })
+```
+
+Restoring replaces all notes in the registry. Broken notes are found before
+anything changes. A view that was saved without notes leaves the current ones
+alone. `createSavedViewHistory` takes the same option.
+
+## Details
 
 Registry helpers come from renderer; the optional DOM editor comes from
 interactions. `replace`, `upsert` and `remove` publish complete immutable
@@ -76,6 +125,10 @@ annotation safety limits; the graph keeps its own coordinate model. Unusable
 owner geometry receives an explicit `invalid-geometry` status. Source/view
 indexing and native path preparation still scale with graph and route size.
 
+The layer measures text with a Canvas of its own. Pass `measureText` to use
+another measurer. It must measure with `textAlign = 'center'`, because the paper
+fits the extents to both sides.
+
 Text wrapping uses the shared Canvas/SVG measured layout. Defaults are 14px
 sans-serif text, 240px width, eight lines and 8px padding. Style overrides bound
 font size to 8..96px, width 32..1024px, lines 1..32 and padding 0..32px. Colors
@@ -90,18 +143,18 @@ draft stale and disables Save until explicit Reload/Cancel; a stale draft never
 silently overwrites a newer note. Plain text uses value/textContent throughout.
 
 `notes.capture()` returns a version-1 annotation document; `parseGraphAnnotations`
-validates JSON or unknown data. Graph JSON and SavedView v1 do not include notes.
-Normal view restore leaves the registry intact, so notes follow restored
-positions/camera. To restore a particular note revision alongside a view, store
-an app envelope, parse both documents first, restore the view, then replace
-notes. Those controllers do not form an atomic transaction: existing structured
-SavedView failures still apply. No browser storage or network writes are hidden.
+validates JSON or unknown data. Graph JSON does not include notes. A saved view
+includes them only when you pass the registry. Notes are replaced after the
+rest of the view, and the two do not form an atomic transaction: existing
+structured SavedView failures still apply. No browser storage or network writes
+are hidden.
 
 The annotation Canvas layer participates in PNG and its safe vector hook in SVG.
 The DOM editor is excluded. Existing `layers` options control inclusion. Selection
 exports include source notes only when their owner appears in the export
 snapshot. World notes have no implicit selected-owner membership and remain
-eligible within the crop. Notes never enlarge graph/selection crops; outlying
-boxes may clip, as reported by existing unbounded-layer metadata. JSON is the
+eligible within the crop. Set `makeRoom: true` so that
+`fitToView({ extent: 'rendered' })` and the picture of a whole graph include all
+notes. By default they do not enlarge the picture, and outlying boxes may clip, as reported by existing unbounded-layer metadata. JSON is the
 lossless export of all notes and full text. Visual export's `empty` flag still
 describes graph items.

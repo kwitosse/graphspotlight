@@ -1,10 +1,10 @@
-import {
-  NODE_SHAPE_OUTLINES,
-  type CanvasImageAsset,
-  type CanvasNodeVisual,
-  type RenderNode,
-  type RenderSnapshot
+import type {
+  CanvasImageAsset,
+  CanvasNodeVisual,
+  RenderNode,
+  RenderSnapshot
 } from '@graphspotlight/renderer'
+import { NODE_SHAPE_OUTLINES } from '@graphspotlight/renderer/internal'
 import type {
   MinimapNode,
   MinimapNodeShape,

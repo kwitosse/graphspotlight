@@ -4,11 +4,25 @@ import type { ScreenPoint, WorldPoint } from './viewport.js'
 export type GraphAnnotationAnchor =
   | { readonly type: 'node' | 'edge'; readonly id: GraphId }
   | { readonly type: 'world'; readonly position: WorldPoint }
+/** What an annotation draws besides its text. */
+export type GraphAnnotationShape =
+  /** A frame around the anchor. Its size is in graph units, so it zooms. */
+  | {
+      readonly type: 'box'
+      readonly size: { readonly width: number; readonly height: number }
+    }
+  /** An arrow from the anchor to another place. It ends at the edge of a node. */
+  | { readonly type: 'arrow'; readonly to: GraphAnnotationAnchor }
+
 export interface GraphAnnotation {
   readonly id: string
   readonly text: string
   readonly anchor: GraphAnnotationAnchor
   readonly screenOffset?: ScreenPoint
+  /** Draws a box or an arrow. Its text can be empty. */
+  readonly shape?: GraphAnnotationShape
+  /** Of the box or arrow, or of the paper of a note. A hex color. */
+  readonly color?: string
 }
 export interface GraphAnnotationsDocument {
   readonly version: 1
@@ -126,6 +140,63 @@ function annotationId(value: unknown): string {
     )
   return value
 }
+function copyAnchor(value: unknown): GraphAnnotationAnchor {
+  const raw = annotationRecord(value, ['type', 'id', 'position'])
+  if (raw.type === 'world') {
+    if (Object.hasOwn(raw, 'id'))
+      throw new TypeError('World anchors cannot contain owner IDs.')
+    return Object.freeze({
+      type: 'world',
+      position: boundedPoint(raw.position, GRAPH_ANNOTATION_WORLD_LIMIT)
+    })
+  }
+  if (raw.type !== 'node' && raw.type !== 'edge')
+    throw new TypeError('Unknown annotation anchor type.')
+  if (
+    Object.hasOwn(raw, 'position') ||
+    !(
+      typeof raw.id === 'string' ||
+      (typeof raw.id === 'number' && Number.isFinite(raw.id))
+    )
+  )
+    throw new TypeError('Invalid source annotation owner.')
+  // Core IDs canonicalize through String(id); an empty string remains valid.
+  return Object.freeze({ type: raw.type, id: String(raw.id) })
+}
+const anchorLength = (anchor: GraphAnnotationAnchor) =>
+  anchor.type === 'world' ? 0 : String(anchor.id).length
+
+function copyShape(value: unknown): GraphAnnotationShape {
+  const raw = annotationRecord(value, ['type', 'size', 'to'])
+  if (raw.type === 'arrow' && !Object.hasOwn(raw, 'size'))
+    return Object.freeze({ type: 'arrow', to: copyAnchor(raw.to) })
+  if (raw.type !== 'box' || Object.hasOwn(raw, 'to'))
+    throw new TypeError('Unknown annotation shape.')
+  const { width, height } = annotationRecord(raw.size, ['width', 'height'])
+  for (const length of [width, height])
+    if (
+      typeof length !== 'number' ||
+      !(length > 0 && length <= GRAPH_ANNOTATION_WORLD_LIMIT)
+    )
+      throw new RangeError('Annotation box sizes must be positive and finite.')
+  return Object.freeze({
+    type: 'box',
+    size: Object.freeze({ width: width as number, height: height as number })
+  })
+}
+
+/** Annotation colors reach the SVG export, so only plain notations pass. */
+export function annotationColor(value: unknown): string {
+  if (
+    typeof value !== 'string' ||
+    !/^(?:#[\da-f]{3}|#[\da-f]{4}|#[\da-f]{6}|#[\da-f]{8}|black|white)$/i.test(
+      value
+    )
+  )
+    throw new TypeError('Annotation paints must be hex colors, black or white.')
+  return value
+}
+
 function limits(
   input: GraphAnnotationLimits = {}
 ): Required<GraphAnnotationLimits> {
@@ -175,7 +246,9 @@ function copyAnnotations(
       'id',
       'text',
       'anchor',
-      'screenOffset'
+      'screenOffset',
+      'shape',
+      'color'
     ])
     const id = annotationId(item.id)
     if (ids.has(id)) throw new TypeError('Duplicate annotation ID.')
@@ -188,33 +261,18 @@ function copyAnnotations(
     totalText += item.text.length
     if (totalText > config.maxTotalTextLength)
       throw new RangeError('Total annotation text limit exceeded.')
-    const raw = annotationRecord(item.anchor, ['type', 'id', 'position'])
-    let anchor: GraphAnnotationAnchor
-    if (raw.type === 'world') {
-      if (Object.hasOwn(raw, 'id'))
-        throw new TypeError('World anchors cannot contain owner IDs.')
-      anchor = Object.freeze({
-        type: 'world',
-        position: boundedPoint(raw.position, GRAPH_ANNOTATION_WORLD_LIMIT)
-      })
-    } else if (raw.type === 'node' || raw.type === 'edge') {
-      if (
-        Object.hasOwn(raw, 'position') ||
-        !(
-          typeof raw.id === 'string' ||
-          (typeof raw.id === 'number' && Number.isFinite(raw.id))
-        )
-      )
-        throw new TypeError('Invalid source annotation owner.')
-      // Core IDs canonicalize through String(id); an empty string remains valid.
-      anchor = Object.freeze({ type: raw.type, id: String(raw.id) })
-    } else throw new TypeError('Unknown annotation anchor type.')
+    const anchor = copyAnchor(item.anchor)
+    const shape = item.shape === undefined ? undefined : copyShape(item.shape)
+    const color =
+      item.color === undefined ? undefined : annotationColor(item.color)
     documentLength +=
       512 +
+      (shape ? 256 : 0) +
       6 *
         (id.length +
           item.text.length +
-          (anchor.type === 'world' ? 0 : String(anchor.id).length))
+          anchorLength(anchor) +
+          (shape?.type === 'arrow' ? anchorLength(shape.to) : 0))
     if (documentLength > config.maxDocumentLength)
       throw new RangeError('Annotation document budget exceeded.')
     return Object.freeze({
@@ -228,7 +286,9 @@ function copyAnnotations(
               GRAPH_ANNOTATION_OFFSET_LIMIT
             )
           }
-        : {})
+        : {}),
+      ...(shape && { shape }),
+      ...(color !== undefined && { color })
     })
   })
   return Object.freeze(copied)

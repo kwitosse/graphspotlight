@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator } from '@playwright/test'
+import { settledPixels } from '../e2e/support/canvas.js'
 
 const story =
   '/storybook/iframe.html?id=node-microcharts--compare-workloads&viewMode=story'
@@ -49,11 +50,14 @@ test('node-microcharts picks visible ring and bar marks across zoom and exports 
     await expect
       .poll(async () => (await findGatewayMark(canvas)).count)
       .toBeGreaterThan(20)
+    // The canvas can still show the zoom of the previous chart.
+    await settledPixels(canvas)
     const before = await findGatewayMark(canvas)
     await page.getByRole('button', { name: 'Zoom 1.25×' }).click()
     await expect
       .poll(async () => (await findGatewayMark(canvas)).count)
       .toBeGreaterThan(before.count)
+    await settledPixels(canvas)
     const zoomed = await findGatewayMark(canvas)
     await service.selectOption('worker')
     await canvas.scrollIntoViewIfNeeded()
@@ -118,6 +122,7 @@ test('node-microcharts picks visible ring and bar marks across zoom and exports 
 
 test('narrow touch viewport exposes zero, missing and grouped values by keyboard', async ({
   browser,
+  browserName,
   baseURL
 }) => {
   const page = await browser.newPage({
@@ -125,7 +130,8 @@ test('narrow touch viewport exposes zero, missing and grouped values by keyboard
     viewport: { width: 320, height: 780 },
     deviceScaleFactor: 2,
     hasTouch: true,
-    isMobile: true
+    // Firefox has no mobile mode.
+    isMobile: browserName !== 'firefox'
   })
   try {
     await page.goto(story)

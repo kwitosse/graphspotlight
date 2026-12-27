@@ -12,6 +12,16 @@ interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
     addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
 }
 
+// GraphPins
+interface GraphPins {
+    engineOptions(props: GraphPinProps): {
+        readonly pinOnDrag: boolean;
+        readonly pinnedNodeIds: readonly GraphId[];
+    };
+    attach<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): () => void;
+    update(props: GraphPinProps): void;
+}
+
 // GraphPresentation
 interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
     readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
@@ -26,20 +36,61 @@ interface GraphPresentationUpdate {
     readonly errors: readonly unknown[];
 }
 
+// MOVE_ICON
+const MOVE_ICON = "M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2";
+
+// NodeMover
+interface NodeMover {
+    canMove(): boolean;
+    isActive(): boolean;
+    toggle(): void;
+    dispose(): void;
+}
+
+// PRESSED_BACKGROUND
+const PRESSED_BACKGROUND = "color-mix(in srgb, currentColor 20%, transparent)";
+
+// ParentFill
+interface ParentFill {
+    update(): void;
+    dispose(): void;
+}
+
 // awaitsFirstLayout
 function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraphInput): boolean;
 
 // centerGraphOnNode @internal
 function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, nodeId: GraphId, options?: GraphCenterOptions, onViewportChange?: (viewport: ViewportState) => void): boolean;
 
+// createGraphPins
+function createGraphPins(onChange: (pinnedNodeIds: readonly GraphId[]) => void): GraphPins;
+
+// createNodeMover @internal
+function createNodeMover<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, button: HTMLElement, texts: () => GraphMoveTexts | undefined, onActiveChange: () => void): NodeMover;
+
+// fillParent
+function fillParent(host: HTMLElement): ParentFill;
+
 // finishLayout
-function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean): Promise<GraphEngineLayoutRun | null>;
+function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean, options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
 
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
+// groupBoxAt
+function groupBoxAt<N, E>(engine: GraphEngine<N, E>, point: {
+    readonly x: number;
+    readonly y: number;
+}, padding?: number, nestedPadding?: number): GraphViewGroupSnapshot | undefined;
+
 // isArranging
 function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): boolean;
+
+// isGroupViewNode
+const isGroupViewNode: (key: string) => boolean;
+
+// isSameGroup
+function isSameGroup(a: GraphViewGroup, b: GraphViewGroup): boolean;
 
 // keepFitsClearOf @internal
 function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, getElement: () => HTMLElement | null): () => void;
@@ -47,15 +98,37 @@ function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeD
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
 
+// moveGraphCamera
+function moveGraphCamera<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, viewport: ViewportPartial): ViewportState;
+
 // onLayoutFit
 function onLayoutFit<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, listener: (viewport: ViewportState) => void): void;
 
+// placeAfterFailure
+function placeAfterFailure<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { fitToView, measureNodes }?: GraphEngineLayoutOptions): void;
+
 // reportFailedDataFilters @internal
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
+
+// roomOptions
+function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'makeRoom'>;
+
+// runGraphLayout
+function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
 
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
 
 // updateGraphViewport
 function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { center, zoom, minZoom, maxZoom }: ViewportPartial): ViewportState | null;
+```
+
+## Used by the exports, but not exported
+
+```ts
+// GraphPinProps
+interface GraphPinProps {
+    readonly pinnedNodeIds?: readonly GraphId[] | undefined;
+    readonly pinOnDrag?: boolean | undefined;
+}
 ```

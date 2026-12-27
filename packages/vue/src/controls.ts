@@ -9,12 +9,16 @@ import {
 } from 'vue'
 import {
   attachGraphControls,
+  attachGraphLegend,
   attachGraphTimeline,
   installGraphExtension,
   type GraphControlsHandle,
   type GraphControlsOptions,
   type GraphControlTexts,
   type GraphEngineFitOptions,
+  type GraphLegendHandle,
+  type GraphLegendOptions,
+  type GraphLegendTexts,
   type GraphTime,
   type GraphTimelineHandle,
   type GraphTimelineOptions,
@@ -104,6 +108,11 @@ export const GraphControls = /* @__PURE__ */ defineComponent({
     },
     showZoom: { type: Boolean, default: true },
     showFitToView: { type: Boolean, default: true },
+    /**
+     * Adds a button that moves the selected nodes without dragging: press it,
+     * then click their new place.
+     */
+    showMove: { type: Boolean, default: false },
     /** Defaults to the rendered graph with some padding. */
     fitOptions: { type: Object as PropType<GraphEngineFitOptions> },
     /** Translate the names that screen readers announce. */
@@ -117,6 +126,7 @@ export const GraphControls = /* @__PURE__ */ defineComponent({
       orientation: props.orientation,
       showZoom: props.showZoom,
       showFitToView: props.showFitToView,
+      showMove: props.showMove,
       fitOptions: props.fitOptions,
       labels: props.labels,
       onViewportChange: (viewport) => {
@@ -224,8 +234,82 @@ export const GraphMinimap = /* @__PURE__ */ defineComponent({
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- See above. */
+type LegendOptions = GraphLegendOptions<any, any>
 type TimelineOptions = GraphTimelineOptions<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/**
+ * Explains colors, sizes and lines. Put it in the slot of `Graph` and give it
+ * your style scales or your own entries. Pointing at an entry highlights its
+ * nodes or edges, and a click hides them. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphLegend = /* @__PURE__ */ defineComponent({
+  name: 'GraphLegend',
+  props: {
+    /**
+     * Only needed outside `Graph`: the view from its `ready` event. The legend
+     * then stays where you put it.
+     */
+    view: viewProp.view,
+    position: {
+      type: String as PropType<GraphPanelPosition>,
+      default: 'top-right'
+    },
+    sections: {
+      type: Array as unknown as PropType<LegendOptions['sections']>,
+      required: true
+    },
+    /** Name that screen readers announce. Defaults to `Legend`. */
+    label: { type: String },
+    /** Translate the names of the handles at a range of colors. */
+    labels: { type: Object as PropType<GraphLegendTexts> }
+  },
+  setup(props) {
+    const engine = useEngine(props)
+    const host = shallowRef<HTMLElement | null>(null)
+    let handle: GraphLegendHandle | null = null
+    const options = (): LegendOptions => ({
+      sections: props.sections,
+      label: props.label,
+      labels: props.labels,
+      onError: (error) => {
+        if (engine.value !== null) graphHosts.get(engine.value)?.onError(error)
+      }
+    })
+    watch(
+      [host, engine],
+      ([element, source], _previous, onCleanup) => {
+        if (element === null || source === null) return
+        const attached = attachGraphLegend(element, source, options())
+        handle = attached
+        onCleanup(() => {
+          handle = null
+          attached()
+        })
+      },
+      { flush: 'post' }
+    )
+    watch(options, (next) => handle?.update(next))
+    return () =>
+      h(
+        'div',
+        {
+          // A long legend scrolls inside the graph.
+          style:
+            props.view === undefined
+              ? [
+                  panelStyle(props.position),
+                  { display: 'flex', maxHeight: 'calc(100% - 24px)' }
+                ]
+              : undefined
+        },
+        // Hidden until the graph is there.
+        h('div', { ref: host, style: 'display:none' })
+      )
+  }
+})
 
 /**
  * Imperative handle exposed through a template ref (`ref="timeline"`).
@@ -237,9 +321,13 @@ export interface GraphTimelineExpose {
   play(): void
   pause(): void
   isPlaying(): boolean
-  /** Null while no item has a time. */
+  /** Null while no item has a time. With `selectSpan`, the end of the span. */
   getTime(): number | null
   setTime(time: GraphTime): void
+  /** Null without `selectSpan`, and while no item has a time. */
+  getSpan(): readonly [number, number] | null
+  /** Does nothing without `selectSpan`. */
+  setSpan(span: readonly [GraphTime, GraphTime]): void
 }
 
 const TIMELINE_STYLE: StyleValue = {
@@ -252,9 +340,10 @@ const TIMELINE_STYLE: StyleValue = {
 }
 
 /**
- * A slider with a play button that shows the graph as it was at one moment. Put
- * it in the slot of `Graph` and say when nodes or edges exist. Nodes keep their
- * places while others come and go. Works with every renderer.
+ * A slider with a play button that shows the graph as it was at one moment, or
+ * during a span with `selectSpan`. Put it in the slot of `Graph` and say when
+ * nodes or edges exist. Nodes keep their places while others come and go. Works
+ * with every renderer.
  *
  * @experimental
  */
@@ -286,6 +375,17 @@ export const GraphTimeline = /* @__PURE__ */ defineComponent({
     /** Where it starts. Defaults to the end, or to the start with `autoPlay`. */
     defaultTime: { type: [Number, Date] as PropType<GraphTime> },
     /**
+     * Shows everything between two moments instead of one moment. Two handles
+     * set the start and the end, and dragging between them moves both.
+     */
+    selectSpan: { type: Boolean, default: false },
+    /** Where the span starts and ends. Defaults to everything. */
+    defaultSpan: {
+      type: Array as unknown as PropType<TimelineOptions['defaultSpan']>
+    },
+    /** Adds bars for the selected nodes, their edges and the selected edges. */
+    compareSelection: { type: Boolean, default: false },
+    /**
      * Plays once the graph is arranged. Stays off for people who asked their
      * system for less motion.
      */
@@ -299,8 +399,13 @@ export const GraphTimeline = /* @__PURE__ */ defineComponent({
   },
   /* eslint-disable @typescript-eslint/no-unused-vars */
   emits: {
-    /** Dates arrive in milliseconds, so use `new Date(time)`. */
+    /**
+     * Dates arrive in milliseconds, so use `new Date(time)`. With `selectSpan`,
+     * use `spanChange`.
+     */
     timeChange: (_time: number) => true,
+    /** The start and the end with `selectSpan`. Both are included. */
+    spanChange: (_span: readonly [number, number]) => true,
     playingChange: (_playing: boolean) => true
   },
   /* eslint-enable @typescript-eslint/no-unused-vars */
@@ -317,11 +422,15 @@ export const GraphTimeline = /* @__PURE__ */ defineComponent({
       range: props.range,
       step: props.step,
       defaultTime: props.defaultTime,
+      selectSpan: props.selectSpan,
+      defaultSpan: props.defaultSpan,
+      compareSelection: props.compareSelection,
       autoPlay: props.autoPlay,
       playDurationMs: props.playDurationMs,
       formatTime: props.formatTime,
       labels: props.labels,
       onTimeChange: (time) => emit('timeChange', time),
+      onSpanChange: (span) => emit('spanChange', span),
       onPlayingChange: (playing) => emit('playingChange', playing),
       onError: report
     })
@@ -348,7 +457,9 @@ export const GraphTimeline = /* @__PURE__ */ defineComponent({
       pause: () => handle?.pause(),
       isPlaying: () => handle?.isPlaying() ?? false,
       getTime: () => handle?.getTime() ?? null,
-      setTime: (time) => handle?.setTime(time)
+      setTime: (time) => handle?.setTime(time),
+      getSpan: () => handle?.getSpan() ?? null,
+      setSpan: (span) => handle?.setSpan(span)
     } satisfies GraphTimelineExpose)
     return () =>
       h(

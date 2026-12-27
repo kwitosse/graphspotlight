@@ -1,3 +1,4 @@
+import { warnFlatHost } from './setup-warnings.js'
 import type { EngineState } from './engine-state.js'
 import { assertActive, unsubscribeOnce } from './engine-lifecycle-events.js'
 import {
@@ -60,7 +61,9 @@ export function mount<NodeData, EdgeData>(
   resizeRenderer(runtime, size)
   if (runtime.mountOwner !== owner) return
   observeContainer(runtime, owner, container)
-  if (runtime.mountOwner === owner) scheduleRenderIfMounted(runtime, 'mount')
+  if (runtime.mountOwner !== owner) return
+  scheduleRenderIfMounted(runtime, 'mount')
+  warnFlatHost(runtime, container)
 }
 
 export function unmount<NodeData, EdgeData>(
@@ -86,6 +89,8 @@ export function unmount<NodeData, EdgeData>(
   cancelLayoutPreviews(runtime, 'cancelled')
   runtime.simulation?.cancel('unmounted')
   runtime.animation?.cancel()
+  runtime.lastDrawn = null
+  runtime.heldPlaces = null
   if (!wasMounted) {
     if (errors.length)
       throw new AggregateError(errors, 'Engine unmount cleanup failed.')
@@ -137,6 +142,8 @@ export function destroy<NodeData, EdgeData>(
   runtime.destroyed = true
   runtime.simulation?.cancel('destroyed')
   runtime.animation?.cancel()
+  runtime.lastDrawn = null
+  runtime.heldPlaces = null
   runtime.motionOwners.clear()
   cancelActiveLayoutRuns(runtime, 'destroyed')
   runtime.layoutGeometry = null
@@ -190,6 +197,7 @@ export function destroy<NodeData, EdgeData>(
   runtime.styleRules = normalizeStyleRules({})
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.routesCheckedFor = null
+  runtime.shownArtifacts = null
   runtime.layoutGeometry = null
   runtime.renderSnapshotCache = null
   runtime.renderRecords = new RenderRecordCache()

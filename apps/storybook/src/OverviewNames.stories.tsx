@@ -1,0 +1,94 @@
+import { useEffect, useRef, useState } from 'react'
+import { Chrome, Source } from './Chrome'
+import {
+  mountOverviewNames,
+  type OverviewControls
+} from './recipes/overview-names'
+import source from './recipes/overview-names?raw'
+
+export default {
+  title: 'Nodes and edges/Labels',
+  id: 'overview-names'
+}
+
+export const ImportantFirst = {
+  name: 'Show important names in an overview',
+  render: function OverviewNames() {
+    const surface = useRef<HTMLDivElement>(null)
+    const demo = useRef<ReturnType<typeof mountOverviewNames> | null>(null)
+    const [controls, setControls] = useState<OverviewControls>({
+      incidentsFirst: true,
+      minSize: 4
+    })
+    const latest = useRef(controls)
+    const [names, setNames] = useState<readonly string[]>([])
+
+    useEffect(() => {
+      if (!surface.current) return
+      const mounted = mountOverviewNames(surface.current, latest.current)
+      demo.current = mounted
+      setNames(mounted.names())
+      return () => {
+        mounted.destroy()
+        demo.current = null
+      }
+    }, [])
+    useEffect(() => {
+      latest.current = controls
+      if (!demo.current) return
+      demo.current.show(controls)
+      setNames(demo.current.names())
+    }, [controls])
+
+    return (
+      <Chrome>
+        <h1>Show important names in an overview</h1>
+        <p>
+          With 1,000 services in view, only a few names have room. Large nodes
+          come first, unless a style rule gives other names a higher priority.
+        </p>
+        <div className="catalog-controls">
+          <label>
+            <input
+              type="checkbox"
+              checked={controls.incidentsFirst}
+              onChange={(event) =>
+                setControls({
+                  ...controls,
+                  incidentsFirst: event.currentTarget.checked
+                })
+              }
+            />{' '}
+            Incidents first
+          </label>
+          <label>
+            Smallest node{' '}
+            <input
+              type="range"
+              min={0}
+              max={10}
+              value={controls.minSize}
+              onChange={(event) =>
+                setControls({
+                  ...controls,
+                  minSize: event.currentTarget.valueAsNumber
+                })
+              }
+            />{' '}
+            {controls.minSize} px
+          </label>
+        </div>
+        <div
+          ref={surface}
+          className="catalog-preview catalog-canvas"
+          role="region"
+          aria-label="Services"
+        />
+        <p role="status" aria-label="Names in view">
+          {names.join(', ')}
+        </p>
+        <Source source={source} />
+      </Chrome>
+    )
+  }
+}

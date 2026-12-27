@@ -174,12 +174,16 @@ export function configureLayout(
           rankSpacing: expanded ? 140 : 90,
           nodeSpacing: expanded ? 104 : 75,
           edgeSpacing: expanded ? 32 : 14,
+          edgeRouting: expanded ? 'orthogonal' : 'direct',
+          packComponents: !expanded,
           center
         })
         const {
           rankSpacing,
           nodeSpacing,
           edgeSpacing,
+          edgeRouting,
+          packComponents,
           direction: axis
         } = layout.options
         report = {
@@ -187,6 +191,8 @@ export function configureLayout(
           rankSpacing,
           nodeSpacing,
           edgeSpacing,
+          edgeRouting,
+          packComponents,
           axis,
           capabilities: capability(layout.capabilities)
         }

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { pictureSettled } from '../e2e/support/paint.js'
 
 /** A short fingerprint of the drawn pixels. */
 function digest(element: Element) {
@@ -37,8 +38,11 @@ test('shows hover feedback, keeps the view and hands the wheel to the page', asy
   await expect(graph).toHaveCSS('cursor', 'pointer')
   const box = (await graph.boundingBox())!
   const tip = (await tooltip.boundingBox())!
-  expect(Math.abs(tip.x - box.x - found - 12)).toBeLessThan(3)
-  expect(Math.abs(tip.y - box.y - box.height / 2 - 12)).toBeLessThan(3)
+  // Beside the node and at its height, so the node and its name stay visible.
+  expect(tip.x).toBeGreaterThan(box.x + found)
+  expect(
+    Math.abs(tip.y + tip.height / 2 - box.y - box.height / 2)
+  ).toBeLessThan(16)
   await page.keyboard.press('Escape')
   await expect(tooltip).toHaveCount(0)
 
@@ -145,12 +149,8 @@ test('reuses hover feedback in a custom adapter', async ({ page }) => {
   await expect(status).toHaveText('Point at a service.')
   const image = () => graph.locator('canvas').first().evaluate(digest)
   // The status changes a frame before the focus ring is gone from the canvas.
-  let before = 0
-  await expect(async () => {
-    before = await image()
-    await page.waitForTimeout(100)
-    expect(await image()).toBe(before)
-  }).toPass()
+  await pictureSettled(graph.locator('canvas').first())
+  const before = await image()
   await page.getByLabel('Dark background').check()
   await expect.poll(image).not.toBe(before)
   await page.getByLabel('Dark background').uncheck()

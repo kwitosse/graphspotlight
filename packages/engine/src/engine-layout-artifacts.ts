@@ -11,6 +11,7 @@ import type {
   CustomLayoutNodePosition,
   CustomLayoutResult,
   LayoutGeometrySnapshot,
+  LayoutLabelGeometry,
   LayoutResult
 } from '@graphspotlight/layouts'
 import {
@@ -23,6 +24,7 @@ import {
   scheduleRenderIfMounted,
   flushDeferredRenderReasons
 } from './engine-rendering.js'
+import { estimateLabelSize } from './node-label-block.js'
 import { createArtifactRepairSnapshot } from './engine-render-snapshot.js'
 import {
   invalidateActiveLayoutsForGeometryChange,
@@ -107,12 +109,48 @@ export function createLayoutGeometry<NodeData, EdgeData>(
   return measured
 }
 
+/** What the visible labels need at zoom 1, or undefined when there are none. */
+export function estimateLabelSizes<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): readonly LayoutLabelGeometry[] | undefined {
+  const { nodes, edges } = runtime.engine.viewSnapshot()
+  if (
+    runtime.additionalLabels.length === 0 &&
+    !nodes.some(({ label }) => label) &&
+    !edges.some(({ label }) => label)
+  )
+    return undefined
+  // Labels that the application measured are more exact than an estimate.
+  const measured = new Map(
+    runtime.layoutGeometry?.labels.map((label) => [label.id, label])
+  )
+  const { labels } = createArtifactRepairSnapshot(runtime)
+  if (labels.length === 0) return undefined
+  return Object.freeze(
+    labels.map((label) =>
+      Object.freeze(
+        measured.get(String(label.id)) ?? {
+          id: String(label.id),
+          ownerType: label.ownerType,
+          ownerId: label.ownerId,
+          ownerKey: label.ownerKey,
+          size: Object.freeze(estimateLabelSize(label)),
+          padding: NO_PADDING
+        }
+      )
+    )
+  )
+}
+
+const NO_PADDING = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 })
+
 export function setLayoutGeometry<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   geometry: LayoutGeometrySnapshot | null
 ): void {
   assertActive(runtime)
-  runtime.animation?.cancel()
+  // Sizes for the next layout change nothing about the picture.
+  if (!runtime.layoutTransition) runtime.animation?.cancel()
   const viewSnapshot = runtime.engine.viewSnapshot()
   const snapshot =
     viewSnapshot.view === undefined ? runtime.engine.snapshot() : viewSnapshot
@@ -220,6 +258,7 @@ export function applyLayoutResult<NodeData, EdgeData>(
   )
 
   let appliedVersion = snapshotBefore.version
+  runtime.heldPlaces = null
   const previousExpectedPositionVersion = runtime.expectedLayoutPositionVersion
   if (animation !== undefined) {
     // Claim both position and camera publication after reentrant cleanup and
@@ -291,6 +330,8 @@ export function applyLayoutResult<NodeData, EdgeData>(
           geometryBefore !== null && result.positions.length > 0
             ? rebaseLayoutGeometry(geometryBefore, appliedVersion)
             : geometryBefore
+        if (runtime.automaticGeometry === geometryBefore)
+          runtime.automaticGeometry = runtime.layoutGeometry
         runtime.layoutArtifacts = applyArtifactUpdates(
           runtime.layoutArtifacts,
           artifactUpdates,
@@ -351,21 +392,27 @@ function releaseLayoutArtifacts<NodeData, EdgeData>(
   })
 }
 
-/** Artifacts for the current view. Moved or hidden ends drop a kept route. */
+/**
+ * Artifacts for the current view, without the routes of moved or hidden ends.
+ * The routes come back when their ends do.
+ */
 export function currentLayoutArtifacts<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): GraphLayoutArtifacts {
   if (!runtime.keepsUnmovedRoutes) return runtime.layoutArtifacts
   const state = runtime.viewRuntime.getState()
   if (state.status === 'stale') return EMPTY_LAYOUT_ARTIFACTS
-  if (runtime.routesCheckedFor !== state.snapshot) {
+  const { layoutArtifacts: placed } = runtime
+  if (
+    runtime.shownArtifacts === null ||
+    runtime.routesCheckedFor !== state.snapshot ||
+    runtime.routesCheckedIn !== placed
+  ) {
     runtime.routesCheckedFor = state.snapshot
-    runtime.layoutArtifacts = keepUnmovedRoutes(
-      runtime.layoutArtifacts,
-      state.snapshot
-    )
+    runtime.routesCheckedIn = placed
+    runtime.shownArtifacts = keepUnmovedRoutes(placed, state.snapshot)
   }
-  return runtime.layoutArtifacts
+  return runtime.shownArtifacts
 }
 
 export function invalidateLayoutGeometry<NodeData, EdgeData>(
@@ -385,7 +432,10 @@ export function invalidateLayoutGeometry<NodeData, EdgeData>(
   runtime.simulation?.cancel('geometry-changed')
   if (
     !runtime.cameraAnimationContinuesOnGraphUpdates &&
-    !(positionsKept && runtime.cameraAnimationActive)
+    !(
+      positionsKept &&
+      (runtime.cameraAnimationActive || runtime.layoutTransition)
+    )
   )
     runtime.animation?.cancel()
   releaseLayoutArtifacts(runtime)

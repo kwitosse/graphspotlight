@@ -1,5 +1,14 @@
 import type { graphlib } from '@dagrejs/dagre'
 
+/** What the rank of a node depends on besides its edges. */
+export interface RankRules {
+  /** Whether a key belongs to the graph itself. Dagre adds more nodes. */
+  readonly isNode: (key: string) => boolean
+  readonly layerOf: (key: string) => string
+  readonly first: string | undefined
+  readonly last: string | undefined
+}
+
 /**
  * Gives every node of a connected graph without cycles a rank, so that edges
  * have at least their `minlen` and are as short as possible by weight.
@@ -9,8 +18,12 @@ import type { graphlib } from '@dagrejs/dagre'
  * objects. With groups, that takes many seconds for 1,000 nodes. Here one walk
  * over the nodes is enough for a step.
  */
-export function rankNodes(graph: graphlib.Graph): void {
-  const keys: readonly string[] = graph.nodes()
+export function rankNodes(graph: graphlib.Graph, rules?: RankRules): void {
+  /** Nodes that have to share a rank count as one. */
+  const keyOf = (key: string): string =>
+    rules?.isNode(key) ? rules.layerOf(key) : key
+  const allKeys: readonly string[] = graph.nodes()
+  const keys = [...new Set(allKeys.map(keyOf))]
   const count = keys.length
   const indexes = new Map(keys.map((key, index) => [key, index]))
   const from: number[] = []
@@ -22,9 +35,35 @@ export function rankNodes(graph: graphlib.Graph): void {
   for (const key of graph.edges()) {
     const { weight, minlen }: { weight: number; minlen: number } =
       graph.edge(key)
+    connect(
+      indexes.get(keyOf(key.v))!,
+      indexes.get(keyOf(key.w))!,
+      weight,
+      minlen
+    )
+  }
+  if (rules !== undefined) {
+    const first = indexes.get(rules.first ?? '')
+    const last = indexes.get(rules.last ?? '')
+    keys.forEach((key, index) => {
+      if (!rules.isNode(key)) return
+      if (first !== undefined && index !== first && index !== last)
+        connect(first, index, 0, 0)
+      if (last !== undefined && index !== last && index !== first)
+        connect(index, last, 0, 0)
+    })
+    // Dagre doubles all lengths, and groups multiply them once more.
+    if (first !== undefined && last !== undefined)
+      connect(first, last, 0, 2 * (graph.graph().nodeRankFactor ?? 1))
+  }
+
+  function connect(
+    source: number,
+    target: number,
+    weight: number,
+    minlen: number
+  ): void {
     const edge = from.length
-    const source = indexes.get(key.v)!
-    const target = indexes.get(key.w)!
     from.push(source)
     to.push(target)
     minLength.push(minlen)
@@ -94,9 +133,8 @@ export function rankNodes(graph: graphlib.Graph): void {
     treeEdgesOf[from[entering]].push(entering)
     treeEdgesOf[to[entering]].push(entering)
   }
-  keys.forEach((key, index) => {
-    graph.node(key).rank = rank[index]
-  })
+  for (const key of allKeys)
+    graph.node(key).rank = rank[indexes.get(keyOf(key))!]
 
   /** Ranks that keep every edge long enough, counted back from the ends. */
   function longestPaths(): Float64Array {

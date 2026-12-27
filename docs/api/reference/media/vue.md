@@ -65,8 +65,8 @@ const nodeCount = useGraphSelector(
 </template>
 ```
 
-Set the height on `Graph` itself, because it does not fill the height of its
-parent. `extent: 'rendered'` also makes room for the labels and the full size of
+The graph fills its parent when the parent has a height. A height on `Graph`
+itself wins. `extent: 'rendered'` also makes room for the labels and the full size of
 the nodes. The plain `fit-to-view-on-layout` attribute fits only the node
 centers, so outer nodes can be cut off.
 
@@ -74,7 +74,8 @@ Without a `layout`, nodes that have no positions are arranged with a force
 layout. Pass `:layout="null"` to place them yourself.
 
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+it is first shown, unless a node is already visible. After a `layout` that you
+pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 
@@ -171,15 +172,23 @@ const closed = ref<readonly string[]>(['data'])
   `default-collapsed-group-ids` and `default-collapsed-node-ids`.
 - `:collapse-controls="false"` removes the buttons.
 - `GraphControls` takes `labels` to translate its names, and its slot adds your
-  own buttons.
+  own buttons. `show-move` adds a button that
+  [moves nodes without dragging](./accessibility-and-input.md#move-nodes-without-dragging).
 - `GraphTimeline` adds a slider with a play button along the bottom and shows
   the graph as it was at one moment. Say when items exist with `node-time` or
   `edge-time`, for example `:node-time="(node) => node.data?.year"`. A function
   returns a number, a `Date` or a span such as `{ from: 2019, to: 2023 }`.
   `@time-change` reports the moment, with dates in milliseconds. A template ref
-  gives `play()`, `pause()` and `setTime()`. It works with every renderer.
+  gives `play()`, `pause()` and `setTime()`. It works with every renderer. With
+  `select-span`, two handles choose
+  [a time range](../guides/timeline.md#select-a-time-range), and `@span-change`
+  reports its start and end.
+- `GraphLegend` explains colors, sizes and lines, for example
+  `:sections="[{ title: 'Kind', scale: colors, nodeValue: (n) => n.data?.kind }]"`.
+  Pointing at an entry highlights its nodes, and a click hides them. See
+  [scales and legends](style-scales.md#show-a-legend).
 - `useGraphView()` returns the handle of the surrounding graph to your own
-  components in the slot. To place the controls, the minimap or the timeline
+  components in the slot. To place the controls, the minimap, the legend or the timeline
   somewhere else, pass them the handle from the `ready` event as `view`.
 
 The minimap, the boxes and the collapse buttons need the Canvas renderer, which
@@ -210,9 +219,19 @@ script:
 - `menu` is a function that gets the node, the edge or the background and returns
   entries such as `{ label: 'Open', onSelect: () => {} }`.
 - Without a slot, `GraphDetails` lists the texts and numbers in `data`.
-- `@result`, `@hidden-change` and `@item-change` report what people do. A template
-  ref gives `focus()` for the search, and `getHidden()` and `setHidden()` for the
-  filter.
+- `@result`, `@hidden-change`, `@ranges-change` and `@item-change` report what people
+  do. A template ref gives `focus()` for the search, and `getHidden()`, `setHidden()`,
+  `getRanges()` and `setRanges()` for the filter.
+- `<GraphHiddenNote />` tells how many items people have hidden and undoes it. Add the
+  entries of `getHideMenuItems` to the context menu.
+- `<GraphStylePicker :fields="fields" />` lets people choose what colors and sizes
+  show. `@choice-change` reports it.
+- `<GraphNeighborhood :node-id="nodeId" :steps="2" direction="out" />` shows only
+  what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
+  edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
+  closed it.
+- `<GraphLoading />` shows a sign while the first layout of a large graph runs.
 
 All options are in [search, filter and inspect](../guides/explore.md).
 
@@ -239,7 +258,7 @@ All options are in [search, filter and inspect](../guides/explore.md).
 
 Props mirror the React `GraphProps` without the callback props: `graph`,
 `graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`,
-`followNewNodes`, `theme`,
+`followNewNodes`, `makeRoom`, `pinnedNodeIds`, `pinOnDrag`, `theme`,
 `interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
 `viewFilters`, `groups`, `collapsedGroupIds`, `defaultCollapsedGroupIds`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
@@ -250,7 +269,7 @@ or a DOM element.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:selection` (for `v-model:selection`), `selection-change`,
-`update:collapsed-group-ids`, `update:collapsed-node-ids`,
+`update:collapsed-group-ids`, `update:collapsed-node-ids`, `update:pinned-node-ids`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`
@@ -272,8 +291,9 @@ With a `selection` prop the component is controlled: user input emits
 `update:selection` and the view only changes when the owner commits it.
 
 A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
-`setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `clearPositionMemory`, `render`,
-`getSelection`, `setSelection` and `clearSelection`.
+`setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `exportSvg`, `runLayout`, `clearPositionMemory`, `render`,
+`getSelection`, `setSelection` and `clearSelection`. Without a `layout`,
+`runLayout` runs the automatic one, which can move every node.
 
 ## Composables
 

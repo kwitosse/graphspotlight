@@ -178,3 +178,16 @@ test('a dragged table takes its lines along', async ({ page }) => {
   await drag([50, 50], [50, 70])
   await expect.poll(picture).not.toBe(before)
 })
+
+test('a saved view brings its notes back', async ({ page }) => {
+  const { picture, status } = await open(page, 'power-cut--mark-up-and-save')
+  const press = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  const marked = await picture()
+  await press('Save view')
+  await press('Remove notes')
+  await expect.poll(picture).not.toBe(marked)
+  await press('Open saved view')
+  await expect(status).toHaveText('Everything is back.')
+  await expect.poll(picture).toBe(marked)
+})

@@ -8,12 +8,12 @@ import type {
   LayoutViewIdentity
 } from '@graphspotlight/layouts'
 import { freezeLayoutGeometrySnapshot } from '@graphspotlight/layouts/runtime'
-import {
-  resolveNodeStyle,
-  type LabelBoundsMeasurer,
-  type NodeStyleInput,
-  type ResolvedTheme
+import type {
+  LabelBoundsMeasurer,
+  NodeStyleInput,
+  ResolvedTheme
 } from '@graphspotlight/renderer'
+import { resolveNodeStyle } from '@graphspotlight/renderer/internal'
 
 const ZERO_PADDING: LayoutPadding = Object.freeze({
   top: 0,

@@ -124,6 +124,7 @@ describe('bounded reusable visual presets', () => {
       const context = drawing(),
         environment = fixture()
       visual.draw(context as unknown as CanvasRenderingContext2D, environment)
+      expect(visual.svg?.(environment).length).toBeGreaterThan(2)
       expect(context.fillRect).toHaveBeenCalledWith(-10, -10, 20, 20)
       expect(context.stroke).toHaveBeenCalled()
       expect(visual.hitTest({ x: 9, y: 9 }, environment)).toBe(true)
@@ -184,6 +185,11 @@ describe('bounded reusable visual presets', () => {
     expect(badged.hitTest({ x: 15, y: 8 }, visual)).toBe(false)
     badged.draw(context as unknown as CanvasRenderingContext2D, visual)
     expect(context.fillText).toHaveBeenCalledWith('3', 12, 0, 6.4)
+    expect(badged.svg?.(visual)).toEqual([
+      ...base.svg!(visual),
+      expect.objectContaining({ type: 'circle', cx: 12, r: 4 }),
+      expect.objectContaining({ type: 'text', text: '3' })
+    ])
     expect(() =>
       withCanvasNodeBadge(base, { x: Infinity, y: 0, radius: 4 })
     ).toThrow('finite')

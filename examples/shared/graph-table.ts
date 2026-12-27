@@ -197,6 +197,7 @@ export function attachInvestigationTable<N, E>(
   let page = 0
   let message = ''
   let renderedRows = ''
+  let keepInViewUntil = 0
   let disposed = false
   const engineToken = () => {
     const view = engine.getViewState()
@@ -346,7 +347,10 @@ export function attachInvestigationTable<N, E>(
         )
       ])
     ])
-    if (renderedRows === signature) return
+    if (renderedRows === signature) {
+      showActiveButton()
+      return
+    }
     renderedRows = signature
     const active = document.activeElement as HTMLElement | null
     const activeKey = body.contains(active) ? active?.dataset.action : undefined
@@ -403,6 +407,7 @@ export function attachInvestigationTable<N, E>(
       (restored ?? (search.disabled ? onlyResults : search)).focus({
         preventScroll: true
       })
+    showActiveButton()
   }
 
   function setTableFilter(enabled: boolean) {
@@ -422,6 +427,13 @@ export function attachInvestigationTable<N, E>(
     render()
   }
 
+  // Texts above the table change with a choice and can move its button away.
+  function showActiveButton() {
+    const active = document.activeElement
+    if (performance.now() < keepInViewUntil && body.contains(active))
+      active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+
   body.addEventListener(
     'click',
     (event) => {
@@ -438,6 +450,8 @@ export function attachInvestigationTable<N, E>(
         type === 'node' ? { type, nodeId: id } : { type, edgeId: id }
       if (action === 'Focus') exploration.focus(target)
       else exploration.select(target)
+      keepInViewUntil = performance.now() + 1000
+      showActiveButton()
     },
     options
   )

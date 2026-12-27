@@ -98,6 +98,17 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     layoutOptions: {
         type: PropType<GraphEngineLayoutOptions>;
     };
+    makeRoom: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    pinOnDrag: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    pinnedNodeIds: {
+        type: PropType<readonly GraphId[]>;
+    };
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
     };
@@ -125,6 +136,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:collapsedGroupIds': (_groupIds: readonly string[]) => boolean;
     'update:collapsedNodeIds': (_nodeIds: readonly GraphId[]) => boolean;
+    'update:pinnedNodeIds': (_nodeIds: readonly GraphId[]) => boolean;
     'update:selection': (_selection: GraphSelectionState) => boolean;
     canvasClick: (_event: GraphCanvasClickEvent) => boolean;
     contextMenu: (_event: GraphContextMenuEvent<any, any>) => boolean;
@@ -233,6 +245,17 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     layoutOptions: {
         type: PropType<GraphEngineLayoutOptions>;
     };
+    makeRoom: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    pinOnDrag: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    pinnedNodeIds: {
+        type: PropType<readonly GraphId[]>;
+    };
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
     };
@@ -258,6 +281,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
 }>> & Readonly<{
     "onUpdate:collapsedGroupIds"?: ((_groupIds: readonly string[]) => any) | undefined;
     "onUpdate:collapsedNodeIds"?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
+    "onUpdate:pinnedNodeIds"?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
     "onUpdate:selection"?: ((_selection: SelectionState) => any) | undefined;
     onCanvasClick?: ((_event: GraphPointerEventBase) => any) | undefined;
     onContextMenu?: ((_event: GraphContextMenuEvent<any, any>) => any) | undefined;
@@ -289,6 +313,8 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     interactive: GraphInputPolicy | boolean;
     itemList: GraphItemListOptions<any, any> | boolean;
     layout: CustomGraphLayout<any, any> | null;
+    makeRoom: boolean;
+    pinOnDrag: boolean;
     tooltip: GraphTooltipContent<any, any> | boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -350,6 +376,10 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
         default: boolean;
         type: BooleanConstructor;
     };
+    showMove: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     showZoom: {
         default: boolean;
         type: BooleanConstructor;
@@ -378,6 +408,10 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
         default: boolean;
         type: BooleanConstructor;
     };
+    showMove: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     showZoom: {
         default: boolean;
         type: BooleanConstructor;
@@ -389,6 +423,7 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
     orientation: "horizontal" | "vertical";
     position: GraphPanelPosition;
     showFitToView: boolean;
+    showMove: boolean;
     showZoom: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -460,6 +495,7 @@ interface GraphEngineLayoutOptions {
     readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
     readonly fitToView?: GraphEngineFitOptions | boolean;
     readonly output?: LayoutOutputRequest;
+    readonly animate?: GraphAnimationOptions | boolean;
 }
 
 // GraphExpose @experimental
@@ -471,6 +507,7 @@ interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
     fitToView(options?: GraphEngineFitOptions): ViewportState | null;
     centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean;
     exportImage(options?: GraphImageExportOptions): GraphImageExport | null;
+    exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null;
     runLayout(options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
     clearPositionMemory(): void;
     render(): void;
@@ -493,12 +530,23 @@ const GraphFilter: import("vue").DefineComponent<import("vue").ExtractPropTypes<
         default: boolean;
         type: BooleanConstructor;
     };
+    defaultRanges: {
+        type: PropType<GraphFilterRanges>;
+    };
     facets: {
         required: true;
         type: PropType<FilterOptions["facets"]>;
     };
+    hideUnconnected: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     labels: {
         type: PropType<GraphFilterTexts>;
+    };
+    others: {
+        default: string;
+        type: PropType<"fade" | "hide">;
     };
     position: {
         default: string;
@@ -511,6 +559,7 @@ const GraphFilter: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     hiddenChange: (_hidden: GraphFilterHidden) => true;
+    rangesChange: (_ranges: GraphFilterRanges) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     defaultHidden: {
         type: PropType<GraphFilterHidden>;
@@ -519,12 +568,23 @@ const GraphFilter: import("vue").DefineComponent<import("vue").ExtractPropTypes<
         default: boolean;
         type: BooleanConstructor;
     };
+    defaultRanges: {
+        type: PropType<GraphFilterRanges>;
+    };
     facets: {
         required: true;
         type: PropType<FilterOptions["facets"]>;
     };
+    hideUnconnected: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     labels: {
         type: PropType<GraphFilterTexts>;
+    };
+    others: {
+        default: string;
+        type: PropType<"fade" | "hide">;
     };
     position: {
         default: string;
@@ -535,8 +595,11 @@ const GraphFilter: import("vue").DefineComponent<import("vue").ExtractPropTypes<
     };
 }>> & Readonly<{
     onHiddenChange?: ((_hidden: Readonly<Record<string, readonly string[]>>) => any) | undefined;
+    onRangesChange?: ((_ranges: Readonly<Record<string, import("@graphspotlight/engine").GraphFilterRange>>) => any) | undefined;
 }>, {
     defaultOpen: boolean;
+    hideUnconnected: boolean;
+    others: "fade" | "hide";
     position: Placement;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
@@ -544,6 +607,8 @@ const GraphFilter: import("vue").DefineComponent<import("vue").ExtractPropTypes<
 interface GraphFilterExpose {
     getHidden(): GraphFilterHidden;
     setHidden(hidden: GraphFilterHidden): void;
+    getRanges(): GraphFilterRanges;
+    setRanges(ranges: GraphFilterRanges): void;
 }
 
 // GraphFilterFacet
@@ -552,11 +617,57 @@ interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
     readonly id?: string;
     readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue;
     readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
+    readonly range?: boolean;
     readonly formatValue?: (value: string) => string;
 }
 
 // GraphFilterHidden
 type GraphFilterHidden = Readonly<Record<string, readonly string[]>>;
+
+// GraphFilterRange
+type GraphFilterRange = readonly [
+    from: number | null,
+    to: number | null
+];
+
+// GraphFilterRanges
+type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
+
+// GraphHiddenItems
+type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
+
+// GraphHiddenNote @experimental
+const GraphHiddenNote: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    labels: {
+        type: PropType<GraphHiddenNoteTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<"bottom" | Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    hiddenItemsChange: (_items: GraphHiddenItems) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    labels: {
+        type: PropType<GraphHiddenNoteTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<"bottom" | Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onHiddenItemsChange?: ((_items: Readonly<Required<import("@graphspotlight/engine").GraphItemIds>>) => any) | undefined;
+}>, {
+    position: "bottom" | Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphHoverTarget @experimental
 type GraphHoverTarget = HoverTarget;
@@ -619,8 +730,111 @@ type GraphItem<NodeData = unknown, EdgeData = unknown> = {
     readonly type: 'node';
 };
 
+// GraphItemIds
+interface GraphItemIds {
+    readonly nodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
+}
+
 // GraphItemTime
-type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
+
+// GraphLegend @experimental
+const GraphLegend: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+    };
+    labels: {
+        type: PropType<GraphLegendTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<GraphPanelPosition>;
+    };
+    sections: {
+        required: true;
+        type: PropType<LegendOptions["sections"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+    };
+    labels: {
+        type: PropType<GraphLegendTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<GraphPanelPosition>;
+    };
+    sections: {
+        required: true;
+        type: PropType<LegendOptions["sections"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{}>, {
+    position: GraphPanelPosition;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphLegendItem
+interface GraphLegendItem<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly color?: string;
+    readonly size?: number;
+    readonly dashed?: boolean;
+    readonly node?: (node: GraphNode<NodeData>) => boolean;
+    readonly edge?: (edge: GraphEdge<EdgeData>) => boolean;
+}
+
+// GraphLegendScale
+interface GraphLegendScale {
+    readonly legend: readonly {
+        readonly input: number | string | null;
+        readonly kind: 'missing' | 'value';
+        readonly output: number | string;
+    }[];
+}
+
+// GraphLegendSection
+interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
+    readonly title?: string;
+    readonly scale?: GraphLegendScale;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => unknown;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => unknown;
+    readonly format?: (value: number | string | null) => string;
+    readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
+}
+
+// GraphLoading @experimental
+const GraphLoading: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    delayMs: {
+        type: NumberConstructor;
+    };
+    labels: {
+        type: PropType<GraphLoadingTexts>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    delayMs: {
+        type: NumberConstructor;
+    };
+    labels: {
+        type: PropType<GraphLoadingTexts>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphLongPressEvent @experimental
 interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEventBase {
@@ -696,6 +910,65 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
     width: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
+// GraphNeighborhood @experimental
+const GraphNeighborhood: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    direction: {
+        default: string;
+        type: PropType<GraphNeighborhoodDirection>;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    nodeId: {
+        type: PropType<GraphId | null>;
+    };
+    others: {
+        default: string;
+        type: PropType<"fade" | "hide">;
+    };
+    steps: {
+        default: number;
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    direction: {
+        default: string;
+        type: PropType<GraphNeighborhoodDirection>;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    nodeId: {
+        type: PropType<GraphId | null>;
+    };
+    others: {
+        default: string;
+        type: PropType<"fade" | "hide">;
+    };
+    steps: {
+        default: number;
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{}>, {
+    direction: GraphNeighborhoodDirection;
+    fitToView: boolean;
+    others: "fade" | "hide";
+    steps: number;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphNeighborhoodDirection
+type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
+
 // GraphNodeClickEvent @experimental
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly nodeId: GraphId;
@@ -752,6 +1025,74 @@ interface GraphPointerEventBase {
     readonly viewport: ViewportState;
     readonly nativeEvent: MouseEvent | PointerEvent | WheelEvent;
 }
+
+// GraphPopover @experimental
+const GraphPopover: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    edgeId: {
+        type: PropType<GraphId | null>;
+    };
+    fields: {
+        default: undefined;
+        type: BooleanConstructor;
+    };
+    header: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphPopoverTexts>;
+    };
+    nodeId: {
+        type: PropType<GraphId | null>;
+    };
+    side: {
+        default: string;
+        type: PropType<GraphPopoverSide>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    close: () => true;
+    itemChange: (_item: Item | null) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    edgeId: {
+        type: PropType<GraphId | null>;
+    };
+    fields: {
+        default: undefined;
+        type: BooleanConstructor;
+    };
+    header: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphPopoverTexts>;
+    };
+    nodeId: {
+        type: PropType<GraphId | null>;
+    };
+    side: {
+        default: string;
+        type: PropType<GraphPopoverSide>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onClose?: (() => any) | undefined;
+    onItemChange?: ((_item: Item | null) => any) | undefined;
+}>, {
+    fields: boolean;
+    header: boolean;
+    side: GraphPopoverSide;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphPopoverSide
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphRendererFactory @experimental
 type GraphRendererFactory<N = unknown, E = unknown> = () => GraphRenderer<N, E>;
@@ -832,10 +1173,148 @@ interface GraphSelectorOptions<Value> {
     readonly isEqual?: (previous: Value, next: Value) => boolean;
 }
 
+// GraphStyleChoice
+interface GraphStyleChoice {
+    readonly colorBy: string | null;
+    readonly sizeBy: string | null;
+}
+
+// GraphStyleField
+interface GraphStyleField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly transform?: 'linear' | 'log';
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphStylePicker @experimental
+const GraphStylePicker: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    colors: {
+        type: PropType<PickerOptions["colors"]>;
+    };
+    connections: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultColorBy: {
+        type: PropType<string | null>;
+    };
+    defaultSizeBy: {
+        type: PropType<string | null>;
+    };
+    fields: {
+        required: true;
+        type: PropType<PickerOptions["fields"]>;
+    };
+    gradient: {
+        type: PropType<PickerOptions["gradient"]>;
+    };
+    labels: {
+        type: PropType<GraphStylePickerTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    choiceChange: (_choice: GraphStyleChoice) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    colors: {
+        type: PropType<PickerOptions["colors"]>;
+    };
+    connections: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultColorBy: {
+        type: PropType<string | null>;
+    };
+    defaultSizeBy: {
+        type: PropType<string | null>;
+    };
+    fields: {
+        required: true;
+        type: PropType<PickerOptions["fields"]>;
+    };
+    gradient: {
+        type: PropType<PickerOptions["gradient"]>;
+    };
+    labels: {
+        type: PropType<GraphStylePickerTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onChoiceChange?: ((_choice: GraphStyleChoice) => any) | undefined;
+}>, {
+    connections: boolean;
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphStylePickerExpose @experimental
+interface GraphStylePickerExpose {
+    getChoice(): GraphStyleChoice;
+    setChoice(choice: Partial<GraphStyleChoice>): void;
+}
+
 // GraphStyleRules
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphSvgExport
+interface GraphSvgExport {
+    readonly styleTransitions?: StyleTransitionReport;
+    readonly edgeFlow?: EdgeFlowReport;
+    readonly edgeCrossings?: EdgeCrossingReport;
+    readonly type: 'image/svg+xml';
+    readonly svg: string;
+    readonly dataUrl: string;
+    readonly width: number;
+    readonly height: number;
+    readonly scale?: number;
+    readonly viewBox: readonly [
+        number,
+        number,
+        number,
+        number
+    ];
+    readonly scope: 'graph' | 'selection' | 'viewport';
+    readonly empty: boolean;
+    readonly omittedLayerIds: readonly string[];
+    readonly includedLayerIds: readonly string[];
+    readonly unboundedLayerIds: readonly string[];
+    readonly omittedVisuals: readonly GraphSvgVisualReference[];
+    readonly rasterVisualIds: readonly GraphSvgVisualReference[];
+    readonly containsRasterImages: boolean;
+    readonly fontFamilies: readonly string[];
+    readonly labelPlacementBudget?: {
+        readonly omittedCount: number;
+        readonly reason: 'time' | 'work';
+    };
+}
+
+// GraphSvgExportOptions
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+    readonly scale?: number;
+    readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
+    readonly maxElements?: number;
+    readonly maxBytes?: number;
+    readonly maxRasterPixels?: number;
+    readonly includeLabelPlacementBudget?: boolean;
 }
 
 // GraphTime
@@ -853,6 +1332,13 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
         default: boolean;
         type: BooleanConstructor;
     };
+    compareSelection: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultSpan: {
+        type: PropType<TimelineOptions["defaultSpan"]>;
+    };
     defaultTime: {
         type: PropType<GraphTime>;
     };
@@ -873,6 +1359,10 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
     };
     range: {
         type: PropType<TimelineOptions["range"]>;
+    };
+    selectSpan: {
+        default: boolean;
+        type: BooleanConstructor;
     };
     step: {
         type: NumberConstructor;
@@ -884,11 +1374,22 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     playingChange: (_playing: boolean) => true;
+    spanChange: (_span: readonly [
+        number,
+        number
+    ]) => true;
     timeChange: (_time: number) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     autoPlay: {
         default: boolean;
         type: BooleanConstructor;
+    };
+    compareSelection: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultSpan: {
+        type: PropType<TimelineOptions["defaultSpan"]>;
     };
     defaultTime: {
         type: PropType<GraphTime>;
@@ -911,6 +1412,10 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
     range: {
         type: PropType<TimelineOptions["range"]>;
     };
+    selectSpan: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     step: {
         type: NumberConstructor;
     };
@@ -919,9 +1424,15 @@ const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropType
     };
 }>> & Readonly<{
     onPlayingChange?: ((_playing: boolean) => any) | undefined;
+    onSpanChange?: ((_span: readonly [
+        number,
+        number
+    ]) => any) | undefined;
     onTimeChange?: ((_time: number) => any) | undefined;
 }>, {
     autoPlay: boolean;
+    compareSelection: boolean;
+    selectSpan: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphTimelineExpose @experimental
@@ -931,6 +1442,14 @@ interface GraphTimelineExpose {
     isPlaying(): boolean;
     getTime(): number | null;
     setTime(time: GraphTime): void;
+    getSpan(): readonly [
+        number,
+        number
+    ] | null;
+    setSpan(span: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
 }
 
 // GraphTooltipContent
@@ -962,6 +1481,8 @@ interface GraphViewGroup {
     readonly nodeIds?: readonly GraphId[];
     readonly label?: string;
     readonly attributes?: Readonly<GraphAttributes>;
+    readonly style?: GraphGroupStyle;
+    summary?(nodes: readonly GraphNode[]): string;
 }
 
 // HighlightNeighborsTrigger
@@ -997,6 +1518,8 @@ interface RenderThemeInput {
     readonly edge?: EdgeStyleInput;
     readonly label?: LabelStyleInput;
     readonly edgeLabel?: LabelStyleInput;
+    readonly denseEdge?: Partial<DenseEdgeStyle> | false;
+    readonly pin?: NodeBadge | false;
 }
 
 // SelectionState
@@ -1004,6 +1527,9 @@ interface SelectionState {
     readonly selectedNodeIds: readonly GraphId[];
     readonly selectedEdgeIds: readonly GraphId[];
 }
+
+// getHideMenuItems
+function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
 // resolveInteractionOptions @experimental
 function resolveInteractionOptions(input: GraphInteractionOptions | boolean | undefined): Required<GraphInputPolicy>;
@@ -1027,11 +1553,17 @@ type FilterOptions = GraphFilterOptions<any, any>;
 // Item
 type Item = GraphItem<any, any>;
 
+// LegendOptions
+type LegendOptions = GraphLegendOptions<any, any>;
+
 // MarkedRaw
 type MarkedRaw = ReturnType<typeof markRaw<object>>;
 
 // MenuOptions
 type MenuOptions = GraphContextMenuOptions<any, any>;
+
+// PickerOptions
+type PickerOptions = GraphStylePickerOptions<any, any>;
 
 // Placement
 type Placement = 'static' | GraphPanelPosition;

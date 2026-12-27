@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, caption, find, fixedChart, goBack, historyGraph, liveOrders, orders, orgChart, outsideControls, outsideOverview, overview, ownedDetails, ownedFilter, ownedGraph, ownedSearch, panel, parts, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideSearch, timeline, togglePlaying, toggleShop, withMail } from './graphs'
+  import { advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphMinimap, GraphPanel, GraphSearch, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphHiddenNote, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPopover, GraphSearch, GraphStylePicker, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -13,6 +13,9 @@
   let playing = $state(false)
   let dated = $state.raw<GraphEngine | null>(null)
   let slider = $state<ReturnType<typeof GraphTimeline>>()
+  let network = $state.raw<GraphEngine | null>(null)
+  let years = $state.raw<readonly [number, number]>(firstPeriod)
+  let periodSlider = $state<ReturnType<typeof GraphTimeline>>()
   let fixed = $state.raw<GraphEngine | null>(null)
   let live = $state.raw(orders)
   let selection = $state.raw<GraphProps['selection']>()
@@ -21,8 +24,15 @@
   let chosen = $state('None')
   let inspected = $state.raw<GraphEngine | null>(null)
   let open = $state(false)
+  let shown = $state('None')
+  let tour = $state<string | null>(null)
+  let called = $state.raw<GraphEngine | null>(null)
+  let onlyPayments = $state(false)
   let search = $state<ReturnType<typeof GraphSearch>>()
   let filter = $state<ReturnType<typeof GraphFilter>>()
+  let change = $state('None')
+  let loadFilter = $state<ReturnType<typeof GraphFilter>>()
+  let picker = $state<ReturnType<typeof GraphStylePicker>>()
 </script>
 
 <h1>Groups, controls and trees in Svelte</h1>
@@ -31,7 +41,7 @@
 <div class="graph">
   <Graph {...serviceMap(closedGroups, (ids) => (closedGroups = ids))}>
     <GraphPanel {...panel}><CenterButton /></GraphPanel>
-    <GraphControls />
+    <GraphControls showMove />
     <GraphMinimap {...overview} />
   </Graph>
 </div>
@@ -67,6 +77,23 @@
 <button type="button" onclick={() => slider && togglePlaying(slider)}>{playing ? 'Pause' : 'Play'} the history</button>
 <output aria-label="Shown year">{year}</output>
 
+<h2>Explain colors and lines</h2>
+<div class="graph">
+  <Graph {...networkGraph((ready) => (network = ready))}>
+    <GraphLegend {...kindLegend} />
+  </Graph>
+</div>
+<GraphLegend {...lineLegend(network)} />
+
+<h2>Select a period</h2>
+<div class="graph">
+  <Graph {...periodGraph}>
+    <GraphTimeline bind:this={periodSlider} {...period((span) => (years = span))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => periodSlider && moveOn(periodSlider)}>One year later</button>
+<output aria-label="Shown period">{years.join(' to ')}</output>
+
 <h2>Find, filter and inspect</h2>
 {#snippet team(item: GraphItem)}{advice(item)}{/snippet}
 <div class="graph">
@@ -75,21 +102,56 @@
     <GraphFilter bind:this={filter} {...ownedFilter((text) => (chosen = text))} />
     <GraphDetails {...ownedDetails(team)} />
     <GraphContextMenu {...runbookMenu((text) => (chosen = text))} />
+    {#if onlyPayments}<GraphNeighborhood {...aroundPayments} />{/if}
   </Graph>
 </div>
 <button type="button" onclick={() => search && find(search)}>Find a service</button>
 <button type="button" onclick={() => filter && toggleShop(filter)}>Only finance</button>
+<button type="button" onclick={() => (onlyPayments = !onlyPayments)}>Only what leads to payments</button>
 <output aria-label="Chosen entry">{chosen}</output>
 
 <h2>Inspect next to the graph</h2>
 <GraphSearch {...sideSearch(inspected)} />
 <GraphFilter {...sideFilter(inspected)} />
+<GraphStylePicker {...sidePicker(inspected)} />
+<GraphHiddenNote {...sideNote(inspected)} />
 <div class="graph">
   <Graph {...ownedGraph} ariaLabel="Inspected services" onready={(ready) => (inspected = ready)} />
 </div>
 <GraphDetails {...sideDetails(inspected, (item) => (open = item !== null))} />
 <GraphContextMenu {...sideMenu(inspected)} />
+<GraphNeighborhood {...sideNeighborhood(inspected, open)} />
 <output aria-label="Details open">{open}</output>
+
+<h2>Narrow down and color by data</h2>
+<div class="graph">
+  <Graph {...machineGraph}>
+    <GraphStylePicker bind:this={picker} {...machinePicker((text) => (change = text))} />
+    <GraphFilter bind:this={loadFilter} {...machineFilter((text) => (change = text))} />
+    <GraphContextMenu {...hideMenu} />
+    <GraphHiddenNote {...machineNote((text) => (change = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => loadFilter && toggleBusy(loadFilter)}>Busy machines only</button>
+<button type="button" onclick={() => picker && toggleColor(picker)}>Color by hall or load</button>
+<output aria-label="Last change">{change}</output>
+
+<h2>Show a popover at a node</h2>
+{#snippet owner(item: GraphItem)}{advice(item)}{/snippet}
+{#snippet moment()}One moment{/snippet}
+<div class="graph">
+  <Graph {...ownedGraph} ariaLabel="Services with a popover">
+    <GraphLoading {...waiting(moment)} />
+    <GraphPopover {...ownedPopover(owner, tour, () => (tour = null), (text) => (shown = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => (tour = 'ledger')}>Point at the ledger</button>
+<output aria-label="Popover at">{shown}</output>
+<div class="graph around">
+  <Graph {...ownedGraph} ariaLabel="Services with a marked call" onready={(ready) => (called = ready)} />
+  <GraphLoading {...outsideLoading(called)} />
+  <GraphPopover {...outsidePopover(called)} />
+</div>
 
 <h2>Live data, clicks and menus</h2>
 <div class="graph">
@@ -107,6 +169,7 @@
 
 <style>
   .graph { height: 26rem; border: 1px solid; }
+  .around { position: relative; }
   .outside { position: relative; height: 3.5rem; }
   .overview { height: 8rem; }
 </style>

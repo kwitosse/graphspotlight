@@ -8,7 +8,7 @@ import {
   createTreeLayout
 } from '@graphspotlight/layouts'
 import {
-  CanvasGraphRenderer,
+  OnDemandCanvasGraphRenderer,
   type SlimCanvasGraphRenderer
 } from '@graphspotlight/renderer'
 import {
@@ -130,6 +130,54 @@ describe('controls inside the graph', () => {
     expect(ref.current!.getViewport()!.zoom).toBeCloseTo(before)
     await click('Show whole graph')
     expect(onViewportChange).toHaveBeenCalledTimes(3)
+  })
+
+  it('moves the selected node without a drag', async () => {
+    const onSelectionChange = vi.fn()
+    await render({
+      defaultSelection: { selectedNodeIds: ['web'] },
+      onSelectionChange,
+      children: React.createElement(GraphControls, {
+        showMove: true,
+        labels: { move: 'Verschieben', moved: ({ x }) => `${x} nach rechts` }
+      })
+    })
+    const move = button('Verschieben')!
+    const web = () => ref.current!.getEngine()!.store.getNode('web')!.position!
+    const before = web()
+    expect(move.getAttribute('aria-disabled')).toBeNull()
+    await click('Verschieben')
+    expect(move.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => {
+      move.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      )
+    })
+    expect(web().x).toBeGreaterThan(before.x)
+    expect(container.querySelector('[role=status]')!.textContent).toMatch(
+      /^\d+ nach rechts$/
+    )
+    const canvas = container.querySelector('canvas')!
+    await act(async () => {
+      for (const type of ['pointerdown', 'pointerup'])
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 300,
+            clientY: 200
+          })
+        )
+    })
+    await settle()
+    const { center } = ref.current!.getViewport()!
+    expect(web().x).toBeCloseTo(center.x)
+    expect(web().y).toBeCloseTo(center.y)
+    expect(move.getAttribute('aria-pressed')).toBe('false')
+    expect(onSelectionChange).not.toHaveBeenCalled()
+    await render({ children: React.createElement(GraphControls) })
+    expect(button('Verschieben')).toBeNull()
   })
 
   it('stops at the largest zoom without losing the focused button', async () => {
@@ -299,6 +347,54 @@ describe('groups as a prop', () => {
       expect(overlaps()).toBe(0)
     })
 
+    it('arranges groups that are switched on after the first load', async () => {
+      for (const own of [layout, undefined]) {
+        await render({ graph: process, layout: own })
+        await render({ graph: process, layout: own, groups: teams })
+        expect(overlaps()).toBe(0)
+        await render({ graph: process, layout: own })
+      }
+    })
+
+    it('does not move nodes that the app has placed', async () => {
+      const placed = {
+        ...process,
+        nodes: steps.map((id, x) => ({ id, position: { x: x * 9, y: 0 } }))
+      }
+      const places = () =>
+        ref
+          .current!.getEngine()!
+          .snapshot()
+          .nodes.map(({ position }) => position!.x)
+      await render({ graph: placed })
+      await render({ graph: placed, groups: teams })
+      expect(places()).toEqual([0, 9, 18, 27, 36, 45])
+      await render({ graph: placed, groups: teams, layout: null })
+      await act(async () => {
+        expect(await ref.current!.runLayout()).toBeNull()
+      })
+      expect(places()).toEqual([0, 9, 18, 27, 36, 45])
+    })
+
+    it('runs the automatic layout on request', async () => {
+      const stacked = {
+        ...process,
+        nodes: steps.map((id) => ({ id, position: { x: 0, y: 0 } }))
+      }
+      await render({ graph: stacked, groups: teams })
+      expect(overlaps()).toBeGreaterThan(0)
+      await act(async () => {
+        expect(await ref.current!.runLayout()).not.toBeNull()
+      })
+      expect(overlaps()).toBe(0)
+      // A second request replaces the first one.
+      await act(async () => {
+        const first = ref.current!.runLayout().catch(() => null)
+        await Promise.all([first, ref.current!.runLayout()])
+      })
+      expect(overlaps()).toBe(0)
+    })
+
     it('makes room again when an old group opens in a newer picture', async () => {
       await render({
         graph: process,
@@ -429,7 +525,7 @@ describe('collapsible trees', () => {
           ...more.map((id) => ({ id, source: 'left', target: id }))
         ]
       },
-      layout: createTreeLayout(),
+      layout: createHierarchicalLayout(),
       collapsible: true,
       defaultCollapsedNodeIds: ['left']
     })
@@ -527,7 +623,7 @@ describe('labels of the default renderer', () => {
     expect(labels()).toEqual(every)
     const draw = vi.spyOn(ref.current!.getEngine()!, 'render')
     const setLabels = vi.spyOn(
-      CanvasGraphRenderer.prototype as SlimCanvasGraphRenderer,
+      OnDemandCanvasGraphRenderer.prototype as SlimCanvasGraphRenderer,
       'setLabels'
     )
     await render({ graph: close, labels: { mode: 'all' } })
@@ -571,5 +667,82 @@ describe('preserved positions with open groups', () => {
     // The box reaches 28 pixels past the circles, and 12 more for its name.
     const inside = x > 40 && x < 260 && y > -72 && y < 60
     expect(inside).toBe(false)
+  })
+})
+
+describe('animated layouts', () => {
+  const frame = () =>
+    act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    })
+  const show = (props: Partial<GraphProps>) =>
+    act(async () =>
+      root.render(
+        React.createElement(
+          React.StrictMode,
+          null,
+          React.createElement(Graph, { graph: tree, ref, ...props })
+        )
+      )
+    )
+  const animation = () => ref.current!.getEngine()!.getDiagnostics().runtime
+  const drawn = (id: string) => {
+    const engine = ref.current!.getEngine()!
+    return engine.pickFocused({ type: 'node', id }, true)?.screenPoint
+  }
+
+  it('moves to a new layout prop and reports the final camera once', async () => {
+    const onViewportChange = vi.fn()
+    const props = {
+      graph: tree,
+      onViewportChange,
+      layoutOptions: { animate: { durationMs: 200 }, fitToView: true }
+    }
+    await render({ ...props, layout: createTreeLayout({ direction: 'TB' }) })
+    expect(animation().animation).toBe(false)
+    onViewportChange.mockClear()
+
+    await show({
+      ...props,
+      layout: createHierarchicalLayout({ direction: 'LR' })
+    })
+    await frame()
+    expect(animation().animation).toBe(true)
+    expect(onViewportChange).toHaveBeenCalledOnce()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 260)))
+    expect(animation()).toMatchObject({ animation: false, motionOwners: 0 })
+    expect(onViewportChange).toHaveBeenCalledOnce()
+    const { center, zoom } = ref.current!.getViewport()!
+    expect(onViewportChange.mock.calls[0]![0]).toMatchObject({ center, zoom })
+  })
+
+  it('keeps the opened node under the pointer while its branch grows', async () => {
+    // Three children make the branch wider, so the layout moves its parent.
+    const more = ['leaf2', 'leaf3']
+    const props = {
+      graph: {
+        nodes: [...tree.nodes, ...more.map((id) => ({ id, label: id }))],
+        edges: [
+          ...tree.edges,
+          ...more.map((id) => ({ id, source: 'left', target: id }))
+        ]
+      },
+      layout: createTreeLayout({ direction: 'TB' }),
+      layoutOptions: { animate: { durationMs: 150 } },
+      collapsible: true
+    }
+    await render({ ...props, collapsedNodeIds: ['left'] })
+    const before = drawn('left')!
+    await show({ ...props, collapsedNodeIds: [] })
+    let moving = 0
+    for (let index = 0; index < 40; index++) {
+      if (animation().animation) moving++
+      const { x, y } = drawn('left')!
+      expect(x).toBeCloseTo(before.x, 3)
+      expect(y).toBeCloseTo(before.y, 3)
+      await frame()
+    }
+    expect(moving).toBeGreaterThan(2)
+    expect(visible()).toContain('leaf')
   })
 })

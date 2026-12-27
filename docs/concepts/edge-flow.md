@@ -28,6 +28,12 @@ renderer.setEdgeFlowPaused(true)
 const report = renderer.getEdgeFlowReport()
 ```
 
+`Graph` and the other framework components load the code for the flow with the
+first `setEdgeFlow` call. The dots appear a moment later, and until then
+`getEdgeFlowReport()` returns null. Invalid options are then reported as an
+uncaught error. A `new CanvasGraphRenderer()` of your own has the code from the
+start and throws at once.
+
 The default is off. Owner IDs follow Core's `String(id)` normalization, including
 valid empty strings; duplicate numeric/string aliases reject. The source context
 is synchronous and pure. Source existence, original view provenance and directed

@@ -2,7 +2,9 @@
 
 GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svelte, Angular and plain TypeScript. It handles layout, pan, zoom, drag and selection. The app keeps its data, its panels and its business logic.
 
-This file holds the rules, a complete starter for each framework and copyable recipes for this version. More documentation: https://graphspotlight.dev/docs/
+This file holds the rules, a complete starter without a framework and copyable recipes for this version. More documentation: https://graphspotlight.dev/docs/
+
+Sections, to search for when the file is too long to read at once: Before you write code · Packages · Your first TypeScript graph · 1. Install · 2. Draw the graph · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
 
 ## Before you write code
 
@@ -13,18 +15,27 @@ This file holds the rules, a complete starter for each framework and copyable re
   An edge has `id`, `source`, `target` and `directed: true` for an arrow.
 - Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
   with `styleRules`, or with the style attribute shown under "Draw nodes as
-  cards".
+  cards". The console names such a field once.
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
-- The graph fills its element. Give it a height, or it stays blank.
+- The graph fills its parent. Give the parent or the graph a height, or it stays
+  blank.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
   every render and can arrange the graph again.
 - Set `graphUpdatePolicy="preserve"` when data is added later.
   Without it, a new `graph` object arranges and frames everything
   again.
+  Add `makeRoom` to let nearby nodes move aside for new ones.
+- To keep nodes in place through new layouts and data, use `pinOnDrag` or
+  `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
+  yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
-  come back in the same place.
+  come back in the same place. In Vue, Svelte and Angular, read the changing
+  value before you build the predicate, as shown in the starter. The predicate
+  runs later, so a value that is only read inside it does not count as used.
+- For cards made of your own React components, use `renderNode`. Do not build
+  layers or renderers for them.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
@@ -34,6 +45,25 @@ This file holds the rules, a complete starter for each framework and copyable re
   `GraphDetails` or `GraphContextMenu items={(target) => [{ label, onSelect }]}`
   inside `Graph`. Do not build them yourself. Angular has
   `graphspotlight-search`, `-filter`, `-details` and `-context-menu`.
+- For a number or a date, set `range: true` on the facet of `GraphFilter`. It shows
+  bars and two handles. Do not build a slider.
+- To let people hide nodes or keep only some, use
+  `GraphContextMenu items={(target, engine) => getHideMenuItems(engine, target)}` and
+  `GraphHiddenNote`. In code, call `engine.hideItems({ nodeIds })`, `showOnlyItems`,
+  `showAllItems` or `undoHide`. Angular has `graphspotlight-hidden-note`.
+- To let people choose what colors and sizes show, put
+  `GraphStylePicker fields={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`
+  inside `Graph`, with `fields` outside the component. It brings its legend. Angular has
+  `graphspotlight-style-picker`.
+- To show only what is within some steps of a node, upstream or downstream, put
+  `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
+  `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.
+  Angular has `graphspotlight-neighborhood`.
+- To show your own content at a node or edge, put `GraphPopover` inside `Graph`,
+  with a function `(item) => …` as child. It opens for the selected item, or for
+  `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
+  gets its first layout, add `GraphLoading`. Angular has `graphspotlight-popover`
+  and `-loading`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
@@ -47,7 +77,8 @@ This file holds the rules, a complete starter for each framework and copyable re
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
-- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. Add
+- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. `tooltip`
+  alone shows nothing for a node whose name is visible. Pass a function for more. Add
   `highlightNeighborsOn="selection"` to keep it after a click. For a
   graph inside a scrolling page, set `interactive={{ wheelAction: 'page' }}`.
 - Without React, `createGraphEngine` holds the graph, `CanvasGraphRenderer`
@@ -69,147 +100,12 @@ This file holds the rules, a complete starter for each framework and copyable re
 - `@graphspotlight/svelte`: `Graph` for Svelte.
 - `@graphspotlight/angular`: `Graph` for Angular.
 - `@graphspotlight/analytics`: paths, centrality and communities.
+- `@graphspotlight/editing`: draw connections, undo and redo, move edges, clipboard. Install it extra.
+- `@graphspotlight/adapter-neo4j`: turn Neo4j and Cypher results into a graph.
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
 - `@graphspotlight/adapter-diagram`: open Mermaid flowcharts and Graphviz DOT files.
 - `@graphspotlight/layer-minimap`: an overview map.
 - `@graphspotlight/renderer-webgl`: WebGL drawing for very large graphs.
-
-## Your first React graph
-
-Draw a small service map with the `Graph` component, select a service and
-replace the data with your own.
-
-### 1. Install
-
-In an existing React app:
-
-```sh
-npm install @graphspotlight/react @graphspotlight/layouts
-```
-
-For a new app, run `npm create vite@latest my-graph -- --template react-ts`
-first and install the packages inside `my-graph`.
-
-[Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
-to try it without installing anything.
-
-### 2. Draw the graph
-
-These three files are the whole example. Copy them into `src/`.
-
-`src/main.tsx`:
-
-```tsx
-import { StrictMode, useState } from 'react'
-import { createRoot } from 'react-dom/client'
-import { Graph } from '@graphspotlight/react'
-import { createHierarchicalLayout } from '@graphspotlight/layouts'
-import { describe, graph } from './graph'
-import './style.css'
-
-// The layout runs again only when its options change.
-const layout = createHierarchicalLayout({ nodeSpacing: 100 })
-
-function App() {
-  const [details, setDetails] = useState(describe([]))
-  return (
-    <>
-      <Graph
-        className="graph"
-        graph={graph}
-        layout={layout}
-        fitToViewOnLayout={{ padding: 32, extent: 'rendered' }}
-        ariaLabel="Service map"
-        onSelectionChange={({ selectedNodeIds }) =>
-          setDetails(describe(selectedNodeIds))
-        }
-      />
-      <p className="details" aria-live="polite">
-        {details}
-      </p>
-    </>
-  )
-}
-
-createRoot(document.querySelector('#root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-)
-```
-
-`src/graph.ts`:
-
-```ts
-/** Replace these records with your own. Keep the IDs stable and unique. */
-export const graph = {
-  nodes: [
-    { id: 'web', label: 'Web shop' },
-    { id: 'gateway', label: 'Gateway' },
-    { id: 'checkout', label: 'Checkout' },
-    { id: 'catalog', label: 'Catalog' },
-    { id: 'orders', label: 'Orders' },
-    { id: 'payments', label: 'Payments' },
-    { id: 'database', label: 'Database' }
-  ],
-  edges: [
-    ['web', 'gateway'],
-    ['gateway', 'checkout'],
-    ['gateway', 'catalog'],
-    ['checkout', 'orders'],
-    ['checkout', 'payments'],
-    ['orders', 'database'],
-    ['catalog', 'database']
-  ].map(([source, target]) => ({
-    id: `${source}-${target}`,
-    source: source!,
-    target: target!,
-    directed: true
-  }))
-}
-
-const label = (id: unknown) =>
-  graph.nodes.find((node) => node.id === id)?.label ?? String(id)
-
-/** Text for the panel next to the graph. */
-export function describe(selectedIds: readonly unknown[]): string {
-  if (selectedIds.length === 0) return 'Select a service.'
-  return selectedIds
-    .map((id) => {
-      const calls = graph.edges
-        .filter((edge) => edge.source === id)
-        .map((edge) => label(edge.target))
-      return `${label(id)} calls ${calls.join(' and ') || 'no other service'}.`
-    })
-    .join(' ')
-}
-```
-
-`src/style.css`:
-
-```css
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-}
-
-/* The graph needs a height. Without one the canvas stays blank. */
-.graph {
-  width: 100%;
-  height: 70vh;
-}
-
-.details {
-  padding: 1rem;
-}
-```
-
-Run `npm run dev` and click a service. The text below the graph names the
-services it calls. If the graph stays blank, check that the element has a
-height and that every node has a unique ID.
-
-Keep the graph object outside the component or memoize it. A new graph object
-loads the data and arranges the nodes again.
 
 ## Your first TypeScript graph
 
@@ -369,186 +265,6 @@ the renderer draws it, a layout places the nodes and `attachGraphInput` adds
 panning, zooming, dragging and selection. Call the function it returns and
 `engine.destroy()` when you remove the graph.
 
-## Vue, Svelte and Angular starters
-
-The props have the same names and values as in React. The recipes below use React
-or plain TypeScript. Each starter here shows how the same thing is written in the
-other frameworks. All of them use this module:
-
-```ts
-// service-graph.ts
-import type { RawGraph } from '@graphspotlight/core'
-import type { GraphStyleRules } from '@graphspotlight/engine'
-import { createHierarchicalLayout } from '@graphspotlight/layouts'
-
-export interface Service {
-  readonly status: 'ok' | 'down'
-}
-
-export const graph: RawGraph<Service> = {
-  nodes: [
-    { id: 'gateway', label: 'Gateway', data: { status: 'ok' } },
-    { id: 'orders', label: 'Orders', data: { status: 'down' } }
-  ],
-  edges: [
-    {
-      id: 'gateway-orders',
-      source: 'gateway',
-      target: 'orders',
-      directed: true
-    }
-  ]
-}
-
-export const styleRules: GraphStyleRules<Service> = {
-  nodes: [
-    {
-      id: 'status',
-      appearance: (node) => ({
-        node: { fill: node.data?.status === 'down' ? '#dc2626' : '#16a34a' }
-      })
-    }
-  ]
-}
-
-export const layout = createHierarchicalLayout({
-  direction: 'LR',
-  rankSpacing: 160
-})
-```
-
-### Vue
-
-Install `@graphspotlight/vue`, `@graphspotlight/core`, `@graphspotlight/engine` and
-`@graphspotlight/layouts`. Set the height on `Graph` itself.
-
-```vue
-<script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
-import {
-  Graph,
-  GraphControls,
-  GraphMinimap,
-  type GraphExpose
-} from '@graphspotlight/vue'
-import { graph, layout, styleRules } from './service-graph'
-
-const view = useTemplateRef<GraphExpose>('view')
-const selected = ref('')
-</script>
-
-<template>
-  <Graph
-    ref="view"
-    :graph="graph"
-    :layout="layout"
-    :style-rules="styleRules"
-    :fit-to-view-on-layout="{ padding: 24, extent: 'rendered', maxZoom: 1.25 }"
-    graph-update-policy="preserve"
-    highlight-neighbors
-    highlight-neighbors-on="selection"
-    style="height: 400px"
-    @node-click="({ nodeId }) => (selected = String(nodeId))"
-    @canvas-click="selected = ''"
-  >
-    <GraphControls />
-    <GraphMinimap />
-  </Graph>
-  <button @click="view?.centerOnNode('orders')">Show orders</button>
-  <p>Selected: {{ selected || 'nothing yet' }}</p>
-</template>
-```
-
-### Svelte 5
-
-Install `@graphspotlight/svelte`, `@graphspotlight/core`, `@graphspotlight/engine` and
-`@graphspotlight/layouts`. The graph fills its parent, so give the parent a height.
-Events are callback props in the form `onnodeClick`.
-
-```svelte
-<script lang="ts">
-  import {
-    Graph,
-    GraphControls,
-    GraphMinimap,
-    type GraphHandle
-  } from '@graphspotlight/svelte'
-  import { graph, layout, styleRules } from './service-graph'
-
-  let view = $state<GraphHandle>()
-  let selected = $state('')
-</script>
-
-<div style="height: 400px">
-  <Graph
-    bind:this={view}
-    {graph}
-    {layout}
-    {styleRules}
-    fitToViewOnLayout={{ padding: 24, extent: 'rendered', maxZoom: 1.25 }}
-    graphUpdatePolicy="preserve"
-    highlightNeighbors
-    highlightNeighborsOn="selection"
-    onnodeClick={({ nodeId }) => (selected = String(nodeId))}
-    oncanvasClick={() => (selected = '')}
-  >
-    <GraphControls />
-    <GraphMinimap />
-  </Graph>
-</div>
-<button onclick={() => view?.centerOnNode('orders')}>Show orders</button>
-<p>Selected: {selected || 'nothing yet'}</p>
-```
-
-### Angular
-
-Install `@graphspotlight/angular`, `@graphspotlight/core`, `@graphspotlight/engine` and
-`@graphspotlight/layouts`. The graph fills its parent, so give the parent a height.
-Keep objects such as fit options in fields of the component.
-
-```ts
-import { Component, signal, viewChild } from '@angular/core'
-import {
-  GraphComponent,
-  GraphControlsComponent,
-  GraphMinimapComponent
-} from '@graphspotlight/angular'
-import { graph, layout, styleRules } from './service-graph'
-
-@Component({
-  selector: 'app-service-graph',
-  imports: [GraphComponent, GraphControlsComponent, GraphMinimapComponent],
-  template: `
-    <div style="height: 400px">
-      <graphspotlight-graph
-        [graph]="graph"
-        [layout]="layout"
-        [styleRules]="styleRules"
-        [fitToViewOnLayout]="fit"
-        graphUpdatePolicy="preserve"
-        [highlightNeighbors]="true"
-        highlightNeighborsOn="selection"
-        (nodeClick)="selected.set($event.nodeId.toString())"
-        (canvasClick)="selected.set('')"
-      >
-        <graphspotlight-controls />
-        <graphspotlight-minimap />
-      </graphspotlight-graph>
-    </div>
-    <button (click)="view().centerOnNode('orders')">Show orders</button>
-    <p>Selected: {{ selected() || 'nothing yet' }}</p>
-  `
-})
-export class ServiceGraphComponent {
-  readonly view = viewChild.required(GraphComponent)
-  readonly selected = signal('')
-  readonly graph = graph
-  readonly layout = layout
-  readonly styleRules = styleRules
-  readonly fit = { padding: 24, extent: 'rendered', maxZoom: 1.25 } as const
-}
-```
-
 ## Common tasks
 
 Short answers for the first things most graph views need, in React and plain
@@ -650,7 +366,8 @@ const engine = createGraphEngine<Service>({ graph, renderer })
 ### Highlight the neighbors of a node
 
 Set `highlightNeighbors` to highlight them while the pointer is over a node. The
-rest is dimmed. `tooltip` shows the label of the hovered node or edge:
+rest is dimmed. `tooltip` shows the label of the hovered node or edge, unless a
+node's whole name is already visible:
 
 ```tsx
 <Graph graph={graph} highlightNeighbors tooltip style={{ height: 400 }} />
@@ -752,6 +469,18 @@ view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 200 })
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
 the component from `viewChild(GraphComponent)`.
 
+A node inside a closed group or branch has no place, and the call returns
+`false`. In React, `reveal` opens whatever hides the node first, for example for a
+search field:
+
+```ts
+view.current?.centerOnNode('orders-db', { reveal: true, durationMs: 200 })
+```
+
+The camera waits until the opened part is arranged. This also works when your state
+holds the closed groups: the graph asks for the change through
+`onCollapsedGroupsChange`, so you need no effect or timer.
+
 With an engine, move the camera to the position of the node. This version also
 selects it, for example after a search:
 
@@ -851,7 +580,9 @@ function OrgChart() {
 ```
 
 Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
-when edges point from child to parent. To keep the closed nodes in your state,
+when edges point from child to parent. A click arranges the tree again and keeps the
+clicked node in place. In React, `rearrangeOnCollapse={false}` leaves all other
+nodes where they are. To keep the closed nodes in your state,
 pass `collapsedNodeIds` and `onCollapsedNodesChange`.
 
 `Graph` has the same props in
@@ -881,6 +612,10 @@ function GroupedMap() {
   return <Graph graph={graph} groups={groups} style={{ height: 400 }} />
 }
 ```
+
+In React, add `collapseOnClick` to open and close a group with a click anywhere on
+its box or its node. In a `collapsible` tree, a click on a node with children does
+the same.
 
 The automatic arrangement and `createHierarchicalLayout` keep the groups apart.
 Other layouts that you pass do not know the groups, so their boxes can overlap and
@@ -930,6 +665,45 @@ for example:
 />
 ```
 
+### Explain colors and sizes with a legend
+
+In React, put `GraphLegend` inside `Graph`:
+
+```tsx
+import { Graph, GraphLegend } from '@graphspotlight/react'
+import { createCategoricalStyleScale } from '@graphspotlight/renderer'
+
+const colors = createCategoricalStyleScale({
+  categories: ['ok', 'slow', 'down'],
+  colors: ['#059669', '#d97706', '#dc2626'],
+  missing: '#64748b'
+})
+const styleRules = {
+  nodes: [
+    {
+      id: 'status',
+      appearance: (node: { data?: { status: string } }) => ({
+        node: { fill: colors.map(node.data?.status) }
+      })
+    }
+  ]
+}
+
+function MapWithLegend() {
+  return (
+    <Graph graph={graph} styleRules={styleRules} style={{ height: 400 }}>
+      <GraphLegend<{ status: string }>
+        sections={[{ scale: colors, nodeValue: (node) => node.data?.status }]}
+      />
+    </Graph>
+  )
+}
+```
+
+Pointing at an entry highlights its nodes, and a click hides them. The legend also
+explains sizes and lines, and exists for Vue, Svelte, Angular and plain JavaScript.
+See [scales and legends](https://graphspotlight.dev/docs/concepts/style-scales.html#show-a-legend).
+
 ### Let people search, filter and inspect
 
 In React, put the parts you need inside `Graph`:
@@ -961,7 +735,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time
@@ -982,7 +756,8 @@ function TeamHistory() {
 }
 ```
 
-People can drag the slider or press play. Nodes keep their places. Without a
+People can drag the slider or press play. Nodes keep their places. Add `selectSpan`
+to [choose a time range](https://graphspotlight.dev/docs/guides/timeline.html#select-a-time-range) instead. Without a
 component, call `attachGraphTimeline(element, engine, options)` from
 `@graphspotlight/engine`. See [the timeline guide](https://graphspotlight.dev/docs/guides/timeline.html).
 
@@ -1042,8 +817,90 @@ New nodes follow these rules:
   of 16.
 - **Groups.** A new node stays out of the boxes of open groups that it does not
   belong to. A new member gets a place in the box of its group, and the box grows
-  if it is full. Known nodes never move, so a box that grows between close
+  if it is full. Known nodes do not move, so a box that grows between close
   neighbors can still enclose one of them.
+- **Crossings.** Among the free places nearby, a new node takes one whose edges
+  cross no other node, if there is one.
+
+#### Make room for new nodes
+
+In a crowded graph, every free place next to a neighbor can be taken. Set `makeRoom`
+to move the nearby nodes aside then, with an animation:
+
+```tsx
+<Graph
+  graph={graph}
+  graphUpdatePolicy="preserve"
+  makeRoom
+  style={{ height: 400 }}
+/>
+```
+
+Nodes move only as far as needed, and an open group moves as a whole. Pinned nodes,
+a node that is being dragged and nodes with a `position` in your data stay. In Vue
+it is `make-room`, in Svelte `makeRoom` and in Angular `[makeRoom]="true"`. Without a
+framework, pass `{ makeRoom: true }` to `prepare()` of
+`createGraphPositionMemory()`.
+
+### Pin nodes so that they stay in place
+
+A pinned node keeps its place in every new layout and when data changes. With
+`pinOnDrag`, people pin a node by dragging it:
+
+```tsx
+import type { GraphId } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+import { useState } from 'react'
+
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'payments', label: 'Payments' }
+  ],
+  edges: [
+    { id: 'a', source: 'gateway', target: 'orders' },
+    { id: 'b', source: 'gateway', target: 'payments' }
+  ]
+}
+
+export function PinnedServices() {
+  const [pinned, setPinned] = useState<readonly GraphId[]>(['gateway'])
+  return (
+    <>
+      <button type="button" onClick={() => setPinned([])}>
+        Unpin all
+      </button>
+      <Graph
+        graph={graph}
+        pinnedNodeIds={pinned}
+        onPinnedNodesChange={setPinned}
+        pinOnDrag
+        style={{ height: 400 }}
+      />
+    </>
+  )
+}
+```
+
+- People can still drag a pinned node. It then stays at the new place.
+- The force layout and a running simulation arrange the other nodes around the
+  pins. Every other layout runs as usual. The picture is then moved to the pins, and
+  nodes that would be covered move aside.
+- A pinned member takes the rest of its open group along.
+- A small pin marks the node. Change it with `pin` in the
+  [theme](https://graphspotlight.dev/docs/guides/styling.html#mark-pinned-nodes), or turn it off with `pin: false`. Cards
+  from `renderNode` have none unless you set `pin`. `pinned` tells your card to draw
+  its own.
+- A `position` that your data sets for a pinned node still wins.
+- [Saved views](https://graphspotlight.dev/docs/concepts/saved-views.html) keep the pins.
+
+In Vue, use `v-model:pinned-node-ids`, in Svelte `pinnedNodeIds` with
+`onpinnedNodesChange`, and in Angular `[(pinnedNodeIds)]`. An engine has `pinNodes(ids)`,
+`unpinNodes(ids)`, `isNodePinned(id)` and `getPinnedNodeIds()`. It reports changes as
+the lifecycle event `pins:changed`. The example with a menu entry to pin and unpin is
+<a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">in
+Storybook</a>.
 
 ### Follow live data with the camera
 
@@ -1170,7 +1027,10 @@ function download() {
 `scope: 'graph'` exports the whole graph, not only the visible part.
 `scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
-the component from `viewChild(GraphComponent)`. In TypeScript, call
+the component from `viewChild(GraphComponent)`. For a vector file, call
+`exportSvg()` instead. It takes the same scope and padding, and its result also
+has a `dataUrl`. For a PDF, see [PDF export](https://graphspotlight.dev/docs/concepts/pdf-export.html). In
+TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](https://graphspotlight.dev/docs/concepts/bitmap-export.html) for sizes and
@@ -1196,6 +1056,47 @@ function ServiceMapWithList() {
 `Service` and `Call` are the types of your node and edge data. Use plain
 `GraphRef` without them. The list shares its selection with the graph. See the
 [companion list](https://graphspotlight.dev/docs/concepts/graph-companion.html) for the TypeScript version.
+
+### Draw nodes as your own React components
+
+Pass `renderNode` and return any React content. The graph measures it, keeps the
+cards apart and ends the edges at their border:
+
+```tsx
+import { Graph, type GraphNodeRender } from '@graphspotlight/react'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+const layout = createHierarchicalLayout({ direction: 'TB' })
+
+const renderNode: GraphNodeRender<Service> = ({ label, data, selected }) => (
+  <div className={selected ? 'card card-selected' : 'card'} style={{ width: 180 }}>
+    <strong>{label}</strong>
+    <p>{data?.team}</p>
+    <a href={`/services/${data?.id}`}>Open</a>
+  </div>
+)
+
+<Graph
+  graph={graph}
+  layout={layout}
+  renderNode={renderNode}
+  style={{ height: 600 }}
+/>
+```
+
+- Drag, click and hover work on the whole card. Buttons, links and form fields
+  keep their own clicks.
+- The function runs inside your component, so it can use its state. Keep what
+  changes, such as a status, in state and leave `graph` as it is. The card then
+  updates in place and nothing moves.
+- The layout knows the size of the cards, and the camera frames them. You need no
+  `rendererFactory`, layer, size or `fitToViewOnLayout`.
+- A closed group stays a drawn node. An exported image has no cards.
+- It is made for up to a few hundred nodes. For more, draw the text on the Canvas as
+  in the next recipe.
+
+Vue, Svelte and Angular have no such property. Use the next recipe or
+[measured HTML nodes](https://graphspotlight.dev/docs/concepts/measured-html-nodes.html) there.
 
 ### Draw nodes as cards
 
@@ -1260,7 +1161,6 @@ const cardText: CanvasNodeVisual<Person> = {
 
 const visuals = { node: () => cardText }
 const layout = createTreeLayout<Person>({ nodeGap: 24, levelGap: 48 })
-const layoutOptions = { measureNodes: { padding: 0 } }
 // Names the nodes for keyboard and screen reader users.
 const itemList = {
   itemLabel: (item: GraphListItem<Person>) =>
@@ -1270,7 +1170,6 @@ const itemList = {
 <Graph
   graph={graph}
   layout={layout}
-  layoutOptions={layoutOptions}
   visuals={visuals}
   itemList={itemList}
   style={{ height: 600 }}
@@ -1281,6 +1180,204 @@ With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. `Graph
 Vue has no `visuals` prop. Create that renderer in its `rendererFactory`. For
 cards made of HTML, with links or inputs inside, see
 [measured HTML nodes](https://graphspotlight.dev/docs/concepts/measured-html-nodes.html).
+
+### Glide from one layout to another
+
+Set `animate` in `layoutOptions`. Nodes move from where they are to their new
+places, together with the camera:
+
+```tsx
+import { createForceLayout, createTreeLayout } from '@graphspotlight/layouts'
+
+const layouts = { tree: createTreeLayout(), network: createForceLayout() }
+
+function SwitchableMap() {
+  const [name, setName] = useState<keyof typeof layouts>('tree')
+  return (
+    <>
+      <button onClick={() => setName(name === 'tree' ? 'network' : 'tree')}>
+        Switch layout
+      </button>
+      <Graph
+        graph={graph}
+        layout={layouts[name]}
+        layoutOptions={{ animate: true }}
+        fitToViewOnLayout={{ padding: 24, extent: 'rendered', maxZoom: 1.25 }}
+        style={{ height: 400 }}
+      />
+    </>
+  )
+}
+```
+
+Pass `{ durationMs: 600 }` for another speed. Vue, Svelte and Angular have the same
+option. With an engine, call
+`engine.runLayout({ animate: true, fitToView: true })`. People who prefer reduced
+motion see the result at once. See
+[layout animation](https://graphspotlight.dev/docs/concepts/layout-animation.html) for the details.
+
+### Edit the graph in React
+
+`@graphspotlight/editing` draws connections and keeps the steps for undo and redo.
+This editor moves, connects, adds and deletes nodes:
+
+```tsx
+import {
+  Graph,
+  useGraphSelector,
+  type GraphNodeDragLifecycleEvent,
+  type GraphRef
+} from '@graphspotlight/react'
+import {
+  bindHistoryKeys,
+  createEdgeEditing,
+  createEditHistory,
+  type EditHistory,
+  type EditTransaction
+} from '@graphspotlight/editing'
+import { installGraphExtension } from '@graphspotlight/engine'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+import { useEffect, useRef, useState } from 'react'
+
+// Outside the component: a new object would load the graph again and drop edits.
+const steps = {
+  nodes: [
+    { id: 'order', label: 'Order' },
+    { id: 'check', label: 'Check stock' },
+    { id: 'pay', label: 'Payment' },
+    { id: 'ship', label: 'Shipping' }
+  ],
+  edges: [
+    { id: 'order-check', source: 'order', target: 'check', directed: true },
+    { id: 'check-pay', source: 'check', target: 'pay', directed: true }
+  ]
+}
+const layout = createHierarchicalLayout({ direction: 'LR', rankSpacing: 160 })
+
+export function GraphEditor() {
+  const [view, setView] = useState<GraphRef | null>(null)
+  const history = useRef<EditHistory | null>(null)
+  const drag = useRef<EditTransaction | null>(null)
+
+  // The engine holds the edited graph. Read it from there, for example to save.
+  const engine = view?.getEngine() ?? null
+  const nodeCount = useGraphSelector(engine, (graph) => graph?.nodes.length)
+  const edgeCount = useGraphSelector(engine, (graph) => graph?.edges.length)
+
+  useEffect(() => {
+    const renderer = view?.getRenderer()
+    const container = view?.getElement()
+    if (!engine || !renderer || !container) return
+    const edits = createEditHistory(engine.store)
+    history.current = edits
+    const editing = installGraphExtension(
+      engine,
+      createEdgeEditing({
+        renderer,
+        container,
+        history: edits,
+        installAnchors: false,
+        gestures: {
+          // Shift and drag from one node to another draws a connection.
+          createFromNode: (_node, event) => event.shiftKey,
+          // The Delete key below also removes nodes.
+          delete: false
+        }
+      }),
+      { enabled: true }
+    )
+    // Ctrl or Cmd+Z, Ctrl or Cmd+Shift+Z.
+    const unbindKeys = bindHistoryKeys(document.body, edits)
+    return () => {
+      unbindKeys()
+      editing.dispose()
+      edits.dispose()
+      history.current = null
+    }
+  }, [view, engine])
+
+  // One drag is one step to undo.
+  function recordDrag({ phase }: GraphNodeDragLifecycleEvent) {
+    if (phase === 'started')
+      drag.current = history.current?.begin('Move') ?? null
+    else {
+      drag.current?.end()
+      drag.current = null
+    }
+  }
+
+  function removeSelection() {
+    if (!view || !engine || drag.current) return
+    const { selectedNodeIds, selectedEdgeIds } = view.getSelection()
+    const nodes = new Set(selectedNodeIds)
+    const edges = engine.store
+      .getEdges()
+      .filter(
+        ({ id, source, target }) =>
+          selectedEdgeIds.includes(id) || nodes.has(source) || nodes.has(target)
+      )
+    if (nodes.size + edges.length === 0) return
+    history.current?.apply('Delete', [
+      ...edges.map(({ id }) => ({ type: 'remove-edge' as const, id })),
+      ...[...nodes].map((id) => ({ type: 'remove-node' as const, id }))
+    ])
+    view.clearSelection()
+  }
+
+  function addStep() {
+    const center = view?.getViewport()?.center
+    if (!engine || !center) return
+    // The middle of the view, or the next free place below it.
+    const position = { ...center }
+    const isTaken = () =>
+      engine.store
+        .getNodes()
+        .some(
+          ({ position: other }) =>
+            other && Math.hypot(other.x - position.x, other.y - position.y) < 60
+        )
+    while (isTaken()) position.y += 70
+    const node = { id: crypto.randomUUID(), label: 'New step', position }
+    history.current?.apply('Add step', [{ type: 'add-node', node }])
+  }
+
+  return (
+    <div
+      onKeyDown={({ key }) => {
+        if (key === 'Delete' || key === 'Backspace') removeSelection()
+      }}
+    >
+      <button type="button" onClick={addStep}>
+        Add step
+      </button>
+      <button type="button" onClick={() => history.current?.undo()}>
+        Undo
+      </button>
+      <button type="button" onClick={() => history.current?.redo()}>
+        Redo
+      </button>
+      <output>
+        {nodeCount} steps, {edgeCount} connections
+      </output>
+      <Graph
+        ariaLabel="Order process"
+        graph={steps}
+        layout={layout}
+        fitToViewOnLayout={{ padding: 32, extent: 'rendered', maxZoom: 1.25 }}
+        onReady={setView}
+        onNodeDragLifecycle={recordDrag}
+        style={{ height: 420 }}
+      />
+    </div>
+  )
+}
+```
+
+With your own records in `data`, name their types: `GraphRef<Service, Call>`,
+`EditHistory<Service, Call>` and `createEdgeEditing<Service, Call>`.
+
+`graph` is only the start. After an edit, read the current nodes and edges from
+`engine.snapshot()` or with `useGraphSelector`, and do not pass them back as `graph`.
 
 ### Show a label for every node
 
@@ -1319,6 +1416,20 @@ const layout = createTreeLayout({
   levelGap: 110
 })
 ```
+
+A strict tree gives every node at most one parent. If a person has two managers,
+or the graph has a cycle, the layout fails and names the edge. Pass
+`mode: 'spanning'` to draw such a graph. It places each node below one of its
+parents and draws the other edges across the tree:
+
+```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+const layout = createTreeLayout({ mode: 'spanning', direction: 'TB' })
+```
+
+When the first layout fails, the framework components report the error and use
+the automatic layout, so that the nodes do not lie on one point.
 
 Fit the view after the layout, or the lowest row can end up outside of it. In
 React:

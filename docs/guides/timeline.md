@@ -67,22 +67,66 @@ component has the same name. In Angular it is `graphspotlight-timeline`.
 - Parse text such as `'2019-03-01'` with `new Date(text)`.
 - Numbers from 100,000,000,000 on count as milliseconds, like `Date.now()`.
 
+## Select a time range
+
+With `selectSpan`, the timeline has two handles and shows everything between two
+moments:
+
+```tsx
+import { Graph, GraphTimeline } from '@graphspotlight/react'
+
+export function Payments() {
+  return (
+    <Graph graph={graph} style={{ height: 400 }}>
+      <GraphTimeline<unknown, { paidAt: Date }>
+        edgeTime={(payment) => payment.data?.paidAt}
+        selectSpan
+        compareSelection
+      />
+    </Graph>
+  )
+}
+```
+
+<a href="../../storybook/?path=/story/react-building-blocks--timeline-span" target="_self">Try
+it with phone calls in Storybook</a>, or open the
+[fraud investigation](../../react/fraud-investigation/index.html).
+
+- Drag a handle, or drag between the handles to move the whole range.
+- A single moment such as `paidAt` is an **event** here. It shows only when it lies
+  in the range. For something that stays, return a span such as `{ from: 2019 }`.
+- For an edge with several events, return a list: `[monday, thursday]`.
+- Both ends belong to the range. An item with `{ from, to }` shows when it exists at
+  any moment of the range.
+- An edge without a time shows together with both of its nodes, even if they exist
+  at different moments of the range.
+- Play moves the range through time. A range that covers everything starts empty
+  and grows instead.
+
+`compareSelection` adds bars for the selected nodes with their edges, and for
+selected edges. Everything else turns gray, so people see when the selection was
+active. It works without `selectSpan` too.
+
 ## Options
 
-| Option            | What it does                                                                |
-| ----------------- | --------------------------------------------------------------------------- |
-| `range`           | First and last moment of the slider. Defaults to those in the data.         |
-| `step`            | Size of one step, in milliseconds for dates. Whole numbers move by one.     |
-| `defaultTime`     | Where the slider starts. Defaults to the end, or the start with `autoPlay`. |
-| `autoPlay`        | Plays once the graph is arranged.                                           |
-| `playDurationMs`  | Time to play the whole range. Defaults to 15 seconds.                       |
-| `formatTime`      | Text for a moment, such as `(year) => 'Season ' + year`.                    |
-| `labels`          | Translates the names that screen readers announce.                          |
-| `onTimeChange`    | Reports the shown moment. For dates, use `new Date(time)`.                  |
-| `onPlayingChange` | Reports when playback starts and stops.                                     |
+| Option             | What it does                                                                |
+| ------------------ | --------------------------------------------------------------------------- |
+| `range`            | First and last moment of the slider. Defaults to those in the data.         |
+| `step`             | Size of one step, in milliseconds for dates. Whole numbers move by one.     |
+| `defaultTime`      | Where the slider starts. Defaults to the end, or the start with `autoPlay`. |
+| `selectSpan`       | Shows a time range with two handles instead of one moment.                  |
+| `defaultSpan`      | Where the range starts and ends, such as `[2019, 2021]`.                    |
+| `compareSelection` | Adds bars for the selected nodes and edges.                                 |
+| `autoPlay`         | Plays once the graph is arranged.                                           |
+| `playDurationMs`   | Time to play the whole range. Defaults to 15 seconds.                       |
+| `formatTime`       | Text for a moment, such as `(year) => 'Season ' + year`.                    |
+| `labels`           | Translates the names that screen readers announce.                          |
+| `onTimeChange`     | Reports the shown moment. For dates, use `new Date(time)`.                  |
+| `onSpanChange`     | Reports start and end with `selectSpan`, instead of `onTimeChange`.         |
+| `onPlayingChange`  | Reports when playback starts and stops.                                     |
 
 A ref has `play()`, `pause()`, `isPlaying()`, `getTime()` and `setTime()` for your
-own buttons. To place the timeline outside the graph, pass it the view from
+own buttons, and `getSpan()` and `setSpan()` for a time range. To place the timeline outside the graph, pass it the view from
 `onReady` as `view`.
 
 ## Without a framework
@@ -107,9 +151,13 @@ The timeline sets the inline style of `element`. Put margins on a wrapper.
   that starts small therefore leaves room for what comes.
 - New data keeps the chosen moment. If the slider is at the end, it stays at the
   end and shows the new items.
-- The arrow keys, Page Up, Page Down, Home and End move the slider.
+- The arrow keys, Page Up, Page Down, Home and End move the slider. With a time
+  range, each handle is a slider of its own.
 - For people who prefer reduced motion, nothing fades and `autoPlay` stays off.
 - A graph can have one timeline. Saved views do not store its moment. Save
-  `getTime()` yourself and pass it as `defaultTime`.
-- For exact UTC rules, time ranges or lists of undated items, see
+  `getTime()` yourself and pass it as `defaultTime`, or `getSpan()` as
+  `defaultSpan`.
+- For exact UTC rules or lists of undated items, see
   [filter a graph by time](./temporal-filter.md).
+- To find paths where each step comes after the one before it, see
+  [paths in time order](./analytics.md#find-paths-in-time-order).

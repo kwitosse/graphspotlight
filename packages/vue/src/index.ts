@@ -52,10 +52,13 @@ export type {
 export type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   RenderThemeInput
 } from '@graphspotlight/renderer'
 export {
   GraphControls,
+  GraphLegend,
   GraphMinimap,
   GraphPanel,
   GraphTimeline
@@ -65,19 +68,40 @@ export {
   GraphContextMenu,
   GraphDetails,
   GraphFilter,
-  GraphSearch
+  GraphHiddenNote,
+  GraphLoading,
+  GraphNeighborhood,
+  GraphPopover,
+  GraphSearch,
+  GraphStylePicker
 } from './explore.js'
-export type { GraphFilterExpose, GraphSearchExpose } from './explore.js'
+export type {
+  GraphFilterExpose,
+  GraphSearchExpose,
+  GraphStylePickerExpose
+} from './explore.js'
+export { getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,
+  GraphFilterRange,
+  GraphFilterRanges,
+  GraphHiddenItems,
   GraphItem,
+  GraphItemIds,
   GraphMenuEntry,
   GraphMenuItem,
-  GraphMenuTarget
+  GraphMenuTarget,
+  GraphNeighborhoodDirection,
+  GraphPopoverSide,
+  GraphStyleChoice,
+  GraphStyleField
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'

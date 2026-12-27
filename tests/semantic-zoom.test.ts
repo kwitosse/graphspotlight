@@ -287,11 +287,59 @@ describe('semantic zoom controller', () => {
     expect(render.selectedNodeIds).toEqual([groupViewNodeId('g')])
     expect(render.focusedNodeId).toBe(groupViewNodeId('g'))
     expect(render.selectedEdgeIds).toEqual([engine.viewSnapshot().edges[0].id])
+    expect(render.highlightedNodeIds).toEqual([groupViewNodeId('g')])
+    expect(render.highlightedEdgeIds).toEqual([
+      engine.viewSnapshot().edges[0].id
+    ])
     expect(engine.getInteractionState().highlightedNodeIds).toEqual(['b'])
     engine.setViewport({ zoom: 1 })
     controller.refresh()
     expect(engine.getInteractionState()).toBe(before)
     controller.dispose()
+    engine.destroy()
+  })
+  it('lights up a closed group on a highlighted path and nothing else', () => {
+    const ids = ['s', 'a', 'b', 't', 'far']
+    const engine = createGraphEngine({
+      graph: {
+        nodes: ids.map((id, x) => ({ id, position: { x: x * 100, y: 0 } })),
+        edges: [
+          { id: 'sa', source: 's', target: 'a' },
+          { id: 'ab', source: 'a', target: 'b' },
+          { id: 'bt', source: 'b', target: 't' },
+          { id: 'b-far', source: 'b', target: 'far' }
+        ]
+      },
+      viewGroups: { groups, collapsedGroupIds: ['g'] }
+    })
+    const shown = (
+      highlightedNodeIds: string[],
+      highlightedEdgeIds: string[]
+    ) =>
+      projectGroupedInteraction(
+        {
+          ...engine.getInteractionState(),
+          highlightedNodeIds,
+          highlightedEdgeIds
+        },
+        engine.viewSnapshot()
+      )
+    const group = groupViewNodeId('g')
+    const between = (source: string, target: string) =>
+      engine
+        .viewSnapshot()
+        .edges.find((edge) => edge.source === source && edge.target === target)!
+        .id
+    const path = shown(['s', 'a', 'b', 't'], ['sa', 'ab', 'bt'])
+    expect(path.highlightedNodeIds).toEqual(['s', group, 't'])
+    expect(path.highlightedEdgeIds).toEqual([
+      between('s', group),
+      between(group, 't')
+    ])
+    // An edge inside the group has no line of its own.
+    const inside = shown([], ['ab'])
+    expect(inside.highlightedNodeIds).toEqual([group])
+    expect(inside.highlightedEdgeIds).toEqual([])
     engine.destroy()
   })
   it('retires explicit synthetic selection rather than selecting all original members', () => {

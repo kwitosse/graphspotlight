@@ -352,14 +352,42 @@ describe('authorized virtual service relationships', () => {
       engine.destroy()
     }
   })
-  it('rejects grouped composition and selected undirected evidence without replacing a committed view', () => {
-    const engine = fixture(),
-      before = engine.viewSnapshot()
-    const result = engine.setViewGroups({ groups: [] })
-    expect(result.ok).toBe(false)
-    if (!result.ok)
-      expect(result.error).toBeInstanceOf(GraphViewProjectionError)
-    expect(engine.viewSnapshot()).toBe(before)
+  it('keeps the paths through hidden nodes when groups are closed', () => {
+    const engine = fixture()
+    const groups = [{ id: 'clients', nodeIds: ['b', 'c'] }]
+    expect(engine.setViewGroups({ groups }).ok).toBe(true)
+    expect(proofs(engine).map(({ visibleKey }) => visibleKey)).toEqual([
+      projectionViewEdgeId(config().id, 'a', 'b'),
+      projectionViewEdgeId(config().id, 'a', 'c')
+    ])
+
+    engine.setViewGroups({ groups, collapsedGroupIds: ['clients'] })
+    const closed = engine.viewSnapshot()
+    expect(closed.edges).toHaveLength(1)
+    const [merged] = closed.provenance.edges
+    // The direct edge and both paths, each source edge once.
+    expect(merged).toMatchObject({
+      kind: 'aggregate',
+      sourceEdgeKeys: ['ab', 'aq', 'qb', 'qc']
+    })
+    expect(
+      merged!.kind === 'aggregate' &&
+        merged.projections?.map(({ witness }) => witness.nodeKeys)
+    ).toEqual([
+      ['a', 'q', 'b'],
+      ['a', 'q', 'c']
+    ])
+    // Nothing changed, so a selection of the merged edge can stay.
+    engine.refreshView()
+    expect(engine.viewSnapshot().view).toEqual(closed.view)
+
+    engine.setViewProjection(undefined)
+    expect(engine.viewSnapshot().provenance.edges[0]).toMatchObject({
+      sourceEdgeKeys: ['ab']
+    })
+    engine.destroy()
+  })
+  it('rejects undirected evidence', () => {
     const raw = graph()
     raw.edges[0] = { ...raw.edges[0], directed: false } as (typeof raw.edges)[0]
     expect(() =>
@@ -369,7 +397,6 @@ describe('authorized virtual service relationships', () => {
         viewProjection: config()
       })
     ).toThrow(/directed/)
-    engine.destroy()
   })
   it('copies config and preserves it through existing two-argument combined updates', () => {
     const terminals = ['a', 'b', 'c'],

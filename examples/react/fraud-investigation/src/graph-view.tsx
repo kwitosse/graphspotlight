@@ -91,17 +91,18 @@ export interface GraphViewProps {
   focus: readonly string[] | null
   /** False arranges a new graph from scratch. */
   keepPlaces: boolean
-  time: number
+  /** The payments between these two moments are shown. */
+  span: readonly [number, number]
   timeline: Ref<GraphTimelineRef>
   graphRef: RefObject<GraphRef<ViewNode, ViewLink>>
-  onTimeChange(time: number): void
+  onSpanChange(span: readonly [number, number]): void
   onSelect(selection: Selection): void
   onExpand(id: string): void
   onClosedGroups(ids: readonly string[]): void
 }
 
 export function GraphView(props: GraphViewProps) {
-  const { graph, view, selection, trace, time, graphRef } = props
+  const { graph, view, selection, trace, span, graphRef } = props
   const renderer = useRef<CanvasGraphRenderer<ViewNode, ViewLink> | null>(null)
   const [rendererFactory] = useState(
     () => () => (renderer.current = createCaseRenderer())
@@ -181,7 +182,9 @@ export function GraphView(props: GraphViewProps) {
                 label: { visible: false }
               }
             const sent = data.payments
-              .filter((payment) => payment.time <= time)
+              .filter(
+                (payment) => payment.time >= span[0] && payment.time <= span[1]
+              )
               .reduce((sum, payment) => sum + payment.amount, 0)
             const near =
               selection?.id === (selection?.type === 'link' ? id : source) ||
@@ -198,7 +201,7 @@ export function GraphView(props: GraphViewProps) {
         }
       ]
     }),
-    [colors, mode, time, trace, selection]
+    [colors, mode, span, trace, selection]
   )
 
   const highlight = useMemo(() => {
@@ -272,16 +275,18 @@ export function GraphView(props: GraphViewProps) {
         ref={props.timeline}
         edgeTime={({ data }) =>
           data?.type === 'payment'
-            ? data.payments[0]!.time
+            ? data.payments.map(({ time }) => time)
             : data?.type === 'uses'
-              ? data.since
+              ? { from: data.since }
               : undefined
         }
         range={[CASE_START, CASE_END]}
-        defaultTime={time}
+        selectSpan
+        defaultSpan={span}
+        compareSelection
         formatTime={formatDay}
         playDurationMs={16_000}
-        onTimeChange={props.onTimeChange}
+        onSpanChange={props.onSpanChange}
       />
     </Graph>
   )

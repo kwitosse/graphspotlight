@@ -396,6 +396,9 @@ export type {
   TraversalPath
 } from './neighborhood.js'
 
+export { findPaths } from './find-paths.js'
+export type { FindPathsOptions, FindPathsResult } from './find-paths.js'
+
 export {
   validateGraphQuery,
   parseGraphQuery,

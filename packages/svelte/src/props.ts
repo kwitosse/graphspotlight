@@ -11,11 +11,20 @@ import type {
   GraphEngineLayoutOptions,
   GraphFilterHidden,
   GraphFilterOptions,
+  GraphFilterRanges,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
+  GraphHiddenItems,
+  GraphHiddenNoteOptions,
+  GraphLegendOptions,
   GraphItem,
   GraphItemControlOptions,
+  GraphLoadingOptions,
+  GraphNeighborhoodOptions,
+  GraphPopoverOptions,
   GraphSearchControlOptions,
+  GraphStyleChoice,
+  GraphStylePickerOptions,
   GraphStyleRules,
   GraphTime,
   GraphTimelineOptions,
@@ -44,6 +53,8 @@ import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   GraphRenderer,
   InteractionStyleInput,
   InteractionStyleMode,
@@ -97,6 +108,22 @@ export interface GraphProps {
    * layout that fits the graph wins.
    */
   readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
+  /**
+   * With `graphUpdatePolicy` set to `preserve`, nearby nodes move aside,
+   * animated, when a new node finds no free place near its neighbors with clear
+   * edges. Pinned nodes and those with a `position` in `graph` stay. Off by
+   * default.
+   */
+  readonly makeRoom?: boolean
+  /**
+   * Nodes that keep their place in every layout and update. People can still
+   * drag them. The graph takes over a list with other ids than before. People
+   * can change the pins in between, so store what `onpinnedNodesChange`
+   * reports to keep both in line.
+   */
+  readonly pinnedNodeIds?: readonly GraphId[]
+  /** Pins each node that someone drags or moves with the keyboard. */
+  readonly pinOnDrag?: boolean
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /** The look of selected, highlighted, hovered and dimmed items. */
@@ -181,8 +208,9 @@ export interface GraphProps {
    */
   readonly highlightNeighborsOn?: GraphHoverEffectOptions['highlightNeighborsOn']
   /**
-   * Show a tooltip over the hovered node or edge. `true` shows its label. A
-   * function returns your own text or element, or null for no tooltip.
+   * Show a tooltip beside the hovered node or at the hovered edge. `true` shows
+   * its label, unless a node already shows it in full. A function returns your
+   * own text or element, or null for no tooltip.
    */
   readonly tooltip?: GraphHoverEffectOptions<any, any>['tooltip']
   readonly ariaLabel?: string
@@ -210,6 +238,8 @@ export interface GraphProps {
    */
   readonly oncontextMenu?: (event: GraphContextMenuRequest<any, any>) => void
   readonly onselectionChange?: (selection: SelectionState) => void
+  /** Someone pinned or unpinned nodes. Receives all pinned nodes. */
+  readonly onpinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void
   readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void
   readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void
   /** `source` tells who moved the camera. */
@@ -235,6 +265,11 @@ export interface GraphHandle {
   centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
   /** Exports the graph as an image. Null while the graph is not mounted. */
   exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  /**
+   * Exports the graph as an SVG document in `svg`, for print and design tools.
+   * Null while the graph is not mounted. Throws when the renderer cannot do it.
+   */
+  exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null
   fitToView(options?: GraphEngineFitOptions): ViewportState | null
 }
 
@@ -280,9 +315,23 @@ export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
 }
 
 /** @experimental */
+export interface GraphLegendProps
+  extends
+    Omit<GraphPanelProps, 'children'>,
+    Omit<GraphLegendOptions<any, any>, 'onError'> {
+  /** Defaults to `top-right`. */
+  readonly position?: GraphPanelPosition
+  /**
+   * Only needed outside `Graph`: the engine passed to `onready`. The legend
+   * then stays where you put it.
+   */
+  readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
 export interface GraphTimelineProps extends Omit<
   GraphTimelineOptions<any, any>,
-  'onTimeChange' | 'onPlayingChange' | 'onError'
+  'onTimeChange' | 'onSpanChange' | 'onPlayingChange' | 'onError'
 > {
   /**
    * Only needed outside `Graph`: the engine passed to `onready`. The timeline
@@ -291,8 +340,13 @@ export interface GraphTimelineProps extends Omit<
   readonly engine?: GraphEngine | null
   readonly class?: string
   readonly style?: string
-  /** Dates arrive in milliseconds, so use `new Date(time)`. */
+  /**
+   * Dates arrive in milliseconds, so use `new Date(time)`. With `selectSpan`,
+   * use `onspanChange`.
+   */
   readonly ontimeChange?: (time: number) => void
+  /** Reports the start and the end with `selectSpan`. Both are included. */
+  readonly onspanChange?: (span: readonly [number, number]) => void
   readonly onplayingChange?: (playing: boolean) => void
 }
 
@@ -306,9 +360,13 @@ export interface GraphTimelineExports {
   play(): void
   pause(): void
   isPlaying(): boolean
-  /** Null while no item has a time. */
+  /** Null while no item has a time. With `selectSpan`, the end of the span. */
   getTime(): number | null
   setTime(time: GraphTime): void
+  /** Null without `selectSpan`, and while no item has a time. */
+  getSpan(): readonly [number, number] | null
+  /** Does nothing without `selectSpan`. */
+  setSpan(span: readonly [GraphTime, GraphTime]): void
 }
 
 /** @experimental */
@@ -344,7 +402,10 @@ export interface GraphSearchExports {
 export interface GraphFilterProps
   extends
     Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<GraphFilterOptions<any, any>, 'onHiddenChange' | 'onError'> {
+    Omit<
+      GraphFilterOptions<any, any>,
+      'onHiddenChange' | 'onRangesChange' | 'onError'
+    > {
   /**
    * Defaults to `top-right`. `static` leaves it where you put it, for example
    * in a `GraphPanel`.
@@ -353,6 +414,8 @@ export interface GraphFilterProps
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
   readonly onhiddenChange?: (hidden: GraphFilterHidden) => void
+  /** The limited ranges. Save them to restore them. */
+  readonly onrangesChange?: (ranges: GraphFilterRanges) => void
 }
 
 /**
@@ -363,6 +426,50 @@ export interface GraphFilterProps
 export interface GraphFilterExports {
   getHidden(): GraphFilterHidden
   setHidden(hidden: GraphFilterHidden): void
+  getRanges(): GraphFilterRanges
+  setRanges(ranges: GraphFilterRanges): void
+}
+
+/** @experimental */
+export interface GraphStylePickerProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphStylePickerOptions<any, any>, 'onChoiceChange' | 'onError'> {
+  /**
+   * Defaults to `top-right`. `static` leaves it where you put it, for example
+   * in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** Someone chose another field. */
+  readonly onchoiceChange?: (choice: GraphStyleChoice) => void
+}
+
+/**
+ * What `bind:this` on a `GraphStylePicker` gives.
+ *
+ * @experimental
+ */
+export interface GraphStylePickerExports {
+  getChoice(): GraphStyleChoice
+  setChoice(choice: Partial<GraphStyleChoice>): void
+}
+
+/** @experimental */
+export interface GraphHiddenNoteProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphHiddenNoteOptions, 'onHiddenItemsChange'> {
+  /**
+   * Defaults to `bottom`, the middle of the lower edge. `static` leaves it where
+   * you put it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'bottom' | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** What is hidden after each change, for example to store it. */
+  readonly onhiddenItemsChange?: (items: GraphHiddenItems) => void
 }
 
 /** @experimental */
@@ -390,5 +497,41 @@ export interface GraphContextMenuProps extends GraphContextMenuOptions<
 > {
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
+export interface GraphNeighborhoodProps extends Omit<
+  GraphNeighborhoodOptions,
+  'onViewportChange' | 'onError'
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
+export interface GraphPopoverProps extends Omit<
+  GraphPopoverOptions<any, any>,
+  keyof GraphItemControlOptions | 'onClose' | 'onItemChange'
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** For the element around the popover. */
+  readonly class?: string
+  /** Your own content for an item. It replaces the list of its data. */
+  readonly children?: Snippet<[GraphItem<any, any>]>
+  /** A person closed it. Set `nodeId` or `edgeId` to `null` here. */
+  readonly onclose?: () => void
+  /** Null when the popover closes. */
+  readonly onitemChange?: (item: GraphItem<any, any> | null) => void
+}
+
+/** @experimental */
+export interface GraphLoadingProps extends GraphLoadingOptions {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** For the element around the indicator. */
+  readonly class?: string
+  /** Your own content instead of the sign and the text. */
+  readonly children?: Snippet
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
