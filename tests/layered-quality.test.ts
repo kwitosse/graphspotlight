@@ -222,7 +222,7 @@ describe('hierarchical layout order', () => {
           PADDED
         )
       ).crossings
-    expect(sum / 60).toBeLessThan(6.8) // 8.2
+    expect(sum / 60).toBeLessThan(6.8) // It was 8.2.
   })
 
   it('moves long edges as a whole to save crossings', async () => {
