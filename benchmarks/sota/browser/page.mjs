@@ -50,6 +50,19 @@ const actions = {
     const swing = Math.sin(progress * 2 * Math.PI)
     return adapter.setCamera({ x: start.x + swing * 200, y: start.y, zoom: 1 })
   },
+  /** Moves so little that every label stays in view. */
+  'pan-little'(progress) {
+    const swing = Math.sin(progress * 2 * Math.PI)
+    return adapter.setCamera({
+      ...start,
+      x: start.x + (swing * 8) / start.zoom
+    })
+  },
+  'zoom-little': (progress) =>
+    adapter.setCamera({
+      ...start,
+      zoom: start.zoom * (1 + 0.01 * Math.sin(progress * 2 * Math.PI))
+    }),
   hover: () => adapter.hover(graph.nodes[(step * 37) % graph.nodes.length].id),
   drag(progress) {
     const { id, x, y } = graph.nodes[Math.floor(graph.nodes.length / 2)]
@@ -57,9 +70,29 @@ const actions = {
   }
 }
 
+/** Nodes in rows that fill the view, with room for a short name each. */
+function createRows(count) {
+  const { clientWidth, clientHeight } = host
+  const columns = Math.round(
+    Math.sqrt((count * clientWidth) / clientHeight / 1.8)
+  )
+  return {
+    nodes: Array.from({ length: count }, (_, index) => ({
+      id: `${1000 + index}`,
+      x: ((index % columns) * clientWidth) / columns,
+      y: (Math.floor(index / columns) * clientHeight * columns) / count
+    })),
+    edges: []
+  }
+}
+
 window.bench = {
   prepare(nodes, edges) {
     graph = createLoadGraph(nodes, edges)
+    start = fit(graph.nodes)
+  },
+  prepareRows(nodes) {
+    graph = createRows(nodes)
     start = fit(graph.nodes)
   },
   async mount(library, options) {
@@ -126,6 +159,34 @@ window.bench = {
           overlaps++
       }
     return { labels: boxes.length, overlaps }
+  },
+  /**
+   * Zooms in step by step and counts names that disappear on the way, although
+   * their place is in view and gets more room.
+   */
+  async labelsLost(steps) {
+    const names = async (step) => {
+      const zoom = 0.36 * (3 / 0.36) ** (step / steps)
+      await adapter.setCamera({ ...start, zoom })
+      await frame()
+      await frame()
+      return { zoom, shown: adapter.labelIds() }
+    }
+    let lost = 0
+    let before = (await names(0)).shown
+    for (let step = 1; step <= steps; step++) {
+      const { zoom, shown } = await names(step)
+      for (const { id, x, y } of graph.nodes)
+        if (
+          before.has(id) &&
+          !shown.has(id) &&
+          Math.abs(x - start.x) * zoom < host.clientWidth / 2 - 60 &&
+          Math.abs(y - start.y) * zoom < host.clientHeight / 2 - 60
+        )
+          lost++
+      before = shown
+    }
+    return { lost, shown: before.size }
   },
   async remount(library, options, times) {
     for (let index = 0; index < times; index++) {

@@ -27,7 +27,8 @@ installed one. `SOTA_HEADED=1` shows it, which real graphics cards may need.
 | `stability`      | 100 small changes: movement, quality against a fresh start | The own fresh layout                                                 |
 | `analysis`       | Time and correctness                                       | graphology                                                           |
 | `browser`        | First image, pan, zoom, hover, drag, idle work             | Sigma.js, Cytoscape.js, G6                                           |
-| `labels`         | Drawn labels that cover each other                         | None offers the boxes                                                |
+| `browser-labels` | The same with names, and 10,000 names in one view          | None                                                                 |
+| `labels`         | Labels that cover each other or vanish while zooming in    | None offers the boxes                                                |
 | `leak`           | Memory after 100 times create and destroy                  | None                                                                 |
 | `size`           | Download                                                   | See `../library-comparison`                                          |
 

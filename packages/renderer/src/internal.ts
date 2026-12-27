@@ -73,6 +73,7 @@ export {
   type OpaqueRgb
 } from './opaque-color.js'
 export { textDirection } from './label-layout.js'
+export { drawLabels } from './label-painter.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export { focusFromPointer } from './pointer-focus.js'
 export { denseEdgeStep } from './styles.js'

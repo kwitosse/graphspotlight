@@ -1,4 +1,4 @@
-import { emBoxAnchor } from './label-layout.js'
+import { drawLabels } from './label-painter.js'
 import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
@@ -16,7 +16,6 @@ import {
   labelsUseEdges,
   resolveRenderLabelLayouts,
   estimateLabelTextMetrics,
-  resolveLabelHaloWidth,
   resolveNodeLabelSize,
   type NodeLabelPresentationOptions,
   type PositionedRenderLabel,
@@ -959,12 +958,15 @@ export class SlimCanvasGraphRenderer<
       report = resolved.placementReport
       paintedLabels = resolved.labels
       const behind = this.layers.labelBackground(snapshot, options.layerIds)
-      for (const label of resolved.labels)
-        if (
-          labelInViewport(label, width, height) &&
-          (!area || area.touchesLabel(label))
-        )
-          this.drawLabel(context, label, behind(label))
+      drawLabels(
+        context,
+        resolved.labels.filter(
+          (label) =>
+            labelInViewport(label, width, height) &&
+            (!area || area.touchesLabel(label))
+        ),
+        behind
+      )
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
       return {
@@ -1884,88 +1886,6 @@ export class SlimCanvasGraphRenderer<
           custom === undefined
         )
       )
-  }
-
-  private drawLabel(
-    context: CanvasRenderingContext2D,
-    label: PositionedRenderLabel,
-    backgroundColor: string
-  ): void {
-    if (!label.style.visible || label.text.length === 0) {
-      return
-    }
-
-    context.save()
-    if (label.rotation) {
-      context.translate(label.screenPoint.x, label.screenPoint.y)
-      context.rotate(label.rotation)
-      context.translate(-label.screenPoint.x, -label.screenPoint.y)
-    }
-    warnUndrawableColor(label.style.fill)
-    context.fillStyle = label.style.fill
-    const fontSize = label.authoredFontSize ?? label.style.fontSize
-    const scale = label.style.fontSize / fontSize
-    context.font = `${label.style.fontWeight} ${fontSize}px ${label.style.fontFamily}`
-    context.textAlign = 'center'
-    context.textBaseline = 'alphabetic'
-    context.direction = label.textLayout.direction
-    if (label.style.backgroundFill !== undefined) {
-      context.fillStyle = label.style.backgroundFill
-      context.fillRect(
-        label.screenPoint.x - label.textLayout.width / 2,
-        label.screenPoint.y - label.textLayout.height / 2,
-        label.textLayout.width,
-        label.textLayout.height
-      )
-      context.fillStyle = label.style.fill
-    }
-    const borderWidth =
-      label.backgroundBorderWidth ?? label.backgroundStrokeWidth ?? 0
-    const inset =
-      label.backgroundBorderWidth === undefined ? borderWidth / 2 : 0
-    if (borderWidth > 0 && label.style.backgroundStroke) {
-      context.strokeStyle = label.style.backgroundStroke
-      context.lineWidth = borderWidth
-      context.strokeRect(
-        label.screenPoint.x - label.textLayout.width / 2 + inset,
-        label.screenPoint.y - label.textLayout.height / 2 + inset,
-        label.textLayout.width - 2 * inset,
-        label.textLayout.height - 2 * inset
-      )
-    }
-    context.strokeStyle = label.style.backgroundFill ?? backgroundColor
-    const halo = label.haloWidth ?? resolveLabelHaloWidth(label)
-    if (scale !== 1) context.scale(scale, scale)
-    context.lineWidth = halo / scale
-    context.lineJoin = 'round'
-    // Preserve existing Canvas em-box anchors for unformatted single lines.
-    const anchor = emBoxAnchor(label)
-    if (anchor !== null) {
-      context.textBaseline = anchor
-      const y =
-        label.screenPoint.y -
-        (anchor === 'top' ? label.textLayout.nodeAnchorOffset : 0)
-      if (halo > 0)
-        context.strokeText(
-          label.textLayout.lines[0].text,
-          label.screenPoint.x / scale,
-          y / scale
-        )
-      context.fillText(
-        label.textLayout.lines[0].text,
-        label.screenPoint.x / scale,
-        y / scale
-      )
-      context.restore()
-      return
-    }
-    for (const line of label.textLayout.lines) {
-      const x = (label.screenPoint.x + line.x) / scale
-      const y = (label.screenPoint.y + line.baseline) / scale
-      if (halo > 0) context.strokeText(line.text, x, y)
-      context.fillText(line.text, x, y)
-    }
-    context.restore()
   }
 
   private applyCanvasSize(ratio = this.effectivePixelRatio()): void {

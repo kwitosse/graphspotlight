@@ -19,7 +19,9 @@ const graphspotlight = (backend) => async (host, graph, camera, options) => {
       id,
       position: { x, y },
       attributes: node,
-      ...(options.labels ? { label: `Node ${id}` } : {})
+      ...(options.labels
+        ? { label: options.labels === 'all' ? id : `Node ${id}` }
+        : {})
     })),
     edges: graph.edges.map(({ id, source, target }) => ({
       id,
@@ -28,7 +30,10 @@ const graphspotlight = (backend) => async (host, graph, camera, options) => {
       attributes: edge
     }))
   }
-  const renderer = createGraphRenderer({ renderer: backend })
+  const renderer = createGraphRenderer({
+    renderer: backend,
+    ...(options.labels === 'all' ? { labels: { mode: 'all' } } : {})
+  })
   const engine = createGraphEngine({
     graph: data,
     renderer,
@@ -51,6 +56,12 @@ const graphspotlight = (backend) => async (host, graph, camera, options) => {
     labels: () =>
       graph.nodes.flatMap(({ id }) =>
         renderer.getItemLabels({ type: 'node', id }).map(({ bounds }) => bounds)
+      ),
+    labelIds: () =>
+      new Set(
+        graph.nodes.flatMap(({ id }) =>
+          renderer.getItemLabels({ type: 'node', id }).length ? [id] : []
+        )
       ),
     destroy: () => engine.destroy()
   }
