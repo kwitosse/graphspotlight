@@ -32,7 +32,7 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "peerDependencies": {
-    "playwright": "1.61.1"
+    "playwright": "1.66.1"
   },
   "peerDependenciesMeta": {
     "playwright": {
@@ -40,7 +40,7 @@
     }
   },
   "devDependencies": {
-    "playwright": "1.61.1"
+    "playwright": "1.66.1"
   },
   "license": "MIT",
   "author": "GraphSpotlight contributors",
