@@ -20,8 +20,9 @@ editor. Nobody has tested it with a real screen reader.
   It covers the [item list](./accessibility-and-input.md#built-in-item-list),
   zoom buttons, minimap, groups, timeline, companion list, search, filter, details and
   context menu in React.
-- **Keyboard:** browser tests that reach, select and move nodes and leave the graph
-  again without a mouse.
+- **Keyboard:** browser tests that use only key presses to find a node by its name,
+  follow its connections, select and move one or several nodes, zoom, open and close
+  a group, search, filter, open the context menu, export and leave the graph again.
 - **Contrast:** unit tests that calculate the contrast of the built-in colors.
 
 All of this ran in Chromium. **Not tested:** VoiceOver, NVDA, TalkBack or JAWS, real
@@ -36,13 +37,13 @@ does not affect, such as captions or page titles, are left out.
 | Criterion                        | Level | Result       | Details                                                                                                        |
 | -------------------------------- | ----- | ------------ | -------------------------------------------------------------------------------------------------------------- |
 | 1.1.1 Non-text Content           | A     | Covered      | The graph has a name, and each node and edge has one in the item list. You supply the names                    |
-| 1.3.1 Info and Relationships     | A     | Partly       | The list names both ends of an edge. A node names its group. The arrangement is not described                  |
+| 1.3.1 Info and Relationships     | A     | Partly       | The list names both ends of an edge, the connections of a node and its group, but not the arrangement          |
 | 1.4.1 Use of Color               | A     | Your app     | Selection also changes line width and font weight. If your colors carry meaning, add a text or shape           |
 | 1.4.3 Contrast (Minimum)         | AA    | Covered      | Labels of both built-in themes have at least 4.5:1. Check your own colors                                      |
 | 1.4.10 Reflow                    | AA    | Your app     | WCAG exempts content that needs two dimensions, such as a diagram. The page around it is not exempt            |
 | 1.4.11 Non-text Contrast         | AA    | Covered      | Nodes and edges of both built-in themes have at least 3:1, focus and selection 4.5:1                           |
 | 1.4.13 Content on Hover or Focus | AA    | Covered      | The optional tooltip stays open while the pointer is on it, and Escape closes it                               |
-| 2.1.1 Keyboard                   | A     | Partly       | Select, move and zoom work. Selecting by frame and the handles of the graph editor need a pointer              |
+| 2.1.1 Keyboard                   | A     | Partly       | Everything except the handles of the graph editor works. Keys select items one by one or as a range            |
 | 2.1.2 No Keyboard Trap           | A     | Covered      | Tab leaves the item list, the controls and the minimap                                                         |
 | 2.2.2 Pause, Stop, Hide          | A     | Your app     | Moving edges stop with reduced motion. Offer a pause button if you use them                                    |
 | 2.4.7 Focus Visible              | AA    | Covered      | The focused node or edge gets a ring. Buttons keep the focus style of your page                                |

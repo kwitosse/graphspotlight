@@ -19,7 +19,11 @@ only if the item is out of view or under a panel, such as the minimap.
 | --------------------------------- | --------------------------------------------------------------------------------- |
 | Arrow keys                        | Next or previous item. Nodes come first, then edges.                              |
 | Home, End, Page Up and Page Down  | First, last, or ten items back or forward                                         |
+| Letters and digits                | Next node whose name starts with what you type                                    |
+| Alt with Up or Down               | Next or previous connection of the node                                           |
+| Alt with Right or Left            | Go with or against the direction of the edge: from a node to its edge, then to the node at the other end |
 | Space                             | Add the item to the selection or remove it                                        |
+| Shift with Space                  | Select everything from the last selected item to this one                         |
 | Enter                             | Select only this item, or deselect it                                             |
 | Shift with an arrow key           | Move a node by about 10 pixels                                                    |
 | Escape                            | Clear the selection                                                               |
@@ -30,6 +34,15 @@ callback, because `onNodeClick` and `onNodeDragEnd` report pointer input only.
 To save positions that change by keyboard, listen to the graph event
 `node:position-updated`. `interactive` settings also apply: with
 `selection: false` the items are readable but not selectable.
+
+A focused node says how many connections it has. While you follow them, an edge
+says its place, such as "Connection 2 of 3 of Orders". An edge without a
+direction can be followed both ways. The other end is one key press away, however
+many nodes the graph has.
+
+If your app uses a letter as a shortcut, call `preventDefault()` in your handler.
+The list then leaves that letter to you. Your handler has to run before the event
+reaches the `document`, so attach it to an element around the graph.
 
 ### Names and translations
 
@@ -55,12 +68,19 @@ Replace them in the language of your app:
     groupDescription: ({ label, isClosed, nodeCount }) =>
       isClosed
         ? `Geschlossene Gruppe, ${nodeCount} Dienste`
-        : `Teil von ${label}`
+        : `Teil von ${label}`,
+    connectionDescription: ({ label, position, count, missing }) =>
+      position
+        ? `Verbindung ${position} von ${count} von ${label}`
+        : missing
+          ? `${label} hat keine ${missing === 'out' ? 'ausgehende' : 'eingehende'} Verbindung`
+          : `Verbindungen: ${count}`
   }}
 />
 ```
 
-With your own `itemLabel` and no `groupDescription`, groups are not described.
+With your own `itemLabel` and no `groupDescription` or `connectionDescription`,
+groups or connections are not described.
 Keep this object outside the component or memoize it. Vue uses `:item-list`,
 Svelte `itemList` and Angular `[itemList]`. In plain TypeScript, attach the list
 yourself with `attachGraphItemList`.
@@ -100,6 +120,8 @@ In React, a graph with `onContextMenu` stays a tab stop for Shift+F10.
 - At most 100 items are in the page at once, so that large graphs stay fast.
   Arrow keys reach all of them, but reading without the arrow keys stops at
   these 100. Add the [companion list](./graph-companion.md) with search.
+- On Windows and Linux, browsers go back and forward with Alt and an arrow key.
+  While the list has the focus, these keys follow connections instead.
 - HTML node cards are read in addition to the list. Turn off one of the two.
 - Checked with the keyboard and the accessibility tree in Chromium. Not checked
   with a screen reader.

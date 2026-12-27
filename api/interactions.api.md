@@ -415,6 +415,7 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly instructions?: string;
     readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string;
     readonly groupDescription?: (group: GraphListGroup) => string;
+    readonly connectionDescription?: (connection: GraphListConnection) => string;
     readonly movedLabel?: (item: GraphListItem<NodeData, EdgeData>, offset: Point) => string;
 }
 
@@ -423,6 +424,14 @@ type GraphItemOrder<NodeData = unknown> = 'columns' | 'data' | 'rows' | ((a: Gra
 
 // GraphKeyboardCommand
 type GraphKeyboardCommand = 'clearFocus' | 'clearHighlight' | 'clearSelection' | 'fitFocused' | 'fitSelected' | 'focusNextNode' | 'focusPreviousNode' | 'toggleFocusedSelection';
+
+// GraphListConnection
+interface GraphListConnection {
+    readonly label: string;
+    readonly position: number;
+    readonly count: number;
+    readonly missing?: 'in' | 'out';
+}
 
 // GraphListGroup
 interface GraphListGroup {
