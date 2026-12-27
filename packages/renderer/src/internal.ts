@@ -41,6 +41,7 @@ export {
 export {
   addIncidentEdges,
   areFewChanges,
+  createRecordFilter,
   edgeEndPlaces,
   raiseRecords,
   recordChanges,

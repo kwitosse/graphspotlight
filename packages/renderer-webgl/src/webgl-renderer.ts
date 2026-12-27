@@ -27,6 +27,7 @@ import {
 import {
   NodeDecorations,
   NODE_IMAGE_LIMITS,
+  createRecordFilter,
   createWorldStrokeScaler,
   hasNodeDecorations,
   itemLabels,
@@ -112,6 +113,9 @@ const NO_CHANGES: SceneChanges = {
   edges: new Map()
 }
 
+const createDecoratedNodeFilter = () =>
+  createRecordFilter<RenderNode>(({ style }) => hasNodeDecorations(style))
+
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
 /**
@@ -168,10 +172,7 @@ export class WebGLGraphRenderer<
   /** Images, icons and badges, painted under the labels. */
   private readonly decorations: NodeDecorations
   private readonly ownImages: CanvasImageCache | null
-  private decorated: {
-    readonly source: readonly RenderNode[]
-    readonly nodes: readonly RenderNode[]
-  } | null = null
+  private decoratedNodes = createDecoratedNodeFilter()
   private invalidationHandler: (() => void) | null = null
   private destroyed = false
   private readonly onContextLost = (event: Event) => {
@@ -357,7 +358,7 @@ export class WebGLGraphRenderer<
       this.scene = null
       this.contextLost = false
       this.decorations.images.release()
-      this.decorated = null
+      this.decoratedNodes = createDecoratedNodeFilter()
       this.canvasRenderer.unmount()
       this.labelPainter?.clear()
       this.labelPainter = null
@@ -702,14 +703,6 @@ export class WebGLGraphRenderer<
       viewport.width,
       viewport.height
     )
-  }
-
-  private decoratedNodes(source: readonly RenderNode[]): readonly RenderNode[] {
-    if (this.decorated?.source === source) return this.decorated.nodes
-    const nodes = source.filter((node) => hasNodeDecorations(node.style))
-    // An array that can still change has to be searched again.
-    this.decorated = Object.isFrozen(source) ? { source, nodes } : null
-    return nodes
   }
 
   private paintCanvas(

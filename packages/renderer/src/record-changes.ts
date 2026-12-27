@@ -96,6 +96,59 @@ export function raiseRecords<T extends object>(
   return result
 }
 
+/**
+ * A filter that remembers which records of the last base passed. After a
+ * change to a few records it tests only those. The test must depend on nothing
+ * but the record.
+ *
+ * @hidden
+ */
+export function createRecordFilter<T extends object>(
+  passes: (record: T) => boolean
+): (records: readonly T[]) => readonly T[] {
+  let base: readonly T[] | undefined
+  let places: readonly number[] = []
+  let found: readonly T[] = []
+  let last: { source: readonly T[]; result: readonly T[] } | undefined
+  return (records) => {
+    if (last?.source === records) return last.result
+    // An array that can still change has to be searched again.
+    if (!arePreparedRecords(records)) return records.filter(passes)
+    const changes = recordChanges(records)
+    if (changes.base !== base) {
+      base = changes.base
+      const hits: number[] = []
+      for (let place = 0; place < base.length; place++)
+        if (passes(base[place])) hits.push(place)
+      places = hits
+      found = hits.map((place) => changes.base[place])
+    }
+    const result =
+      records === base ? found : filterChanged(changes, places, passes)
+    last = { source: records, result }
+    return result
+  }
+}
+
+function filterChanged<T>(
+  { base, changed, raised }: RecordChanges<T>,
+  hits: readonly number[],
+  passes: (record: T) => boolean
+): readonly T[] {
+  const last = new Set(raised)
+  const inPlace = hits.filter(
+    (place) => !changed.has(place) && !last.has(place)
+  )
+  for (const [place, record] of changed)
+    if (!last.has(place) && passes(record)) inPlace.push(place)
+  inPlace.sort((a, b) => a - b)
+  const recordAt = (place: number) => changed.get(place) ?? base[place]
+  return [
+    ...inPlace.map(recordAt),
+    ...raised.map(recordAt).filter((record) => passes(record))
+  ]
+}
+
 const placeMaps = new WeakMap<object, ReadonlyMap<GraphId, number>>()
 
 /**
