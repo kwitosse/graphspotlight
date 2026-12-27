@@ -877,6 +877,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         current.engine,
         current.renderer,
         {
+          surface,
           policy: () => {
             const policy = withGroupBoxes(
               resolveInteractionOptions(props.interactive),

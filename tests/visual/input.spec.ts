@@ -83,6 +83,22 @@ test('fingers select, drag, move and zoom, and the page stays', async ({
   expect((await state()).scroll).toBe(0)
 })
 
+test('a dragged node lines up with its neighbor and shows a line', async ({
+  page
+}) => {
+  const { state } = await open(page, { snapDrag: true })
+  const { mouse } = page
+  await mouse.move(200, 200)
+  await mouse.down()
+  await mouse.move(396, 300, { steps: 5 })
+  const guides = page.locator('[data-graphspotlight-guides] path')
+  await expect(guides).toHaveAttribute('d', /^M400\.0 /)
+  expect((await state()).a).toEqual({ x: 100, y: 100 })
+  await mouse.up()
+  await expect(guides).toHaveCount(0)
+  expect((await state()).a).toEqual({ x: 100, y: 100 })
+})
+
 test('keys focus, select and move', async ({ page }) => {
   const { state } = await open(page)
   await page.keyboard.press('Tab')

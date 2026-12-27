@@ -241,6 +241,7 @@ export function mountPointerPolicy(
     interactive,
     { pick: (point) => renderer.pick(point) },
     {
+      surface: host,
       policy: (): GraphInputPolicy => ({
         hover: true,
         click: true,

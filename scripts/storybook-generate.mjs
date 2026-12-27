@@ -1208,6 +1208,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/line-up-nodes.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'line-up-nodes--line-up-nodes',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Line up nodes while dragging',
+    description:
+      'Snap dragged nodes to edges, centers, equal gaps or a grid, with lines that show why.',
+    search:
+      'snapDrag alignment guides helper lines smart guides snap to grid spacing distribute drag React',
+    test: 'line-up-nodes.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/hover-and-wheel.tsx',
   verifyTypeEvidence: true,
   story: claim({
