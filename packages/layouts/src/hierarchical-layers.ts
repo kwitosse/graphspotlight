@@ -47,10 +47,10 @@ export interface LayerSteps {
 const LOOP_ROOM = 10
 
 /**
- * Places a connected graph without groups in layers, exactly like Dagre with
- * the same steps for ranks and order. Dagre looks up every value in objects by
- * key and copies the graph several times. Here the nodes and edges stay in
- * lists, which takes about a fifth of the time.
+ * Places a connected graph without groups in layers, like Dagre with the same
+ * steps for ranks and order, apart from the shorter edges of `placeAcross`.
+ * Dagre looks up every value in objects by key and copies the graph several
+ * times. Here the nodes and edges stay in lists, which is much faster.
  *
  * Reads and writes the same fields of the graph as `layout` from Dagre. Edge
  * labels have to be centered.
@@ -113,7 +113,10 @@ export function layoutLayers(graph: graphlib.Graph, steps: LayerSteps): void {
     for (const node of layer) node.y = y + height / 2
     y += height + ranksep / 2
   }
-  placeAcross(layers, links, { nodeGap: nodesep, edgeGap: edgesep })
+  placeAcross(layers, links, {
+    nodeGap: nodesep,
+    edgeGap: edgesep
+  })
 
   // Back to the direction of the picture, with the left upper corner at zero.
   const turn = ({ x, y }: Point): Point => {

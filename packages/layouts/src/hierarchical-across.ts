@@ -1,3 +1,5 @@
+import { tighten } from './hierarchical-tighten.js'
+
 /** A node with its place in a rank. */
 export interface PlacedNode {
   readonly width: number
@@ -14,7 +16,7 @@ export interface PlacedEdge<Node> {
   readonly target: Node
 }
 
-export interface AcrossGaps {
+export interface AcrossOptions {
   readonly nodeGap: number
   readonly edgeGap: number
 }
@@ -32,12 +34,13 @@ interface Neighbors {
  *
  * "Fast and Simple Horizontal Coordinate Assignment" by Brandes and Köpf, with
  * the changes that Dagre makes: it finds four pictures, each pushed to another
- * corner, and takes the middle of the inner two for every node.
+ * corner, and takes the middle of the inner two for every node. Where that
+ * leaves long edges, their total length is made as small as possible instead.
  */
 export function placeAcross<Node extends PlacedNode>(
   ranks: readonly (readonly Node[])[],
   links: readonly PlacedEdge<Node>[],
-  { nodeGap, edgeGap }: AcrossGaps
+  { nodeGap, edgeGap }: AcrossOptions
 ): void {
   const nodes = ranks.flat()
   const count = nodes.length
@@ -78,6 +81,56 @@ export function placeAcross<Node extends PlacedNode>(
     values.sort()
     node.x = (values[1] + values[2]) / 2
   })
+  shorten(nodes, rows, from, to, half, halfGap)
+}
+
+/** How much an edge resists a bend: at a node, next to one, and in between. */
+const STRAIGHTNESS = [1, 2, 6]
+
+/**
+ * The middle of four pictures looks calm, but gets wide in a graph with many
+ * edges. The shortest edges replace it where they are at most this long.
+ */
+const WORTH_IT = 0.7
+
+/** Moves the nodes closer together when that makes the edges much shorter. */
+function shorten(
+  nodes: readonly PlacedNode[],
+  rows: readonly Int32Array[],
+  from: Int32Array,
+  to: Int32Array,
+  half: Float64Array,
+  halfGap: Float64Array
+): void {
+  const x = Float64Array.from(nodes, (node) => node.x)
+  const links = Array.from(from, (a, index) => {
+    const b = to[index]
+    const inner = Number(nodes[a].isDummy) + Number(nodes[b].isDummy)
+    return { a, b, weight: STRAIGHTNESS[inner] }
+  })
+  const length = () =>
+    links.reduce(
+      (sum, { a, b, weight }) => sum + weight * Math.abs(x[a] - x[b]),
+      0
+    )
+  const before = length()
+  tighten(
+    {
+      count: nodes.length,
+      links,
+      gaps: rows.flatMap((row) =>
+        Array.from(row.subarray(1), (right, at) => {
+          const left = row[at]
+          const distance =
+            half[left] + halfGap[left] + halfGap[right] + half[right]
+          return { left, right, distance }
+        })
+      )
+    },
+    x
+  )
+  if (length() >= WORTH_IT * before) return
+  nodes.forEach((node, index) => (node.x = x[index]))
 }
 
 function groupBy(count: number, by: Int32Array, nodes: Int32Array): Neighbors {

@@ -264,8 +264,10 @@ route/label updates are rejected. No minimum-area packing guarantee is made.
 The measured-layout example includes **Overlap separate groups** and **Pack separate groups**.
 Run `pnpm component-packing:diagnostic -- --nodes 2000` for a deterministic fixture.
 
-The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
-dependency graphs and DAGs. Labels, ports, groups, and incremental layout remain
+The hierarchical layout places directed dependency graphs and DAGs in layers,
+with the method of Dagre. Graphs with open groups run through Dagre itself. In
+other graphs, nodes move closer together where that makes the edges much
+shorter. Labels, ports, groups, and incremental layout remain
 separate concerns. When the engine runs it, the result includes a polyline route
 for each edge whose straight line would pass behind another node. Other edges
 get no route. With `edgeRouting: 'orthogonal'`, every edge gets a right-angled
@@ -280,7 +282,7 @@ Its optional geometry capability consumes padded world-space node boxes and
 returns complete padded bounds. Missing entries in a partial geometry snapshot
 remain zero-size points. With no geometry context, it places nodes as points,
 returns point bounds and routes edges around nodes of the default size. Asymmetric padding shifts the returned
-body center correctly relative to Dagre's padded rectangle.
+body center correctly relative to the padded rectangle.
 
 - `direction`: rank flow (`TB`, `BT`, `LR`, or `RL`), default `TB`
 - `keepOrder`: arranges changed data in the order of the picture before, default `false`
@@ -293,7 +295,7 @@ body center correctly relative to Dagre's padded rectangle.
   graph with open groups
 - `rankSpacing`: distance between ranks, default `80`
 - `nodeSpacing`: distance between nodes within a rank, default `50`
-- `edgeSpacing`: separation used by Dagre between edge paths, default `20`
+- `edgeSpacing`: distance between edges that pass a layer, default `20`
 - `edgeRouting`: `'direct'` (default) or `'orthogonal'`
 - `packComponents`: arranges unconnected parts in rows, default `true`. Has no
   effect in a graph with open groups
