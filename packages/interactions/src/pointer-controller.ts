@@ -1219,6 +1219,7 @@ export function createGraphInputController<N, E>(
       // A press that stops the graph does nothing else.
       suppressClick = glide !== undefined
       glide?.cancel()
+      glide = undefined
       pressMoved = false
       longPressed = false
       if (middlePan) {

@@ -1218,7 +1218,7 @@ targets.push({
     description:
       'Show a tooltip, highlight neighbors on hover or selection and choose what the wheel does.',
     search:
-      'React tooltip highlightNeighbors highlightNeighborsOn selection cursorFeedback wheelAction page scroll trackpad pan hover inline layout theme',
+      'React tooltip highlightNeighbors highlightNeighborsOn selection cursorFeedback wheelAction panInertia glide page scroll trackpad pan hover inline layout theme',
     test: 'hover-and-wheel.spec.ts'
   })
 })

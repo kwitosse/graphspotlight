@@ -68,3 +68,45 @@ it('loads region selection when a policy asks for it and drops an earlier press'
   controller.dispose()
   engine.destroy()
 })
+
+it('warns once when the code cannot load and waits before it tries again', async () => {
+  vi.resetModules()
+  let loads = 0
+  vi.doMock('../packages/interactions/src/region-gesture.js', () => {
+    loads++
+    throw new Error('offline')
+  })
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+  try {
+    const { createGraphInputController } =
+      await import('@graphspotlight/interactions/internal')
+    const renderer = new SlimCanvasGraphRenderer()
+    const engine = createGraphEngine({
+      renderer,
+      viewport: createViewport({ width: 400, height: 300 })
+    })
+    const controller = createGraphInputController(engine, renderer, {
+      policy: { regionSelection: { shape: 'rectangle' } }
+    })
+    const move = async () => {
+      controller.pointerMove(input(10, 10))
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    await move()
+    await move()
+    await move()
+    expect(loads).toBe(1)
+    now.mockReturnValue(1_010_001)
+    await move()
+    await move()
+    expect(loads).toBe(2)
+    expect(warn).toHaveBeenCalledOnce()
+    controller.dispose()
+    engine.destroy()
+  } finally {
+    vi.doUnmock('../packages/interactions/src/region-gesture.js')
+    warn.mockRestore()
+    now.mockRestore()
+  }
+})
