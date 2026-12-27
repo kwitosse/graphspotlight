@@ -19,12 +19,89 @@ is drawn. Start with the part people ask about and let them open the rest.
 
 - [Filter nodes](./common-tasks.md#filter-nodes) by team, type or status. The
   other nodes keep their place.
+- [Start with an overview](#start-with-an-overview) if the graph has no groups yet.
 - [Group related nodes](../concepts/nested-groups.md) and open a group when
   someone needs it.
 - [Load neighbors on request](../concepts/data-reconciliation.md#load-neighbors-with-limits)
   instead of sending the whole graph.
 - [Search for a node](../concepts/reusable-exploration.md) and show what is
   connected to it.
+
+## Start with an overview
+
+`createOverviewGroups` turns a graph into nested groups that all start closed.
+Each level has at most 24 groups, so 100,000 nodes open as a picture that people
+can read. Opening a group shows the groups or nodes inside, and closing it brings
+the overview back.
+
+```tsx
+import { createOverviewGroups } from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+
+const graph = {
+  nodes: Array.from({ length: 1000 }, (_, id) => ({ id, label: `Page ${id}` })),
+  edges: Array.from({ length: 999 }, (_, id) => ({
+    source: id + 1,
+    target: Math.floor(id / 3)
+  }))
+}
+const overview = createOverviewGroups(createGraphStore(graph).snapshot())
+
+export const App = () => (
+  <Graph graph={graph} {...overview} style={{ height: 600 }} />
+)
+```
+
+Create it once per graph, outside the component or memoized. In Vue, Svelte and
+Angular, pass `groups` and `defaultCollapsedGroupIds` of the result to the inputs
+with these names.
+
+- **Groups.** Nodes with many edges between them form a group. It is named after
+  its most connected node, such as "Around API". Small leftovers go to "Other".
+- **Your own names.** If your data has departments and teams, name them from the
+  outer level to the inner one. A group that is still too large gets groups
+  inside.
+- **Amounts.** The area of a closed group grows with the nodes inside, and the
+  button on it shows their number. The edge between two closed groups gets wider
+  with the edges in it. A filter lowers these amounts, and the button then shows
+  for example `+12/340`.
+- **Small graphs.** Up to `maxGroupSize` nodes, 200 by default, there are no
+  groups and the picture stays as it is.
+
+```ts
+import { createOverviewGroups } from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+
+interface Service {
+  department: string
+  team?: string
+}
+const store = createGraphStore<Service>({
+  nodes: [{ id: 'api', data: { department: 'Shop', team: 'Checkout' } }],
+  edges: []
+})
+const { groups, defaultCollapsedGroupIds } = createOverviewGroups(
+  store.snapshot(),
+  {
+    groupBy: [(node) => node.data?.department, (node) => node.data?.team],
+    labels: {
+      around: (node) => `Rund um ${node.label ?? node.id}`,
+      other: 'Weitere'
+    }
+  }
+)
+```
+
+It takes one to two seconds for 100,000 nodes and 200,000 edges and blocks the
+page for that time. The result is plain data, so you can
+[create it in a worker](./analytics.md#run-a-long-analysis-in-a-worker). Without
+`groupBy`, a graph whose nodes all link to one center, or to nothing, has no
+groups to find and stays one picture.
+
+For groups of your own, set `showAmount: true` on each
+[group](../concepts/nested-groups.md#show-how-much-a-closed-group-holds) to get
+the same sizes and widths.
 
 ## Run the force layout in a worker
 

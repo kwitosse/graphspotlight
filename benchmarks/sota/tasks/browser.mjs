@@ -15,16 +15,23 @@ const { chromium } = createRequire(
   new globalThis.URL('../../../package.json', import.meta.url)
 )('@playwright/test')
 
-const HTML = `<!doctype html><meta charset="utf-8"><title>Benchmark</title>
+const html = (
+  page
+) => `<!doctype html><meta charset="utf-8"><title>Benchmark</title>
 <style>body{margin:0}#graph{width:1280px;height:800px;position:relative}</style>
-<div id="graph"></div><script type="module" src="/page.js"></script>`
+<div id="graph"></div><script type="module" src="/${page}.js"></script>`
 
-export async function run(options) {
+export const run = (options) => withBrowser('page', options, work)
+
+/** Serves one of the pages and opens a browser for `work`. */
+export async function withBrowser(pageName, options, work) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'sota-pages-'))
   await buildPages(directory)
   const server = createServer(async (request, response) => {
     if (request.url === '/')
-      return response.writeHead(200, { 'content-type': 'text/html' }).end(HTML)
+      return response
+        .writeHead(200, { 'content-type': 'text/html' })
+        .end(html(pageName))
     const file = path.join(directory, path.basename(request.url))
     const body = await readFile(file).catch(() => null)
     response

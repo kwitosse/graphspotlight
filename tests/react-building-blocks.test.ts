@@ -284,6 +284,23 @@ describe('groups as a prop', () => {
     expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
   })
 
+  it('tells how many nodes a filter leaves in a closed group', async () => {
+    const props = { groups: shop, defaultCollapsedGroupIds: ['shop'] }
+    await render({
+      ...props,
+      viewFilters: [
+        {
+          id: 'orders',
+          kind: 'node-filter',
+          predicate: ({ label }) => label !== 'Stock'
+        }
+      ]
+    })
+    expect(button('Shop')!.textContent).toBe('+1/2')
+    await render(props)
+    expect(button('Shop')!.textContent).toBe('+2')
+  })
+
   describe('with a hierarchical layout', () => {
     const steps = ['a', 'b', 'c', 'd', 'e', 'f']
     const process = {

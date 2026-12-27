@@ -86,25 +86,14 @@ export function optimizeModularity<N = unknown, E = unknown>(
   const random = createSeededRandom(seed)
   const budget = { left: maxEdgeVisits }
   const single = Int32Array.from(graph.nodes, (_, index) => index)
-  let groups = single
+  let groups: Int32Array = single
   let score = total > 0 ? modularityOf(base, single, total, resolution) : null
 
   for (let start = 0; score !== null && start < MAX_STARTS; start += 1) {
-    let current = single
-    let currentScore = -Infinity
-    // Every round goes back to the single nodes, so that a node can leave a
-    // group that was merged too early.
-    for (let round = 0; round < MAX_ROUNDS; round += 1) {
-      const next = improve(base, current, total, resolution, random, budget)
-      const nextScore = modularityOf(base, next, total, resolution)
-      if (nextScore <= currentScore + 1e-10) break
-      current = next
-      currentScore = nextScore
-      if (budget.left <= 0) break
-    }
-    if (currentScore > score + 1e-10) {
-      groups = current
-      score = currentScore
+    const found = climb(base, single, total, resolution, random, budget)
+    if (found.score > score + 1e-10) {
+      groups = found.groups
+      score = found.score
     }
     if (budget.left <= 0 || maxEdgeVisits - budget.left > MORE_STARTS_BELOW)
       break
@@ -131,6 +120,45 @@ export function optimizeModularity<N = unknown, E = unknown>(
     seed,
     graphVersion: graph.version
   })
+}
+
+/**
+ * The group of each node, for edges given as pairs of positions. Tries one
+ * visiting order. Nodes without an edge stay on their own.
+ */
+export function findGroups(size: number, ends: readonly number[]): Int32Array {
+  const single = Int32Array.from({ length: size }, (_, index) => index)
+  if (ends.length === 0) return single
+  const values = new Array<number>(ends.length / 2).fill(1)
+  const base = createLevel(size, ends, values, null)
+  const budget = { left: 5e7 }
+  return climb(base, single, ends.length, 1, createSeededRandom(0), budget)
+    .groups
+}
+
+/**
+ * Improves the grouping until a round gains nothing. Every round goes back to
+ * the single nodes, so that a node can leave a group that was merged too early.
+ */
+function climb(
+  base: Level,
+  start: Int32Array,
+  total: number,
+  resolution: number,
+  random: () => number,
+  budget: { left: number }
+): { groups: Int32Array; score: number } {
+  let groups = start
+  let score = -Infinity
+  for (let round = 0; round < MAX_ROUNDS; round += 1) {
+    const next = improve(base, groups, total, resolution, random, budget)
+    const nextScore = modularityOf(base, next, total, resolution)
+    if (nextScore <= score + 1e-10) break
+    groups = next
+    score = nextScore
+    if (budget.left <= 0) break
+  }
+  return { groups, score }
 }
 
 function readGraph<N, E>(

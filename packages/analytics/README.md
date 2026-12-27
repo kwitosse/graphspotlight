@@ -37,6 +37,8 @@ Included helpers:
 - seeded weighted label-propagation communities with explicit work limits
 - `optimizeModularity`: connected, seeded modularity communities (Louvain) with
   a resolution option and a score for how clear the groups are
+- `createOverviewGroups`: nested, closed groups that make a very large graph
+  readable when it opens
 - `estimateBetweenness`: seeded, sampled node betweenness for large graphs
 - `createAnalysisStyles`: style rules and a legend from groups and node values
 - weighted PageRank with convergence diagnostics and dangling-node handling

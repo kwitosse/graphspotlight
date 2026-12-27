@@ -29,13 +29,16 @@ export const workspacePackages = (packages) => ({
 
 export async function buildPages(outdir) {
   await esbuild.build({
-    entryPoints: [path.join(here, 'browser/page.mjs')],
+    entryPoints: ['page', 'navigation'].map((page) =>
+      path.join(here, `browser/${page}.mjs`)
+    ),
     outdir,
     bundle: true,
     splitting: true,
     format: 'esm',
     minify: true,
     target: 'es2022',
+    define: { 'process.env.NODE_ENV': '"production"' },
     plugins: [workspacePackages(packages)],
     logLevel: 'error'
   })
