@@ -1113,6 +1113,33 @@ describe('standalone vector export', () => {
       /<use [^>]*width="22" height="22"|width="22" height="22"/
     )
   })
+  it('does not draw a picture again that cannot get smaller', () => {
+    const { renderer } = mounted()
+    const draw = vi.fn()
+    renderer.setVisuals({
+      node: ({ id }) =>
+        id === 'a'
+          ? {
+              bounds: () => ({ minX: -10, minY: -10, maxX: 10, maxY: 10 }),
+              draw,
+              hitTest: () => true
+            }
+          : null
+    })
+    renderer.render(fixture())
+    const options = {
+      scope: 'selection',
+      nodeIds: ['a'],
+      unsupportedVisuals: 'raster'
+    } as const
+    const { svg } = renderer.exportSvg(options)
+    draw.mockClear()
+    expect(() =>
+      renderer.exportSvg({ ...options, maxBytes: svg.length - 20 })
+    ).toThrow('byte limits')
+    // Three, two and one pixels per unit.
+    expect(draw).toHaveBeenCalledTimes(3)
+  })
   it('embeds one 256px raster for 1,000 placements and budgets distinct payloads', () => {
     const { renderer } = mounted()
     const base = fixture()
