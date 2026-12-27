@@ -11,7 +11,7 @@ function digest(element: Element) {
 
 // The page has to be able to scroll on, also after the graph was brought into
 // view at its very end.
-const roomBelow = 'body { padding-bottom: 400px }'
+const roomBelow = 'body { padding-bottom: 400px !important }'
 
 test('shows hover feedback, keeps the view and hands the wheel to the page', async ({
   page
