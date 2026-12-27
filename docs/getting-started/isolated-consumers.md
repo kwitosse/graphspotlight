@@ -10,18 +10,21 @@ workers, Next.js and a content security policy. All 24 packages are on npm as
 `0.1.0-alpha.6`. If you received tarballs instead, see
 [Install from tarballs](./preview-tarballs.md).
 
-| You use                   | You need                                                                                      |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| React                     | `@graphspotlight/react` and `@graphspotlight/layouts`. Add a package when you import from it. |
-| TypeScript or JavaScript  | `@graphspotlight/core`, `engine`, `interactions`, `layouts` and `renderer`                    |
-| Vue, Svelte or Angular    | The [Vue](../concepts/vue.md) or [Svelte and Angular](../concepts/svelte-angular.md) guide    |
-| Maps, CSV, GraphML or GPU | The core packages and one optional package for each. [Packages](../api/README.md) lists them. |
+| You use                   | You need                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| React                     | `@graphspotlight/react` and `@graphspotlight/layouts`. Add a package when you import from it.                                                          |
+| TypeScript or JavaScript  | `@graphspotlight/core`, `engine`, `interactions`, `layouts` and `renderer`                                                                             |
+| Vue, Svelte or Angular    | The package for your framework and `@graphspotlight/layouts`. See the quickstart for [Vue](./vue.md), [Svelte](./svelte.md) or [Angular](./angular.md) |
+| Maps, CSV, GraphML or GPU | The core packages and one optional package for each. [Packages](../api/README.md) lists them.                                                          |
 
 ## Try it in the browser
 
 [Open the React starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
-or the [TypeScript starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla).
-Both install the published npm alpha. Edit `src/graph.ts` to show your own nodes
+or the starter for [Vue](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vue),
+[Svelte](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/svelte),
+[Angular](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/angular)
+or [TypeScript](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla).
+They install the published npm alpha. Edit `src/graph.ts` to show your own nodes
 and edges.
 
 ## Run the starter in a new project
@@ -56,13 +59,12 @@ cd my-graph
 
 <pre><code>npm install --save-exact @graphspotlight/react @graphspotlight/layouts</code></pre>
 
-Copy the three files from the [React starter guide](./react.md#_2-draw-the-graph),
+Copy the two files from the [React starter guide](./react.md#_2-draw-the-graph),
 then run `npm run dev`. The Vite template already contains React and its types.
 GraphSpotlight works with React 18.3 and 19, so an existing app keeps its version.
 
 The [React quickstart](./react.md) and the [TypeScript quickstart](./vanilla.md)
-contain every file you need. You can also copy the folder `examples/starters/react` or
-`examples/starters/vanilla` from the
+contain every file you need. You can also copy a folder of `examples/starters` from the
 [public repository](https://github.com/kwitosse/graphspotlight/tree/main/examples/starters)
 and run `npm install` and `npm run dev` in it.
 

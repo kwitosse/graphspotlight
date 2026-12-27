@@ -73,6 +73,8 @@ jobs:
       - run: pnpm storybook:consumer:check
         env:
           GRAPHORA_PACKAGES_BUILT: '1'
+      # Installs every starter with these packages, draws it and builds it.
+      - run: pnpm consumer:starters:check
   coverage:
     # Branch protection requires a check with exactly this name. It must also
     # run after a failure, because GitHub accepts a skipped check as passed.

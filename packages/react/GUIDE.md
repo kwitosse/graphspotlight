@@ -120,41 +120,45 @@ replace the data with your own.
 
 ### 1. Install
 
-In an existing React app:
+For a new app, create one first. In an existing React app, skip this step:
+
+```sh
+npm create vite@latest my-graph -- --template react-ts
+cd my-graph
+```
+
+Then install two packages:
 
 ```sh
 npm install @graphspotlight/react @graphspotlight/layouts
 ```
-
-For a new app, run `npm create vite@latest my-graph -- --template react-ts`
-first and install the packages inside `my-graph`.
 
 [Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
 to try it without installing anything.
 
 ### 2. Draw the graph
 
-These three files are the whole example. Copy them into `src/`.
+These two files are the whole example. In a new app, replace `src/App.tsx`
+and add `src/graph.ts`.
 
-`src/main.tsx`:
+`src/App.tsx`:
 
 ```tsx
-import { StrictMode, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { useState } from 'react'
 import { Graph } from '@graphspotlight/react'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import { describe, graph } from './graph'
-import './style.css'
 
 // The layout runs again only when its options change.
 const layout = createHierarchicalLayout({ nodeSpacing: 100 })
 
-function App() {
+export default function App() {
   const [details, setDetails] = useState(describe([]))
   return (
     <>
+      {/* The graph needs a height. Without one it stays blank. */}
       <Graph
-        className="graph"
+        style={{ height: '70vh' }}
         graph={graph}
         layout={layout}
         fitToViewOnLayout={{ padding: 32, extent: 'rendered' }}
@@ -163,18 +167,10 @@ function App() {
           setDetails(describe(selectedNodeIds))
         }
       />
-      <p className="details" aria-live="polite">
-        {details}
-      </p>
+      <p aria-live="polite">{details}</p>
     </>
   )
 }
-
-createRoot(document.querySelector('#root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-)
 ```
 
 `src/graph.ts`:
@@ -221,25 +217,6 @@ export function describe(selectedIds: readonly unknown[]): string {
       return `${label(id)} calls ${calls.join(' and ') || 'no other service'}.`
     })
     .join(' ')
-}
-```
-
-`src/style.css`:
-
-```css
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-}
-
-/* The graph needs a height. Without one the canvas stays blank. */
-.graph {
-  width: 100%;
-  height: 70vh;
-}
-
-.details {
-  padding: 1rem;
 }
 ```
 

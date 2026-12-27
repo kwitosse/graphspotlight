@@ -1,6 +1,6 @@
 ---
 title: 'Getting Started: Draw Your First Graph'
-description: Install the npm alpha, draw a small service map in TypeScript or React and replace the sample with your own data.
+description: Install the npm alpha, draw a small service map with React, Vue, Svelte, Angular or plain TypeScript and replace the sample with your own data.
 ---
 
 # Getting started
@@ -13,27 +13,30 @@ The quickstarts use the same data and take you to the same result.
 <div class="start-paths">
   <a href="./vanilla.html"><strong>TypeScript</strong><span>Create an engine and mount it on a Canvas. No framework needed.</span></a>
   <a href="./react.html"><strong>React</strong><span>Render the graph with a component that cleans up after itself.</span></a>
+  <a href="./vue.html"><strong>Vue</strong><span>Use the component in a Vue 3 app, with or without Nuxt.</span></a>
+  <a href="./svelte.html"><strong>Svelte</strong><span>Use the component in a Svelte 5 app, with or without SvelteKit.</span></a>
+  <a href="./angular.html"><strong>Angular</strong><span>Use the standalone component in Angular 20.3 or newer.</span></a>
 </div>
 
-To try it without installing anything, edit the
-[TypeScript starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla)
-or the [React starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
-in your browser with StackBlitz.
-
-Vue, Svelte and Angular have their own components. See the
-[Vue guide](../concepts/vue.md) and the
-[Svelte and Angular guide](../concepts/svelte-angular.md).
+To try it without installing anything, edit a starter in your browser with
+StackBlitz: [TypeScript](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla),
+[React](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react),
+[Vue](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vue),
+[Svelte](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/svelte)
+or [Angular](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/angular).
 
 For an app with server rendering, start with the guide for [Next.js](./nextjs.md),
 [Nuxt](./nuxt.md), [SvelteKit](./sveltekit.md) or [Astro](./astro.md).
 
 ## Install the packages
 
-Most React apps need two packages:
+Most apps need two packages, the component for their framework and the layouts:
 
 ```sh
 npm install @graphspotlight/react @graphspotlight/layouts
 ```
+
+Use `@graphspotlight/vue`, `svelte` or `angular` in place of `react`.
 
 The TypeScript quickstart lists its own command. The
 [installation guide](./isolated-consumers.md) also covers Next.js, workers and a

@@ -10,6 +10,9 @@ bindings are experimental.
 
 Your application owns the graph data. Give the component a sized parent.
 
+For a first graph, follow the [Svelte](../getting-started/svelte.md) or
+[Angular](../getting-started/angular.md) quickstart.
+
 ## Svelte 5
 
 Import `Graph` from `@graphspotlight/svelte` into a Svelte 5 application. Pass
