@@ -18,6 +18,7 @@
   let handle = $state.raw<GraphHiddenNoteHandle | null>(null)
 
   const options = (source: GraphEngine): GraphHiddenNoteOptions => ({
+    filtered: props.filtered,
     labels: props.labels,
     onHiddenItemsChange: (items) => props.onhiddenItemsChange?.(items),
     ...reportsOf(source)

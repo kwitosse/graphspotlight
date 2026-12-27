@@ -1,6 +1,8 @@
+import type { GraphEdge, GraphNode } from '@graphspotlight/core'
 import type { ViewportState } from '@graphspotlight/renderer'
 
 import type { GraphEngine } from './graph-engine.js'
+import { isGroupViewNode } from './grouped-view.js'
 import {
   create,
   createItemHeader,
@@ -12,6 +14,7 @@ import {
   keepAttributes,
   nameCloseButton,
   nodeName,
+  openItem,
   paintPanel,
   PANEL_STYLE,
   ROW_STYLE,
@@ -48,6 +51,12 @@ export interface GraphDetailsOptions<
   readonly fields?: boolean
   /** Lists the neighbors as buttons that lead to them. On by default. */
   readonly connections?: boolean
+  /**
+   * Names the neighbors inside closed groups, each with its group, instead of
+   * the group alone. Pressing one opens the groups around it. Off by default.
+   * Needs groups that a `Graph` component or `createGraphStructure` keeps.
+   */
+  readonly openGroups?: boolean
   /** Translate the texts. */
   readonly labels?: GraphDetailsTexts
   /**
@@ -61,6 +70,14 @@ export interface GraphDetailsHandle<NodeData = unknown, EdgeData = unknown> {
   /** Removes the panel and gives the element back as it was. */
   (): void
   update(options: GraphDetailsOptions<NodeData, EdgeData>): void
+}
+
+interface Connection<NodeData> {
+  readonly node: GraphNode<NodeData>
+  readonly arrow: string
+  readonly label: string
+  /** Name of the closed group that hides the node. */
+  readonly group?: string
 }
 
 const MAX_CONNECTIONS = 50
@@ -90,6 +107,7 @@ export function attachGraphDetails<NodeData, EdgeData>(
   let item: Item | null = null
   let drawn = ''
   let seen: readonly unknown[] = []
+  let stopOpening: (() => void) | undefined
 
   const { header, heading, closeButton } = createItemHeader(document)
   const fields = create(document, 'dl')
@@ -108,7 +126,7 @@ export function attachGraphDetails<NodeData, EdgeData>(
   }
 
   /** The nodes next to an item, each once per edge. */
-  function readConnections(from: Item) {
+  function readConnections(from: Item): Connection<NodeData>[] {
     if (options.connections === false) return []
     if (from.type === 'edge')
       return [from.source, from.target].flatMap((node, index) =>
@@ -122,16 +140,47 @@ export function attachGraphDetails<NodeData, EdgeData>(
             ]
           : []
       )
-    const { nodes, edges } = engine.viewSnapshot()
+    const { nodes, edges, provenance } = engine.viewSnapshot()
     const { key } = from.node
     const byKey = new Map(nodes.map((node) => [node.key, node]))
-    return edges.flatMap((edge) => {
+    /** The node at the other end of an edge. */
+    const across = (
+      edge: GraphEdge<EdgeData>,
+      find: (key: string) => GraphNode<NodeData> | undefined,
+      group?: string
+    ): Connection<NodeData>[] => {
       if (edge.sourceKey !== key && edge.targetKey !== key) return []
       const isOut = edge.sourceKey === key
-      const node = byKey.get(isOut ? edge.targetKey : edge.sourceKey)
+      const node = find(isOut ? edge.targetKey : edge.sourceKey)
       const arrow = edge.directed ? (isOut ? '→' : '←') : ''
-      return node ? [{ node, arrow, label: edge.label ?? '' }] : []
+      return node ? [{ node, arrow, label: edge.label ?? '', group }] : []
+    }
+    const inView = (key: string) => byKey.get(key)
+    if (!options.openGroups || isGroupViewNode(key))
+      return edges.flatMap((edge) => across(edge, inView))
+    /** The group in which each merged edge ends, by its original edges. */
+    const groups = new Map<string, string>()
+    provenance.edges.forEach(({ sourceEdgeKeys }, index) => {
+      const { sourceKey, targetKey } = edges[index]
+      if (sourceKey !== key && targetKey !== key) return
+      const end = sourceKey === key ? targetKey : sourceKey
+      if (!isGroupViewNode(end)) return
+      const name = nodeName(byKey.get(end)!)
+      for (const edgeKey of sourceEdgeKeys) groups.set(edgeKey, name)
     })
+    const near = edges.flatMap((edge) =>
+      isGroupViewNode(edge.sourceKey) || isGroupViewNode(edge.targetKey)
+        ? []
+        : across(edge, inView)
+    )
+    if (groups.size === 0) return near
+    const { store } = engine
+    for (const edge of store.snapshot().edges) {
+      const group = groups.get(edge.key)
+      if (group !== undefined)
+        near.push(...across(edge, (key) => store.getNode(key), group))
+    }
+    return near
   }
 
   function draw(next: Item): void {
@@ -143,11 +192,12 @@ export function attachGraphDetails<NodeData, EdgeData>(
       recordOf(next).key,
       itemName(next),
       own,
-      near.map(({ node, arrow, label }) => [
+      near.map(({ node, arrow, label, group }) => [
         node.key,
         nodeName(node),
         arrow,
-        label
+        label,
+        group
       ]),
       labels
     ])
@@ -176,16 +226,23 @@ export function attachGraphDetails<NodeData, EdgeData>(
       'list-style:none;margin:4px -8px 0;padding:0;'
     )
     list.append(
-      ...near.slice(0, MAX_CONNECTIONS).map(({ node, arrow, label }) => {
+      ...near.slice(0, MAX_CONNECTIONS).map(({ node, arrow, label, group }) => {
         const row = create(document, 'button', ROW_STYLE)
         row.type = 'button'
         row.style.minHeight = `${rowHeight()}px`
         row.style.padding = '4px 8px'
         if (arrow) row.append(create(document, 'span', 'opacity:0.75;', arrow))
         row.append(create(document, 'span', 'flex:1;', nodeName(node)))
-        if (label) row.append(create(document, 'span', 'opacity:0.75;', label))
+        for (const more of [label, group])
+          if (more) row.append(create(document, 'span', 'opacity:0.75;', more))
         row.addEventListener('click', () => {
           if (!active) return
+          stopOpening?.()
+          stopOpening =
+            group === undefined
+              ? undefined
+              : openItem(engine, node.key, options)
+          if (stopOpening) return
           const target: Item = { type: 'node', node }
           selectItem(engine, target, options)
           showItem(engine, target, options)
@@ -308,6 +365,7 @@ export function attachGraphDetails<NodeData, EdgeData>(
   return Object.assign(
     () => {
       active = false
+      stopOpening?.()
       stopRender()
       stopDestroy()
       element.removeEventListener('keydown', onKeyDown)

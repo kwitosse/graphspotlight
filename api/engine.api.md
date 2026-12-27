@@ -235,6 +235,7 @@ interface GraphDetailsOptions<NodeData = unknown, EdgeData = unknown> extends Gr
     readonly position?: GraphDetailsPosition;
     readonly fields?: boolean;
     readonly connections?: boolean;
+    readonly openGroups?: boolean;
     readonly labels?: GraphDetailsTexts;
     readonly onItemChange?: (item: GraphItem<NodeData, EdgeData> | null) => void;
 }
@@ -849,6 +850,7 @@ interface GraphHiddenNoteHandle {
 
 // GraphHiddenNoteOptions
 interface GraphHiddenNoteOptions {
+    readonly filtered?: boolean;
     readonly labels?: GraphHiddenNoteTexts;
     readonly onHiddenItemsChange?: (items: GraphHiddenItems) => void;
 }
@@ -856,6 +858,7 @@ interface GraphHiddenNoteOptions {
 // GraphHiddenNoteTexts
 interface GraphHiddenNoteTexts {
     readonly hidden?: (count: number) => string;
+    readonly filtered?: (count: number, total: number) => string;
     readonly undo?: string;
     readonly showAll?: string;
 }
@@ -1226,6 +1229,7 @@ interface GraphSearchControlOptions<NodeData = unknown, EdgeData = unknown> exte
     readonly edges?: boolean;
     readonly maxResults?: number;
     readonly zoom?: number;
+    readonly openGroups?: boolean;
     readonly labels?: GraphSearchTexts;
     readonly onResult?: (item: GraphItem<NodeData, EdgeData>) => void;
 }
@@ -1544,6 +1548,7 @@ interface GraphViewGroup {
     readonly attributes?: Readonly<GraphAttributes>;
     readonly style?: GraphGroupStyle;
     summary?(nodes: readonly GraphNode[]): string;
+    readonly showAmount?: boolean;
 }
 
 // GraphViewGroupSnapshot

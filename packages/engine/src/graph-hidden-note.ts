@@ -95,6 +95,8 @@ export function getHideMenuItems<NodeData, EdgeData>(
 export interface GraphHiddenNoteTexts {
   /** Defaults to `3 hidden`. */
   readonly hidden?: (count: number) => string
+  /** Defaults to `40 of 900 nodes filtered out`. */
+  readonly filtered?: (count: number, total: number) => string
   /** Defaults to `Undo`. */
   readonly undo?: string
   /** Defaults to `Show all`. */
@@ -102,6 +104,12 @@ export interface GraphHiddenNoteTexts {
 }
 
 export interface GraphHiddenNoteOptions {
+  /**
+   * Also tells how many nodes are missing because of filters, legends, the
+   * timeline, a neighborhood or closed branches. Nodes inside a closed group are
+   * not missing. Off by default.
+   */
+  readonly filtered?: boolean
   /** Translate the texts. */
   readonly labels?: GraphHiddenNoteTexts
   /** Reports what is hidden after each change, for example to store it. */
@@ -116,8 +124,9 @@ export interface GraphHiddenNoteHandle {
 
 /**
  * Turns an element into a note that tells how many items `hideItems` and
- * `showOnlyItems` have hidden, with buttons to undo and to show all. Without
- * hidden items, it is not visible. Works with every renderer.
+ * `showOnlyItems` have hidden, with buttons to undo and to show all. With
+ * `filtered`, it also counts what filters take away. Without hidden items, it
+ * is not visible. Works with every renderer.
  */
 export function attachGraphHiddenNote<NodeData, EdgeData>(
   element: HTMLElement,
@@ -154,22 +163,48 @@ export function attachGraphHiddenNote<NodeData, EdgeData>(
   element.append(text, undo, showAll)
 
   let styled: unknown
+  let counted: unknown
+  /** Null while the view waits for a repair. */
+  const readView = () => {
+    const view = engine.getViewState()
+    return view.status === 'current' ? view.snapshot : null
+  }
+  /** The nodes that are missing although nobody hid them one by one. */
+  function countFiltered(hidden: number): [count: number, total: number] {
+    const view = readView()
+    counted = view
+    const total = engine.snapshot().nodes.length
+    if (!options.filtered || !view) return [0, total]
+    let shown = 0
+    for (const { sourceNodeKeys } of view.provenance.nodes)
+      shown += sourceNodeKeys.length
+    return [total - shown - hidden, total]
+  }
   function draw(): void {
     const { nodeIds, edgeIds } = engine.getHiddenItems()
     // IDs without an item can wait for data that comes back.
     const { store } = engine
-    const count =
-      nodeIds.filter((id) => store.getNode(id)).length +
-      edgeIds.filter((id) => store.getEdge(id)).length
+    const hiddenNodes = nodeIds.filter((id) => store.getNode(id)).length
+    const count = hiddenNodes + edgeIds.filter((id) => store.getEdge(id)).length
+    const [filtered, total] = countFiltered(hiddenNodes)
     const { labels = {} } = options
     styled = engine.getTheme()
-    element.style.cssText = `${PANEL_STYLE}display:${count > 0 ? 'flex' : 'none'};align-items:center;width:max-content;max-width:100%;`
+    element.style.cssText = `${PANEL_STYLE}display:${count + filtered > 0 ? 'flex' : 'none'};align-items:center;width:max-content;max-width:100%;`
     paintPanel(element, engine.getTheme())
-    const next = count > 0 ? (labels.hidden?.(count) ?? `${count} hidden`) : ''
+    const next = [
+      filtered > 0 &&
+        (labels.filtered?.(filtered, total) ??
+          `${filtered} of ${total} nodes filtered out`),
+      count > 0 && (labels.hidden?.(count) ?? `${count} hidden`)
+    ]
+      .filter(Boolean)
+      .join(' · ')
     if (text.textContent !== next) text.textContent = next
     undo.textContent = labels.undo ?? 'Undo'
     showAll.textContent = labels.showAll ?? 'Show all'
-    undo.hidden = !engine.canUndoHide()
+    text.style.paddingRight = count > 0 ? '4px' : '10px'
+    undo.hidden = count === 0 || !engine.canUndoHide()
+    showAll.hidden = count === 0
     for (const button of [undo, showAll])
       button.style.cssText = `${ROW_STYLE}width:auto;min-height:${rowHeight()}px;text-decoration:underline;${button.hidden ? 'display:none;' : ''}`
   }
@@ -179,7 +214,11 @@ export function attachGraphHiddenNote<NodeData, EdgeData>(
     else if (event.type === 'hidden:changed') {
       draw()
       options.onHiddenItemsChange?.(event.hiddenItems)
-    } else if (event.type === 'render:after' && engine.getTheme() !== styled)
+    } else if (
+      event.type === 'render:after' &&
+      (engine.getTheme() !== styled ||
+        (options.filtered && readView() !== counted))
+    )
       draw()
   })
   const stopGraph = engine.on('graph:changed', (event) => {
@@ -198,7 +237,12 @@ export function attachGraphHiddenNote<NodeData, EdgeData>(
       update(next: GraphHiddenNoteOptions) {
         const previous = options
         options = next
-        if (active && previous.labels !== next.labels) draw()
+        if (
+          active &&
+          (previous.labels !== next.labels ||
+            previous.filtered !== next.filtered)
+        )
+          draw()
       }
     }
   )

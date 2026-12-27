@@ -181,6 +181,8 @@ export const GraphSearch = /* @__PURE__ */ defineComponent({
     maxResults: { type: Number },
     /** Zooms in at least this far when it moves to a result. Defaults to 1. */
     zoom: { type: Number },
+    /** Opens the closed groups around a result instead of leading to them. */
+    openGroups: { type: Boolean, default: false },
     /** Translate the texts. */
     labels: { type: Object as PropType<GraphSearchTexts> }
   },
@@ -197,6 +199,7 @@ export const GraphSearch = /* @__PURE__ */ defineComponent({
         edges: props.edges,
         maxResults: props.maxResults,
         zoom: props.zoom,
+        openGroups: props.openGroups,
         labels: props.labels,
         onResult: (item) => emit('result', item)
       }),
@@ -386,6 +389,8 @@ export const GraphHiddenNote = /* @__PURE__ */ defineComponent({
       type: String as PropType<Placement | 'bottom'>,
       default: 'bottom'
     },
+    /** Also counts the nodes that filters take away. */
+    filtered: { type: Boolean, default: false },
     /** Translate the texts. */
     labels: { type: Object as PropType<GraphHiddenNoteTexts> }
   },
@@ -401,6 +406,7 @@ export const GraphHiddenNote = /* @__PURE__ */ defineComponent({
     >(
       props,
       () => ({
+        filtered: props.filtered,
         labels: props.labels,
         onHiddenItemsChange: (items) => emit('hiddenItemsChange', items)
       }),
@@ -449,6 +455,8 @@ export const GraphDetails = /* @__PURE__ */ defineComponent({
     fields: { type: Boolean, default: undefined },
     /** Lists the neighbors as buttons that lead to them. */
     connections: { type: Boolean, default: true },
+    /** Names the neighbors inside closed groups and opens these on a press. */
+    openGroups: { type: Boolean, default: false },
     /** Translate the texts. */
     labels: { type: Object as PropType<GraphDetailsTexts> }
   },
@@ -465,6 +473,7 @@ export const GraphDetails = /* @__PURE__ */ defineComponent({
         position: props.position,
         fields: props.fields ?? slots.default === undefined,
         connections: props.connections,
+        openGroups: props.openGroups,
         labels: props.labels,
         onItemChange(next) {
           item.value = next

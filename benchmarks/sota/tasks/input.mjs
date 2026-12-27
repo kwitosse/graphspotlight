@@ -5,11 +5,11 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { summarize } from '../timing.mjs'
-import { inBrowser } from './browser.mjs'
+import { withBrowser } from './browser.mjs'
 
 const PACE_MS = 1000 / 60
 
-export const run = (options) => inBrowser('input-page', options, work)
+export const run = (options) => withBrowser('input-page', options, work)
 
 async function work(browser, url, options) {
   const { library, nodes, view, events, only } = options
