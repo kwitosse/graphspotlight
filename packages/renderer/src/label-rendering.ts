@@ -48,7 +48,7 @@ import {
   nodeZoom,
   paintedNodeShape
 } from './node-shapes.js'
-import { isOutside, outsideLabelFrame } from './outside-labels.js'
+import { isOutside, outsideLabelPoint } from './outside-labels.js'
 import { reachBelow } from './node-decorations.js'
 import {
   contrastRatio,
@@ -965,30 +965,18 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       }
     return point
   }
-  const outsideFrame = (label: RenderLabel, block: LabelTextLayout) => {
-    if (!isOutside(label)) return undefined
-    const node = nodeOwner(label.ownerKey)
-    const { border, offset, angle } = outsideLabelFrame(
-      label.outward!,
-      node,
-      block,
-      nodeLabelGap(label.style.fontSize),
-      node ? nodeOutlineWidth(node, zoom) : 0
-    )
-    const scale = node ? nodeZoom(node, zoom) : zoom
-    const { x, y } = worldToScreen(snapshot.viewport, label.position)
-    return {
-      point: {
-        x: x + border.x * scale + offset.x,
-        y: y + border.y * scale + offset.y
-      },
-      angle
-    }
-  }
   const position = (label: RenderLabel, node?: RenderNode) => {
     const block = layout(label)
     const frame =
-      outsideFrame(label, block) ?? edgeLabelFrame(label, options, geometries)
+      (isOutside(label)
+        ? outsideLabelPoint(
+            snapshot.viewport,
+            label,
+            nodeOwner(label.ownerKey),
+            block,
+            nodeLabelGap(label.style.fontSize)
+          )
+        : undefined) ?? edgeLabelFrame(label, options, geometries)
     const point = frame?.point ?? anchor(label, block, node)
     return {
       label,
