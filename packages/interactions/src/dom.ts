@@ -362,6 +362,7 @@ export function attachGraphInput<N, E>(
     host,
     renderer,
     {
+      surface,
       ...options,
       // Bindings pass a getter, because this handler can change after mounting.
       get onNodeDoubleClick() {

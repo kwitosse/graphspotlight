@@ -244,6 +244,7 @@ interface GraphInputController {
 // GraphInputControllerOptions
 interface GraphInputControllerOptions<N = unknown, E = unknown> {
     readonly policy?: (() => GraphInputPolicy) | GraphInputPolicy;
+    readonly surface?: HTMLElement;
     readonly onCapture?: (pointerId: number, captured: boolean) => void;
     readonly onClick?: (pick: PickResult<N, E> | null, input: GraphPointerInput) => void;
     readonly onSelectionChange?: (selection: {
@@ -379,6 +380,7 @@ interface GraphInputPolicy {
     readonly maxDragSelectionIds?: number;
     readonly maxDragViewNodes?: number;
     readonly regionSelection?: RegionSelectionPolicy | false;
+    readonly snapDrag?: GraphSnapDragPolicy | boolean;
     readonly edgeAutoPan?: EdgeAutoPanOptions | false;
 }
 
@@ -557,6 +559,15 @@ interface GraphSearchResult {
     readonly key: string;
     readonly target: ExplorationTarget;
     readonly label: string;
+}
+
+// GraphSnapDragPolicy
+interface GraphSnapDragPolicy {
+    readonly guides?: boolean;
+    readonly spacing?: boolean;
+    readonly grid?: Readonly<Point> | false | number;
+    readonly tolerancePx?: number;
+    readonly color?: string;
 }
 
 // GraphSourceUpdatePolicy

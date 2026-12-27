@@ -34,6 +34,8 @@ import {
 } from './region-policy.js'
 import type { GraphRegionEvent } from './region-selection.js'
 import type { RegionGesture, createRegionGesture } from './region-gesture.js'
+import type { DragSnap, createDragSnap } from './drag-snap.js'
+import type { GraphSnapDragPolicy } from './snap-policy.js'
 import type {
   GraphRegionCaptureOptions,
   GraphRegionCaptureStart,
@@ -128,6 +130,12 @@ export interface GraphInputPolicy {
   readonly maxDragSelectionIds?: number
   readonly maxDragViewNodes?: number
   readonly regionSelection?: false | RegionSelectionPolicy
+  /**
+   * Dragged nodes line up with their neighbors, keep equal gaps or land on a
+   * grid, and lines show why. Holding Ctrl or Command moves freely. Needs a
+   * graph engine as host. Default false.
+   */
+  readonly snapDrag?: boolean | GraphSnapDragPolicy
   /** Opt in to edge auto-pan while dragging nodes or making a region. */
   readonly edgeAutoPan?: false | EdgeAutoPanOptions
 }
@@ -233,6 +241,8 @@ export type GraphInputPanLifecycleEvent =
 
 export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly policy?: GraphInputPolicy | (() => GraphInputPolicy)
+  /** The element over which `snapDrag` draws its lines. */
+  readonly surface?: HTMLElement
   readonly onCapture?: (pointerId: number, captured: boolean) => void
   readonly onClick?: (
     pick: PickResult<N, E> | null,
@@ -389,6 +399,7 @@ export const DEFAULT_INPUT_POLICY: Required<GraphInputPolicy> = Object.freeze({
   maxDragSelectionIds: 4096,
   maxDragViewNodes: 20000,
   regionSelection: false,
+  snapDrag: false,
   edgeAutoPan: false
 })
 /** Undefined turns these off. For every other option it means the default. */
@@ -417,6 +428,41 @@ let createRegions: typeof createRegionGesture | undefined
 /** Loads the code for `regionSelection` before it is needed. */
 export async function loadRegionGesture(): Promise<void> {
   createRegions ??= (await import('./region-gesture.js')).createRegionGesture
+}
+
+let createSnap: typeof createDragSnap | undefined
+const loadSnap = async (): Promise<void> => {
+  createSnap ??= (await import('./drag-snap.js')).createDragSnap
+}
+
+/** Fetches code once. After a failure it warns once and tries again later. */
+function onDemand(
+  purpose: string,
+  load: () => Promise<void>,
+  ready: () => void
+): () => void {
+  let loading = false
+  let retryAt = 0
+  return () => {
+    if (loading || Date.now() < retryAt) return
+    loading = true
+    load().then(
+      () => {
+        loading = false
+        ready()
+      },
+      (error: unknown) => {
+        const warned = retryAt > 0
+        loading = false
+        retryAt = Date.now() + 10_000
+        if (warned) return
+        globalThis.console?.warn(
+          `GraphSpotlight could not load the code for ${purpose}.`,
+          error
+        )
+      }
+    )
+  }
 }
 
 /**
@@ -558,11 +604,8 @@ export function createGraphInputController<N, E>(
   }
   let hoverLabel: LabelHit | undefined
   let regions: RegionGesture | undefined
-  let regionsLoading = false
-  let retryRegionsAt = 0
   const prepareRegions = (): void => {
-    if (regions || regionsLoading || disposed) return
-    if (Date.now() < retryRegionsAt) return
+    if (regions || disposed) return
     const create = regionGesture ?? createRegions
     if (create) {
       regions = create<N, E>({
@@ -597,24 +640,45 @@ export function createGraphInputController<N, E>(
       })
       return
     }
-    regionsLoading = true
-    loadRegionGesture().then(
-      () => {
-        regionsLoading = false
-        prepareRegions()
-      },
-      (error: unknown) => {
-        // Input after a pause tries again, but one warning is enough.
-        const warned = retryRegionsAt > 0
-        regionsLoading = false
-        retryRegionsAt = Date.now() + 10_000
-        if (warned) return
-        globalThis.console?.warn(
-          'GraphSpotlight could not load the code for region selection.',
-          error
-        )
-      }
+    fetchRegions()
+  }
+  const fetchRegions = onDemand(
+    'region selection',
+    loadRegionGesture,
+    prepareRegions
+  )
+  let snap: DragSnap | undefined
+  const prepareSnap = (): void => {
+    if (snap || disposed) return
+    if (createSnap) snap = createSnap(host, () => options.surface)
+    else fetchSnap()
+  }
+  const fetchSnap = onDemand('snapDrag', loadSnap, prepareSnap)
+  /** Brings dragged nodes into line, unless Ctrl or Command is held. */
+  const snapDelta = (
+    input: GraphPointerInput,
+    delta: Readonly<Point>,
+    { snapDrag }: Required<GraphInputPolicy>
+  ): Readonly<Point> => {
+    if (
+      snapDrag === false ||
+      (input.ctrlKey ?? input.nativeEvent?.ctrlKey) ||
+      (input.metaKey ?? input.nativeEvent?.metaKey)
     )
+      snap?.hide()
+    else if (snap && drag.startNodePosition)
+      return snap.move({
+        keys: () =>
+          group?.session.getState().members.map(({ key }) => key) ?? [
+            String(drag.draggingNodeId)
+          ],
+        from: drag.startNodePosition,
+        at: drag.currentNodePosition ?? drag.startNodePosition,
+        delta,
+        viewport: host.getViewport(),
+        policy: snapDrag
+      })
+    return delta
   }
   /** Without the code, the press selects nothing instead of moving the graph. */
   const beginRegion = (
@@ -724,6 +788,7 @@ export function createGraphInputController<N, E>(
       resolveRegionSelectionPolicy(result.regionSelection)
       prepareRegions()
     }
+    if (result.snapDrag !== false) prepareSnap()
     return result
   }
   const pick = (point: Readonly<Point>) =>
@@ -870,6 +935,7 @@ export function createGraphInputController<N, E>(
     dragGrab = null
     dragLifecycle = undefined
     legacyDragStarted = false
+    snap?.end()
     const groupReason =
       reason === 'graph-updated' || reason === 'lost-pointer-capture'
         ? 'pointer-cancel'
@@ -1542,10 +1608,16 @@ export function createGraphInputController<N, E>(
           const captured = group
           captured.input = input
           const world = screenToWorld(host.getViewport(), input.point)
-          const result = captured.session.move({
-            x: world.x - captured.grab.x,
-            y: world.y - captured.grab.y
-          })
+          const result = captured.session.move(
+            snapDelta(
+              input,
+              {
+                x: world.x - captured.grab.x,
+                y: world.y - captured.grab.y
+              },
+              p
+            )
+          )
           if (group !== captured) {
             if ('error' in result) throw result.error
             return false
@@ -1593,12 +1665,13 @@ export function createGraphInputController<N, E>(
               x: (input.point.x - drag.startScreenPoint!.x) / view.zoom,
               y: (input.point.y - drag.startScreenPoint!.y) / view.zoom
             }
+        const snapped = snapDelta(input, delta, p)
         drag = {
           ...drag,
           delta,
           currentNodePosition: Object.freeze({
-            x: from.x + delta.x,
-            y: from.y + delta.y
+            x: from.x + snapped.x,
+            y: from.y + snapped.y
           })
         }
         if (drag.currentNodePosition !== null) {

@@ -2263,6 +2263,7 @@ function createRuntimeInput<N, E>(
       : { cancelReason: drag.cancelReason })
   })
   return createGraphInputController(runtime.engine, runtime.renderer, {
+    surface: container,
     policy: () => {
       const props = latestProps(runtime),
         policy = withGroupBoxes(

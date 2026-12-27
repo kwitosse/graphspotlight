@@ -491,8 +491,16 @@ export function attachGraphItemList<NodeData, EdgeData>(
       x: Math.round(item.node.position.x),
       y: Math.round(item.node.position.y)
     }
-    const x = from.x + dx * step
-    const y = from.y + dy * step
+    const { snapDrag } = policy()
+    const grid = typeof snapDrag === 'object' && snapDrag.grid
+    const size = typeof grid === 'number' ? { x: grid, y: grid } : grid
+    /** One step, or as far as the next line of the grid. */
+    const next = (axis: 'x' | 'y', by: number): number =>
+      by === 0 || !size
+        ? from[axis] + by * step
+        : 0 + by * (Math.floor((by * from[axis]) / size[axis]) + 1) * size[axis]
+    const x = next('x', dx)
+    const y = next('y', dy)
     if (moved?.key !== item.node.key) moved = { key: item.node.key, from }
     if (host.updateNodePosition) host.updateNodePosition(item.node.id, { x, y })
     else host.store.updateNodePosition(item.node.id, { x, y })
