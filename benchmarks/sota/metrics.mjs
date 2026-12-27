@@ -70,7 +70,7 @@ export function flatten({ area, name, options, result }) {
         result.tasks
       )) {
         // Whether a button is covered can depend on the speed of a zoom.
-        push(`${name}, steps`, steps)
+        push(`${name}, steps`, steps, '')
         push(`${name}, unsolved`, solved ? 0 : 1, '', true)
         push(`${name}, waiting`, ms.median, 'ms')
       }
