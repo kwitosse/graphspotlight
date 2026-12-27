@@ -15,3 +15,6 @@ Add `selectBehind`: Alt and a click select what lies beneath the selected item.
 Fix region selection with `activation: 'background'`: a click on the background
 did nothing. It now calls the click handler and clears the selection, unless the
 region adds or removes.
+
+With `dragSelectedNodes`, Shift and an arrow key now move the whole selection, as
+a drag does.

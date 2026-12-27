@@ -39,6 +39,7 @@ export function TourPdf() {
     const { exportGraphPdf } = await import('@graphspotlight/renderer/pdf')
     const pdf = await exportGraphPdf(view!, {
       scope: 'graph',
+      scale: 'fit',
       padding: 24,
       backgroundColor: getComputedStyle(document.querySelector('.surface')!)
         .backgroundColor,
