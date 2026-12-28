@@ -68,6 +68,7 @@ export type {
   RadialRingDiagnostic,
   RadialTraversal
 } from './radial.js'
+export type { SiblingOrder } from './sibling-order.js'
 export type { StructuralLayoutOptions } from './structural.js'
 export { packCircles } from './circle-packing.js'
 export type {

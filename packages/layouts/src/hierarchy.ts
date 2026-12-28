@@ -63,7 +63,9 @@ export function normalizeHierarchyOptions(
 export function resolveHierarchy<N, E>(
   snapshot: LayoutInput<N, E>,
   graph: StructuralGraph<N, E>,
-  options: ResolvedHierarchyOptions
+  options: ResolvedHierarchyOptions,
+  /** The order of children and roots. */
+  compare: (a: string, b: string) => number = compareKeys
 ): Hierarchy {
   const keyById = new Map(
     graph.nodes.map((node) => [String(node.source.id), node.source.key])
@@ -113,7 +115,7 @@ export function resolveHierarchy<N, E>(
   for (const arcs of adjacency.values())
     arcs.sort(
       (a, b) =>
-        compareKeys(a.nodeKey, b.nodeKey) || compareKeys(a.edgeKey, b.edgeKey)
+        compare(a.nodeKey, b.nodeKey) || compareKeys(a.edgeKey, b.edgeKey)
     )
   if (options.mode === 'strict' && options.traversal !== 'undirected')
     for (const key of explicit)
@@ -151,8 +153,8 @@ export function resolveHierarchy<N, E>(
   } else {
     for (const key of explicit) addRoot(key)
     if (options.traversal !== 'undirected')
-      for (const node of graph.nodes)
-        if (parents.get(node.source.key) === 0) addRoot(node.source.key)
+      for (const key of [...parents.keys()].sort(compare))
+        if (parents.get(key) === 0) addRoot(key)
   }
   let cursor = 0
   const traverse = () => {

@@ -289,7 +289,9 @@ node drag, long press, and pinch zoom. Examples may use `touch-action: none`
 when the graph intentionally owns the gesture surface. [Touch ownership](./interactions.md)
 
 Editing handles are small. Opt into [a larger touch area](../guides/editing.md#touch-and-controls-without-a-pointer)
-for fingers and offer native controls for actions that need a modifier key.
+for fingers and offer native controls for actions that need a modifier key. With
+[`createHandleKeys`](../guides/editing.md#handles-by-keyboard), the handles also work
+by keyboard.
 
 ## Check the editor on a device
 
