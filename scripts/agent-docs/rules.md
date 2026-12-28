@@ -4,7 +4,8 @@
   `GraphSpotlight`, `GraphCanvas` or `ReactGraph` component.
 - Data is `{ nodes, edges }`. A node has `id`, `label` and your record in
   `data`. A fixed place is `position: { x, y }`, not `x` and `y` on the node.
-  An edge has `id`, `source`, `target` and `directed: true` for an arrow.
+  An edge has `id`, `source` and `target`. It is drawn as an arrow, unless you set
+  `directed: false`.
 - Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
   with `styleRules`, or with the style attribute shown under "Draw nodes as
   cards". The console names such a field once.
@@ -19,6 +20,9 @@
   Without it, a new `graph` object arranges and frames everything
   again.
   Add `makeRoom` to let nearby nodes move aside for new ones.
+
+<!-- The skill holds the rules up to here. -->
+
 - To keep nodes in place through new layouts and data, use `pinOnDrag` or
   `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
   yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.

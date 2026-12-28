@@ -12,7 +12,8 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `GraphSpotlight`, `GraphCanvas` or `ReactGraph` component.
 - Data is `{ nodes, edges }`. A node has `id`, `label` and your record in
   `data`. A fixed place is `position: { x, y }`, not `x` and `y` on the node.
-  An edge has `id`, `source`, `target` and `directed: true` for an arrow.
+  An edge has `id`, `source` and `target`. It is drawn as an arrow, unless you set
+  `directed: false`.
 - Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
   with `styleRules`, or with the style attribute shown under "Draw nodes as
   cards". The console names such a field once.
@@ -275,7 +276,7 @@ function ServiceMap() {
 
 ### Draw busier edges thicker
 
-An edge with `directed: true` already has an arrowhead. A style rule can return
+An edge has an arrowhead unless you set `directed: false`. A style rule can return
 a style computed from the record, here a width between 1 and 7:
 
 ```tsx
@@ -478,6 +479,9 @@ function TeamMap({ team }: { team?: string }) {
 }
 ```
 
+A selected node stays selected while a filter hides it, and `onSelectionChange` is not
+called. If your details panel should close then, check the node with the same condition.
+
 ### Collapse a branch
 
 In React, set `collapsible`. Every node with children gets a button that hides
@@ -504,7 +508,8 @@ function OrgChart() {
 
 Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
 when edges point from child to parent. A click arranges the tree again and keeps the
-clicked node in place. In React, `rearrangeOnCollapse={false}` leaves all other
+clicked node in place. In React, `collapseOnClick` also opens and closes a branch with
+a click on its node, and `rearrangeOnCollapse={false}` leaves all other
 nodes where they are. To keep the closed nodes in your state,
 pass `collapsedNodeIds` and `onCollapsedNodesChange`.
 
@@ -611,9 +616,10 @@ function MapWithLegend() {
 }
 ```
 
-Pointing at an entry highlights its nodes, and a click hides them. The legend also
-explains sizes and lines, and exists for Vue, Svelte, Angular and plain JavaScript.
-See [scales and legends](https://graphspotlight.dev/docs/concepts/style-scales.html#show-a-legend).
+Pointing at an entry highlights its nodes, and a click hides them. For entries that
+only explain, pass `items: [{ label: 'ok', color: '#059669' }]` in place of `scale`. The legend also
+explains sizes and lines. Vue and Svelte have the same component, Angular has
+`graphspotlight-legend`. See [scales and legends](https://graphspotlight.dev/docs/concepts/style-scales.html#show-a-legend).
 
 ### Let people search, filter and inspect
 
@@ -1428,6 +1434,15 @@ const layout = createTreeLayout({
   nodeGap: 95,
   levelGap: 110
 })
+```
+
+A person with many reports makes the chart wide and its cards small. Pass
+`leafPlacement: 'stacked'` to place the reports who lead nobody below each other:
+
+```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+const layout = createTreeLayout({ direction: 'TB', leafPlacement: 'stacked' })
 ```
 
 A strict tree gives every node at most one parent. If a person has two managers,

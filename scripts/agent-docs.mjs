@@ -1,5 +1,5 @@
-// Writes the guide that ships inside the npm packages, plus llms.txt and
-// llms-full.txt for the website. The recipes come from the public docs, so
+// Writes the guide that ships inside the npm packages, the skill in skills/, and
+// llms.txt and llms-full.txt for the website. The recipes come from the public docs, so
 // there is one place to edit them. Run with --check to verify the files.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -143,8 +143,30 @@ async function readFrameworks() {
   return { all: text, starter }
 }
 
+const basicsEnd = '\n<!-- The skill holds the rules up to here. -->\n\n'
+
+/** Every file of the skill. The recipes stay in the installed guide. */
+async function renderSkill(rules) {
+  const [basics, rest] = rules.split(basicsEnd)
+  if (rest === undefined) throw new Error('rules.md does not mark the basics.')
+  const text = await read('scripts/agent-docs/skill.md')
+  const files = {
+    'SKILL.md': text.replace('{{basics}}', () =>
+      basics.replace(/^## .+\n/, '').trim()
+    )
+  }
+  for (const name of ['react', 'vue', 'svelte', 'angular', 'vanilla'])
+    files[`references/${name === 'vanilla' ? 'typescript' : name}.md`] =
+      firstSteps(
+        await standaloneMarkdown(`docs/getting-started/${name}.md`)
+      ).replace(/^\n*#/, '') + '\n'
+  return files
+}
+
 export async function renderAgentDocs() {
-  const rules = (await read('scripts/agent-docs/rules.md')).trim()
+  const source = (await read('scripts/agent-docs/rules.md')).trim()
+  const skill = await renderSkill(source)
+  const rules = source.replace(basicsEnd, '')
   const packageList = packages
     .map(([name, text]) => `- \`@graphspotlight/${name}\`: ${text}.`)
     .join('\n')
@@ -208,7 +230,7 @@ export async function renderAgentDocs() {
         .map(([page, text]) => `- [${text}](${origin}/docs/${page}.html)`)
         .join('\n')
     ].join('\n\n') + '\n'
-  return { full, guides, index, pages: links.map(([page]) => page) }
+  return { full, guides, index, pages: links.map(([page]) => page), skill }
 }
 
 /** Adds llms.txt and llms-full.txt to an assembled website. */
@@ -220,11 +242,27 @@ export async function writeSiteAgentDocs(output) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const { guides } = await renderAgentDocs()
-  for (const [name, guide] of Object.entries(guides)) {
-    const file = path.join(root, 'packages', name, 'GUIDE.md')
-    if (!process.argv.includes('--check')) await writeFile(file, guide)
-    else if ((await readFile(file, 'utf8').catch(() => '')) !== guide)
+  const { guides, skill } = await renderAgentDocs()
+  const files = {
+    ...Object.fromEntries(
+      Object.entries(guides).map(([name, text]) => [
+        `packages/${name}/GUIDE.md`,
+        text
+      ])
+    ),
+    ...Object.fromEntries(
+      Object.entries(skill).map(([name, text]) => [
+        `skills/graphspotlight/${name}`,
+        text
+      ])
+    )
+  }
+  for (const [name, text] of Object.entries(files)) {
+    const file = path.join(root, name)
+    if (!process.argv.includes('--check')) {
+      await mkdir(path.dirname(file), { recursive: true })
+      await writeFile(file, text)
+    } else if ((await readFile(file, 'utf8').catch(() => '')) !== text)
       throw new Error(`${file} is out of date. Run pnpm docs:agents.`)
   }
 }

@@ -48,7 +48,7 @@ ranges.
 
 ## Draw busier edges thicker
 
-An edge with `directed: true` already has an arrowhead. A style rule can return
+An edge has an arrowhead unless you set `directed: false`. A style rule can return
 a style computed from the record, here a width between 1 and 7:
 
 ```tsx
@@ -290,6 +290,9 @@ function TeamMap({ team }: { team?: string }) {
 }
 ```
 
+A selected node stays selected while a filter hides it, and `onSelectionChange` is not
+called. If your details panel should close then, check the node with the same condition.
+
 With an engine, call `engine.setViewFilters(viewFilters)`. `engine.viewSnapshot()`
 then returns the visible nodes, and `engine.snapshot()` still returns all of them.
 The camera stays
@@ -322,7 +325,8 @@ function OrgChart() {
 
 Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
 when edges point from child to parent. A click arranges the tree again and keeps the
-clicked node in place. In React, `rearrangeOnCollapse={false}` leaves all other
+clicked node in place. In React, `collapseOnClick` also opens and closes a branch with
+a click on its node, and `rearrangeOnCollapse={false}` leaves all other
 nodes where they are. To keep the closed nodes in your state,
 pass `collapsedNodeIds` and `onCollapsedNodesChange`.
 
@@ -441,9 +445,21 @@ function MapWithLegend() {
 }
 ```
 
-Pointing at an entry highlights its nodes, and a click hides them. The legend also
-explains sizes and lines, and exists for Vue, Svelte, Angular and plain JavaScript.
-See [scales and legends](../concepts/style-scales.md#show-a-legend).
+Pointing at an entry highlights its nodes, and a click hides them. For entries that
+only explain, pass `items: [{ label: 'ok', color: '#059669' }]` in place of `scale`. The legend also
+explains sizes and lines. Vue and Svelte have the same component, Angular has
+`graphspotlight-legend`. See [scales and legends](../concepts/style-scales.md#show-a-legend).
+
+Without a component, give the engine an empty element and the same sections. Do this
+before you mount the graph if the legend takes space from it:
+
+```ts
+import { attachGraphLegend } from '@graphspotlight/engine'
+
+attachGraphLegend(element, engine, {
+  sections: [{ scale: colors, nodeValue: (node) => node.data?.status }]
+})
+```
 
 ## Let people search, filter and inspect
 
@@ -1162,6 +1178,15 @@ const layout = createTreeLayout({
   nodeGap: 95,
   levelGap: 110
 })
+```
+
+A person with many reports makes the chart wide and its cards small. Pass
+`leafPlacement: 'stacked'` to place the reports who lead nobody below each other:
+
+```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+const layout = createTreeLayout({ direction: 'TB', leafPlacement: 'stacked' })
 ```
 
 A strict tree gives every node at most one parent. If a person has two managers,

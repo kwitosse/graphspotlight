@@ -1,3 +1,27 @@
+# Can a coding assistant build with GraphSpotlight?
+
+There are two evals. The first one tests the [skill](../../skills/graphspotlight/SKILL.md)
+with the published npm packages. The second one, below, tests a checkout.
+
+## The skill
+
+Four small apps: a service map, live data with a dark mode, a network of 240 machines in
+plain TypeScript, and an org chart. `skill/tasks.mjs` holds the prompts and data.
+
+```sh
+node scripts/agent-eval/skill/prepare.mjs ../skill-runs 3
+# Now let an assistant do TASK.md in each folder, with a fresh start per folder.
+node scripts/agent-eval/skill/grade.mjs ../skill-runs
+```
+
+`grade.mjs` builds each app and clicks through it in Chromium. It cannot judge the look, so
+view the saved pictures as well.
+
+Result on 2026-12-28 with Claude Sonnet and 0.1.0-alpha.8 from npm: 12 of 12 apps passed, three
+per task. The first run of each task had an earlier text of the skill. The assistants
+were told to read the skill, so this does not show that they find it by themselves. We did
+not run the same tasks without the skill, so this does not show how much it helps.
+
 # GraphSpotlight agent cold-start eval v1
 
 Run from a private GraphSpotlight checkout with the project's Node and pnpm toolchain, offline package cache, and the Chromium version expected by `@playwright/test`. The eval uses only a synthetic React app and keeps the browser on an ephemeral loopback port. Use a native client already authorized for the SDK. Check its version and run a neutral prompt outside the checkout before opening the fixture.
