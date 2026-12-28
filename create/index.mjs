@@ -31,8 +31,9 @@ export const packageName = (folder) =>
   path
     .basename(path.resolve(folder))
     .toLowerCase()
-    .replace(/[^a-z0-9._~-]+/g, '-')
-    .replace(/^[._-]+|-+$/g, '') || 'my-graph'
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join('-') || 'my-graph'
 
 /** Writes the app and returns its folder. Never changes a folder with files. */
 export async function createApp({
