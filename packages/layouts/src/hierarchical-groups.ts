@@ -99,6 +99,46 @@ export function createGroupTree(
   }
 }
 
+/** The boxes of all groups, measured from the nodes in them. */
+export function groupFrames(
+  tree: GroupBranch,
+  boxes: readonly {
+    readonly key: string
+    readonly box: { readonly x: number; readonly y: number }
+    readonly boxSize: { readonly width: number; readonly height: number }
+  }[],
+  rooms?: ReadonlyMap<string, LayoutPadding>
+) {
+  const byKey = new Map(boxes.map((box) => [box.key, box]))
+  return tree.groups.flatMap(frames)
+
+  function frames(branch: GroupBranch): {
+    box: { x: number; y: number }
+    boxSize: { width: number; height: number }
+    nodeKeys: Set<string>
+  }[] {
+    const inner = branch.groups.flatMap(frames)
+    const nodeKeys = new Set(branch.nodeKeys)
+    for (const frame of inner)
+      for (const key of frame.nodeKeys) nodeKeys.add(key)
+    let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity]
+    for (const key of nodeKeys) {
+      const { box, boxSize } = byKey.get(key)!
+      const room = rooms?.get(key) ?? NO_ROOM
+      const { padding } = branch
+      const side = (name: keyof LayoutPadding) =>
+        Math.max(0, padding[name] - room[name])
+      left = Math.min(left, box.x - boxSize.width / 2 - side('left'))
+      right = Math.max(right, box.x + boxSize.width / 2 + side('right'))
+      top = Math.min(top, box.y - boxSize.height / 2 - side('top'))
+      bottom = Math.max(bottom, box.y + boxSize.height / 2 + side('bottom'))
+    }
+    const box = { x: (left + right) / 2, y: (top + bottom) / 2 }
+    const boxSize = { width: right - left, height: bottom - top }
+    return [{ box, boxSize, nodeKeys }, ...inner]
+  }
+}
+
 /** A node, a whole group, or the place where the main path passes a rank. */
 type UnitId = string | GroupBranch | PathPlace
 

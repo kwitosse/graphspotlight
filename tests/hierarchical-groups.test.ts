@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphStore, type RawGraph } from '@graphspotlight/core'
+import {
+  createGraphStore,
+  type Point,
+  type RawGraph
+} from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGroupBackgroundLayer,
@@ -278,6 +282,75 @@ describe('hierarchical layout with open groups', () => {
     }
   }, 60_000)
 
+  it.each(['direct', 'orthogonal'] as const)(
+    'leads %s edges around the groups that they do not belong to',
+    async (edgeRouting) => {
+      let passes = 0
+      let foreign = 0
+      for (let seed = 1; seed <= 20; seed++) {
+        const { graph, groups } = steps(seed)
+        const engine = await arrange(
+          graph,
+          groups,
+          createHierarchicalLayout({ edgeRouting })
+        )
+        expect(problems(engine), `seed ${seed}`).toEqual([])
+        expect(hiddenEdges(engine), `seed ${seed}`).toEqual([])
+        const { boxes } = picture(engine)
+        for (const edge of engine.viewSnapshot().edges)
+          for (const box of boxes) {
+            if (
+              box.nodeKeys.includes(edge.sourceKey) ||
+              box.nodeKeys.includes(edge.targetKey)
+            )
+              continue
+            foreign += 1
+            if (passesBox(lineOf(engine, edge), box)) passes += 1
+          }
+        engine.destroy()
+      }
+      expect(foreign).toBeGreaterThan(3_000)
+      // Dagre led 46 direct and 33 orthogonal edges through.
+      expect(passes).toBeLessThanOrEqual(1)
+    },
+    60_000
+  )
+
+  it('ends a group before the next one begins, unless they form a circle', async () => {
+    const edges = [
+      ['a', 'b'],
+      ['b', 'c'],
+      ['a', 'd'],
+      ['d', 'e']
+    ]
+    const extent = async (more: string[][]) => {
+      const engine = await arrange(
+        {
+          nodes: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id })),
+          edges: [...edges, ...more].map(([source, target]) => ({
+            id: source! + target!,
+            source: source!,
+            target: target!,
+            directed: true
+          }))
+        },
+        [
+          { id: 'first', nodeIds: ['a', 'b', 'c'] },
+          { id: 'second', nodeIds: ['d', 'e'] }
+        ],
+        createHierarchicalLayout()
+      )
+      expect(problems(engine)).toEqual([])
+      const [first, second] = picture(engine).boxes
+      engine.destroy()
+      return { end: first!.bottom, start: second!.top }
+    }
+    const apart = await extent([])
+    expect(apart.end).toBeLessThan(apart.start)
+    const circle = await extent([['d', 'c']])
+    expect(circle.end).toBeGreaterThan(circle.start)
+  })
+
   it('gives a graph without open groups the same picture as before', () => {
     const { graph } = randomGraph(12)
     const snapshot = createGraphStore(graph).snapshot()
@@ -321,6 +394,65 @@ describe('hierarchical layout with open groups', () => {
     )
   })
 })
+
+/** Steps of a process in groups, which later groups build on. */
+function steps(seed: number): { graph: RawGraph; groups: GraphViewGroup[] } {
+  const next = random(seed * 7919 + 1)
+  const size = 8
+  const count = 6 * size
+  const before = (index: number, from: number) =>
+    from + Math.floor(next() * Math.max(1, index - from))
+  const edges: NonNullable<RawGraph['edges']>[number][] = []
+  const connect = (source: number, target: number) =>
+    edges.push({
+      id: `e${edges.length}`,
+      source: `n${source}`,
+      target: `n${target}`,
+      directed: true
+    })
+  for (let index = 1; index < count; index++) {
+    const start = index - (index % size)
+    connect(before(index, index > start ? start : 0), index)
+    if (next() < 0.2) connect(before(index, 0), index)
+  }
+  return {
+    graph: {
+      nodes: Array.from({ length: count }, (_, index) => ({ id: `n${index}` })),
+      edges
+    },
+    groups: Array.from({ length: count / size }, (_, group) => ({
+      id: `g${group}`,
+      nodeIds: Array.from({ length: size }, (_, at) => `n${group * size + at}`)
+    }))
+  }
+}
+
+function lineOf(
+  engine: GraphEngine,
+  edge: { key: string; sourceKey: string; targetKey: string }
+): readonly Point[] {
+  const route = engine
+    .getLayoutArtifacts()
+    .edgeRoutes?.find(({ key }) => key === edge.key)
+  if (route) return route.points
+  const { nodes } = engine.viewSnapshot()
+  return [edge.sourceKey, edge.targetKey].map(
+    (key) => nodes.find((node) => node.key === key)!.position!
+  )
+}
+
+function passesBox(points: readonly Point[], box: Box): boolean {
+  return points.slice(1).some((to, at) => {
+    const from = points[at]!
+    return Array.from({ length: 101 }, (_, step) => step / 100).some(
+      (share) => {
+        const x = from.x + (to.x - from.x) * share
+        const y = from.y + (to.y - from.y) * share
+        return x > box.left && x < box.right && y > box.top && y < box.bottom
+      }
+    )
+  })
+}
 
 /** Edges whose line passes behind a node that is not one of its ends. */
 function hiddenEdges(engine: GraphEngine): string[] {

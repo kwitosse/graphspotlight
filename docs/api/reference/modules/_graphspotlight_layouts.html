@@ -170,9 +170,11 @@ route/label updates are rejected. No minimum-area packing guarantee is made.</p>
 <p>The measured-layout example includes <strong>Overlap separate groups</strong> and <strong>Pack separate groups</strong>.
 Run <code>pnpm component-packing:diagnostic -- --nodes 2000</code> for a deterministic fixture.</p>
 <p>The hierarchical layout places directed dependency graphs and DAGs in layers,
-with the method of Dagre. Graphs with open groups run through Dagre itself. In
-other graphs, nodes move closer together where that makes the edges much
-shorter. Labels, ports, groups, and incremental layout remain
+with the method of Dagre. Nodes move closer together where that makes the edges
+much shorter. Every open group gets a box of its own. A group ends before
+anything begins that its edges lead to, so edges rarely pass through a foreign
+group. Groups that lead to each other in a circle, and graphs with rules for
+layers, share layers instead. Labels, ports, and incremental layout remain
 separate concerns. When the engine runs it, the result includes a polyline route
 for each edge whose straight line would pass behind another node. Other edges
 get no route. With <code>edgeRouting: 'orthogonal'</code>, every edge gets a right-angled

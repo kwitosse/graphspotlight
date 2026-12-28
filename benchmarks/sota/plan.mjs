@@ -63,6 +63,10 @@ export function createPlan({ quick }) {
       ]
   const layouts = {
     layered: [layered, [OWN, 'elk', 'dagre', 'graphviz']],
+    grouped: [
+      quick ? ['grouped-120'] : ['grouped-48', 'grouped-120', 'grouped-300'],
+      [OWN, `${OWN}-orthogonal`, 'elk', 'graphviz']
+    ],
     tree: [
       quick ? ['tree-1000'] : ['tree-100', 'tree-1000', 'tree-10000'],
       [OWN, 'elk', 'dagre']

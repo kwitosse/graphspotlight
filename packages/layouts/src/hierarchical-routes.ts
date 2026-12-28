@@ -11,6 +11,10 @@ export const MAX_LANE_SPACING = 10
 const MAX_SHORTCUT = 48
 /** Free gaps to try in each rank, counted from the straight line. */
 const NEAR_GAPS = 2
+/** A line behind a node is worse than one through any number of groups. */
+const NODE_HIT = 1e6
+/** Between a line across the ranks and the border of a group. */
+const FRAME_CLEARANCE = 4
 /** Extra cost of a sideways step, so that a route does not weave. */
 const STEP_COST = 30
 /** What a route accepts to save one bend or one crossing, in world units. */
@@ -50,7 +54,15 @@ export interface RankedEdge {
   readonly isMain?: boolean
 }
 
+/** The box of an open group. Only edges of its own nodes may enter it. */
+export interface GroupFrame {
+  readonly box: Point
+  readonly boxSize: Size
+  readonly nodeKeys: ReadonlySet<string>
+}
+
 export interface RankedRouteOptions {
+  readonly frames?: readonly GroupFrame[] | undefined
   readonly horizontal: boolean
   readonly rankSpacing: number
   readonly edgeSpacing: number
@@ -71,6 +83,73 @@ export interface Obstacle {
   readonly end: number
   readonly low: number
   readonly high: number
+}
+
+/** A group in the way, by its position along the ranks and across them. */
+export interface Frame {
+  readonly start: number
+  readonly end: number
+  readonly low: number
+  readonly high: number
+  readonly nodeKeys: ReadonlySet<string>
+}
+
+/** The frames of groups that hold neither end of an edge. */
+export function foreignFrames(
+  frames: readonly Frame[],
+  { sourceKey, targetKey }: RankedEdge
+): readonly Frame[] {
+  return frames.length === 0
+    ? frames
+    : frames.filter(
+        ({ nodeKeys }) => !nodeKeys.has(sourceKey) && !nodeKeys.has(targetKey)
+      )
+}
+
+/**
+ * Turns the boxes of groups into frames. A rank grows by the borders that begin
+ * or end at it, so that routes only move sideways where no border is.
+ */
+export function collectFrames(
+  frames: readonly GroupFrame[] | undefined,
+  ranks: readonly Rank[],
+  horizontal: boolean
+): Frame[] {
+  return (frames ?? []).map(({ box, boxSize, nodeKeys }) => {
+    const [along, across, length, breadth] = horizontal
+      ? [box.x, box.y, boxSize.width, boxSize.height]
+      : [box.y, box.x, boxSize.height, boxSize.width]
+    const start = along - length / 2
+    const end = along + length / 2
+    const first = ranks[firstIndex(ranks.length, (at) => ranks[at].end > start)]
+    const last =
+      ranks[firstIndex(ranks.length, (at) => ranks[at].start >= end) - 1]
+    if (first) first.start = Math.min(first.start, start - FRAME_CLEARANCE)
+    if (last) last.end = Math.max(last.end, end + FRAME_CLEARANCE)
+    return {
+      start,
+      end,
+      low: across - breadth / 2,
+      high: across + breadth / 2,
+      nodeKeys
+    }
+  })
+}
+
+/** Number of frames that a segment touches. */
+function countFrames(frames: readonly Frame[], a: Spot, b: Spot): number {
+  let count = 0
+  for (const { start, end, low, high } of frames) {
+    const from = Math.max(start, Math.min(a.along, b.along))
+    const to = Math.min(end, Math.max(a.along, b.along))
+    if (from > to) continue
+    const [one, other] =
+      a.along === b.along
+        ? [a.across, b.across]
+        : [acrossAt(a, b, from), acrossAt(a, b, to)]
+    if (Math.min(one, other) < high && Math.max(one, other) > low) count += 1
+  }
+  return count
 }
 
 const ANYWHERE: readonly Gap[] = [{ low: -Infinity, high: Infinity }]
@@ -140,6 +219,7 @@ export function* routeRankedEdges(
   if (isDue()) yield
   const ranks = collectRanks([...obstacles.values()])
   const bodyRanks = collectRanks(bodies)
+  const allFrames = collectFrames(options.frames, ranks, options.horizontal)
 
   const siblings = new Map<string, string[]>()
   for (const edge of edges) {
@@ -179,13 +259,11 @@ export function* routeRankedEdges(
         aside.push({ edge, line, source, target, rank: first })
       continue
     }
-    const blocked = countBlocking(
-      bodyRanks,
-      source.center,
-      target.center,
-      source,
-      target
-    )
+    const frames = foreignFrames(allFrames, edge)
+    const blocked =
+      countBlocking(bodyRanks, source.center, target.center, source, target) *
+        NODE_HIT +
+      countFrames(frames, source.center, target.center)
     if (first < 0 || last < 0) continue
     if (blocked === 0 && (options.moved || Math.abs(first - last) < 2)) continue
     const keys = siblings.get(pairKey(edge))!
@@ -193,6 +271,7 @@ export function* routeRankedEdges(
       edge,
       source,
       target,
+      frames,
       blocked,
       first,
       last,
@@ -216,8 +295,7 @@ export function* routeRankedEdges(
     if (Math.abs(first - last) > 1) long.push({ line, job, way: reserved })
     if (blocked === 0) continue
     const route = cutCorners(reserved, job)
-    if (route === undefined) continue
-    line.route = routeOf(route)
+    if (route !== undefined) line.route = routeOf(route)
     bent.push({ line, job })
   }
 
@@ -250,7 +328,8 @@ export function* routeRankedEdges(
       const isStraight = line.route.points.length < 3
       if (
         isStraight ||
-        (after.shared <= before.shared &&
+        (enters(points, job) <= enters(line.route.points, job) &&
+          after.shared <= before.shared &&
           added + more <= 0 &&
           routeCost(route, after) < routeCost(line.route, before))
       ) {
@@ -313,6 +392,7 @@ export function* routeRankedEdges(
     if ((now.crossings - met.crossings) * CROSSING_COST <= BEND_COST) return
     for (let at = points.length - 2; at > 0; at--) {
       if (
+        countFrames(job.frames, points[at - 1], points[at + 1]) > 0 ||
         countBlocking(
           ranks,
           points[at - 1],
@@ -431,7 +511,7 @@ export function* routeRankedEdges(
    */
   function cutCorners(
     path: readonly Spot[],
-    { source, target, blocked }: RouteJob
+    { source, target, blocked, frames }: RouteJob
   ): Spot[] | undefined {
     // The cheapest way to each point, over straight lines that are clear.
     const costs = [0]
@@ -448,7 +528,9 @@ export function* routeRankedEdges(
         if (
           cost < best &&
           (other === at - 1 ||
-            countBlocking(ranks, path[other], path[at], source, target) === 0)
+            (countFrames(frames, path[other], path[at]) === 0 &&
+              countBlocking(ranks, path[other], path[at], source, target) ===
+                0))
         ) {
           best = cost
           from = other
@@ -462,13 +544,10 @@ export function* routeRankedEdges(
     for (let at = path.length - 1; at >= 0; at = before[at]) {
       route.push(path[at])
       if (at > 0 && before[at] === at - 1)
-        stillBlocked += countBlocking(
-          bodyRanks,
-          path[at - 1],
-          path[at],
-          source,
-          target
-        )
+        stillBlocked +=
+          countBlocking(bodyRanks, path[at - 1], path[at], source, target) *
+            NODE_HIT +
+          countFrames(frames, path[at - 1], path[at])
     }
     route.reverse()
     return route.length < 3 || stillBlocked >= blocked ? undefined : route
@@ -554,11 +633,22 @@ interface Line {
   seenBy?: object
 }
 
+/** How often a route touches a group that it has to stay out of. */
+function enters(points: readonly Spot[], { frames }: RouteJob): number {
+  if (frames.length === 0) return 0
+  let count = 0
+  for (let at = 1; at < points.length; at++)
+    count += countFrames(frames, points[at - 1], points[at])
+  return count
+}
+
 /** An edge whose straight line passes behind other nodes. */
 interface RouteJob {
   readonly edge: RankedEdge
   readonly source: Obstacle
   readonly target: Obstacle
+  /** Groups that the edge has to stay out of. */
+  readonly frames: readonly Frame[]
   readonly blocked: number
   readonly first: number
   readonly last: number

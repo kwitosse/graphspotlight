@@ -1,6 +1,6 @@
 // The layouts under test. Each entry takes a graph and returns
 // { positions: Map<id, point>, routes?: Map<edge index, bends> }.
-import { createGraph, createRandom } from '../graphs.mjs'
+import { createGraph, createRandom, openGroups } from '../graphs.mjs'
 import {
   createStore,
   layouts,
@@ -72,6 +72,13 @@ const layered = {
   async elk(graph) {
     const { default: ELK } = await import('elkjs/lib/elk.bundled.js')
     const elk = new ELK()
+    const spacing = {
+      'elk.spacing.nodeNode': '50',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '80'
+    }
+    const groups = openGroups(graph)
+    const padding = graph.groupPadding
+    const createNode = (id) => ({ id, ...graph.size })
     return async () => {
       const result = await elk.layout({
         id: 'root',
@@ -79,10 +86,26 @@ const layered = {
           'elk.algorithm': 'layered',
           'elk.direction': 'DOWN',
           'elk.edgeRouting': 'POLYLINE',
-          'elk.spacing.nodeNode': '50',
-          'elk.layered.spacing.nodeNodeBetweenLayers': '80'
+          ...(groups.size > 0
+            ? {
+                'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+                'org.eclipse.elk.json.edgeCoords': 'ROOT',
+                'org.eclipse.elk.json.shapeCoords': 'ROOT'
+              }
+            : {}),
+          ...spacing
         },
-        children: graph.nodes.map(({ id }) => ({ id, ...graph.size })),
+        children:
+          groups.size > 0
+            ? Array.from(groups, ([id, ids]) => ({
+                id,
+                layoutOptions: {
+                  ...spacing,
+                  'elk.padding': `[top=${padding},left=${padding},bottom=${padding},right=${padding}]`
+                },
+                children: ids.map(createNode)
+              }))
+            : graph.nodes.map(({ id }) => createNode(id)),
         edges: graph.edges.map(({ source, target }, index) => ({
           id: `e${index}`,
           sources: [source],
@@ -91,10 +114,12 @@ const layered = {
       })
       return {
         positions: new Map(
-          result.children.map(({ id, x, y }) => [
-            id,
-            { x: x + graph.size.width / 2, y: y + graph.size.height / 2 }
-          ])
+          result.children
+            .flatMap((child) => child.children ?? child)
+            .map(({ id, x, y }) => [
+              id,
+              { x: x + graph.size.width / 2, y: y + graph.size.height / 2 }
+            ])
         ),
         routes: new Map(
           result.edges.map(({ id, sections }) => [
@@ -106,6 +131,16 @@ const layered = {
     }
   },
   graphviz: graphviz('dot')
+}
+
+/** Layers with open groups, each with a box of its own. */
+const grouped = {
+  graphspotlight: layered.graphspotlight,
+  'graphspotlight-orthogonal': own(() =>
+    layouts.createHierarchicalLayout({ edgeRouting: 'orthogonal' })
+  ),
+  elk: layered.elk,
+  graphviz: layered.graphviz
 }
 
 const force = {
@@ -237,6 +272,11 @@ function graphviz(engine) {
         ...(engine === 'neato' ? { len: 160 / 72 } : {})
       },
       nodes: graph.nodes.map(({ id }) => ({ name: id })),
+      subgraphs: Array.from(openGroups(graph), ([id, ids]) => ({
+        name: `cluster_${id}`,
+        graphAttributes: { margin: graph.groupPadding },
+        nodes: ids.map((name) => ({ name }))
+      })),
       edges: graph.edges.map(({ source, target }) => ({
         tail: source,
         head: target
@@ -260,7 +300,9 @@ function graphviz(engine) {
       if (status !== 'success') throw new Error(JSON.stringify(errors))
       const { objects, edges } = JSON.parse(output)
       return {
-        positions: new Map(objects.map(({ name, pos }) => [name, point(pos)])),
+        positions: new Map(
+          objects.flatMap(({ name, pos }) => (pos ? [[name, point(pos)]] : []))
+        ),
         routes: new Map(
           engine === 'dot'
             ? edges.map(({ tail, head, pos }) => [
@@ -309,7 +351,7 @@ const tree = {
   }
 }
 
-export const families = { layered, force, tree }
+export const families = { layered, grouped, force, tree }
 
 export const prepareLayout = (family, library, graphName) => {
   const graph = createGraph(graphName)
