@@ -453,6 +453,7 @@ test('the gallery follows the published chapter order and continues into the nex
     chapters[1].examples[0]
   )
   await footer.locator('.chapter-index').click()
+  await page.waitForURL(`**/gallery/?task=${chapters[1].id}#examples`)
   await expect(
     page.locator(`#example-tasks [data-task="${chapters[1].id}"]`)
   ).toHaveAttribute('aria-pressed', 'true')
