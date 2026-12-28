@@ -1,3 +1,4 @@
+import { boundsOfPoints } from './view.js'
 import { fitClearOfCovers } from './covered-areas.js'
 import type { EngineState } from './engine-state.js'
 import type { GraphEngine } from './graph-engine.js'
@@ -17,7 +18,8 @@ import type {
   WorldRectangle,
   FitBoundsOptions,
   ViewportSize,
-  RenderSnapshot
+  RenderSnapshot,
+  GraphLayerBounds
 } from '@graphspotlight/renderer'
 import {
   setViewport as updateViewport,
@@ -31,7 +33,7 @@ import {
   selfLoopExtents,
   isOutside
 } from '@graphspotlight/renderer/internal'
-import type { GraphId, Point } from '@graphspotlight/core'
+import type { GraphId } from '@graphspotlight/core'
 import { measureContainer } from './engine-lifecycle.js'
 import { invalidateRegion } from './engine-position-work.js'
 import {
@@ -438,13 +440,19 @@ export function fitViewport<NodeData, EdgeData>(
     ...bodies,
     ...loopExtentItems(scene, bodies)
   ]
-  if (result?.edgeRoutes?.mode === 'replace') {
-    // Bent edges can lead around the outer nodes.
-    const bounds = pointBounds(
-      result.edgeRoutes.items.flatMap(({ points }) => points)
-    )
-    if (bounds) items.push(bounds)
+  // Bent edges can lead around the outer nodes.
+  const points = result
+    ? result.edgeRoutes?.mode === 'replace'
+      ? result.edgeRoutes.items.flatMap(({ points }) => points)
+      : []
+    : scene.edges.flatMap(({ route }) => route ?? [])
+  // The scene does not have the sizes from this layout yet.
+  if (result?.bounds && result.positions[0]?.nodeSize) {
+    const { minX, minY, maxX, maxY } = result.bounds
+    points.push({ x: minX, y: minY }, { x: maxX, y: maxY })
   }
+  const bounds = boundsOfPoints(points)
+  if (bounds) items.push(boxItem({ ...bounds, x: bounds.minX, y: bounds.minY }))
   if (runtime.renderer?.getLayerBounds) {
     // Layers read the places that the layout is about to give the nodes.
     const nodes = result
@@ -453,19 +461,8 @@ export function fitViewport<NodeData, EdgeData>(
           position: positions.get(node.key) ?? node.position
         }))
       : scene.nodes
-    for (const {
-      x,
-      y,
-      width,
-      height,
-      margin
-    } of runtime.renderer.getLayerBounds({ ...scene, nodes }))
-      items.push({
-        center: { x: x + width / 2, y: y + height / 2 },
-        halfWidth: width / 2,
-        halfHeight: height / 2,
-        margin
-      })
+    for (const box of runtime.renderer.getLayerBounds({ ...scene, nodes }))
+      items.push(boxItem(box))
   }
   if (items.length === 0 && result !== null)
     return fitBounds(viewport, result.bounds, options)
@@ -481,6 +478,19 @@ export function fitViewport<NodeData, EdgeData>(
   )
   return fit.zoom < tight.zoom * 0.75 ? tight : fit
 }
+
+const boxItem = ({
+  x,
+  y,
+  width,
+  height,
+  margin
+}: GraphLayerBounds): SceneExtentItem => ({
+  center: { x: x + width / 2, y: y + height / 2 },
+  halfWidth: width / 2,
+  halfHeight: height / 2,
+  margin
+})
 
 /** The loops of edges that start and end at one of these nodes. */
 function loopExtentItems<NodeData, EdgeData>(
@@ -504,25 +514,6 @@ function loopExtentItems<NodeData, EdgeData>(
     const place = places.get(node.key)
     return count && place ? selfLoopExtents(node, place, count) : []
   })
-}
-
-function pointBounds(points: readonly Point[]): SceneExtentItem | undefined {
-  if (points.length === 0) return undefined
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  for (const { x, y } of points) {
-    minX = Math.min(minX, x)
-    minY = Math.min(minY, y)
-    maxX = Math.max(maxX, x)
-    maxY = Math.max(maxY, y)
-  }
-  return {
-    center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
-    halfWidth: (maxX - minX) / 2,
-    halfHeight: (maxY - minY) / 2
-  }
 }
 
 /** The bodies and labels of all drawn nodes, or of the placed ones with these keys. */

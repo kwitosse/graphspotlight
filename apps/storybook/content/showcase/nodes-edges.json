@@ -117,7 +117,23 @@
     "task": "visuals",
     "title": "Draw a Sankey diagram",
     "description": "Draw bands that are as thick as the amounts they carry.",
-    "search": "sankey flow band proportional width budget money custom edge visual"
+    "search": "sankey flow band proportional width budget money amount createSankeyLayout createFlowVisuals"
+  },
+  {
+    "id": "sankey-loop--where-bottles-go",
+    "file": "BottleLoop",
+    "task": "visuals",
+    "title": "Show what flows back in a circle",
+    "description": "A Sankey diagram with cycles, such as refill and recycling.",
+    "search": "sankey cycle loop feedback circular flow recycling back edge createSankeyLayout createFlowVisuals"
+  },
+  {
+    "id": "chord-diagram--who-moves-where",
+    "file": "CityMoves",
+    "task": "visuals",
+    "title": "Draw a chord diagram",
+    "description": "Show amounts in both directions between a few nodes.",
+    "search": "chord diagram circle ribbon exchange migration both directions createChordLayout createFlowVisuals"
   },
   {
     "id": "line-jumps--untangle-cables",

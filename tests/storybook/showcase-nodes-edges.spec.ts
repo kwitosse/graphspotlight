@@ -99,6 +99,27 @@ test('pointing at a stream follows its money', async ({ page }) => {
   expect(await status.textContent()).not.toBe(before)
 })
 
+test('a stream back can be pointed at', async ({ page }) => {
+  const { status, picture, point } = await open(
+    page,
+    'sankey-loop--where-bottles-go'
+  )
+  const before = await picture()
+  const lane = await point(50, 62)
+  await page.mouse.move(lane.x, lane.y, { steps: 4 })
+  await expect(status).toContainText(/to Factory: \d+ of 100 bottles/)
+  await expect.poll(picture).not.toBe(before)
+})
+
+test('a chord diagram names a city and a move', async ({ page }) => {
+  const { status, point } = await open(page, 'chord-diagram--who-moves-where')
+  const middle = await point(50, 50)
+  await page.mouse.move(middle.x, middle.y, { steps: 4 })
+  await expect(status).toContainText(/ to .*: \d+ people/)
+  await page.getByRole('button', { name: /^Berlin/ }).focus()
+  await expect(page.getByRole('button', { name: /^Berlin/ })).toBeFocused()
+})
+
 test('a badge names the open problem', async ({ page }) => {
   const { status } = await open(page, 'status-badges--open-problems')
   await page.getByRole('button', { name: /^Shipping, / }).click()

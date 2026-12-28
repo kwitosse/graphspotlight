@@ -138,6 +138,8 @@ export { createOutlineLayer } from './outline-layer.js'
 export type { GraphOutline, OutlineLayerOptions } from './outline-layer.js'
 export { createRegionLayer } from './region-layer.js'
 export type { RegionLayerOptions } from './region-layer.js'
+export { createFlowVisuals } from './flow-visuals.js'
+export type { FlowVisualOptions, FlowVisuals } from './flow-visuals.js'
 export {
   createGroupControlLayer,
   createTreeControlLayer

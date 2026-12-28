@@ -1024,7 +1024,7 @@ function createViewSnapshot<NodeData, EdgeData>(
     bounds:
       frozenNodes === source.nodes
         ? source.bounds
-        : calculateBounds(frozenNodes),
+        : boundsOfPoints(frozenNodes.map(({ position }) => position)),
     // Nothing in the SDK reads adjacency during a render, so it is built on
     // first access and cached; unchanged topology reuses the previous value.
     get viewAdjacency(): GraphViewAdjacency {
@@ -1189,23 +1189,24 @@ const sameEdgeTopology = (
       a.targetKey === b.targetKey
   )
 
-function calculateBounds(
-  nodes: readonly GraphNode<unknown>[]
+/** The box around all points that exist. */
+export function boundsOfPoints(
+  points: readonly (Point | null)[]
 ): GraphBounds | null {
   let minX = Number.POSITIVE_INFINITY
   let minY = Number.POSITIVE_INFINITY
   let maxX = Number.NEGATIVE_INFINITY
   let maxY = Number.NEGATIVE_INFINITY
   let hasPosition = false
-  for (const node of nodes) {
-    if (node.position === null) {
+  for (const point of points) {
+    if (point === null) {
       continue
     }
     hasPosition = true
-    minX = Math.min(minX, node.position.x)
-    minY = Math.min(minY, node.position.y)
-    maxX = Math.max(maxX, node.position.x)
-    maxY = Math.max(maxY, node.position.y)
+    minX = Math.min(minX, point.x)
+    minY = Math.min(minY, point.y)
+    maxX = Math.max(maxX, point.x)
+    maxY = Math.max(maxY, point.y)
   }
   if (!hasPosition) {
     return null

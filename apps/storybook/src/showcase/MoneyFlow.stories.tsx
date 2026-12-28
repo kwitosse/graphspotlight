@@ -11,6 +11,7 @@ export const FollowTheMoney = {
       title="Draw a Sankey diagram"
       lead="Every band is as thick as its share, so the big amounts stand out at once."
       hint="Point at Food to follow its money."
+      guide="../docs/concepts/diagram-layouts.html"
       source={source}
     >
       <MoneyFlow />
