@@ -16,13 +16,16 @@ import {
   Graph,
   GraphContextMenu,
   GraphControls,
+  GraphDescription,
   GraphDetails,
   GraphFilter,
   GraphHiddenNote,
+  GraphHistory,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
+  GraphPathFinder,
   GraphPopover,
   GraphSearch,
   GraphTimeline,
@@ -30,6 +33,8 @@ import {
   type GraphExpose,
   GraphStylePicker,
   type GraphFilterExpose,
+  type GraphHistoryExpose,
+  type GraphPathFinderExpose,
   type GraphStylePickerExpose,
   type GraphPanelPosition,
   type GraphSearchExpose,
@@ -685,6 +690,54 @@ describe('search, filter, details and menu', () => {
     await render({ onError }, around({}))
     await new Promise((resolve) => setTimeout(resolve, 450))
     expect(view.value!.getViewport()).toEqual(before)
+  })
+
+  it('finds paths, goes back and describes the graph', async () => {
+    const finder = shallowRef<GraphPathFinderExpose | null>(null)
+    const history = shallowRef<GraphHistoryExpose | null>(null)
+    const onPathChange = vi.fn()
+    const onHistoryChange = vi.fn()
+    const onFocusChange = vi.fn()
+    const parts = (nodeId: string | null) => () => [
+      h(GraphPathFinder, { ref: finder, onPathChange }),
+      h(GraphHistory, { ref: history, onHistoryChange }),
+      h(GraphNeighborhood, { nodeId, onFocusChange }),
+      h(GraphDescription, {
+        text: ({ nodeCount }: { nodeCount: number }) => `${nodeCount} services`
+      })
+    ]
+    await render({}, parts(null))
+    finder.value!.open({ sourceId: 'web', targetId: 'stock' })
+    await settle()
+    expect(onPathChange.mock.lastCall![0].path.nodeIds).toEqual([
+      'web',
+      'orders',
+      'stock'
+    ])
+    finder.value!.close()
+    await settle()
+    history.value!.clear()
+    await settle()
+    await render({}, parts('web'))
+    expect(visible()).toEqual(['Web', 'Orders'])
+    await new Promise((resolve) => setTimeout(resolve, 650))
+    const describing = () =>
+      document.getElementById(
+        container
+          .querySelector('[aria-label="Graph visualization"]')!
+          .getAttribute('aria-describedby')!
+      )!.textContent
+    expect(describing()).toBe('2 services')
+    expect(history.value!.getState()!.steps.map(({ name }) => name)).toEqual([
+      'Start',
+      'Focused on Web'
+    ])
+    expect(history.value!.back()).toBe(true)
+    expect(visible()).toHaveLength(3)
+    expect(onFocusChange.mock.lastCall![0]).toMatchObject({ nodeId: null })
+    expect(onHistoryChange.mock.lastCall![0].current).toBe(0)
+    await render({ description: false })
+    expect(container.querySelector('[id^="graphspotlight-desc"]')).toBeNull()
   })
 
   it('shows slot content in a popover and reports that it closed', async () => {

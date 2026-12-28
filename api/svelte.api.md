@@ -40,6 +40,15 @@ interface GraphControlsProps extends GraphPanelProps, Omit<GraphControlsOptions,
     readonly engine?: GraphEngine<any, any> | null;
 }
 
+// GraphDescription @experimental
+const GraphDescription: Component<GraphDescriptionProps>;
+
+// GraphDescriptionProps @experimental
+interface GraphDescriptionProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphDescriptionOptions, 'onError'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
 // GraphDetails @experimental
 const GraphDetails: Component<GraphDetailsProps>;
 
@@ -141,6 +150,49 @@ interface GraphHiddenNoteProps extends Omit<GraphPanelProps, 'children' | 'posit
     readonly position?: 'bottom' | 'static' | GraphPanelPosition;
     readonly engine?: GraphEngine<any, any> | null;
     readonly onhiddenItemsChange?: (items: GraphHiddenItems) => void;
+}
+
+// GraphHistory @experimental
+const GraphHistory: Component<GraphHistoryProps, GraphHistoryExports>;
+
+// GraphHistoryChange
+interface GraphHistoryChange {
+    readonly part: 'start' | GraphHistoryPart;
+    readonly action: 'change' | 'off' | 'on';
+    readonly names: readonly string[];
+    readonly count: number;
+}
+
+// GraphHistoryExports @experimental
+interface GraphHistoryExports {
+    back(): boolean;
+    forward(): boolean;
+    goTo(index: number): boolean;
+    getState(): GraphHistoryState | null;
+    setState(state: GraphHistoryState): void;
+    clear(): void;
+}
+
+// GraphHistoryPart
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+
+// GraphHistoryProps @experimental
+interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | 'top' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onhistoryChange?: (state: GraphHistoryState) => void;
+}
+
+// GraphHistoryState
+interface GraphHistoryState {
+    readonly steps: readonly GraphHistoryStep[];
+    readonly current: number;
+}
+
+// GraphHistoryStep
+interface GraphHistoryStep {
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphId
@@ -318,10 +370,21 @@ const GraphNeighborhood: Component<GraphNeighborhoodProps>;
 // GraphNeighborhoodDirection
 type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
 
-// GraphNeighborhoodProps @experimental
-interface GraphNeighborhoodProps extends Omit<GraphNeighborhoodOptions, 'onError' | 'onViewportChange'> {
-    readonly engine?: GraphEngine<any, any> | null;
+// GraphNeighborhoodFocus
+interface GraphNeighborhoodFocus {
+    readonly nodeId: GraphId | null;
+    readonly steps: number;
+    readonly direction: GraphNeighborhoodDirection;
 }
+
+// GraphNeighborhoodProps @experimental
+interface GraphNeighborhoodProps extends Omit<GraphNeighborhoodOptions, 'onError' | 'onFocusChange' | 'onViewportChange'> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onfocusChange?: (focus: GraphNeighborhoodFocus) => void;
+}
+
+// GraphNoPathReason
+type GraphNoPathReason = 'direction' | 'hidden' | 'none' | 'too-long';
 
 // GraphNodeClickEvent
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
@@ -363,6 +426,39 @@ interface GraphPanelProps {
     readonly class?: string;
     readonly style?: string;
     readonly children?: Snippet;
+}
+
+// GraphPath
+interface GraphPath {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+}
+
+// GraphPathFinder @experimental
+const GraphPathFinder: Component<GraphPathFinderProps, GraphPathFinderExports>;
+
+// GraphPathFinderChange
+interface GraphPathFinderChange {
+    readonly sourceId: GraphId | null;
+    readonly targetId: GraphId | null;
+    readonly path: GraphPath | null;
+}
+
+// GraphPathFinderExports @experimental
+interface GraphPathFinderExports {
+    open(ends?: {
+        readonly sourceId?: GraphId | null;
+        readonly targetId?: GraphId | null;
+    }): void;
+    close(): void;
+}
+
+// GraphPathFinderProps @experimental
+interface GraphPathFinderProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphPathFinderOptions<any>, 'onError' | 'onPathChange' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onpathChange?: (change: GraphPathFinderChange) => void;
 }
 
 // GraphPopover @experimental
@@ -428,6 +524,7 @@ interface GraphProps {
     readonly tooltip?: GraphHoverEffectOptions<any, any>['tooltip'];
     readonly ariaLabel?: string;
     readonly itemList?: GraphItemListOptions<any, any> | boolean;
+    readonly description?: GraphDescriptionOptions | boolean;
     readonly onready?: (engine: GraphEngine<any, any>) => void;
     readonly ongraphEvent?: (event: GraphEvent<any, any>) => void;
     readonly onnodeClick?: (event: GraphNodeClickEvent<any>) => void;
@@ -518,6 +615,31 @@ interface GraphStylePickerProps extends Omit<GraphPanelProps, 'children' | 'posi
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphSummary
+interface GraphSummary {
+    readonly nodeCount: number;
+    readonly edgeCount: number;
+    readonly partCount: number;
+    readonly nodesWithoutEdges: number;
+    readonly groups: readonly {
+        readonly isClosed: boolean;
+        readonly label: string;
+        readonly nodeCount: number;
+    }[];
+    readonly mostConnected: readonly {
+        readonly edgeCount: number;
+        readonly label: string;
+    }[];
+    readonly direction: 'down' | 'left' | 'right' | 'up' | null;
+    readonly longestChain: {
+        readonly from: string;
+        readonly steps: number;
+        readonly to: string;
+    } | null;
+    readonly hasLoops: boolean;
+    readonly hiddenNodeCount: number;
 }
 
 // GraphSvgExport

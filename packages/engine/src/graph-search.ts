@@ -100,6 +100,25 @@ export function attachGraphSearch<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   initialOptions: GraphSearchControlOptions<NodeData, EdgeData> = {}
 ): GraphSearchHandle<NodeData, EdgeData> {
+  return attachSearch(element, engine, initialOptions)
+}
+
+/** A search field that fills in a form instead of moving through the graph. */
+export interface SearchForm<NodeData, EdgeData> {
+  choose(item: GraphItem<NodeData, EdgeData>): void
+  /** The field was left. It can hold a text that is no choice. */
+  leave(input: HTMLInputElement): void
+}
+
+/** With a `form`, the search is a part of another panel. */
+export function attachSearch<NodeData, EdgeData>(
+  element: HTMLElement,
+  engine: GraphEngine<NodeData, EdgeData>,
+  initialOptions: GraphSearchControlOptions<NodeData, EdgeData>,
+  form?: SearchForm<NodeData, EdgeData>
+): GraphSearchHandle<NodeData, EdgeData> & {
+  readonly input: HTMLInputElement
+} {
   type Item = GraphItem<NodeData, EdgeData>
   const document = element.ownerDocument
   const restore = keepAttributes(element, [
@@ -281,6 +300,7 @@ export function attachGraphSearch<NodeData, EdgeData>(
     if (!shown) return
     input.value = itemName(chosen.item)
     close()
+    if (form) return form.choose(chosen.item)
     // The keyboard on the screen would cover the result.
     if (rowHeight() > 40) input.blur()
     const { zoom = 1 } = options
@@ -313,7 +333,10 @@ export function attachGraphSearch<NodeData, EdgeData>(
   input.addEventListener('focus', () => {
     input.select()
   })
-  input.addEventListener('blur', close)
+  input.addEventListener('blur', () => {
+    close()
+    form?.leave(input)
+  })
   // Keeps the focus in the field, so that a press on a row does not close it.
   // Preventing pointerdown as well would cancel the tap in WebKit.
   list.addEventListener('mousedown', (event) => event.preventDefault())
@@ -346,7 +369,7 @@ export function attachGraphSearch<NodeData, EdgeData>(
     )
       return
     shownWith = [theme, width, options]
-    const inside = graphSurface(engine)?.contains(element)
+    const inside = !form && graphSurface(engine)?.contains(element)
     element.style.cssText = `position:relative;width:${inside && width > 0 ? `${width}px` : '100%'};`
     const height = rowHeight()
     // Phones zoom the page when a field has smaller text than 16 pixels.
@@ -361,8 +384,10 @@ export function attachGraphSearch<NodeData, EdgeData>(
     input.setAttribute('aria-label', label)
     list.setAttribute('aria-label', label)
   }
-  element.setAttribute('role', 'search')
-  element.setAttribute('data-graphspotlight-bar', '')
+  if (!form) {
+    element.setAttribute('role', 'search')
+    element.setAttribute('data-graphspotlight-bar', '')
+  }
   element.append(input, list, status)
   refresh()
   close()
@@ -391,7 +416,8 @@ export function attachGraphSearch<NodeData, EdgeData>(
         options = next
         if (active) refresh()
       },
-      focus: () => input.focus()
+      focus: () => input.focus(),
+      input
     }
   )
 }

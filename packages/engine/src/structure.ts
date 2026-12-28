@@ -1,5 +1,5 @@
 import type { GraphId } from '@graphspotlight/core'
-import { setGroupOpener } from './group-opener.js'
+import { setViewPart } from './view-parts.js'
 import { moveGraphCamera } from './engine-camera.js'
 import type {
   GraphLayer,
@@ -153,6 +153,13 @@ function createCollapsedIds<Id extends GraphId>(
 ) {
   let ids: readonly Id[] | undefined
   let controlled = false
+  const write = (next: readonly Id[]) => {
+    if (!controlled) {
+      ids = next
+      onChange()
+    }
+    propose(next)
+  }
   return {
     update(own: readonly Id[] | undefined, initial?: readonly Id[]) {
       controlled = own !== undefined
@@ -164,21 +171,10 @@ function createCollapsedIds<Id extends GraphId>(
     toggle(id: Id) {
       const current = ids ?? NONE
       const rest = current.filter((item) => String(item) !== String(id))
-      const next = rest.length === current.length ? [...current, id] : rest
-      if (!controlled) {
-        ids = next
-        onChange()
-      }
-      propose(next)
+      write(rest.length === current.length ? [...current, id] : rest)
     },
-    open(opened: ReadonlySet<Id>) {
-      const next = (ids ?? NONE).filter((id) => !opened.has(id))
-      if (!controlled) {
-        ids = next
-        onChange()
-      }
-      propose(next)
-    }
+    read: (): readonly Id[] => ids ?? NONE,
+    write
   }
 }
 
@@ -373,9 +369,12 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
       mounted = current
       appliedNodeIds = collapsedNodeIds
       syncLayers()
-      const removeOpener = setGroupOpener(engine, closedGroups.open)
+      const removeParts = [
+        setViewPart(engine, 'groups', closedGroups),
+        setViewPart(engine, 'branches', closedNodes)
+      ]
       return () => {
-        removeOpener()
+        for (const remove of removeParts) remove()
         if (mounted !== current) return
         removeLayers()
         mounted = null

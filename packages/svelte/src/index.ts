@@ -8,13 +8,16 @@ export { default as Graph } from './Graph.svelte'
 export { default as GraphControls } from './GraphControls.svelte'
 export { default as GraphLegend } from './GraphLegend.svelte'
 export { default as GraphContextMenu } from './GraphContextMenu.svelte'
+export { default as GraphDescription } from './GraphDescription.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
+export { default as GraphHistory } from './GraphHistory.svelte'
 export { default as GraphLoading } from './GraphLoading.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
+export { default as GraphPathFinder } from './GraphPathFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphStylePicker } from './GraphStylePicker.svelte'
@@ -23,17 +26,22 @@ export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
   GraphContextMenuProps,
   GraphControlsProps,
+  GraphDescriptionProps,
   GraphDetailsProps,
   GraphFilterExports,
   GraphFilterProps,
   GraphHandle,
   GraphHiddenNoteProps,
+  GraphHistoryExports,
+  GraphHistoryProps,
   GraphLegendProps,
   GraphLoadingProps,
   GraphMinimapProps,
   GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
+  GraphPathFinderExports,
+  GraphPathFinderProps,
   GraphPopoverProps,
   GraphProps,
   GraphSearchExports,
@@ -50,15 +58,24 @@ export type {
   GraphFilterRange,
   GraphFilterRanges,
   GraphHiddenItems,
+  GraphHistoryChange,
+  GraphHistoryPart,
+  GraphHistoryState,
+  GraphHistoryStep,
   GraphItem,
   GraphItemIds,
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
   GraphNeighborhoodDirection,
+  GraphNeighborhoodFocus,
+  GraphNoPathReason,
+  GraphPath,
+  GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
-  GraphStyleField
+  GraphStyleField,
+  GraphSummary
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

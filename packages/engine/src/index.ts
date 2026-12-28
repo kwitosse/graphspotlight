@@ -150,6 +150,16 @@ export type {
   GraphControlsOptions,
   GraphControlTexts
 } from './graph-controls.js'
+export { attachGraphHistory } from './graph-history.js'
+export type {
+  GraphHistoryChange,
+  GraphHistoryHandle,
+  GraphHistoryOptions,
+  GraphHistoryPart,
+  GraphHistoryState,
+  GraphHistoryStep,
+  GraphHistoryTexts
+} from './graph-history.js'
 export { attachGraphLegend } from './graph-legend.js'
 export type {
   GraphLegendHandle,
@@ -186,6 +196,12 @@ export type {
   GraphMenuItem,
   GraphMenuTarget
 } from './graph-context-menu.js'
+export { attachGraphDescription } from './graph-description.js'
+export type {
+  GraphDescriptionHandle,
+  GraphDescriptionOptions,
+  GraphSummary
+} from './graph-description.js'
 export { attachGraphDetails } from './graph-details.js'
 export type {
   GraphDetailsHandle,
@@ -213,6 +229,7 @@ export type {
 export { attachGraphNeighborhood } from './graph-neighborhood.js'
 export type {
   GraphNeighborhoodDirection,
+  GraphNeighborhoodFocus,
   GraphNeighborhoodHandle,
   GraphNeighborhoodOptions
 } from './graph-neighborhood.js'
@@ -221,6 +238,15 @@ export type {
   GraphItemControlOptions,
   GraphItemSelection
 } from './graph-items.js'
+export { attachGraphPathFinder } from './graph-path-finder.js'
+export type {
+  GraphNoPathReason,
+  GraphPath,
+  GraphPathFinderChange,
+  GraphPathFinderHandle,
+  GraphPathFinderOptions,
+  GraphPathFinderTexts
+} from './graph-path-finder.js'
 export { attachGraphPopover } from './graph-popover.js'
 export type {
   GraphPopoverHandle,

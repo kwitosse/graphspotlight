@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { around, backOrForward, closePath, connectedGraph, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphHiddenNote, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPopover, GraphSearch, GraphStylePicker, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphFilter, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -32,6 +32,12 @@
   let filter = $state<ReturnType<typeof GraphFilter>>()
   let change = $state('None')
   let loadFilter = $state<ReturnType<typeof GraphFilter>>()
+  let connected = $state.raw<GraphEngine | null>(null)
+  let finder = $state<ReturnType<typeof GraphPathFinder>>()
+  let past = $state<ReturnType<typeof GraphHistory>>()
+  let path = $state('None')
+  let step = $state('Start')
+  let focused = $state<GraphId | null>(null)
   let picker = $state<ReturnType<typeof GraphStylePicker>>()
 </script>
 
@@ -121,6 +127,8 @@
 <GraphDetails {...sideDetails(inspected, (item) => (open = item !== null))} />
 <GraphContextMenu {...sideMenu(inspected)} />
 <GraphNeighborhood {...sideNeighborhood(inspected, open)} />
+<GraphPathFinder {...sidePath(inspected)} />
+<GraphHistory {...sideSteps(inspected)} />
 <output aria-label="Details open">{open}</output>
 
 <h2>Narrow down and color by data</h2>
@@ -152,6 +160,24 @@
   <GraphLoading {...outsideLoading(called)} />
   <GraphPopover {...outsidePopover(called)} />
 </div>
+
+<h2>Find the way and go back</h2>
+<div class="graph">
+  <Graph {...connectedGraph((ready) => (connected = ready))}>
+    <GraphPathFinder bind:this={finder} {...pathFinder((text) => (path = text))} />
+    <GraphHistory bind:this={past} {...steps((text) => (step = text))} />
+    <GraphNeighborhood {...around(focused, (nodeId) => (focused = nodeId))} />
+  </Graph>
+</div>
+<!-- The description can also stand below the graph. -->
+<GraphDescription {...inWords(connected)} />
+<button type="button" onclick={() => finder && findPayments(finder)}>From the web to the payments data</button>
+<button type="button" onclick={() => finder && closePath(finder)}>Close the path</button>
+<button type="button" onclick={() => (focused = 'web')}>Only around the web</button>
+<button type="button" onclick={() => past && backOrForward(past)}>Back, or forward again</button>
+<button type="button" onclick={() => past && reloadSteps(past)}>Save and load the steps</button>
+<output aria-label="Path">{path}</output>
+<output aria-label="Current step">{step}</output>
 
 <h2>Live data, clicks and menus</h2>
 <div class="graph">

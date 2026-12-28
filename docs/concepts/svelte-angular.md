@@ -327,6 +327,13 @@ In Angular:
 - `<GraphNeighborhood {nodeId} steps={2} />` in Svelte and
   `<graphspotlight-neighborhood [nodeId]="nodeId" [steps]="2" />` in Angular show
   only what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphPathFinder />` and `<graphspotlight-path-finder />` find the paths between two
+  nodes. `onpathChange` and `(pathChange)` report them.
+- `<GraphHistory />` and `<graphspotlight-history />` go back and forward through what a
+  person did. They have `back()`, `forward()`, `goTo()`, `clear()`, `getState()` and
+  `setState()`.
+- `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
+  Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own
   content at the selected node or edge, or at the one in `nodeId` or `edgeId`. The
   content works as in the details. `onclose` and `(closed)` report that a person

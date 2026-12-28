@@ -19,6 +19,7 @@ import {
 } from './timeline-times.js'
 import { countBars, createBars, drawBarPath } from './value-range.js'
 import type { GraphViewFilter, GraphViewFilterContext } from './view.js'
+import { setViewPart } from './view-parts.js'
 
 export interface GraphTimelineTexts {
   /** Name of the whole control. Defaults to `Timeline`. */
@@ -98,6 +99,9 @@ export interface GraphTimelineHandle<NodeData = unknown, EdgeData = unknown> {
   /** Does nothing without `selectSpan`. */
   setSpan(span: readonly [GraphTime, GraphTime]): void
 }
+
+/** What the history keeps of a timeline. Null shows everything. */
+export type TimePart = number | readonly [number, number] | null
 
 const DEFAULT_PLAY_DURATION = 15_000
 // Long enough for one step to fade in before the next one replaces it.
@@ -593,7 +597,27 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     if (active && !keepsTimes()) refresh()
   })
 
+  const removePart = setViewPart(engine, 'time', {
+    read() {
+      // Everything, also when new data makes the timeline longer.
+      if (shown === null || (position >= end && (!spans || from <= start)))
+        return null
+      return spans ? [shownFrom, shown] : shown
+    },
+    write(next) {
+      if (!active || shown === null) return
+      stop()
+      if (spans) {
+        const [first, last] = Array.isArray(next) ? next : [start, next ?? end]
+        placeSpan(Number(first), Number(last))
+        grows = next === null
+        commit()
+      } else moveTo(typeof next === 'number' ? next : end)
+    }
+  })
+
   const dispose = () => {
+    removePart()
     if (state.suspendFilters.get('timeline') === suspend)
       state.suspendFilters.delete('timeline')
     stopEvents()

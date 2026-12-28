@@ -12,6 +12,7 @@ import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import { moveCamera, type GraphItemControlOptions } from './graph-items.js'
 import { groupMembers } from './grouped-view.js'
+import { setViewPart } from './view-parts.js'
 
 /**
  * Which edges the steps follow. `out` finds what a node leads to, `in` what
@@ -42,8 +43,21 @@ export interface GraphNeighborhoodOptions extends Pick<
    * true.
    */
   readonly fitToView?: boolean
+  /**
+   * A `GraphHistory` went back or forward to another neighborhood, which already
+   * shows. Keep it in your own state. The next `nodeId`, `steps` or `direction`
+   * that differs from your last ones wins.
+   */
+  readonly onFocusChange?: (focus: GraphNeighborhoodFocus) => void
   /** Receives an error that a later update causes. Without it, it is thrown. */
   readonly onError?: (error: unknown) => void
+}
+
+/** Which neighborhood shows. */
+export interface GraphNeighborhoodFocus {
+  readonly nodeId: GraphId | null
+  readonly steps: number
+  readonly direction: GraphNeighborhoodDirection
 }
 
 export interface GraphNeighborhoodHandle {
@@ -70,6 +84,8 @@ export function attachGraphNeighborhood<NodeData, EdgeData>(
   if (state.suspendFilters.has(SLOT))
     throw new Error('This graph already shows a neighborhood.')
   validate(initialOptions)
+  /** What the app asked for. The history can show something else. */
+  let asked = initialOptions
   let options = initialOptions
   let active = true
   let hides = false
@@ -225,7 +241,20 @@ export function attachGraphNeighborhood<NodeData, EdgeData>(
     })
   })
 
+  const removePart = setViewPart(engine, 'focus', {
+    read: () => focusOf(options),
+    write(next) {
+      if (!active) return
+      // A stored history has null instead of Infinity.
+      const focus = { ...next, steps: next.steps ?? Infinity }
+      options = { ...options, ...focus }
+      change()
+      options.onFocusChange?.(focus)
+    }
+  })
+
   const dispose = () => {
+    removePart()
     if (state.suspendFilters.get(SLOT) === suspend)
       state.suspendFilters.delete(SLOT)
     stopEvents()
@@ -249,17 +278,6 @@ export function attachGraphNeighborhood<NodeData, EdgeData>(
 
   return Object.assign(dispose, {
     update(next: GraphNeighborhoodOptions) {
-      const previous = options
-      if (
-        previous.nodeId === next.nodeId &&
-        previous.steps === next.steps &&
-        previous.direction === next.direction &&
-        previous.others === next.others &&
-        previous.fitToView === next.fitToView
-      ) {
-        options = next
-        return
-      }
       try {
         validate(next)
       } catch (error) {
@@ -267,10 +285,41 @@ export function attachGraphNeighborhood<NodeData, EdgeData>(
         next.onError(error)
         return
       }
-      options = next
-      if (active) change()
+      const previous = options
+      const isSame = isSameFocus(asked, next)
+      asked = next
+      options = isSame ? { ...next, ...focusOf(previous) } : next
+      if (
+        active &&
+        (!isSameFocus(previous, options) ||
+          previous.others !== next.others ||
+          previous.fitToView !== next.fitToView)
+      )
+        change()
     }
   })
+}
+
+const focusOf = ({
+  nodeId = null,
+  steps = 1,
+  direction = 'both'
+}: GraphNeighborhoodOptions): GraphNeighborhoodFocus => ({
+  nodeId,
+  steps,
+  direction
+})
+
+function isSameFocus(
+  a: GraphNeighborhoodOptions,
+  b: GraphNeighborhoodOptions
+): boolean {
+  const [one, other] = [focusOf(a), focusOf(b)]
+  return (
+    one.nodeId === other.nodeId &&
+    one.steps === other.steps &&
+    one.direction === other.direction
+  )
 }
 
 function validate({ steps = 1 }: GraphNeighborhoodOptions): void {

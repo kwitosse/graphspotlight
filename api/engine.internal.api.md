@@ -57,6 +57,15 @@ interface ParentFill {
     dispose(): void;
 }
 
+// ViewPart
+interface ViewPart<Value = unknown> {
+    read(): Value;
+    write(value: Value): void;
+}
+
+// attachHiddenDescription @internal
+const attachHiddenDescription: <NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: GraphDescriptionOptions) => GraphDescriptionHandle;
+
 // awaitsFirstLayout
 function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraphInput): boolean;
 
@@ -123,8 +132,8 @@ function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>
 // runGraphLayout
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
 
-// setGroupOpener @internal
-function setGroupOpener(engine: object, open: OpenGroups): () => void;
+// setViewPart @internal
+function setViewPart<NodeData, EdgeData, Value>(engine: GraphEngine<NodeData, EdgeData>, name: string, part: ViewPart<Value>): () => void;
 
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
@@ -150,7 +159,4 @@ interface GraphPinProps {
     readonly pinOnDrag?: boolean | undefined;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
 }
-
-// OpenGroups
-type OpenGroups = (ids: ReadonlySet<string>) => void;
 ```

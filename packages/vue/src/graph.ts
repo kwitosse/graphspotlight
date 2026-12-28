@@ -35,6 +35,8 @@ import {
   createGraphPositionMemory,
   createGraphStructure,
   type GraphCollapseChange,
+  type GraphDescriptionHandle,
+  type GraphDescriptionOptions,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
@@ -52,6 +54,7 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  attachHiddenDescription,
   hasNoPlaces,
   createGraphPins,
   createSkippedEdgeReport,
@@ -546,6 +549,16 @@ const graphProps = {
     type: [Boolean, Object] as PropType<
       boolean | GraphItemListOptions<any, any>
     >,
+    default: true
+  },
+  /**
+   * Describes the graph in a few sentences for screen readers: how much there is,
+   * its groups, the most connected nodes and the longest chain. The text follows
+   * filters and groups. Pass `text` to write your own, or `false` for none.
+   * `GraphDescription` shows it to everyone.
+   */
+  description: {
+    type: [Boolean, Object] as PropType<boolean | GraphDescriptionOptions>,
     default: true
   }
 }
@@ -1696,6 +1709,29 @@ export const Graph = /* @__PURE__ */ defineComponent({
       },
       // After the host has its new tab stop and role.
       { flush: 'post' }
+    )
+
+    const descriptionOptions = (): GraphDescriptionOptions => ({
+      onError: warnOrEmit,
+      ...(typeof props.description === 'object' && props.description)
+    })
+    let description: GraphDescriptionHandle | null = null
+    watch(
+      [engine, () => props.description !== false] as const,
+      ([source, isOn], _previous, onCleanup) => {
+        if (source === null || !isOn) return
+        const attached = attachHiddenDescription(source, descriptionOptions())
+        description = attached
+        onCleanup(() => {
+          description = null
+          attached()
+        })
+      },
+      { flush: 'post' }
+    )
+    watch(
+      () => props.description,
+      () => description?.update(descriptionOptions())
     )
 
     watch(

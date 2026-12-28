@@ -79,6 +79,17 @@ interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omi
     readonly labels?: GraphControlLabels;
 }
 
+// GraphDescription
+function GraphDescription<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphDescriptionProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphDescriptionProps
+interface GraphDescriptionProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphDescriptionOptions, 'onError'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
 // GraphDetails
 function GraphDetails<NodeData = unknown, EdgeData = unknown>({ children, view, className, style, ...options }: GraphDetailsProps<NodeData, EdgeData>): React.ReactElement;
 
@@ -167,6 +178,50 @@ interface GraphHiddenNoteProps<NodeData = unknown, EdgeData = unknown> extends G
     readonly view?: GraphRef<NodeData, EdgeData> | null;
     readonly className?: string;
     readonly style?: React.CSSProperties;
+}
+
+// GraphHistory
+const GraphHistory: GraphHistoryComponent;
+
+// GraphHistoryChange
+interface GraphHistoryChange {
+    readonly part: 'start' | GraphHistoryPart;
+    readonly action: 'change' | 'off' | 'on';
+    readonly names: readonly string[];
+    readonly count: number;
+}
+
+// GraphHistoryPart
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+
+// GraphHistoryProps
+interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | 'top' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphHistoryRef
+interface GraphHistoryRef {
+    back(): boolean;
+    forward(): boolean;
+    goTo(index: number): boolean;
+    getState(): GraphHistoryState | null;
+    setState(state: GraphHistoryState): void;
+    clear(): void;
+}
+
+// GraphHistoryState
+interface GraphHistoryState {
+    readonly steps: readonly GraphHistoryStep[];
+    readonly current: number;
+}
+
+// GraphHistoryStep
+interface GraphHistoryStep {
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphHoverTarget
@@ -353,10 +408,20 @@ function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({ view, ...op
 // GraphNeighborhoodDirection
 type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
 
+// GraphNeighborhoodFocus
+interface GraphNeighborhoodFocus {
+    readonly nodeId: GraphId | null;
+    readonly steps: number;
+    readonly direction: GraphNeighborhoodDirection;
+}
+
 // GraphNeighborhoodProps
 interface GraphNeighborhoodProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphNeighborhoodOptions, 'onError' | 'onViewportChange'> {
     readonly view?: GraphRef<NodeData, EdgeData> | null;
 }
+
+// GraphNoPathReason
+type GraphNoPathReason = 'direction' | 'hidden' | 'none' | 'too-long';
 
 // GraphNodeClickEvent
 interface GraphNodeClickEvent<NodeData = unknown> extends GraphPointerEventBase {
@@ -419,6 +484,40 @@ interface GraphPanelProps {
     readonly className?: string;
     readonly style?: React.CSSProperties;
     readonly children?: React.ReactNode;
+}
+
+// GraphPath
+interface GraphPath {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+}
+
+// GraphPathFinder
+const GraphPathFinder: GraphPathFinderComponent;
+
+// GraphPathFinderChange
+interface GraphPathFinderChange {
+    readonly sourceId: GraphId | null;
+    readonly targetId: GraphId | null;
+    readonly path: GraphPath | null;
+}
+
+// GraphPathFinderProps
+interface GraphPathFinderProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPathFinderOptions<EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphPathFinderRef
+interface GraphPathFinderRef {
+    open(ends?: {
+        readonly sourceId?: GraphId | null;
+        readonly targetId?: GraphId | null;
+    }): void;
+    close(): void;
 }
 
 // GraphPointerEventBase
@@ -485,6 +584,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly ariaLabel?: string;
     readonly role?: 'group' | 'img';
     readonly itemList?: GraphItemListOptions<NodeData, EdgeData> | boolean;
+    readonly description?: GraphDescriptionOptions | boolean;
     readonly tabIndex?: number;
     readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void;
     readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void;
@@ -635,6 +735,31 @@ interface GraphStylePickerProps<NodeData = unknown, EdgeData = unknown> extends 
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphSummary
+interface GraphSummary {
+    readonly nodeCount: number;
+    readonly edgeCount: number;
+    readonly partCount: number;
+    readonly nodesWithoutEdges: number;
+    readonly groups: readonly {
+        readonly isClosed: boolean;
+        readonly label: string;
+        readonly nodeCount: number;
+    }[];
+    readonly mostConnected: readonly {
+        readonly edgeCount: number;
+        readonly label: string;
+    }[];
+    readonly direction: 'down' | 'left' | 'right' | 'up' | null;
+    readonly longestChain: {
+        readonly from: string;
+        readonly steps: number;
+        readonly to: string;
+    } | null;
+    readonly hasLoops: boolean;
+    readonly hiddenNodeCount: number;
 }
 
 // GraphSvgExport
@@ -833,6 +958,12 @@ function useGraphView<NodeData = unknown, EdgeData = unknown>(): GraphRef<NodeDa
 type FromGraph<Data> = [
     Data
 ][Data extends unknown ? 0 : never];
+
+// GraphHistoryComponent
+type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;
+
+// GraphPathFinderComponent
+type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;
 
 // GraphTimelineComponent
 type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;

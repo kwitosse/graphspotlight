@@ -32,6 +32,18 @@ import { mountLakes } from './recipes/engine-narrow-down'
 import engineNarrowDownSource from './recipes/engine-narrow-down?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
+import { CallPaths, CallPathsInGerman } from './recipes/find-path'
+import findPathSource from './recipes/find-path?raw'
+import {
+  AnimalTree,
+  AnimalTreeInGerman,
+  AnimalTreeWithToolbar
+} from './recipes/exploration-history'
+import historySource from './recipes/exploration-history?raw'
+import { RiverInWords, RiverWithCaption } from './recipes/describe-graph'
+import describeSource from './recipes/describe-graph?raw'
+import { mountTrails } from './recipes/engine-paths-and-history'
+import enginePathsSource from './recipes/engine-paths-and-history?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
@@ -249,6 +261,132 @@ export const Neighborhood = {
       <Source source={neighborhoodSource} />
     </Chrome>
   )
+}
+
+export const FindPath = {
+  name: 'Find the path between two nodes',
+  render: () => (
+    <Chrome>
+      <h1>Find the path between two nodes</h1>
+      <p>
+        Press Find path, then click two services or type their names. Payments
+        is inside a closed group, and the path still leads there. The services
+        and times are invented.
+      </p>
+      <CallPaths />
+      <h2>In German, with both ends from the app</h2>
+      <p>The printer has no connection, and the panel says so.</p>
+      <CallPathsInGerman />
+      <Source source={findPathSource} />
+    </Chrome>
+  )
+}
+
+export const ExplorationHistory = {
+  name: 'Go back while exploring',
+  render: () => (
+    <Chrome>
+      <h1>Go back while exploring</h1>
+      <p>
+        Close a branch, filter, select or move the view. The arrows take you
+        back and forward, and the list names each step. With the focus on the
+        graph, the keys &lt; and &gt; do the same.
+      </p>
+      <AnimalTree />
+      <h2>Fewer kinds of steps, in German</h2>
+      <p>Only branches and selections count, and five steps are kept.</p>
+      <AnimalTreeInGerman />
+      <h2>Next to the graph, with your own buttons</h2>
+      <AnimalTreeWithToolbar />
+      <Source source={historySource} />
+    </Chrome>
+  )
+}
+
+export const DescribeGraph = {
+  name: 'Describe the graph in words',
+  render: () => (
+    <Chrome>
+      <h1>Describe the graph in words</h1>
+      <p>
+        Screen readers get this text with the name of the graph. It changes with
+        filters and groups. The river is invented.
+      </p>
+      <RiverInWords />
+      <h2>In a corner of the graph</h2>
+      <RiverWithCaption />
+      <Source source={describeSource} />
+    </Chrome>
+  )
+}
+
+export const PathsAndHistoryWithoutReact = {
+  name: 'Paths, history and description without React',
+  render: function PathsAndHistoryWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const finder = useRef<HTMLDivElement>(null)
+    const history = useRef<HTMLDivElement>(null)
+    const description = useRef<HTMLParagraphElement>(null)
+    const trails = useRef<ReturnType<typeof mountTrails>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountTrails(
+        surface.current!,
+        {
+          finder: finder.current!,
+          history: history.current!,
+          description: description.current!
+        },
+        setState
+      )
+      trails.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Paths, history and description without React</h1>
+        <p>Give the engine an empty element for each part.</p>
+        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+          <div ref={finder} />
+          <div ref={history} />
+        </div>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Trails"
+          tabIndex={0}
+          style={{ position: 'relative', height: 420 }}
+        />
+        <p ref={description} />
+        <button type="button" onClick={() => trails.current?.toSummit()}>
+          From the valley to the summit
+        </button>{' '}
+        <button type="button" onClick={() => trails.current?.close()}>
+          Close the path
+        </button>{' '}
+        <button type="button" onClick={() => trails.current?.back()}>
+          One step back
+        </button>{' '}
+        <button type="button" onClick={() => trails.current?.forward()}>
+          One step forward
+        </button>{' '}
+        <button type="button" onClick={() => trails.current?.save()}>
+          Save the steps
+        </button>{' '}
+        <button type="button" onClick={() => trails.current?.load()}>
+          Load them
+        </button>{' '}
+        <button type="button" onClick={() => trails.current?.forget()}>
+          Forget all steps
+        </button>{' '}
+        <button type="button" onClick={() => trails.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={enginePathsSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const Popover = {

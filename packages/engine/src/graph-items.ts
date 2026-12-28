@@ -13,7 +13,7 @@ import type {
 import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import type { GraphEngine } from './graph-engine.js'
-import { openGroupsAround } from './group-opener.js'
+import { getViewParts, type ViewPart } from './view-parts.js'
 
 /** A node, or an edge with its two nodes. */
 export type GraphItem<NodeData = unknown, EdgeData = unknown> =
@@ -120,6 +120,26 @@ export function showItem<N, E>(
 const OPENING_MS = 10_000
 /** What moves the camera, selects or opens something. */
 const BY_HAND = ['pointerdown', 'wheel', 'keydown'] as const
+
+/** Asks to open the groups around a node. False when nobody can open them. */
+function openGroupsAround<N, E>(
+  engine: GraphEngine<N, E>,
+  nodeKey: string
+): boolean {
+  const keeper = getViewParts(engine).get('groups') as
+    ViewPart<readonly string[]> | undefined
+  const around = new Set(
+    (engine.viewSnapshot().groups ?? [])
+      .filter(
+        ({ collapsed, sourceNodeKeys }) =>
+          collapsed && sourceNodeKeys.includes(nodeKey)
+      )
+      .map(({ id }) => id)
+  )
+  if (!keeper || around.size === 0) return false
+  keeper.write(keeper.read().filter((id) => !around.has(id)))
+  return true
+}
 
 /**
  * Opens the closed groups around a node. Once the node has its place, selects

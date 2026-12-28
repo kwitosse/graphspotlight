@@ -60,6 +60,7 @@ class GraphComponent {
     readonly tooltip: import("@angular/core").InputSignal<boolean | import("@graphspotlight/interactions").GraphTooltipContent<any, any> | undefined>;
     readonly ariaLabel: import("@angular/core").InputSignal<string>;
     readonly itemList: import("@angular/core").InputSignal<GraphItemListOptions<any, any> | boolean>;
+    readonly description: import("@angular/core").InputSignal<GraphDescriptionOptions | boolean>;
     readonly ready: OutputEmitterRef<GraphEngine<any, any>>;
     readonly graphEvent: OutputEmitterRef<GraphEvent<any, any>>;
     readonly nodeClick: OutputEmitterRef<GraphNodeClickEvent<any>>;
@@ -142,6 +143,11 @@ class GraphComponent {
         };
         "defaultViewport": {
             "alias": "defaultViewport";
+            "isSignal": true;
+            "required": false;
+        };
+        "description": {
+            "alias": "description";
             "isSignal": true;
             "required": false;
         };
@@ -411,6 +417,32 @@ class GraphControlsComponent {
     ], true, never>;
 }
 
+// GraphDescriptionComponent @experimental
+class GraphDescriptionComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly text: import("@angular/core").InputSignal<((summary: GraphSummary) => string) | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphDescriptionComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphDescriptionComponent, "graphspotlight-description", never, {
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "text": {
+            "alias": "text";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
 // GraphDetailsComponent @experimental
 class GraphDetailsComponent {
     readonly position: import("@angular/core").InputSignal<GraphDetailsPosition>;
@@ -609,6 +641,87 @@ class GraphHiddenNoteComponent {
     }, {
         "hiddenItemsChange": "hiddenItemsChange";
     }, never, never, true, never>;
+}
+
+// GraphHistoryChange
+interface GraphHistoryChange {
+    readonly part: 'start' | GraphHistoryPart;
+    readonly action: 'change' | 'off' | 'on';
+    readonly names: readonly string[];
+    readonly count: number;
+}
+
+// GraphHistoryComponent @experimental
+class GraphHistoryComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | "top" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly parts: import("@angular/core").InputSignal<readonly GraphHistoryPart[] | undefined>;
+    readonly maxSteps: import("@angular/core").InputSignal<number | undefined>;
+    readonly keys: import("@angular/core").InputSignal<boolean>;
+    readonly defaultState: import("@angular/core").InputSignal<GraphHistoryState | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphHistoryTexts | undefined>;
+    readonly historyChange: import("@angular/core").OutputEmitterRef<GraphHistoryState>;
+    back(): boolean;
+    forward(): boolean;
+    goTo(index: number): boolean;
+    getState(): GraphHistoryState | null;
+    setState(state: GraphHistoryState): void;
+    clear(): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphHistoryComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphHistoryComponent, "graphspotlight-history", never, {
+        "defaultState": {
+            "alias": "defaultState";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "keys": {
+            "alias": "keys";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "maxSteps": {
+            "alias": "maxSteps";
+            "isSignal": true;
+            "required": false;
+        };
+        "parts": {
+            "alias": "parts";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "historyChange": "historyChange";
+    }, never, never, true, never>;
+}
+
+// GraphHistoryPart
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+
+// GraphHistoryState
+interface GraphHistoryState {
+    readonly steps: readonly GraphHistoryStep[];
+    readonly current: number;
+}
+
+// GraphHistoryStep
+interface GraphHistoryStep {
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphId
@@ -866,6 +979,7 @@ class GraphNeighborhoodComponent {
     readonly direction: import("@angular/core").InputSignal<GraphNeighborhoodDirection>;
     readonly others: import("@angular/core").InputSignal<"fade" | "hide">;
     readonly fitToView: import("@angular/core").InputSignal<boolean>;
+    readonly focusChange: import("@angular/core").OutputEmitterRef<GraphNeighborhoodFocus>;
     constructor();
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphNeighborhoodComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphNeighborhoodComponent, "graphspotlight-neighborhood", never, {
@@ -899,11 +1013,23 @@ class GraphNeighborhoodComponent {
             "isSignal": true;
             "required": false;
         };
-    }, {}, never, never, true, never>;
+    }, {
+        "focusChange": "focusChange";
+    }, never, never, true, never>;
 }
 
 // GraphNeighborhoodDirection
 type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
+
+// GraphNeighborhoodFocus
+interface GraphNeighborhoodFocus {
+    readonly nodeId: GraphId | null;
+    readonly steps: number;
+    readonly direction: GraphNeighborhoodDirection;
+}
+
+// GraphNoPathReason
+type GraphNoPathReason = 'direction' | 'hidden' | 'none' | 'too-long';
 
 // GraphNodeClickEvent
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
@@ -950,6 +1076,113 @@ class GraphPanelComponent {
 
 // GraphPanelPosition @experimental
 type GraphPanelPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+
+// GraphPath
+interface GraphPath {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+}
+
+// GraphPathFinderChange
+interface GraphPathFinderChange {
+    readonly sourceId: GraphId | null;
+    readonly targetId: GraphId | null;
+    readonly path: GraphPath | null;
+}
+
+// GraphPathFinderComponent @experimental
+class GraphPathFinderComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly sourceId: import("@angular/core").InputSignal<GraphId | null | undefined>;
+    readonly targetId: import("@angular/core").InputSignal<GraphId | null | undefined>;
+    readonly direction: import("@angular/core").InputSignal<GraphNeighborhoodDirection | undefined>;
+    readonly weight: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => number) | undefined>;
+    readonly formatWeight: import("@angular/core").InputSignal<((weight: number) => string) | undefined>;
+    readonly maxSteps: import("@angular/core").InputSignal<number | undefined>;
+    readonly maxPaths: import("@angular/core").InputSignal<number | undefined>;
+    readonly fitToView: import("@angular/core").InputSignal<boolean>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly labels: import("@angular/core").InputSignal<GraphPathFinderTexts | undefined>;
+    readonly pathChange: import("@angular/core").OutputEmitterRef<GraphPathFinderChange>;
+    open(ends?: {
+        readonly sourceId?: GraphId | null;
+        readonly targetId?: GraphId | null;
+    }): void;
+    close(): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphPathFinderComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphPathFinderComponent, "graphspotlight-path-finder", never, {
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "direction": {
+            "alias": "direction";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fitToView": {
+            "alias": "fitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "formatWeight": {
+            "alias": "formatWeight";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "maxPaths": {
+            "alias": "maxPaths";
+            "isSignal": true;
+            "required": false;
+        };
+        "maxSteps": {
+            "alias": "maxSteps";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "sourceId": {
+            "alias": "sourceId";
+            "isSignal": true;
+            "required": false;
+        };
+        "targetId": {
+            "alias": "targetId";
+            "isSignal": true;
+            "required": false;
+        };
+        "weight": {
+            "alias": "weight";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "pathChange": "pathChange";
+    }, never, never, true, never>;
+}
 
 // GraphPopoverComponent @experimental
 class GraphPopoverComponent {
@@ -1175,6 +1408,31 @@ class GraphStylePickerComponent {
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphSummary
+interface GraphSummary {
+    readonly nodeCount: number;
+    readonly edgeCount: number;
+    readonly partCount: number;
+    readonly nodesWithoutEdges: number;
+    readonly groups: readonly {
+        readonly isClosed: boolean;
+        readonly label: string;
+        readonly nodeCount: number;
+    }[];
+    readonly mostConnected: readonly {
+        readonly edgeCount: number;
+        readonly label: string;
+    }[];
+    readonly direction: 'down' | 'left' | 'right' | 'up' | null;
+    readonly longestChain: {
+        readonly from: string;
+        readonly steps: number;
+        readonly to: string;
+    } | null;
+    readonly hasLoops: boolean;
+    readonly hiddenNodeCount: number;
 }
 
 // GraphSvgExport
