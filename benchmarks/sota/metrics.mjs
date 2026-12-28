@@ -104,6 +104,14 @@ export function flatten({ area, name, options, result }) {
       push('change a node, script', result.scriptMs.change, 'ms')
       push('add 5 nodes, script', result.scriptMs.add, 'ms')
       break
+    case 'cards':
+      for (const [action, { scriptMs, busyMs }] of Object.entries(
+        result.actions
+      )) {
+        push(`${action} script`, scriptMs, 'ms')
+        push(`${action} main thread`, busyMs, 'ms')
+      }
+      break
     case 'live-data':
       push('script per frame', result.scriptMs, 'ms')
       push('pointer delay p95', result.delayMs.p95, 'ms')

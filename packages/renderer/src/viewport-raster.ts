@@ -4,12 +4,36 @@ import { MIN_VIEWPORT_RASTER_ITEMS } from './large-graphs.js'
 
 const MAX_BACKING_PIXELS = 8_388_608
 const REST_DELAY_MS = 64
+/** Between two turns of a wheel, a slow page can need more than a rest. */
+const PICTURE_REST_DELAY_MS = 160
+/** Mobile browsers show nothing on a larger canvas. */
+const MAX_PICTURE_PIXELS = 16_777_216
+/** What a picture adds on each side, as a share of the page. */
+const MARGIN = 0.25
+const MIN_MARGIN = 0.05
+/** Strokes and names keep their size on screen, so a zoom soon needs new ones. */
+const MAX_PICTURE_SCALE = 1.5
+
+/** Paints the graph for a camera that sees more than the page. */
+export type PaintPicture = (
+  context: CanvasRenderingContext2D,
+  viewport: ViewportState
+) => void
+
+interface Picture {
+  readonly surface: HTMLCanvasElement
+  /** Lies over the page and cuts off the margin. */
+  readonly frame: HTMLElement
+  readonly canvas: HTMLCanvasElement
+  readonly viewport: ViewportState
+}
 
 /** One bounded copy of the last exact paint, reused across camera-only frames. */
 export class CanvasViewportRaster {
   private bitmap: HTMLCanvasElement | undefined
   private timer: ReturnType<typeof setTimeout> | undefined
   private settle = false
+  private picture: Picture | undefined
 
   preview(
     surface: HTMLCanvasElement,
@@ -25,11 +49,7 @@ export class CanvasViewportRaster {
       (!slow &&
         previous.nodes.length + previous.edges.length <
           MIN_VIEWPORT_RASTER_ITEMS) ||
-      previous.nodes !== next.nodes ||
-      previous.edges !== next.edges ||
-      previous.labels !== next.labels ||
-      previous.interaction !== next.interaction ||
-      previous.theme.backgroundColor !== next.theme.backgroundColor ||
+      !sameContent(previous, next) ||
       surface.width === 0 ||
       surface.height === 0 ||
       surface.width * surface.height > MAX_BACKING_PIXELS
@@ -73,29 +93,163 @@ export class CanvasViewportRaster {
       context.restore()
     }
 
+    this.repaintAtRest(repaint, REST_DELAY_MS)
+    return true
+  }
+
+  /**
+   * Moves a picture that reaches beyond the page, so that edges between the
+   * elements of an app stay with them and nothing is missing at the border. The
+   * browser moves it like those elements, without painting. A new picture is only
+   * painted when the page leaves the old one.
+   */
+  move(
+    surface: HTMLCanvasElement,
+    previous: RenderSnapshot,
+    next: RenderSnapshot,
+    ratio: number,
+    paint: PaintPicture,
+    repaint: () => void
+  ): boolean {
+    const { viewport } = next
+    if (
+      this.settle ||
+      !sameContent(previous, next) ||
+      sameCamera(previous.viewport, viewport) ||
+      surface.width === 0 ||
+      surface.height === 0
+    )
+      return false
+    let place = this.picture && placeOf(this.picture, next.viewport)
+    if (!place) {
+      this.picture = this.paintPicture(surface, next, ratio, paint)
+      place = this.picture && placeOf(this.picture, next.viewport)
+      if (!place) return false
+    }
+    const { x, y, scale } = place
+    this.picture!.canvas.style.transform = `matrix(${scale},0,0,${scale},${x},${y})`
+    this.repaintAtRest(repaint, PICTURE_REST_DELAY_MS)
+    return true
+  }
+
+  private paintPicture(
+    surface: HTMLCanvasElement,
+    { viewport, theme }: RenderSnapshot,
+    ratio: number,
+    paint: PaintPicture
+  ): Picture | undefined {
+    const room = Math.sqrt(
+      MAX_PICTURE_PIXELS / (surface.width * surface.height)
+    )
+    const margin = Math.min(MARGIN, (room - 1) / 2)
+    if (margin < MIN_MARGIN) return undefined
+    // Whole pixels, so that a picture at rest is as sharp as the page.
+    const x = Math.floor(surface.width * margin),
+      y = Math.floor(surface.height * margin)
+    const { frame, canvas } = this.picture ?? createPicture(surface)
+    const context = canvas.getContext('2d')
+    if (!context) return undefined
+    canvas.width = surface.width + 2 * x
+    canvas.height = surface.height + 2 * y
+    context.fillStyle = theme.backgroundColor
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    const wide = {
+      ...viewport,
+      width: viewport.width + (2 * x) / ratio,
+      height: viewport.height + (2 * y) / ratio
+    }
+    paint(context, wide)
+    canvas.style.width = `${wide.width}px`
+    canvas.style.height = `${wide.height}px`
+    if (!frame.parentNode) surface.after(frame)
+    // Still there for the pointer.
+    surface.style.opacity = '0'
+    return { surface, frame, canvas, viewport: wide }
+  }
+
+  private repaintAtRest(repaint: () => void, delay: number): void {
     if (this.timer !== undefined) clearTimeout(this.timer)
     this.timer = setTimeout(() => {
       this.timer = undefined
       this.settle = true
       repaint()
-    }, REST_DELAY_MS)
-    return true
+    }, delay)
   }
 
   clear(): void {
     if (this.timer !== undefined) clearTimeout(this.timer)
     this.timer = undefined
     this.settle = false
-    if (this.bitmap) {
-      this.bitmap.width = 0
-      this.bitmap.height = 0
-      this.bitmap = undefined
+    for (const canvas of [this.bitmap, this.picture?.canvas])
+      if (canvas) canvas.width = canvas.height = 0
+    if (this.picture) {
+      this.picture.surface.style.opacity = ''
+      this.picture.frame.remove()
     }
+    this.bitmap = this.picture = undefined
   }
 }
 
 export function createViewportRaster(): CanvasViewportRaster {
   return new CanvasViewportRaster()
+}
+
+function sameContent(a: RenderSnapshot, b: RenderSnapshot): boolean {
+  return (
+    a.nodes === b.nodes &&
+    a.edges === b.edges &&
+    a.labels === b.labels &&
+    a.interaction === b.interaction &&
+    a.theme.backgroundColor === b.theme.backgroundColor
+  )
+}
+
+function sameCamera(a: ViewportState, b: ViewportState): boolean {
+  return (
+    a.zoom === b.zoom && a.center.x === b.center.x && a.center.y === b.center.y
+  )
+}
+
+function createPicture(surface: HTMLCanvasElement) {
+  const { ownerDocument } = surface
+  const frame = ownerDocument.createElement('div')
+  const canvas = ownerDocument.createElement('canvas')
+  frame.setAttribute('aria-hidden', 'true')
+  Object.assign(frame.style, {
+    position: 'absolute',
+    inset: '0',
+    overflow: 'hidden',
+    pointerEvents: 'none'
+  })
+  Object.assign(canvas.style, {
+    position: 'absolute',
+    left: '0',
+    top: '0',
+    maxWidth: 'none',
+    transformOrigin: '0 0'
+  })
+  frame.append(canvas)
+  return { frame, canvas }
+}
+
+/** Where a picture belongs on the page. Undefined if it does not cover it. */
+function placeOf({ viewport }: Picture, next: ViewportState) {
+  const scale = next.zoom / viewport.zoom
+  if (!(scale <= MAX_PICTURE_SCALE && scale >= 1 / MAX_PICTURE_SCALE))
+    return undefined
+  // Both cameras look at the middle of their page.
+  const x =
+    (next.width - viewport.width * scale) / 2 +
+    (viewport.center.x - next.center.x) * next.zoom
+  const y =
+    (next.height - viewport.height * scale) / 2 +
+    (viewport.center.y - next.center.y) * next.zoom
+  return x <= 0 &&
+    y <= 0 &&
+    x + viewport.width * scale >= next.width &&
+    y + viewport.height * scale >= next.height
+    ? { x, y, scale }
+    : undefined
 }
 
 function rasterDestination(

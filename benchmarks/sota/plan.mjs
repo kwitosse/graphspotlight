@@ -213,6 +213,7 @@ export function createPlan({ quick }) {
         nodes,
         frames: quick ? 20 : 60
       })
+  add('cards', '1000', 'cards', { library: `${OWN}-react`, nodes: 1000 })
   if (!quick)
     for (const library of [OWN, `${OWN}-react`, `${OWN}-vue`])
       add('live-data', '5000, 50 per second', 'live-data', {
