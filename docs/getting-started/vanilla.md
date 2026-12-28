@@ -57,6 +57,10 @@ Replace the records in `src/graph.ts`. Nodes need an `id` and usually a
 `label`; edges need `source` and `target`. Positions are optional, because
 `engine.runLayout()` computes them.
 
+An edge to a missing node is an error. To draw the rest instead, pass your data
+through `skipInvalidEdges(data)` from `@graphspotlight/core`. It returns the valid
+`graph` and lists the `skippedEdges` with id, source and target.
+
 [Common tasks](../guides/common-tasks.md) has short answers for the usual next
 steps: color nodes by data, highlight neighbors, center a node, load more data,
 switch to dark mode and download a PNG. Continue with

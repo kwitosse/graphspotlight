@@ -1,5 +1,10 @@
 import type { Snippet } from 'svelte'
-import type { GraphEvent, GraphId, RawGraphInput } from '@graphspotlight/core'
+import type {
+  GraphEvent,
+  GraphId,
+  RawGraphInput,
+  SkippedEdge
+} from '@graphspotlight/core'
 import type {
   GraphCenterOptions,
   GraphContextMenuOptions,
@@ -82,6 +87,12 @@ import type {
 /** @experimental */
 export interface GraphProps {
   readonly graph: RawGraphInput<any, any>
+  /**
+   * What an invalid edge does, for example one that points to a missing node.
+   * `error`, the default, rejects the whole graph. `skip` draws the rest and
+   * lists the skipped edges in `onedgesSkipped`.
+   */
+  readonly invalidEdges?: 'error' | 'skip'
   /**
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known
@@ -288,6 +299,12 @@ export interface GraphProps {
     viewport: ViewportState,
     source?: GraphViewportChangeSource
   ) => void
+  /**
+   * Called with the edges that `invalidEdges="skip"` left out of a new graph, and
+   * with an empty list once a later graph has none. Each names its `id`,
+   * `source`, `target` and what is wrong. Without this prop, the console tells.
+   */
+  readonly onedgesSkipped?: (edges: readonly SkippedEdge[]) => void
   readonly onerror?: (error: unknown) => void
 }
 

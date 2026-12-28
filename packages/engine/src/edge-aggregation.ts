@@ -1,4 +1,5 @@
 import type { GraphEdge, GraphNode, GraphSnapshot } from '@graphspotlight/core'
+import { unknownKey } from '@graphspotlight/renderer/internal'
 
 export type EdgeAggregationKeyPart = string | number | boolean | null
 export interface EdgeAggregationContext<N = unknown, E = unknown> {
@@ -98,19 +99,15 @@ export function normalizeEdgeAggregation<N, E>(
       'invalid',
       'Aggregation must be a plain configuration object.'
     )
-  const allowed = new Set([
+  const unknown = unknownKey('viewEdgeAggregation', input, [
     'id',
     'key',
     'weight',
     'label',
     ...Object.keys(limits)
   ])
+  if (unknown) throw new GraphViewAggregationError('invalid', unknown)
   for (const name of Reflect.ownKeys(input)) {
-    if (typeof name !== 'string' || !allowed.has(name))
-      throw new GraphViewAggregationError(
-        'invalid',
-        'Unknown aggregation configuration field.'
-      )
     const descriptor = Object.getOwnPropertyDescriptor(input, name)
     if (!descriptor || !Object.hasOwn(descriptor, 'value'))
       throw new GraphViewAggregationError(

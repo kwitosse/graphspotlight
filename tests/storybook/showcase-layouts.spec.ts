@@ -294,3 +294,54 @@ test('a click puts another table in the middle of the lineage', async ({
   await page.mouse.click(box.x + box.width * 0.08, box.y + box.height * 0.4)
   await expect(status).toContainText('Card payments uses data from 0 places')
 })
+
+test('a lasso and a layout arrange only the selected people', async ({
+  page
+}) => {
+  const { pixels, status } = await open(
+    page,
+    'arrange-part--arrange-selected-nodes-only'
+  )
+  await expect(status).toHaveText(/^7 people selected/)
+  const start = await pixels()
+  const press = async (name: string) => {
+    const before = await pixels()
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect.poll(pixels).not.toBe(before)
+  }
+  for (const name of ['Circle', 'Grid', 'Layers']) {
+    await press(name)
+    await expect(status).toHaveText(
+      `${name}: 7 people arranged, the rest stayed.`
+    )
+  }
+
+  // The people glide to their places. A loop drawn meanwhile selects nobody.
+  let last = ''
+  await expect
+    .poll(async () => {
+      const current = await pixels()
+      const settled = current === last
+      last = current
+      return settled
+    })
+    .toBe(true)
+  // A loop around the staff on the left leaves the players in their layers.
+  const corners = [
+    await at(page, 0.02, 0.03),
+    await at(page, 0.42, 0.03),
+    await at(page, 0.42, 0.97),
+    await at(page, 0.02, 0.97)
+  ]
+  await page.mouse.move(corners[0].x, corners[0].y)
+  await page.mouse.down()
+  for (const { x, y } of [...corners.slice(1), corners[0]])
+    await page.mouse.move(x, y, { steps: 4 })
+  await page.mouse.up()
+  await expect(status).toHaveText(/^4 people selected/)
+  await press('Grid')
+  await expect(status).toHaveText('Grid: 4 people arranged, the rest stayed.')
+  await press('Undo')
+  await expect(status).toHaveText('One step back.')
+  expect(await pixels()).not.toBe(start)
+})

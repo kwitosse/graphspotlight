@@ -1,3 +1,5 @@
+import type { LayoutEdgeRoute } from '@graphspotlight/layouts'
+
 import type { EngineState } from './engine-state.js'
 import { RenderRecordCache } from './render-record-cache.js'
 import {
@@ -516,6 +518,18 @@ export function scheduleRenderIfMounted<NodeData, EdgeData>(
     reason,
     snapshotVersion: runtime.engine.snapshot().version
   })
+}
+
+/** Draws these routes instead of those of the layout, until new ones are ready. */
+export function setHeldRoutes<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  routes: ReadonlyMap<string, LayoutEdgeRoute> | null
+): void {
+  if (runtime.heldRoutes === routes) return
+  runtime.heldRoutes = routes
+  runtime.routesCheckedFor = null
+  runtime.renderSnapshotCache = null
+  scheduleRenderIfMounted(runtime, 'layout')
 }
 
 export function cancelPendingRender<NodeData, EdgeData>(

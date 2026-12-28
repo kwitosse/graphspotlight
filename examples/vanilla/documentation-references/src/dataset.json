@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:abe5468ae0f7f5bd7dea8452c22a2a8077720f56e3395c700a93ebbe27a0153a",
+    "revision": "sha256:cfd49f939503a162d5be730845a21cf728dd132f3cf6f439cea8d33aad9aeb1f",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5828,
-      "sha256": "b38954144b1d4febf70f7aa599c91c3210ccace4d1fbe4fbf7f884c9cc8f9262",
+      "bytes": 6054,
+      "sha256": "1ee3f0be010b84a695ade2626f25b58883d77a9f35afc9e8d271389158a7cd72",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -152,8 +152,8 @@
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first TypeScript graph",
       "category": "getting-started",
-      "bytes": 3433,
-      "sha256": "05c6b8d7a9ac37efd11b358fad8f79c404a4c6882457cb7419fc0fe53e73c56c",
+      "bytes": 3662,
+      "sha256": "c754462a3b68665bd4880e91d6867495ab970dd1234b854f91ab8e4c78441ddc",
       "exclusions": {
         "external": 1,
         "unsupported": 0,

@@ -94,6 +94,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: undefined;
         type: PropType<GraphInteractionOptions | boolean>;
     };
+    invalidEdges: {
+        default: string;
+        type: PropType<"error" | "skip">;
+    };
     itemList: {
         default: boolean;
         type: PropType<GraphItemListOptions<any, any> | boolean>;
@@ -159,6 +163,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     contextMenu: (_event: GraphContextMenuEvent<any, any>) => boolean;
     dragGroupReject: (_reason: string) => boolean;
     edgeClick: (_event: GraphEdgeClickEvent<any>) => boolean;
+    edgesSkipped: (_edges: readonly SkippedEdge[]) => boolean;
     error: (_error: unknown) => boolean;
     graphEvent: (_event: GraphEvent<any, any>) => boolean;
     hoverChange: (_target: GraphHoverTarget | null) => boolean;
@@ -255,6 +260,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: undefined;
         type: PropType<GraphInteractionOptions | boolean>;
     };
+    invalidEdges: {
+        default: string;
+        type: PropType<"error" | "skip">;
+    };
     itemList: {
         default: boolean;
         type: PropType<GraphItemListOptions<any, any> | boolean>;
@@ -318,6 +327,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onContextMenu?: ((_event: GraphContextMenuEvent<any, any>) => any) | undefined;
     onDragGroupReject?: ((_reason: string) => any) | undefined;
     onEdgeClick?: ((_event: GraphEdgeClickEvent<any>) => any) | undefined;
+    onEdgesSkipped?: ((_edges: readonly SkippedEdge[]) => any) | undefined;
     onError?: ((_error: unknown) => any) | undefined;
     onGraphEvent?: ((_event: GraphEvent<any, any>) => any) | undefined;
     onHoverChange?: ((_target: HoverTarget) => any) | undefined;
@@ -343,6 +353,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     groupBackground: GraphGroupBackgroundOptions | boolean;
     highlightNeighbors: NeighborhoodHighlightMode | boolean;
     interactive: GraphInputPolicy | boolean;
+    invalidEdges: "error" | "skip";
     itemList: GraphItemListOptions<any, any> | boolean;
     layout: CustomGraphLayout<any, any> | null;
     makeRoom: boolean;
@@ -566,6 +577,7 @@ interface GraphEngineLayoutOptions {
     readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
     readonly fitToView?: GraphEngineFitOptions | boolean;
     readonly output?: LayoutOutputRequest;
+    readonly nodeIds?: readonly GraphId[];
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
@@ -1943,6 +1955,15 @@ interface RenderThemeInput {
 interface SelectionState {
     readonly selectedNodeIds: readonly GraphId[];
     readonly selectedEdgeIds: readonly GraphId[];
+}
+
+// SkippedEdge
+interface SkippedEdge {
+    readonly id: GraphId | undefined;
+    readonly source: GraphId | undefined;
+    readonly target: GraphId | undefined;
+    readonly index: number;
+    readonly issues: readonly GraphIssue[];
 }
 
 // getHideMenuItems

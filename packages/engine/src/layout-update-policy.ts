@@ -155,7 +155,10 @@ export function normalize(input: LayoutUpdatePolicy = {}) {
     throw new TypeError('Expected finite placement limits.')
   const limits = { ...defaults, ...input.limits }
   for (const [key, value] of Object.entries(limits)) {
-    if (!(key in defaults)) throw new TypeError('Unknown layout update limit.')
+    if (!(key in defaults))
+      throw new TypeError(
+        `Unknown layout update limit ${JSON.stringify(key)}. Allowed: ${Object.keys(defaults).join(', ')}.`
+      )
     const max =
       key === 'iterations'
         ? 256

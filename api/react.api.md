@@ -546,6 +546,8 @@ type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {
     readonly children?: React.ReactNode;
     readonly graph: RawGraphInput<NodeData, EdgeData>;
+    readonly invalidEdges?: 'error' | 'skip';
+    readonly onEdgesSkipped?: (edges: readonly SkippedEdge[]) => void;
     readonly renderNode?: GraphNodeRender<NodeData>;
     readonly selectedRow?: GraphRowTarget | null;
     readonly graphUpdatePolicy?: GraphUpdatePolicy;
@@ -916,6 +918,15 @@ interface ReactHtmlNodeLayerOptions<N = unknown, E = unknown> extends Omit<HtmlN
     readonly createRoot: (element: HTMLElement) => GraphHtmlReactRoot;
     readonly renderCard: (context: HtmlNodeCardContext<N, E>) => React.ReactNode;
     readonly getCardRenderKey?: (context: HtmlNodeCardContext<N, E>) => unknown;
+}
+
+// SkippedEdge
+interface SkippedEdge {
+    readonly id: GraphId | undefined;
+    readonly source: GraphId | undefined;
+    readonly target: GraphId | undefined;
+    readonly index: number;
+    readonly issues: readonly GraphIssue[];
 }
 
 // SlimGraph

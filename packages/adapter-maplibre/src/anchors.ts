@@ -109,15 +109,15 @@ function record(
   const output: Record<string, unknown> = Object.create(null)
   for (const key of Reflect.ownKeys(input)) {
     const descriptor = Object.getOwnPropertyDescriptor(input, key)
-    if (
-      typeof key !== 'string' ||
-      !allowed.includes(key) ||
-      !descriptor ||
-      !('value' in descriptor)
-    )
+    if (typeof key !== 'string' || !allowed.includes(key))
       throw new GeoAnchorError(
         'options',
-        'Unknown configuration field or accessor.'
+        `Unknown option ${JSON.stringify(String(key))}. Allowed: ${allowed.join(', ')}.`
+      )
+    if (!descriptor || !('value' in descriptor))
+      throw new GeoAnchorError(
+        'options',
+        `The option ${JSON.stringify(key)} must be a plain value, without an accessor.`
       )
     output[key] = descriptor.value
   }

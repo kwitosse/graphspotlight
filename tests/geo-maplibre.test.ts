@@ -3148,6 +3148,15 @@ describe('composite map export contract', () => {
         provider
       )
     ).toEqual(['OpenFreeMap © OpenStreetMap', 'Fictional data', 'App'])
+    // A tag that never ends does not get into the text.
+    const broken = {
+      getStyle: () => ({
+        sources: { tiles: { attribution: '<b>Tiles</b> by us<script src=x' } }
+      })
+    } as never
+    expect(resolveAttribution(compositeOptions({}), broken)).toEqual([
+      'Tiles by us'
+    ])
     // App lines alone never stand in for a missing provider attribution.
     expect(() =>
       resolveAttribution(

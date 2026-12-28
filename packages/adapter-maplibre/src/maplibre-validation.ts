@@ -20,14 +20,15 @@ export function ownRecord(
   const out = Object.create(null) as Record<string, unknown>
   for (const key of Reflect.ownKeys(input)) {
     const descriptor = Object.getOwnPropertyDescriptor(input, key)!
-    if (
-      typeof key !== 'string' ||
-      !allowed.includes(key) ||
-      !Object.hasOwn(descriptor, 'value')
-    )
+    if (typeof key !== 'string' || !allowed.includes(key))
       throw new GeoAdapterError(
         'options',
-        'Unknown field or configuration accessor.'
+        `Unknown option ${JSON.stringify(String(key))}. Allowed: ${allowed.join(', ')}.`
+      )
+    if (!Object.hasOwn(descriptor, 'value'))
+      throw new GeoAdapterError(
+        'options',
+        `The option ${JSON.stringify(key)} must be a plain value, without an accessor.`
       )
     out[key] = descriptor.value
   }

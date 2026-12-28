@@ -10,6 +10,7 @@
 export { normalizeDisplayDetailOptions } from './display-detail.js'
 export { createEdgeAutoPan } from './edge-auto-pan.js'
 export { warnOnce } from './color-warning.js'
+export { rejectUnknownKeys, unknownKey } from './unknown-key.js'
 export {
   NodeDecorations,
   hasNodeDecorations,

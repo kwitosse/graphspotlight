@@ -598,6 +598,21 @@ interface SerializeRawGraphOptions {
     readonly space?: number | string;
 }
 
+// SkipInvalidEdgesResult
+interface SkipInvalidEdgesResult<NodeData = unknown, EdgeData = unknown> {
+    readonly graph: RawGraphInput<NodeData, EdgeData>;
+    readonly skippedEdges: readonly SkippedEdge[];
+}
+
+// SkippedEdge
+interface SkippedEdge {
+    readonly id: GraphId | undefined;
+    readonly source: GraphId | undefined;
+    readonly target: GraphId | undefined;
+    readonly index: number;
+    readonly issues: readonly GraphIssue[];
+}
+
 // Unsubscribe
 type Unsubscribe = () => void;
 
@@ -636,6 +651,9 @@ function resolveEdgeGroups(edge: Pick<GraphEdge, 'attributes' | 'sourceKey' | 't
 
 // serializeRawGraph
 function serializeRawGraph<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>, options?: SerializeRawGraphOptions): string;
+
+// skipInvalidEdges
+function skipInvalidEdges<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>): SkipInvalidEdgesResult<NodeData, EdgeData>;
 
 // snapshotToRawGraph
 function snapshotToRawGraph<NodeData = unknown, EdgeData = unknown>(snapshot: GraphSnapshot<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;

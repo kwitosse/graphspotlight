@@ -44,6 +44,7 @@ import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
 import { hasFittedNodes } from './node-size.js'
 import { holdPicture } from './layout-transition.js'
+import { createPartLayout } from './part-layout.js'
 import { holdPins, pinnedPlaces } from './pins.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
@@ -250,6 +251,9 @@ export async function executeLayout<NodeData, EdgeData>(
   if (!layout) {
     return null
   }
+  const part =
+    options.nodeIds && createPartLayout(runtime, layout, options.nodeIds)
+  if (part) layout = part
 
   const runId = request?.runId ?? (runtime.layoutRunSequence += 1)
   if (request) {
@@ -385,8 +389,8 @@ export async function executeLayout<NodeData, EdgeData>(
     abortController
   )
   if (
-    capabilities?.edgeRoutesByDefault &&
-    nodeGeometryCapability !== 'required'
+    part ||
+    (capabilities?.edgeRoutesByDefault && nodeGeometryCapability !== 'required')
   )
     run.keepsUnmovedRoutes = true
   if (request) request.run = run
@@ -499,7 +503,8 @@ export async function executeLayout<NodeData, EdgeData>(
       return run.cancellation
     }
 
-    validateRequestedArtifactUpdates(result, capabilities, output)
+    // The routes of a part belong to the whole picture, whatever its layout does.
+    if (!part) validateRequestedArtifactUpdates(result, capabilities, output)
     // Pins may have changed during the run.
     const pins = pinnedPlaces(runtime, snapshot)
     if (pins) {
@@ -595,7 +600,8 @@ export async function executeLayout<NodeData, EdgeData>(
         runtime.engine.applyLayoutResult({ positions, bounds: null })
       })
     }
-    runtime.arrangedTogether.record(snapshot.nodes, layout)
+    if (part) part.applied?.()
+    else runtime.arrangedTogether.record(snapshot.nodes, layout)
     finishLayoutTerminal(
       runtime,
       run,
@@ -610,6 +616,7 @@ export async function executeLayout<NodeData, EdgeData>(
       false
     )
     runtime.lifecycleEvents.finishPendingDestroy()
+    if (!runtime.destroyed) part?.reportMove?.()
     if (!runtime.destroyed)
       reportLayoutFit(
         runtime,

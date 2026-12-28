@@ -32,6 +32,22 @@ export interface ResolvedRegionSelectionPolicy {
   readonly edges: 'none' | 'both-endpoints'
   readonly limits: ResolvedGraphRegionLimits
 }
+type PolicyChoices = Omit<ResolvedRegionSelectionPolicy, 'limits'>
+
+/** The allowed values of each key. The first one is the default. */
+const CHOICES: {
+  readonly [Key in keyof PolicyChoices]: readonly PolicyChoices[Key][]
+} = {
+  shape: ['rectangle', 'polygon'],
+  activation: ['shift', 'background'],
+  operation: ['replace', 'add', 'subtract', 'toggle'],
+  nodeMatch: ['center', 'touching', 'contained'],
+  nodeBounds: ['body', 'visual'],
+  startOnElement: [false, true],
+  nodes: [true, false],
+  edges: ['none', 'both-endpoints']
+}
+
 export function resolveRegionSelectionPolicy(
   input: RegionSelectionPolicy = {}
 ): ResolvedRegionSelectionPolicy {
@@ -41,54 +57,25 @@ export function resolveRegionSelectionPolicy(
     Array.isArray(input) ||
     ![Object.prototype, null].includes(Object.getPrototypeOf(input)) ||
     Reflect.ownKeys(input).some(
-      (key) =>
-        typeof key !== 'string' ||
-        ![
-          'shape',
-          'activation',
-          'operation',
-          'nodes',
-          'nodeMatch',
-          'nodeBounds',
-          'startOnElement',
-          'edges',
-          'limits'
-        ].includes(key)
+      (key) => key !== 'limits' && !Object.hasOwn(CHOICES, key)
     ) ||
     Object.values(Object.getOwnPropertyDescriptors(input)).some(
       (field) => !('value' in field) || !field.enumerable
     )
   )
     throw new TypeError('Invalid region policy.')
-  const shape = input.shape ?? 'rectangle',
-    activation = input.activation ?? 'shift',
-    operation = input.operation ?? 'replace',
-    nodeMatch = input.nodeMatch ?? 'center',
-    nodeBounds = input.nodeBounds ?? 'body',
-    startOnElement = input.startOnElement ?? false,
-    nodes = input.nodes ?? true,
-    edges = input.edges ?? 'none'
-  if (
-    !['rectangle', 'polygon'].includes(shape) ||
-    !['shift', 'background'].includes(activation) ||
-    !['replace', 'add', 'subtract', 'toggle'].includes(operation) ||
-    typeof nodes !== 'boolean' ||
-    !['center', 'touching', 'contained'].includes(nodeMatch) ||
-    !['body', 'visual'].includes(nodeBounds) ||
-    typeof startOnElement !== 'boolean' ||
-    !['none', 'both-endpoints'].includes(edges) ||
-    (!nodes && edges === 'none')
-  )
+  const choices = Object.fromEntries(
+    Object.entries(CHOICES).map(([key, allowed]) => {
+      const value = input[key as keyof PolicyChoices] ?? allowed[0]
+      if (!(allowed as readonly unknown[]).includes(value))
+        throw new TypeError('Invalid region policy values.')
+      return [key, value]
+    })
+  ) as unknown as PolicyChoices
+  if (!choices.nodes && choices.edges === 'none')
     throw new TypeError('Invalid region policy values.')
   return Object.freeze({
-    shape,
-    activation,
-    operation,
-    nodeMatch,
-    nodeBounds,
-    startOnElement,
-    nodes,
-    edges,
+    ...choices,
     limits: resolveGraphRegionLimits(input.limits)
   })
 }

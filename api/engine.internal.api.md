@@ -78,6 +78,9 @@ function createGraphPins(onChange: (pinnedNodeIds: readonly GraphId[]) => void):
 // createNodeMover @internal
 function createNodeMover<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, button: HTMLElement, texts: () => GraphMoveTexts | undefined, onActiveChange: () => void): NodeMover;
 
+// createSkippedEdgeReport
+function createSkippedEdgeReport(): (skipped: readonly SkippedEdge[], listener: ((skipped: readonly SkippedEdge[]) => void) | undefined) => void;
+
 // fillParent
 function fillParent(host: HTMLElement): ParentFill;
 
@@ -137,6 +140,9 @@ function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeDat
 
 // updateGraphViewport
 function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { center, zoom, minZoom, maxZoom }: ViewportPartial): ViewportState | null;
+
+// warn
+function warn(print: (texts: typeof import('./setup-warning-texts.js')) => void): void;
 
 // withGroupBoxes @internal
 function withGroupBoxes<Policy extends {

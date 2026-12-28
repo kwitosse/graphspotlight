@@ -536,6 +536,8 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
       <!-- New data keeps every position. The app hears about each action. -->
       <graphspotlight-graph
         [graph]="live()"
+        invalidEdges="skip"
+        (edgesSkipped)="action.set('Left out ' + $event.length + ' edges')"
         [graphUpdatePolicy]="updatePolicy"
         [makeRoom]="true"
         [(pinnedNodeIds)]="pinned"

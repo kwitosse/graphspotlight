@@ -1,12 +1,15 @@
 import {
   defineComponent,
+  computed,
   getCurrentInstance,
   h,
+  isReactive,
   markRaw,
   onBeforeUnmount,
   onMounted,
   onUpdated,
   provide,
+  reactive,
   shallowRef,
   toRaw,
   watch,
@@ -15,11 +18,13 @@ import {
 } from 'vue'
 
 import {
+  skipInvalidEdges,
   validateRawGraph,
   type GraphEvent,
   type GraphId,
   type Point,
-  type RawGraphInput
+  type RawGraphInput,
+  type SkippedEdge
 } from '@graphspotlight/core'
 import {
   createNewNodeFollower,
@@ -52,6 +57,7 @@ import {
   attachHiddenDescription,
   hasNoPlaces,
   createGraphPins,
+  createSkippedEdgeReport,
   fillParent,
   finishLayout,
   isArranging,
@@ -330,6 +336,15 @@ const graphProps = {
     required: true as const
   },
   /**
+   * What an invalid edge does, for example one that points to a missing node.
+   * `error`, the default, rejects the whole graph. `skip` draws the rest and
+   * lists the skipped edges in `@edges-skipped`.
+   */
+  invalidEdges: {
+    type: String as PropType<'error' | 'skip'>,
+    default: 'error'
+  },
+  /**
    * What a new `graph` object does. `relayout` arranges and frames the graph
    * again. `preserve` keeps the camera, the selection and all known
    * positions, and places new nodes next to their neighbors. Use it for live
@@ -577,6 +592,12 @@ const graphEmits = {
   nodeDragEnd: (_event: GraphNodeDragEvent<any>) => true,
   dragGroupReject: (_reason: string) => true,
   longPress: (_event: GraphLongPressEvent<any, any>) => true,
+  /**
+   * Called with the edges that `invalid-edges="skip"` left out of a new graph, and
+   * with an empty list once a later graph has none. Each names its `id`,
+   * `source`, `target` and what is wrong. Without a listener, the console tells.
+   */
+  edgesSkipped: (_edges: readonly SkippedEdge[]) => true,
   error: (_error: unknown) => true
 }
 /* eslint-enable @typescript-eslint/no-unused-vars */
@@ -614,9 +635,31 @@ export const Graph = /* @__PURE__ */ defineComponent({
     let keptGraph: AnyGraph | undefined
     /** An app that loads its data again has none for a moment. The graph stays. */
     const shownGraph = () => {
-      keptGraph = props.graph ?? keptGraph
+      keptGraph = checked.value.graph ?? keptGraph
       return keptGraph!
     }
+    const checked = computed(() => {
+      const { graph } = props
+      if (props.invalidEdges !== 'skip') return { graph, skippedEdges: [] }
+      // Reading the raw graph keeps changes inside a deep `ref` from loading it again.
+      const result = skipInvalidEdges(toRaw(graph))
+      if (result.skippedEdges.length === 0) return { ...result, graph }
+      return isReactive(graph)
+        ? { ...result, graph: reactive(result.graph) as AnyGraph }
+        : result
+    })
+    const reportSkipped = createSkippedEdgeReport()
+    const tellSkippedEdges = () => {
+      if (checked.value.graph)
+        reportSkipped(
+          checked.value.skippedEdges,
+          hasListener('onEdgesSkipped')
+            ? (edges) => emit('edgesSkipped', edges)
+            : undefined
+        )
+    }
+    onMounted(tellSkippedEdges)
+    watch(checked, tellSkippedEdges)
     /** The graph prop that was handled last. A drag can delay showing it. */
     let handledGraph: AnyGraph | null = null
     let preservedViewport: ViewportState | null = null

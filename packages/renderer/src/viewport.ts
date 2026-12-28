@@ -1,5 +1,6 @@
 import type { GraphBounds } from '@graphspotlight/core'
 import { fitAffineZoom, type AffineFitGeometry } from './fit-affine.js'
+import { rejectUnknownKeys } from './unknown-key.js'
 
 export interface ScreenPoint {
   readonly x: number
@@ -169,9 +170,7 @@ export function createViewportConstraints(
     ![Object.prototype, null].includes(Object.getPrototypeOf(value))
   )
     throw new TypeError('Viewport constraints must be a plain data object.')
-  for (const field of Reflect.ownKeys(value))
-    if (field !== 'panExtent')
-      throw new TypeError('Unknown viewport constraint option.')
+  rejectUnknownKeys('viewportConstraints', value, ['panExtent'])
   const entry = Object.getOwnPropertyDescriptor(value, 'panExtent')
   if (
     !entry ||

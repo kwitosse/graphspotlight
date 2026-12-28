@@ -89,7 +89,7 @@ export function parseDot(
     if (options && 'skipInvalidStatements' in options)
       throw new DiagramError(
         'DIAGRAM_OPTIONS',
-        'Unknown option skipInvalidStatements.'
+        'Unknown option "skipInvalidStatements". Only Mermaid text can have it.'
       )
     return new DotReader(text, new Builder(prepare(text, options))).read()
   } catch (error) {

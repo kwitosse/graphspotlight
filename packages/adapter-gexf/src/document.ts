@@ -47,7 +47,10 @@ export function fields(
   for (const key of Reflect.ownKeys(value)) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key)!
     if (typeof key !== 'string' || (allowed && !allowed.includes(key)))
-      fail('GEXF_UNSUPPORTED', 'Unknown exchange field.')
+      fail(
+        'GEXF_UNSUPPORTED',
+        `Unknown exchange field ${JSON.stringify(String(key).slice(0, 100))}.${allowed ? ` Allowed: ${allowed.join(', ')}.` : ''}`
+      )
     if (++count > max) fail('GEXF_LIMIT', 'Record field budget exceeded.')
     if (!Object.hasOwn(descriptor, 'value'))
       fail('GEXF_STRUCTURE', 'Exchange records require own data properties.')

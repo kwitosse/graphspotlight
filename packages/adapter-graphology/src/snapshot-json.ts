@@ -66,15 +66,21 @@ export function plainOptions(input: unknown, allowed: readonly string[]): void {
   )
     throw new GraphologySnapshotError('options', 'Expected plain options.')
   const descriptors = Object.getOwnPropertyDescriptors(input)
+  for (const key of Reflect.ownKeys(input))
+    if (typeof key !== 'string' || !allowed.includes(key))
+      throw new GraphologySnapshotError(
+        'options',
+        `Unknown option ${JSON.stringify(String(key))}. Allowed: ${allowed.join(', ')}.`
+      )
   if (
-    Reflect.ownKeys(input).some(
-      (key) => typeof key !== 'string' || !allowed.includes(key)
-    ) ||
     Object.values(descriptors).some(
       (value) => !('value' in value) || !value.enumerable
     )
   )
-    throw new GraphologySnapshotError('options', 'Unknown option or accessor.')
+    throw new GraphologySnapshotError(
+      'options',
+      'Options must be plain values, without accessors.'
+    )
 }
 export class JsonWork {
   entries = 0

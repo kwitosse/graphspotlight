@@ -52,6 +52,10 @@ Replace the records in `src/graph.ts`. Nodes need an `id` and usually a
 `label`; edges need `source` and `target`. Positions are optional. Without a
 `layout`, `Graph` arranges the nodes by itself.
 
+An edge to a missing node is an error, and the graph keeps its last valid picture. To
+draw the rest instead, set `invalidEdges="skip"`. `onEdgesSkipped` then lists each edge
+that was left out, with its id, source and target.
+
 [Common tasks](../guides/common-tasks.md) has short answers for the usual next
 steps: color nodes by data, highlight neighbors, center a node, load more data,
 switch to dark mode and download a PNG. Continue with

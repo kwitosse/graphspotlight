@@ -8,7 +8,7 @@ import {
 } from '@graphspotlight/layouts'
 
 import type { EngineState } from './engine-state.js'
-import { scheduleRenderIfMounted } from './engine-rendering.js'
+import { scheduleRenderIfMounted, setHeldRoutes } from './engine-rendering.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { RerouteHistory, RoutedPicture } from './reroute-edges.js'
 import type { GraphViewSnapshot } from './view.js'
@@ -42,7 +42,8 @@ class RouteHistory implements RerouteHistory {
     readonly picture: RoutedPicture,
     edges: GraphViewSnapshot<unknown, unknown>['edges'],
     artifacts: GraphLayoutArtifacts,
-    fixedBends: ObstacleRouterOptions['fixedBends']
+    fixedBends: ObstacleRouterOptions['fixedBends'],
+    public before: RerouteHistory | null
   ) {
     for (const { key, position } of picture.nodes)
       if (position) this.places.set(key, position)
@@ -81,7 +82,7 @@ class RouteHistory implements RerouteHistory {
         })
     )
     if (entry) this.last = entry
-    return entry?.artifacts
+    return entry?.artifacts ?? this.before?.find(view)
   }
 
   add(entry: Entry): void {
@@ -98,13 +99,8 @@ function isSame(a: Point, b: Point): boolean {
 
 const runs = new WeakMap<object, object>()
 
-/**
- * `releaseRoutes` ends the bridge until the new routes. It gets handed over,
- * because an import would give its file a download of its own.
- */
 export async function rerouteMovedEdges<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  releaseRoutes: () => void
+  runtime: EngineState<NodeData, EdgeData>
 ): Promise<void> {
   const run = {}
   runs.set(runtime, run)
@@ -115,7 +111,7 @@ export async function rerouteMovedEdges<NodeData, EdgeData>(
   } catch (error) {
     if (!(error instanceof Superseded)) throw error
   } finally {
-    if (isCurrent()) releaseRoutes()
+    if (isCurrent()) setHeldRoutes(runtime, null)
   }
 }
 
@@ -145,7 +141,8 @@ async function reroute<NodeData, EdgeData>(
       picture,
       view.edges,
       runtime.layoutArtifacts,
-      options.fixedBends
+      options.fixedBends,
+      runtime.reroutes
     )
   // Back at an earlier arrangement, whose routes are known.
   if (history.find(view)) {

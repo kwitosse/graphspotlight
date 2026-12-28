@@ -4,6 +4,7 @@ import type {
   GraphNode,
   GraphSnapshot
 } from '@graphspotlight/core'
+import { unknownKey } from '@graphspotlight/renderer/internal'
 
 export interface GraphViewProjection {
   readonly id: string
@@ -97,16 +98,15 @@ export function normalizeProjection(
   const prototype = Object.getPrototypeOf(value)
   if (prototype !== Object.prototype && prototype !== null)
     fail('Projection must be a plain JSON object.')
-  const allowed = new Set([
+  const unknown = unknownKey('viewProjection', value, [
     'id',
     'terminalNodeIds',
     'viaNodeIds',
     'edgeIds',
     ...Object.keys(limits)
   ])
+  if (unknown) fail(unknown)
   for (const name of Reflect.ownKeys(value)) {
-    if (typeof name !== 'string' || !allowed.has(name))
-      fail(`Unknown projection option ${String(name)}.`)
     const entry = Object.getOwnPropertyDescriptor(value, name)
     if (!entry || !('value' in entry))
       fail('Projection options must be data properties, without accessors.')

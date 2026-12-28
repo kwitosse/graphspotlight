@@ -11,6 +11,7 @@ import type {
   Point,
   RawEdge,
   RawGraph,
+  RawGraphInput,
   RawNode
 } from './types.js'
 
@@ -492,4 +493,75 @@ export function validateReconciliationEdges(
   const issues: GraphIssue[] = []
   collectEdgeIssues(edges, hasNode, new Map(), issues, sameRecord, edgeIndex)
   if (issues.length > 0) throw new GraphError(issues)
+}
+
+/** An edge that `skipInvalidEdges` left out. */
+export interface SkippedEdge {
+  /** Undefined when the edge has no usable id. */
+  readonly id: GraphId | undefined
+  readonly source: GraphId | undefined
+  readonly target: GraphId | undefined
+  /** The place of the edge in the `edges` list of the input. */
+  readonly index: number
+  /** What is wrong with the edge. */
+  readonly issues: readonly GraphIssue[]
+}
+
+export interface SkipInvalidEdgesResult<
+  NodeData = unknown,
+  EdgeData = unknown
+> {
+  /** The input itself when all of its edges are valid. */
+  readonly graph: RawGraphInput<NodeData, EdgeData>
+  readonly skippedEdges: readonly SkippedEdge[]
+}
+
+/**
+ * Leaves out the edges that would make a graph invalid, for example those that
+ * point to a missing node, and lists them. Of two edges with the same id, the
+ * first stays. Nodes are not checked: loading the graph still reports theirs.
+ */
+export function skipInvalidEdges<NodeData = unknown, EdgeData = unknown>(
+  graph: RawGraphInput<NodeData, EdgeData>
+): SkipInvalidEdgesResult<NodeData, EdgeData> {
+  const skippedEdges: SkippedEdge[] = []
+  // Loading reports input that is no graph.
+  if (
+    !isRecord(graph) ||
+    !Array.isArray(graph.nodes) ||
+    !Array.isArray(graph.edges)
+  )
+    return { graph, skippedEdges }
+
+  const nodeKeys = new Set(
+    (graph.nodes as readonly (RawNode | undefined)[]).flatMap((node) =>
+      isValidGraphId(node?.id) ? normalizeGraphId(node.id) : []
+    )
+  )
+  const edgesByKey = new Map<string, Identified>()
+  const edges = graph.edges.filter((edge: RawEdge | undefined, index) => {
+    const issues: GraphIssue[] = []
+    const [id, source, target] = [edge?.id, edge?.source, edge?.target].map(
+      (value) => (isValidGraphId(value) ? value : undefined)
+    )
+    const key = id === undefined ? '' : normalizeGraphId(id)
+    const isFirst = !edgesByKey.has(key)
+    collectEdgeIssues(
+      [edge],
+      (node) => nodeKeys.has(node),
+      edgesByKey,
+      issues,
+      sameRecord,
+      () => index
+    )
+    if (issues.length === 0) return true
+    // A skipped edge does not take its id away from a later one.
+    if (isFirst) edgesByKey.delete(key)
+    skippedEdges.push({ id, source, target, index, issues })
+    return false
+  })
+  return {
+    graph: skippedEdges.length > 0 ? { ...graph, edges } : graph,
+    skippedEdges
+  }
 }

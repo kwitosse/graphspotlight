@@ -44,7 +44,7 @@
     "file": "DataMistake",
     "task": "data",
     "title": "Find the mistake in your graph data",
-    "description": "Check the data before you draw it and learn exactly which record to fix.",
-    "search": "validate graph json error duplicate id missing target GraphError blank graph"
+    "description": "Draw everything that is valid and learn exactly which record to fix.",
+    "search": "validate graph json error duplicate id missing target GraphError blank graph invalidEdges skip onEdgesSkipped skipInvalidEdges broken edge"
   }
 ]

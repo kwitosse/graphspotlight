@@ -16,7 +16,11 @@ describe('setup warnings', () => {
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
-  const messages = () => warn.mock.calls.map(([message]) => String(message))
+  /** The texts load on demand. */
+  const messages = async () => {
+    await vi.dynamicImportSettled()
+    return warn.mock.calls.map(([message]) => String(message))
+  }
 
   it('names fields that have no effect, once each', async () => {
     const graph = {
@@ -28,9 +32,7 @@ describe('setup warnings', () => {
     }
     const engine = new GraphEngine({ graph })
     engine.loadGraph(graph)
-    // The texts load on demand.
-    await vi.dynamicImportSettled()
-    expect(messages()).toEqual([
+    expect(await messages()).toEqual([
       expect.stringMatching(/"x" of a node.*position: \{ x, y \}/),
       expect.stringMatching(/"color" of a node.*styleRules/),
       expect.stringMatching(/"width" of an edge/)
@@ -48,8 +50,7 @@ describe('setup warnings', () => {
         edges: [{ source: 'a', target: 'b', directed: true }]
       }
     })
-    await vi.dynamicImportSettled()
-    expect(messages()).toEqual([])
+    expect(await messages()).toEqual([])
     engine.destroy()
   })
 
@@ -66,10 +67,9 @@ describe('setup warnings', () => {
   it('says that the element has no height', async () => {
     const engine = new GraphEngine({ graph: { nodes: [{ id: 'a' }] } })
     engine.mount(host(300, 0).element)
-    expect(messages()).toEqual([])
-    await vi.dynamicImportSettled()
+    expect(await messages()).toEqual([])
     vi.advanceTimersByTime(2000)
-    expect(messages()).toEqual([expect.stringContaining('0 pixels high')])
+    expect(await messages()).toEqual([expect.stringContaining('0 pixels high')])
     engine.destroy()
   })
 
@@ -84,9 +84,8 @@ describe('setup warnings', () => {
     const lateEngine = mount(late.element)
     mount(host(300, 0).element).destroy()
     late.size.height = 200
-    await vi.dynamicImportSettled()
     vi.advanceTimersByTime(2000)
-    expect(messages()).toEqual([])
+    expect(await messages()).toEqual([])
     hidden.destroy()
     lateEngine.destroy()
   })

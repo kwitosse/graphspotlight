@@ -1405,6 +1405,7 @@ describe('runLayout without a layout', () => {
     const engine = createGraphEngine({ graph: { nodes: [{ id: 'a' }] } })
     await expect(engine.runLayout()).resolves.toBeNull()
     await engine.runLayout()
+    await vi.dynamicImportSettled()
     expect(warn).toHaveBeenCalledOnce()
     expect(warn.mock.calls[0]![0]).toContain('startInitialLayout(engine')
     engine.setLayout(createCircularLayout())

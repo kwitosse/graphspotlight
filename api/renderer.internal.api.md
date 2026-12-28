@@ -361,6 +361,9 @@ function recordChanges<T>(records: readonly T[]): RecordChanges<T>;
 // recordPlaces @hidden
 function recordPlaces({ base }: RecordChanges<RenderEdge | RenderLabel | RenderNode>): ReadonlyMap<GraphId, number>;
 
+// rejectUnknownKeys
+function rejectUnknownKeys(subject: string, input: object, allowed: readonly string[]): void;
+
 // rememberLabelTokens @hidden
 function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T;
 
@@ -426,6 +429,9 @@ function traceSmoothRings(context: Pick<CanvasRenderingContext2D, 'closePath' | 
 
 // translucentTrim @hidden
 function translucentTrim(strokeWidth: number, marker: EdgeMarkerGeometry): number;
+
+// unknownKey
+function unknownKey(subject: string, input: object, allowed: readonly string[]): string | undefined;
 
 // usesFont
 function usesFont({ theme, labels }: Pick<RenderSnapshot, 'labels' | 'theme'>, names: (fontFamily: string) => boolean): boolean;

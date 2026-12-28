@@ -1,5 +1,4 @@
 import { devices, expect, test, type Page } from '@playwright/test'
-import { settledPixels } from '../e2e/support/canvas'
 
 const open = async (page: Page, story: string) => {
   const errors: string[] = []
@@ -17,6 +16,35 @@ const itemsOf = (page: Page, graph: string, text = '') =>
     .getByRole('listbox', { name: 'Nodes and edges' })
     .getByRole('option')
     .filter({ hasText: text })
+
+/** The first layout moves the camera, and that closes an open menu. */
+async function firstPicture(page: Page, graph: string) {
+  const canvas = page
+    .getByRole('group', { name: graph, exact: true })
+    .locator('canvas')
+    .first()
+  let previous = ''
+  let same = 0
+  await expect
+    .poll(
+      async () => {
+        const current = await canvas.evaluate((node: HTMLCanvasElement) =>
+          node.toDataURL()
+        )
+        same = current === previous ? same + 1 : 0
+        previous = current
+        const isBlank = await canvas.evaluate((node: HTMLCanvasElement) => {
+          const { data } = node
+            .getContext('2d')!
+            .getImageData(0, 0, node.width, node.height)
+          return new Set(new Uint32Array(data.buffer)).size < 3
+        })
+        return !isBlank && same >= 2
+      },
+      { intervals: [100] }
+    )
+    .toBe(true)
+}
 
 test('keeps the edges between two amounts', async ({ page }) => {
   const errors = await open(page, 'filter-range')
@@ -71,8 +99,7 @@ test('hides, keeps a selection and undoes each step', async ({ page }) => {
   const list = graph.getByRole('listbox', { name: 'Nodes and edges' })
   const note = graph.getByRole('status').filter({ hasText: 'hidden' })
 
-  // The menu closes when the view moves, so the first fit has to be done.
-  await settledPixels(graph.locator('canvas').first())
+  await firstPicture(page, name)
   // The keyboard opens the menu at the firewall.
   await list.focus()
   await page.keyboard.press('ArrowDown')

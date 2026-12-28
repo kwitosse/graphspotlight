@@ -59,7 +59,11 @@ export function options(input: GraphMlOptions = {}): Options {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     fail('GRAPHML_OPTIONS', 'Options must be an object.')
   for (const name of Object.keys(input))
-    if (!(name in limits)) fail('GRAPHML_OPTIONS', `Unknown option ${name}.`)
+    if (!(name in limits))
+      fail(
+        'GRAPHML_OPTIONS',
+        `Unknown option ${JSON.stringify(name)}. Allowed: ${Object.keys(limits).join(', ')}.`
+      )
   const out = {} as Record<keyof Options, number>
   for (const name of Object.keys(limits) as (keyof Options)[]) {
     const n = input[name] === undefined ? limits[name][0] : input[name]

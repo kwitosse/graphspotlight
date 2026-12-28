@@ -9,7 +9,7 @@ export const FindDataMistake = {
   render: () => (
     <Example
       title="Find the mistake in your graph data"
-      lead="Check the data before you draw it and learn exactly which record to fix."
+      lead="Draw everything that is valid and learn exactly which record to fix."
       hint="Switch to Same flight twice and read what is wrong now."
       source={source}
     >

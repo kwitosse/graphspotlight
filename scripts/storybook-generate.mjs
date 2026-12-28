@@ -724,49 +724,6 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
-    'find-path.tsx',
-    'find-path',
-    'Find the path between two nodes',
-    'Choose two nodes, see how they are connected and go through the alternatives.',
-    'GraphPathFinder React shortest path route between two nodes start end source target alternatives weight cost direction max steps no path closed group'
-  ],
-  [
-    'exploration-history.tsx',
-    'exploration-history',
-    'Go back while exploring',
-    'Step back and forward through groups, filters, focus, selection and camera.',
-    'GraphHistory React back forward undo redo exploration steps breadcrumbs navigation history filter groups focus selection camera saved view keyboard'
-  ],
-  [
-    'describe-graph.tsx',
-    'describe-graph',
-    'Describe the graph in words',
-    'Give screen readers a short text about the graph, or show it to everyone.',
-    'GraphDescription React description summary text alternative accessibility screen reader aria-describedby alt text caption WCAG translate'
-  ],
-  [
-    'engine-paths-and-history.ts',
-    'paths-and-history-without-react',
-    'Paths, history and description without React',
-    'Attach the path finder, the history and the description to an engine.',
-    'attachGraphPathFinder attachGraphHistory attachGraphDescription vanilla JavaScript without framework path back forward text alternative'
-  ]
-])
-  targets.push({
-    relative: `apps/storybook/src/recipes/${file}`,
-    verifyTypeEvidence: true,
-    story: claim({
-      id: `react-building-blocks--${id}`,
-      kind: 'recipe',
-      task: 'explore',
-      title,
-      description,
-      search,
-      test: 'paths-and-history.spec.ts'
-    })
-  })
-for (const [file, id, title, description, search] of [
-  [
     'graph-popover.tsx',
     'popover',
     'Show a popover at a node',
@@ -3149,7 +3106,6 @@ const map = {
   ),
   stories
 }
-// Compact, because the site publishes it.
 write('coverage.json', JSON.stringify(map) + '\n')
 write(
   'index-data.json',
