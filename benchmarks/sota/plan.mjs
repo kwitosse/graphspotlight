@@ -149,6 +149,21 @@ export function createPlan({ quick }) {
       graph,
       steps: quick ? 10 : 100
     })
+  // One series of changes says little about crossings, so take six.
+  if (!quick)
+    for (const seed of [5, 11, 23, 37, 51, 77])
+      add(
+        'stability',
+        `tidy after changes dag-500, series ${seed}`,
+        'stability',
+        {
+          method: 'hierarchical-keep-order',
+          graph: 'dag-500',
+          steps: 100,
+          seed,
+          tidy: true
+        }
+      )
 
   for (const metric of [
     'components',

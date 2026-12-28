@@ -63,9 +63,15 @@ function change(graph, random, step) {
   return { graph: { ...graph, nodes, edges }, added }
 }
 
-export async function run({ method: name, graph: graphName, steps }) {
+export async function run({
+  method: name,
+  graph: graphName,
+  steps,
+  seed = 5,
+  tidy = false
+}) {
   const method = methods[name]
-  const random = createRandom(5)
+  const random = createRandom(seed)
   let graph = createGraph(graphName)
   const layOut = async (layout, data, positions, context) => {
     const snapshot = createStore(data, positions).snapshot()
@@ -137,6 +143,44 @@ export async function run({ method: name, graph: graphName, steps }) {
         0
       ) / samples.length
     )
+  /** Runs `createTidyLayout` as often as it finds something better. */
+  async function tidyUp() {
+    const layout = layouts.createTidyLayout(method.next())
+    let positions = current
+    let { routes } = last
+    const moves = []
+    const times = []
+    for (;;) {
+      const next = await layOut(layout, graph, undefined, (snapshot) =>
+        method.context(snapshot, positions)
+      )
+      times.push(next.ms)
+      const { crossingsBefore, crossingsAfter } = layout.report
+      if (crossingsAfter >= crossingsBefore) break
+      const edgeLength = meanLength(graph, next.positions)
+      moves.push(measureMovement(positions, next.positions, edgeLength))
+      positions = next.positions
+      routes = next.routes
+    }
+    const quality = measureQuality(graph, positions, routes)
+    return {
+      steps: moves.length,
+      /** Of one step, in edge lengths. */
+      meanMove:
+        moves.reduce((sum, { meanMove }) => sum + meanMove, 0) /
+        Math.max(1, moves.length),
+      largestMeanMove: Math.max(0, ...moves.map(({ meanMove }) => meanMove)),
+      quality,
+      crossingsAgainstFresh:
+        (quality.crossings + 1) / (freshQuality.crossings + 1),
+      stressAgainstFresh: quality.stress / freshQuality.stress,
+      ms: {
+        total: times.reduce((sum, ms) => sum + ms, 0),
+        /** The step that finds nothing more. */
+        last: times.at(-1)
+      }
+    }
+  }
   const { median, p95 } = summarize(times)
   return {
     steps,
@@ -159,7 +203,8 @@ export async function run({ method: name, graph: graphName, steps }) {
     freshQuality,
     stressAgainstFresh: quality.stress / freshQuality.stress,
     crossingsAgainstFresh:
-      (quality.crossings + 1) / (freshQuality.crossings + 1)
+      (quality.crossings + 1) / (freshQuality.crossings + 1),
+    ...(tidy && { tidied: await tidyUp() })
   }
 }
 

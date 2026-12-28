@@ -316,6 +316,33 @@ const next = layout.run(engine.snapshot(), {
 })
 ```
 
+After many changes, a picture that keeps its order can have several times the
+crossings of a new one. `tidyWhenIdle` removes them step by step while nobody
+uses the graph. It is off until you call it:
+
+```ts
+import { tidyWhenIdle } from '@graphspotlight/engine'
+import {
+  createHierarchicalLayout,
+  createTidyLayout
+} from '@graphspotlight/layouts'
+
+const layout = createHierarchicalLayout({ keepOrder: true })
+const stop = tidyWhenIdle(engine, {
+  // The same layout that the graph uses.
+  layout: createTidyLayout(layout),
+  idleMs: 3000
+})
+```
+
+Each step finds a new place for up to 24 nodes with many crossings. All others
+keep their order and only move to make room, by at most 0.3 edge lengths on
+average. `maxMove` changes that. Using the graph starts the waiting time again.
+Without `tidyWhenIdle`, run `engine.startLayout(createTidyLayout(layout), { animate: true })`
+for a single step, for example from a button. Pinned nodes keep their place, and
+the automatic layout is not supported.
+<a href="/storybook/?path=/story/tidy-up--quiet-moments" target="_self">Try it in Storybook</a>.
+
 To leave all known nodes exactly where they are, use
 [`graphUpdatePolicy="preserve"`](common-tasks.md#load-more-data-without-moving-the-graph)
 instead.
