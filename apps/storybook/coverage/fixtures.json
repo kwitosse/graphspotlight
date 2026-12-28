@@ -130,6 +130,7 @@
   "style-scales": "visuals",
   "svg-export": "integration",
   "theme-presets": "visuals",
+  "compactness": "layout",
   "tidy-layout": "layout",
   "timeline-steps": "explore",
   "transitive-reduction": "explore",

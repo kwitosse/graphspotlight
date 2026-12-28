@@ -40,6 +40,14 @@
     "search": "live data update stable hierarchical layered layout keepOrder previousPositions mental map relayout reorder swap add remove node"
   },
   {
+    "id": "how-compact--closer-together",
+    "file": "HowCompact",
+    "task": "layout",
+    "title": "Bring nodes closer together",
+    "description": "Choose how much space the automatic layout uses, from airy to compact.",
+    "search": "compactness dense tight spacing area automatic initial layout createInitialLayout layoutOptions distance larger nodes slider no overlap"
+  },
+  {
     "id": "tidy-up--quiet-moments",
     "file": "TidyUp",
     "task": "layout",

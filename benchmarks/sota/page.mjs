@@ -19,6 +19,7 @@ const isOwn = (library) => library.startsWith(OWN)
 const NAMES = {
   graphspotlight: 'GraphSpotlight',
   'graphspotlight-webgl': 'GraphSpotlight, WebGL',
+  'graphspotlight-compact': 'GraphSpotlight, compactness 1',
   'graphspotlight-stress': 'GraphSpotlight, stress layout',
   'graphspotlight-force': 'GraphSpotlight, force layout',
   'graphspotlight-force-atlas': 'GraphSpotlight, ForceAtlas layout',

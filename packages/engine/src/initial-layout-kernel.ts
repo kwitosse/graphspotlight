@@ -49,7 +49,8 @@ export function createFirstLayout<NodeData, EdgeData>(
   structure?: GraphStructure,
   picture?: PictureNow,
   /** Where the picture appears. A new one is turned and packed to fill it. */
-  viewSize?: LayoutSize
+  viewSize?: LayoutSize,
+  compactness?: number
 ): GraphLayout<NodeData, EdgeData> {
   const open = openGroups(groups)
   if (!previous && picture) {
@@ -58,7 +59,8 @@ export function createFirstLayout<NodeData, EdgeData>(
       undefined,
       undefined,
       undefined,
-      viewSize
+      viewSize,
+      compactness
     )
     return {
       name: 'force',
@@ -69,7 +71,13 @@ export function createFirstLayout<NodeData, EdgeData>(
           const places = earlier.goBack(input.nodes)
           if (places) return withPositions(input, context, places)
         }
-        const result = await fitIntoPicture(input, context, open, picture)
+        const result = await fitIntoPicture(
+          input,
+          context,
+          open,
+          picture,
+          compactness
+        )
         if (result) return result
         arrangedTogether.earlier = undefined
         return layout.run(input, context)
@@ -78,7 +86,8 @@ export function createFirstLayout<NodeData, EdgeData>(
   }
   const known = previous?.positions
   // The first picture without groups needs no more work.
-  if (open.length === 0 && !previous) return createInitialLayout({ viewSize })
+  if (open.length === 0 && !previous)
+    return createInitialLayout({ viewSize, compactness })
   return {
     name: 'force',
     async run(input, context) {
@@ -98,6 +107,7 @@ export function createFirstLayout<NodeData, EdgeData>(
         previous && withHubPlaces(placesInView(previous, input), open)
       let result = await createInitialLayout<NodeData, EdgeData>({
         viewSize,
+        compactness,
         ...(before && {
           previousPositions: before,
           changedNodeKeys:
@@ -133,6 +143,7 @@ export function createFirstLayout<NodeData, EdgeData>(
         }))
         result = await createInitialLayout<NodeData, EdgeData>({
           viewSize,
+          compactness,
           previousPositions: places
         }).run({ ...graph, nodes }, context)
       }
@@ -241,7 +252,8 @@ async function fitIntoPicture<NodeData, EdgeData>(
   input: LayoutInput<NodeData, EdgeData>,
   context: LayoutRunContext | undefined,
   open: readonly GraphViewGroupSnapshot[],
-  picture: PictureNow
+  picture: PictureNow,
+  compactness: number | undefined
 ): Promise<LayoutResult | undefined> {
   if (context?.fixedNodes) return undefined
   const { arrangedTogether, groupPlaces, groupKey } = picture
@@ -276,6 +288,7 @@ async function fitIntoPicture<NodeData, EdgeData>(
   if (added.length > 0) {
     if (added.length > MOST_ADDED_SHARE * places.size) return undefined
     const { positions } = await createInitialLayout<NodeData, EdgeData>({
+      compactness,
       previousPositions: new Map(places)
     }).run(partOf(others.map(({ key }) => key)).input, context)
     for (const { key, position } of positions) places.set(key, { ...position })
@@ -291,7 +304,12 @@ async function fitIntoPicture<NodeData, EdgeData>(
     const part = partOf(visibleNodeKeys)
     const { positions } = await createFirstLayout<NodeData, EdgeData>(
       // With the group itself, which keeps its members close together.
-      part.groups
+      part.groups,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      compactness
     ).run(part.input, context)
     for (const [key, place] of turnToNeighbors(
       new Map(positions.map(({ key, position }) => [key, position])),
