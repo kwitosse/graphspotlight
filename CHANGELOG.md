@@ -41,6 +41,10 @@ menus, 19 layouts, node and edge styles, color themes and Mermaid import.
 `0.1.0-alpha.7` was also published on December 27, 2026. Layouts know the size of nodes, and
 it brings pinned nodes, a popover, rules for hierarchies, PDF export and Neo4j results.
 
+`0.1.0-alpha.8` was published on December 28, 2026. Layouts cross fewer edges and stay
+calmer after changes, and it brings edit commands, switchable tools and overviews of very
+large graphs.
+
 The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
 the history audit.
 

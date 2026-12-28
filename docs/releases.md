@@ -4,10 +4,10 @@ search: false
 
 # Releases
 
-The public npm alpha is `0.1.0-alpha.7`. Install it with the
+The public npm alpha is `0.1.0-alpha.8`. Install it with the
 [starter guide](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 That package family was built from revision
-`f5f19d37e4fa35d4a2d460bb81dadff50b3af539`. The examples and docs also record
+`d7dff59544e458836dda03ba6c7eb87f0c354740`. The examples and docs also record
 their own build revision.
 
 ## Identify the preview you are using
@@ -74,7 +74,7 @@ Every user-visible change adds a changeset (`pnpm changeset`). To rehearse the
 next fixed-family prerelease from a clean checkout of the committed revision:
 
 ```sh
-pnpm release:candidate -- --expect 0.1.0-alpha.8
+pnpm release:candidate -- --expect 0.1.0-alpha.9
 ```
 
 The output in `dist/release-candidate/` holds the tarballs, their hashes, the
@@ -167,8 +167,8 @@ and then fails. Fix the cause and re-run only the failed job.
 - Development versions stay `0.0.0`. `0.1.0-alpha.1` and `0.1.0-alpha.2`
   were published on December 23, 2026, `0.1.0-alpha.3`
   and `0.1.0-alpha.4` on December 24, `0.1.0-alpha.5` on December 25, and
-  `0.1.0-alpha.6` and `0.1.0-alpha.7` on December 27. The next registry candidate is
-  `0.1.0-alpha.8`.
+  `0.1.0-alpha.6` and `0.1.0-alpha.7` on December 27, and `0.1.0-alpha.8` on
+  December 28. The next registry candidate is `0.1.0-alpha.9`.
 - The root MIT notice retains its original contributor attribution. Verify the
   author and repository fields in each packed manifest against the approved
   public source and retained notices before release.
