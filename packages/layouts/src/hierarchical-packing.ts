@@ -21,7 +21,11 @@ interface Place {
  * Moves the parts into rows, the highest first. Small parts fill the space
  * below others in a row. The width that needs the smallest view wins.
  */
-export function packParts(parts: readonly PackablePart[], gap: number): void {
+export function packParts(
+  parts: readonly PackablePart[],
+  gap: number,
+  aspectRatio = ASPECT_RATIO
+): void {
   // The order of the input decides between parts of the same height.
   const sorted = [...parts].sort((a, b) => b.box.height - a.box.height)
   const widest = Math.max(...parts.map(({ box }) => box.width))
@@ -31,9 +35,9 @@ export function packParts(parts: readonly PackablePart[], gap: number): void {
   )
   let best: { readonly places: Place[]; readonly size: number } | undefined
   for (const factor of [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 2]) {
-    const width = Math.max(widest, Math.sqrt(area * ASPECT_RATIO) * factor)
+    const width = Math.max(widest, Math.sqrt(area * aspectRatio) * factor)
     const packed = placeInRows(sorted, width, gap)
-    const size = Math.max(packed.width / ASPECT_RATIO, packed.height)
+    const size = Math.max(packed.width / aspectRatio, packed.height)
     if (best === undefined || size < best.size - 1e-6)
       best = { places: packed.places, size }
   }

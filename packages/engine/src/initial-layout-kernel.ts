@@ -44,11 +44,19 @@ export function createFirstLayout<NodeData, EdgeData>(
   /** The picture before new data replaced it. The new one stays close to it. */
   previous?: PreviousArrangement,
   structure?: GraphStructure,
-  picture?: PictureNow
+  picture?: PictureNow,
+  /** Where the picture appears. A new one is turned and packed to fill it. */
+  viewSize?: LayoutSize
 ): GraphLayout<NodeData, EdgeData> {
   const open = openGroups(groups)
   if (!previous && picture) {
-    const layout = createFirstLayout<NodeData, EdgeData>(groups)
+    const layout = createFirstLayout<NodeData, EdgeData>(
+      groups,
+      undefined,
+      undefined,
+      undefined,
+      viewSize
+    )
     return {
       name: 'force',
       run: async (input, context) =>
@@ -58,7 +66,7 @@ export function createFirstLayout<NodeData, EdgeData>(
   }
   const known = previous?.positions
   // The first picture without groups needs no more work.
-  if (open.length === 0 && !previous) return createInitialLayout()
+  if (open.length === 0 && !previous) return createInitialLayout({ viewSize })
   return {
     name: 'force',
     async run(input, context) {
@@ -76,15 +84,16 @@ export function createFirstLayout<NodeData, EdgeData>(
       const graph = withHubs(input, open)
       const before =
         previous && withHubPlaces(placesInView(previous, input), open)
-      let result = await createInitialLayout<NodeData, EdgeData>(
-        before && {
+      let result = await createInitialLayout<NodeData, EdgeData>({
+        viewSize,
+        ...(before && {
           previousPositions: before,
           changedNodeKeys:
             previous?.structure && structure
               ? changedNodes(previous.structure, structure, before)
               : []
-        }
-      ).run(graph, context)
+        })
+      }).run(graph, context)
       // After a small change, all other nodes are exactly where they were.
       const isLocal = result.positions.some(({ key, position }) => {
         const place = before?.get(key)
@@ -111,6 +120,7 @@ export function createFirstLayout<NodeData, EdgeData>(
           position: places.get(node.key)!
         }))
         result = await createInitialLayout<NodeData, EdgeData>({
+          viewSize,
           previousPositions: places
         }).run({ ...graph, nodes }, context)
       }

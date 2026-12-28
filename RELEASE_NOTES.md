@@ -5,6 +5,24 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## Unreleased
+
+**Default pictures change**
+
+- A graph that brings its own positions is shown as a whole at the start. Until now,
+  the React and Vue components only moved the camera when no node was visible. Pass
+  `defaultViewport` or `:fit-to-view-on-layout="false"` to keep the old view.
+- The automatic layout fills the view. It turns the first picture to the shape of the
+  view and packs separate parts into it, so nodes and names are larger. On a phone, the
+  picture is high instead of wide.
+- Graphs with up to 100 nodes make room for their names. In our three test graphs with
+  50 to 68 nodes, 98 to 100 % of the names show in a view of 1200 × 700, before it
+  was 25 to 58 %. Saved positions stay as they are.
+
+**New**
+
+- `createInitialLayout()` has the option `viewSize` for the same result in your own code.
+
 ## 0.1.0-alpha.8
 
 Published on December 28, 2026. All 25 packages carry an npm provenance

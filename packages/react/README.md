@@ -271,9 +271,10 @@ between them, add `layoutOptions={{ measureNodes: { padding: 12 } }}`.
 Without a `layout`, the component arranges the graph once with a force layout
 if no node has a position. Pass `layout={null}` to place the nodes yourself.
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. After a `layout` that you
-pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
-the first view, or to `false` to leave the camera alone. A `viewport` or
+it is first shown. After a `layout` that you pass, it does so when a node would be
+cut off. Later data updates with `graphUpdatePolicy="preserve"` do not move the
+camera. Set `fitToViewOnLayout` to choose the padding, or to `false` to leave the
+camera alone. A `viewport` or
 `defaultViewport` wins.
 Add `followNewNodes` to keep new nodes of live data in view until a person moves
 the camera. `fitToView({ nodeIds })` on the `ref` shows only some nodes.

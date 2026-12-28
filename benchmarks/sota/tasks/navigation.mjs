@@ -58,7 +58,15 @@ async function once(browser, url, nodes) {
   // The button of a closed group also names the number of hidden nodes.
   const button = (name) =>
     page.getByRole('button', { name: new RegExp(`^${name}( \\+\\S+)?$`) })
-  const press = (name) => step(() => button(name).click({ timeout: 60_000 }))
+  const press = (name) =>
+    step(() =>
+      button(name)
+        .click({ timeout: 60_000 })
+        .catch(({ message }) => {
+          const cover = /.*intercepts pointer events/.exec(message)?.[0].trim()
+          throw new Error(`Could not press ${name}. ${cover ?? message}`)
+        })
+    )
   /** Opens a group. A small one shows its button only after zooming in. */
   const isOpen = (name) => page.evaluate((id) => window.bench.isOpen(id), name)
   const openGroup = async (name) => {
