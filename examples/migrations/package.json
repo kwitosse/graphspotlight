@@ -25,6 +25,6 @@
     "typescript": "7.1.2",
     "vis-data": "8.0.6",
     "vis-network": "10.3.1",
-    "vite": "5.4.21"
+    "vite": "8.4.4"
   }
 }

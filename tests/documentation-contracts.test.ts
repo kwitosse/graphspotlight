@@ -14,10 +14,11 @@ import {
 
 const ajv = new Ajv({
   allErrors: true,
-  jsonPointers: true,
-  format: false,
+  validateFormats: false,
   $data: false,
-  strictNumbers: true
+  strictNumbers: true,
+  // IDs may be text or numbers.
+  allowUnionTypes: true
 })
 const schemas = Object.fromEntries(
   ['raw-graph', 'saved-view'].map((name) => [

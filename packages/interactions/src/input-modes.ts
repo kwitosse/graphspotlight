@@ -188,6 +188,8 @@ export function createGraphInputModes<
         whenFree(release)
       }
       const onPointerDown = ({ pointerId }: PointerEvent): void => {
+        // On a busy page, the next press can come before the timer below.
+        runWaiting()
         pointers.add(pointerId)
       }
       const onPointerEnd = ({ pointerId }: PointerEvent): void => {

@@ -110,7 +110,9 @@ test('the start page lists every page of the docs menu in the same order', async
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/docs/')
   const index = page.locator('.docs-index')
-  expect(await index.locator('li a').evaluateAll(pages)).toEqual(menu)
+  await expect
+    .poll(() => index.locator('li a').evaluateAll(pages))
+    .toEqual(menu)
   // Phones show the first pages of an area until the reader asks for the rest.
   const guide = index.getByRole('link', { name: 'Edge routing', exact: true })
   await expect(guide).toBeHidden()
