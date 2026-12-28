@@ -904,7 +904,11 @@ describe.each([
       onerror
     )
     await vi.waitFor(() => expect(positions(graph)).not.toContain(null))
-    expect(new Set(positions(graph)).size).toBe(3)
+    const places = graph
+      .engine()
+      .snapshot()
+      .nodes.map((node) => node.position)
+    expect(new Set(places.map((place) => JSON.stringify(place))).size).toBe(3)
     expect(onerror).toHaveBeenCalledOnce()
   })
 

@@ -125,6 +125,9 @@ function createCollapseControlLayer<Id, N, E>(
               : control.name
           )
           button.setAttribute('aria-expanded', String(!control.collapsed))
+          // The number on a closed group is wider, so it cannot hide the button
+          // of the open group around it.
+          button.style.zIndex = control.align === 'start' ? '1' : ''
           const shift = control.align === 'center' ? '-50%' : '0'
           button.style.transform = `translate(${x}px,${y}px) translate(${shift},-50%)`
           if (sign.textContent !== control.text) sign.textContent = control.text

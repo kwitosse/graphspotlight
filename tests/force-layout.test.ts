@@ -325,6 +325,17 @@ describe('initial layout', () => {
     expect(crossings(result, mesh)).toBe(0)
   })
 
+  it('fits a new picture to the shape of its view', async () => {
+    const path = Array.from({ length: 7 }, (_, id) => [id, id + 1] as const)
+    const shapeIn = async (width: number, height: number) => {
+      const layout = createInitialLayout({ viewSize: { width, height } })
+      const { bounds } = await layout.run(graphOf(8, path))
+      return bounds!.width / bounds!.height
+    }
+    expect(await shapeIn(1200, 700)).toBeGreaterThan(1)
+    expect(await shapeIn(390, 700)).toBeLessThan(1)
+  })
+
   it('stays close to previous positions, turned or mirrored', async () => {
     const mesh = grid(7)
     const first = await createInitialLayout().run(graphOf(49, mesh))

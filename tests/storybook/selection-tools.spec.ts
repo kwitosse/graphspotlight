@@ -10,10 +10,16 @@ test('switches tools, goes down a pile and selects neighbors', async ({
   const graph = page.getByRole('group', { name: 'Pinboard' })
   await graph.scrollIntoViewIfNeeded()
   await pictureSettled(graph.locator('canvas').first())
+  // The first view shows all notes around this place, at the largest zoom.
+  const zoom = 1.25
+  const center = { x: 5, y: 15 }
   // Clicks on buttons further down scroll the page.
   const at = async (x: number, y: number) => {
     const box = (await graph.boundingBox())!
-    return [box.x + box.width / 2 + x, box.y + box.height / 2 + y] as const
+    return [
+      box.x + box.width / 2 + (x - center.x) * zoom,
+      box.y + box.height / 2 + (y - center.y) * zoom
+    ] as const
   }
   const status = page.getByRole('status').filter({ hasText: /elected/ })
   const tool = (name: string) => page.getByRole('button', { name, exact: true })

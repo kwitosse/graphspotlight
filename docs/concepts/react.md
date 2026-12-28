@@ -75,9 +75,10 @@ uncontrolled selection. `ref` exposes engine-backed helpers such as
 `fitToView`, `centerOnNode`, `exportImage`, `exportSvg`, `runLayout`, `setViewport`, `render`, and selection updates.
 
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. After a `layout` that you
-pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
-the first view, or to `false` to leave the camera alone. A `viewport` or
+it is first shown. After a `layout` that you pass, it does so when a node would be
+cut off. Later data updates with `graphUpdatePolicy="preserve"` do not move the
+camera. Set `fitToViewOnLayout` to choose the padding, or to `false` to leave the
+camera alone. A `viewport` or
 `defaultViewport` wins.
 
 `fitToView({ nodeIds })` shows only some nodes. With `followNewNodes`, the camera
