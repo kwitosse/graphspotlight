@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:332b8039fb9fa883a961f16de79362124bce9055c3ac5db3ff676046a71891af",
+    "revision": "sha256:4f7ac3e72a4e0b7fb2afbd10c815518cb0623d79acc95b7ae1696cf083b5bd4b",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -92,12 +92,12 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15640,
-      "sha256": "629710254df2bf5c98de973ffa7906c751caab424849134016bb553e9897ecda",
+      "bytes": 16470,
+      "sha256": "33761746a342f6b5d7887828941d58cc235504fbc48e314ca7ef9123bcd12975",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
-        "outsideCurated": 2
+        "outsideCurated": 3
       }
     },
     {
