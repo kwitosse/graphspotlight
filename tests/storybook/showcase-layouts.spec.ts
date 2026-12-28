@@ -316,6 +316,16 @@ test('a lasso and a layout arrange only the selected people', async ({
     )
   }
 
+  // The people glide to their places. A loop drawn meanwhile selects nobody.
+  let last = ''
+  await expect
+    .poll(async () => {
+      const current = await pixels()
+      const settled = current === last
+      last = current
+      return settled
+    })
+    .toBe(true)
   // A loop around the staff on the left leaves the players in their layers.
   const corners = [
     await at(page, 0.02, 0.03),

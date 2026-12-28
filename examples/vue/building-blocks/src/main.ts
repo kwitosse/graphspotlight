@@ -658,6 +658,9 @@ const PinnedGraph = defineComponent(() => {
     h('h2', 'Pin nodes and make room'),
     h(Graph, {
       graph: graph.value,
+      // An edge to a missing node does not keep the rest from the screen.
+      invalidEdges: 'skip',
+      onEdgesSkipped: (edges) => console.warn('Left out', edges),
       graphUpdatePolicy: 'preserve',
       makeRoom: true,
       pinOnDrag: true,
