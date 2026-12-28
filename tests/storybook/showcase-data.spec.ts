@@ -93,6 +93,51 @@ test('a corner of the stage resizes it', async ({ page }) => {
   await expect.poll(picture).not.toBe(before)
 })
 
+test('keys alone resize a box, bend a line and move its end', async ({
+  page
+}) => {
+  const { surface, picture } = await open(
+    page,
+    'edit-with-keys--handles-by-keyboard'
+  )
+  const said = surface.locator('[data-graphspotlight-handles] [role=status]')
+  const handle = (name: string) => surface.getByRole('button', { name })
+  await surface.focus()
+  // The list of nodes and edges, then the first handle.
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(handle('Start of Order to Payment')).toBeFocused()
+  await page.keyboard.press('Tab')
+  const before = await picture()
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(handle('Bend 1 of 1, Order to Payment')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(said).toContainText(/^Done, \d+ down$/)
+  await expect.poll(picture).not.toBe(before)
+
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(handle('End of Order to Payment')).toBeFocused()
+  await page.keyboard.press('i')
+  await expect(said).toHaveText('Invoice')
+  await page.keyboard.press('Enter')
+  await expect(handle('End of Order to Invoice')).toBeFocused()
+
+  // Back to the list, to select a node there.
+  for (let step = 0; step < 5; step += 1) await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(handle('Size of Order, top left')).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(said).toHaveText(/^\d+ by 60$/)
+  await page.keyboard.press('Escape')
+  await expect(said).toHaveText('Cancelled')
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Escape')
+})
+
 test('a double click renames a page', async ({ page }) => {
   const { surface, status } = await open(
     page,

@@ -67,6 +67,57 @@ applies it as one atomic, version-checked batch.
 
 ## Touch and controls without a pointer
 
+### Handles by keyboard
+
+`createHandleKeys` makes every handle work without a pointer. Pass the tools that
+you use:
+
+```ts
+import {
+  createDiagramTools,
+  createEdgeEditing,
+  createEditHistory,
+  createHandleKeys
+} from '@graphspotlight/editing'
+
+const history = createEditHistory(engine.store)
+const edges = createEdgeEditing({ renderer, container: host, history })
+const tools = createDiagramTools({ renderer, container: host, history })
+for (const extension of [
+  edges,
+  tools,
+  createHandleKeys({ container: host, edges, tools })
+])
+  installGraphExtension(engine, extension)
+```
+
+Select one node or edge, for example with the
+[item list](../concepts/accessibility-and-input.md). Then these keys work:
+
+| Key                    | What it does                                                        |
+| ---------------------- | ------------------------------------------------------------------- |
+| Tab                    | goes to the next handle of the selected item                        |
+| Arrow keys             | resize the node, move the bend, or choose another end for the edge  |
+| Shift and an arrow key | makes a step that is five times as large                            |
+| A letter               | goes to the next possible end of the edge whose name starts with it |
+| Enter or Space         | confirms. The whole change is one undo step                         |
+| Escape                 | cancels                                                             |
+| Delete or Backspace    | removes the bend                                                    |
+
+Only ends that your connection rules allow come up, the closest ones first.
+Going on with Tab keeps the change. A screen reader hears the name of each handle,
+each new size or place and the result.
+
+| Option      | What it does                                                       | Default |
+| ----------- | ------------------------------------------------------------------ | ------- |
+| `step`      | distance of one step in CSS pixels. A grid of the tools goes first | `10`    |
+| `largeStep` | how many steps Shift makes at once                                 | `5`     |
+| `labels`    | all texts, for example to translate them                           | English |
+
+<a href="../../storybook/?path=/story/edit-with-keys--handles-by-keyboard" target="_self">Try it in Storybook</a>.
+
+### Touch
+
 Handles are drawn for a precise pointer and grab within about 10 CSS pixels.
 Set `touchHitRadius: 22` on both `createEdgeEditing` and `createDiagramTools`
 to give fingers a 44 CSS pixel target. Mouse and pen keep `hitRadius`. In the
