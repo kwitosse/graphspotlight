@@ -6,6 +6,11 @@ import type {
   LayoutRunContext
 } from './types.js'
 import {
+  compareSiblings,
+  normalizeSiblingOrder,
+  type SiblingOrder
+} from './sibling-order.js'
+import {
   STRUCTURAL_CLEARANCE,
   compareKeys,
   finishStructural,
@@ -31,6 +36,11 @@ export interface RadialLayoutOptions extends StructuralLayoutOptions {
    * uses `'even'`. Parts that are not connected decide for themselves.
    */
   readonly placement?: 'even' | 'subtree'
+  /**
+   * `'id'` (default) sorts the nodes of a ring, or below the same node, by ID,
+   * and `p6` stands before `p10`. `'data'` takes the order of `nodes`.
+   */
+  readonly siblingOrder?: SiblingOrder
   readonly ringGap?: number
   readonly startAngle?: number
   /** Same mathematical angle convention as CircularLayout. */
@@ -284,6 +294,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
   private readonly rings: RingOptions
   private readonly rootId: GraphId | undefined
   private readonly traversal: RadialTraversal
+  private readonly siblingOrder: SiblingOrder
   private readonly placement: RadialLayoutOptions['placement']
   private diagnostics: RadialLayoutDiagnostics | null = null
   constructor(options: RadialLayoutOptions = {}) {
@@ -297,6 +308,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           (typeof this.rootId === 'number' && !Number.isFinite(this.rootId))))
     )
       throw new TypeError('Invalid radial root or traversal.')
+    this.siblingOrder = normalizeSiblingOrder(options.siblingOrder)
     this.placement = options.placement
     if (
       this.placement !== undefined &&
@@ -310,7 +322,8 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
       this.rings,
       this.rootId,
       this.traversal,
-      this.placement
+      this.placement,
+      this.siblingOrder
     ])
   }
   getDiagnostics(): RadialLayoutDiagnostics | null {
@@ -333,6 +346,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           ? (a.includes(focused) ? -1 : 0) - (b.includes(focused) ? -1 : 0)
           : 0) || compareKeys(a[0], b[0])
     )
+    const compare = compareSiblings(snapshot, this.siblingOrder)
     const positions = new Map<string, { x: number; y: number }>(),
       records: Array<Omit<RadialComponentDiagnostic, 'center'>> = [],
       unreachable: string[] = [],
@@ -356,7 +370,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
                 )
                   .get(key)!
                   .map((arc) => arc.nodeKey)
-        for (const neighbor of neighbors)
+        for (const neighbor of [...neighbors].sort(compare))
           if (!distance.has(neighbor)) {
             distance.set(neighbor, distance.get(key)! + 1)
             children.get(key)!.push(neighbor)
@@ -365,7 +379,8 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
       }
       for (const [key, below] of children) if (!below.length) ends.add(key)
       const grouped = new Map<number, string[]>()
-      for (const key of component) {
+      const ordered = [...component].sort(compare)
+      for (const key of ordered) {
         const level = distance.get(key)
         if (level === undefined) continue
         const ring = grouped.get(level) ?? []
@@ -380,7 +395,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           metric: null,
           unreachable: false
         }))
-      const missing = component.filter((key) => !distance.has(key))
+      const missing = ordered.filter((key) => !distance.has(key))
       if (missing.length) {
         unreachable.push(...missing)
         ringList.push({

@@ -1378,6 +1378,7 @@ interface RadialLayoutOptions extends StructuralLayoutOptions {
     readonly rootId?: GraphId;
     readonly traversal?: RadialTraversal;
     readonly placement?: 'even' | 'subtree';
+    readonly siblingOrder?: SiblingOrder;
     readonly ringGap?: number;
     readonly startAngle?: number;
     readonly direction?: 'clockwise' | 'counterclockwise';
@@ -1469,6 +1470,9 @@ interface ScatterLayoutOptions<N = unknown> extends Pick<ArrangementOptions, 'ce
     readonly width?: number;
     readonly height?: number;
 }
+
+// SiblingOrder
+type SiblingOrder = 'data' | 'id';
 
 // SimulationContext
 interface SimulationContext extends LayoutRunContext {
@@ -1711,6 +1715,7 @@ interface TreeLayoutOptions extends StructuralLayoutOptions {
     readonly rootIds?: readonly GraphId[];
     readonly direction?: TreeLayoutDirection;
     readonly levelGap?: number;
+    readonly siblingOrder?: SiblingOrder;
     readonly subtreePacking?: 'compact' | 'interval';
     readonly leafPlacement?: 'row' | 'stacked';
     readonly maxLeavesPerColumn?: number;

@@ -132,6 +132,7 @@
   "svg-export": "integration",
   "theme-presets": "visuals",
   "compactness": "layout",
+  "sibling-order": "layout",
   "tidy-layout": "layout",
   "timeline-steps": "explore",
   "transitive-reduction": "explore",
@@ -143,5 +144,6 @@
   "waterpipe-units": "visuals",
   "what-if": "explore",
   "work-in-slices": "layout",
-  "workspace-smoke": "data"
+  "workspace-smoke": "data",
+  "handle-keys": "edit"
 }

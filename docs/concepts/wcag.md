@@ -43,14 +43,14 @@ does not affect, such as captions or page titles, are left out.
 | 1.4.10 Reflow                    | AA    | Your app     | WCAG exempts content that needs two dimensions, such as a diagram. The page around it is not exempt                                                                     |
 | 1.4.11 Non-text Contrast         | AA    | Covered      | Nodes and edges of both built-in themes have at least 3:1, focus and selection 4.5:1                                                                                    |
 | 1.4.13 Content on Hover or Focus | AA    | Covered      | The optional tooltip stays open while the pointer is on it, and Escape closes it                                                                                        |
-| 2.1.1 Keyboard                   | A     | Partly       | Everything except the handles of the graph editor works. Keys select items one by one or as a range                                                                     |
+| 2.1.1 Keyboard                   | A     | Covered      | Keys select items one by one or as a range. For the handles of the graph editor, add `createHandleKeys`                                                                 |
 | 2.1.2 No Keyboard Trap           | A     | Covered      | Tab leaves the item list, the controls and the minimap                                                                                                                  |
 | 2.2.2 Pause, Stop, Hide          | A     | Your app     | Moving edges stop with reduced motion. Offer a pause button if you use them                                                                                             |
 | 2.4.7 Focus Visible              | AA    | Covered      | The focused node or edge gets a ring. Buttons keep the focus style of your page                                                                                         |
 | 2.4.11 Focus Not Obscured        | AA    | Covered      | The view moves to a focused item that is outside of it or under a minimap, buttons or a panel                                                                           |
 | 2.5.1 Pointer Gestures           | A     | With buttons | Add `GraphControls`, so that nobody has to pinch                                                                                                                        |
 | 2.5.3 Label in Name              | A     | Covered      | Found by the automated rules. The button of a closed group or branch also says how many nodes it hides                                                                  |
-| 2.5.7 Dragging Movements         | AA    | With buttons | A click on the minimap moves the view. To move nodes, add `showMove` to `GraphControls`                                                                                 |
+| 2.5.7 Dragging Movements         | AA    | With buttons | A click on the minimap moves the view. To move nodes, add `showMove` to `GraphControls`. Keys move the handles of the editor                                            |
 | 2.5.8 Target Size (Minimum)      | AA    | Partly       | Covered for the buttons and the timeline. Nodes can get smaller than 24 pixels when zoomed out                                                                          |
 | 4.1.2 Name, Role, Value          | A     | Covered      | Found by the automated rules and in the accessibility tree of Chromium                                                                                                  |
 | 4.1.3 Status Messages            | AA    | Partly       | Moves by keyboard, search results and `GraphLoading` are announced as status. Not checked with a screen reader                                                          |
@@ -65,7 +65,8 @@ does not affect, such as captions or page titles, are left out.
   knows numbers, groups and the main direction. Add what the picture means, with
   `text` or next to the graph.
 - **Large graphs:** add the [companion list](./graph-companion.md) with search.
-- **Graph editor:** offer [controls without a pointer](../guides/editing.md#touch-and-controls-without-a-pointer).
+- **Graph editor:** add [`createHandleKeys`](../guides/editing.md#handles-by-keyboard), so
+  that every handle works with keys.
 
 [Accessibility and input](./accessibility-and-input.md) explains the keys, the texts
 and how to translate them.

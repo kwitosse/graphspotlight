@@ -45,6 +45,7 @@ import {
   type EditHistory,
   type EditTransaction
 } from './history.js'
+import { offerHandleMoves } from './handle-moves.js'
 import { createPortModel, nodeHalfExtent, type PortModel } from './ports.js'
 import {
   registerHandleDistance,
@@ -183,6 +184,8 @@ interface ToolGesture {
 }
 
 const addBendThreshold = 4
+/** Stands for the keyboard, which has no pointer. */
+const KEYBOARD = -1
 
 const distance = (a: ScreenPoint, b: ScreenPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y)
@@ -565,6 +568,62 @@ export function createDiagramTools<N = unknown, E = unknown>(
     return true
   }
 
+  const startRectangle = (
+    handle: DiagramToolHandle,
+    at: ScreenPoint,
+    pointerId: number
+  ): boolean => {
+    const source = engine!.store.getNode(handle.id)
+    if (!source?.position || !getSourceNodeSize(source.attributes)) return false
+    const viewport = engine!.getViewport()
+    rectangle = {
+      pointerId,
+      source,
+      preview: null,
+      ...(handle.resizeHandle
+        ? {
+            resizeHandle: handle.resizeHandle,
+            origin: at,
+            zoom: viewport.zoom
+          }
+        : { corner: handle.corner!, origin: screenToWorld(viewport, at) })
+    }
+    return true
+  }
+  const startGesture = (
+    handle: DiagramToolHandle,
+    at: ScreenPoint,
+    pointerId: number
+  ) => {
+    const kind =
+      handle.kind === 'resize'
+        ? 'resize'
+        : handle.kind === 'bend'
+          ? 'bend-move'
+          : 'bend-add'
+    const transaction = history!.begin(
+      kind === 'resize'
+        ? 'Resize node'
+        : kind === 'bend-add'
+          ? 'Add bend'
+          : 'Move bend',
+      handle.itemType === 'node'
+        ? { nodeIds: [handle.id] }
+        : { edgeIds: [handle.id] }
+    )
+    const index = handle.index ?? 0
+    gesture = {
+      pointerId,
+      kind,
+      itemType: handle.itemType,
+      id: handle.id,
+      index,
+      transaction,
+      // A click or double click must not change the edge.
+      ...(kind === 'bend-add' ? { pendingBend: at } : {})
+    }
+  }
+
   const onPointerDown = (event: PointerEvent) => {
     lastPointerType = event.pointerType
     if (
@@ -593,23 +652,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
     event.stopImmediatePropagation()
     event.preventDefault()
     if (handle.corner || handle.resizeHandle) {
-      const source = engine.store.getNode(handle.id)
-      if (!source?.position || !getSourceNodeSize(source.attributes)) return
-      rectangle = {
-        pointerId: event.pointerId,
-        source,
-        preview: null,
-        ...(handle.resizeHandle
-          ? {
-              resizeHandle: handle.resizeHandle,
-              origin: point(event),
-              zoom: engine.getViewport().zoom
-            }
-          : {
-              corner: handle.corner!,
-              origin: screenToWorld(engine.getViewport(), point(event))
-            })
-      }
+      if (!startRectangle(handle, at, event.pointerId)) return
       if (handle.resizeHandle) focusFromPointer(container)
       try {
         container.setPointerCapture?.(event.pointerId)
@@ -620,33 +663,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
         focusFromPointer(container)
       return
     }
-    const kind =
-      handle.kind === 'resize'
-        ? 'resize'
-        : handle.kind === 'bend'
-          ? 'bend-move'
-          : 'bend-add'
-    const transaction = history!.begin(
-      kind === 'resize'
-        ? 'Resize node'
-        : kind === 'bend-add'
-          ? 'Add bend'
-          : 'Move bend',
-      handle.itemType === 'node'
-        ? { nodeIds: [handle.id] }
-        : { edgeIds: [handle.id] }
-    )
-    const index = handle.index ?? 0
-    gesture = {
-      pointerId: event.pointerId,
-      kind,
-      itemType: handle.itemType,
-      id: handle.id,
-      index,
-      transaction,
-      // A click or double click must not change the edge.
-      ...(kind === 'bend-add' ? { pendingBend: at } : {})
-    }
+    startGesture(handle, at, event.pointerId)
     try {
       container.setPointerCapture?.(event.pointerId)
     } catch {
@@ -655,11 +672,11 @@ export function createDiagramTools<N = unknown, E = unknown>(
     if (options.focusOnPointerDown) focusFromPointer(container)
   }
 
-  const previewRectangle = (event: PointerEvent) => {
-    if (!engine || !rectangle || rectangle.pointerId !== event.pointerId)
-      return false
+  const previewRectangle = (event: PointerEvent) =>
+    rectangle?.pointerId === event.pointerId && resizeTo(point(event))
+  const resizeTo = (at: ScreenPoint) => {
+    if (!engine || !rectangle) return false
     if ('resizeHandle' in rectangle && legacyLimits) {
-      const at = point(event)
       rectangle.preview = resizeLegacyRectangle(
         rectangle.source,
         rectangle.resizeHandle,
@@ -675,7 +692,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
     }
     if (!limits || !('corner' in rectangle)) return false
     const size = getSourceNodeSize(rectangle.source.attributes)!
-    const world = screenToWorld(engine.getViewport(), point(event))
+    const world = screenToWorld(engine.getViewport(), at)
     const sign = signs(rectangle.corner)
     rectangle.preview =
       world.x === rectangle.origin.x && world.y === rectangle.origin.y
@@ -712,7 +729,10 @@ export function createDiagramTools<N = unknown, E = unknown>(
     if (current === null || event.pointerId !== current.pointerId || !engine)
       return
     event.stopImmediatePropagation()
-    const at = point(event)
+    moveGesture(current, point(event))
+  }
+  const moveGesture = (current: ToolGesture, at: ScreenPoint) => {
+    if (!engine) return
     const viewport = engine.getViewport()
     if (current.kind === 'resize') {
       const node = engine.store.getNode(current.id)
@@ -757,7 +777,10 @@ export function createDiagramTools<N = unknown, E = unknown>(
     }
   }
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && (gesture !== null || rectangle !== null)) {
+    const active = gesture ?? rectangle
+    // The control with the focus handles the keys of a keyboard change.
+    if (active === null || active.pointerId === KEYBOARD) return
+    if (event.key === 'Escape') {
       event.preventDefault()
       event.stopImmediatePropagation()
       finish(false, 'escape')
@@ -855,6 +878,30 @@ export function createDiagramTools<N = unknown, E = unknown>(
     return true
   }
 
+  const removeBend = (edgeId: GraphId, index: number): boolean => {
+    const edge = engine?.store.getEdge(edgeId)
+    const bends = bendsOf(edgeId)
+    if (!edge || index >= bends.length) return false
+    bends.splice(index, 1)
+    const attributes: GraphAttributes = { ...edge.attributes }
+    if (bends.length)
+      attributes[model.bendsAttribute] = bends.map((b) => ({
+        x: b.x,
+        y: b.y
+      }))
+    else delete attributes[model.bendsAttribute]
+    history!.apply('Remove bend', [
+      {
+        type: 'update-edge-attributes',
+        id: edgeId,
+        mode: 'replace',
+        attributes
+      }
+    ])
+    options.onEdit?.({ kind: 'bend-remove', itemType: 'edge', id: edgeId })
+    return true
+  }
+
   const onDoubleClick = (event: MouseEvent) => {
     if (engine === null || gesture !== null || !allowedTarget(event.target))
       return
@@ -864,26 +911,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
     if (handle?.kind === 'bend' && tools.bends) {
       event.preventDefault()
       event.stopImmediatePropagation()
-      const bends = bendsOf(handle.id)
-      bends.splice(handle.index!, 1)
-      const edge = engine.store.getEdge(handle.id)
-      if (!edge) return
-      const attributes: GraphAttributes = { ...edge.attributes }
-      if (bends.length)
-        attributes[model.bendsAttribute] = bends.map((b) => ({
-          x: b.x,
-          y: b.y
-        }))
-      else delete attributes[model.bendsAttribute]
-      history!.apply('Remove bend', [
-        {
-          type: 'update-edge-attributes',
-          id: handle.id,
-          mode: 'replace',
-          attributes
-        }
-      ])
-      options.onEdit?.({ kind: 'bend-remove', itemType: 'edge', id: handle.id })
+      removeBend(handle.id, handle.index!)
       return
     }
     if (!tools.labels) return
@@ -1022,6 +1050,106 @@ export function createDiagramTools<N = unknown, E = unknown>(
     cancel: () =>
       finish(false, 'escape') || (editor ? (editor.close(false), true) : false)
   }
+
+  /** Keeps the place in graph units, so that a moved view changes nothing. */
+  const startKeyMove = (handle: DiagramToolHandle) => {
+    if (!engine || gesture || rectangle || editor) return null
+    if (!history || history.getState().recording) return null
+    const isRectangle = !!(handle.corner ?? handle.resizeHandle)
+    if (isRectangle) {
+      if (!startRectangle(handle, handle.point, KEYBOARD)) return null
+    } else startGesture(handle, handle.point, KEYBOARD)
+    const activeRectangle = () => rectangle
+    const own = gesture ?? activeRectangle()
+    const isOpen = () => own !== null && (gesture ?? rectangle) === own
+    const [signX, signY] = handle.corner
+      ? [signs(handle.corner).x, signs(handle.corner).y]
+      : handle.resizeHandle
+        ? legacyRectangleDirections[handle.resizeHandle]
+        : [1, 1]
+    const source = activeRectangle()?.source
+    const size = source && getSourceNodeSize(source.attributes)
+    const ratio = size ? size.height / size.width : 1
+    // One key changes both sides of a circle or of a rectangle that keeps its
+    // proportions.
+    const isUniform = isRectangle
+      ? !!limits?.preserveAspectRatio || legacyLimits?.aspectRatio !== undefined
+      : handle.kind === 'resize'
+    const origin = screenToWorld(engine.getViewport(), handle.point)
+    let at = origin
+    const place = () => {
+      if (rectangle) {
+        const { width, height } = rectangle.preview ?? size!
+        return `${String(width)} ${String(height)}`
+      }
+      const item =
+        handle.itemType === 'node'
+          ? engine?.store.getNode(handle.id)
+          : engine?.store.getEdge(handle.id)
+      return JSON.stringify(
+        handle.itemType === 'node'
+          ? styleOf(item?.attributes ?? {}).radius
+          : bendsOf(handle.id)
+      )
+    }
+    const start = place()
+    return {
+      isOpen,
+      size() {
+        if (handle.itemType === 'edge') return null
+        if (size) {
+          const { width, height } = activeRectangle()?.preview ?? size
+          return { width, height }
+        }
+        const node = engine?.store.getNode(handle.id)
+        const { radius } = styleOf(node?.attributes ?? {})
+        return typeof radius === 'number'
+          ? { width: 2 * radius, height: 2 * radius }
+          : null
+      },
+      move({ x, y }: WorldPoint) {
+        if (!isOpen() || !engine) return false
+        const outward = x * signX + y * signY
+        const next = isUniform
+          ? {
+              x: at.x + signX * outward,
+              y: at.y + signY * outward * ratio
+            }
+          : { x: at.x + x, y: at.y + y }
+        const before = place()
+        const viewport = engine.getViewport()
+        const to = worldToScreen(viewport, next)
+        if (rectangle && 'resizeHandle' in rectangle) {
+          rectangle.origin = worldToScreen(viewport, origin)
+          rectangle.zoom = viewport.zoom
+        }
+        if (rectangle) resizeTo(to)
+        else {
+          // A small step is meant, unlike a finger that trembles.
+          if (gesture!.pendingBend) {
+            gesture!.pendingBend = undefined
+            insertBend(gesture!.id, gesture!.index, to)
+          }
+          moveGesture(gesture!, to)
+        }
+        if (place() === before) return false
+        at = next
+        return true
+      },
+      end(commit: boolean) {
+        if (!isOpen()) return false
+        const isChanged = place() !== start
+        finish(commit, 'escape')
+        return commit && isChanged
+      }
+    }
+  }
+  offerHandleMoves(controller, {
+    start: startKeyMove,
+    removeBend: (edgeId, index) =>
+      !gesture && !rectangle && removeBend(edgeId, index),
+    grid: () => options.grid?.() ?? null
+  })
   return controller
 }
 
