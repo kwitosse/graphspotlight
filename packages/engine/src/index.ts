@@ -353,6 +353,7 @@ export {
   type GraphInitialLayoutHandle
 } from './initial-layout.js'
 export type { GraphCenterOptions } from './center-on-node.js'
+export { tidyWhenIdle, type TidyWhenIdleOptions } from './tidy-when-idle.js'
 export {
   createNewNodeFollower,
   type GraphFollowNewNodesOptions,
