@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
@@ -36,11 +37,14 @@ function draw(options: Partial<EdgeBadgesOptions>, label?: string, zoom = 1) {
       maxZoom: 4
     }
   })
-  engine.mount({} as HTMLElement)
+  const surface = document.body.appendChild(document.createElement('div'))
+  surface.style.cssText = 'width:600px;height:400px'
+  engine.mount(surface)
   engine.render()
   const context = { snapshot: snapshot!, viewport: snapshot!.viewport }
   const marks = layer.svg!(context as never)
   engine.destroy()
+  surface.remove()
   return { layer, marks, context }
 }
 const middle = (mark: GraphSvgPrimitive) =>

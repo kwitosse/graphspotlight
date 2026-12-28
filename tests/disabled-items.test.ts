@@ -32,6 +32,8 @@ const createHotel = () => {
     () => context as never
   )
   const surface = document.createElement('div')
+  // A browser measures the surface and places the pointer by its corner.
+  surface.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:400px'
   document.body.append(surface)
   const renderer = new CanvasGraphRenderer<{ isFree: boolean }>()
   const engine = createGraphEngine({
@@ -133,9 +135,10 @@ describe('disabled items', () => {
       input.pointerUp(point(580, 380))
     }
     // The first press only loads the code for the frame.
-    drag()
-    await settled()
-    drag()
+    for (let i = 0; i < 20 && !onSelectionChange.mock.lastCall; i++) {
+      drag()
+      await settled()
+    }
     expect(onSelectionChange.mock.calls[0][0]).toMatchObject({
       selectedNodeIds: [1, 3],
       selectedEdgeIds: ['lift']

@@ -413,16 +413,19 @@ describe('graph controls', () => {
 
     it('shows the graph and the buttons in full screen', () => {
       const { engine, panel, controls } = moving([])
-      const page = document as unknown as Record<string, unknown>
-      page.fullscreenEnabled = true
-      const request = vi.fn(async function (this: Element) {
-        page.fullscreenElement = this
+      // A real browser only allows it after a click by a person.
+      let shown: Element | null = null
+      const show = async (element: Element | null) => {
+        shown = element
         document.dispatchEvent(new Event('fullscreenchange'))
+      }
+      Object.defineProperties(document, {
+        fullscreenEnabled: { configurable: true, value: true },
+        fullscreenElement: { configurable: true, get: () => shown },
+        exitFullscreen: { configurable: true, value: () => show(null) }
       })
-      HTMLElement.prototype.requestFullscreen = request
-      page.exitFullscreen = async () => {
-        page.fullscreenElement = null
-        document.dispatchEvent(new Event('fullscreenchange'))
+      HTMLElement.prototype.requestFullscreen = function () {
+        return show(this)
       }
       const button = panel.querySelectorAll('button')[4]!
       expect(button.style.display).toBe('none')

@@ -19,6 +19,8 @@ const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 40))
 
 function show(options: { magnification?: number; size?: number } = {}) {
   const surface = document.body.appendChild(document.createElement('div'))
+  // A browser measures the surface and places the pointer by its corner.
+  surface.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px'
   const engine = createGraphEngine({
     graph: {
       nodes: [
