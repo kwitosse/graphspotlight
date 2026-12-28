@@ -29,3 +29,7 @@ python/src/graphspotlight/static/
 # Package for Claude Desktop, built by `pnpm mcp:bundle`
 mcp/dist-bundle/
 .pytest_cache/
+
+# Copied into create-graphspotlight when it is packed
+create/templates/
+create/LICENSE

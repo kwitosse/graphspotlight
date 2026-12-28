@@ -5,6 +5,7 @@
  *   pnpm build && node scripts/first-own-graph.mjs
  *   node scripts/first-own-graph.mjs vue angular --runs 3 --out result.json
  *   node scripts/first-own-graph.mjs --starters   # examples/starters, no templates
+ *   node scripts/first-own-graph.mjs --created    # npm create graphspotlight
  *
  * The page decides what happens: its commands create the app and install the
  * packages, and its files are copied. Then our records are replaced by other
@@ -160,6 +161,16 @@ async function packPackages(directory) {
   return packages
 }
 
+/** The command as npm would install it, with the starters inside. */
+async function packCreate(directory) {
+  await execute('npm', ['pack', '--pack-destination', directory], {
+    cwd: path.join(root, 'create')
+  })
+  const [file] = await readdir(directory)
+  await execute('tar', ['-xf', path.join(directory, file), '-C', directory])
+  return path.join(directory, 'package/index.mjs')
+}
+
 /** A registry that only knows our packages. npm asks it for our scope. */
 async function serveRegistry(packages) {
   const server = createServer((request, response) => {
@@ -248,6 +259,7 @@ export async function followPage({
   registry,
   browser,
   starter,
+  createCommand,
   screenshot
 }) {
   const { start, port: portFlag, check } = frameworks[name]
@@ -279,7 +291,12 @@ export async function followPage({
 
   const app = path.join(directory, 'my-graph')
   if (starter) {
-    await cp(starter, app, { recursive: true })
+    if (createCommand) {
+      const template = name === 'vanilla' ? 'typescript' : name
+      await timed('create', () =>
+        run(`node ${createCommand} my-graph --template ${template}`, directory)
+      )
+    } else await cp(starter, app, { recursive: true })
     await timed('install', () => run('npm install', app))
   } else {
     await timed('create', () => run(journey.create, directory))
@@ -359,7 +376,7 @@ export async function followPage({
     0
   )
   return {
-    commands: starter ? 2 : 4,
+    commands: createCommand ? 3 : starter ? 2 : 4,
     packages: journey.install.split(' ').length - 2,
     files: journey.files.length,
     lines,
@@ -377,6 +394,7 @@ export async function measure({
   journeys = {},
   runs = 1,
   starters = false,
+  created = false,
   screenshot
 } = {}) {
   const { chromium } = createRequire(
@@ -386,6 +404,9 @@ export async function measure({
   const packed = path.join(workspace, 'packed')
   await mkdir(packed)
   const server = await serveRegistry(await packPackages(packed))
+  const createFolder = path.join(workspace, 'create')
+  await mkdir(createFolder)
+  const createCommand = created ? await packCreate(createFolder) : undefined
   const browser = await chromium.launch({
     executablePath: process.env.GRAPHORA_CHROMIUM
   })
@@ -406,7 +427,9 @@ export async function measure({
           directory,
           registry: `http://127.0.0.1:${server.address().port}/`,
           browser,
-          starter: starters && path.join(root, 'examples/starters', name),
+          starter:
+            (starters || created) && path.join(root, 'examples/starters', name),
+          createCommand,
           screenshot
         })
         results[name].push(result)
@@ -432,13 +455,17 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const out = take('--out')
   const screenshot = take('--screenshot')
   const starters = args.includes('--starters')
-  const names = args.filter((arg) => arg !== '--starters')
+  const created = args.includes('--created')
+  const names = args.filter(
+    (arg) => arg !== '--starters' && arg !== '--created'
+  )
   for (const name of names)
     assert.ok(name in frameworks, `Unknown framework ${name}`)
   const results = await measure({
     names: names.length ? names : undefined,
     runs,
     starters,
+    created,
     screenshot
   })
   if (out) await writeFile(out, JSON.stringify(results, null, 2) + '\n')

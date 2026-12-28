@@ -9,7 +9,24 @@ Claude, Cursor, Copilot and similar assistants write better code when they can
 read the current API. GraphSpotlight is young, so a model that relies on memory
 invents component names and props.
 
+## Install the skill
+
+A skill is a folder that an assistant reads by itself when a task fits. This one tells
+it which packages to install, how to find the guide of the installed version, and how
+to check the result. Run this in your project:
+
+```sh
+npx skills add kwitosse/graphspotlight
+```
+
+The [skills command](https://www.npmjs.com/package/skills) comes from Vercel and knows
+Claude Code, Cursor, Codex and many others. You can also copy the folder
+`skills/graphspotlight` of our repository into the skills folder of your assistant, for
+example `.claude/skills/` for Claude Code.
+
 ## Give the assistant the guide
+
+Without the skill, point the assistant to the guide yourself.
 
 One file holds the rules, a complete starter and copyable recipes. Use the
 way that fits your assistant:

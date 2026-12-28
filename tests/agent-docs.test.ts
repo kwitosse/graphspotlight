@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import * as core from '@graphspotlight/core'
 import * as editing from '@graphspotlight/editing'
@@ -32,6 +32,36 @@ describe('guide for coding assistants', () => {
         JSON.parse(readFileSync(`packages/${name}/package.json`, 'utf8')).files
       ).toContain('GUIDE.md')
     }
+  })
+
+  it('ships the current skill', async () => {
+    const { guides, skill } = await renderAgentDocs()
+    const folder = 'skills/graphspotlight'
+    const shipped = readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    expect(shipped.filter((name) => name.endsWith('.md')).sort()).toEqual(
+      Object.keys(skill).sort()
+    )
+    for (const [name, text] of Object.entries(skill))
+      expect(readFileSync(`${folder}/${name}`, 'utf8')).toBe(text)
+
+    // The limits of agentskills.io/specification.
+    const main = skill['SKILL.md']!
+    const [, name, description] = /^---\nname: (.+)\ndescription: (.+)\n/.exec(
+      main
+    )!
+    expect(name).toBe('graphspotlight')
+    expect(description!.length).toBeLessThanOrEqual(1024)
+    expect(description).not.toContain(': ')
+    expect(main.split('\n').length).toBeLessThan(500)
+
+    // It names only files that exist, and sends to every guide.
+    for (const [, file] of main.matchAll(/\]\((?!https:)([^)]+)\)/g))
+      expect(Object.keys(skill)).toContain(file)
+    for (const guide of Object.keys(guides))
+      expect(main).toContain(`\`${guide}/GUIDE.md\``)
+    expect(main).toContain('An edge has `id`')
+    expect(main).not.toContain('{{')
+    expect(Object.values(guides).join()).not.toContain('<!--')
   })
 
   it('imports only names that the packages export', async () => {
@@ -82,8 +112,11 @@ describe('guide for coding assistants', () => {
   })
 
   it('works without the repository', async () => {
-    const { full, guides, index, pages } = await renderAgentDocs()
-    for (const text of [full, index, ...Object.values(guides)]) {
+    const { full, guides, index, pages, skill } = await renderAgentDocs()
+    const references = Object.entries(skill).flatMap(([name, text]) =>
+      name === 'SKILL.md' ? [] : [text]
+    )
+    for (const text of [full, index, ...Object.values(guides), ...references]) {
       expect(text).not.toMatch(/^<<< /m)
       expect(text).not.toMatch(/\]\((?!https:|#)/)
     }
