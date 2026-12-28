@@ -50,7 +50,7 @@ jobs:
               npm ci --ignore-scripts --prefix benchmarks/sota
             )
           done
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: bash scripts/install-browsers.sh chromium
       # Taking turns spreads slow phases of the runner over both versions.
       - name: Measure
         env:
@@ -82,7 +82,7 @@ jobs:
       - run: npm install --global pnpm@11.7.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: bash scripts/install-browsers.sh chromium
       - run: pnpm test:visual
   full:
     name: Full benchmarks
@@ -100,7 +100,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: npm ci --ignore-scripts --prefix benchmarks/sota
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: bash scripts/install-browsers.sh chromium
       - run: node benchmarks/sota/run.mjs --out "$RUNNER_TEMP/full"
       - if: ${{ !cancelled() }}
         run: cat "$RUNNER_TEMP/full.md" >> "$GITHUB_STEP_SUMMARY"
