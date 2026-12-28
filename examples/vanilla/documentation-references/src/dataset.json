@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:317126effc7d5fcc9e29165e4565e9489924b675c1038612584bac13ae4bed64",
+    "revision": "sha256:332b8039fb9fa883a961f16de79362124bce9055c3ac5db3ff676046a71891af",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -92,12 +92,12 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 16470,
-      "sha256": "33761746a342f6b5d7887828941d58cc235504fbc48e314ca7ef9123bcd12975",
+      "bytes": 15640,
+      "sha256": "629710254df2bf5c98de973ffa7906c751caab424849134016bb553e9897ecda",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
-        "outsideCurated": 3
+        "outsideCurated": 2
       }
     },
     {
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 6054,
-      "sha256": "1ee3f0be010b84a695ade2626f25b58883d77a9f35afc9e8d271389158a7cd72",
+      "bytes": 6242,
+      "sha256": "69e7b8deb7509df90b5d84872249a0d071eedb96ddf18d97059f5fd4dd7c2815",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -152,8 +152,8 @@
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first TypeScript graph",
       "category": "getting-started",
-      "bytes": 3662,
-      "sha256": "c754462a3b68665bd4880e91d6867495ab970dd1234b854f91ab8e4c78441ddc",
+      "bytes": 3855,
+      "sha256": "4d8e8b1e3e6ab8e7378f02254679214de60b79352d108df6b2bebb6be3a8bde3",
       "exclusions": {
         "external": 1,
         "unsupported": 0,

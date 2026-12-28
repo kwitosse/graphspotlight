@@ -89,6 +89,27 @@ const { styleRules, legend } = createAnalysisStyles({
 
 See [the guide](../../docs/guides/analytics.md#show-groups-and-key-nodes).
 
+## Similar, central and tightly linked nodes
+
+```ts
+import {
+  analyzeBipartite,
+  analyzeClustering,
+  eigenvectorCentrality,
+  estimateEdgeBetweenness,
+  findSimilarNodes
+} from '@graphspotlight/analytics'
+
+findSimilarNodes(snapshot, { nodeId: 'tent' }).pairs // same neighbors
+eigenvectorCentrality(snapshot).scores // important neighbors
+analyzeClustering(snapshot, { projection: 'undirected' }).nodes // closed circles
+estimateEdgeBetweenness(snapshot).scores // edges between groups
+analyzeBipartite(snapshot, { projection: 'undirected' }).bipartite // two sides
+```
+
+See [the guide](../../docs/guides/analytics.md#find-nodes-with-similar-neighbors)
+for definitions and limits.
+
 ## Route alternatives and bottlenecks
 
 ```ts

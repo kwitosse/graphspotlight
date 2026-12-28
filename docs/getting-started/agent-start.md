@@ -24,6 +24,17 @@ Claude Code, Cursor, Codex and many others. You can also copy the folder
 `skills/graphspotlight` of our repository into the skills folder of your assistant, for
 example `.claude/skills/` for Claude Code.
 
+## Start with a new app
+
+This makes a small app with a working graph, and an `AGENTS.md` that points your
+assistant to the guide:
+
+```sh
+npm create graphspotlight@latest my-graph -- --template react
+```
+
+The other templates are `vue`, `svelte`, `angular` and `typescript`.
+
 ## Give the assistant the guide
 
 Without the skill, point the assistant to the guide yourself.

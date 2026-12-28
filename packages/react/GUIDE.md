@@ -146,6 +146,13 @@ npm install @graphspotlight/react @graphspotlight/layouts
 [Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
 to try it without installing anything.
 
+To start a new app that already contains the graph from this page, run this instead of
+the steps above and below:
+
+```sh
+npm create graphspotlight@latest my-graph -- --template react
+```
+
 ### 2. Draw the graph
 
 These two files are the whole example. In a new app, replace `src/App.tsx`
@@ -1459,14 +1466,20 @@ const layout = createTreeLayout({
 })
 ```
 
-A person with many reports makes the chart wide and its cards small. Pass
-`leafPlacement: 'stacked'` to place the reports who lead nobody below each other:
+For an org chart, use `createOrgChartLayout`. It places assistants beside the line
+and large teams below each other or in two columns, so the chart stays narrow:
 
 ```ts
-import { createTreeLayout } from '@graphspotlight/layouts'
+import { createOrgChartLayout } from '@graphspotlight/layouts'
 
-const layout = createTreeLayout({ direction: 'TB', leafPlacement: 'stacked' })
+const layout = createOrgChartLayout<{ assistant?: boolean }>({
+  assistant: 'assistant'
+})
 ```
+
+Here, edges point from the manager to the person. If they point the other way, name
+the manager with `parentId`. Each team can have
+[its own shape](https://graphspotlight.dev/docs/concepts/structural-layouts.html#organization-charts).
 
 A strict tree gives every node at most one parent. If a person has two managers,
 or the graph has a cycle, the layout fails and names the edge. Pass

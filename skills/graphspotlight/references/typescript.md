@@ -17,6 +17,13 @@ first and install the packages inside `my-graph`.
 [Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla)
 to try it without installing anything.
 
+To start a new app that already contains the graph from this page, run this instead of
+the steps above and below:
+
+```sh
+npm create graphspotlight@latest my-graph -- --template typescript
+```
+
 ### 2. Draw the graph
 
 These four files are the whole example.

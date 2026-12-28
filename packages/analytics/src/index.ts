@@ -274,12 +274,36 @@ export type {
   OverviewGroups,
   OverviewGroupsOptions
 } from './overview-groups.js'
-export { estimateBetweenness } from './betweenness-estimate.js'
+export {
+  estimateBetweenness,
+  estimateEdgeBetweenness
+} from './betweenness-estimate.js'
 export type {
+  EdgeBetweennessEstimateResult,
+  EdgeBetweennessScore,
   BetweennessEstimateOptions,
   BetweennessEstimateResult,
   BetweennessScore
 } from './betweenness-estimate.js'
+export { analyzeBipartite } from './bipartite.js'
+export type { BipartiteOptions, BipartiteResult } from './bipartite.js'
+export { analyzeClustering } from './clustering.js'
+export type {
+  ClusteringNode,
+  ClusteringOptions,
+  ClusteringResult
+} from './clustering.js'
+export { eigenvectorCentrality } from './eigenvector.js'
+export type {
+  EigenvectorCentralityOptions,
+  EigenvectorCentralityResult
+} from './eigenvector.js'
+export { findSimilarNodes } from './similar-nodes.js'
+export type {
+  SimilarNodes,
+  SimilarNodesOptions,
+  SimilarNodesResult
+} from './similar-nodes.js'
 export { createAnalysisStyles } from './analysis-styles.js'
 export type {
   AnalysisGroup,

@@ -179,7 +179,7 @@ padding remains between them. In a circle, nodes kept by
 Force takes about four times as long with measured nodes. For thousands of cards,
 use the [Web Worker](#run-custom-and-incremental-layouts-in-a-worker).
 
-For wide organization charts, [stack the people of a team](../concepts/structural-layouts.md#stacked-leaves).
+For companies, use [the org chart layout](../concepts/structural-layouts.md#organization-charts).
 For trees on rings, [give each subtree its own wedge](../concepts/structural-layouts.md#one-wedge-for-each-subtree).
 
 ## Use the automatic first layout yourself

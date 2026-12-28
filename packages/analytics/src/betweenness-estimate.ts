@@ -4,6 +4,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { readNeighbors } from './neighbors.js'
 import { readTopology } from './topology.js'
 import { createSeededRandom, isSeed } from './seeded-random.js'
 
@@ -27,6 +28,16 @@ export interface BetweennessScore {
   readonly betweenness: number
 }
 
+export interface EdgeBetweennessScore {
+  readonly edgeId: GraphId
+  /**
+   * Share of all ordered pairs of nodes whose shortest route uses this edge.
+   * Pairs with several shortest routes count in parts, and edges with the same
+   * ends share their value. A loop has 0.
+   */
+  readonly betweenness: number
+}
+
 export interface BetweennessEstimateResult {
   /** One row per node in snapshot order. Empty when no search was finished. */
   readonly scores: readonly BetweennessScore[]
@@ -40,6 +51,14 @@ export interface BetweennessEstimateResult {
   readonly seed: number
   /** Version of the analyzed snapshot. Recompute when its topology changes. */
   readonly graphVersion: number
+}
+
+export interface EdgeBetweennessEstimateResult extends Omit<
+  BetweennessEstimateResult,
+  'scores'
+> {
+  /** One row per edge in snapshot order. Empty when no search was finished. */
+  readonly scores: readonly EdgeBetweennessScore[]
 }
 
 function invalid(field: string): never {
@@ -65,6 +84,81 @@ export function estimateBetweenness(
   graph: GraphSnapshot,
   options: BetweennessEstimateOptions = {}
 ): BetweennessEstimateResult {
+  const size = graph.nodes.length
+  const { nodeSums, details } = searchRoutes(graph, options, false)
+  const { samples } = details
+  const scale =
+    size > 2 && samples > 0 ? size / samples / ((size - 1) * (size - 2)) : 0
+  return Object.freeze({
+    scores: Object.freeze(
+      samples === 0
+        ? []
+        : graph.nodes.map(({ id }, index) =>
+            Object.freeze({ nodeId: id, betweenness: nodeSums[index] * scale })
+          )
+    ),
+    ...details
+  })
+}
+
+/**
+ * Finds edges that many shortest routes use. They often link groups that have
+ * few other links between them. Same method, options and limits as
+ * {@link estimateBetweenness}: the top of the list is reliable first, and the
+ * result is exact when `samples` reaches the number of nodes.
+ */
+export function estimateEdgeBetweenness(
+  graph: GraphSnapshot,
+  options: BetweennessEstimateOptions = {}
+): EdgeBetweennessEstimateResult {
+  const { arcSums, neighbors, details } = searchRoutes(graph, options, true)
+  const { samples } = details
+  const { size, arcs } = readTopology(graph)
+  const all = arcs(options.direction ?? 'out')
+  const sums = new Float64Array(graph.edges.length)
+  // Where the neighbor stands in the row of the node, and how many edges lead
+  // to it.
+  const slot = new Int32Array(size)
+  const copies = new Int32Array(size)
+  for (let node = 0; node < size; node += 1) {
+    const end = neighbors.offsets[node + 1]
+    for (let i = neighbors.offsets[node]; i < end; i += 1) {
+      slot[neighbors.targets[i]] = i
+      copies[neighbors.targets[i]] = 0
+    }
+    for (let i = all.offsets[node]; i < all.offsets[node + 1]; i += 1)
+      copies[all.targets[i]] += 1
+    for (let i = all.offsets[node]; i < all.offsets[node + 1]; i += 1) {
+      const target = all.targets[i]
+      if (target !== node)
+        sums[all.edges[i]] += arcSums[slot[target]] / copies[target]
+    }
+  }
+  const scale = size > 1 && samples > 0 ? 1 / samples / (size - 1) : 0
+  return Object.freeze({
+    scores: Object.freeze(
+      samples === 0
+        ? []
+        : graph.edges.map(({ id }, index) =>
+            Object.freeze({ edgeId: id, betweenness: sums[index] * scale })
+          )
+    ),
+    ...details
+  })
+}
+
+/** Adds up the shares of the shortest routes from the sampled nodes. */
+function searchRoutes(
+  graph: GraphSnapshot,
+  options: BetweennessEstimateOptions,
+  withArcs: boolean
+): {
+  nodeSums: Float64Array
+  /** One sum per entry of `neighbors`. Empty unless asked for. */
+  arcSums: Float64Array
+  neighbors: ReturnType<typeof readNeighbors>
+  details: Omit<BetweennessEstimateResult, 'scores'>
+} {
   const {
     direction = 'out',
     samples = 256,
@@ -79,7 +173,8 @@ export function estimateBetweenness(
     invalid('maxEdgeVisits')
 
   const size = graph.nodes.length
-  const { offsets, targets } = readArcs(graph, direction)
+  const neighbors = readNeighbors(graph, direction)
+  const { offsets, targets } = neighbors
   const random = createSeededRandom(seed)
   const starts = Int32Array.from({ length: size }, (_, index) => index)
   const planned = Math.min(samples, size)
@@ -89,6 +184,7 @@ export function estimateBetweenness(
   const paths = new Float64Array(size)
   const share = new Float64Array(size)
   const sums = new Float64Array(size)
+  const arcSums = new Float64Array(withArcs ? targets.length : 0)
   let edgeVisits = 0
   let finished = 0
   for (; finished < planned; finished += 1) {
@@ -116,10 +212,11 @@ export function estimateBetweenness(
         if (distance[target] === next) paths[target] += paths[node]
       }
     }
-    // The way back inspects the same entries again.
-    const fits = edgeVisits + 2 * visits <= maxEdgeVisits
+    // The way back inspects the same entries again, and once more for edges.
+    visits *= withArcs ? 3 : 2
+    const fits = edgeVisits + visits <= maxEdgeVisits
     if (fits) {
-      edgeVisits += 2 * visits
+      edgeVisits += visits
       for (let cursor = length - 1; cursor > 0; cursor -= 1) {
         const node = queue[cursor]
         const next = distance[node] + 1
@@ -132,6 +229,16 @@ export function estimateBetweenness(
         share[node] = sum
         sums[node] += sum
       }
+      if (withArcs)
+        for (let cursor = 0; cursor < length; cursor += 1) {
+          const node = queue[cursor]
+          const next = distance[node] + 1
+          for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
+            const target = targets[i]
+            if (distance[target] === next)
+              arcSums[i] += (paths[node] / paths[target]) * (1 + share[target])
+          }
+        }
     }
     for (let cursor = 0; cursor < length; cursor += 1) {
       const node = queue[cursor]
@@ -142,45 +249,17 @@ export function estimateBetweenness(
     if (!fits) break
   }
 
-  const scale =
-    size > 2 && finished > 0 ? size / finished / ((size - 1) * (size - 2)) : 0
-  return Object.freeze({
-    scores: Object.freeze(
-      finished === 0
-        ? []
-        : graph.nodes.map(({ id }, index) =>
-            Object.freeze({ nodeId: id, betweenness: sums[index] * scale })
-          )
-    ),
-    samples: finished,
-    exact: finished === size,
-    status: finished === planned ? 'complete' : 'edges',
-    edgeVisits,
-    seed,
-    graphVersion: graph.version
-  })
-}
-
-/** The distinct neighbors of every node in compressed rows. */
-function readArcs(
-  graph: GraphSnapshot,
-  direction: TraversalDirection
-): { offsets: Int32Array; targets: Int32Array } {
-  const { size, arcs } = readTopology(graph)
-  const all = arcs(direction)
-  const offsets = new Int32Array(size + 1)
-  const targets = new Int32Array(all.targets.length)
-  const seen = new Int32Array(size).fill(-1)
-  let end = 0
-  for (let node = 0; node < size; node += 1) {
-    seen[node] = node
-    for (let i = all.offsets[node]; i < all.offsets[node + 1]; i += 1) {
-      const target = all.targets[i]
-      if (seen[target] === node) continue
-      seen[target] = node
-      targets[end++] = target
+  return {
+    nodeSums: sums,
+    arcSums,
+    neighbors,
+    details: {
+      samples: finished,
+      exact: finished === size,
+      status: finished === planned ? 'complete' : 'edges',
+      edgeVisits,
+      seed,
+      graphVersion: graph.version
     }
-    offsets[node + 1] = end
   }
-  return { offsets, targets }
 }

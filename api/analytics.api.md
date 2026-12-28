@@ -30,6 +30,14 @@ interface AnalysisStyleOptions {
         minimum: number,
         maximum: number
     ];
+    readonly edgeWidths?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly width?: readonly [
+        minimum: number,
+        maximum: number
+    ];
     readonly colorScheme?: 'dark' | 'light';
     readonly colors?: readonly string[];
     readonly otherColor?: string;
@@ -40,12 +48,14 @@ interface AnalysisStyles {
     readonly styleRules: {
         readonly edges: readonly {
             readonly appearance: (edge: {
+                readonly id?: GraphId;
                 readonly source: GraphId;
                 readonly target: GraphId;
             }) => {
                 readonly edge: {
                     readonly opacity?: number;
                     readonly stroke?: string;
+                    readonly strokeWidth?: number;
                 };
             } | null;
             readonly id: string;
@@ -89,6 +99,49 @@ interface BetweennessEstimateResult {
 interface BetweennessScore {
     readonly nodeId: GraphId;
     readonly betweenness: number;
+}
+
+// BipartiteOptions
+interface BipartiteOptions {
+    readonly projection: 'undirected';
+}
+
+// BipartiteResult
+type BipartiteResult = {
+    readonly graphVersion: number;
+} & ({
+    readonly bipartite: false;
+    readonly oddCycle: TraversalPath;
+} | {
+    readonly bipartite: true;
+    readonly sides: readonly [
+        readonly GraphId[],
+        readonly GraphId[]
+    ];
+});
+
+// ClusteringNode
+interface ClusteringNode {
+    readonly nodeId: GraphId;
+    readonly neighbors: number;
+    readonly triangles: number;
+    readonly coefficient: number;
+}
+
+// ClusteringOptions
+interface ClusteringOptions {
+    readonly projection: 'undirected';
+    readonly maxEdgeVisits?: number;
+}
+
+// ClusteringResult
+interface ClusteringResult {
+    readonly nodes: readonly ClusteringNode[];
+    readonly average: number | null;
+    readonly transitivity: number | null;
+    readonly status: 'complete' | 'edges';
+    readonly edgeVisits: number;
+    readonly graphVersion: number;
 }
 
 // Community
@@ -180,6 +233,17 @@ type DependencyCycleRoute = TraversalPath & {
     readonly componentIndex: number;
 };
 
+// EdgeBetweennessEstimateResult
+interface EdgeBetweennessEstimateResult extends Omit<BetweennessEstimateResult, 'scores'> {
+    readonly scores: readonly EdgeBetweennessScore[];
+}
+
+// EdgeBetweennessScore
+interface EdgeBetweennessScore {
+    readonly edgeId: GraphId;
+    readonly betweenness: number;
+}
+
 // EdgeFlow
 interface EdgeFlow {
     readonly edgeId: GraphId;
@@ -187,6 +251,26 @@ interface EdgeFlow {
     readonly toId: GraphId;
     readonly flow: number;
     readonly capacity: number;
+}
+
+// EigenvectorCentralityOptions
+interface EigenvectorCentralityOptions<EdgeData = unknown> extends IterativeAnalysisOptions<EdgeData> {
+    readonly direction?: TraversalDirection;
+    readonly tolerance?: number;
+}
+
+// EigenvectorCentralityResult
+interface EigenvectorCentralityResult {
+    readonly scores: readonly {
+        readonly nodeId: GraphId;
+        readonly score: number;
+    }[];
+    readonly iterations: number;
+    readonly edgeVisits: number;
+    readonly residual: number | null;
+    readonly converged: boolean;
+    readonly status: AnalysisStatus;
+    readonly graphVersion: number;
 }
 
 // FindPathsOptions
@@ -575,6 +659,33 @@ interface PageRankResult {
 // PathSearchStatus
 type PathSearchStatus = 'complete' | 'edges' | 'exhausted';
 
+// SimilarNodes
+interface SimilarNodes {
+    readonly nodeIds: readonly [
+        GraphId,
+        GraphId
+    ];
+    readonly similarity: number;
+    readonly shared: number;
+}
+
+// SimilarNodesOptions
+interface SimilarNodesOptions {
+    readonly nodeId?: GraphId;
+    readonly direction?: TraversalDirection;
+    readonly minSimilarity?: number;
+    readonly maxPairs?: number;
+    readonly maxEdgeVisits?: number;
+}
+
+// SimilarNodesResult
+interface SimilarNodesResult {
+    readonly pairs: readonly SimilarNodes[];
+    readonly status: 'complete' | 'edges';
+    readonly edgeVisits: number;
+    readonly graphVersion: number;
+}
+
 // SpanningForestComponent
 interface SpanningForestComponent {
     readonly nodeIds: readonly GraphId[];
@@ -737,6 +848,12 @@ interface WhatIfScenario {
     readonly removedEdgeIds?: readonly GraphId[];
 }
 
+// analyzeBipartite
+function analyzeBipartite(graph: GraphSnapshot, options: BipartiteOptions): BipartiteResult;
+
+// analyzeClustering
+function analyzeClustering(graph: GraphSnapshot, options: ClusteringOptions): ClusteringResult;
+
 // analyzeCriticalPath
 function analyzeCriticalPath<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>, options: CriticalPathOptions<NodeData>): CriticalPathResult;
 
@@ -786,11 +903,20 @@ function createWeaklyConnectedComponents<NodeData = unknown, EdgeData = unknown>
 // detectCommunities
 function detectCommunities<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, options: CommunityOptions<E>): CommunityResult;
 
+// eigenvectorCentrality
+function eigenvectorCentrality<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, options?: EigenvectorCentralityOptions<E>): EigenvectorCentralityResult;
+
 // estimateBetweenness
 function estimateBetweenness(graph: GraphSnapshot, options?: BetweennessEstimateOptions): BetweennessEstimateResult;
 
+// estimateEdgeBetweenness
+function estimateEdgeBetweenness(graph: GraphSnapshot, options?: BetweennessEstimateOptions): EdgeBetweennessEstimateResult;
+
 // findPaths
 function findPaths<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, sourceId: GraphId, targetId: GraphId, options?: FindPathsOptions<E>): FindPathsResult | null;
+
+// findSimilarNodes
+function findSimilarNodes(graph: GraphSnapshot, options?: SimilarNodesOptions): SimilarNodesResult;
 
 // getMandatoryIntermediatesStaleness
 function getMandatoryIntermediatesStaleness(result: Extract<MandatoryIntermediatesResult, {

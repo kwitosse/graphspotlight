@@ -74,6 +74,13 @@ You don't need to supply positions. With `graphUpdatePolicy="preserve"`, new nod
 appear next to their neighbors, and the nodes, selection and camera that are already
 there stay in place.
 
+Starting from nothing? This makes a small app with a working graph, also for Vue,
+Svelte, Angular and plain TypeScript:
+
+```sh
+npm create graphspotlight@latest
+```
+
 Continue with the [React guide](docs/getting-started/react.md) or the
 [TypeScript guide](docs/getting-started/vanilla.md). You can also
 [edit the TypeScript starter online](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla).
