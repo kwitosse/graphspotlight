@@ -1,0 +1,36 @@
+{
+  "name": "create-graphspotlight",
+  "version": "0.1.0",
+  "description": "Starts a small app that draws an interactive graph, with React, Vue, Svelte, Angular or plain TypeScript",
+  "keywords": [
+    "graphspotlight",
+    "create",
+    "starter",
+    "template",
+    "graph-visualization",
+    "network-graph"
+  ],
+  "license": "MIT",
+  "author": "GraphSpotlight contributors",
+  "homepage": "https://graphspotlight.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "create"
+  },
+  "type": "module",
+  "bin": {
+    "create-graphspotlight": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "templates",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepack": "node build.mjs"
+  }
+}

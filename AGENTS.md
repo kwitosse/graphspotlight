@@ -22,7 +22,7 @@ graphs. It does not own the application's data, detail panels, or business logic
   `node examples/vanilla/documentation-references/scripts/dataset.mjs`, then
   `pnpm format:write`. `pnpm docs:build` and `pnpm docs:api:check` need a
   committed tree.
-- `packages/*/GUIDE.md` is generated. Edit `scripts/agent-docs/` and
+- `packages/*/GUIDE.md` and `skills/` are generated. Edit `scripts/agent-docs/` and
   `docs/guides/common-tasks.md` instead.
 - A new public export needs evidence in Storybook. After `pnpm build`,
   `node scripts/storybook-generate.mjs` prints how many exports lack it.

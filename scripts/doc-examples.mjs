@@ -198,7 +198,8 @@ export function checkExamples(blocks, { installed } = {}) {
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     moduleDetection: ts.ModuleDetectionKind.Force,
     jsx: ts.JsxEmit.ReactJSX,
-    types: ['node'],
+    // Vite's types know `import.meta.hot`, as in the apps that we show.
+    types: ['node', path.join(root, 'node_modules/vite/client')],
     typeRoots: [path.join(base, 'node_modules/@types')],
     ...(installed ? {} : { paths })
   }
