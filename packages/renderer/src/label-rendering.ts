@@ -1429,7 +1429,42 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     )
       names?.add(sizeAt(at))
   }
+  if (clear === undefined && context.clipToViewport !== false)
+    slideIntoView(labels, width)
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })
+}
+
+/** Between a name and the side of the view or its neighbor, in CSS pixels. */
+const SIDE_ROOM = 4
+
+/**
+ * Moves names that the left or right side of the view would cut as far inward
+ * as their neighbors allow. Which names show stays the same. A name leaves the
+ * view together with its node, so it never jumps while the camera moves.
+ */
+function slideIntoView(labels: PositionedRenderLabel[], width: number): void {
+  labels.forEach((label, i) => {
+    const { x, y } = label.screenPoint
+    const side = x < width / 2 ? 1 : -1
+    const half = label.textLayout.width / 2 + SIDE_ROOM
+    let shift = half - Math.abs(side > 0 ? x : width - x)
+    if (shift <= 0 || !isPlainNodeLabel(label)) return
+    for (const { screenPoint, textLayout, screenExtent } of labels) {
+      const size = screenExtent ?? textLayout
+      const away = (screenPoint.x - x) * side
+      if (
+        away > 0 &&
+        Math.abs(screenPoint.y - y) <
+          (size.height + label.textLayout.height) / 2 + SIDE_ROOM
+      )
+        shift = Math.min(shift, away - half - size.width / 2)
+    }
+    if (shift > 0)
+      labels[i] = Object.freeze({
+        ...label,
+        screenPoint: Object.freeze({ x: x + shift * side, y })
+      })
+  })
 }
 
 /**

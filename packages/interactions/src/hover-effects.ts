@@ -6,8 +6,18 @@ import type {
   PickResult,
   ViewportState
 } from '@graphspotlight/renderer'
-import type { NeighborhoodHighlightMode } from './highlight.js'
-import type { EdgeTooltipEvent, NodeTooltipEvent } from './pointer-events.js'
+import {
+  createHighlightState,
+  highlightNeighborhood,
+  highlightToInteractionRenderState,
+  type NeighborhoodHighlightMode
+} from './highlight.js'
+import { isGraphKeyTarget } from './item-list.js'
+import {
+  tooltipEventFromPick,
+  type EdgeTooltipEvent,
+  type NodeTooltipEvent
+} from './pointer-events.js'
 
 /** The hovered or keyboard-focused node or edge a tooltip describes. */
 export type GraphTooltipItem<N = unknown, E = unknown> =
@@ -115,6 +125,20 @@ export interface GraphHoverEffectHooks<N = unknown, E = unknown> {
   readonly showsDefaultText?: () => boolean
 }
 
+/**
+ * What the code that loads later needs from the first download. An import from
+ * there would make esbuild split the first download into more files, which
+ * compress worse.
+ */
+const tools = {
+  createHighlightState,
+  highlightNeighborhood,
+  highlightToInteractionRenderState,
+  isGraphKeyTarget,
+  tooltipEventFromPick
+}
+export type GraphHoverTools = typeof tools
+
 // Kept after loading, so that later graphs start without a delay.
 let detailsModule: typeof import('./hover-details.js') | undefined
 
@@ -150,7 +174,8 @@ export function createGraphHoverEffects<N, E>(
         surface,
         host,
         options,
-        hooks
+        hooks,
+        tools
       )
       if (!isNew) details.refresh()
       if (hovered) details.hover(hovered)
