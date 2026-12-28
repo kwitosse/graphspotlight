@@ -159,13 +159,16 @@ export function attachGraphHistory<NodeData, EdgeData>(
   let returning: Camera | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
 
+  function toValue(name: string, value: unknown): unknown {
+    if (name !== 'path') return value
+    // An open panel without both ends shows nothing yet.
+    const { isOpen, ends } = value as PathPart
+    return isOpen && !ends.includes(null) ? value : CLOSED
+  }
   function readValues(): HistoryValues {
     const values: Record<string, unknown> = {}
     for (const [name, part] of getViewParts(engine))
-      if (tracks(partOf(name))) values[name] = part.read()
-    const path = values.path as PathPart | undefined
-    // An open panel without both ends shows nothing yet.
-    if (path && (!path.isOpen || path.ends.includes(null))) values.path = CLOSED
+      if (tracks(partOf(name))) values[name] = toValue(name, part.read())
     if (tracks('hidden')) values.hidden = engine.getHiddenItems()
     if (tracks('selection')) {
       const { selectedNodeIds, selectedEdgeIds } = engine.getInteractionState()
@@ -247,14 +250,17 @@ export function attachGraphHistory<NodeData, EdgeData>(
     }
     const now = readValues()
     // Steps from before a control appeared get what it shows at first.
-    const added = Object.fromEntries(
-      Object.entries(now).filter(([name]) => !(name in known))
-    )
-    if (Object.keys(added).length > 0)
+    const added = [...getViewParts(engine)]
+      .filter(([name]) => name in now && !(name in known))
+      .map(([name, { first }]) => [name, toValue(name, first)] as const)
+    if (added.length > 0) {
+      const first = Object.fromEntries(added)
+      known = { ...first, ...known }
       steps = steps.map((step) => ({
         ...step,
-        view: { ...added, ...step.view }
+        view: { ...first, ...step.view }
       }))
+    }
     // A control that appears or goes away is no step of a person.
     const name = Object.keys(now).find(
       (name) => name in known && !isSameValue(known[name], now[name])

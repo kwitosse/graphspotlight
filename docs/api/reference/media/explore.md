@@ -398,7 +398,8 @@ export function CallPaths() {
 }
 ```
 
-The shortest path comes first, and two buttons lead through the others. The list below
+The shortest path comes first, and two buttons lead through the others. On narrow
+screens, the panel then sits along the bottom. The list below
 names every node on the way. If there is no path, the panel says why: nothing connects
 the two, the shortest one has too many steps, it only leads against the arrows, or a
 filter hides a part of it.
@@ -439,6 +440,9 @@ or moved the view.
 <GraphHistory />
 ```
 
+The arrows are in the middle of the upper edge. In a tree that would cover the root, so
+choose a corner as `position` there.
+
 Small moves of the camera belong to the step before them. After going back, something
 new replaces the later steps. With the focus on the graph, the keys `<` and `>` do the
 same as the arrows.
@@ -464,9 +468,13 @@ The state is plain JSON, so you can store it next to a
 [saved view](../concepts/saved-views.md). Restore the saved view first, then the steps:
 
 ```ts
-history.setState(stored)
-// Shows the graph as it was in that step.
-history.goTo(stored.current)
+import type { GraphHistoryRef, GraphHistoryState } from '@graphspotlight/react'
+
+export function restore(steps: GraphHistoryRef, stored: GraphHistoryState) {
+  steps.setState(stored)
+  // Shows the graph as it was in that step.
+  steps.goTo(stored.current)
+}
 ```
 
 <a href="../../storybook/?path=/story/react-building-blocks--exploration-history" target="_self">Try

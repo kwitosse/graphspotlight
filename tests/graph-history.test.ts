@@ -8,6 +8,7 @@ import { createEditHistory } from '@graphspotlight/editing'
 import {
   attachGraphFilter,
   attachGraphHistory,
+  attachGraphNeighborhood,
   attachGraphPathFinder,
   createGraphEngine,
   type GraphEngine,
@@ -244,6 +245,18 @@ describe('attachGraphHistory', () => {
       'Stock'
     ])
     expect(selected()).toEqual(['api'])
+  })
+
+  it('knows a control that appeared after the last frame', async () => {
+    await attach({ parts: ['focus'] })
+    // The graph rests, so nothing is drawn when the control appears.
+    const focus = attachGraphNeighborhood(engine, { nodeId: null })
+    focus.update({ nodeId: 'web' })
+    engine.render()
+    await settle()
+    expect(names()).toEqual(['Start', 'Focused on Web'])
+    history.back()
+    expect(nodesOf(engine)).toBe('web api orders stock')
   })
 
   it('leaves the edits of an editor alone', async () => {

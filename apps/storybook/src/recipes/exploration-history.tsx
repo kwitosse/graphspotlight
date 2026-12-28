@@ -123,7 +123,11 @@ export function AnimalTree() {
         ariaLabel="Animals"
         style={{ width: '100%', height: 600 }}
       >
-        <GraphHistory ref={history} onHistoryChange={setState} />
+        <GraphHistory
+          position="top-left"
+          ref={history}
+          onHistoryChange={setState}
+        />
         <GraphFilter facets={facets} />
         <GraphNeighborhood
           nodeId={nodeId}
@@ -134,7 +138,7 @@ export function AnimalTree() {
         <GraphControls />
       </Graph>
       <output aria-label="Current step">
-        {state?.steps[state.current]?.name ?? 'Start'}
+        {state?.steps[state.current]?.name ?? 'Loading'}
       </output>
     </>
   )

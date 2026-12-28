@@ -7,7 +7,12 @@ export interface ViewPart<Value = unknown> {
   write(value: Value): void
 }
 
-const registry = new WeakMap<object, Map<string, ViewPart>>()
+interface KnownPart extends ViewPart {
+  /** The value when it appeared. The graph need not draw a frame for that. */
+  readonly first: unknown
+}
+
+const registry = new WeakMap<object, Map<string, KnownPart>>()
 
 /**
  * Whoever keeps a part of the view registers it here, so that a control can
@@ -20,16 +25,16 @@ export function setViewPart<Value>(
   name: string,
   part: ViewPart<Value>
 ): () => void {
-  const parts = registry.get(engine) ?? new Map<string, ViewPart>()
+  const parts = registry.get(engine) ?? new Map<string, KnownPart>()
   registry.set(engine, parts)
   // A graph can have several legends.
   let free = name
   for (let count = 2; parts.has(free); count++) free = `${name} ${count}`
-  parts.set(free, part as ViewPart)
+  parts.set(free, { ...(part as ViewPart), first: part.read() })
   return () => {
     parts.delete(free)
   }
 }
 
-export const getViewParts = (engine: object): ReadonlyMap<string, ViewPart> =>
-  registry.get(engine) ?? new Map<string, ViewPart>()
+export const getViewParts = (engine: object): ReadonlyMap<string, KnownPart> =>
+  registry.get(engine) ?? new Map<string, KnownPart>()

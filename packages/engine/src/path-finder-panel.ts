@@ -12,6 +12,8 @@ import { searchPaths, type FoundPath } from './path-search.js'
 
 /** Moving a node changes the view with every frame. */
 const REFRESH_MS = 120
+/** Below this width, a path and its list go below each other. */
+const NARROW = 480
 
 /** What the search has found. */
 type Outcome =
@@ -452,7 +454,23 @@ export function createPathPanel<NodeData, EdgeData>(
           `Path ${part.index + 1} of ${count}`)
         : ''
     drawRows(rows)
-    placeList(panel, element, graphSurface(engine))
+    const surface = graphSurface(engine)
+    if (rows.length > 0 && width < NARROW && surface?.contains(element))
+      placeAtBottom(surface)
+    else placeList(panel, element, surface)
+  }
+
+  /** On a phone, a path and its list both need room. */
+  function placeAtBottom(surface: HTMLElement): void {
+    const at = element.getBoundingClientRect()
+    const area = surface.getBoundingClientRect()
+    const { style } = panel
+    style.top = 'auto'
+    style.right = 'auto'
+    style.left = `${area.left + 8 - at.left}px`
+    style.bottom = `${at.bottom - area.bottom + 8}px`
+    style.width = `${area.width - 16}px`
+    style.maxHeight = `${area.height * 0.4}px`
   }
 
   /** The names of the edges in one step. */

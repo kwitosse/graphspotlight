@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Page } from '@playwright/test'
 
 const open = async (page: Page, story: string) => {
   const errors: string[] = []
@@ -115,7 +115,11 @@ test('describes the graph for screen readers and everyone', async ({
   await expect(graph).toHaveAccessibleDescription(
     '8 nodes and 7 edges. 1 group: Coast (2 nodes). Most connected: Millbrook (3 edges), Easton (3 edges). Most arrows point right. The longest chain has 5 steps, from Springwell to Sandy Bay.'
   )
-  await expect(page.getByText(/^8 nodes and 7 edges\. 1 group/)).toBeVisible()
+  // The text of the graph itself is for screen readers only.
+  const text = page
+    .getByText(/^8 nodes and 7 edges\. 1 group/)
+    .filter({ visible: true })
+  await expect(text).toBeVisible()
   await graph.getByRole('button', { name: 'Coast', exact: true }).click()
   await expect(graph).toHaveAccessibleDescription(/Coast \(closed, 2 nodes\)/)
   await page.getByLabel('Show the text to everyone').uncheck()
@@ -146,4 +150,27 @@ test('works without React', async ({ page }) => {
   )
   await expect(page.getByText(/^7 Orte und 8 Wege\./)).toBeVisible()
   expect(errors).toEqual([])
+})
+
+test.describe('on a phone', () => {
+  const { viewport, userAgent, deviceScaleFactor } = devices['iPhone 13']
+  test.use({ viewport, userAgent, deviceScaleFactor, hasTouch: true })
+
+  test('keeps the path in view above its list', async ({ page }) => {
+    const errors = await open(page, 'find-path')
+    await page
+      .getByRole('button', { name: 'From the website to the ledger' })
+      .tap()
+    const graph = graphOf(page, 'Calls between services')
+    const finder = graph.getByRole('group', { name: 'Find path' })
+    await expect(finder).toContainText('Path 1 of 2')
+    const area = (await graph.boundingBox())!
+    await expect
+      .poll(async () => (await finder.boundingBox())!.y)
+      .toBeGreaterThan(area.y + area.height / 2)
+    const box = (await finder.boundingBox())!
+    expect(box.width).toBeGreaterThan(area.width - 40)
+    expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height)
+    expect(errors).toEqual([])
+  })
 })

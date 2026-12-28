@@ -398,7 +398,8 @@ export function CallPaths() {
 }
 ```
 
-The shortest path comes first, and two buttons lead through the others. The list below
+The shortest path comes first, and two buttons lead through the others. On narrow
+screens, the panel then sits along the bottom. The list below
 names every node on the way. If there is no path, the panel says why: nothing connects
 the two, the shortest one has too many steps, it only leads against the arrows, or a
 filter hides a part of it.
@@ -438,6 +439,9 @@ or moved the view.
 ```tsx
 <GraphHistory />
 ```
+
+The arrows are in the middle of the upper edge. In a tree that would cover the root, so
+choose a corner as `position` there.
 
 Small moves of the camera belong to the step before them. After going back, something
 new replaces the later steps. With the focus on the graph, the keys `<` and `>` do the
