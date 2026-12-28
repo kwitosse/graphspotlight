@@ -1,3 +1,4 @@
+import { ServerPath2D } from './canvas-tools.js'
 import type { CanvasImageCache } from './image-assets.js'
 import { warnLater, warnOnce, warnUndrawableColor } from './color-warning.js'
 import type {
@@ -416,9 +417,10 @@ const canvasPaths = new Map<string, Path2D>()
 function canvasPath(data: string): Path2D | null {
   let path = canvasPaths.get(data)
   if (path) return path
-  if (typeof Path2D !== 'function') return null
+  const PathClass = ServerPath2D ?? globalThis.Path2D
+  if (!PathClass) return null
   if (canvasPaths.size >= 1024) canvasPaths.clear()
-  path = new Path2D(data)
+  path = new PathClass(data)
   canvasPaths.set(data, path)
   return path
 }

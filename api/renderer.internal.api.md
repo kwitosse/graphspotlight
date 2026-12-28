@@ -10,6 +10,12 @@ Entry point: @hidden
 // CARD_ATTRIBUTE
 const CARD_ATTRIBUTE = "data-graphspotlight-card";
 
+// CanvasTools
+interface CanvasTools {
+    readonly ruler: CanvasRenderingContext2D;
+    readonly Path2D?: typeof Path2D;
+}
+
 // ContourGrid
 interface ContourGrid {
     readonly values: Float32Array;
@@ -40,6 +46,22 @@ interface FilledArea {
     readonly height: number;
     readonly fill: string;
     readonly opacity?: number;
+}
+
+// FontFile
+class FontFile {
+    readonly family: string;
+    readonly weight: number;
+    readonly unitsPerEm: number;
+    readonly ascent: number;
+    readonly descent: number;
+    readonly middle: number;
+    readonly box: readonly number[];
+    readonly glyphOf: (code: number) => number;
+    readonly characterIds: readonly number[] | null;
+    static read(source: ArrayBuffer | Uint8Array): Promise<FontFile>;
+    widthOf(glyph: number): number;
+    subset(glyphs: Iterable<number>): FontProgram;
 }
 
 // GRAPHORA_STYLE_ATTRIBUTE
@@ -412,11 +434,23 @@ function screenToWorld(viewport: ViewportState, point: ScreenPoint): WorldPoint;
 // selfLoopExtents @hidden
 function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number): SceneExtentItem[];
 
+// setCanvasTools
+function setCanvasTools(tools: CanvasTools | null): void;
+
 // setViewport
 function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;
 
 // smoothRings
 function smoothRings(rings: readonly (readonly Corner[])[]): GraphSvgPathCommand[];
+
+// splitFamilies
+function splitFamilies(value: string): string[];
+
+// standardFontName
+function standardFontName(families: readonly string[], weight: number): StandardFontName;
+
+// standardFontWidth
+function standardFontWidth(name: StandardFontName, code: number): number;
 
 // textDirection @hidden
 function textDirection(text: string, wanted?: 'ltr' | 'rtl'): 'ltr' | 'rtl';
@@ -439,6 +473,9 @@ function usesFont({ theme, labels }: Pick<RenderSnapshot, 'labels' | 'theme'>, n
 // warnOnce
 function warnOnce(message: string): void;
 
+// winAnsiCode
+function winAnsiCode(character: string): number | undefined;
+
 // worldToScreen
 function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
 
@@ -449,6 +486,9 @@ function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: num
 ## Used by the exports, but not exported
 
 ```ts
+// Bytes
+type Bytes = Uint8Array<ArrayBuffer>;
+
 // ComponentDrawing
 type ComponentDrawing<N, E> = Pick<CanvasGraphRendererOptions<N, E>, 'labels' | 'visuals'>;
 
@@ -464,6 +504,12 @@ interface EdgeFans {
     readonly index: Uint32Array;
     readonly count: Uint32Array;
     readonly centerable: Uint8Array;
+}
+
+// FontProgram
+interface FontProgram {
+    readonly bytes: Bytes;
+    readonly entry: 'FontFile2' | 'FontFile3';
 }
 
 // LargeGraphTools
@@ -482,4 +528,7 @@ class NodeImages {
 
 // PolygonShape
 type PolygonShape = 'hexagon' | 'octagon' | 'pentagon' | 'triangle';
+
+// StandardFontName
+type StandardFontName = 'Courier' | 'Courier-Bold' | 'Helvetica' | 'Helvetica-Bold' | 'Times-Bold' | 'Times-Roman';
 ```

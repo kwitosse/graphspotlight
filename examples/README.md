@@ -9,6 +9,9 @@ Run from the repository root:
 pnpm examples:build
 ```
 
+The [server example](server) runs in Node.js instead. It draws a graph and puts the
+picture into an e-mail.
+
 ## Gallery
 
 The gallery is a lightweight runbook for the current examples:
