@@ -42,10 +42,17 @@ function vueProps(checker, source) {
 /** Resolve references through the built declaration entrypoints, without text matching. */
 export function connectPublicReferences(inventory, targets, workspace = root) {
   const file = (relative) => path.resolve(workspace, relative)
-  const siteKey = (node) =>
-    path.relative(workspace, node.getSourceFile().fileName) +
-    ':' +
-    node.getStart()
+  // Asked for every reference, but there are only a few hundred files.
+  const relativeNames = new Map()
+  const siteKey = (node) => {
+    const source = node.getSourceFile()
+    let name = relativeNames.get(source)
+    if (name === undefined) {
+      name = path.relative(workspace, source.fileName)
+      relativeNames.set(source, name)
+    }
+    return name + ':' + node.getStart(source)
+  }
   const program = ts.createProgram(
     [...new Set(targets.map(({ relative }) => file(relative)))],
     {

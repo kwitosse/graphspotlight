@@ -3,8 +3,9 @@
 # A download can hang without an error, so each attempt has a time limit.
 set -euo pipefail
 pnpm exec playwright install-deps "$@"
-for attempt in 1 2 3; do
-  if timeout --kill-after 5 120 pnpm exec playwright install "$@"; then exit 0; fi
-  echo "Browser download attempt $attempt failed or took over two minutes." >&2
+# It usually takes 20 seconds. The later limits leave room for a slow network.
+for seconds in 60 60 120 180; do
+  if timeout --kill-after 5 "$seconds" pnpm exec playwright install "$@"; then exit 0; fi
+  echo "Browser download failed or took over $seconds seconds." >&2
 done
 exit 1
