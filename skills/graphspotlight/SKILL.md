@@ -23,7 +23,9 @@ Look at the `package.json` of the app and pick one line:
 | No framework, or another | `npm install @graphspotlight/engine @graphspotlight/renderer @graphspotlight/interactions @graphspotlight/layouts @graphspotlight/core` | `engine/GUIDE.md`                        | [typescript.md](references/typescript.md) |
 
 Use the package manager of the app. Keep the installed version if there is one,
-and give all `@graphspotlight` packages the same version.
+and give all `@graphspotlight` packages the same version. When a recipe imports from
+another `@graphspotlight` package, for example the themes from `renderer`, install that
+one too.
 
 `GUIDE.md` belongs to the installed version, so it wins over this skill. It is long.
 Read it like this:
@@ -49,7 +51,8 @@ With server rendering, read
   `GraphSpotlight`, `GraphCanvas` or `ReactGraph` component.
 - Data is `{ nodes, edges }`. A node has `id`, `label` and your record in
   `data`. A fixed place is `position: { x, y }`, not `x` and `y` on the node.
-  An edge has `id`, `source`, `target` and `directed: true` for an arrow.
+  An edge has `id`, `source` and `target`. It is drawn as an arrow, unless you set
+  `directed: false`.
 - Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
   with `styleRules`, or with the style attribute shown under "Draw nodes as
   cards". The console names such a field once.
@@ -69,12 +72,12 @@ With server rendering, read
 
 ## 3. Choose the layout from the data
 
-| Data                                            | Layout                                          |
-| ----------------------------------------------- | ----------------------------------------------- |
-| Calls, dependencies, steps: edges point one way | `createHierarchicalLayout({ direction: 'LR' })` |
-| One root, every other node has one parent       | `createTreeLayout()`                            |
-| A network without a direction                   | `createForceLayout()`                           |
-| Places or a fixed drawing                       | `position` on every node and no layout          |
+| Data                                            | Layout                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| Calls, dependencies, steps: edges point one way | `createHierarchicalLayout({ direction: 'LR' })`                        |
+| One root, every other node has one parent       | `createTreeLayout()`. For an org chart, add `leafPlacement: 'stacked'` |
+| A network without a direction                   | `createForceLayout()`                                                  |
+| Places or a fixed drawing                       | `position` on every node and no layout                                 |
 
 ## 4. Check the result
 

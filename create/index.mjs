@@ -126,10 +126,11 @@ export async function main(args) {
     process.env.npm_config_user_agent ?? ''
   )?.[1]
   const run = manager ?? 'npm'
-  process.stdout
-    .write(`Created ${path.relative('', target) || 'the app here'}. Next:
+  const shown = path.relative('', target)
+  const enter = shown && `  cd ${/\s/.test(shown) ? `"${shown}"` : shown}\n`
+  process.stdout.write(`Created ${shown || 'the app in this folder'}. Next:
 
-${path.relative('', target) ? `  cd ${path.relative('', target)}\n` : ''}  ${run} install
+${enter}  ${run} install
   ${run} run dev
 
 Your nodes and edges go into ${template === 'angular' ? 'src/app/graph.ts' : 'src/graph.ts'}.

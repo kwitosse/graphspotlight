@@ -48,8 +48,12 @@ engine.mount(container)
 
 const detach = attachGraphInput(container, engine, renderer, {
   onSelectionChange(selection) {
+    // The second argument keeps highlighted neighbors, if you turn them on.
     engine.setInteractionState(
-      selectionToInteractionRenderState(createSelectionState(selection))
+      selectionToInteractionRenderState(
+        createSelectionState(selection),
+        engine.getInteractionState()
+      )
     )
     details.textContent = describe(selection.selectedNodeIds)
   }
