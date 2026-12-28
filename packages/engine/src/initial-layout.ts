@@ -101,7 +101,8 @@ export function startInitialLayout<NodeData, EdgeData>(
             groupPlaces: state.viewRuntime['syntheticPositions'],
             groupKey: groupViewNodeId
           },
-          visibleSize()
+          // A part need not have the shape of the view.
+          options.nodeIds ? undefined : visibleSize()
         )
         .run(input, context)
     }
