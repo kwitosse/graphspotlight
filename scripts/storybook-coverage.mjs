@@ -138,9 +138,11 @@ export async function typeEvidenceErrors(map, workspace = root) {
                 'examples/angular/basic/src/main.ts': 'angular-basic',
                 'examples/angular/building-blocks/src/main.ts':
                   'angular-building-blocks',
+                'examples/angular/node-cards/src/main.ts': 'angular-node-cards',
                 'examples/svelte/basic/src/demo-bindings.ts': 'svelte-basic',
                 'examples/svelte/building-blocks/src/graphs.ts':
-                  'svelte-building-blocks'
+                  'svelte-building-blocks',
+                'examples/svelte/node-cards/src/tables.ts': 'svelte-node-cards'
               }[proof.source] ===
                 proof.story?.replace('integration-demos--', '')) &&
             scenario?.kind === 'demo' &&

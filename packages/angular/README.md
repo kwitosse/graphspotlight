@@ -65,6 +65,23 @@ blank. Keep `graph` outside of values that change: a new object loads the data
 again. The [quickstart](https://graphspotlight.dev/docs/getting-started/angular.html)
 adds a layout and your own data.
 
+## Draw nodes with your own components
+
+Import `GraphNodeDirective` and write a template inside the graph:
+
+```html
+<graphspotlight-graph [graph]="graph">
+  <ng-template graphspotlightNode let-node>
+    <div class="card" [class.selected]="node.selected">{{ node.label }}</div>
+  </ng-template>
+</graphspotlight-graph>
+```
+
+The graph measures the content and keeps the cards apart. Cards can be dragged, and
+their buttons and links keep working. Mark a row with `[graphspotlightRow]` from
+`GraphRowDirective`, and an edge can connect to it. See
+[your own components](../../docs/concepts/svelte-angular.md#draw-nodes-with-your-own-components).
+
 ## Inputs, outputs and lifecycle
 
 `graph` is a required signal input. Pass a new `RawGraph` object for each

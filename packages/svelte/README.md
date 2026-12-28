@@ -59,6 +59,20 @@ blank. Keep `graph` outside of values that change: a new object loads the data
 again. The [quickstart](https://graphspotlight.dev/docs/getting-started/svelte.html)
 adds a layout and your own data.
 
+## Draw nodes with your own components
+
+```svelte
+<Graph {graph}>
+  {#snippet node({ label, selected })}
+    <div class={['card', { selected }]}>{label}</div>
+  {/snippet}
+</Graph>
+```
+
+The graph measures the content and keeps the cards apart. Cards can be dragged, and
+their buttons and links keep working. Wrap a row in `GraphRow`, and an edge can connect
+to it. See [your own components](../../docs/concepts/svelte-angular.md#draw-nodes-with-your-own-components).
+
 ## Props, callbacks and lifecycle
 
 `graph` is a required `RawGraph` prop. Pass a new graph object for each

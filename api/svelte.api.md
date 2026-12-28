@@ -394,6 +394,16 @@ interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly groupId?: string;
 }
 
+// GraphNodeContent
+interface GraphNodeContent<NodeData = unknown> {
+    readonly id: GraphId;
+    readonly label: string | null;
+    readonly data: NodeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+    readonly pinned: boolean;
+}
+
 // GraphNodeDoubleClickEvent
 interface GraphNodeDoubleClickEvent<N = unknown> {
     readonly nodeId: GraphId;
@@ -518,6 +528,10 @@ interface GraphProps {
     readonly defaultCollapsedNodeIds?: readonly GraphId[];
     readonly collapseControls?: boolean;
     readonly children?: Snippet;
+    readonly node?: Snippet<[
+        GraphNodeContent<any>
+    ]>;
+    readonly selectedRow?: GraphRowTarget | null;
     readonly interactive?: GraphInputPolicy | boolean;
     readonly cursorFeedback?: boolean;
     readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors'];
@@ -541,6 +555,7 @@ interface GraphProps {
     readonly ondragGroupReject?: (reason: string) => void;
     readonly onregionChange?: (event: GraphRegionEvent) => void;
     readonly onselectionChange?: (selection: SelectionState) => void;
+    readonly onselectedRowChange?: (row: GraphRowTarget | null, path: GraphRowPath | null) => void;
     readonly onpinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void;
     readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void;
     readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;
@@ -563,6 +578,29 @@ interface GraphRegionEvent {
     readonly edgeHits?: number;
     readonly checks?: number;
     readonly selectionOutcome?: 'applied' | 'none' | 'proposed' | 'unknown';
+}
+
+// GraphRow @experimental
+const GraphRow: Component<GraphRowProps>;
+
+// GraphRowPath
+interface GraphRowPath {
+    readonly rows: readonly GraphRowTarget[];
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphRowProps @experimental
+interface GraphRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'> {
+    readonly id: string;
+    readonly selectable?: boolean;
+    readonly children?: Snippet;
+}
+
+// GraphRowTarget
+interface GraphRowTarget {
+    readonly nodeId: GraphId;
+    readonly rowId: string;
 }
 
 // GraphSearch @experimental

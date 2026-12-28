@@ -68,6 +68,20 @@ moves a node. Translate its texts with `:item-list`, or pass
 `:item-list="false"` if your app has its own keyboard access. See
 [the built-in item list](../../docs/concepts/accessibility-and-input.md#built-in-item-list).
 
+## Draw nodes with your own components
+
+```vue
+<Graph :graph="graph" style="height: 480px">
+  <template #node="{ label, selected }">
+    <div :class="['card', { selected }]">{{ label }}</div>
+  </template>
+</Graph>
+```
+
+The graph measures the content and keeps the cards apart. Cards can be dragged, and
+their buttons and links keep working. Wrap a row in `GraphRow`, and an edge can connect
+to it. See [your own components](../../docs/concepts/vue.md#draw-nodes-with-your-own-components).
+
 ## Zoom buttons, minimap, groups and trees
 
 Put `GraphControls`, `GraphMinimap` and `GraphPanel` in the slot of `Graph`.

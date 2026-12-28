@@ -195,6 +195,83 @@ showOrders() {
 [React](../guides/common-tasks.md#download-a-png). `exportSvg` returns a
 [vector document](svg-export.md).
 
+## Draw nodes with your own components
+
+In Svelte, write a snippet named `node` inside `Graph`. It draws every node:
+
+```svelte
+<script lang="ts">
+  import { Graph, type GraphNodeContent } from '@graphspotlight/svelte'
+  import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+  const layout = createHierarchicalLayout()
+  const graph = {
+    nodes: [
+      { id: 'orders', label: 'Orders' },
+      { id: 'payments', label: 'Payments' }
+    ],
+    edges: [{ source: 'orders', target: 'payments' }]
+  }
+  let restarts = $state<Record<string, number>>({})
+</script>
+
+<Graph {graph} {layout}>
+  {#snippet node({ id, label, selected }: GraphNodeContent)}
+    <div class={['card', { selected }]}>
+      <strong>{label}</strong>
+      <button onclick={() => (restarts[id] = (restarts[id] ?? 0) + 1)}>
+        Restart ({restarts[id] ?? 0})
+      </button>
+    </div>
+  {/snippet}
+</Graph>
+```
+
+In Angular, import `GraphNodeDirective` next to `GraphComponent` and write a template
+inside the graph. `restart` and `restarts` belong to your component:
+
+```html
+<graphspotlight-graph [graph]="graph()" [layout]="layout">
+  <ng-template graphspotlightNode let-node>
+    <div class="card" [class.selected]="node.selected">
+      <strong>{{ node.label }}</strong>
+      <button (click)="restart(node.id)">
+        Restart ({{ restarts()[node.id] ?? 0 }})
+      </button>
+    </div>
+  </ng-template>
+</graphspotlight-graph>
+```
+
+- The card gets `id`, `label`, `data`, `selected` and more of the node. Keep what
+  changes, such as a status, in your state and leave `graph` as it is. The card then
+  updates in place and nothing moves.
+- Dragging, clicking, hovering and the wheel work on the whole card. Buttons, links,
+  form fields and elements with `data-graphspotlight-control` keep the pointer for
+  themselves.
+- The graph measures each card, keeps the cards apart in the layout and ends the edges
+  at their border. If a card changes its size, the edges follow. The layout does not
+  run again for that.
+- Closed groups stay drawn nodes, and [image export](bitmap-export.md) leaves the cards
+  out. The cards need the Canvas renderer, which is the default.
+- Up to 200 cards are all in the document. In a larger graph, only those near the
+  visible area are.
+
+To lead edges to the rows of a card, for example from column to column of a database
+schema, name the rows in the `attributes` of the edge, such as
+`{ sourceRow: 'customer_id', targetRow: 'id' }`. In Svelte, wrap each row in
+`<GraphRow id={column}>`. In Angular, import `GraphRowDirective` and write
+`<div [graphspotlightRow]="column">`.
+
+A click on a row highlights everything that leads to it and that it leads to. To keep the
+row in your state, use `selectedRow` with `onselectedRowChange` in Svelte or
+`[(selectedRow)]` in Angular. The Svelte callback gets the path as its second
+argument, and Angular reports it in `(selectedRowPathChange)`. More is in
+[connect edges to rows](react.md#connect-edges-to-rows-inside-a-card).
+
+Open the example with table cards in [Svelte](../../svelte/node-cards/index.html) or
+[Angular](../../angular/node-cards/index.html).
+
 ## Zoom buttons, minimap, groups and trees
 
 Put the zoom buttons, the minimap and your own content inside the graph.

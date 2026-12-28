@@ -228,6 +228,7 @@ body[data-example-id] {
 body:is(
   [data-example-id='angular-basic'],
   [data-example-id$='-building-blocks'],
+  [data-example-id$='-node-cards'],
   [data-example-id='svelte-basic'],
   [data-example-id='vue-standalone-27']
 ) {
@@ -238,6 +239,7 @@ body:is(
 :is(
     [data-example-id='angular-basic'],
     [data-example-id$='-building-blocks'],
+    [data-example-id$='-node-cards'],
     [data-example-id='svelte-basic'],
     [data-example-id='vue-standalone-27']
   )
@@ -248,6 +250,7 @@ body:is(
 :is(
     [data-example-id='angular-basic'],
     [data-example-id$='-building-blocks'],
+    [data-example-id$='-node-cards'],
     [data-example-id='svelte-basic'],
     [data-example-id='vue-standalone-27']
   )
@@ -259,7 +262,8 @@ body:is(
 :is(
     [data-example-id='angular-basic'],
     [data-example-id='svelte-basic'],
-    [data-example-id$='-building-blocks']
+    [data-example-id$='-building-blocks'],
+    [data-example-id$='-node-cards']
   )
   output:not(:empty) {
   display: inline-block;
@@ -274,7 +278,8 @@ body:is(
 :is(
     [data-example-id='angular-basic'],
     [data-example-id='svelte-basic'],
-    [data-example-id$='-building-blocks']
+    [data-example-id$='-building-blocks'],
+    [data-example-id$='-node-cards']
   )
   output:not(:empty)::before {
   content: attr(aria-label) ' ';
@@ -283,6 +288,7 @@ body:is(
 [data-example-id='angular-basic'] example-app > div,
 [data-example-id='svelte-basic'] main > .graph,
 [data-example-id$='-building-blocks'] .graph,
+[data-example-id$='-node-cards'] .graph,
 [data-example-id='vue-standalone-27'] .graph,
 [data-example-id='vanilla-edge-editing'] #graph {
   box-sizing: border-box;

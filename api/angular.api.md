@@ -32,6 +32,7 @@ class GraphComponent {
     readonly pinOnDrag: import("@angular/core").InputSignal<boolean>;
     readonly rerouteOnDrag: import("@angular/core").InputSignal<ObstacleRouterOptions | boolean>;
     readonly theme: import("@angular/core").InputSignal<RenderThemeInput | undefined>;
+    readonly selectedRow: import("@angular/core").InputSignal<GraphRowTarget | null | undefined>;
     readonly interactionStyles: import("@angular/core").InputSignal<InteractionStyleInput | undefined>;
     readonly interactionStyleMode: import("@angular/core").InputSignal<InteractionStyleMode | undefined>;
     readonly highlight: import("@angular/core").InputSignal<HighlightStateInput | undefined>;
@@ -76,6 +77,8 @@ class GraphComponent {
     readonly dragGroupReject: OutputEmitterRef<string>;
     readonly regionChange: OutputEmitterRef<GraphRegionEvent>;
     readonly selectionChange: OutputEmitterRef<SelectionState>;
+    readonly selectedRowChange: OutputEmitterRef<GraphRowTarget | null>;
+    readonly selectedRowPathChange: OutputEmitterRef<GraphRowPath | null>;
     readonly pinnedNodeIdsChange: OutputEmitterRef<readonly GraphId[]>;
     readonly collapsedGroupIdsChange: OutputEmitterRef<readonly string[]>;
     readonly collapsedNodeIdsChange: OutputEmitterRef<readonly GraphId[]>;
@@ -266,6 +269,11 @@ class GraphComponent {
             "isSignal": true;
             "required": false;
         };
+        "selectedRow": {
+            "alias": "selectedRow";
+            "isSignal": true;
+            "required": false;
+        };
         "selection": {
             "alias": "selection";
             "isSignal": true;
@@ -321,9 +329,13 @@ class GraphComponent {
         "pinnedNodeIdsChange": "pinnedNodeIdsChange";
         "ready": "ready";
         "regionChange": "regionChange";
+        "selectedRowChange": "selectedRowChange";
+        "selectedRowPathChange": "selectedRowPathChange";
         "selectionChange": "selectionChange";
         "viewportChange": "viewportChange";
-    }, never, [
+    }, [
+        "nodeTemplate"
+    ], [
         "*"
     ], true, never>;
 }
@@ -1039,6 +1051,24 @@ interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly groupId?: string;
 }
 
+// GraphNodeContent
+interface GraphNodeContent<NodeData = unknown> {
+    readonly id: GraphId;
+    readonly label: string | null;
+    readonly data: NodeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+    readonly pinned: boolean;
+}
+
+// GraphNodeDirective @experimental
+class GraphNodeDirective {
+    readonly template: TemplateRef<GraphNodeTemplateContext>;
+    static ngTemplateContextGuard(_directive: GraphNodeDirective, context: unknown): context is GraphNodeTemplateContext;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphNodeDirective, never>;
+    static ɵdir: i0.ɵɵDirectiveDeclaration<GraphNodeDirective, "ng-template[graphspotlightNode]", never, {}, {}, never, never, true, never>;
+}
+
 // GraphNodeDoubleClickEvent
 interface GraphNodeDoubleClickEvent<N = unknown> {
     readonly nodeId: GraphId;
@@ -1058,6 +1088,11 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
+}
+
+// GraphNodeTemplateContext @experimental
+interface GraphNodeTemplateContext {
+    readonly $implicit: GraphNodeContent<any>;
 }
 
 // GraphPanelComponent @experimental
@@ -1259,6 +1294,39 @@ interface GraphRegionEvent {
     readonly edgeHits?: number;
     readonly checks?: number;
     readonly selectionOutcome?: 'applied' | 'none' | 'proposed' | 'unknown';
+}
+
+// GraphRowDirective @experimental
+class GraphRowDirective {
+    readonly rowId: import("@angular/core").InputSignal<string>;
+    readonly rowSelectable: import("@angular/core").InputSignal<boolean>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphRowDirective, never>;
+    static ɵdir: i0.ɵɵDirectiveDeclaration<GraphRowDirective, "[graphspotlightRow]", never, {
+        "rowId": {
+            "alias": "graphspotlightRow";
+            "isSignal": true;
+            "required": true;
+        };
+        "rowSelectable": {
+            "alias": "rowSelectable";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
+// GraphRowPath
+interface GraphRowPath {
+    readonly rows: readonly GraphRowTarget[];
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphRowTarget
+interface GraphRowTarget {
+    readonly nodeId: GraphId;
+    readonly rowId: string;
 }
 
 // GraphSearchComponent @experimental

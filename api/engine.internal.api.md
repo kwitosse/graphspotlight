@@ -7,6 +7,29 @@ Entry point: @internal
 ## Exports
 
 ```ts
+// AttachedGraphRow
+interface AttachedGraphRow {
+    update(options: GraphRowOptions): void;
+    dispose(): void;
+}
+
+// CARD_AREA_STYLE
+const CARD_AREA_STYLE = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1";
+
+// CARD_LAYER_STYLE
+const CARD_LAYER_STYLE = "position:absolute;left:0;top:0;transform-origin:0 0";
+
+// Card
+interface Card<NodeData> extends GraphNodeContent<NodeData> {
+    readonly key: string;
+    readonly x: number;
+    readonly y: number;
+    readonly opacity: number;
+    readonly focused: boolean;
+    readonly ring: string;
+    readonly placed: boolean;
+}
+
 // GraphLayerRegistrar
 interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
     addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
@@ -37,8 +60,59 @@ interface GraphPresentationUpdate {
     readonly errors: readonly unknown[];
 }
 
+// GraphRowOptions
+interface GraphRowOptions {
+    readonly id: string;
+    readonly selectable?: boolean;
+}
+
+// GraphRows
+interface GraphRows {
+    readonly subscribe: (listener: () => void) => () => void;
+    mark(key: string, rowId: string): number;
+    measure(): void;
+    touch(): void;
+    update(): void;
+    select(row: GraphRowTarget | null): void;
+    nodesSelected(ids: readonly GraphId[]): void;
+    reveal(element: HTMLElement): void;
+}
+
 // MOVE_ICON
 const MOVE_ICON = "M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2";
+
+// NodeCard
+interface NodeCard<NodeData = unknown> {
+    readonly key: string;
+    readonly node: GraphNodeContent<NodeData>;
+}
+
+// NodeCardHost
+interface NodeCardHost<NodeData = unknown> {
+    readonly cards: () => readonly NodeCard<NodeData>[];
+    attachLayer(layer: HTMLElement): () => void;
+    attachCard(key: string, element: HTMLElement): () => void;
+    keepSizes(): void;
+    updateRows(props: RowProps): void;
+    click(nodeId: GraphId | null): void;
+    nodesSelected(ids: readonly GraphId[]): void;
+    connect(engine: GraphEngine<NodeData, unknown>, layers: GraphLayerRegistrar<NodeData, unknown>, surface: HTMLElement, onNewSizes: (first: boolean) => void): () => void;
+}
+
+// NodeContentStore
+interface NodeContentStore<NodeData> {
+    readonly get: () => readonly Card<NodeData>[];
+    readonly subscribe: (listener: () => void) => () => void;
+    attach(element: HTMLElement | null): void;
+    measured(cards: ReadonlyMap<string, HTMLElement>, resized?: ReadonlySet<Element>): void;
+    keepSizes(): void;
+    readonly rows: (create: typeof createGraphRows) => GraphRows;
+    currentRows(): GraphRows | null;
+    updateRows(props: RowProps): void;
+    press(target: EventTarget | null): void;
+    click(nodeId: GraphId | null): void;
+    connect(engine: GraphEngine<NodeData, unknown>, layers: GraphLayerRegistrar<NodeData, unknown>, onNewSizes: (first: boolean) => void): () => void;
+}
 
 // NodeMover
 interface NodeMover {
@@ -57,11 +131,17 @@ interface ParentFill {
     dispose(): void;
 }
 
+// ROW_ATTRIBUTE
+const ROW_ATTRIBUTE = "data-graphspotlight-row";
+
 // ViewPart
 interface ViewPart<Value = unknown> {
     read(): Value;
     write(value: Value): void;
 }
+
+// attachGraphRow
+function attachGraphRow(element: HTMLElement, options: GraphRowOptions): AttachedGraphRow;
 
 // attachHiddenDescription @internal
 const attachHiddenDescription: <NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: GraphDescriptionOptions) => GraphDescriptionHandle;
@@ -69,11 +149,32 @@ const attachHiddenDescription: <NodeData, EdgeData>(engine: GraphEngine<NodeData
 // awaitsFirstLayout
 function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraphInput): boolean;
 
+// cardLayoutOptions
+const cardLayoutOptions: (appOwnsCamera: boolean) => GraphEngineLayoutOptions;
+
+// cardRules
+const cardRules: <NodeData, EdgeData>(rules: GraphStyleRules<NodeData, EdgeData> | undefined) => GraphStyleRules<NodeData, EdgeData>;
+
+// cardTheme
+const cardTheme: (theme: RenderThemeInput | undefined) => RenderThemeInput | undefined;
+
+// cardVisuals
+const cardVisuals: <NodeData, EdgeData>(visuals: CanvasVisualsOptions<NodeData, EdgeData> | undefined) => CanvasVisualsOptions<NodeData, EdgeData>;
+
 // centerGraphOnNode @internal
 function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, nodeId: GraphId, options?: GraphCenterOptions, onViewportChange?: (viewport: ViewportState) => void): boolean;
 
 // createGraphPins
 function createGraphPins(onChange: (pinnedNodeIds: readonly GraphId[]) => void): GraphPins;
+
+// createGraphRows
+function createGraphRows(host: RowHost): GraphRows;
+
+// createNodeCardHost
+function createNodeCardHost<NodeData = unknown>(onChange: (cards: readonly NodeCard<NodeData>[]) => void): NodeCardHost<NodeData>;
+
+// createNodeContentStore
+function createNodeContentStore<NodeData>(): NodeContentStore<NodeData>;
 
 // createNodeMover @internal
 function createNodeMover<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, button: HTMLElement, texts: () => GraphMoveTexts | undefined, onActiveChange: () => void): NodeMover;
@@ -158,5 +259,25 @@ interface GraphPinProps {
     readonly pinnedNodeIds?: readonly GraphId[] | undefined;
     readonly pinOnDrag?: boolean | undefined;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
+}
+
+// RowHost
+interface RowHost {
+    engine(): GraphEngine<unknown, unknown> | null;
+    props(): RowProps;
+    elements(): ReadonlyMap<string, HTMLElement>;
+}
+
+// RowProps
+interface RowProps {
+    readonly selectedRow?: GraphRowTarget | null;
+    readonly onSelectedRowChange?: (row: GraphRowTarget | null, path: GraphRowPath | null) => void;
+    readonly highlight?: {
+        readonly highlightedEdgeIds?: readonly GraphId[];
+        readonly highlightedNodeIds?: readonly GraphId[];
+    };
+    readonly isCurved: boolean;
+    readonly selectable: boolean;
+    readonly onReveal: (viewport: ViewportState) => void;
 }
 ```

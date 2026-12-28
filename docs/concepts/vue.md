@@ -129,6 +129,110 @@ selection and the camera stay as they are. `v-model:selection` holds
 [Common tasks](../guides/common-tasks.md) covers colors, highlights, filters and
 PNG export.
 
+## Draw nodes with your own components
+
+Fill the `node` slot of `Graph`. It draws every node:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Graph } from '@graphspotlight/vue'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+const layout = createHierarchicalLayout()
+const graph = {
+  nodes: [
+    { id: 'orders', label: 'Orders' },
+    { id: 'payments', label: 'Payments' }
+  ],
+  edges: [{ source: 'orders', target: 'payments' }]
+}
+const restarts = ref<Record<string, number>>({})
+</script>
+
+<template>
+  <Graph :graph="graph" :layout="layout" style="height: 480px">
+    <template #node="{ id, label, selected }">
+      <div :class="['card', { selected }]">
+        <strong>{{ label }}</strong>
+        <button @click="restarts[id] = (restarts[id] ?? 0) + 1">
+          Restart ({{ restarts[id] ?? 0 }})
+        </button>
+      </div>
+    </template>
+  </Graph>
+</template>
+```
+
+- The slot gets `id`, `label`, `data`, `selected` and more of the node. Keep what
+  changes, such as a status, in your state and leave `graph` as it is. The card then
+  updates in place and nothing moves.
+- Dragging, clicking, hovering and the wheel work on the whole card. Buttons, links,
+  form fields and elements with `data-graphspotlight-control` keep the pointer for
+  themselves.
+- The graph measures each card, keeps the cards apart in the layout and ends the edges
+  at their border. If a card changes its size, the edges follow. The layout does not
+  run again for that.
+- Closed groups stay drawn nodes, and [image export](bitmap-export.md) leaves the cards
+  out. The cards need the Canvas renderer, which is the default.
+- Up to 200 cards are all in the document. In a larger graph, only those near the
+  visible area are.
+
+To lead edges to the rows of a card, for example from column to column of a database
+schema, wrap each row in `GraphRow` and name the rows in the edge:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Graph, GraphRow, type GraphRowTarget } from '@graphspotlight/vue'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+const layout = createHierarchicalLayout({
+  direction: 'LR',
+  edgeRouting: 'orthogonal'
+})
+const graph = {
+  nodes: [
+    { id: 'orders', data: { columns: ['id', 'customer_id'] } },
+    { id: 'customers', data: { columns: ['id', 'name'] } }
+  ],
+  edges: [
+    {
+      source: 'orders',
+      target: 'customers',
+      attributes: { sourceRow: 'customer_id', targetRow: 'id' }
+    }
+  ]
+}
+const row = ref<GraphRowTarget | null>(null)
+</script>
+
+<template>
+  <Graph
+    v-model:selected-row="row"
+    :graph="graph"
+    :layout="layout"
+    style="height: 480px"
+  >
+    <template #node="{ id, data }">
+      <div class="table">
+        <strong>{{ id }}</strong>
+        <GraphRow v-for="name in data.columns" :id="name" :key="name">
+          {{ name }}
+        </GraphRow>
+      </div>
+    </template>
+  </Graph>
+</template>
+```
+
+A click on a row highlights everything that leads to it and that it leads to.
+`@selected-row-change` reports the row and its path. Rows on the path have the
+attribute `data-on-path`, and the selected one has `data-selected`.
+`:selectable="false"` makes a row only a place for lines. More is in
+[connect edges to rows](react.md#connect-edges-to-rows-inside-a-card). See
+[the example](../../vue/node-cards/index.html).
+
 ## Zoom buttons, minimap, groups and trees
 
 Put `GraphControls`, `GraphMinimap` and `GraphPanel` in the slot of `Graph`:
@@ -273,12 +377,13 @@ Props mirror the React `GraphProps` without the callback props: `graph`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
 `collapseControls`, `highlight`, `viewport`, `defaultViewport`, `selection`,
 `defaultSelection`, `interactive`, `cursorFeedback`, `highlightNeighbors`,
-`tooltip`, `itemList`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
+`tooltip`, `itemList`, `selectedRow`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
 or a DOM element.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:selection` (for `v-model:selection`), `selection-change`,
 `update:collapsed-group-ids`, `update:collapsed-node-ids`, `update:pinned-node-ids`,
+`update:selected-row`, `selected-row-change`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`

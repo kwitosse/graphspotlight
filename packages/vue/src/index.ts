@@ -133,4 +133,10 @@ export type {
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'
+export { GraphRow } from './node-cards.js'
+export type {
+  GraphNodeContent,
+  GraphRowPath,
+  GraphRowTarget
+} from '@graphspotlight/engine'
 export { useGraphView } from './view.js'

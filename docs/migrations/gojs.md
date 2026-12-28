@@ -19,8 +19,9 @@ the next section first.
   [simple shapes](../guides/styling.md) and 15
   [ready-made node styles](../concepts/ready-made-styles.md). Everything else is
   [your own Canvas code](../concepts/custom-canvas-visuals.md), an
-  [HTML card](../concepts/measured-html-nodes.md) or, in React, a component that
-  you pass as `renderNode`.
+  [HTML card](../concepts/measured-html-nodes.md) or
+  [your own component](../guides/common-tasks.md#draw-nodes-as-your-own-components)
+  in React, Vue, Svelte or Angular.
 - **You use special diagrams**, such as swimlanes that people edit, or links with
   labels that are nodes themselves. Fishbone, tree map and swimlane
   [layouts](../concepts/diagram-layouts.md) exist here too.

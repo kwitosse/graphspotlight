@@ -25,9 +25,11 @@ import {
   GraphLoadingComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
+  GraphNodeDirective,
   GraphPanelComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
+  GraphRowDirective,
   GraphSearchComponent,
   GraphStylePickerComponent,
   GraphTimelineComponent,
@@ -266,6 +268,12 @@ class Example {
       this.lastInput.set(`too many to drag: ${reason}`)
     )
     graph.contextMenu.subscribe(({ type }) => this.lastInput.set(type))
+    graph.selectedRowChange.subscribe((row) =>
+      this.lastInput.set(row ? `row ${row.rowId}` : 'no row')
+    )
+    graph.selectedRowPathChange.subscribe((path) => {
+      if (path) this.lastInput.set(`${path.rows.length} rows`)
+    })
     graph.collapsedGroupIdsChange.subscribe((ids) =>
       this.closedGroups.set(ids.join(', ') || 'None')
     )
@@ -710,7 +718,9 @@ class Example {
       () => new GraphStylePickerComponent(),
       () => new GraphPathFinderComponent(),
       () => new GraphHistoryComponent(),
-      () => new GraphDescriptionComponent()
+      () => new GraphDescriptionComponent(),
+      () => new GraphNodeDirective(),
+      () => new GraphRowDirective()
     ])
       try {
         construct()
@@ -753,7 +763,11 @@ class Example {
       'ɵcmp' in GraphHistoryComponent && GraphHistoryComponent.ɵcmp,
       'ɵfac' in GraphHistoryComponent && GraphHistoryComponent.ɵfac,
       'ɵcmp' in GraphDescriptionComponent && GraphDescriptionComponent.ɵcmp,
-      'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac
+      'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac,
+      'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
+      'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
+      'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,
+      'ɵfac' in GraphRowDirective && GraphRowDirective.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [
