@@ -1,3 +1,8 @@
+import {
+  compareSiblings,
+  normalizeSiblingOrder,
+  type SiblingOrder
+} from './sibling-order.js'
 import type { GraphId, Point } from '@graphspotlight/core'
 import {
   normalizeHierarchyOptions,
@@ -47,6 +52,11 @@ export interface TreeLayoutOptions extends StructuralLayoutOptions {
   readonly rootIds?: readonly GraphId[]
   readonly direction?: TreeLayoutDirection
   readonly levelGap?: number
+  /**
+   * `'id'` (default) sorts nodes with the same parent by ID, and `p6` stands
+   * before `p10`. `'data'` takes the order of `nodes` in the graph.
+   */
+  readonly siblingOrder?: SiblingOrder
   /** Pack measured sibling contours by rank in strict forests. Defaults to whole-subtree intervals. */
   readonly subtreePacking?: 'interval' | 'compact'
   /**
@@ -86,6 +96,7 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
   private readonly hierarchy: ResolvedHierarchyOptions
   private readonly direction: TreeLayoutDirection
   private readonly levelGap: number
+  private readonly siblingOrder: SiblingOrder
   private readonly subtreePacking: NonNullable<
     TreeLayoutOptions['subtreePacking']
   >
@@ -99,6 +110,7 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     this.hierarchy = normalizeHierarchyOptions(options)
     this.direction = options.direction ?? 'TB'
     this.levelGap = structuralGap(options.levelGap ?? 64, 'Tree level gap')
+    this.siblingOrder = normalizeSiblingOrder(options.siblingOrder)
     this.subtreePacking = options.subtreePacking ?? 'interval'
     if (this.subtreePacking !== 'interval' && this.subtreePacking !== 'compact')
       throw new TypeError(
@@ -140,6 +152,7 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       this.hierarchy.rootIds,
       this.direction,
       this.levelGap,
+      this.siblingOrder,
       this.subtreePacking,
       this.leafPlacement,
       this.maxLeavesPerColumn
@@ -192,7 +205,12 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       treeEdges,
       references,
       componentOf
-    } = resolveHierarchy(snapshot, graph, this.hierarchy)
+    } = resolveHierarchy(
+      snapshot,
+      graph,
+      this.hierarchy,
+      compareSiblings(snapshot, this.siblingOrder)
+    )
     const horizontal = this.direction === 'LR' || this.direction === 'RL',
       gap = this.common.nodeGap + STRUCTURAL_CLEARANCE
     const widthOf = (g: LayoutNodeGeometry) =>
