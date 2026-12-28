@@ -45,7 +45,12 @@ import type {
   GraphRendererFrameCapability
 } from './contract.js'
 import type { CameraScene } from './camera-scene.js'
-import { largeGraphTools, MIN_REUSED_EDGES } from './large-graphs.js'
+import {
+  largeGraphTools,
+  MIN_REUSED_EDGES,
+  MIN_VIEWPORT_RASTER_DRAWINGS,
+  MIN_VIEWPORT_RASTER_ITEMS
+} from './large-graphs.js'
 import { createRecordFilter, recordChanges } from './record-changes.js'
 import type { RepaintArea } from './repaint-area.js'
 import { CanvasItemPainter } from './item-painter.js'
@@ -67,11 +72,7 @@ import type {
   LabelPlacementReport
 } from './label-placement.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
-import {
-  CanvasViewportRaster,
-  MIN_VIEWPORT_RASTER_DRAWINGS,
-  MIN_VIEWPORT_RASTER_ITEMS
-} from './viewport-raster.js'
+import type { CanvasViewportRaster } from './viewport-raster.js'
 import {
   createSpatialScene,
   MIN_NODE_HIT_SIZE,
@@ -234,7 +235,7 @@ export class SlimCanvasGraphRenderer<
   } | null = null
   /** Drawings of the app in the last frame. */
   private drawings = 0
-  private readonly viewportRaster = new CanvasViewportRaster()
+  private viewportRaster: CanvasViewportRaster | undefined
   private readonly interactionFade: InteractionFade
   /** What the canvas shows, or fades to, until the next paint or resize. */
   private shownSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
@@ -481,7 +482,7 @@ export class SlimCanvasGraphRenderer<
     this.interactionFade.clear()
     this.shownSnapshot = null
     this.retryingLabels = false
-    this.viewportRaster.clear()
+    this.viewportRaster?.clear()
     this.invalidationVersion++
     this.invalidationPending = false
     const errors: unknown[] = []
@@ -613,7 +614,8 @@ export class SlimCanvasGraphRenderer<
     if (
       canMovePicture &&
       this.lastNativePaint?.rasterEligible &&
-      this.viewportRaster.preview(
+      (this.viewportRaster ??=
+        largeGraphTools()?.createViewportRaster())?.preview(
         surface,
         context,
         this.lastNativePaint.snapshot,
@@ -624,7 +626,7 @@ export class SlimCanvasGraphRenderer<
     )
       return
 
-    this.viewportRaster.clear()
+    this.viewportRaster?.clear()
     const metrics = (this.labelMetrics ??= new CanvasLabelMetricsCache(
       this.context,
       this.canvas
@@ -1985,7 +1987,7 @@ export class SlimCanvasGraphRenderer<
   }
 
   private invalidateViewportRaster(): void {
-    this.viewportRaster.clear()
+    this.viewportRaster?.clear()
     if (this.lastNativePaint) this.lastNativePaint.rasterEligible = false
   }
 

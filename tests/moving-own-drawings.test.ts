@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
@@ -7,6 +7,7 @@ import {
   freezeRenderSnapshot,
   type CanvasNodeVisual
 } from '@graphspotlight/renderer'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 
 const NODES = 1_000
 
@@ -66,6 +67,7 @@ function setup(visual: Partial<CanvasNodeVisual> = {}) {
 }
 
 describe('many own drawings while the camera moves', () => {
+  beforeAll(loadLargeGraphTools)
   afterEach(() => vi.useRealTimers())
 
   it('move with the last picture and are drawn again at rest', () => {
