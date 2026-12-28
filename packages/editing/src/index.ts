@@ -65,6 +65,12 @@ export type {
   EndpointHandle,
   PortHandle
 } from './controller.js'
+export { createHandleKeys } from './handle-keys.js'
+export type {
+  HandleKeysOptions,
+  KeyHandle,
+  KeyHandleEvent
+} from './handle-keys.js'
 export { bindHistoryKeys, createEditHistory } from './history.js'
 export type {
   EditHistory,

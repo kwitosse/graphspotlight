@@ -32,6 +32,7 @@ import {
   type EdgeEditPlanResult,
   type EdgeEnd
 } from './connections.js'
+import { offerNodesInView } from './handle-moves.js'
 import type { GraphBatchMutationResult } from '@graphspotlight/core'
 import { isEditingTarget, isFieldKey, isMacContextPress } from './dom-events.js'
 import type { EditHistory } from './history.js'
@@ -407,6 +408,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   let nodeBodyPress: NodeBodyPress<N> | null = null
   let connection: ProgrammaticConnection | null = null
   let portHandles: readonly PortHandle[] = []
+  let nodesInView: RenderSnapshot<N, E>['nodes'] = []
   let endpointHandles: readonly EndpointHandle[] = []
   let protectedEndpoints: readonly EndpointHandle[] = []
   let hoverApproach: { edgeId: GraphId; point: ScreenPoint } | null = null
@@ -1179,6 +1181,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       setCursor(null)
       return
     }
+    nodesInView = snapshot.nodes
     const ports: PortHandle[] = []
     for (const node of snapshot.nodes) {
       for (const port of model.getPorts(node)) {
@@ -1453,6 +1456,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         setCursor(null)
         hovered = null
         portHandles = Object.freeze([])
+        nodesInView = []
         endpointHandles = Object.freeze([])
         protectedEndpoints = Object.freeze([])
         hoverApproach = null
@@ -1604,5 +1608,6 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       return commit('delete', planned, null)
     }
   }
+  offerNodesInView(controller, () => nodesInView.map(({ id }) => id))
   return controller
 }

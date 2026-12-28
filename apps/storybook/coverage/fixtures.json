@@ -143,5 +143,6 @@
   "waterpipe-units": "visuals",
   "what-if": "explore",
   "work-in-slices": "layout",
-  "workspace-smoke": "data"
+  "workspace-smoke": "data",
+  "handle-keys": "edit"
 }

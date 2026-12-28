@@ -24,6 +24,14 @@
     "search": "resize handles rectangle snap grid floor plan createDiagramTools node size Größe ändern"
   },
   {
+    "id": "edit-with-keys--handles-by-keyboard",
+    "file": "EditWithKeys",
+    "task": "edit",
+    "title": "Resize, bend and reconnect with the keyboard",
+    "description": "Reach every handle with Tab and move it with the arrow keys.",
+    "search": "keyboard accessible editor WCAG 2.1.1 createHandleKeys screen reader handles without mouse Tastatur bedienen"
+  },
+  {
     "id": "rename-pages--rename-by-double-click",
     "file": "RenamePages",
     "task": "edit",
