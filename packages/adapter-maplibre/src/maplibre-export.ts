@@ -188,7 +188,8 @@ export function styleAttribution(host: MapLibreHost): readonly string[] {
         ? (source as { attribution?: unknown }).attribution
         : undefined
     if (typeof raw !== 'string') continue
-    const text = decodeEntities(raw.replace(/<[^>]*>/g, ''))
+    // The ">" is optional, so that a tag that never ends goes as well.
+    const text = decodeEntities(raw.replace(/<[^>]*>?/g, ''))
       .replace(/\s+/g, ' ')
       .trim()
     if (text && !lines.includes(text)) lines.push(text)
