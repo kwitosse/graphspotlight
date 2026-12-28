@@ -1523,18 +1523,17 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const descriptionRef = React.useRef<GraphDescriptionHandle | null>(null)
   const descriptionOptions = (): GraphDescriptionOptions => ({
     onError: (error) => handleError(error, latestPropsRef.current),
-    ...(typeof props.description === 'object' && props.description)
+    // Nothing comes from a boolean.
+    ...(props.description as GraphDescriptionOptions | undefined)
   })
   React.useEffect(() => {
     const runtime = runtimeRef.current
-    if (!hasDescription || !runtime || !containerRef.current?.ownerDocument)
-      return undefined
-    const handle = attachHiddenDescription(runtime.engine, descriptionOptions())
-    descriptionRef.current = handle
-    return () => {
-      descriptionRef.current = null
-      handle()
-    }
+    if (hasDescription && runtime)
+      return (descriptionRef.current = attachHiddenDescription(
+        runtime.engine,
+        descriptionOptions()
+      ))
+    return undefined
   }, [hasDescription, props.rendererFactory, attempt])
   React.useEffect(() => {
     descriptionRef.current?.update(descriptionOptions())

@@ -88,10 +88,7 @@ export interface GraphStructure<NodeData, EdgeData> {
   readonly toggleGroup: (groupId: string) => void
   readonly toggleNode: (nodeId: GraphId) => void
   /** The closed groups and branches, for controls that change them. */
-  readonly parts: {
-    readonly groups: ViewPart<readonly string[]>
-    readonly branches: ViewPart<readonly GraphId[]>
-  }
+  readonly parts: readonly (readonly [name: string, ViewPart])[]
   /** Opens the groups and branches around a node. False when none is closed. */
   readonly reveal: (
     nodeId: GraphId,
@@ -299,7 +296,10 @@ export function useGraphStructure<NodeData, EdgeData>(
     collapsedNodeIds,
     toggleGroup,
     toggleNode,
-    parts: { groups: groupPart, branches: branchPart },
+    parts: [
+      ['groups', groupPart],
+      ['branches', branchPart]
+    ] as GraphStructure<NodeData, EdgeData>['parts'],
     reveal
   }
 }
@@ -375,10 +375,9 @@ export function useStructureLayers<NodeData, EdgeData>(
   React.useEffect(() => {
     const host = getHost()
     if (!host) return
-    const removeParts = [
-      setViewPart(host.engine, 'groups', parts.groups),
-      setViewPart(host.engine, 'branches', parts.branches)
-    ]
+    const removeParts = parts.map(([name, part]) =>
+      setViewPart(host.engine, name, part)
+    )
     return () => {
       for (const remove of removeParts) remove()
     }

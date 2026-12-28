@@ -130,7 +130,7 @@ function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
 
 // setViewPart @internal
-function setViewPart<Value>(engine: object, name: string, part: ViewPart<Value>): () => void;
+function setViewPart<NodeData, EdgeData, Value>(engine: GraphEngine<NodeData, EdgeData>, name: string, part: ViewPart<Value>): () => void;
 
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;

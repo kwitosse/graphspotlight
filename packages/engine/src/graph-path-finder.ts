@@ -285,7 +285,7 @@ export function attachGraphPathFinder<NodeData, EdgeData>(
     if (type === 'engine:destroyed') active = false
     else if (type === 'render:after' && engine.getTheme() !== styled) draw()
   })
-  const removePart = setViewPart<PathPart>(engine, 'path', {
+  const removePart = setViewPart(engine, 'path', {
     read: () => host.part,
     write: (part) => host.change(part)
   })

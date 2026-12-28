@@ -658,7 +658,7 @@ export function attachLegend<NodeData, EdgeData>(
     if (active && event.reason !== 'position:update') refresh(true)
   })
 
-  const removePart = setViewPart<LegendPart>(engine, 'legend', {
+  const removePart = setViewPart(engine, 'legend', {
     read: () => ({ hidden: [...hidden], ranges: Object.fromEntries(limits) }),
     write(next) {
       if (!active) return

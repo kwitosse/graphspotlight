@@ -10,11 +10,7 @@ import {
 import type { EngineState } from './engine-state.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
-import {
-  setHeldRoutes,
-  type RerouteHistory,
-  type RoutedPicture
-} from './reroute-edges.js'
+import type { RerouteHistory, RoutedPicture } from './reroute-edges.js'
 import type { GraphViewSnapshot } from './view.js'
 
 /** How many arrangements undo can go back to with their old routes. */
@@ -102,8 +98,13 @@ function isSame(a: Point, b: Point): boolean {
 
 const runs = new WeakMap<object, object>()
 
+/**
+ * `releaseRoutes` ends the bridge until the new routes. It gets handed over,
+ * because an import would give its file a download of its own.
+ */
 export async function rerouteMovedEdges<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
+  runtime: EngineState<NodeData, EdgeData>,
+  releaseRoutes: () => void
 ): Promise<void> {
   const run = {}
   runs.set(runtime, run)
@@ -114,7 +115,7 @@ export async function rerouteMovedEdges<NodeData, EdgeData>(
   } catch (error) {
     if (!(error instanceof Superseded)) throw error
   } finally {
-    if (isCurrent()) setHeldRoutes(runtime, null)
+    if (isCurrent()) releaseRoutes()
   }
 }
 

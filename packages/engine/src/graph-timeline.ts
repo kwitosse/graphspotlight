@@ -597,7 +597,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
     if (active && !keepsTimes()) refresh()
   })
 
-  const removePart = setViewPart<TimePart>(engine, 'time', {
+  const removePart = setViewPart(engine, 'time', {
     read() {
       // Everything, also when new data makes the timeline longer.
       if (shown === null || (position >= end && (!spans || from <= start)))

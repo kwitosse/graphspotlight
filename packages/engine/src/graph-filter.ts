@@ -600,7 +600,7 @@ export function attachGraphFilter<NodeData, EdgeData>(
     changeRanges(toRanges(next))
     draw()
   }
-  const removePart = setViewPart<FilterPart>(engine, 'filter', {
+  const removePart = setViewPart(engine, 'filter', {
     read: () => ({ hidden: getHidden(), ranges: getRanges() }),
     write(next) {
       const isNew = (a: unknown, b: unknown) =>

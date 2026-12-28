@@ -3,69 +3,41 @@ import { warnOnce } from '@graphspotlight/renderer/internal'
 
 import type { EngineState } from './engine-state.js'
 
-/** Fields that other graph libraries read from a node or an edge. */
-const LOOK_FIELDS = [
-  'color',
-  'fill',
-  'stroke',
-  'style',
-  'shape',
-  'size',
-  'radius',
-  'width',
-  'height'
-]
-/** Text that other libraries draw. A node without a label shows no name here. */
-const NAME_FIELDS = ['name', 'title', 'caption']
+/** What a node or an edge can have. */
+const KNOWN_FIELD =
+  /^(id|data|label|position|attributes|source|target|directed)$/
 /** Graphs are uniform, so a few items are enough and cost nothing. */
 const CHECKED_ITEMS = 20
 
 /**
  * Warns once per field about a node or edge field that has no effect here, but
  * that people know from other libraries. The graph would look wrong for no
- * visible reason.
+ * visible reason. Only an app with unknown fields downloads the texts.
  */
 export function warnIgnoredFields(graph: RawGraphInput): void {
-  if ('links' in graph && graph.edges === undefined)
-    warnOnce(
-      'ignores the field "links" of the graph. The list of edges is called "edges".'
+  if (
+    'links' in graph ||
+    [graph.nodes, graph.edges].some(
+      (items: unknown) =>
+        // The store reports anything that is no list of objects.
+        Array.isArray(items) &&
+        items
+          .slice(0, CHECKED_ITEMS)
+          .some((item: unknown) =>
+            Object.keys(item ?? {}).some((field) => !KNOWN_FIELD.test(field))
+          )
     )
-  check('node', graph.nodes)
-  check('edge', graph.edges)
+  )
+    advise((advice) => advice.warnIgnoredFields(warnOnce, graph))
 }
 
 /** An app often mounts the graph while its data is still loading. */
-export function warnMissingGraph(): void {
-  warnOnce(
-    'got no graph and stays empty until it gets one. Pass graph={{ nodes, edges }}, and { nodes: [], edges: [] } while data loads.'
-  )
-}
+export const warnMissingGraph = (): void =>
+  advise((advice) => warnOnce(advice.MISSING_GRAPH))
 
-function check(kind: 'node' | 'edge', items: unknown): void {
-  // The store reports anything that is no list of objects.
-  if (!Array.isArray(items)) return
-  for (const item of items.slice(0, CHECKED_ITEMS) as unknown[]) {
-    if (typeof item !== 'object' || item === null) continue
-    const warn = (field: string, advice: string) =>
-      warnOnce(
-        `ignores the field "${field}" of ${kind === 'node' ? 'a node' : 'an edge'}. ${advice}`
-      )
-    if (kind === 'node' && 'x' in item && !('position' in item))
-      warn('x', 'Pass the place of a node as position: { x, y }.')
-    for (const field of LOOK_FIELDS)
-      if (field in item)
-        warn(
-          field,
-          'Put your own fields into "data" and set the look with style rules (styleRules).'
-        )
-    if (!('label' in item))
-      for (const field of NAME_FIELDS)
-        if (field in item) warn(field, 'The text to show is called "label".')
-  }
+function advise(use: (advice: typeof import('./setup-advice.js')) => void) {
+  void import('./setup-advice.js').then(use, () => {})
 }
-
-/** Long enough for a page that is still loading its styles. */
-const HOST_CHECK_DELAY_MS = 1500
 
 /**
  * Warns when the host has a width, but no height, some time after mounting.
@@ -79,12 +51,10 @@ export function warnFlatHost<NodeData, EdgeData>(
   const isFlat = () => container.clientWidth > 1 && container.clientHeight <= 1
   if (typeof document === 'undefined' || !isFlat()) return
   const owner = runtime.mountOwner
-  setTimeout(() => {
-    if (runtime.mountOwner !== owner || !isFlat()) return
-    // Few apps need the text, so the others do not download it.
-    void import('./flat-host-advice.js').then(
-      ({ FLAT_HOST_ADVICE }) => warnOnce(FLAT_HOST_ADVICE),
-      () => {}
+  advise((advice) =>
+    advice.warnFlatHost(
+      warnOnce,
+      () => runtime.mountOwner === owner && isFlat()
     )
-  }, HOST_CHECK_DELAY_MS)
+  )
 }

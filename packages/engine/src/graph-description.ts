@@ -123,14 +123,10 @@ function attach<NodeData, EdgeData>(
     // The first picture comes first.
     await new Promise((resolve) => setTimeout(resolve, 200))
     if (!active) return
-    try {
-      kernel ??= await import('./graph-summary.js')
-    } catch {
-      // The graph works without it, for example offline.
-      return
-    }
+    // The graph works without it, for example offline.
+    kernel ??= await import('./graph-summary.js').catch(() => undefined)
     if (active)
-      description = kernel.createDescription(engine, () => options, {
+      description = kernel?.createDescription(engine, () => options, {
         shown,
         findReadingDirection
       })

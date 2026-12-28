@@ -56,10 +56,11 @@ export async function rerouteMovedEdges<NodeData, EdgeData>(
     return
   holdRoutes(runtime)
   kernel ??= await import('./reroute-edges-kernel.js')
-  if (!runtime.destroyed) await kernel.rerouteMovedEdges(runtime)
+  if (!runtime.destroyed)
+    await kernel.rerouteMovedEdges(runtime, () => setHeldRoutes(runtime, null))
 }
 
-export function setHeldRoutes<NodeData, EdgeData>(
+function setHeldRoutes<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   routes: ReadonlyMap<string, LayoutEdgeRoute> | null
 ): void {

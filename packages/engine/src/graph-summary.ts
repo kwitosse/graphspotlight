@@ -35,9 +35,13 @@ export function createDescription<NodeData, EdgeData>(
   const surface = engine['state'].mountOwner?.container
   const element =
     shown?.element ??
-    surface?.appendChild(surface.ownerDocument.createElement('div'))
+    // A test renderer has no document.
+    surface?.ownerDocument?.createElement('div')
   if (!element) return { refresh() {}, remove() {} }
-  if (!shown) element.style.display = 'none'
+  if (!shown) {
+    element.style.display = 'none'
+    surface!.append(element)
+  }
   element.id ||= `graphspotlight-description-${++nextId}`
   const { id } = element
   const all = descriptions.get(engine) ?? []

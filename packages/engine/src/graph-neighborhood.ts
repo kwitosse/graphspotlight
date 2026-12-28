@@ -241,7 +241,7 @@ export function attachGraphNeighborhood<NodeData, EdgeData>(
     })
   })
 
-  const removePart = setViewPart<GraphNeighborhoodFocus>(engine, 'focus', {
+  const removePart = setViewPart(engine, 'focus', {
     read: () => focusOf(options),
     write(next) {
       if (!active) return
