@@ -37,7 +37,14 @@ export function* arrangeByDistance(
     y: Float64Array
   ) => Generator<void, void>,
   /** How long each link is, as a multiple of `linkLength`. Default 1. */
-  lengths?: Float64Array
+  lengths?: Float64Array,
+  /** Improves a connected part that did not start from earlier places. */
+  refine?: (
+    nodes: readonly number[],
+    neighbors: Neighbors,
+    x: Float64Array,
+    y: Float64Array
+  ) => Generator<void, void>
 ): Generator<void, Point[]> {
   const neighbors = buildNeighbors(nodeCount, links, lengths)
   yield
@@ -58,8 +65,8 @@ export function* arrangeByDistance(
         previous !== undefined &&
         startFromPrevious(nodes, neighbors, linkLength, previous, x, y)
       if (!keeps) yield* arrangeLarge(nodes, neighbors, x, y)
-    } else
-      yield* arrangeComponent(
+    } else {
+      const keeps = yield* arrangeComponent(
         nodes,
         neighbors,
         linkLength,
@@ -69,6 +76,8 @@ export function* arrangeByDistance(
         random,
         previous
       )
+      if (refine && !keeps) yield* refine(nodes, neighbors, x, y)
+    }
     const radius = centerComponent(nodes, x, y) + linkLength / 2
     // The largest part sits in the middle, the others around it.
     const distance =
@@ -198,6 +207,7 @@ function findComponents(nodeCount: number, neighbors: Neighbors): number[][] {
   return components
 }
 
+/** Returns whether the part started from earlier places. */
 function* arrangeComponent(
   nodes: readonly number[],
   neighbors: Neighbors,
@@ -208,9 +218,9 @@ function* arrangeComponent(
   y: Float64Array,
   random: () => number,
   previous?: readonly (Point | undefined)[]
-): Generator<void, void> {
+): Generator<void, boolean> {
   const size = nodes.length
-  if (size === 1) return
+  if (size === 1) return false
   const keeps =
     previous !== undefined &&
     startFromPrevious(nodes, neighbors, linkLength, previous, x, y)
@@ -295,6 +305,7 @@ function* arrangeComponent(
       }
     }
   }
+  return keeps
 }
 
 /** Moves a component's center to the origin and returns its radius. */
