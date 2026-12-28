@@ -1,5 +1,6 @@
 // Runs in the browser: changes a graph at random and compares each partly
 // painted picture with a complete one.
+import type { GraphBatchOperation } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
@@ -29,10 +30,13 @@ interface Options {
   readonly own?: boolean
   /** Measure nodes at random, as HTML cards do, below an HTML layer. */
   readonly measured?: boolean
+  /** Add nodes and edges in most steps. */
+  readonly grow?: boolean
 }
 
 async function run(options: Options) {
-  const { seed, shape, raise, labels, pixelRatio, own, measured } = options
+  const { seed, shape, raise, labels, pixelRatio, own, measured, grow } =
+    options
   await loadLargeGraphTools()
   let state = seed
   const next = () =>
@@ -41,7 +45,7 @@ async function run(options: Options) {
   const pick = <T>(values: readonly T[]) => values[below(values.length)]
   const place = () => ({ x: below(2000) - 1000, y: below(1500) - 750 })
 
-  const nodes = Array.from({ length: 900 }, (_, index) => ({
+  const newNode = (index: number) => ({
     id: `n${index}`,
     position: place(),
     ...(labels && next() < 0.5 ? { label: `Node ${index}` } : {}),
@@ -54,10 +58,11 @@ async function run(options: Options) {
         ...(next() < 0.1 ? { badges: [{ text: '3' }] } : {})
       }
     }
-  }))
-  const edges = Array.from({ length: 1500 }, (_, index) => ({
+  })
+  const nodes = Array.from({ length: 900 }, (_, index) => newNode(index))
+  const newEdge = (index: number) => ({
     id: `e${index}`,
-    source: `n${below(900)}`,
+    source: `n${below(nodes.length)}`,
     target: `n${below(shape === 'line' ? 900 : 300)}`,
     attributes: {
       [STYLE]: {
@@ -71,7 +76,27 @@ async function run(options: Options) {
         }
       }
     }
-  }))
+  })
+  const edges = Array.from({ length: 1500 }, (_, index) => newEdge(index))
+  /** Some edges end at a new node, some lie beside another edge. */
+  const add = (count: number) => {
+    const operations: GraphBatchOperation[] = []
+    for (let i = 0; i < count; i++) {
+      const node = newNode(nodes.length)
+      nodes.push(node)
+      operations.push({ type: 'add-node', node })
+      const { source, target } = pick(edges)
+      for (const ends of [
+        { source: node.id },
+        ...(next() < 0.4 ? [{ source, target }] : [])
+      ]) {
+        const edge = { ...newEdge(edges.length), ...ends }
+        edges.push(edge)
+        operations.push({ type: 'add-edge', edge })
+      }
+    }
+    engine.store.applyBatch(operations)
+  }
 
   // Reading pixels makes Chrome change to another rasterizer in the middle.
   const getContext = HTMLCanvasElement.prototype.getContext
@@ -160,6 +185,8 @@ async function run(options: Options) {
     const node = pick(nodes)
     const action = next()
     if (action < 0.35) engine.updateNodePosition(node.id, place())
+    // Once so many that the next steps start from a new base.
+    if (grow && next() < 0.8) add(step === 20 ? 220 : 1 + below(3))
     if (measured && action < 0.6)
       engine.updateNodeMeasurements([
         { id: node.id, width: 20 + below(90), height: 10 + below(60) }

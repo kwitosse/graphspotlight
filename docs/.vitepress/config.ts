@@ -207,6 +207,7 @@ export default defineConfig({
           { text: 'Load data', link: '/guides/data.html' },
           { text: 'Data model', link: '/concepts/graph-data.html' },
           { text: 'Update data', link: '/concepts/data-reconciliation.html' },
+          { text: 'Live data', link: '/guides/live-data.html' },
           { text: 'Atomic batches', link: '/migrations/atomic-batches.html' },
           { text: 'From React Flow', link: '/migrations/react-flow.html' },
           { text: 'From Cytoscape.js', link: '/migrations/cytoscape.html' },

@@ -77,6 +77,30 @@ export class CameraScene<NodeData, EdgeData> {
   /** `strokeWidth` is the painted CSS-pixel width at the current zoom. */
   move(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
+    strokeWidth: (width: number) => number,
+    /** What the page shows, if most of it may stay. */
+    shown?: RenderSnapshot<NodeData, EdgeData> | null,
+    resolve?: () => SpatialScene | null
+  ): MovedEdges | null {
+    const moved = this.moveBase(snapshot, strokeWidth)
+    if (
+      moved ||
+      !shown ||
+      !resolve ||
+      !sameCamera(shown.viewport, snapshot.viewport) ||
+      !changedEdges(shown, snapshot)
+    )
+      return moved
+    // Many small changes since then. All shapes are resolved again, but the page
+    // still needs only little paint.
+    const scene = resolve()
+    if (!scene) return null
+    this.remember(snapshot, scene)
+    return this.moveBase(snapshot, strokeWidth)
+  }
+
+  private moveBase(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
     strokeWidth: (width: number) => number
   ): MovedEdges | null {
     const { base } = this
@@ -150,19 +174,8 @@ function changedEdges(
   before: RenderSnapshot,
   after: RenderSnapshot
 ): ReadonlySet<number> | null {
-  const nodes = [
-    recordChanges(before.nodes),
-    recordChanges(after.nodes)
-  ] as const
-  const places = differentPlaces(...nodes)
-  return (
-    places &&
-    differentEdges(
-      nodes,
-      [recordChanges(before.edges), recordChanges(after.edges)],
-      places
-    )
-  )
+  const places = differentPlaces(before.nodes, after.nodes)
+  return places && differentEdges(before, after, places)
 }
 
 function shapesAt(

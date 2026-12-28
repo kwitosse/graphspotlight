@@ -45,6 +45,7 @@ because the numbers may no longer support them.
 | `input`          | Mouse, touch and keys: script and delay until the frame    | None                                                                 |
 | `labels`         | Labels that cover each other or vanish while zooming in    | None offers the boxes                                                |
 | `updates`        | One changed node or 5 new ones per frame                   | The same change through the props of React and Vue                   |
+| `live-data`      | 50 new nodes per second for one minute                     | The same through the props of React and Vue                          |
 | `navigation`     | Five tasks in a large graph: what people do and wait for   | None                                                                 |
 | `leak`           | Memory after 100 times create and destroy                  | None                                                                 |
 | `size`           | Download                                                   | See `../library-comparison`                                          |
@@ -71,6 +72,10 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
   `graphspotlight-react` and `graphspotlight-vue` pass a new graph as a prop, in
   which all other items are the same objects. A change that costs more than twice
   as much through a prop is a fault.
+- `live-data` moves the pointer all the time. "Memory per new node" contains the
+  data of the app. "Moved nodes" counts those of the first 5,000 that did not
+  keep their place, checked every second. "Pointer delay" contains painting, so it
+  needs a real graphics card like "frame p95".
 - `navigation` works in a React app with the ready-made parts, as in
   [the guide](../../docs/guides/explore.md), with 12 departments and 120 teams. The
   tasks: open the graph, find a service by name, see its neighbors in another

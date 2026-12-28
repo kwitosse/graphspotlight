@@ -694,10 +694,7 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     newNodes.set(place, record)
     if (record.position !== old.position) moved.push(place)
   }
-  const ends =
-    moved.length + edgePlaces.size > 0
-      ? edgeEndPlaces(edgeChanges, nodeChanges)
-      : new Int32Array()
+  const ends = edgeEndPlaces(edgeChanges, nodeChanges)
   addEdgesOf(moved, ends, view.nodes.length, edgePlaces)
   if (!areFewChanges(edgePlaces.size, view.edges.length)) return null
   const newEdges = new Map<number, RenderEdge<EdgeData>>()

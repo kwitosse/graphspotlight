@@ -785,7 +785,14 @@ export class SlimCanvasGraphRenderer<
       this.nativeStrokeWidth(width, snapshot.viewport.zoom)
     if (tools) this.cameraScene ??= tools.createCameraScene()
     const moved =
-      (tools && this.cameraScene?.move(snapshot, strokeWidthOf)) ?? null
+      (tools &&
+        this.cameraScene?.move(
+          snapshot,
+          strokeWidthOf,
+          options.before?.snapshot,
+          () => this.spatialScene(snapshot)
+        )) ??
+      null
     const layoutLabels = (
       native: RenderSnapshot<NodeData, EdgeData>,
       geometries: ReadonlyMap<string, EdgePathGeometry>,

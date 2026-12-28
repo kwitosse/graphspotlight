@@ -149,7 +149,8 @@ function filterChanged<T>(
   ]
 }
 
-const placeMaps = new WeakMap<object, ReadonlyMap<GraphId, number>>()
+/** @hidden */
+export const placeMaps = new WeakMap<object, Map<GraphId, number>>()
 
 /**
  * Places by key, shared by all arrays with the same base. Labels use IDs.
@@ -174,7 +175,8 @@ export function recordPlaces({
   return places
 }
 
-const edgeEnds = new WeakMap<
+/** @hidden */
+export const edgeEnds = new WeakMap<
   object,
   { readonly nodes: object; readonly ends: Int32Array }
 >()

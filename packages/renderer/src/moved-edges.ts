@@ -1,4 +1,4 @@
-import { MovedViewport, type MovedEdges } from './camera-scene.js'
+import { markerReach, MovedViewport, type MovedEdges } from './camera-scene.js'
 import { eachInOrder } from './changed-places.js'
 import type { RenderEdge, RenderSnapshot } from './contract.js'
 import {
@@ -39,12 +39,14 @@ export function drawMovedEdges(
   area: RepaintArea | null
 ): void {
   const { width, height } = snapshot.viewport
-  const { scene, scale, reshaped, margin } = moved
+  const { scene, scale, reshaped } = moved
   const view = new MovedViewport(moved, width, height)
   const toPage = (point: ScreenPoint) => ({
     x: point.x * scale + moved.x,
     y: point.y * scale + moved.y
   })
+  // The marked part of the page, in the coordinates of the old shapes.
+  const near = area?.envelopeAt(moved)
   painter.move(moved)
   eachInOrder(recordChanges(snapshot.edges), (edge, place) => {
     // Old bounds say nothing about edges that change shape with the zoom.
@@ -52,7 +54,7 @@ export function drawMovedEdges(
     if (!geometry && !view.shows(moved.bounds[place])) return
     const { style } = edge
     if (!style.visible || style.opacity <= 0) return
-    if (!geometry && area && !area.isClose(movedBounds(moved, place))) return
+    if (!geometry && near && !overlap(moved.bounds[place], near)) return
     if (geometry) {
       const painted = withStroke(edge, strokeWidthOf)
       const { strokeWidth } = painted.style
@@ -78,18 +80,34 @@ export function drawMovedEdges(
       )
         return
       const markers = scene.edgeMarkers.get(edge.key) ?? NO_MARKERS
+      const { strokeWidth } = withStroke(edge, strokeWidthOf).style
+      // Heads far from the marked part need no paint either.
+      const shown = area
+        ? markers.filter((marker) => {
+            const { x, y } = toPage(marker.tip)
+            const reach = markerReach(marker) + strokeWidth + 1
+            return area.touches({
+              minX: x - reach,
+              minY: y - reach,
+              maxX: x + reach,
+              maxY: y + reach
+            })
+          })
+        : markers.some((marker) => view.contains(marker.tip))
+          ? markers
+          : NO_MARKERS
       if (
         area &&
+        shown.length === 0 &&
         !(geometry.kind === 'line'
           ? area.touchesLine(
               toPage(geometry.source),
               toPage(geometry.target),
-              margin
+              strokeWidth / 2 + (style.haloWidth ?? 0) + 1
             )
           : area.touches(movedBounds(moved, place)))
       )
         return
-      const { strokeWidth } = withStroke(edge, strokeWidthOf).style
       painter.edge(
         style,
         strokeWidth,
@@ -100,9 +118,7 @@ export function drawMovedEdges(
           scale,
           style.opacity
         ),
-        markers.some((marker) => view.contains(marker.tip))
-          ? markers
-          : NO_MARKERS,
+        shown,
         scale,
         style.stroke,
         true
@@ -110,6 +126,12 @@ export function drawMovedEdges(
     }
   })
   painter.move(null)
+}
+
+function overlap(a: ScreenBounds, b: ScreenBounds): boolean {
+  return (
+    a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY
+  )
 }
 
 function movedBounds(

@@ -32,6 +32,28 @@ for (const shape of ['line', 'mixed'] as const)
       }
     })
 
+for (const shape of ['line', 'mixed'] as const)
+  for (const raise of [false, true])
+    test(`new items leave no trace: ${shape}, ${raise ? 'raised' : 'in place'}`, async ({
+      page
+    }) => {
+      await page.setContent(
+        '<style>body{margin:0}#graph{width:640px;height:480px}</style><div id="graph"></div>'
+      )
+      await page.addScriptTag({ content: script })
+      for (const [seed, pixelRatio] of [
+        [4, 1],
+        [5, 1.5]
+      ] as const) {
+        const result = await page.evaluate(
+          (options) => window.partialPaint(options),
+          { seed, shape, raise, labels: true, pixelRatio, grow: true }
+        )
+        expect(result.partial).toBeGreaterThan(result.steps / 3)
+        expect(result.wrong).toBeLessThanOrEqual(5)
+      }
+    })
+
 for (const [name, options] of [
   [
     'drawings of the app stay whole while the shapes of edges are reused',
