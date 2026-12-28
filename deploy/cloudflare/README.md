@@ -48,7 +48,7 @@ each at 25 MiB, total at 200 MiB, ZIP at 64 MiB and manifest at 4 MiB.
   synthetic fixtures. Replace four Storybook icons with the site icon and
   remove four unconfirmed Nunito files and their declarations.
 - The site uses system fonts, so the export refuses every font file.
-- Retain the pinned 240-file attribution inventory, including module lists. Verify all module records against their
+- Retain the pinned 264-file attribution inventory, including module lists. Verify all module records against their
   notices. No rights are inferred for future inputs from passing this test.
 - Two compiled example chunks display paths without private source links.
   Both onboarding HTML and hydration code explain that this preview has no

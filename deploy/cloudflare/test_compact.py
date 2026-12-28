@@ -24,7 +24,7 @@ class CompactTests(unittest.TestCase):
         self.showcase = (
             b'<a class="eyebrow" href="./docs/project-status.html"\n>MIT license \xc2\xb7 npm alpha</a\n>'
             + compact.HOME_INSTALL + b"</code>" + app_cards(compact.APPS[:5]) + page([
-                compact.IDEAS, compact.REPOSITORY, *compact.STARTERS, "./docs/getting-started/", "./blog/",
+                compact.IDEAS, compact.REPOSITORY, *compact.HOME_STARTERS, "./docs/getting-started/", "./blog/",
                 "/docs/compare/yfiles.html", "/docs/compare/ogma.html", *self.posts]))
 
     def test_profile_is_explicit_and_complete(self):
@@ -83,6 +83,17 @@ class CompactTests(unittest.TestCase):
         self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(compact.GUIDE, link)))
         for changed in (link.replace(b"/ideas", b"/ideas/new"), link + b"kwitosse"):
             self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(compact.CONTRIBUTING, changed)))
+
+    def test_benchmarks_name_only_their_evidence(self):
+        links = compact.EXTERNAL[compact.BENCHMARKS]
+        self.assertEqual(compact.checked_html(compact.BENCHMARKS, page(links)), page(links))
+        self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(compact.BENCHMARKS, page(links))))
+        self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(compact.GUIDE, page(links))))
+        other = compact.REPOSITORY + "/blob/main/docs/sota/PLAN.md"
+        with self.assertRaises(ValueError):
+            compact.checked_html(compact.BENCHMARKS, page(links | {other}))
+        with self.assertRaises(ValueError):
+            compact.checked_html(compact.BENCHMARKS, page([]))
 
     def test_mask_covers_only_commands_for_published_packages(self):
         for command in (b"npm install @graphspotlight/react @graphspotlight/renderer-webgl</code>",

@@ -26,9 +26,12 @@ REPOSITORY = "https://github.com/kwitosse/graphspotlight"
 IDEAS = REPOSITORY + "/discussions/categories/ideas"
 STARTERS = {f"https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/{name}"
             for name in ("react", "vanilla", "vue", "svelte", "angular")}
+# Home only links the first two of them.
+HOME_STARTERS = {url for url in STARTERS if url.endswith(("/react", "/vanilla"))}
 CONTRIBUTING = "docs/contributing.html"
 ROADMAP = "docs/roadmap.html"
 MIGRATIONS = "docs/migrations/index.html"
+BENCHMARKS = "docs/compare/benchmarks.html"
 FEED = "blog/feed.xml"
 AGENT_GUIDE = "llms-full.txt"
 HOME = "index.html"
@@ -156,7 +159,7 @@ POSTS = {
 BLOG = {"blog/index.html": set(), **{f"blog/{slug}/index.html": urls for slug, urls in POSTS.items()}}
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}
 REQUIRED = {
-    HOME, EXAMPLES, *COMPARE, *BLOG, CONTRIBUTING, ROADMAP, MIGRATIONS, GUIDE, STATUS, "docs/index.html",
+    HOME, EXAMPLES, *COMPARE, BENCHMARKS, *BLOG, CONTRIBUTING, ROADMAP, MIGRATIONS, GUIDE, STATUS, "docs/index.html",
     GETTING_STARTED,
     *(route + "index.html" for _, route, _ in APPS), *("docs/" + guide for _, _, guide in APPS),
 }
@@ -179,6 +182,11 @@ EXTERNAL = {
             "/blob/main/CONTRIBUTING.md", "/issues/new/choose", "/security/policy")),
     },
     ROADMAP: {IDEAS, REPOSITORY + "/issues/384"},
+    BENCHMARKS: {REPOSITORY + path for path in (
+        "/blob/main/benchmarks/library-comparison/results/2026-12-24-apple-m5.md",
+        "/blob/main/benchmarks/sota/README.md",
+        "/blob/main/benchmarks/sota/results/2026-12-28-round-2-cloud.json",
+        "/blob/main/benchmarks/sota/tasks/layout-libraries.mjs", "/issues")},
     "docs/migrations/gojs.html": {"https://gojs.net/latest/pricing"},
     MIGRATIONS: {REPOSITORY + "/tree/main/examples/migrations"},
     GETTING_STARTED: STARTERS,
@@ -187,7 +195,7 @@ EXTERNAL = {
         "https://nextjs.org/docs/app/api-reference/directives/use-client",
         "https://nextjs.org/docs/app/getting-started/server-and-client-components",
     },
-    HOME: STARTERS | {IDEAS, REPOSITORY},
+    HOME: HOME_STARTERS | {IDEAS, REPOSITORY},
     "docs/index.html": {IDEAS, REPOSITORY},
     EXAMPLES: {IDEAS, REPOSITORY},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
@@ -242,8 +250,8 @@ def mask_reviewed(name, data, alpha=True):
 
 def check_shared_notices(modules, notices):
     """Protect the React and d3-force notices of the shared vanilla analysis bundle."""
-    if (sha256(modules).hexdigest() != "aee02da76aafd82b5d43258520ac375503586db1e791c61245b2b0f62143fd07" or
-            sha256(notices).hexdigest() != "26e4e3e34682ef7786ce79ff5136e3d1338ebde5f3a8dd28314b08be94319ac9"):
+    if (sha256(modules).hexdigest() != "c86649a6bcfea9e2d1ad9389f593e4910cb90242f3b87e2b566685a400fab0fd" or
+            sha256(notices).hexdigest() != "4a74ad380e0da4c5c83891fa03cd2dcbf019832746d164327d1dc607608bbd26"):
         raise ValueError("Missing or modified shared React, Scheduler and d3-force notices")
 
 

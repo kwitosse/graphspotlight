@@ -223,6 +223,16 @@ for (const [type, width] of [
           ).toContainText('Traced service call')
       }
     }
+    // The stylesheet that hides local source downloads must keep these links.
+    for (const [route, count] of [
+      ['/docs/compare/benchmarks.html', 5],
+      ['/docs/contributing.html', 7]
+    ]) {
+      await page.goto(route)
+      const links = page.locator('main a[href^="https://github.com/"]')
+      await expect(links).toHaveCount(count)
+      for (const link of await links.all()) await expect(link).toBeVisible()
+    }
     await page.goto('/gallery/')
     await cards
       .getByRole('link', {
