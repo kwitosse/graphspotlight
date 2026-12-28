@@ -19,6 +19,9 @@
   Without it, a new `graph` object arranges and frames everything
   again.
   Add `makeRoom` to let nearby nodes move aside for new ones.
+
+<!-- The skill holds the rules up to here. -->
+
 - To keep nodes in place through new layouts and data, use `pinOnDrag` or
   `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
   yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
