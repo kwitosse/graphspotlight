@@ -4,6 +4,7 @@ import type {
   GraphCenterOptions,
   GraphContextMenuOptions,
   GraphControlsOptions,
+  GraphDescriptionOptions,
   GraphDetailsOptions,
   GraphEdgeAnchorResolver,
   GraphEngine,
@@ -16,11 +17,16 @@ import type {
   GraphGroupBackgroundOptions,
   GraphHiddenItems,
   GraphHiddenNoteOptions,
+  GraphHistoryOptions,
+  GraphHistoryState,
   GraphLegendOptions,
   GraphItem,
   GraphItemControlOptions,
   GraphLoadingOptions,
+  GraphNeighborhoodFocus,
   GraphNeighborhoodOptions,
+  GraphPathFinderChange,
+  GraphPathFinderOptions,
   GraphPopoverOptions,
   GraphSearchControlOptions,
   GraphStyleChoice,
@@ -242,6 +248,13 @@ export interface GraphProps {
    * provides its own keyboard access.
    */
   readonly itemList?: boolean | GraphItemListOptions<any, any>
+  /**
+   * Describes the graph in a few sentences for screen readers: how much there is,
+   * its groups, the most connected nodes and the longest chain. The text follows
+   * filters and groups. On by default. Pass `text` to write your own, or `false`
+   * for none. `GraphDescription` shows it to everyone.
+   */
+  readonly description?: boolean | GraphDescriptionOptions
   readonly onready?: (engine: GraphEngine<any, any>) => void
   readonly ongraphEvent?: (event: GraphEvent<any, any>) => void
   readonly onnodeClick?: (event: GraphNodeClickEvent<any>) => void
@@ -530,9 +543,100 @@ export interface GraphContextMenuProps extends GraphContextMenuOptions<
 /** @experimental */
 export interface GraphNeighborhoodProps extends Omit<
   GraphNeighborhoodOptions,
-  'onViewportChange' | 'onError'
+  'onViewportChange' | 'onFocusChange' | 'onError'
 > {
   /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /**
+   * A `GraphHistory` went back or forward to another neighborhood. Keep it in
+   * your own state.
+   */
+  readonly onfocusChange?: (focus: GraphNeighborhoodFocus) => void
+}
+
+/** @experimental */
+export interface GraphPathFinderProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphPathFinderOptions<any>,
+      keyof GraphItemControlOptions | 'onPathChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** The start, the end and the path in the graph after each change. */
+  readonly onpathChange?: (change: GraphPathFinderChange) => void
+}
+
+/**
+ * What `bind:this` on a `GraphPathFinder` gives.
+ *
+ * @experimental
+ */
+export interface GraphPathFinderExports {
+  /** Opens the panel, for example from a menu entry. */
+  open(ends?: {
+    readonly sourceId?: GraphId | null
+    readonly targetId?: GraphId | null
+  }): void
+  close(): void
+}
+
+/** @experimental */
+export interface GraphHistoryProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphHistoryOptions,
+      keyof GraphItemControlOptions | 'onHistoryChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top`, the middle of the upper edge. `static` leaves it where you
+   * put it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'top' | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** The steps after each change, for example to store them. */
+  readonly onhistoryChange?: (state: GraphHistoryState) => void
+}
+
+/**
+ * What `bind:this` on a `GraphHistory` gives.
+ *
+ * @experimental
+ */
+export interface GraphHistoryExports {
+  /** Returns false when there is no earlier step. */
+  back(): boolean
+  /** Returns false when there is no later step. */
+  forward(): boolean
+  /** Goes to the step with this place in the list. */
+  goTo(index: number): boolean
+  /** Null while there is no graph. */
+  getState(): GraphHistoryState | null
+  /** Replaces the steps. The graph itself stays as it is. */
+  setState(state: GraphHistoryState): void
+  /** Forgets all steps and starts again from what the graph shows now. */
+  clear(): void
+}
+
+/** @experimental */
+export interface GraphDescriptionProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphDescriptionOptions, 'onError'> {
+  /** Defaults to `bottom-left`. `static` leaves it where you put it. */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`, for example to show the text below it: the
+   * engine passed to `onready`.
+   */
   readonly engine?: GraphEngine<any, any> | null
 }
 

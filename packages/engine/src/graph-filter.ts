@@ -15,6 +15,7 @@ import {
 } from './graph-items.js'
 import { createRangeView } from './range-view.js'
 import { toNumber } from './value-range.js'
+import { setViewPart } from './view-parts.js'
 import type { GraphViewFilter } from './view.js'
 
 type FilterValue = string | number | boolean | Date
@@ -98,6 +99,12 @@ export interface GraphFilterHandle<NodeData = unknown, EdgeData = unknown> {
   setHidden(hidden: GraphFilterHidden): void
   getRanges(): GraphFilterRanges
   setRanges(ranges: GraphFilterRanges): void
+}
+
+/** What the history of the graph keeps of a filter. */
+export interface FilterPart {
+  readonly hidden: GraphFilterHidden
+  readonly ranges: GraphFilterRanges
 }
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -583,7 +590,28 @@ export function attachGraphFilter<NodeData, EdgeData>(
     if (isOpen) timer ??= setTimeout(refresh, 100)
   })
 
+  const setHidden = (next: GraphFilterHidden) => {
+    if (!active) return
+    change(toHidden(next))
+    draw()
+  }
+  const setRanges = (next: GraphFilterRanges) => {
+    if (!active) return
+    changeRanges(toRanges(next))
+    draw()
+  }
+  const removePart = setViewPart<FilterPart>(engine, 'filter', {
+    read: () => ({ hidden: getHidden(), ranges: getRanges() }),
+    write(next) {
+      const isNew = (a: unknown, b: unknown) =>
+        JSON.stringify(a) !== JSON.stringify(b)
+      if (isNew(next.hidden, getHidden())) setHidden(next.hidden)
+      if (isNew(next.ranges, getRanges())) setRanges(next.ranges)
+    }
+  })
+
   const dispose = () => {
+    removePart()
     clearTimeout(timer)
     state.suspendFilters.delete('list')
     stopEvents()
@@ -648,17 +676,9 @@ export function attachGraphFilter<NodeData, EdgeData>(
       }
     },
     getHidden,
-    setHidden(next: GraphFilterHidden) {
-      if (!active) return
-      change(toHidden(next))
-      draw()
-    },
+    setHidden,
     getRanges,
-    setRanges(next: GraphFilterRanges) {
-      if (!active) return
-      changeRanges(toRanges(next))
-      draw()
-    }
+    setRanges
   })
 }
 

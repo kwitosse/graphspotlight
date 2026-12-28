@@ -10,9 +10,12 @@
     startInitialLayout,
     createGraphStructure,
     type GraphCollapseChange,
+    type GraphDescriptionHandle,
+    type GraphDescriptionOptions,
     type GraphEngine
   } from '@graphspotlight/engine'
   import {
+    attachHiddenDescription,
     awaitsFirstLayout,
     hasNoPlaces,
     centerGraphOnNode,
@@ -383,6 +386,34 @@
   // bare read, so the policy needs a real use.
   $effect(() => {
     if (props.interactive !== null) listHandle?.update(itemList)
+  })
+
+  let descriptionHandle = $state.raw<GraphDescriptionHandle | null>(null)
+  const describes = $derived(props.description !== false)
+  const describing = (
+    given: GraphProps['description']
+  ): GraphDescriptionOptions => ({
+    onError: (error) => report(error),
+    ...(typeof given === 'object' && given)
+  })
+  $effect(() => {
+    const mounted = engine
+    if (!mounted || !describes) return
+    return untrack(() => {
+      const handle = attachHiddenDescription(mounted,
+        describing(props.description)
+      )
+      descriptionHandle = handle
+      return () => {
+        descriptionHandle = null
+        handle()
+      }
+    })
+  })
+  $effect(() => {
+    const next = describing(props.description)
+    const handle = descriptionHandle
+    untrack(() => handle?.update(next))
   })
 
   // The browser reads the touch style before a touch begins.

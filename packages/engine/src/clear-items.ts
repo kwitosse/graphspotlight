@@ -21,6 +21,29 @@ interface ClearKeys {
 /** An ID that no item has. It fades everything. */
 const NOTHING: readonly GraphId[] = Object.freeze(['\0graphspotlight-nothing'])
 
+/** The nodes and edges of the data behind a view, also those in closed groups. */
+export function visibleSource<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  { provenance }: GraphViewSnapshot<NodeData, EdgeData>
+): {
+  readonly nodes: readonly GraphNode<NodeData>[]
+  readonly edges: readonly GraphEdge<EdgeData>[]
+} {
+  const { nodes, edges } = engine.snapshot()
+  const nodeKeys = new Set(
+    provenance.nodes.flatMap((item) => item.sourceNodeKeys)
+  )
+  const edgeKeys = new Set(
+    [...provenance.nodes, ...provenance.edges].flatMap(
+      (item) => item.sourceEdgeKeys
+    )
+  )
+  return {
+    nodes: nodes.filter(({ key }) => nodeKeys.has(key)),
+    edges: edges.filter(({ key }) => edgeKeys.has(key))
+  }
+}
+
 /**
  * Finds the items on screen that stay clear, once for each view. `select` gets
  * the nodes and edges of the data that are visible, and null fades nothing.
@@ -38,20 +61,9 @@ export function createClearItems<NodeData, EdgeData>(
     if (next === view) return clear
     view = next
     clear = null
-    const source = engine.snapshot()
     const { provenance } = next
-    const nodeKeys = new Set(
-      provenance.nodes.flatMap((item) => item.sourceNodeKeys)
-    )
-    const edgeKeys = new Set(
-      [...provenance.nodes, ...provenance.edges].flatMap(
-        (item) => item.sourceEdgeKeys
-      )
-    )
-    const found = select(
-      source.nodes.filter(({ key }) => nodeKeys.has(key)),
-      source.edges.filter(({ key }) => edgeKeys.has(key))
-    )
+    const source = visibleSource(engine, next)
+    const found = select(source.nodes, source.edges)
     if (found === null) return null
     const { nodes, edges } = found
     const visible = new Set(

@@ -6,6 +6,7 @@ import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import { createSpanSlider, INSET, keySteps } from './timeline-span.js'
 import type { GraphViewFilter } from './view.js'
+import { setViewPart } from './view-parts.js'
 
 /** Every scale of `@graphspotlight/renderer` fits, such as `createColorStyleScale`. */
 export interface GraphLegendScale {
@@ -657,7 +658,23 @@ export function attachLegend<NodeData, EdgeData>(
     if (active && event.reason !== 'position:update') refresh(true)
   })
 
+  const removePart = setViewPart<LegendPart>(engine, 'legend', {
+    read: () => ({ hidden: [...hidden], ranges: Object.fromEntries(limits) }),
+    write(next) {
+      if (!active) return
+      hidden.clear()
+      for (const id of next.hidden) hidden.add(id)
+      limits.clear()
+      for (const [id, range] of Object.entries(next.ranges))
+        limits.set(id, range)
+      // The handles of a range only read their places when they are made.
+      drawn = ''
+      refresh()
+    }
+  })
+
   const dispose = () => {
+    removePart()
     state.suspendFilters.delete(owner)
     stopEvents()
     stopGraph()
@@ -684,6 +701,12 @@ export function attachLegend<NodeData, EdgeData>(
       if (active) refresh()
     }
   })
+}
+
+/** What the history of the graph keeps of a legend. */
+export interface LegendPart {
+  readonly hidden: readonly string[]
+  readonly ranges: Readonly<Record<string, Limits>>
 }
 
 interface Highlight {

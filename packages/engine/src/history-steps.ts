@@ -1,0 +1,225 @@
+import type { GraphId } from '@graphspotlight/core'
+
+import type { GraphEngine } from './graph-engine.js'
+import type { FilterPart } from './graph-filter.js'
+import { nodeName } from './graph-items.js'
+import type { LegendPart } from './graph-legend.js'
+import type { GraphNeighborhoodFocus } from './graph-neighborhood.js'
+import type { PathPart } from './graph-path-finder.js'
+import type { GraphHiddenItems } from './hidden-items.js'
+
+/**
+ * What a person can change while exploring. `groups` are closed groups and
+ * branches, `filter` also covers a legend and a timeline, and `focus` is a
+ * neighborhood.
+ */
+export type GraphHistoryPart =
+  'groups' | 'filter' | 'focus' | 'path' | 'hidden' | 'selection' | 'camera'
+
+/** What a person did in one step. */
+export interface GraphHistoryChange {
+  /** `start` is how the graph looked at first. */
+  readonly part: GraphHistoryPart | 'start'
+  /**
+   * `on` opens, hides, selects or starts something. `off` closes it, shows it
+   * again or ends it. `change` is everything else.
+   */
+  readonly action: 'on' | 'off' | 'change'
+  /**
+   * Names of the first groups, nodes, edges or values, at most 10. For a path,
+   * its two ends. For the camera, nothing.
+   */
+  readonly names: readonly string[]
+  /** How many groups, nodes, edges or values changed. */
+  readonly count: number
+}
+
+const MAX_NAMES = 10
+
+type Selection = Pick<
+  ReturnType<GraphEngine['getInteractionState']>,
+  'selectedNodeIds' | 'selectedEdgeIds'
+>
+
+/** Values of the parts by their name, without the camera. */
+export type HistoryValues = Readonly<Record<string, unknown>>
+
+/** Which part of a history the value of a control belongs to. */
+export function partOf(name: string): GraphHistoryPart {
+  // The second legend of a graph is called `legend 2`.
+  const [kind] = name.split(' ')
+  if (kind === 'branches') return 'groups'
+  if (kind === 'legend' || kind === 'time') return 'filter'
+  return kind as GraphHistoryPart
+}
+
+export const isSameValue = (a: unknown, b: unknown) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b)
+
+/** Says what is new. `name` is the part that changed. */
+export function describeChange<N, E>(
+  engine: GraphEngine<N, E>,
+  name: string,
+  before: unknown,
+  after: unknown
+): GraphHistoryChange {
+  const part = partOf(name)
+  const kind = name.split(' ')[0]
+  const node = (id: GraphId) => {
+    const found =
+      engine.store.getNode(id) ??
+      engine.viewSnapshot().nodes.find(({ key }) => key === String(id))
+    return found ? nodeName(found) : String(id)
+  }
+  const edge = (id: GraphId) => {
+    const found = engine.store.getEdge(id)
+    if (!found) return String(id)
+    return (
+      found.label ||
+      `${node(found.source)} ${found.directed ? '→' : '—'} ${node(found.target)}`
+    )
+  }
+  const list = <Id>(
+    action: GraphHistoryChange['action'],
+    ids: readonly Id[],
+    toName: (id: Id) => string
+  ): GraphHistoryChange => ({
+    part,
+    action,
+    names: ids.slice(0, MAX_NAMES).map(toName),
+    count: ids.length
+  })
+  /** Compares two lists. Something new counts more than what is gone. */
+  const compare = (
+    old: readonly string[],
+    now: readonly string[],
+    toName: (id: string) => string = String
+  ): GraphHistoryChange => {
+    const [was, is] = [new Set(old), new Set(now)]
+    const added = now.filter((id) => !was.has(id))
+    const removed = old.filter((id) => !is.has(id))
+    const action =
+      added.length > 0 && removed.length > 0
+        ? 'change'
+        : added.length > 0
+          ? 'on'
+          : removed.length > 0
+            ? 'off'
+            : 'change'
+    return list(action, added.length > 0 ? added : removed, toName)
+  }
+
+  if (kind === 'groups') {
+    const labels = new Map(
+      engine
+        .getViewConfiguration()
+        .grouping?.groups.map(({ id, label }) => [id, label ?? id])
+    )
+    // A person sees an open group as something that is on.
+    return compare(
+      after as readonly string[],
+      before as readonly string[],
+      (id) => labels.get(id) ?? id
+    )
+  }
+  if (kind === 'branches')
+    return compare(
+      (after as readonly GraphId[]).map(String),
+      (before as readonly GraphId[]).map(String),
+      node
+    )
+  if (kind === 'filter' || kind === 'legend') {
+    const toList = ({ hidden, ranges }: FilterPart | LegendPart) => [
+      ...(Array.isArray(hidden)
+        ? (hidden as readonly string[])
+        : Object.entries(hidden).flatMap(([facet, values]) =>
+            (values as readonly string[]).map((value) => `${facet}\0${value}`)
+          )),
+      ...Object.keys(ranges).map((id) => `${id}\0`)
+    ]
+    const [old, now] = [before, after].map((value) =>
+      toList(value as FilterPart | LegendPart)
+    )
+    // The ranges of a legend have no names.
+    return compare(old!, now!, (entry) =>
+      kind === 'legend'
+        ? (/^\d+\/(.*)\/\d+$/.exec(entry)?.[1] ?? '')
+        : entry.split('\0')[1] || entry.split('\0')[0]!
+    )
+  }
+  if (kind === 'time')
+    return list(after === null ? 'off' : 'change', [], String)
+  if (kind === 'focus') {
+    const [old, now] = [before, after] as [
+      GraphNeighborhoodFocus,
+      GraphNeighborhoodFocus
+    ]
+    if (now.nodeId === null)
+      return list('off', old.nodeId === null ? [] : [old.nodeId], node)
+    return list(old.nodeId === now.nodeId ? 'change' : 'on', [now.nodeId], node)
+  }
+  if (kind === 'path') {
+    const [old, now] = [before, after] as [PathPart, PathPart]
+    const ends = (now.isOpen ? now : old).ends.filter((id) => id !== null)
+    const isSameEnds = old.isOpen && isSameValue(old.ends, now.ends)
+    return list(
+      !now.isOpen ? 'off' : isSameEnds ? 'change' : 'on',
+      ends as readonly GraphId[],
+      node
+    )
+  }
+  if (kind === 'hidden') {
+    const toList = ({ nodeIds, edgeIds }: GraphHiddenItems) => [
+      ...nodeIds.map((id) => `n${id}`),
+      ...edgeIds.map((id) => `e${id}`)
+    ]
+    return compare(
+      toList(before as GraphHiddenItems),
+      toList(after as GraphHiddenItems),
+      (id) => (id.startsWith('n') ? node(id.slice(1)) : edge(id.slice(1)))
+    )
+  }
+  const { selectedNodeIds, selectedEdgeIds } = after as Selection
+  const items = [
+    ...selectedNodeIds.map((id) => () => node(id)),
+    ...selectedEdgeIds.map((id) => () => edge(id))
+  ]
+  return list(items.length > 0 ? 'on' : 'off', items, (name) => name())
+}
+
+/** The English name of a step. */
+export function stepName({
+  part,
+  action,
+  names,
+  count
+}: GraphHistoryChange): string {
+  const [first = '', second = ''] = names
+  const what = (many: string) => (count === 1 ? first : `${count} ${many}`)
+  switch (part) {
+    case 'start':
+      return 'Start'
+    case 'groups':
+      return action === 'change'
+        ? 'Changed groups'
+        : `${action === 'on' ? 'Opened' : 'Closed'} ${what('groups')}`
+    case 'filter':
+      if (action !== 'change' && first)
+        return `Filter: ${what('values')} ${action === 'on' ? 'off' : 'on'}`
+      return action === 'off' ? 'Reset the filter' : 'Changed the filter'
+    case 'focus':
+      return action === 'off' ? 'Left the focus' : `Focused on ${first}`
+    case 'path':
+      return action === 'off'
+        ? 'Closed the path'
+        : `Path from ${first} to ${second}`
+    case 'hidden':
+      return `${action === 'off' ? 'Showed' : 'Hid'} ${what('items')}`
+    case 'selection':
+      return action === 'off'
+        ? 'Cleared the selection'
+        : `Selected ${what('items')}`
+    default:
+      return 'Moved the view'
+  }
+}

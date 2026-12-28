@@ -14,16 +14,20 @@ import {
 } from '@angular/core'
 import {
   attachGraphContextMenu,
+  attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
   attachGraphHiddenNote,
+  attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
+  type GraphDescriptionOptions,
   type GraphDetailsOptions,
   type GraphDetailsPosition,
   type GraphDetailsTexts,
@@ -36,14 +40,24 @@ import {
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
+  type GraphHistoryHandle,
+  type GraphHistoryOptions,
+  type GraphHistoryPart,
+  type GraphHistoryState,
+  type GraphHistoryTexts,
   type GraphItem,
   type GraphItemControlOptions,
   type GraphLoadingHandle,
   type GraphLoadingOptions,
   type GraphLoadingTexts,
   type GraphNeighborhoodDirection,
+  type GraphNeighborhoodFocus,
   type GraphNeighborhoodHandle,
   type GraphNeighborhoodOptions,
+  type GraphPathFinderChange,
+  type GraphPathFinderHandle,
+  type GraphPathFinderOptions,
+  type GraphPathFinderTexts,
   type GraphPopoverOptions,
   type GraphPopoverSide,
   type GraphPopoverTexts,
@@ -53,7 +67,8 @@ import {
   type GraphStyleChoice,
   type GraphStylePickerHandle,
   type GraphStylePickerOptions,
-  type GraphStylePickerTexts
+  type GraphStylePickerTexts,
+  type GraphSummary
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -69,6 +84,7 @@ type PickerOptions = GraphStylePickerOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
+type PathOptions = GraphPathFinderOptions<any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -574,6 +590,13 @@ export class GraphNeighborhoodComponent {
   readonly others = input<'hide' | 'fade'>('hide')
   /** Moves the camera to the neighborhood, and back when it ends. */
   readonly fitToView = input(true)
+  /**
+   * A history went back or forward to another neighborhood. Keep it in your own
+   * state.
+   */
+  readonly focusChange = output<GraphNeighborhoodFocus>()
+
+  private readonly run = inZone()
 
   constructor() {
     useControl<GraphNeighborhoodOptions, GraphNeighborhoodHandle>(
@@ -583,9 +606,250 @@ export class GraphNeighborhoodComponent {
         steps: this.steps(),
         direction: this.direction(),
         others: this.others(),
-        fitToView: this.fitToView()
+        fitToView: this.fitToView(),
+        onFocusChange: (focus) => this.run(() => this.focusChange.emit(focus))
       }),
       attachGraphNeighborhood
+    )
+  }
+}
+
+/**
+ * A button that finds the paths between two nodes. People choose both by a click
+ * in the graph or by name, and go through the alternatives. The graph fades
+ * everything else. Put it inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-path-finder',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphPathFinderComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * The start. A new value opens the panel. People can choose another one, which
+   * `pathChange` reports. The ID of a closed group stands for its members.
+   */
+  readonly sourceId = input<GraphId | null>()
+  /** The end, like `sourceId`. */
+  readonly targetId = input<GraphId | null>()
+  /**
+   * `out` follows the edges in their direction, `in` against it. Edges without a
+   * direction count both ways. Defaults to `both`.
+   */
+  readonly direction = input<GraphNeighborhoodDirection>()
+  /**
+   * What an edge costs, a number from 0. The first path is then the one with the
+   * least sum instead of the fewest steps.
+   */
+  readonly weight = input<PathOptions['weight']>()
+  /** Text for the sum of the weights, for example `12 ms`. */
+  readonly formatWeight = input<PathOptions['formatWeight']>()
+  /** Most edges in a path. Defaults to no limit. */
+  readonly maxSteps = input<number>()
+  /** Most paths to go through. Defaults to 10. */
+  readonly maxPaths = input<number>()
+  /** Moves the camera to each path. */
+  readonly fitToView = input(true)
+  /**
+   * A press on a node of the path opens the closed groups around it. Otherwise it
+   * leads to the closed group.
+   */
+  readonly openGroups = input(false)
+  /** Shows the panel from the start. */
+  readonly defaultOpen = input(false)
+  /** Translate the texts. */
+  readonly labels = input<GraphPathFinderTexts>()
+  /** The start, the end and the path in the graph after each change. */
+  readonly pathChange = output<GraphPathFinderChange>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<PathOptions, GraphPathFinderHandle>(
+    this.engine,
+    () => ({
+      sourceId: this.sourceId(),
+      targetId: this.targetId(),
+      direction: this.direction(),
+      weight: this.weight(),
+      formatWeight: this.formatWeight(),
+      maxSteps: this.maxSteps(),
+      maxPaths: this.maxPaths(),
+      fitToView: this.fitToView(),
+      openGroups: this.openGroups(),
+      defaultOpen: this.defaultOpen(),
+      labels: this.labels(),
+      onPathChange: (change) => this.run(() => this.pathChange.emit(change))
+    }),
+    (engine, options) =>
+      attachGraphPathFinder(this.element().nativeElement, engine, options)
+  )
+
+  /** Opens the panel, for example from a menu entry. */
+  open(ends?: {
+    readonly sourceId?: GraphId | null
+    readonly targetId?: GraphId | null
+  }): void {
+    this.handle()?.open(ends)
+  }
+
+  close(): void {
+    this.handle()?.close()
+  }
+}
+
+/**
+ * Buttons that go back and forward through what a person did with the graph:
+ * opened groups, filters, a neighborhood, a path, hidden items, selections and
+ * moves of the camera. A list names every step. It is independent of the undo of
+ * an editor. Put it inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-history',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [
+    LIST_STYLES,
+    `
+      :host([data-position='top']) {
+        right: 12px;
+        left: 12px;
+        width: fit-content;
+        margin: 0 auto;
+      }
+    `
+  ],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphHistoryComponent {
+  /**
+   * `top` is the middle of the upper edge. `static` leaves it where you put it,
+   * for example in a panel.
+   */
+  readonly position = input<GraphPanelPosition | 'top' | 'static'>('top')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * What makes a step. Everything else stays as it is when a person goes back.
+   * Defaults to all parts. Read once.
+   */
+  readonly parts = input<readonly GraphHistoryPart[]>()
+  /** Most steps to keep. The oldest go first. Defaults to 50. */
+  readonly maxSteps = input<number>()
+  /** With the focus on the graph, `<` goes back and `>` goes forward. */
+  readonly keys = input(true)
+  /** Steps that you stored. Restore the view itself first. */
+  readonly defaultState = input<GraphHistoryState>()
+  /** Translate the texts. */
+  readonly labels = input<GraphHistoryTexts>()
+  /** The steps after each change, for example to store them. */
+  readonly historyChange = output<GraphHistoryState>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<GraphHistoryOptions, GraphHistoryHandle>(
+    this.engine,
+    () => ({
+      parts: this.parts(),
+      maxSteps: this.maxSteps(),
+      keys: this.keys(),
+      defaultState: this.defaultState(),
+      labels: this.labels(),
+      onHistoryChange: (state) => this.run(() => this.historyChange.emit(state))
+    }),
+    (engine, options) =>
+      attachGraphHistory(this.element().nativeElement, engine, options)
+  )
+
+  /** Returns false when there is no earlier step. */
+  back(): boolean {
+    return this.handle()?.back() ?? false
+  }
+
+  /** Returns false when there is no later step. */
+  forward(): boolean {
+    return this.handle()?.forward() ?? false
+  }
+
+  /** Goes to the step with this place in the list. */
+  goTo(index: number): boolean {
+    return this.handle()?.goTo(index) ?? false
+  }
+
+  /** Null while there is no graph. */
+  getState(): GraphHistoryState | null {
+    return this.handle()?.getState() ?? null
+  }
+
+  /** Replaces the steps. The graph itself stays as it is. */
+  setState(state: GraphHistoryState): void {
+    this.handle()?.setState(state)
+  }
+
+  /** Forgets all steps and starts again from what the graph shows now. */
+  clear(): void {
+    this.handle()?.clear()
+  }
+}
+
+/**
+ * Shows the description of the graph in words to everyone. Without it, the graph
+ * gives the same text to screen readers only. It follows filters and groups. Put
+ * it inside `graphspotlight-graph`, or below the graph with `engine`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-description',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [
+    PANEL_STYLES,
+    `
+      :host {
+        display: block;
+      }
+      :host([data-position='static']) {
+        position: static;
+      }
+    `
+  ],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphDescriptionComponent {
+  /** `static` leaves it where you put it. */
+  readonly position = input<GraphPanelPosition | 'static'>('bottom-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** Returns your own text, for example in another language. */
+  readonly text = input<(summary: GraphSummary) => string>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+
+  constructor() {
+    useControl<GraphDescriptionOptions, Handle<GraphDescriptionOptions>>(
+      this.engine,
+      () => ({ text: this.text() }),
+      (engine, options) =>
+        attachGraphDescription(this.element().nativeElement, engine, options)
     )
   }
 }

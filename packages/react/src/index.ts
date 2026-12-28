@@ -47,22 +47,32 @@ export { GraphLegend } from './legend.js'
 export type { GraphLegendProps } from './legend.js'
 export {
   GraphContextMenu,
+  GraphDescription,
   GraphDetails,
   GraphFilter,
   GraphHiddenNote,
+  GraphHistory,
   GraphLoading,
   GraphNeighborhood,
+  GraphPathFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker
 } from './explore.js'
 export type {
   GraphContextMenuProps,
+  GraphDescriptionProps,
   GraphDetailsProps,
   GraphFilterProps,
   GraphHiddenNoteProps,
+  GraphHistoryComponent,
+  GraphHistoryProps,
+  GraphHistoryRef,
   GraphLoadingProps,
   GraphNeighborhoodProps,
+  GraphPathFinderComponent,
+  GraphPathFinderProps,
+  GraphPathFinderRef,
   GraphPopoverProps,
   GraphSearchProps,
   GraphStylePickerProps
@@ -74,15 +84,24 @@ export type {
   GraphFilterRange,
   GraphFilterRanges,
   GraphHiddenItems,
+  GraphHistoryChange,
+  GraphHistoryPart,
+  GraphHistoryState,
+  GraphHistoryStep,
   GraphItem,
   GraphItemIds,
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
   GraphNeighborhoodDirection,
+  GraphNeighborhoodFocus,
+  GraphNoPathReason,
+  GraphPath,
+  GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
-  GraphStyleField
+  GraphStyleField,
+  GraphSummary
 } from '@graphspotlight/engine'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
@@ -129,12 +148,15 @@ import {
   type GraphViewFilter,
   type GraphViewGroup,
   type GraphViewGrouping,
+  type GraphDescriptionHandle,
+  type GraphDescriptionOptions,
   type GraphViewportChangeSource,
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
   hasNoPlaces,
   centerGraphOnNode,
+  attachHiddenDescription,
   createGraphPins,
   fillParent,
   isArranging,
@@ -560,6 +582,13 @@ export interface GraphProps<
    * provides its own keyboard access.
    */
   readonly itemList?: boolean | GraphItemListOptions<NodeData, EdgeData>
+  /**
+   * Describes the graph in a few sentences for screen readers: how much there is,
+   * its groups, the most connected nodes and the longest chain. The text follows
+   * filters and groups. On by default. Pass `text` to write your own, or `false`
+   * for none. `GraphDescription` shows it to everyone.
+   */
+  readonly description?: boolean | GraphDescriptionOptions
   /**
    * Pass `0` with `itemList={false}` when your app handles keys on the graph,
    * so that Tab reaches it. Without the list, the graph is otherwise a tab stop
@@ -1491,6 +1520,27 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       handle()
     }
   }, [hasItemList, props.rendererFactory, attempt])
+
+  const hasDescription = props.description !== false
+  const descriptionRef = React.useRef<GraphDescriptionHandle | null>(null)
+  const descriptionOptions = (): GraphDescriptionOptions => ({
+    onError: (error) => handleError(error, latestPropsRef.current),
+    ...(typeof props.description === 'object' && props.description)
+  })
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (!hasDescription || !runtime || !containerRef.current?.ownerDocument)
+      return undefined
+    const handle = attachHiddenDescription(runtime.engine, descriptionOptions())
+    descriptionRef.current = handle
+    return () => {
+      descriptionRef.current = null
+      handle()
+    }
+  }, [hasDescription, props.rendererFactory, attempt])
+  React.useEffect(() => {
+    descriptionRef.current?.update(descriptionOptions())
+  }, [props.description])
 
   // Everything that belongs to one engine. Matches the runtime effect.
   const engineKey = [props.rendererFactory, attempt]

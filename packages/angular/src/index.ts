@@ -36,6 +36,8 @@ import {
   createGraphStructure,
   type GraphCenterOptions,
   type GraphCollapseChange,
+  type GraphDescriptionHandle,
+  type GraphDescriptionOptions,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
@@ -48,6 +50,7 @@ import {
   type GraphViewGroup
 } from '@graphspotlight/engine'
 import {
+  attachHiddenDescription,
   awaitsFirstLayout,
   hasNoPlaces,
   centerGraphOnNode,
@@ -157,11 +160,14 @@ export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
 export {
   GraphContextMenuComponent,
+  GraphDescriptionComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
+  GraphHistoryComponent,
   GraphLoadingComponent,
   GraphNeighborhoodComponent,
+  GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent
@@ -173,15 +179,24 @@ export type {
   GraphFilterRange,
   GraphFilterRanges,
   GraphHiddenItems,
+  GraphHistoryChange,
+  GraphHistoryPart,
+  GraphHistoryState,
+  GraphHistoryStep,
   GraphItem,
   GraphItemIds,
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
   GraphNeighborhoodDirection,
+  GraphNeighborhoodFocus,
+  GraphNoPathReason,
+  GraphPath,
+  GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
-  GraphStyleField
+  GraphStyleField,
+  GraphSummary
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
@@ -432,6 +447,13 @@ export class GraphComponent {
    * own keyboard access.
    */
   readonly itemList = input<boolean | GraphItemListOptions<any, any>>(true)
+  /**
+   * Describes the graph in a few sentences for screen readers: how much there is,
+   * its groups, the most connected nodes and the longest chain. The text follows
+   * filters and groups. Pass `text` to write your own, or `false` for none.
+   * `graphspotlight-description` shows it to everyone.
+   */
+  readonly description = input<boolean | GraphDescriptionOptions>(true)
 
   readonly ready = output<GraphEngine<any, any>>()
   readonly graphEvent = output<GraphEvent<any, any>>()
@@ -518,6 +540,19 @@ export class GraphComponent {
   private stop: (() => void) | undefined
   private readonly layoutRequest = signal(0)
   private handledLayoutRequest = 0
+  private readonly isDescribed = computed(() => this.description() !== false)
+  private readonly descriptionOptions = computed(
+    (): GraphDescriptionOptions => {
+      const given = this.description()
+      return {
+        onError: (error) => this.report(error),
+        ...(typeof given === 'object' && given)
+      }
+    }
+  )
+  private readonly descriptionHandle = signal<GraphDescriptionHandle | null>(
+    null
+  )
   private readonly hasItemList = computed(() => this.itemList() !== false)
   private readonly listHandle = signal<GraphItemListHandle | null>(null)
   // The initial layout placed the nodes, so it may place revealed ones too.
@@ -610,6 +645,24 @@ export class GraphComponent {
     effect(() => {
       this.interactive()
       this.listHandle()?.update(this.itemList())
+    })
+
+    effect((onCleanup) => {
+      const engine = this.engine()
+      if (!engine || !this.isDescribed()) return
+      const handle = untracked(() =>
+        this.zone.runOutsideAngular(() =>
+          attachHiddenDescription(engine, this.descriptionOptions())
+        )
+      )
+      this.descriptionHandle.set(handle)
+      onCleanup(() => {
+        this.descriptionHandle.set(null)
+        handle()
+      })
+    })
+    effect(() => {
+      this.descriptionHandle()?.update(this.descriptionOptions())
     })
 
     // The browser reads the touch style before a touch begins.

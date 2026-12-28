@@ -10,16 +10,20 @@ import {
 } from 'vue'
 import {
   attachGraphContextMenu,
+  attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
   attachGraphHiddenNote,
+  attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
+  type GraphDescriptionOptions,
   type GraphDetailsOptions,
   type GraphDetailsPosition,
   type GraphDetailsTexts,
@@ -32,11 +36,21 @@ import {
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
+  type GraphHistoryHandle,
+  type GraphHistoryOptions,
+  type GraphHistoryPart,
+  type GraphHistoryState,
+  type GraphHistoryTexts,
   type GraphItem,
   type GraphLoadingOptions,
   type GraphLoadingTexts,
   type GraphNeighborhoodDirection,
+  type GraphNeighborhoodFocus,
   type GraphNeighborhoodOptions,
+  type GraphPathFinderChange,
+  type GraphPathFinderHandle,
+  type GraphPathFinderOptions,
+  type GraphPathFinderTexts,
   type GraphPopoverOptions,
   type GraphPopoverSide,
   type GraphPopoverTexts,
@@ -46,7 +60,8 @@ import {
   type GraphStyleChoice,
   type GraphStylePickerHandle,
   type GraphStylePickerOptions,
-  type GraphStylePickerTexts
+  type GraphStylePickerTexts,
+  type GraphSummary
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -63,6 +78,7 @@ type PickerOptions = GraphStylePickerOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
+type PathOptions = GraphPathFinderOptions<any>
 
 const viewProp = {
   /**
@@ -132,6 +148,9 @@ function useControl<Options, Attached extends Handle<Options>>(
 }
 
 type Placement = GraphPanelPosition | 'static'
+
+/** The middle of an edge, for a panel in its left corner. */
+const CENTERED = 'right:12px;width:fit-content;margin:0 auto'
 
 /** An element for the engine to fill, in a corner of the graph. */
 function placed(
@@ -415,12 +434,7 @@ export const GraphHiddenNote = /* @__PURE__ */ defineComponent({
     )
     return () =>
       props.position === 'bottom'
-        ? placed(
-            host,
-            'bottom-left',
-            props.view,
-            'right:12px;width:fit-content;margin:0 auto'
-          )
+        ? placed(host, 'bottom-left', props.view, CENTERED)
         : placed(host, props.position, props.view)
   }
 })
@@ -556,7 +570,15 @@ export const GraphNeighborhood = /* @__PURE__ */ defineComponent({
     /** Moves the camera to the neighborhood, and back when it ends. */
     fitToView: { type: Boolean, default: true }
   },
-  setup(props) {
+  emits: {
+    /**
+     * A `GraphHistory` went back or forward to another neighborhood. Keep it in
+     * your own state.
+     */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    focusChange: (_focus: GraphNeighborhoodFocus) => true
+  },
+  setup(props, { emit }) {
     const { host } = useControl<
       GraphNeighborhoodOptions,
       Handle<GraphNeighborhoodOptions>
@@ -567,11 +589,227 @@ export const GraphNeighborhood = /* @__PURE__ */ defineComponent({
         steps: props.steps,
         direction: props.direction,
         others: props.others,
-        fitToView: props.fitToView
+        fitToView: props.fitToView,
+        onFocusChange: (focus) => emit('focusChange', focus)
       }),
       (engine, options) => attachGraphNeighborhood(engine, options)
     )
     return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphPathFinderExpose {
+  /** Opens the panel, for example from a menu entry. */
+  open(ends?: {
+    readonly sourceId?: GraphId | null
+    readonly targetId?: GraphId | null
+  }): void
+  close(): void
+}
+
+/**
+ * A button that finds the paths between two nodes. People choose both by a click
+ * in the graph or by name, and go through the alternatives. The graph fades
+ * everything else. Put it in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphPathFinder = /* @__PURE__ */ defineComponent({
+  name: 'GraphPathFinder',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /**
+     * The start. A new value opens the panel. People can choose another one, which
+     * `pathChange` reports. The ID of a closed group stands for its members.
+     */
+    sourceId: { type: [String, Number, null] as PropType<GraphId | null> },
+    /** The end, like `sourceId`. */
+    targetId: { type: [String, Number, null] as PropType<GraphId | null> },
+    /**
+     * `out` follows the edges in their direction, `in` against it. Edges without a
+     * direction count both ways. Defaults to `both`.
+     */
+    direction: { type: String as PropType<GraphNeighborhoodDirection> },
+    /**
+     * What an edge costs, a number from 0. The first path is then the one with the
+     * least sum instead of the fewest steps.
+     */
+    weight: { type: Function as PropType<PathOptions['weight']> },
+    /** Text for the sum of the weights, for example `12 ms`. */
+    formatWeight: { type: Function as PropType<PathOptions['formatWeight']> },
+    /** Most edges in a path. Defaults to no limit. */
+    maxSteps: { type: Number },
+    /** Most paths to go through. Defaults to 10. */
+    maxPaths: { type: Number },
+    /** Moves the camera to each path. */
+    fitToView: { type: Boolean, default: true },
+    /**
+     * A press on a node of the path opens the closed groups around it. Otherwise it
+     * leads to the closed group.
+     */
+    openGroups: { type: Boolean, default: false },
+    /** Shows the panel from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphPathFinderTexts> }
+  },
+  emits: {
+    /** The start, the end and the path in the graph after each change. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    pathChange: (_change: GraphPathFinderChange) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<PathOptions, GraphPathFinderHandle>(
+      props,
+      () => ({
+        sourceId: props.sourceId,
+        targetId: props.targetId,
+        direction: props.direction,
+        weight: props.weight,
+        formatWeight: props.formatWeight,
+        maxSteps: props.maxSteps,
+        maxPaths: props.maxPaths,
+        fitToView: props.fitToView,
+        openGroups: props.openGroups,
+        defaultOpen: props.defaultOpen,
+        labels: props.labels,
+        onPathChange: (change) => emit('pathChange', change)
+      }),
+      (engine, options, element) =>
+        attachGraphPathFinder(element, engine, options)
+    )
+    expose({
+      open: (ends) => current()?.open(ends),
+      close: () => current()?.close()
+    } satisfies GraphPathFinderExpose)
+    return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphHistoryExpose {
+  /** Returns false when there is no earlier step. */
+  back(): boolean
+  /** Returns false when there is no later step. */
+  forward(): boolean
+  /** Goes to the step with this place in the list. */
+  goTo(index: number): boolean
+  /** Null while there is no graph. */
+  getState(): GraphHistoryState | null
+  /** Replaces the steps. The graph itself stays as it is. */
+  setState(state: GraphHistoryState): void
+  /** Forgets all steps and starts again from what the graph shows now. */
+  clear(): void
+}
+
+/**
+ * Buttons that go back and forward through what a person did with the graph:
+ * opened groups, filters, a neighborhood, a path, hidden items, selections and
+ * moves of the camera. A list names every step. It is independent of the undo of
+ * an editor. Put it in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphHistory = /* @__PURE__ */ defineComponent({
+  name: 'GraphHistory',
+  props: {
+    ...viewProp,
+    /**
+     * `top` is the middle of the upper edge. `static` leaves it where you put it,
+     * for example in a `GraphPanel`.
+     */
+    position: {
+      type: String as PropType<Placement | 'top'>,
+      default: 'top'
+    },
+    /**
+     * What makes a step. Everything else stays as it is when a person goes back.
+     * Defaults to all parts. Read once.
+     */
+    parts: { type: Array as unknown as PropType<readonly GraphHistoryPart[]> },
+    /** Most steps to keep. The oldest go first. Defaults to 50. */
+    maxSteps: { type: Number },
+    /** With the focus on the graph, `<` goes back and `>` goes forward. */
+    keys: { type: Boolean, default: true },
+    /** Steps that you stored. Restore the view itself first. */
+    defaultState: { type: Object as PropType<GraphHistoryState> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphHistoryTexts> }
+  },
+  emits: {
+    /** The steps after each change, for example to store them. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    historyChange: (_state: GraphHistoryState) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<
+      GraphHistoryOptions,
+      GraphHistoryHandle
+    >(
+      props,
+      () => ({
+        parts: props.parts,
+        maxSteps: props.maxSteps,
+        keys: props.keys,
+        defaultState: props.defaultState,
+        labels: props.labels,
+        onHistoryChange: (state) => emit('historyChange', state)
+      }),
+      (engine, options, element) => attachGraphHistory(element, engine, options)
+    )
+    expose({
+      back: () => current()?.back() ?? false,
+      forward: () => current()?.forward() ?? false,
+      goTo: (index) => current()?.goTo(index) ?? false,
+      getState: () => current()?.getState() ?? null,
+      setState: (state) => current()?.setState(state),
+      clear: () => current()?.clear()
+    } satisfies GraphHistoryExpose)
+    return () =>
+      props.position === 'top'
+        ? placed(host, 'top-left', props.view, `z-index:102;${CENTERED}`)
+        : placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Shows the description of the graph in words to everyone. Without it, the graph
+ * gives the same text to screen readers only. It follows filters and groups. Put
+ * it in the slot of `Graph`, or below the graph with `view`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphDescription = /* @__PURE__ */ defineComponent({
+  name: 'GraphDescription',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it. */
+    position: { type: String as PropType<Placement>, default: 'bottom-left' },
+    /** Returns your own text, for example in another language. */
+    text: { type: Function as PropType<(summary: GraphSummary) => string> }
+  },
+  setup(props) {
+    const { host } = useControl<
+      GraphDescriptionOptions,
+      Handle<GraphDescriptionOptions>
+    >(
+      props,
+      () => ({ text: props.text }),
+      (engine, options, element) =>
+        attachGraphDescription(element, engine, options)
+    )
+    return () => placed(host, props.position, props.view, 'z-index:100')
   }
 })
 
