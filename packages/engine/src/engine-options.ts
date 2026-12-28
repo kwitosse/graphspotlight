@@ -74,6 +74,13 @@ export interface GraphEngineLayoutOptions {
   readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
   /**
+   * How close together the automatic layout puts nodes, from 0 (airy, the
+   * default) to 1 (compact). Nodes never overlap because of it. After a compact
+   * picture, pass 0 to spread the nodes out again. Layouts that
+   * you choose yourself ignore it and have their own spacing options.
+   */
+  readonly compactness?: number
+  /**
    * Arranges only these nodes and leaves all others in place. The arranged part
    * stays around its old center, or moves to free room near it. A node in a
    * closed group stands for that group. Unknown, hidden and pinned nodes are

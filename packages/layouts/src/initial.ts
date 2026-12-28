@@ -9,6 +9,7 @@ import {
   type SimulationNodeDatum
 } from 'd3-force'
 
+import { compact, scaleOf } from './compact.js'
 import {
   arrangeByDistance,
   buildNeighbors,
@@ -49,6 +50,8 @@ const NODE_GAP = 8
 const USUAL_NODE_SIZE = { width: 32, height: 32 }
 /** The forces settle linked nodes slightly farther apart than their target. */
 const START_STRETCH = 1.2
+/** After the forces, links in new pictures are about this much longer. */
+const AIRY_STRETCH = 1.4
 /** Forces in which busy nodes push harder. They take most crossings away. */
 const UNFOLDING = { iterations: 200, gravity: 0.3, linLog: false }
 /** These forces have no lengths of their own. They expect links about this long. */
@@ -125,6 +128,14 @@ export interface InitialLayoutOptions {
    * `previousPositions`.
    */
   readonly viewSize?: LayoutSize
+  /**
+   * How close together the nodes are, from 0 (airy, the default) to 1 (compact).
+   * Nodes never overlap because of it. A compact picture shows larger nodes in
+   * the same view, but more lines run behind nodes. Use the same value for
+   * `previousPositions`. When nodes already have positions, 0 spreads them out
+   * again after a compact picture.
+   */
+  readonly compactness?: number
 }
 
 /**
@@ -139,17 +150,22 @@ export interface InitialLayoutOptions {
 export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
   previousPositions,
   changedNodeKeys,
-  viewSize
+  viewSize,
+  compactness
 }: InitialLayoutOptions = {}): GraphLayout<NodeData, EdgeData> {
   if (viewSize && !(viewSize.width > 0 && viewSize.height > 0))
     throw new RangeError('The view size must be larger than zero.')
+  if (compactness !== undefined && !(compactness >= 0 && compactness <= 1))
+    throw new RangeError('compactness must be a number from 0 to 1.')
   const changed = changedNodeKeys && new Set(changedNodeKeys)
   return Object.freeze({
     name: 'force',
     ...(!previousPositions && {
-      configurationKey: viewSize
-        ? `initial:${viewSize.width}x${viewSize.height}`
-        : 'initial'
+      configurationKey: [
+        'initial',
+        ...(viewSize ? [`${viewSize.width}x${viewSize.height}`] : []),
+        ...(compactness ? [compactness] : [])
+      ].join(':')
     }),
     capabilities: Object.freeze({
       abortSignal: true,
@@ -169,13 +185,20 @@ export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
           context,
           previous,
           previousPositions && { positions: previousPositions, changed },
-          viewSize
+          viewSize,
+          compactness
         ),
         context?.signal,
         'The initial layout was cancelled.'
       )
     }
   })
+}
+
+interface Arranged {
+  readonly points: Point[]
+  /** Only nodes near a change moved. */
+  readonly isLocal?: boolean | undefined
 }
 
 interface PreviousPicture {
@@ -188,9 +211,13 @@ function* arrangeResult(
   context: LayoutRunContext | undefined,
   previous: readonly (Point | undefined)[] | undefined,
   picture: PreviousPicture | undefined,
-  viewSize: LayoutSize | undefined
+  viewSize: LayoutSize | undefined,
+  compactness: number | undefined
 ): Generator<void, LayoutResult> {
-  const arranged = yield* arrange(input, context, previous, picture)
+  const arranged =
+    compactness === undefined
+      ? yield* arrange(input, context, previous, picture)
+      : yield* arrangeCompact(input, context, previous, picture, compactness)
   const isNew =
     !previous &&
     !context?.fixedNodes &&
@@ -231,6 +258,96 @@ function* arrangeResult(
         : { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY },
     ...(context?.geometry && { provenance: context.geometry.provenance })
   }
+}
+
+/**
+ * The forces only know the usual distances. So they get earlier positions as
+ * they would be in an airy picture, and the result comes closer together.
+ */
+function* arrangeCompact(
+  input: LayoutInput,
+  context: LayoutRunContext | undefined,
+  previous: readonly (Point | undefined)[] | undefined,
+  picture: PreviousPicture | undefined,
+  compactness: number
+): Generator<void, Arranged> {
+  const fixedNodes = context?.fixedNodes
+  // Nodes that are placed need not come from a picture that is as compact.
+  const stretch =
+    picture || fixedNodes
+      ? 1 / scaleOf(compactness)
+      : missingLength(input, context)
+  const widen = ({ x, y }: Point): Point => ({ x: x * stretch, y: y * stretch })
+  const nodes = yield* mapInTurns(input.nodes, (node) =>
+    node.position ? { ...node, position: widen(node.position) } : node
+  )
+  const places =
+    picture &&
+    new Map(
+      yield* mapInTurns(
+        [...picture.positions],
+        ([key, place]) => [key, widen(place)] as const
+      )
+    )
+  const { points, isLocal } = yield* arrange(
+    { ...input, nodes },
+    (fixedNodes && {
+      ...context,
+      fixedNodes: fixedNodes.map((node) => ({
+        ...node,
+        position: widen(node.position)
+      }))
+    }) ||
+      context,
+    previous?.map((place) => place && widen(place)),
+    places && { positions: places, changed: picture?.changed },
+    true
+  )
+  if (compactness === 0) return { points, isLocal }
+  const rests = new Map<number, Point>()
+  const pinned = new Map<number, Point>()
+  const pins = new Map(fixedNodes?.map(({ key, position }) => [key, position]))
+  for (const [index, { key }] of input.nodes.entries()) {
+    const pin = pins.get(key)
+    if (pin) pinned.set(index, pin)
+    else if (isLocal) {
+      const wide = places?.get(key)
+      const point = points[index]!
+      if (wide && wide.x === point.x && wide.y === point.y)
+        rests.set(index, picture!.positions.get(key)!)
+    }
+  }
+  yield
+  return {
+    points: yield* compact(
+      points,
+      nodeBodies(input.nodes, context, true),
+      compactness,
+      rests,
+      pinned
+    ),
+    isLocal
+  }
+}
+
+/** How much longer the links between placed nodes are in an airy picture. */
+function missingLength(
+  { nodes, edges }: LayoutInput,
+  context: LayoutRunContext | undefined
+): number {
+  const bodies = nodeBodies(nodes, context)
+  let now = 0
+  let usual = 0
+  for (const [source, target] of linksBetween(nodes, edges)) {
+    const a = nodes[source]!.position
+    const b = nodes[target]!.position
+    if (!a || !b || source === target) continue
+    now += Math.hypot(a.x - b.x, a.y - b.y)
+    for (const { width, height } of [bodies[source]!, bodies[target]!])
+      usual += Math.hypot(width, height) / 2 + NODE_GAP
+    usual += LINK_GAP
+  }
+  return now > 0 ? Math.max(1, (AIRY_STRETCH * usual) / now) : 1
 }
 
 /** Turns and packs a new picture so that it fills the view. */
@@ -284,10 +401,19 @@ function linksBetween(
 
 function nodeBodies(
   nodes: LayoutInput['nodes'],
-  context: LayoutRunContext | undefined
+  context: LayoutRunContext | undefined,
+  withPadding = false
 ): LayoutSize[] {
   const measured = new Map(
-    context?.geometry?.nodes.map(({ key, size }) => [key, size])
+    context?.geometry?.nodes.map(({ key, size, padding }) => [
+      key,
+      withPadding
+        ? {
+            width: size.width + padding.left + padding.right,
+            height: size.height + padding.top + padding.bottom
+          }
+        : size
+    ])
   )
   return nodes.map(
     ({ key, attributes }) =>
@@ -355,8 +481,10 @@ function* arrange(
   input: LayoutInput,
   context: LayoutRunContext | undefined,
   previous: readonly (Point | undefined)[] | undefined,
-  picture: PreviousPicture | undefined
-): Generator<void, { readonly points: Point[]; readonly isLocal?: boolean }> {
+  picture: PreviousPicture | undefined,
+  /** Whether placed nodes keep the distances of a new picture. */
+  keepsRoom = false
+): Generator<void, Arranged> {
   const { nodes } = input
   if (nodes.length === 0) return { points: [] }
   if (nodes.length === 1) return { points: [{ x: 0, y: 0 }] }
@@ -425,7 +553,8 @@ function* arrange(
         radii,
         Float64Array.from(distances),
         options,
-        previous
+        previous,
+        keepsRoom
       )
     }
 
@@ -460,7 +589,12 @@ function* arrange(
   const center = pins.size > 0 ? moveToPins(start, pins, placed) : ORIGIN
   // The other nodes have to find their way around the pinned ones.
   const settles = !placed && pins.size === 0
-  const phase = settles ? REFINING : previous ? SETTLING : REARRANGING
+  const phase =
+    settles || (keepsRoom && !previous)
+      ? REFINING
+      : previous
+        ? SETTLING
+        : REARRANGING
   const ticks = Math.max(
     MIN_TICKS,
     Math.round(phase.ticks * Math.min(1, FULL_TICK_NODES / nodes.length))
@@ -582,7 +716,8 @@ function* arrangeLarge(
   radii: readonly number[],
   distances: Float64Array,
   { linkDistance, chargeStrength }: ResolvedForceLayoutOptions,
-  previous: readonly (Point | undefined)[] | undefined
+  previous: readonly (Point | undefined)[] | undefined,
+  keepsRoom: boolean
 ): Generator<void, Point[]> {
   const count = nodes.length
   const placed = isUsefulStart(nodes)
@@ -613,11 +748,12 @@ function* arrangeLarge(
   yield
   const length = yield* makeRoomAroundBusyNodes(count, links, radii, distances)
   yield
-  const phase = placed
-    ? REARRANGING_LARGE
-    : previous
-      ? SETTLING_LARGE
-      : REFINING_LARGE
+  const phase =
+    placed && !keepsRoom
+      ? REARRANGING_LARGE
+      : previous
+        ? SETTLING_LARGE
+        : REFINING_LARGE
   yield* applyFlatForces(
     {
       x,

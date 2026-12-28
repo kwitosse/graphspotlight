@@ -146,6 +146,9 @@ const grouped = {
 const force = {
   /** What a graph gets when the application chooses no layout. */
   graphspotlight: own(() => layouts.createInitialLayout()),
+  'graphspotlight-compact': own(() =>
+    layouts.createInitialLayout({ compactness: 1 })
+  ),
   'graphspotlight-stress': own(() => layouts.createStressLayout()),
   'graphspotlight-force': own(() => layouts.createForceLayout()),
   'graphspotlight-force-atlas': own(() => layouts.createForceAtlasLayout()),

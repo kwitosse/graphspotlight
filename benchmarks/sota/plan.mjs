@@ -77,7 +77,12 @@ export function createPlan({ quick }) {
         OWN,
         ...(quick
           ? []
-          : [`${OWN}-stress`, `${OWN}-force`, `${OWN}-force-atlas`]),
+          : [
+              `${OWN}-compact`,
+              `${OWN}-stress`,
+              `${OWN}-force`,
+              `${OWN}-force-atlas`
+            ]),
         'forceatlas2',
         'd3-force',
         'graphviz',
