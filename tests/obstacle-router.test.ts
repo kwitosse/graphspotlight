@@ -396,6 +396,27 @@ describe('obstacle router', () => {
     engine.destroy()
   })
 
+  it('finds a way across a whole picture with many nodes', async () => {
+    // Hardly any two nodes share a row or column, so the grid has many lines.
+    const nodes = Array.from({ length: 160 }, (_, index) => ({
+      id: `n${index}`,
+      position: {
+        x: (index % 16) * 90 + ((index * 37) % 41),
+        y: Math.floor(index / 16) * 90 + ((index * 53) % 43)
+      }
+    }))
+    const engine = createGraphEngine({
+      graph: {
+        nodes,
+        edges: [{ id: 'across', source: 'n0', target: 'n159' }]
+      },
+      layout: createObstacleRouter()
+    })
+    await engine.runLayout()
+    expect(engine.getLayoutArtifacts().edgeRoutes).toHaveLength(1)
+    engine.destroy()
+  })
+
   it('gives each edge its own line and place at a node on request', async () => {
     const engine = engineFor(rows(8, 5, 1))
     const router = createObstacleRouter({ ends: 'separate' })

@@ -142,7 +142,8 @@ between fixed bends do not count when the router avoids crossings.
 
 ## Work limits and cancellation
 
-Each search may use 40,000 grid points. A whole run may visit 100,000 search
+Each search may use 160,000 grid points, which is enough to look through a whole
+picture with about 200 nodes. A whole run may visit 100,000 search
 entries and make 2,000,000 rectangle and segment checks. For more than 100 edges,
 the limit is 1,000 entries for each edge instead, and for more than 400 edges it is
 5,000 checks for each edge. A limit that you set yourself counts for the whole run.
