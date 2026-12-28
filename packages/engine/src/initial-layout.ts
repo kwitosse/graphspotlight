@@ -196,9 +196,7 @@ export function startInitialLayout<NodeData, EdgeData>(
  * Call it once, right after mounting, when the application has not set a
  * camera. A layout frames its own result, so this stands back while one runs.
  *
- * Without `fitToView`, the camera only moves when no positioned node would be
- * visible. `true` or fit options always frame the graph, and `false` never
- * does. While the graph is empty, filtered out, not placed yet or its host has
+ * It frames the whole graph, unless `fitToView` is `false`. While the graph is empty, filtered out, not placed yet or its host has
  * no room, it waits. It moves the camera at most once, and never after
  * something else has moved it.
  *
@@ -246,12 +244,7 @@ export function frameInitialGraph<NodeData, EdgeData>(
       .viewSnapshot()
       .nodes.flatMap(({ position }) => position ?? [])
     if (placed.length === 0) return false
-    const visible = placed.some(
-      ({ x, y }) =>
-        Math.abs(x - center.x) * zoom <= width / 2 &&
-        Math.abs(y - center.y) * zoom <= height / 2
-    )
-    if (fitToView !== undefined || !visible) engine.fitToView(fit)
+    engine.fitToView(fit)
     return true
   }
 

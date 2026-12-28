@@ -5,6 +5,14 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## Unreleased
+
+**Default pictures change**
+
+- A graph that brings its own positions is shown as a whole at the start. Until now,
+  the React and Vue components only moved the camera when no node was visible. Pass
+  `defaultViewport` or `:fit-to-view-on-layout="false"` to keep the old view.
+
 ## 0.1.0-alpha.8
 
 Published on December 28, 2026. All 25 packages carry an npm provenance

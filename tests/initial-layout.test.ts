@@ -197,11 +197,22 @@ describe('frameInitialGraph', () => {
     expect(engine.getViewport().zoom).toBeLessThanOrEqual(1.25)
   })
 
-  it('leaves the camera alone when a node is visible', () => {
+  it('shows the whole graph when only a part of it is visible', () => {
     const { engine } = shown([{ id: 'c', position: { x: 10, y: 0 } }, ...far])
-    const before = engine.getViewport()
+    expect(visible(engine)).toBe(1)
     expect(frameInitialGraph(engine).pending).toBe(false)
-    expect(engine.getViewport()).toEqual(before)
+    expect(visible(engine)).toBe(3)
+  })
+
+  it('centers a graph that starts at the top left', () => {
+    const { engine } = shown([
+      { id: 'a', position: { x: 0, y: 0 } },
+      { id: 'b', position: { x: 150, y: 100 } }
+    ])
+    frameInitialGraph(engine)
+    const { center } = engine.getViewport()
+    expect(center.x).toBeCloseTo(75)
+    expect(center.y).toBeCloseTo(50)
   })
 
   it('follows an explicit fitToView', () => {
