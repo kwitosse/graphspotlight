@@ -70,6 +70,9 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
   value says nothing.
 - `input` sends real events at 60 Hz. "script p95" is the work of the events and
   their frame. "frame p95" is the delay until the frame is ready.
+- `stability` with "tidy after changes" makes 100 changes with `keepOrder` and then
+  runs `createTidyLayout` until it finds nothing better. How many crossings remain
+  depends on the changes, so there are six series.
 - `updates` changes a graph in every frame. `graphspotlight` calls the engine,
   `graphspotlight-react` and `graphspotlight-vue` pass a new graph as a prop, in
   which all other items are the same objects. A change that costs more than twice

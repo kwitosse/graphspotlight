@@ -1632,6 +1632,23 @@ interface SwimlaneLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly lanePadding?: number;
 }
 
+// TidyLayout
+interface TidyLayout<NodeData = unknown, EdgeData = unknown> extends GraphLayout<NodeData, EdgeData> {
+    readonly report: TidyLayoutReport | undefined;
+}
+
+// TidyLayoutOptions
+interface TidyLayoutOptions {
+    readonly maxMove?: number;
+    readonly maxTrials?: number;
+}
+
+// TidyLayoutReport
+interface TidyLayoutReport {
+    readonly crossingsBefore: number;
+    readonly crossingsAfter: number;
+}
+
 // TimelineLayout
 interface TimelineLayout<N = unknown, E = unknown> extends RegionLayout<N, E> {
     positionOf(time: Date | number | string): number | null;
@@ -1865,6 +1882,9 @@ function createStressLayout<N = unknown, E = unknown>(options?: StressLayoutOpti
 
 // createSwimlaneLayout
 function createSwimlaneLayout<N = unknown, E = unknown>(options: SwimlaneLayoutOptions<N>): RegionLayout<N, E>;
+
+// createTidyLayout
+function createTidyLayout<NodeData = unknown, EdgeData = unknown>(layout: GraphLayout<NodeData, EdgeData>, { maxMove, maxTrials }?: TidyLayoutOptions): TidyLayout<NodeData, EdgeData>;
 
 // createTimelineLayout
 function createTimelineLayout<N = unknown, E = unknown>(options: TimelineLayoutOptions<N>): TimelineLayout<N, E>;

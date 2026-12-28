@@ -2279,6 +2279,14 @@ interface SourceViewNodeProvenance {
     ];
 }
 
+// TidyWhenIdleOptions
+interface TidyWhenIdleOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly layout: TidyLayout<NodeData, EdgeData>;
+    readonly idleMs?: number;
+    readonly animate?: GraphAnimationOptions | boolean;
+    readonly onError?: (error: unknown) => void;
+}
+
 // ViewEdgeProvenance
 type ViewEdgeProvenance = ProjectionViewEdgeProvenance | SourceViewEdgeProvenance | {
     readonly aggregation?: EdgeAggregationSummary;
@@ -2481,6 +2489,9 @@ function restoreSavedView<N, E>(engine: GraphEngine<N, E>, input: unknown, optio
 function startInitialLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { rearrange, ...options }?: GraphEngineScopedLayoutOptions & {
     readonly rearrange?: boolean;
 }): GraphInitialLayoutHandle | undefined;
+
+// tidyWhenIdle
+function tidyWhenIdle<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { layout, idleMs, animate, onError }: TidyWhenIdleOptions<NodeData, EdgeData>): () => void;
 
 // toggleCollapsedGroup
 function toggleCollapsedGroup(state: CollapseState, groupId: GraphId): CollapseState;
