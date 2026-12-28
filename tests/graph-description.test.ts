@@ -185,6 +185,21 @@ describe('attachGraphDescription', () => {
     expect(described()).toBe('Our services.')
   })
 
+  it('catches up in the hidden text once nobody shows one', async () => {
+    await start(services)
+    const shown = host.appendChild(document.createElement('p'))
+    const remove = attachGraphDescription(shown, engine)
+    await settle(350)
+    engine.setHiddenItems({ nodeIds: ['mail'], edgeIds: [] })
+    engine.render()
+    await settle(500)
+    expect(shown.textContent).toContain('5 nodes and 3 edges.')
+    remove()
+    engine.render()
+    await settle(500)
+    expect(described()).toContain('5 nodes and 3 edges.')
+  })
+
   it('reports an error of the app', async () => {
     const onError = vi.fn<(error: unknown) => void>()
     await start(services, {

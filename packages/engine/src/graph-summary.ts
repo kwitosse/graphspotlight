@@ -70,7 +70,7 @@ export function createDescription<NodeData, EdgeData>(
 
   function write(): void {
     clearTimeout(timer)
-    timer = undefined
+    timer = next = undefined
     const view = engine.getViewState()
     if (!active || view.status !== 'current' || !isFirst()) return
     seen = next = view.snapshot
@@ -90,7 +90,9 @@ export function createDescription<NodeData, EdgeData>(
       if (surface?.contains(element!)) shown.paint(engine.getTheme())
     }
     const view = engine.getViewState()
-    if (view.status !== 'current' || view.snapshot === next) return
+    // A hidden text catches up once nobody shows one anymore.
+    if (view.status !== 'current' || view.snapshot === next || !isFirst())
+      return
     next = view.snapshot
     const now = Date.now()
     if (timer === undefined) waitsSince = now

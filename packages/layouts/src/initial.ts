@@ -17,14 +17,16 @@ import {
   type Neighbors
 } from './distance-positions.js'
 import {
-  makeRoomForEdgeLabels,
+  makeRoomForLabels,
   MAX_EDGES_WITH_LABELS,
-  MAX_LABELED_NODES
+  MAX_LABELED_NODES,
+  type LabelRoomOptions
 } from './edge-label-room.js'
 import { applyClusterForces, applyFlatForces } from './flat-forces.js'
 import { updateLocally } from './local-update.js'
 import { arrangeByMerging } from './multilevel-positions.js'
 import { alignWithPrevious } from './previous-positions.js'
+import { fitShapeToView } from './view-shape.js'
 import {
   createForceLayout,
   createSeededRandom,
@@ -118,6 +120,13 @@ export interface InitialLayoutOptions {
    * small change, only nodes near it move.
    */
   readonly changedNodeKeys?: Iterable<string>
+  /**
+   * The size of the view that will show the result. The picture is turned and
+   * its separate parts are packed so that they fill this shape. Neither happens
+   * when some nodes are pinned or already have positions, or with
+   * `previousPositions`.
+   */
+  readonly viewSize?: LayoutSize
 }
 
 /**
@@ -131,12 +140,19 @@ export interface InitialLayoutOptions {
  */
 export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
   previousPositions,
-  changedNodeKeys
+  changedNodeKeys,
+  viewSize
 }: InitialLayoutOptions = {}): GraphLayout<NodeData, EdgeData> {
+  if (viewSize && !(viewSize.width > 0 && viewSize.height > 0))
+    throw new RangeError('The view size must be larger than zero.')
   const changed = changedNodeKeys && new Set(changedNodeKeys)
   return Object.freeze({
     name: 'force',
-    ...(!previousPositions && { configurationKey: 'initial' }),
+    ...(!previousPositions && {
+      configurationKey: viewSize
+        ? `initial:${viewSize.width}x${viewSize.height}`
+        : 'initial'
+    }),
     capabilities: Object.freeze({
       abortSignal: true,
       nodeGeometry: 'optional' as const,
@@ -154,7 +170,8 @@ export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
           input,
           context,
           previous,
-          previousPositions && { positions: previousPositions, changed }
+          previousPositions && { positions: previousPositions, changed },
+          viewSize
         ),
         context?.signal
       )
@@ -171,14 +188,25 @@ function* arrangeResult(
   input: LayoutInput,
   context: LayoutRunContext | undefined,
   previous: readonly (Point | undefined)[] | undefined,
-  picture: PreviousPicture | undefined
+  picture: PreviousPicture | undefined,
+  viewSize: LayoutSize | undefined
 ): Generator<void, LayoutResult> {
   const arranged = yield* arrange(input, context, previous, picture)
-  const aligned =
-    previous && !context?.fixedNodes && !arranged.isLocal
+  const isNew =
+    !previous &&
+    !context?.fixedNodes &&
+    input.nodes.every(({ position }) => position === null)
+  const view = isNew ? viewSize : undefined
+  const aligned = view
+    ? yield* fillView(input, context, arranged.points, view)
+    : previous && !context?.fixedNodes && !arranged.isLocal
       ? alignWithPrevious(arranged.points, previous)
       : arranged.points
-  const points = fitEdgeLabels(input, context, aligned, !previous)
+  const points = yield* fitLabels(input, context, aligned, {
+    isNew,
+    keepsPlaces: arranged.isLocal,
+    view: viewSize
+  })
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
@@ -206,37 +234,97 @@ function* arrangeResult(
   }
 }
 
-/** Makes room for edge labels in a graph that is small enough to show them. */
-function fitEdgeLabels(
+/** Turns and packs a new picture so that it fills the view. */
+function* fillView(
   { nodes, edges }: LayoutInput,
   context: LayoutRunContext | undefined,
   points: Point[],
-  canTurn: boolean
-): Point[] {
-  const { labelSizes, fixedNodes } = context ?? {}
-  if (
-    !labelSizes ||
-    fixedNodes ||
-    nodes.length > MAX_LABELED_NODES ||
-    edges.length > MAX_EDGES_WITH_LABELS
+  view: LayoutSize
+): Generator<void, Point[]> {
+  if (points.length < 2) return points
+  const links = linksBetween(nodes, edges)
+  const bodies = nodeBodies(nodes, context)
+  const { points: turned, zoom } = yield* fitShapeToView(
+    points,
+    links,
+    bodies,
+    view
   )
+  const names = new Map<string, LayoutSize>()
+  if (nodes.length <= MAX_LABELED_NODES)
+    for (const { ownerType, ownerKey, size } of context?.labelSizes ?? [])
+      if (ownerType === 'node') names.set(ownerKey, size)
+  if (names.size === 0) return turned
+  // Names keep their size on screen. How large they are in the picture is known
+  // only now, and they can change which turn is the best.
+  const withNames = bodies.map(({ width, height }, index) => {
+    const name = names.get(nodes[index]!.key)
+    return name
+      ? {
+          width: Math.max(width, name.width / zoom),
+          height: height + (2 * name.height) / zoom
+        }
+      : { width, height }
+  })
+  return (yield* fitShapeToView(points, links, withNames, view)).points
+}
+
+function linksBetween(
+  nodes: LayoutInput['nodes'],
+  edges: LayoutInput['edges']
+): (readonly [number, number])[] {
+  const indexes = new Map(nodes.map(({ key }, index) => [key, index]))
+  return edges.flatMap(({ sourceKey, targetKey }) => {
+    const source = indexes.get(sourceKey)
+    const target = indexes.get(targetKey)
+    return source === undefined || target === undefined
+      ? []
+      : [[source, target] as const]
+  })
+}
+
+function nodeBodies(
+  nodes: LayoutInput['nodes'],
+  context: LayoutRunContext | undefined
+): LayoutSize[] {
+  const measured = new Map(
+    context?.geometry?.nodes.map(({ key, size }) => [key, size])
+  )
+  return nodes.map(
+    ({ key, attributes }) =>
+      measured.get(key) ?? getSourceNodeSize(attributes) ?? USUAL_NODE_SIZE
+  )
+}
+
+/** Makes room for labels in a graph that is small enough to show them all. */
+function* fitLabels(
+  { nodes, edges }: LayoutInput,
+  context: LayoutRunContext | undefined,
+  points: Point[],
+  {
+    keepsPlaces,
+    ...options
+  }: LabelRoomOptions & {
+    /** Only nodes near a change moved. Names are no reason to move others. */
+    readonly keepsPlaces?: boolean
+  }
+): Generator<void, Point[]> {
+  const { labelSizes, fixedNodes } = context ?? {}
+  if (!labelSizes || fixedNodes || nodes.length > MAX_LABELED_NODES)
     return points
   const names = new Map<string, LayoutSize>()
   const labels = new Map<string, LayoutSize>()
   for (const { ownerType, ownerKey, size } of labelSizes)
     (ownerType === 'node' ? names : labels).set(ownerKey, size)
-  if (labels.size === 0) return points
-  const measured = new Map(
-    context?.geometry?.nodes.map(({ key, size }) => [key, size])
-  )
+  if (edges.length > MAX_EDGES_WITH_LABELS) labels.clear()
+  if (keepsPlaces && labels.size === 0) return points
   const indexes = new Map(nodes.map(({ key }, index) => [key, index]))
-  return makeRoomForEdgeLabels(
+  return yield* makeRoomForLabels(
     points,
-    nodes.map(({ key, attributes }) => ({
-      ...(measured.get(key) ??
-        getSourceNodeSize(attributes) ??
-        USUAL_NODE_SIZE),
-      name: names.get(key)
+    nodeBodies(nodes, context).map(({ width, height }, index) => ({
+      width,
+      height,
+      name: names.get(nodes[index]!.key)
     })),
     edges.flatMap(({ key, sourceKey, targetKey }) => {
       const source = indexes.get(sourceKey)
@@ -246,7 +334,8 @@ function fitEdgeLabels(
         ? []
         : [{ source, target, label }]
     }),
-    canTurn && nodes.every(({ position }) => position === null)
+    linksBetween(nodes, edges),
+    options
   )
 }
 

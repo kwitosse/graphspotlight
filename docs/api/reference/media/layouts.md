@@ -185,6 +185,19 @@ The layout finds new and removed nodes by itself. If links or sizes of the other
 nodes changed too, name these nodes in `changedNodeKeys`. When nothing else
 changed and you leave that out, all nodes may move a little.
 
+The graph components pass the size of their view, so the first picture fills it:
+it is wide on a desktop and high on a phone, and parts without a link between
+them are packed into that shape. In graphs with up to 100 nodes, nodes also move
+apart until their names fit between them. If the view is too small for all names,
+only the most important ones show, as in larger graphs. Later changes keep the
+angle, and pinned nodes and nodes with positions are never turned. When you run
+the layout yourself, pass the size as `viewSize`:
+
+```ts
+const { width, height } = engine.getViewport()
+const layout = createInitialLayout({ viewSize: { width, height } })
+```
+
 The work is split into short slices on the main thread, so the page keeps
 responding. It needs no worker file. Above 2,000 nodes it merges neighbors into
 a smaller graph, arranges that, and undoes the merges step by step. At that

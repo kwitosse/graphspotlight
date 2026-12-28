@@ -444,9 +444,8 @@ export interface GraphProps<
   readonly layoutOptions?: GraphEngineLayoutOptions
   /**
    * Brings the graph into view after a layout. Without a layout, it does so
-   * once when the graph is first shown. When omitted, a graph with its own
-   * positions is only brought into view if no node would be visible. A
-   * `viewport` or `defaultViewport` always wins there.
+   * once when the graph is first shown. `false` leaves the camera alone, and
+   * a `viewport` or `defaultViewport` wins.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   /**
