@@ -110,4 +110,5 @@ shows it.
 
 ## Checked versions
 
-Checked on December 23, 2026 with vis-network 10.3.1 and vis-data 8.0.6.
+Checked on December 23, 2026 with vis-network 10.3.1 and vis-data 8.0.6. Still
+choosing? [Compare vis-network and GraphSpotlight](../compare/vis-network.md).

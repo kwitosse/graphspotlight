@@ -100,10 +100,12 @@ for (const example of [
   'cytoscape/before',
   'sigma/before',
   'vis-network/before',
+  'react-force-graph/before',
   'react-flow/after',
   'cytoscape/after',
   'sigma/after',
   'vis-network/after',
+  'react-force-graph/after',
   'yfiles/after',
   'gojs/after'
 ])
@@ -111,6 +113,11 @@ for (const example of [
     await page.goto(`/${example}.html`)
     const checkout = await settled(page, slow)
     const before = await settled(page, ok)
+    // react-force-graph looks for the node under the pointer once in a while.
+    if (example === 'react-force-graph/before') {
+      await page.locator('.graph').hover({ position: checkout })
+      await page.waitForTimeout(1000)
+    }
     await page.locator('.graph').click({ position: checkout })
     await expect(page.getByText('Checkout: slow')).toBeVisible()
     // Clear the highlight, so that all nodes have their full color again.
