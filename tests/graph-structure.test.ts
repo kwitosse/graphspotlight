@@ -410,5 +410,36 @@ describe('graph controls', () => {
       expect(panel.childElementCount).toBe(0)
       engine.destroy()
     })
+
+    it('shows the graph and the buttons in full screen', () => {
+      const { engine, panel, controls } = moving([])
+      const page = document as unknown as Record<string, unknown>
+      page.fullscreenEnabled = true
+      const request = vi.fn(async function (this: Element) {
+        page.fullscreenElement = this
+        document.dispatchEvent(new Event('fullscreenchange'))
+      })
+      HTMLElement.prototype.requestFullscreen = request
+      page.exitFullscreen = async () => {
+        page.fullscreenElement = null
+        document.dispatchEvent(new Event('fullscreenchange'))
+      }
+      const button = panel.querySelectorAll('button')[4]!
+      expect(button.style.display).toBe('none')
+      controls.update({ showFullScreen: true, labels: { fullScreen: 'Groß' } })
+      expect(button.style.display).toBe('grid')
+      expect(button.title).toBe('Groß')
+      button.click()
+      expect(document.fullscreenElement).toBe(panel.parentElement)
+      expect(button.getAttribute('aria-pressed')).toBe('true')
+      button.click()
+      expect(button.getAttribute('aria-pressed')).toBe('false')
+      button.click()
+      controls.update({ showFullScreen: false })
+      expect(document.fullscreenElement).toBeNull()
+      expect(button.style.display).toBe('none')
+      controls()
+      engine.destroy()
+    })
   })
 })

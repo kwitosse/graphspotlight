@@ -32,6 +32,11 @@ export { createSkippedEdgeReport } from './skipped-edges.js'
 export { keepFitsClearOf } from './covered-areas.js'
 export { MOVE_ICON, PRESSED_BACKGROUND } from './graph-controls.js'
 export { createNodeMover, type NodeMover } from './node-mover.js'
+export {
+  createFullScreen,
+  FULL_SCREEN_ICON,
+  type FullScreen
+} from './full-screen.js'
 export { moveGraphCamera } from './engine-camera.js'
 export { centerGraphOnNode } from './center-on-node.js'
 export { attachHiddenDescription } from './graph-description.js'

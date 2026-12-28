@@ -8,7 +8,7 @@ import {
   renderColorScheme
 } from '@graphspotlight/renderer'
 
-import { setControlStyleRules } from './engine-rendering.js'
+import { setControlRules } from './control-rules.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   create,
@@ -388,8 +388,9 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
     )
       return
     // The elements of groups are not in the data and keep their look.
-    setControlStyleRules(
+    setControlRules(
       state,
+      'look',
       parts.length === 0
         ? null
         : {
@@ -570,7 +571,7 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
     restore()
     if (!active) return
     active = false
-    if (state.controlStyles) setControlStyleRules(state, null)
+    setControlRules(state, 'look', null)
   }
   pickers.add(state)
   try {

@@ -147,5 +147,10 @@
   "what-if": "explore",
   "work-in-slices": "layout",
   "workspace-smoke": "data",
-  "handle-keys": "edit"
+  "handle-keys": "edit",
+  "other-end": "explore",
+  "graph-lens": "explore",
+  "watermark": "data",
+  "disabled-items": "explore",
+  "edge-badges": "visuals"
 }

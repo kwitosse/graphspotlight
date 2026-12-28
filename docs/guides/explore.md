@@ -430,6 +430,102 @@ it in Storybook</a>.
 
 For paths without a panel, use `findPaths` of the [analysis](./analytics.md) package.
 
+## Jump along a line
+
+In a large graph, a line often ends outside the view. `showOtherEnd` moves the camera to
+that end, keeps the zoom and selects the node there. Call it when someone clicks a line:
+
+```tsx
+import { useState } from 'react'
+import { showOtherEnd } from '@graphspotlight/engine'
+import { Graph, GraphControls, type GraphRef } from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'paris', label: 'Paris', position: { x: 0, y: 0 } },
+    { id: 'warsaw', label: 'Warsaw', position: { x: 3000, y: -400 } }
+  ],
+  edges: [{ id: 'line', source: 'paris', target: 'warsaw' }]
+}
+
+export function Trains() {
+  const [view, setView] = useState<GraphRef | null>(null)
+  return (
+    <Graph
+      graph={graph}
+      onReady={setView}
+      onEdgeClick={({ edgeId, worldPoint }) => {
+        const engine = view?.getEngine()
+        if (engine) showOtherEnd(engine, edgeId, { from: worldPoint })
+      }}
+    >
+      <GraphControls showFullScreen />
+    </Graph>
+  )
+}
+```
+
+- When both ends are in view, the camera goes to the end that is further from the click.
+- A second click on the same line leads back.
+- `select: false` leaves the selection alone. It returns the node, or `null` when the line
+  is hidden.
+
+It works with every framework, because it needs only the engine. `showFullScreen` adds a
+button for full screen, which shows the graph together with its panels. iPhones have no
+full screen for web pages, so the button is missing there.
+<a href="../../storybook/?path=/story/follow-lines--jump-to-other-end" target="_self">Try both in Storybook</a>.
+
+## Look closer with a lens
+
+`attachGraphLens` adds a round lens that follows the mouse. It shows the graph below it
+larger, with names that have no room in the whole picture, and the camera stays where it
+is:
+
+```ts
+import { attachGraphLens, type GraphEngine } from '@graphspotlight/engine'
+
+export const addLens = (engine: GraphEngine) =>
+  attachGraphLens(engine, { magnification: 3, size: 240 })
+```
+
+Call it once the graph is on the page, for example in `onReady`. It returns a function that
+takes the lens away. Clicks go through it to the item in its middle. People who use a finger or
+the keyboard do not get a lens, so keep zoom buttons. The lens draws nodes, edges and
+names. For own drawings, pass it a `renderer` with the same options as that of the graph.
+HTML cards do not appear in it.
+<a href="../../storybook/?path=/story/lens--look-closer" target="_self">Try it in Storybook</a>.
+
+## Turn nodes and edges off
+
+`attachDisabledItems` fades nodes and edges and takes them out of clicks, hover, dragging,
+the selection with a frame and the order of the keyboard. They stay in the picture and in
+the layout:
+
+```ts
+import { attachDisabledItems, type GraphEngine } from '@graphspotlight/engine'
+
+interface Seat {
+  taken: boolean
+}
+
+export function turnOffTakenSeats(engine: GraphEngine<Seat>) {
+  const disabled = attachDisabledItems(engine, {
+    node: ({ data }) => data?.taken === true
+  })
+  return disabled
+}
+```
+
+- Edges at a disabled node are disabled too. `edge` turns off single ones.
+- New data counts at once. When your functions would answer differently for another reason,
+  call `disabled.update({ node })`. `disabled()` turns everything on again.
+- `fade: false` keeps the look, so that you can style the items yourself.
+- What is selected already stays selected.
+
+A screen reader does not hear about disabled items. When people need to know why one is
+off, say it in the text next to the graph.
+<a href="../../storybook/?path=/story/ferry-routes--mark-and-turn-off" target="_self">Try it in Storybook</a>.
+
 ## Go back and forward
 
 `GraphHistory` adds two arrows and a list of steps. A step is what a person did: opened a

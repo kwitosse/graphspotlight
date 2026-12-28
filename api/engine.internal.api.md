@@ -30,6 +30,17 @@ interface Card<NodeData> extends GraphNodeContent<NodeData> {
     readonly placed: boolean;
 }
 
+// FULL_SCREEN_ICON
+const FULL_SCREEN_ICON = "M9.5 6.5 13 3M9 3h4v4M6.5 9.5 3 13M3 9v4h4";
+
+// FullScreen
+interface FullScreen {
+    isAvailable(): boolean;
+    isActive(): boolean;
+    toggle(): void;
+    dispose(): void;
+}
+
 // GraphLayerRegistrar
 interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
     addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
@@ -163,6 +174,9 @@ const cardVisuals: <NodeData, EdgeData>(visuals: CanvasVisualsOptions<NodeData, 
 
 // centerGraphOnNode @internal
 function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, nodeId: GraphId, options?: GraphCenterOptions, onViewportChange?: (viewport: ViewportState) => void): boolean;
+
+// createFullScreen @internal
+function createFullScreen<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, controls: HTMLElement, onChange: () => void): FullScreen;
 
 // createGraphPins
 function createGraphPins(onChange: (pinnedNodeIds: readonly GraphId[]) => void): GraphPins;

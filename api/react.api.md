@@ -59,13 +59,14 @@ interface GraphControlLabels {
     readonly zoomIn?: string;
     readonly zoomOut?: string;
     readonly fitToView?: string;
+    readonly fullScreen?: string;
     readonly move?: string;
     readonly moveHint?: string;
     readonly moved?: (offset: Point) => string;
 }
 
 // GraphControls
-function GraphControls<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, orientation, showZoom, showFitToView, showMove, fitOptions, labels, className, style, children }: GraphControlsProps<NodeData, EdgeData>): React.ReactElement | null;
+function GraphControls<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, orientation, showZoom, showFitToView, showMove, showFullScreen, fitOptions, labels, className, style, children }: GraphControlsProps<NodeData, EdgeData>): React.ReactElement | null;
 
 // GraphControlsProps
 interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPanelProps, 'position'> {
@@ -75,6 +76,7 @@ interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omi
     readonly showZoom?: boolean;
     readonly showFitToView?: boolean;
     readonly showMove?: boolean;
+    readonly showFullScreen?: boolean;
     readonly fitOptions?: GraphEngineFitOptions;
     readonly labels?: GraphControlLabels;
 }

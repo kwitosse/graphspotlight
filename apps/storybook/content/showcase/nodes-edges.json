@@ -198,5 +198,13 @@
     "title": "Give each edge its own line",
     "description": "Compare shared lines near a node with a line for each edge.",
     "search": "obstacle routing createObstacleRouter ends separate shared overlap parallel trace edges"
+  },
+  {
+    "id": "ferry-routes--mark-and-turn-off",
+    "file": "FerryRoutes",
+    "task": "visuals",
+    "title": "Mark lines and turn nodes off",
+    "description": "Put a number or a warning on a line, and take nodes out of clicks and the keyboard.",
+    "search": "edge badge count warning icon on edge createEdgeBadges disabled inactive unavailable node not clickable attachDisabledItems Kante Abzeichen deaktiviert"
   }
 ]
