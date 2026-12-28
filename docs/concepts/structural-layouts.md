@@ -272,6 +272,21 @@ regression also checks that the straight edges clear every unrelated padded card
 in both Tree modes. Reversing the input arrays in ELK changes sibling order on
 this fixture. Compact Tree keeps the canonical order under that permutation.
 
+### The order of siblings
+
+Nodes with the same parent are sorted by ID. Numbers count by their value, so
+`p6` stands before `p10`. The picture then stays the same when the data arrives
+in another order. When your data already has the right order, use it:
+
+```ts
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+const layout = createTreeLayout({ siblingOrder: 'data' })
+```
+
+This takes the order of `nodes`, not of `edges`. `createRadialLayout` has the
+same option. The dendrogram always follows the data.
+
 ### Stacked leaves
 
 A tree with many people per team becomes a long strip, because all siblings
