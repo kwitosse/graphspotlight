@@ -206,6 +206,13 @@ export function createPlan({ quick }) {
       frames: quick ? 10 : 30,
       actions: ['pan-little', 'zoom-little']
     })
+  for (const nodes of quick ? [5000] : [1000, 5000])
+    for (const library of [OWN, `${OWN}-react`, `${OWN}-vue`])
+      add('updates', `${nodes}`, 'updates', {
+        library,
+        nodes,
+        frames: quick ? 20 : 60
+      })
   // About a minute each, so only the nightly run has them.
   if (!quick)
     for (const nodes of [1000, 10_000])

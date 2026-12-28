@@ -1,0 +1,318 @@
+import {
+  createGraphStore,
+  type GraphAttributes,
+  type GraphBatchOperation,
+  type GraphEdge,
+  type GraphId,
+  type GraphNode,
+  type GraphSnapshot,
+  type Point,
+  type RawEdge,
+  type RawGraphInput,
+  type RawNode
+} from '@graphspotlight/core'
+import { areFewChanges } from './record-changes.js'
+
+/** Core reports these operations as a load. An older Core reports a batch. */
+const loadAsBatch = Symbol.for('@graphspotlight/internal/load-as-batch')
+/** Marks an added edge whose ID the store would have made itself. */
+const restoreGeneratedEdgeId = Symbol.for(
+  '@graphspotlight/internal/restore-generated-edge-id'
+)
+
+export interface SourceComparison<N, E> {
+  /** The new graph. Items that say the same keep their records. */
+  readonly snapshot: GraphSnapshot<N, E>
+  readonly changes: {
+    readonly changed: boolean
+    readonly nodeKeys: ReadonlySet<string>
+    readonly edgeKeys: ReadonlySet<string>
+  }
+  readonly listChanges: typeof listChanges
+}
+
+/**
+ * Compares a graph with the one before it, for an app that passes the whole
+ * graph after each small change. The result is the same as reading and checking
+ * all of it, but only the items that differ are read. Returns null when the
+ * graphs differ in more than a few items or when something about them needs a
+ * full check, for example because the new graph is invalid.
+ */
+export function compareSource<N, E>(
+  previous: GraphSnapshot<N, E>,
+  graph: RawGraphInput<N, E>
+): SourceComparison<N, E> | null {
+  const rawEdges = graph?.edges ?? []
+  if (!Array.isArray(graph?.nodes) || !Array.isArray(rawEdges)) return null
+  const nodes = align(previous.nodes, graph.nodes, isSameSourceNode)
+  const edges = nodes && align(previous.edges, rawEdges, isSameEdge)
+  if (!nodes || !edges) return null
+
+  const { removed: goneNodes, different: newNodes } = nodes
+  const { removed: goneEdges, different: newEdges } = edges
+  // The place of an edge without an ID is part of the ID that it gets.
+  if (goneEdges.length > 0 && previous.edges.some((edge) => edge.generatedId))
+    return null
+  const incomingNodes = nodes.kept
+  const incomingEdges = edges.kept
+  try {
+    const { nodes: read } = createGraphStore<N, E>({
+      nodes: newNodes.map((place) => graph.nodes[place])
+    }).snapshot()
+    newNodes.forEach((place, i) => (incomingNodes[place] = read[i]))
+    if (newEdges.length > 0) {
+      const raws = newEdges.map((place) =>
+        withId(rawEdges[place] as RawEdge<E>, place)
+      )
+      const ends = new Map<string, { id: GraphId }>()
+      for (const { source, target } of raws)
+        for (const id of [source, target]) ends.set(String(id), { id })
+      const { edges: read } = createGraphStore<unknown, E>({
+        nodes: [...ends.values()],
+        edges: raws
+      }).snapshot()
+      newEdges.forEach((place, i) => {
+        const generatedId = rawEdges[place].id === undefined
+        incomingEdges[place] = generatedId
+          ? Object.freeze({ ...read[i], generatedId })
+          : read[i]
+      })
+      const known = new Set(incomingNodes.map(({ key }) => key))
+      for (const key of ends.keys()) if (!known.has(key)) return null
+    }
+  } catch {
+    // A full check tells what is wrong with the whole graph.
+    return null
+  }
+  if (
+    hasTwice(incomingNodes, previous.nodes.length - goneNodes.length) ||
+    hasTwice(incomingEdges, previous.edges.length - goneEdges.length)
+  )
+    return null
+  const nodeKeys = new Set(goneNodes.map(({ key }) => key))
+  if (
+    nodeKeys.size > 0 &&
+    incomingEdges.some(
+      ({ sourceKey, targetKey }) =>
+        nodeKeys.has(sourceKey) || nodeKeys.has(targetKey)
+    )
+  )
+    return null
+  const edgeKeys = new Set(goneEdges.map(({ key }) => key))
+  for (const place of newNodes) nodeKeys.add(incomingNodes[place].key)
+  for (const place of newEdges) edgeKeys.add(incomingEdges[place].key)
+  return {
+    snapshot: {
+      version: previous.version,
+      nodes: Object.freeze(incomingNodes),
+      edges: Object.freeze(incomingEdges),
+      bounds: null
+    },
+    changes: {
+      changed: nodeKeys.size + edgeKeys.size > 0,
+      nodeKeys,
+      edgeKeys
+    },
+    listChanges
+  }
+}
+
+/**
+ * The operations that turn the current graph into a checked new one. Nodes that
+ * are `retained` or have no position in the new graph stay where they are.
+ * Returns null when that is not possible or not worth it, for example when a
+ * new node has no position.
+ */
+export function listChanges<N, E>(
+  live: GraphSnapshot<N, E>,
+  graph: RawGraphInput<N, E>,
+  retained: ReadonlySet<string> = new Set()
+): readonly GraphBatchOperation<N, E>[] | null {
+  const rawEdges = graph.edges ?? []
+  const stays = ({ key }: GraphNode<N>, raw: RawNode<N>) =>
+    raw.position === undefined || (retained.size > 0 && retained.has(key))
+  const nodes = align(
+    live.nodes,
+    graph.nodes,
+    (node, raw) =>
+      node.position !== null &&
+      hasSameContent(node, raw) &&
+      (stays(node, raw) || isSamePoint(node.position, raw.position))
+  )
+  const edges = nodes && align(live.edges, rawEdges, isSameEdge)
+  if (
+    !nodes ||
+    !edges ||
+    (edges.removed.length > 0 && live.edges.some((edge) => edge.generatedId))
+  )
+    return null
+  const goneNodes = new Set(nodes.removed.map(({ key }) => key))
+  const operations: GraphBatchOperation<N, E>[] = []
+  for (const { id } of edges.removed)
+    operations.push({ type: 'remove-edge', id })
+  for (const place of nodes.different) {
+    const raw = graph.nodes[place]
+    const node = nodes.kept[place] as GraphNode<N> | undefined
+    if (!node) {
+      // Removing a node that moved to the end would also remove its edges.
+      if (!raw.position || goneNodes.has(String(raw.id))) return null
+      operations.push({ type: 'add-node', node: raw })
+      continue
+    }
+    if (!node.position) return null
+    const { id } = node
+    if (node.label !== raw.label)
+      operations.push({ type: 'update-node-label', id, label: raw.label })
+    if (!Object.is(node.data, raw.data))
+      operations.push({ type: 'update-node-data', id, data: raw.data as N })
+    if (!isSameAttributes(node.attributes, raw.attributes))
+      operations.push({
+        type: 'update-node-attributes',
+        id,
+        attributes: raw.attributes ?? {},
+        mode: 'replace'
+      })
+    if (!stays(node, raw) && !isSamePoint(node.position, raw.position))
+      operations.push({
+        type: 'update-node-position',
+        id,
+        position: raw.position!
+      })
+  }
+  for (const place of edges.different) {
+    const raw = rawEdges[place]
+    const edge = edges.kept[place] as GraphEdge<E> | undefined
+    if (!edge) {
+      operations.push({
+        type: 'add-edge',
+        edge: withId(raw, place),
+        ...(raw.id === undefined && { [restoreGeneratedEdgeId]: true })
+      })
+      continue
+    }
+    if (!hasSameEnds(edge, raw)) return null
+    const { id } = edge
+    if (edge.label !== raw.label)
+      operations.push({ type: 'update-edge-label', id, label: raw.label })
+    if (!Object.is(edge.data, raw.data))
+      operations.push({ type: 'update-edge-data', id, data: raw.data as E })
+    if (!isSameAttributes(edge.attributes, raw.attributes))
+      operations.push({
+        type: 'update-edge-attributes',
+        id,
+        attributes: raw.attributes ?? {},
+        mode: 'replace'
+      })
+  }
+  for (const { id } of nodes.removed)
+    operations.push({ type: 'remove-node', id })
+  return operations.length > 0
+    ? Object.assign(operations, { [loadAsBatch]: true })
+    : null
+}
+
+interface Alignment<Item> {
+  /** Old records in the new order. Empty places belong to added items. */
+  readonly kept: Item[]
+  /** Places of added items and of those that say something else now. */
+  readonly different: readonly number[]
+  readonly removed: readonly Item[]
+}
+
+/**
+ * Finds what differs if items were only changed, removed, or added at the end.
+ * Null for any other order and for more than a few differences.
+ */
+function align<
+  Item extends { readonly id: GraphId; readonly generatedId?: boolean },
+  Raw extends { readonly id?: GraphId }
+>(
+  before: readonly Item[],
+  after: readonly Raw[],
+  isSame: (item: Item, raw: Raw) => boolean
+): Alignment<Item> | null {
+  const kept: Item[] = []
+  const different: number[] = []
+  const removed: Item[] = []
+  for (const item of before) {
+    const place = kept.length
+    const raw = after[place] as Raw | null | undefined
+    if (raw && Object.is(raw.id, item.generatedId ? undefined : item.id)) {
+      if (!isSame(item, raw)) different.push(place)
+      kept.push(item)
+    } else removed.push(item)
+    if (!areFewChanges(different.length + removed.length, before.length))
+      return null
+  }
+  const added = after.length - kept.length
+  if (!areFewChanges(different.length + added, before.length)) return null
+  for (let place = kept.length; place < after.length; place++)
+    different.push(place)
+  kept.length = after.length
+  return { kept, different, removed }
+}
+
+function isSameSourceNode(node: GraphNode, raw: RawNode): boolean {
+  return hasSameContent(node, raw) && isSamePoint(node.position, raw.position)
+}
+
+function isSameEdge(edge: GraphEdge, raw: RawEdge): boolean {
+  return hasSameEnds(edge, raw) && hasSameContent(edge, raw)
+}
+
+function hasSameEnds(edge: GraphEdge, raw: RawEdge): boolean {
+  return (
+    edge.source === raw.source &&
+    edge.target === raw.target &&
+    edge.directed === (raw.directed ?? true)
+  )
+}
+
+function hasSameContent(
+  item: GraphNode | GraphEdge,
+  raw: RawNode | RawEdge
+): boolean {
+  return (
+    item.label === raw.label &&
+    Object.is(item.data, raw.data) &&
+    isSameAttributes(item.attributes, raw.attributes)
+  )
+}
+
+function isSamePoint(a: Point | null, b: Point | undefined): boolean {
+  // Null is no valid position, so it needs a full check.
+  return a ? a.x === b?.x && a.y === b.y : b === undefined
+}
+
+function isSameAttributes(
+  attributes: Readonly<GraphAttributes>,
+  raw: GraphAttributes | undefined
+): boolean {
+  for (const key in raw)
+    if (
+      !Object.is(attributes[key], raw[key]) ||
+      !Object.hasOwn(attributes, key)
+    )
+      return false
+  for (const key in attributes)
+    if (!raw || !Object.hasOwn(raw, key)) return false
+  return true
+}
+
+/** Whether an item from this place on has the key of another one. */
+function hasTwice(
+  items: readonly { readonly key: string }[],
+  from: number
+): boolean {
+  return (
+    from < items.length &&
+    new Set(items.map(({ key }) => key)).size < items.length
+  )
+}
+
+/** The ID that the store gives an edge at this place. */
+function withId<E>(raw: RawEdge<E>, place: number): RawEdge<E> {
+  return raw.id === undefined
+    ? { ...raw, id: `__edge:${raw.source}->${raw.target}:${place}` }
+    : raw
+}

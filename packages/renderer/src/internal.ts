@@ -44,7 +44,11 @@ export {
   outsideLabelFrame,
   type OutsideLabelFrame
 } from './outside-labels.js'
-export { largeGraphTools, loadLargeGraphTools } from './large-graphs.js'
+export {
+  LARGE_GRAPH_ITEMS,
+  largeGraphTools,
+  loadLargeGraphTools
+} from './large-graphs.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
@@ -54,7 +58,7 @@ export {
   sameNodeBody
 } from './node-shapes.js'
 export {
-  addIncidentEdges,
+  addEdgesOf,
   areFewChanges,
   createRecordFilter,
   edgeEndPlaces,

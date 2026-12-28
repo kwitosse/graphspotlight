@@ -2,19 +2,27 @@ import {
   compareGraphSourceContents,
   createGraphStore,
   GraphStore,
+  type GraphBatchOperation,
   type GraphId,
   type GraphEventTarget,
   type GraphSnapshot,
   type RawGraphInput
 } from '@graphspotlight/core'
 import type { InteractionRenderState } from '@graphspotlight/renderer'
+import {
+  LARGE_GRAPH_ITEMS,
+  largeGraphTools
+} from '@graphspotlight/renderer/internal'
 import type { GraphInputController } from './pointer-controller.js'
 
 // Shared with Core only. An older Core checks a replacement graph twice.
 const prepareLoad = Symbol.for('@graphspotlight/internal/prepare-load')
 
-interface PreparedLoad<N, E> {
+interface SourceSnapshot<N, E> {
   readonly snapshot: GraphSnapshot<N, E>
+}
+
+interface PreparedLoad<N, E> extends SourceSnapshot<N, E> {
   load(publish: () => void): void
 }
 
@@ -41,7 +49,11 @@ export interface GraphSourceUpdateHost<N = unknown, E = unknown> {
   snapshot(): GraphSnapshot<N, E>
   loadGraph(graph: RawGraphInput<N, E>): unknown
   /** Optional engine publication scope for extensions that have their own capture. */
-  loadGraphForInput?(graph: RawGraphInput<N, E>): unknown
+  loadGraphForInput?(
+    graph: RawGraphInput<N, E>,
+    /** All that differs from the current graph, if there is little. */
+    changes?: readonly GraphBatchOperation<N, E>[]
+  ): unknown
   /** Observe direct reloads and clears when supported by the host. */
   on?: GraphEventTarget<N, E>['on']
   getInteractionState(): InteractionRenderState
@@ -104,11 +116,16 @@ export function createGraphSourceUpdates<N, E>(
   const offLoaded = host.on?.('graph:loaded', sourceReset)
   const offCleared = host.on?.('graph:cleared', sourceReset)
 
-  const publish = (graph: RawGraphInput<N, E>, preserve: boolean) => {
+  const publish = (
+    graph: RawGraphInput<N, E>,
+    preserve: boolean,
+    changes?: readonly GraphBatchOperation<N, E>[]
+  ) => {
     const outerVersion = publishingVersion
     publishingVersion = host.snapshot().version + 1
     try {
-      if (preserve && host.loadGraphForInput) host.loadGraphForInput(graph)
+      if (preserve && host.loadGraphForInput)
+        host.loadGraphForInput(graph, changes)
       else host.loadGraph(graph)
     } finally {
       publishingVersion = outerVersion
@@ -120,22 +137,31 @@ export function createGraphSourceUpdates<N, E>(
       if (disposed) return 'disposed'
       if (policy !== 'preserve' && policy !== 'replace')
         throw new TypeError('Unknown graph source update policy.')
-      const prepared = prepareGraphLoad(graph)
-      const incoming = prepared.snapshot
+      const few =
+        policy === 'preserve' && previous.nodes.length >= LARGE_GRAPH_ITEMS
+          ? largeGraphTools()?.compareSource(previous, graph)
+          : null
+      const read: Partial<PreparedLoad<N, E>> & SourceSnapshot<N, E> =
+        few ?? prepareGraphLoad(graph)
+      const incoming = read.snapshot
       discardPending()
       const owner = revision
       const current = () =>
         !disposed && owner === revision && (options.isCurrent?.(graph) ?? true)
+      const accept = () => {
+        previous = incoming
+        options.onPublished?.(graph)
+      }
       if (policy === 'replace') {
         input.pointerCancel(undefined, 'graph-updated')
         if (!current()) return disposed ? 'disposed' : 'unchanged'
-        previous = incoming
-        options.onPublished?.(graph)
-        prepared.load(() => publish(graph, false))
+        accept()
+        read.load!(() => publish(graph, false))
         return 'applied'
       }
 
-      const changes = compareGraphSourceContents(previous, incoming)
+      const changes =
+        few?.changes ?? compareGraphSourceContents(previous, incoming)
       if (!changes.changed) {
         if (current()) options.onPublished?.(graph)
         return 'unchanged'
@@ -149,19 +175,31 @@ export function createGraphSourceUpdates<N, E>(
             (nodeChanged(prior.source) || nodeChanged(prior.target)))
         )
       }
-      const incomingKeys = new Set(incoming.nodes.map((node) => node.key))
-      const incomingEdgeKeys = new Set(incoming.edges.map((edge) => edge.key))
+      const isRemoved = (
+        items: readonly { readonly key: string }[],
+        id: GraphId
+      ) => !items.some(({ key }) => key === String(id))
       const retain = input.deferGraphUpdate({
         node: nodeChanged,
         edge: edgeChanged,
-        nodeRemoved: (id) => !incomingKeys.has(String(id)),
-        edgeRemoved: (id) => !incomingEdgeKeys.has(String(id))
+        nodeRemoved: (id) => isRemoved(incoming.nodes, id),
+        edgeRemoved: (id) => isRemoved(incoming.edges, id)
       })
       if (!current()) return disposed ? 'disposed' : 'unchanged'
       const apply = (retainedIds: readonly GraphId[]) => {
         if (!current()) return
         const live = host.snapshot()
         const retained = new Set(retainedIds.map(String))
+        const finish = (
+          next: RawGraphInput<N, E>,
+          operations?: readonly GraphBatchOperation<N, E>[] | null
+        ) => {
+          accept()
+          publish(next, true, operations ?? undefined)
+        }
+        // Nothing needs a place, so no one has to look at the other nodes.
+        const operations = few?.listChanges(live, graph, retained)
+        if (operations) return finish(graph, operations)
         const positions = new Map(
           live.nodes.map((node) => [node.key, node.position])
         )
@@ -179,9 +217,7 @@ export function createGraphSourceUpdates<N, E>(
         const next =
           options.preparePreservedGraph?.(preserved, live) ?? preserved
         if (!current()) return
-        previous = incoming
-        options.onPublished?.(graph)
-        publish(next, true)
+        finish(next, few?.listChanges(live, next))
       }
 
       if (retain !== null) {

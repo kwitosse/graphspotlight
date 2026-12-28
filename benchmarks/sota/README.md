@@ -44,6 +44,7 @@ because the numbers may no longer support them.
 | `browser-labels` | The same with names, and 10,000 names in one view          | None                                                                 |
 | `input`          | Mouse, touch and keys: script and delay until the frame    | None                                                                 |
 | `labels`         | Labels that cover each other or vanish while zooming in    | None offers the boxes                                                |
+| `updates`        | One changed node or 5 new ones per frame                   | The same change through the props of React and Vue                   |
 | `navigation`     | Five tasks in a large graph: what people do and wait for   | None                                                                 |
 | `leak`           | Memory after 100 times create and destroy                  | None                                                                 |
 | `size`           | Download                                                   | See `../library-comparison`                                          |
@@ -66,6 +67,10 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
   value says nothing.
 - `input` sends real events at 60 Hz. "script p95" is the work of the events and
   their frame. "frame p95" is the delay until the frame is ready.
+- `updates` changes a graph in every frame. `graphspotlight` calls the engine,
+  `graphspotlight-react` and `graphspotlight-vue` pass a new graph as a prop, in
+  which all other items are the same objects. A change that costs more than twice
+  as much through a prop is a fault.
 - `navigation` works in a React app with the ready-made parts, as in
   [the guide](../../docs/guides/explore.md), with 12 departments and 120 teams. The
   tasks: open the graph, find a service by name, see its neighbors in another
