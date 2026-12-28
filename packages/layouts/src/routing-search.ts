@@ -31,6 +31,8 @@ const sideNames: readonly ObstaclePortSide[] = [
 /** Without a limit of the application, each edge adds this much to the limits. */
 const VISITED_PER_EDGE = 1000
 const CHECKS_PER_EDGE = 5000
+/** Enough for a search over a whole picture with about 200 nodes. */
+const GRID_POINTS = 160_000
 
 /** Routes to finish between two looks at the clock. */
 const BATCH = 32
@@ -166,6 +168,7 @@ export function limitsFor(
 ): ResolvedObstacleRouterOptions {
   return {
     ...resolved,
+    maxGridPoints: given.maxGridPoints ?? GRID_POINTS,
     maxVisited:
       given.maxVisited ??
       Math.max(resolved.maxVisited, edges * VISITED_PER_EDGE),
