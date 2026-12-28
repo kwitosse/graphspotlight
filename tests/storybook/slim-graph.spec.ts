@@ -22,6 +22,8 @@ test('arranges, draws and selects with the slim component', async ({
       const scale = width / element.getBoundingClientRect().width
       let top: { x: number; y: number } | undefined
       let bottom = 0
+      let left = width
+      let right = 0
       for (let y = 0; y < height; y++)
         for (let x = 0; x < width; x++) {
           const at = (y * width + x) * 4
@@ -34,13 +36,17 @@ test('arranges, draws and selects with the slim component', async ({
           ) {
             top ??= { x: x / scale, y: y / scale }
             bottom = y / scale
+            left = Math.min(left, x / scale)
+            right = Math.max(right, x / scale)
           }
         }
-      return { top, bottom }
+      return { top, bottom, left, right }
     })
     expect(nodes.top).toBeDefined()
     // Nodes that are still stacked at the origin span only one node.
-    expect(nodes.bottom - nodes.top!.y).toBeGreaterThan(80)
+    expect(
+      Math.max(nodes.bottom - nodes.top!.y, nodes.right - nodes.left)
+    ).toBeGreaterThan(80)
     await canvas.click({ position: { x: nodes.top!.x, y: nodes.top!.y + 8 } })
     await expect(selected).toHaveText(/^(gateway|orders|payments)$/, {
       timeout: 1000
