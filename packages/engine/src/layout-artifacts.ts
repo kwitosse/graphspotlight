@@ -218,10 +218,8 @@ function freezeUpdate<T>(
   keyOf: (value: T) => string
 ): LayoutArtifactUpdate<T> | undefined {
   if (update === undefined) return undefined
-  if (typeof update !== 'object' || update === null)
-    throw new TypeError('Invalid layout artifact update.')
-  if (update.mode === 'clear') return Object.freeze({ mode: 'clear' })
-  if (update.mode !== 'replace' || !Array.isArray(update.items))
+  if (update?.mode === 'clear') return Object.freeze({ mode: 'clear' })
+  if (update?.mode !== 'replace' || !Array.isArray(update.items))
     throw new TypeError('Invalid layout artifact update.')
   const keys = new Set<string>()
   const items = update.items.map((item) => {
@@ -237,12 +235,7 @@ function freezeUpdate<T>(
 }
 
 function freezePoint(point: Point): Point {
-  if (
-    typeof point !== 'object' ||
-    point === null ||
-    !Number.isFinite(point.x) ||
-    !Number.isFinite(point.y)
-  ) {
+  if (!Number.isFinite(point?.x) || !Number.isFinite(point?.y)) {
     throw new TypeError(
       'Layout artifact point must contain finite coordinates.'
     )

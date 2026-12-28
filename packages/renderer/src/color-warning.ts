@@ -12,12 +12,7 @@ export function warnUndrawableColor(color: string): void {
   checked.add(color)
   const variable = /\bvar\(\s*(--[^\s,)]+)/i.exec(color)?.[1]
   if (!variable && globalThis.CSS?.supports?.('color', color) !== false) return
-  console.warn(
-    `GraphSpotlight cannot draw the color ${JSON.stringify(color)}. ` +
-      (variable
-        ? `Canvas does not read CSS variables. Resolve it first, for example with getComputedStyle(element).getPropertyValue(${JSON.stringify(variable)}).`
-        : 'It is not a valid CSS color.')
-  )
+  warnLater((texts) => texts.undrawableColor(color, variable))
 }
 
 const warned = new Set<string>()
@@ -27,4 +22,15 @@ export function warnOnce(message: string): void {
   if (warned.has(message) || warned.size >= MAX_CHECKED) return
   warned.add(message)
   console.warn(`GraphSpotlight ${message}`)
+}
+
+/** Correct apps never need these texts, so they load on demand. */
+export function warnLater(
+  write: (texts: typeof import('./warning-texts.js')) => string
+): void {
+  // Without the texts, for example offline, the graph works all the same.
+  import('./warning-texts.js').then(
+    (texts) => warnOnce(write(texts)),
+    () => {}
+  )
 }

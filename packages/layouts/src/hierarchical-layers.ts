@@ -2,6 +2,7 @@ import type { Point } from '@graphspotlight/core'
 import type { graphlib } from '@dagrejs/dagre'
 
 import { placeAcross } from './hierarchical-across.js'
+import { isDue, type Work } from './slices.js'
 
 /** A node of the picture, or a place that an edge takes on its way. */
 interface LayerNode {
@@ -38,9 +39,9 @@ interface LayerEdge {
 
 export interface LayerSteps {
   /** Gives every node a `rank`. */
-  readonly rank: (graph: graphlib.Graph) => void
+  readonly rank: (graph: graphlib.Graph) => Work
   /** Gives every node its place in the rank as `order`. */
-  readonly order: (graph: graphlib.Graph) => void
+  readonly order: (graph: graphlib.Graph) => Work
 }
 
 /** Dagre reserves this next to an edge without a label, so next to a loop. */
@@ -55,7 +56,7 @@ const LOOP_ROOM = 10
  * Reads and writes the same fields of the graph as `layout` from Dagre. Edge
  * labels have to be centered.
  */
-export function layoutLayers(graph: graphlib.Graph, steps: LayerSteps): void {
+export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
   const { rankdir, ranksep, nodesep, edgesep } = graph.graph() as {
     rankdir: string
     ranksep: number
@@ -75,6 +76,7 @@ export function layoutLayers(graph: graphlib.Graph, steps: LayerSteps): void {
       height: horizontal ? width : height
     })
   }
+  if (isDue()) yield
   const nodes = [...inputs.values()]
   const loops = new Map<LayerNode, EdgeLabel[]>()
   const forward: LayerEdge[] = []
@@ -98,11 +100,18 @@ export function layoutLayers(graph: graphlib.Graph, steps: LayerSteps): void {
       })
   }
 
+  if (isDue()) yield
   const edges = withoutCycles(nodes, forward)
-  rankConnected(nodes, edges, steps.rank)
+  if (isDue()) yield
+  yield* rankConnected(nodes, edges, steps.rank)
+  if (isDue()) yield
   const { places, steps: links, ways } = splitLongEdges(edges, horizontal)
   const all = [...nodes, ...places]
-  steps.order(asGraph(all, links))
+  if (isDue()) yield
+  const layered = asGraph(all, links)
+  if (isDue()) yield
+  yield* steps.order(layered)
+  if (isDue()) yield
   const layers = toLayers(all)
   const loopPlaces = insertLoops(layers, loops)
 
@@ -113,10 +122,11 @@ export function layoutLayers(graph: graphlib.Graph, steps: LayerSteps): void {
     for (const node of layer) node.y = y + height / 2
     y += height + ranksep / 2
   }
-  placeAcross(layers, links, {
+  yield* placeAcross(layers, links, {
     nodeGap: nodesep,
     edgeGap: edgesep
   })
+  if (isDue()) yield
 
   // Back to the direction of the picture, with the left upper corner at zero.
   const turn = ({ x, y }: Point): Point => {
@@ -149,6 +159,7 @@ export function layoutLayers(graph: graphlib.Graph, steps: LayerSteps): void {
     output.rank = node.rank
     output.order = node.order
   }
+  if (isDue()) yield
   for (const { edge, places } of ways) {
     const points = places.map((place) => move(turn(place)))
     const [source, target] = [edge.source, edge.target].map((node) =>
@@ -256,13 +267,13 @@ function withoutCycles(
 }
 
 /** An edge from one more node to all others connects every graph. */
-function rankConnected(
+function* rankConnected(
   nodes: readonly LayerNode[],
   edges: readonly LayerEdge[],
   rank: LayerSteps['rank']
-): void {
+): Work {
   const root = createNode('_root', 0)
-  rank(
+  yield* rank(
     asGraph(
       [...nodes, root],
       [

@@ -1,3 +1,5 @@
+import { isDue, type Work } from './slices.js'
+
 /** The nodes as numbers, with the values that decide how close they can get. */
 export interface TightenInput {
   readonly count: number
@@ -37,10 +39,10 @@ const MAX_WORK = 30_000_000
  * they no longer do or until a neighbor is in the way. Passing the other end of
  * a link only changes the pull, so one step can go past many of them.
  */
-export function tighten(
+export function* tighten(
   { count, links, gaps }: TightenInput,
   x: Float64Array
-): void {
+): Work {
   const linkCount = links.length
   const edgeCount = linkCount + gaps.length
   // Links first, then gaps with their left node as `from`.
@@ -59,6 +61,7 @@ export function tighten(
     to[edge] = right
     value[edge] = distance
   })
+  if (isDue()) yield
   const { offsets, items: edgesAt } = incidence(count, from, to)
   const isLink = (edge: number) => edge < linkCount
   const otherEnd = (edge: number, node: number) =>
@@ -199,6 +202,7 @@ export function tighten(
     group[a] = b
     join(edge)
   }
+  if (isDue()) yield
   const waiting: number[] = []
   for (let node = 0; node < count; node += 1)
     if (find(node) === node) waiting.push(node)
@@ -206,6 +210,7 @@ export function tighten(
   for (let next = 0; trees > 1; next += 1) {
     const root = waiting[next]
     if (find(root) !== root) continue
+    if (isDue()) yield
     collect(root)
     let slope = 0
     for (const node of branch) slope += sum[node]
@@ -281,6 +286,7 @@ export function tighten(
     addUp(otherEnd(entering, top), sum[top])
   }
   while (work < limit) {
+    if (isDue()) yield
     let steepest = -TINY
     let top = -1
     for (let node = 0; node < count; node += 1) {
@@ -313,6 +319,7 @@ export function tighten(
         Math.abs(slopeOf(node, direction)) > TINY
       )
         continue
+      if (isDue()) yield
       const start = x[node]
       const entering = move(node, direction, 0)
       if (entering === -1) return

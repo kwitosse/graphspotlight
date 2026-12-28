@@ -1,3 +1,5 @@
+import { isDue, type Work } from './slices.js'
+
 /** What the search for an order needs to know about a layered graph. */
 export interface Layers {
   readonly count: number
@@ -42,8 +44,9 @@ const MAX_SIFT_WORK = 30_000_000
  *
  * The same input always gives the same order.
  */
-export function findOrder(layers: Layers): number[][] {
-  const levels = createLevels(layers)
+export function* findOrder(layers: Layers): Work<number[][]> {
+  const levels = yield* createLevels(layers)
+  if (isDue()) yield
   const { count, rankCount, rank, isActive, up, down } = levels
   /** Place of a node in its rank. */
   const place = new Int32Array(count)
@@ -53,27 +56,31 @@ export function findOrder(layers: Layers): number[][] {
 
   const starts: { ranks: number[][]; crossings: number }[] = []
   for (let start = 0; start < MAX_STARTS; start++) {
-    starts.push(sweep(start))
+    starts.push(yield* sweep(start))
     if (starts[start].crossings === 0) return withPlaces(starts[start].ranks)
     // One more start costs about as much as the ones so far.
     if (work + work / (start + 1) > MAX_SWEEP_WORK) break
   }
   starts.sort((a, b) => a.crossings - b.crossings)
   const sift = createSifting(levels, starts[0].ranks)
+  if (isDue()) yield
   let best = starts[0]
   for (const { ranks } of starts.slice(0, FINALISTS)) {
-    if (!sift(ranks)) break
+    if (!(yield* sift(ranks))) break
     remember(ranks)
-    exchange(ranks, false)
+    yield* exchange(ranks, false)
     const crossings = countCrossings(ranks)
     if (crossings < best.crossings) best = { ranks, crossings }
   }
   return withPlaces(best.ranks)
 
   /** Half of the starts follow the edges down, the others follow them up. */
-  function sweep(start: number) {
+  function* sweep(
+    start: number
+  ): Work<{ ranks: number[][]; crossings: number }> {
     const fromTop = start % 2 === 0
     const ranks = firstOrder(start, fromTop)
+    if (isDue()) yield
     remember(ranks)
     const copy = () => ranks.map((nodes) => [...nodes])
     let best = { ranks: copy(), crossings: countCrossings(ranks) }
@@ -83,6 +90,7 @@ export function findOrder(layers: Layers): number[][] {
       pass < MAX_SWEEPS && idle < PATIENCE && best.crossings > 0;
       pass++
     ) {
+      if (isDue()) yield
       const isDown = pass % 2 === 0
       const isTurned = pass % 4 >= 2
       for (let step = 1; step < rankCount; step++)
@@ -92,7 +100,9 @@ export function findOrder(layers: Layers): number[][] {
           !fromTop,
           isTurned
         )
-      exchange(ranks, isTurned)
+      if (isDue()) yield
+      yield* exchange(ranks, isTurned)
+      if (isDue()) yield
       const crossings = countCrossings(ranks)
       idle = crossings < best.crossings * CLEARLY_BETTER ? 0 : idle + 1
       if (crossings < best.crossings) best = { ranks: copy(), crossings }
@@ -194,10 +204,11 @@ export function findOrder(layers: Layers): number[][] {
   }
 
   /** Swaps neighbors in a rank as long as that removes crossings. */
-  function exchange(ranks: readonly number[][], swapEqual: boolean): void {
+  function* exchange(ranks: readonly number[][], swapEqual: boolean): Work {
     const isOpen = new Uint8Array(rankCount).fill(1)
     let isBetter = true
     for (let round = 0; isBetter && round < MAX_EXCHANGES; round++) {
+      if (isDue()) yield
       isBetter = false
       for (let at = 0; at < rankCount; at++) {
         if (!isOpen[at]) continue
@@ -349,13 +360,13 @@ interface Levels {
  * Between two ranks of nodes there is one for edge labels. It only holds places
  * of edges, so it can wait until the end. That halves the work.
  */
-function createLevels({
+function* createLevels({
   count,
   rankCount,
   rankOf,
   isPlace,
   edges
-}: Layers): Levels {
+}: Layers): Work<Levels> {
   let isHalved = true
   for (let node = 0; node < count; node++)
     if (rankOf[node] % 2 === 1 && !isPlace[node]) isHalved = false
@@ -375,10 +386,13 @@ function createLevels({
     down[source].push([to, weight])
     up[to].push([source, weight])
   }
+  if (isDue()) yield
   const toLinks = (list: readonly [number, number][]): Links => ({
     others: Int32Array.from(list, ([other]) => other),
     weights: Float64Array.from(list, ([, weight]) => weight)
   })
+  const upLinks = up.map(toLinks)
+  if (isDue()) yield
   return {
     count,
     rankCount: isHalved ? (rankCount + 1) >> 1 : rankCount,
@@ -386,7 +400,7 @@ function createLevels({
     isPlace,
     isActive,
     isHalved,
-    up: up.map(toLinks),
+    up: upLinks,
     down: down.map(toLinks)
   }
 }
@@ -398,7 +412,7 @@ function createLevels({
 function createSifting(
   { count, rankCount, rank, isPlace, up, down }: Levels,
   anyRanks: readonly (readonly number[])[]
-): (ranks: readonly number[][]) => boolean {
+): (ranks: readonly number[][]) => Work<boolean> {
   // A block is a node, or all places of a long edge. It takes one column.
   const blockOf = new Int32Array(count).fill(-1)
   const blocks: number[][] = []
@@ -461,7 +475,7 @@ function createSifting(
     return random / 2147483647
   }
 
-  return (ranks) => {
+  return function* (ranks) {
     const middle = blocks.map(() => 0)
     for (const nodes of ranks)
       nodes.forEach((node, at) => {
@@ -479,21 +493,22 @@ function createSifting(
     clock = 1
     movedAt.fill(1)
     triedAt.fill(0)
-    settle()
-    shake()
+    yield* settle()
+    yield* shake()
     for (const nodes of ranks)
       nodes.sort((a, b) => column[blockOf[a]] - column[blockOf[b]])
     return work <= MAX_SIFT_WORK
   }
 
   /** Moves blocks as long as that helps. Returns the change in crossings. */
-  function settle(): number {
+  function* settle(): Work<number> {
     let total = 0
     for (let round = 0; round < MAX_SIFTS; round++) {
       const before = total
       for (let block = 0; block < size; block++) {
         if (work > MAX_SIFT_WORK) return total
         if (!isOpen(block)) continue
+        if (isDue()) yield
         total += move(block)
         triedAt[block] = clock
       }
@@ -515,12 +530,13 @@ function createSifting(
    * No single move helps any more. So a few blocks go to any place, and the
    * others follow. What does not lead to fewer crossings is taken back.
    */
-  function shake(): void {
+  function* shake(): Work {
     const limit = work + MAX_SHAKE_WORK
     const state = [order, column, movedAt, triedAt]
     const kept = state.map((values) => values.slice())
     let keptClock = clock
     for (let fails = 0; fails < MAX_SHAKES && work < limit;) {
+      if (isDue()) yield
       const near = gaps[Math.floor(nextRandom() * (rankCount - 1))].blocks
       let change = 0
       for (let count = 0; count < SHAKEN; count++)
@@ -528,7 +544,7 @@ function createSifting(
           near[Math.floor(nextRandom() * near.length)],
           nextRandom()
         )
-      change += settle()
+      change += yield* settle()
       work += size
       if (change < 0) {
         kept.forEach((values, at) => values.set(state[at]))

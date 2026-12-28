@@ -633,7 +633,7 @@ export function validateLayoutResultForView<NodeData, EdgeData>(
 
     const node = nodesByKey.get(nodePosition.key)
 
-    if (!node || node.key !== nodePosition.key || node.id !== nodePosition.id) {
+    if (!node || node.id !== nodePosition.id) {
       throw new Error(
         `Layout result references unknown node ${JSON.stringify(nodePosition.id)}.`
       )
@@ -661,8 +661,6 @@ function validateLayoutBounds(bounds: LayoutResult['bounds']): void {
   if (
     bounds.maxX < bounds.minX ||
     bounds.maxY < bounds.minY ||
-    bounds.width < 0 ||
-    bounds.height < 0 ||
     bounds.width !== bounds.maxX - bounds.minX ||
     bounds.height !== bounds.maxY - bounds.minY
   ) {
@@ -674,14 +672,7 @@ export function validateLayoutNodePosition(
   position: Point,
   nodeId: GraphId
 ): void {
-  if (
-    typeof position !== 'object' ||
-    position === null ||
-    typeof position.x !== 'number' ||
-    !Number.isFinite(position.x) ||
-    typeof position.y !== 'number' ||
-    !Number.isFinite(position.y)
-  ) {
+  if (!Number.isFinite(position?.x) || !Number.isFinite(position?.y)) {
     throw new Error(
       `Layout result position for node ${JSON.stringify(nodeId)} must contain finite x and y numbers.`
     )

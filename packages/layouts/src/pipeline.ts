@@ -25,6 +25,7 @@ import type {
   LayoutCapabilities,
   LayoutRunContext
 } from './types.js'
+import { runLayout } from './types.js'
 import {
   boundsFromPoints,
   boundsFromGeometryBoxes,
@@ -244,7 +245,8 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
       const done = () =>
         completed.push(Object.freeze({ stage, candidateRevision: revision }))
       stage = 'positions'
-      const positioned = await options.positions.layout.run(
+      const positioned = await runLayout(
+        options.positions.layout,
         candidate,
         stageContext({ edgeRoutes: 'ignore', labelPlacements: 'ignore' })
       )

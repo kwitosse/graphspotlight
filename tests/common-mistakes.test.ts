@@ -172,9 +172,10 @@ it('warns about input that has no effect', async () => {
   createGraphEngine({
     graph: { nodes: [{ id: 'a', label: 'A', name: 'Orders' } as never] }
   }).destroy()
-  // The texts of the engine load on demand.
+  // The texts load on demand.
   await vi.dynamicImportSettled()
   resolveRenderTheme('dark' as never)
+  await vi.dynamicImportSettled()
   expect(warnings()).toEqual([
     expect.stringMatching(/got no graph.*while data loads/),
     expect.stringMatching(/"links" of the graph.*"edges"/),

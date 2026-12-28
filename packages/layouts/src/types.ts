@@ -28,6 +28,26 @@ export interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
   ): LayoutResult | Promise<LayoutResult>
+  /**
+   * Like `run`, but lets the page react to input and draw in between. The engine
+   * and the layouts that call others prefer it. Only a layout whose `run`
+   * returns its result at once needs it.
+   */
+  runInSlices?(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): Promise<LayoutResult>
+}
+
+/** Runs a layout without stopping the page where the layout allows it. */
+export function runLayout<NodeData, EdgeData>(
+  layout: GraphLayout<NodeData, EdgeData>,
+  snapshot: LayoutInput<NodeData, EdgeData>,
+  context?: LayoutRunContext
+): LayoutResult | Promise<LayoutResult> {
+  return (
+    layout.runInSlices?.(snapshot, context) ?? layout.run(snapshot, context)
+  )
 }
 
 /** Whether two layouts are the same object or declare the same configuration. */

@@ -105,9 +105,9 @@ window.bench = {
       const groups = groupByTeam(graph.nodes)
       grouping = { groups, defaultCollapsedGroupIds: groups.map((g) => g.id) }
     } else if (setup === 'overview')
-      grouping = analytics.createOverviewGroups(
-        createGraphStore(graph).snapshot()
-      )
+      grouping = await (
+        analytics.createOverviewGroupsInSlices ?? analytics.createOverviewGroups
+      )(createGraphStore(graph).snapshot())
     createRoot(document.querySelector('#graph')).render(
       element(App, { graph, ...grouping })
     )

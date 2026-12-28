@@ -804,6 +804,8 @@ describe('animated layouts', () => {
       ...props,
       layout: createHierarchicalLayout({ direction: 'LR' })
     })
+    // The first animated layout loads some code while the layout runs.
+    await act(() => vi.dynamicImportSettled())
     await frame()
     expect(animation().animation).toBe(true)
     expect(onViewportChange).toHaveBeenCalledOnce()

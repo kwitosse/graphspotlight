@@ -204,7 +204,7 @@ describe('icons and badges as node style', () => {
     renderer.destroy()
   })
 
-  it('leaves out one bad badge or icon and says so once', () => {
+  it('leaves out one bad badge or icon and says so once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const renderer = new CanvasGraphRenderer()
     const { texts } = mount(renderer)
@@ -215,6 +215,7 @@ describe('icons and badges as node style', () => {
     renderer.render(snapshotOf([nodeWith(style), nodeWith(style, 60)]))
     renderer.render(snapshotOf([nodeWith(style)]))
     expect(texts).toEqual(['ok', 'ok', 'ok'])
+    await vi.dynamicImportSettled()
     expect(warn.mock.calls.map(([text]) => text)).toEqual([
       expect.stringContaining('position must be one of'),
       expect.stringContaining('does not know the icon "M broken"')

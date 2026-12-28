@@ -8,15 +8,16 @@ import {
   type RankedEdge,
   type Spot
 } from './hierarchical-routes.js'
+import type { Work } from './slices.js'
 
 /** Routes one row, and says how far its ranks moved to make room. */
 export type RowRouter = (
   boxes: readonly RankedBox[],
   edges: readonly RankedEdge[]
-) => {
+) => Work<{
   readonly routes: ReadonlyMap<string, readonly Point[]>
   readonly shift: (key: string) => number
-}
+}>
 
 export interface RowOptions {
   readonly horizontal: boolean
@@ -49,12 +50,12 @@ interface Link {
  * row runs around the end of its row and through the space above the other one.
  * Returns undefined when all ranks fit in one row.
  */
-export function wrapRows(
+export function* wrapRows(
   boxes: readonly RankedBox[],
   edges: readonly RankedEdge[],
   route: RowRouter,
   options: RowOptions
-): WrappedRows | undefined {
+): Work<WrappedRows | undefined> {
   const { horizontal, forward, rankSpacing, nodeSpacing, edgeSpacing } = options
   // In here, every row runs in the direction of the axis.
   const turned = ({ x, y }: Point): Point =>
@@ -197,7 +198,7 @@ export function wrapRows(
 
   const spacing = Math.min(MAX_LANE_SPACING, edgeSpacing)
   const clearance = Math.min(MAX_CLEARANCE, edgeSpacing / 2)
-  const routed = rows.map((row) => {
+  const routeRow = function* (row: (typeof rows)[number]) {
     const ends = [
       ...spreadOut(row.exits, spacing).map(([key, across]) => ({
         key,
@@ -209,7 +210,7 @@ export function wrapRows(
       }))
     ]
     const none = { width: 0, height: 0 }
-    const { routes, shift } = route(
+    const { routes, shift } = yield* route(
       [
         ...row.boxes,
         ...ends.map(({ key, spot }): RankedBox => {
@@ -259,7 +260,11 @@ export function wrapRows(
     for (const spot of [...spots.values(), ...[...lines.values()].flat()])
       begin = Math.min(begin, spot.along)
     return { shift, start, spots, lines, low, high, begin, end }
-  })
+  }
+  const routed: (ReturnType<typeof routeRow> extends Work<infer Row>
+    ? Row
+    : never)[] = []
+  for (const row of rows) routed.push(yield* routeRow(row))
 
   // The rows follow each other, with room for the lines between them.
   const offsets = [0]

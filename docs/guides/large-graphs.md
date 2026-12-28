@@ -95,11 +95,25 @@ const { groups, defaultCollapsedGroupIds } = createOverviewGroups(
 )
 ```
 
+Without `groupBy`, a graph whose nodes all link to one center, or to nothing, has
+no groups to find and stays one picture.
+
 It takes one to two seconds for 100,000 nodes and 200,000 edges and blocks the
-page for that time. The result is plain data, so you can
-[create it in a worker](./analytics.md#run-a-long-analysis-in-a-worker). Without
-`groupBy`, a graph whose nodes all link to one center, or to nothing, has no
-groups to find and stays one picture.
+page for that time. From a few thousand nodes on, use
+`createOverviewGroupsInSlices`. It gives the same groups, but lets the page react
+and draw in between. It needs no worker:
+
+```ts
+import { createOverviewGroupsInSlices } from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+
+const store = createGraphStore({ nodes: [{ id: 'home' }], edges: [] })
+const controller = new AbortController()
+const overview = await createOverviewGroupsInSlices(store.snapshot(), {
+  // Call controller.abort() when nobody needs the result any more.
+  signal: controller.signal
+})
+```
 
 To find a node without opening groups by hand, add
 [`<GraphSearch openGroups />` and `<GraphDetails openGroups />`](./explore.md#search).

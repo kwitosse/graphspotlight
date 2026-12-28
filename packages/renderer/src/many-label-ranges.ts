@@ -385,6 +385,9 @@ function compareNearby(
           }
     }
     zooms[own] = zoom
+    // Nobody waits for a label that never shows. Before a layout runs, all of
+    // them can be at the same point.
+    if (zoom === Infinity) continue
     for (let level = levels - 1; level >= 0; level--) {
       const shift = levels - 1 - level
       if (shift > 0 && (last * 2) / 2 ** shift <= zoom) break

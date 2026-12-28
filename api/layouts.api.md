@@ -513,6 +513,7 @@ interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
     readonly capabilities?: LayoutCapabilities;
     readonly configurationKey?: string | undefined;
     run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): LayoutResult | Promise<LayoutResult>;
+    runInSlices?(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): Promise<LayoutResult>;
 }
 
 // GridLayout
@@ -546,6 +547,7 @@ interface GroupedLayoutOptions<NodeData = unknown, EdgeData = unknown> {
 class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "hierarchical";
     readonly capabilities: Readonly<{
+        abortSignal: true;
         edgeRoutes: true;
         edgeRoutesByDefault: true;
         groups: true;
@@ -559,6 +561,7 @@ class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements Grap
     constructor(options?: HierarchicalLayoutOptions);
     get configurationKey(): string;
     run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): LayoutResult;
+    runInSlices(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): Promise<LayoutResult>;
 }
 
 // HierarchicalLayoutDirection

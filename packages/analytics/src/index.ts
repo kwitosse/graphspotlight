@@ -265,7 +265,10 @@ export { analyzeKCore } from './k-core.js'
 export type { KCoreNode, KCoreOptions, KCoreResult } from './k-core.js'
 export { optimizeModularity } from './modularity.js'
 export type { ModularityOptions, ModularityResult } from './modularity.js'
-export { createOverviewGroups } from './overview-groups.js'
+export {
+  createOverviewGroups,
+  createOverviewGroupsInSlices
+} from './overview-groups.js'
 export type {
   OverviewGroup,
   OverviewGroups,

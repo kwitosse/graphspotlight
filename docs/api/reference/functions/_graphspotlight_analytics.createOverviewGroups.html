@@ -19,8 +19,8 @@
 <div class="tsd-comment tsd-typography"><p>Groups for a graph that is too large to read at once. Every level has few
 groups, and opening one shows the groups or nodes inside. The same graph
 always gets the same groups, whose ids stay the same as long as their names
-or their most connected nodes do. Takes one to two seconds for 100,000 nodes and
-can run in a worker.</p>
+or their most connected nodes do. Takes about a second for 100,000 nodes, so
+use <code>createOverviewGroupsInSlices</code> on the page, or a worker.</p>
 </div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>

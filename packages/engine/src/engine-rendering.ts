@@ -461,6 +461,11 @@ export function scheduleRenderIfMounted<NodeData, EdgeData>(
       if (runtime.destroyed || !runtime.mounted) {
         return
       }
+      // Nobody would see it. The drawing is made once the layout is ready.
+      if (runtime.concealment !== null) {
+        runtime.concealment.skipped = true
+        return
+      }
       // A failed filter leaves nothing current to draw. The last frame stays
       // until refreshView() repairs the view and schedules the next one.
       if (runtime.viewRuntime.getState().status === 'stale') return

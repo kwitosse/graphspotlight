@@ -1,0 +1,130 @@
+import type { GraphEdge, GraphNode, GraphSnapshot } from '@graphspotlight/core'
+
+import {
+  groupViewNodeId,
+  type GraphViewGroup,
+  type GraphViewGrouping
+} from './grouped-view.js'
+
+/**
+ * A graph and its groups as numbers. It stays the same until a node or a group
+ * comes, goes or changes its members, so that opening a group in a large graph
+ * does not read all of them again.
+ */
+export interface GroupIndex {
+  readonly groups: readonly GraphViewGroup[]
+  /** The nodes that were read last. Their keys did not change since. */
+  nodes: readonly GraphNode[]
+  readonly numbers: ReadonlyMap<string, number>
+  /** The group of each node, or -1. */
+  readonly groupOf: Int32Array
+  /** For each group, itself and the groups around it, from the inside out. */
+  readonly around: readonly (readonly number[])[]
+  /** The nodes in each group and in the groups inside it. */
+  readonly members: readonly (readonly string[])[]
+  /** The keys of the closed groups. */
+  readonly keys: readonly string[]
+  edges?: readonly GraphEdge[]
+  /** The numbers of both ends of each of these edges. */
+  ends: Int32Array
+}
+
+/** Whether two lists have the same items, or items that `same` accepts. */
+export const isSameList = <Item>(
+  a: readonly Item[],
+  b: readonly Item[],
+  same?: (a: Item, b: Item) => boolean
+): boolean =>
+  a === b ||
+  (a.length === b.length &&
+    a.every((item, at) => item === b[at] || same?.(item, b[at])))
+
+export const haveSameKeys = (
+  a: readonly { readonly key: string }[],
+  b: readonly { readonly key: string }[]
+): boolean => isSameList(a, b, (one, other) => one.key === other.key)
+
+export function indexGroups(
+  { nodes }: GraphSnapshot,
+  { groups }: GraphViewGrouping,
+  previous: GroupIndex | undefined
+): GroupIndex {
+  if (
+    previous &&
+    isSameList(
+      previous.groups,
+      groups,
+      (a, b) =>
+        a.id === b.id && a.parentId === b.parentId && a.nodeIds === b.nodeIds
+    ) &&
+    haveSameKeys(previous.nodes, nodes)
+  ) {
+    previous.nodes = nodes
+    return previous
+  }
+  const numbers = new Map<string, number>()
+  for (const { key } of nodes) numbers.set(key, numbers.size)
+  const groupNumbers = new Map(groups.map(({ id }, at) => [id, at]))
+  const groupOf = new Int32Array(nodes.length).fill(-1)
+  const around = groups.map(({ nodeIds = [] }, group) => {
+    for (const id of nodeIds) {
+      const node = numbers.get(String(id))
+      if (node !== undefined) groupOf[node] = group
+    }
+    const all: number[] = []
+    for (
+      let at: number | undefined = group;
+      at !== undefined;
+      at = groupNumbers.get(groups[at].parentId!)
+    )
+      all.push(at)
+    return all
+  })
+  const members = groups.map((): string[] => [])
+  nodes.forEach(({ key }, node) => {
+    for (const group of around[groupOf[node]] ?? []) members[group].push(key)
+  })
+  members.forEach(Object.freeze)
+  return {
+    groups,
+    nodes,
+    numbers,
+    groupOf,
+    around,
+    members,
+    keys: groups.map(({ id }) => groupViewNodeId(id)),
+    ends: new Int32Array()
+  }
+}
+
+const reserved = new WeakMap<object, readonly string[]>()
+
+/** Only keys of this kind can collide with those that a view makes. */
+export function reservedKeys(
+  items: readonly { readonly key: string }[]
+): readonly string[] {
+  let keys = reserved.get(items)
+  if (!keys) {
+    keys = items
+      .filter(({ key }) => key.startsWith('["graphora",'))
+      .map(({ key }) => key)
+    reserved.set(items, keys)
+  }
+  return keys
+}
+
+/** The numbers of both ends of each edge. */
+export function readEnds(
+  index: GroupIndex,
+  edges: readonly GraphEdge[]
+): Int32Array {
+  if (!index.edges || !isSameList(index.edges, edges)) {
+    index.ends = new Int32Array(2 * edges.length)
+    edges.forEach(({ sourceKey, targetKey }, at) => {
+      index.ends[2 * at] = index.numbers.get(sourceKey)!
+      index.ends[2 * at + 1] = index.numbers.get(targetKey)!
+    })
+  }
+  index.edges = edges
+  return index.ends
+}

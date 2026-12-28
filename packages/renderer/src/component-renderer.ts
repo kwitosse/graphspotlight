@@ -1,4 +1,4 @@
-import { warnOnce } from './color-warning.js'
+import { warnLater } from './color-warning.js'
 import type { GraphRenderer } from './contract.js'
 import type { CanvasGraphRendererOptions } from './on-demand-canvas-renderer.js'
 import { OnDemandCanvasGraphRenderer } from './on-demand-canvas-renderer.js'
@@ -23,9 +23,8 @@ export function createComponentRenderer<N, E>(
   if (factory) {
     const warn = ({ labels, visuals }: ComponentDrawing<N, E>) => {
       if (labels || visuals)
-        warnOnce(
-          `ignores \`${visuals ? 'visuals' : 'labels'}\` next to ` +
-            '`rendererFactory`. Pass it to the renderer that the factory creates.'
+        warnLater((texts) =>
+          texts.unusedDrawing(visuals ? 'visuals' : 'labels')
         )
     }
     warn(drawing)

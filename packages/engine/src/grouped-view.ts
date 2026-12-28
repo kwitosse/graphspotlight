@@ -36,6 +36,17 @@ import {
   type EdgeAggregationReport,
   type NormalizedAggregation
 } from './edge-aggregation.js'
+import {
+  sourceEdgeProvenance,
+  sourceNodeProvenance
+} from './source-provenance.js'
+import {
+  haveSameKeys,
+  isSameList,
+  readEnds,
+  reservedKeys,
+  type GroupIndex
+} from './group-index.js'
 
 export interface GraphViewGroup {
   readonly id: string
@@ -87,37 +98,17 @@ const GROUP_NODE_PREFIX = '["graphora","group",'
 export const isGroupViewNode = (key: string): boolean =>
   key.startsWith(GROUP_NODE_PREFIX)
 
-/** The group around each group. */
-export function groupParents({
-  groups
-}: GraphViewGrouping): ReadonlyMap<string, string | undefined> {
-  return new Map(groups.map(({ id, parentId }) => [id, parentId]))
-}
-
-/** The keys of the closed nodes of a group and of all groups around it. */
-export function groupKeysAround(
-  parents: ReadonlyMap<string, string | undefined>,
-  groupId: string
-): string[] {
-  const keys: string[] = []
-  for (
-    let id: string | undefined = groupId;
-    id !== undefined;
-    id = parents.get(id)
-  )
-    keys.push(groupViewNodeId(id))
-  return keys
-}
-
 /** The ids of all nodes in a group and in the groups inside it. */
 export function groupMemberIds(
-  grouping: GraphViewGrouping,
+  { groups }: GraphViewGrouping,
   groupId: string
 ): GraphId[] {
-  const key = groupViewNodeId(groupId)
-  const parents = groupParents(grouping)
-  return grouping.groups.flatMap(({ id, nodeIds }) =>
-    groupKeysAround(parents, id).includes(key) ? (nodeIds ?? []) : []
+  const inside = new Set([groupId])
+  // Sets also visit what is added on the way.
+  for (const id of inside)
+    for (const child of groups) if (child.parentId === id) inside.add(child.id)
+  return groups.flatMap(({ id, nodeIds = [] }) =>
+    inside.has(id) ? nodeIds : []
   )
 }
 
@@ -138,7 +129,9 @@ function freezeAttributes(
 }
 
 export function normalizeGrouping(
-  input: GraphViewGrouping | undefined
+  input: GraphViewGrouping | undefined,
+  /** Lists of members that did not change are not checked and copied again. */
+  previous?: GraphViewGrouping
 ): GraphViewGrouping | undefined {
   if (input === undefined) return undefined
   const attribute = input.edgeTypeAttribute
@@ -151,17 +144,22 @@ export function normalizeGrouping(
     throw new Error(
       'edgeTypeAttribute must be a nonempty bounded attribute name.'
     )
-  const groups = input.groups.map((group) =>
-    Object.freeze({
+  let isKnown = input.groups.length === previous?.groups.length
+  const groups = input.groups.map((group, at) => {
+    const { nodeIds = [] } = group
+    const known = previous?.groups[at]?.nodeIds
+    const isSame = known !== undefined && isSameList(known, nodeIds)
+    isKnown &&= isSame
+    return Object.freeze({
       ...group,
-      nodeIds: Object.freeze([...(group.nodeIds ?? [])]),
+      nodeIds: isSame ? known : Object.freeze([...nodeIds]),
       attributes:
         group.attributes === undefined
           ? undefined
           : freezeAttributes(group.attributes),
       ...(group.style && { style: normalizeGroupStyle(group.style) })
     })
-  )
+  })
   const byId = new Map<string, GraphViewGroup>()
   const membership = new Set<string>()
   for (const group of groups) {
@@ -174,6 +172,7 @@ export function normalizeGrouping(
     if (group.summary !== undefined && typeof group.summary !== 'function')
       throw new TypeError('Group summary must be a function.')
     byId.set(group.id, group)
+    if (isKnown) continue
     for (const id of group.nodeIds) {
       if (
         (typeof id !== 'string' && typeof id !== 'number') ||
@@ -234,10 +233,34 @@ export function isSameGroup(a: GraphViewGroup, b: GraphViewGroup): boolean {
       a.showAmount === b.showAmount &&
       (a.style === b.style ||
         JSON.stringify(a.style) === JSON.stringify(b.style)) &&
-      (members === others ||
-        (members.length === others.length &&
-          members.every((id, index) => id === others[index]))))
+      isSameList(members, others))
   )
+}
+
+interface GroupedView<N, E> {
+  readonly nodes: readonly GraphNode<N>[]
+  readonly edges: readonly GraphEdge<E>[]
+  readonly provenance: GraphViewProvenance
+  readonly groups: readonly GraphViewGroupSnapshot[]
+  readonly aggregationReport?: EdgeAggregationReport
+}
+
+interface MergedEdge<E> {
+  readonly originals: readonly GraphEdge<E>[]
+  /** The most edges in one, if that decides about its width, or 0. */
+  readonly most: number
+  readonly edge: GraphEdge<E>
+  readonly provenance: ViewEdgeProvenance
+}
+
+/** The last picture, for the parts of the next one that stay the same. */
+export interface GroupedPicture<N = unknown, E = unknown> {
+  readonly grouping: GraphViewGrouping
+  readonly index: GroupIndex
+  readonly nodes: readonly GraphNode<N>[]
+  readonly edges: readonly GraphEdge<E>[]
+  readonly view: GroupedView<N, E>
+  readonly merged: ReadonlyMap<string, MergedEdge<E>>
 }
 
 export function evaluateGrouping<N, E>(
@@ -245,122 +268,74 @@ export function evaluateGrouping<N, E>(
   nodes: readonly GraphNode<N>[],
   edges: readonly GraphEdge<E>[],
   grouping: GraphViewGrouping,
+  index: GroupIndex,
   positions: ReadonlyMap<string, Point | null>,
   aggregation?: {
     config: NormalizedAggregation<N, E>
     guard: () => void
   },
   /** Edges that stand for a path through hidden nodes, by their key. */
-  projected?: ReadonlyMap<string, ProjectionViewEdgeProvenance>
-): {
-  nodes: readonly GraphNode<N>[]
-  edges: readonly GraphEdge<E>[]
-  provenance: GraphViewProvenance
-  groups: readonly GraphViewGroupSnapshot[]
-  aggregationReport?: EdgeAggregationReport
-} {
+  projected?: ReadonlyMap<string, ProjectionViewEdgeProvenance>,
+  /** Only for a picture without aggregation and projection on both sides. */
+  last?: GroupedPicture<N, E>
+): GroupedPicture<N, E> {
   if (aggregation) {
     aggregation.guard()
     assertAggregationSourceBudget(source)
   }
-  const byId = new Map(grouping.groups.map((g) => [g.id, g]))
+  const { groups } = grouping
+  const { groupOf, around, members, keys: groupKeys } = index
   const collapsed = new Set(grouping.collapsedGroupIds)
-  /** For each group, itself and the groups around it, from the inside out. */
-  const around = new Map<string, readonly string[]>()
-  /** The outermost closed group around the nodes of each group. */
-  const closedAround = new Map<string, string | undefined>()
-  for (const { id } of grouping.groups) {
-    const ids: string[] = []
-    let next: string | undefined = id
-    while (next !== undefined) {
-      ids.push(next)
-      next = byId.get(next)!.parentId
-    }
-    around.set(id, ids)
-    closedAround.set(
-      id,
-      [...ids].reverse().find((group) => collapsed.has(group))
+  /** The outermost closed group around the nodes of each group, or -1. */
+  const closedAround = around.map((all) =>
+    all.reduce(
+      (found, group) => (collapsed.has(groups[group].id) ? group : found),
+      -1
     )
-  }
-  const direct = new Map<string, string>()
-  const members = new Map(grouping.groups.map((g) => [g.id, [] as string[]]))
-  for (const g of grouping.groups)
-    for (const id of g.nodeIds ?? []) direct.set(String(id), g.id)
-  const ancestors = (key: string) => around.get(direct.get(key)!) ?? []
-  for (const n of source.nodes)
-    for (const id of ancestors(n.key)) members.get(id)!.push(n.key)
-  // Only these can collide with the keys that are made here.
-  const reservedKeys = new Set<string>()
-  for (const { key } of [...source.nodes, ...source.edges])
-    if (key.startsWith('["graphora",')) reservedKeys.add(key)
-  // Reserve every configured group, even when currently empty or expanded.
-  for (const group of grouping.groups)
-    if (reservedKeys.has(groupViewNodeId(group.id)))
-      throw new Error('Synthetic group ID collides with source identity.')
-  const representative = new Map<string, string>()
-  const represented = new Map<string, GraphNode<N>[]>()
-  for (const node of nodes) {
-    const owner = closedAround.get(direct.get(node.key)!)
-    const key = owner === undefined ? node.key : groupViewNodeId(owner)
-    representative.set(node.key, key)
-    if (owner !== undefined) {
-      const list = represented.get(owner) ?? []
-      list.push(node)
-      represented.set(owner, list)
+  )
+  const count = source.nodes.length
+  /** Which of the shown nodes stands for each node, or -1. */
+  const shownBy = new Int32Array(count).fill(-1)
+  const outputNodes: GraphNode<N>[] = []
+  const represented = new Map<number, GraphNode<N>[]>()
+  /** The closed groups in the order in which they are drawn. */
+  const closed: number[] = []
+  const placeOf: number[] = []
+  // The filters keep the order of the nodes.
+  let next = 0
+  for (let node = 0; node < count && next < nodes.length; node += 1) {
+    const item = nodes[next]
+    if (item !== source.nodes[node]) continue
+    next += 1
+    const owner = closedAround[groupOf[node]] ?? -1
+    if (owner < 0) shownBy[node] = outputNodes.push(item) - 1
+    else {
+      const list = represented.get(owner)
+      if (list) list.push(item)
+      else {
+        represented.set(owner, [item])
+        placeOf[owner] = closed.push(owner) - 1
+      }
+      // Closed groups come after all other nodes, which are counted first.
+      shownBy[node] = -2 - placeOf[owner]
     }
   }
-  const outputNodes: GraphNode<N>[] = nodes.filter(
-    (n) => representative.get(n.key) === n.key
-  )
-  const visibleByGroup = new Map(
-    grouping.groups.map((g) => [g.id, new Set<string>()])
-  )
-  for (const node of nodes)
-    for (const id of ancestors(node.key))
-      visibleByGroup.get(id)!.add(representative.get(node.key)!)
-  /** The source edges behind an edge, which can stand for a hidden path. */
-  const evidence = (edge: GraphEdge<E>): readonly string[] =>
-    projected?.get(edge.key)?.sourceEdgeKeys ?? [edge.key]
-  const internalEdges = new Map<string, string[]>()
-  for (const edge of edges) {
-    const a = representative.get(edge.sourceKey)!,
-      b = representative.get(edge.targetKey)!
-    if (a === b && a !== edge.sourceKey) {
-      const keys = internalEdges.get(a) ?? []
-      for (const key of evidence(edge)) keys.push(key)
-      internalEdges.set(a, keys)
+  const visibleCount = outputNodes.length
+  for (let node = 0; node < count; node += 1)
+    if (shownBy[node] < -1) shownBy[node] = visibleCount - 2 - shownBy[node]
+  for (const [group, visibleMembers] of represented) {
+    const key = groupKeys[group],
+      definition = groups[group]
+    let position = positions.get(key)
+    if (position === undefined) {
+      const located = visibleMembers.flatMap((n) => n.position ?? [])
+      let [x, y] = [0, 0]
+      for (const place of located) {
+        x += place.x / located.length
+        y += place.y / located.length
+      }
+      position = located.length > 0 ? Object.freeze({ x, y }) : null
     }
-  }
-  // Several hidden paths can share an edge. Plain edges are here only once.
-  if (projected)
-    for (const [key, keys] of internalEdges)
-      internalEdges.set(key, [...new Set(keys)])
-  const nodeProvenance: ViewNodeProvenance[] = outputNodes.map((n) =>
-    Object.freeze({
-      kind: 'source',
-      visibleKey: n.key,
-      sourceNodeKeys: Object.freeze([n.key]) as readonly [string],
-      sourceEdgeKeys: Object.freeze([]) as readonly []
-    })
-  )
-  for (const [id, visibleMembers] of represented) {
-    const key = groupViewNodeId(id),
-      definition = byId.get(id)!
-    const located = visibleMembers.filter((n) => n.position !== null)
-    const position = positions.has(key)
-      ? positions.get(key)!
-      : located.length === 0
-        ? null
-        : Object.freeze({
-            x: located.reduce(
-              (sum, n) => sum + n.position!.x / located.length,
-              0
-            ),
-            y: located.reduce(
-              (sum, n) => sum + n.position!.y / located.length,
-              0
-            )
-          })
     outputNodes.push(
       Object.freeze({
         id: key,
@@ -376,28 +351,55 @@ export function evaluateGrouping<N, E>(
         index: outputNodes.length
       })
     )
-    const sourceNodeKeys = Object.freeze(visibleMembers.map((n) => n.key))
-    nodeProvenance.push(
-      Object.freeze({
-        kind: 'group',
-        groupId: id,
-        visibleKey: key,
-        sourceNodeKeys,
-        sourceEdgeKeys: Object.freeze(internalEdges.get(key) ?? [])
-      })
-    )
   }
-  /** The closed nodes that show how much they stand for. */
-  const amounts = new Set(
-    grouping.groups.flatMap(({ id, showAmount }) =>
-      showAmount ? groupViewNodeId(id) : []
-    )
+  // Most often, only places changed. Edges and memberships stay as they are.
+  if (
+    last?.grouping === grouping &&
+    last.index === index &&
+    haveSameKeys(last.nodes, nodes) &&
+    isSameList(last.edges, edges)
   )
+    return {
+      ...last,
+      nodes,
+      edges,
+      view: { ...last.view, nodes: Object.freeze(outputNodes) }
+    }
+
+  const reserved = new Set([
+    ...reservedKeys(source.nodes),
+    ...reservedKeys(source.edges)
+  ])
+  // Reserve every configured group, even when currently empty or expanded.
+  if (groupKeys.some((key) => reserved.has(key)))
+    throw new Error('Synthetic group ID collides with source identity.')
+  const visibleByGroup = groups.map(() => new Set<string>())
+  const isRead = new Uint8Array(groups.length)
+  for (let node = 0; node < count; node += 1) {
+    const group = groupOf[node]
+    const shown = shownBy[node]
+    if (group < 0 || shown < 0) continue
+    // One node stands for all nodes of a closed group.
+    if (shown >= visibleCount && isRead[group]++) continue
+    isRead[group] = 1
+    for (const id of around[group])
+      visibleByGroup[id].add(outputNodes[shown].key)
+  }
+  /** The source edges behind an edge, which can stand for a hidden path. */
+  const evidence = (edge: GraphEdge<E>): readonly string[] =>
+    projected?.get(edge.key)?.sourceEdgeKeys ?? [edge.key]
+  const internalEdges = groups.map((): string[] => [])
+  const ends = readEnds(index, edges)
+  const showsAmount = (shown: number) =>
+    groups[closed[shown - visibleCount]]?.showAmount
   const buckets = new Map<
-    string,
+    string | number,
     {
-      source: string
-      target: string
+      key: string
+      /** What stands for both ends. */
+      from: number
+      to: number
+      showsAmount: boolean
       directed: boolean
       edgeType: string | null
       originals: GraphEdge<E>[]
@@ -409,24 +411,19 @@ export function evaluateGrouping<N, E>(
   let classifiedEdges = 0
   let summarizedEdges = 0
   let identityCharacters = 0
-  for (const edge of edges) {
-    let a = representative.get(edge.sourceKey)!,
-      b = representative.get(edge.targetKey)!
-    if (a === b && (a !== edge.sourceKey || b !== edge.targetKey)) continue
-    if (a === edge.sourceKey && b === edge.targetKey) {
+  const shownCount = outputNodes.length
+  for (let at = 0; at < edges.length; at += 1) {
+    const edge = edges[at]
+    let from = shownBy[ends[2 * at]],
+      to = shownBy[ends[2 * at + 1]]
+    if (from === to && from >= visibleCount) {
+      internalEdges[closed[from - visibleCount]].push(...evidence(edge))
+      continue
+    }
+    if (from < visibleCount && to < visibleCount) {
       outputEdges.push(edge)
-      const path = projected?.get(edge.key)
-      if (path) {
-        edgeProvenance.push(path)
-        continue
-      }
       edgeProvenance.push(
-        Object.freeze({
-          kind: 'source',
-          visibleKey: edge.key,
-          sourceNodeKeys: Object.freeze([]) as readonly [],
-          sourceEdgeKeys: Object.freeze([edge.key]) as readonly [string]
-        })
+        projected?.get(edge.key) ?? sourceEdgeProvenance(edge.key)
       )
       continue
     }
@@ -435,17 +432,14 @@ export function evaluateGrouping<N, E>(
         'limit',
         'Grouped aggregation input-edge budget exceeded.'
       )
-    if (!edge.directed && a > b) [a, b] = [b, a]
-    const identity: (string | boolean | null)[] = [
-      'graphora',
-      'group-edge',
-      a,
-      b,
-      edge.directed
-    ]
+    if (!edge.directed && outputNodes[from].key > outputNodes[to].key)
+      [from, to] = [to, from]
+    // Numbers are much faster to compare than the key of the merged edge.
+    const pair = 2 * (from * shownCount + to) + Number(edge.directed)
+    let name: string | number = pair
     let edgeType: string | null = null
     if (attribute !== undefined) {
-      if (a.length > 4096 || b.length > 4096)
+      if ([from, to].some((end) => outputNodes[end].key.length > 4096))
         throw new Error(
           'Grouped edge classification endpoint exceeds 4096 characters.'
         )
@@ -464,14 +458,21 @@ export function evaluateGrouping<N, E>(
         edgeType.length > aggregationLimits.maxKeyCharacters[0]
       )
         throw new Error('Grouped edge type character budget exceeded.')
-      identity.push(attribute, edgeType)
+      name = JSON.stringify([pair, edgeType])
     }
-    const key = JSON.stringify(identity)
-    if (reservedKeys.has(key))
-      throw new Error('Synthetic edge ID collides with source identity.')
-    const bucket = buckets.get(key)
+    const bucket = buckets.get(name)
     if (bucket) bucket.originals.push(edge)
     else {
+      const key = JSON.stringify([
+        'graphora',
+        'group-edge',
+        outputNodes[from].key,
+        outputNodes[to].key,
+        edge.directed,
+        ...(attribute === undefined ? [] : [attribute, edgeType])
+      ])
+      if (reserved.has(key))
+        throw new Error('Synthetic edge ID collides with source identity.')
       if (attribute !== undefined || aggregation)
         identityCharacters += key.length
       if (
@@ -490,9 +491,11 @@ export function evaluateGrouping<N, E>(
           'limit',
           'Grouped aggregation output/identity budget exceeded.'
         )
-      buckets.set(key, {
-        source: a,
-        target: b,
+      buckets.set(name, {
+        key,
+        from,
+        to,
+        showsAmount: !!(showsAmount(from) && showsAmount(to)),
         directed: edge.directed,
         edgeType,
         originals: [edge]
@@ -501,19 +504,33 @@ export function evaluateGrouping<N, E>(
   }
   const sourceEdgeIds =
     projected && new Map(source.edges.map((edge) => [edge.key, edge.id]))
-  const outputNodeByKey = new Map(outputNodes.map((n) => [n.key, n]))
   const context = Object.freeze({ sourceVersion: source.version, nodes, edges })
-  const showsAmount = (bucket: { source: string; target: string }) =>
-    amounts.has(bucket.source) && amounts.has(bucket.target)
   let most = 1
   for (const bucket of buckets.values())
-    if (showsAmount(bucket)) most = Math.max(most, bucket.originals.length)
-  for (const [key, bucket] of buckets) {
-    const sourceNode = outputNodeByKey.get(bucket.source)!,
-      targetNode = outputNodeByKey.get(bucket.target)!
+    if (bucket.showsAmount) most = Math.max(most, bucket.originals.length)
+  const merged = new Map<string, MergedEdge<E>>()
+  for (const bucket of buckets.values()) {
+    const { key } = bucket
+    const before = last?.merged.get(key)
+    const mostHere = bucket.showsAmount ? most : 0
+    if (
+      before?.most === mostHere &&
+      isSameList(before.originals, bucket.originals)
+    ) {
+      const { edge } = before
+      const index = outputEdges.length
+      outputEdges.push(
+        edge.index === index ? edge : Object.freeze({ ...edge, index })
+      )
+      edgeProvenance.push(before.provenance)
+      merged.set(key, before)
+      continue
+    }
+    const sourceItem = outputNodes[bucket.from],
+      targetItem = outputNodes[bucket.to]
     const original =
       bucket.originals.length === 1 ? bucket.originals[0] : undefined
-    const originals = bucket.originals.sort((a, b) =>
+    const originals = [...bucket.originals].sort((a, b) =>
       compareEdgeKeys(a.key, b.key)
     )
     const paths = originals.flatMap((edge) => projected?.get(edge.key) ?? [])
@@ -526,9 +543,9 @@ export function evaluateGrouping<N, E>(
     let attributes = withSharedGroups(
       original?.attributes ?? emptyEdgeAttributes,
       originals,
-      ({ sourceKey }) => representative.get(sourceKey) !== bucket.source
+      ({ sourceKey }) => shownBy[index.numbers.get(sourceKey)!] !== bucket.from
     )
-    if (showsAmount(bucket))
+    if (mostHere > 0)
       attributes = mergedEdgeAttributes(attributes, originals.length, most)
     let summary
     if (aggregation) {
@@ -563,10 +580,10 @@ export function evaluateGrouping<N, E>(
         generatedId: false,
         id: key,
         key,
-        source: sourceNode.id,
-        target: targetNode.id,
-        sourceKey: bucket.source,
-        targetKey: bucket.target,
+        source: sourceItem.id,
+        target: targetItem.id,
+        sourceKey: sourceItem.key,
+        targetKey: targetItem.key,
         index: outputEdges.length
       })
     )
@@ -594,28 +611,48 @@ export function evaluateGrouping<N, E>(
         sourceEdgeKeys
       })
     )
+    merged.set(key, {
+      originals: bucket.originals,
+      most: mostHere,
+      edge: outputEdges[outputEdges.length - 1],
+      provenance: edgeProvenance[edgeProvenance.length - 1]
+    })
   }
-  const snapshots = grouping.groups.map((g) => {
-    let parent = g.parentId
-    let hidden = false
-    while (parent !== undefined) {
-      if (collapsed.has(parent)) hidden = true
-      parent = byId.get(parent)!.parentId
-    }
-    return Object.freeze({
+  const nodeProvenance: ViewNodeProvenance[] = outputNodes
+    .slice(0, visibleCount)
+    .map(({ key }) => sourceNodeProvenance(key))
+  for (const [group, visibleMembers] of represented) {
+    const inner = internalEdges[group]
+    nodeProvenance.push(
+      Object.freeze({
+        kind: 'group',
+        groupId: groups[group].id,
+        visibleKey: groupKeys[group],
+        sourceNodeKeys:
+          visibleMembers.length === members[group].length
+            ? members[group]
+            : Object.freeze(visibleMembers.map((n) => n.key)),
+        // Several hidden paths can share an edge. Plain edges are here only once.
+        sourceEdgeKeys: Object.freeze(projected ? [...new Set(inner)] : inner)
+      })
+    )
+  }
+  const snapshots = groups.map((g, at) =>
+    Object.freeze({
       id: g.id,
       ...(g.parentId === undefined ? {} : { parentId: g.parentId }),
       label: g.label ?? g.id,
       collapsed: collapsed.has(g.id),
       ...(g.style && { style: g.style }),
-      sourceNodeKeys: Object.freeze(members.get(g.id)!),
+      sourceNodeKeys: members[at],
       visibleNodeKeys: Object.freeze(
-        hidden ? [] : [...visibleByGroup.get(g.id)!]
+        // Nothing shows a group inside a closed one.
+        (closedAround[around[at][1]] ?? -1) < 0 ? [...visibleByGroup[at]] : []
       )
     })
-  })
+  )
   aggregation?.guard()
-  return {
+  const view = {
     nodes: Object.freeze(outputNodes),
     edges: Object.freeze(outputEdges),
     provenance: Object.freeze({
@@ -636,6 +673,7 @@ export function evaluateGrouping<N, E>(
           })
         })
   }
+  return { grouping, index, nodes, edges, view, merged }
 }
 
 /** The nodes of a group and of the groups inside it, or null without one. */
@@ -643,16 +681,8 @@ export function groupMembers(
   grouping: GraphViewGrouping | undefined,
   key: string
 ): readonly string[] | null {
-  const groups = grouping?.groups ?? []
-  const group = groups.find(({ id }) => groupViewNodeId(id) === key)
-  if (!group) return null
-  const inside = new Set([group.id])
-  // Sets also visit what is added on the way.
-  for (const id of inside)
-    for (const child of groups) if (child.parentId === id) inside.add(child.id)
-  return groups
-    .filter(({ id }) => inside.has(id))
-    .flatMap(({ nodeIds = [] }) => nodeIds.map(String))
+  const group = grouping?.groups.find(({ id }) => groupViewNodeId(id) === key)
+  return group ? groupMemberIds(grouping!, group.id).map(String) : null
 }
 
 /**

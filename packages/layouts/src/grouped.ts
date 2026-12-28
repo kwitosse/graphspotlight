@@ -18,6 +18,7 @@ import type {
   LayoutRunContext,
   LayoutSize
 } from './types.js'
+import { runLayout } from './types.js'
 import { boundsFromGeometryBoxes, freezeLayoutResult } from './utils.js'
 
 export interface GroupedLayoutOptions<NodeData = unknown, EdgeData = unknown> {
@@ -177,7 +178,7 @@ export function createGroupedLayout<NodeData = unknown, EdgeData = unknown>(
           output: { edgeRoutes: 'ignore', labelPlacements: 'ignore' },
           ...(signal && capabilities?.abortSignal && { signal })
         }
-        const result = await chosen.run(level, levelContext)
+        const result = await runLayout(chosen, level, levelContext)
         if (signal?.aborted)
           throw createLayoutAbortError('Layout was cancelled.', 'cancelled')
         return result

@@ -5,6 +5,7 @@ import {
 } from '@graphspotlight/core'
 
 import { createGroupTree, type GroupBranch } from './hierarchical-groups.js'
+import { isDue, type Work } from './slices.js'
 import type { HierarchicalLayoutDirection } from './hierarchical.js'
 import type {
   LayoutEdgeRoute,
@@ -145,7 +146,7 @@ export function findTurnedGroups(
  * one large node for each of them. Edges that lead into a group end at their
  * node.
  */
-export function arrangeTurnedGroups(
+export function* arrangeTurnedGroups(
   input: LayoutInput,
   context: LayoutRunContext,
   turned: readonly TurnedGroup[],
@@ -161,14 +162,14 @@ export function arrangeTurnedGroups(
       input: LayoutInput,
       context: LayoutRunContext,
       direction: HierarchicalLayoutDirection
-    ) => LayoutResult
+    ) => Work<LayoutResult>
     readonly around: (
       input: LayoutInput,
       context: LayoutRunContext,
       details: BoxDetails
-    ) => LayoutResult
+    ) => Work<LayoutResult>
   }
-): LayoutResult {
+): Work<LayoutResult> {
   const wantsRoutes = (context.output?.edgeRoutes ?? 'ignore') !== 'ignore'
   const geometry =
     context.geometry ?? defaultGeometry(input, options.defaultSize)
@@ -176,15 +177,17 @@ export function arrangeTurnedGroups(
   const sizeOf = (key: string): LayoutSize =>
     measured.get(key)?.size ?? { width: 0, height: 0 }
 
-  const boxes = turned.map((group, index): Box => {
+  const boxes: Box[] = []
+  for (const [index, group] of turned.entries()) {
+    if (isDue()) yield
     const key = `group ${index} ${group.id}\u0000`
-    const result = options.inside(
+    const result = yield* options.inside(
       part(input, group.nodeKeys),
       partContext(context, geometry, input, group),
       group.direction
     )
-    return createBox(key, group, result, sizeOf)
-  })
+    boxes.push(createBox(key, group, result, sizeOf))
+  }
   const boxOf = new Map(
     boxes.flatMap((box) => [...box.group.nodeKeys].map((key) => [key, box]))
   )
@@ -215,7 +218,7 @@ export function arrangeTurnedGroups(
     })
   }
   const folded = fold(input, context, geometry, boxes, boxOf)
-  const around = options.around(folded.input, folded.context, {
+  const around = yield* options.around(folded.input, folded.context, {
     ports,
     rooms: new Map(boxes.map((box) => [box.key, box.group.padding]))
   })

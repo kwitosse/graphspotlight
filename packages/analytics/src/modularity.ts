@@ -7,6 +7,7 @@ import {
 import type { Community } from './ranking.js'
 import { readTopology } from './topology.js'
 import { createSeededRandom, isSeed } from './seeded-random.js'
+import { runAtOnce, STEPS_IN_ONE_GO, type Work } from './slices.js'
 
 export interface ModularityOptions<EdgeData = unknown> {
   /** Edge direction is ignored. */
@@ -93,7 +94,9 @@ export function optimizeModularity<N = unknown, E = unknown>(
   let score = total > 0 ? modularityOf(base, single, total, resolution) : null
 
   for (let start = 0; score !== null && start < MAX_STARTS; start += 1) {
-    const found = climb(base, single, total, resolution, random, budget)
+    const found = runAtOnce(
+      climb(base, single, total, resolution, random, budget)
+    )
     if (found.score > score + 1e-10) {
       groups = found.groups
       score = found.score
@@ -129,33 +132,40 @@ export function optimizeModularity<N = unknown, E = unknown>(
  * The group of each node, for edges given as pairs of positions. Tries one
  * visiting order. Nodes without an edge stay on their own.
  */
-export function findGroups(size: number, ends: readonly number[]): Int32Array {
+export function* findGroups(
+  size: number,
+  ends: readonly number[]
+): Work<Int32Array> {
   const single = Int32Array.from({ length: size }, (_, index) => index)
   if (ends.length === 0) return single
   const values = new Array<number>(ends.length / 2).fill(1)
   const base = createLevel(size, ends, values, null)
   const budget = { left: 5e7 }
-  return climb(base, single, ends.length, 1, createSeededRandom(0), budget)
-    .groups
+  const random = createSeededRandom(0)
+  yield
+  const { groups } = yield* climb(base, single, ends.length, 1, random, budget)
+  return groups
 }
 
 /**
  * Improves the grouping until a round gains nothing. Every round goes back to
  * the single nodes, so that a node can leave a group that was merged too early.
  */
-function climb(
+function* climb(
   base: Level,
   start: Int32Array,
   total: number,
   resolution: number,
   random: () => number,
   budget: { left: number }
-): { groups: Int32Array; score: number } {
+): Work<{ groups: Int32Array; score: number }> {
   let groups = start
   let score = -Infinity
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
-    const next = improve(base, groups, total, resolution, random, budget)
+    const next = yield* improve(base, groups, total, resolution, random, budget)
+    yield
     const nextScore = modularityOf(base, next, total, resolution)
+    yield
     if (nextScore <= score + 1e-10) break
     groups = next
     score = nextScore
@@ -218,37 +228,40 @@ function createLevel(
 }
 
 /** Moves nodes, then whole groups, then groups of groups, until nothing gains. */
-function improve(
+function* improve(
   base: Level,
   start: Int32Array,
   total: number,
   resolution: number,
   random: () => number,
   budget: { left: number }
-): Int32Array<ArrayBuffer> {
+): Work<Int32Array<ArrayBuffer>> {
   let level = base
   let groups = start.slice()
   let result: Int32Array<ArrayBuffer> | null = null
   for (;;) {
-    moveNodes(level, groups, total, resolution, random, budget)
+    yield* moveNodes(level, groups, total, resolution, random, budget)
+    yield
     const count = splitIntoConnected(level, groups)
+    yield
     result = result
       ? result.map((node) => groups[node])
       : (groups.slice() as Int32Array<ArrayBuffer>)
     if (count === groups.length || budget.left <= 0) return result
-    level = mergeGroups(level, groups, count)
+    yield
+    level = yield* mergeGroups(level, groups, count)
     groups = Int32Array.from({ length: count }, (_, index) => index)
   }
 }
 
-function moveNodes(
+function* moveNodes(
   { offsets, targets, weights, strength }: Level,
   groups: Int32Array,
   total: number,
   resolution: number,
   random: () => number,
   budget: { left: number }
-): void {
+): Work {
   const size = groups.length
   const groupStrength = new Float64Array(size)
   for (let node = 0; node < size; node += 1)
@@ -267,7 +280,8 @@ function moveNodes(
   const near: number[] = []
   let head = 0
   let length = size
-  while (length > 0) {
+  for (let step = 0; length > 0; step += 1) {
+    if (step % STEPS_IN_ONE_GO === 0) yield
     const node = queue[head]
     head = (head + 1) % size
     length -= 1
@@ -347,7 +361,11 @@ function splitIntoConnected(
   return count
 }
 
-function mergeGroups(level: Level, groups: Int32Array, count: number): Level {
+function* mergeGroups(
+  level: Level,
+  groups: Int32Array,
+  count: number
+): Work<Level> {
   const { offsets, targets, weights } = level
   const strength = new Float64Array(count)
   const members: number[][] = Array.from({ length: count }, () => [])
@@ -360,6 +378,7 @@ function mergeGroups(level: Level, groups: Int32Array, count: number): Level {
   const links = new Float64Array(count)
   const near: number[] = []
   for (let group = 0; group < count; group += 1) {
+    if (group % STEPS_IN_ONE_GO === 0) yield
     near.length = 0
     for (const node of members[group])
       for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
@@ -375,6 +394,7 @@ function mergeGroups(level: Level, groups: Int32Array, count: number): Level {
       links[other] = 0
     }
   }
+  yield
   return createLevel(count, ends, values, strength)
 }
 
