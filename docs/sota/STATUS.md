@@ -2,7 +2,7 @@
 
 Maßgebliche Quelle für den Plan in [PLAN.md](PLAN.md). Entscheidungen stehen in [DECISIONS.md](DECISIONS.md), Berichte in [reports](reports).
 
-Letzte Änderung: 2026-12-27
+Letzte Änderung: 2026-12-28. Seit Runde 2 stehen neuere Zahlen zu S4, S5 und S9 in [GESAMT.md](reports/GESAMT.md#runde-2).
 
 | Session                              | Zustand   | Branch                    | Issue | PRs                                              | Leitmetrik                                                                                                       | Nächster Schritt                                                                                  |
 | ------------------------------------ | --------- | ------------------------- | ----- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
