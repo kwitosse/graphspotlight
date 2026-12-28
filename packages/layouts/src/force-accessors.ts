@@ -97,9 +97,12 @@ export function normalizeForceAccessors<N, E>(
   if (input === undefined) return undefined
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw new TypeError('Force accessors must be an object.')
+  const allowed: readonly string[] = [...fields, 'maxNodes', 'maxEdges']
   for (const key of Object.keys(input))
-    if (![...fields, 'maxNodes', 'maxEdges'].includes(key as Field))
-      throw new TypeError(`Unknown force accessor option ${key}.`)
+    if (!allowed.includes(key))
+      throw new TypeError(
+        `Force accessors have the unknown key ${JSON.stringify(key)}. Allowed: ${allowed.join(', ')}.`
+      )
   const copy = { ...input }
   for (const field of fields)
     if (copy[field] !== undefined && typeof copy[field] !== 'function')

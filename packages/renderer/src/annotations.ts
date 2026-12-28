@@ -1,4 +1,5 @@
 import type { GraphId } from '@graphspotlight/core'
+import { rejectUnknownKeys } from './unknown-key.js'
 import type { ScreenPoint, WorldPoint } from './viewport.js'
 
 export type GraphAnnotationAnchor =
@@ -65,7 +66,8 @@ export const GRAPH_ANNOTATION_OFFSET_LIMIT = 1e4
 
 export function annotationRecord(
   value: unknown,
-  keys: readonly string[]
+  keys: readonly string[],
+  subject: string
 ): Record<string, unknown> {
   if (
     value === null ||
@@ -76,15 +78,15 @@ export function annotationRecord(
   )
     throw new TypeError('Annotations require plain data objects.')
   const descriptors = Object.getOwnPropertyDescriptors(value)
+  rejectUnknownKeys(subject, value, keys)
   if (
-    Reflect.ownKeys(value).some(
-      (key) => typeof key !== 'string' || !keys.includes(key)
-    ) ||
     Object.values(descriptors).some(
       (entry) => !('value' in entry) || !entry.enumerable
     )
   )
-    throw new TypeError('Unknown annotation fields or non-data properties.')
+    throw new TypeError(
+      'Annotations must have plain values, without accessors.'
+    )
   const data: Record<string, unknown> = Object.create(null)
   for (const [key, descriptor] of Object.entries(descriptors))
     data[key] = descriptor.value
@@ -119,7 +121,7 @@ function dataArray(value: unknown, maximum: number): readonly unknown[] {
   return value
 }
 function boundedPoint(value: unknown, maximum: number): ScreenPoint {
-  const input = annotationRecord(value, ['x', 'y'])
+  const input = annotationRecord(value, ['x', 'y'], 'An annotation point')
   if (
     typeof input.x !== 'number' ||
     typeof input.y !== 'number' ||
@@ -141,7 +143,11 @@ function annotationId(value: unknown): string {
   return value
 }
 function copyAnchor(value: unknown): GraphAnnotationAnchor {
-  const raw = annotationRecord(value, ['type', 'id', 'position'])
+  const raw = annotationRecord(
+    value,
+    ['type', 'id', 'position'],
+    'An annotation anchor'
+  )
   if (raw.type === 'world') {
     if (Object.hasOwn(raw, 'id'))
       throw new TypeError('World anchors cannot contain owner IDs.')
@@ -167,12 +173,20 @@ const anchorLength = (anchor: GraphAnnotationAnchor) =>
   anchor.type === 'world' ? 0 : String(anchor.id).length
 
 function copyShape(value: unknown): GraphAnnotationShape {
-  const raw = annotationRecord(value, ['type', 'size', 'to'])
+  const raw = annotationRecord(
+    value,
+    ['type', 'size', 'to'],
+    'An annotation shape'
+  )
   if (raw.type === 'arrow' && !Object.hasOwn(raw, 'size'))
     return Object.freeze({ type: 'arrow', to: copyAnchor(raw.to) })
   if (raw.type !== 'box' || Object.hasOwn(raw, 'to'))
     throw new TypeError('Unknown annotation shape.')
-  const { width, height } = annotationRecord(raw.size, ['width', 'height'])
+  const { width, height } = annotationRecord(
+    raw.size,
+    ['width', 'height'],
+    'The size of an annotation'
+  )
   for (const length of [width, height])
     if (
       typeof length !== 'number' ||
@@ -200,12 +214,16 @@ export function annotationColor(value: unknown): string {
 function limits(
   input: GraphAnnotationLimits = {}
 ): Required<GraphAnnotationLimits> {
-  const record = annotationRecord(input, [
-    'maxAnnotations',
-    'maxTextLength',
-    'maxTotalTextLength',
-    'maxDocumentLength'
-  ])
+  const record = annotationRecord(
+    input,
+    [
+      'maxAnnotations',
+      'maxTextLength',
+      'maxTotalTextLength',
+      'maxDocumentLength'
+    ],
+    'The annotation limits'
+  )
   const result = {
     maxAnnotations: 200,
     maxTextLength: 8192,
@@ -242,14 +260,11 @@ function copyAnnotations(
   if (documentLength > config.maxDocumentLength)
     throw new RangeError('Annotation document budget is too small.')
   const copied = values.map((value): GraphAnnotation => {
-    const item = annotationRecord(value, [
-      'id',
-      'text',
-      'anchor',
-      'screenOffset',
-      'shape',
-      'color'
-    ])
+    const item = annotationRecord(
+      value,
+      ['id', 'text', 'anchor', 'screenOffset', 'shape', 'color'],
+      'An annotation'
+    )
     const id = annotationId(item.id)
     if (ids.has(id)) throw new TypeError('Duplicate annotation ID.')
     ids.add(id)
@@ -302,7 +317,11 @@ function parse(
       throw new RangeError('Annotation JSON input exceeds its pre-parse limit.')
     input = JSON.parse(input)
   }
-  const document = annotationRecord(input, ['version', 'annotations'])
+  const document = annotationRecord(
+    input,
+    ['version', 'annotations'],
+    'The annotations document'
+  )
   if (document.version !== 1)
     throw new TypeError('Unsupported annotation document version.')
   return Object.freeze({

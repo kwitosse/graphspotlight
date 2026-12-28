@@ -57,6 +57,8 @@ export interface GraphInitialLayoutHandle {
  * After `engine.loadGraph()` replaced a graph that this layout had arranged, the
  * nodes stay close to where they were, so that people recognize the picture.
  *
+ * With `nodeIds` and `rearrange`, it arranges only these nodes.
+ *
  * It starts again when the graph, its filters or measured node sizes change
  * before it has finished.
  */
@@ -87,12 +89,12 @@ export function startInitialLayout<NodeData, EdgeData>(
         input = { ...input, nodes }
       }
       kernel ??= await import('./initial-layout-kernel.js')
-      const { groups } = engine.viewSnapshot()
+      const groups = kernel.groupsWithin(input, engine.viewSnapshot().groups)
       layout.structure = kernel.describeStructure(input, context, groups)
       return kernel
         .createFirstLayout<NodeData, EdgeData>(
           groups,
-          state.arrangedTogether.previous,
+          options.nodeIds ? undefined : state.arrangedTogether.previous,
           layout.structure,
           {
             arrangedTogether: state.arrangedTogether,
@@ -102,7 +104,8 @@ export function startInitialLayout<NodeData, EdgeData>(
             sourceNodes: () => engine.store.snapshot().nodes,
             groupKey: groupViewNodeId
           },
-          visibleSize()
+          // A part need not have the shape of the view.
+          options.nodeIds ? undefined : visibleSize()
         )
         .run(input, context)
     }
@@ -148,11 +151,12 @@ export function startInitialLayout<NodeData, EdgeData>(
       ...startOptions,
       fitToView:
         options.fitToView ??
-        (fits && {
-          padding,
-          extent: 'rendered',
-          maxZoom: FIT_MAX_ZOOM
-        })
+        (fits &&
+          !options.nodeIds && {
+            padding,
+            extent: 'rendered',
+            maxZoom: FIT_MAX_ZOOM
+          })
     })
   }
 
@@ -173,9 +177,10 @@ export function startInitialLayout<NodeData, EdgeData>(
   }
   if (job === undefined) return undefined
   // An animated layout starts from the picture that is on screen.
-  const reveal = holdPicture(state, options.animate)
-    ? () => {}
-    : concealGraph(state)
+  const reveal =
+    options.nodeIds || holdPicture(state, options.animate)
+      ? () => {}
+      : concealGraph(state)
   let cancelled = false
   const finish = async (): Promise<GraphEngineLayoutRun | null> => {
     try {

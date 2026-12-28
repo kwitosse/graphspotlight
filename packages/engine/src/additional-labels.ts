@@ -4,6 +4,8 @@ import type {
   LabelStyleInput,
   ScreenPoint
 } from '@graphspotlight/renderer'
+import { rejectUnknownKeys } from '@graphspotlight/renderer/internal'
+
 import { normalizeLabelStyle } from './style-rules.js'
 
 export interface AdditionalLabel {
@@ -172,11 +174,11 @@ function plain(value: unknown, fields?: readonly string[]): void {
     Object.values(Object.getOwnPropertyDescriptors(value)).some(
       (descriptor) => descriptor.get || descriptor.set
     ) ||
-    Object.getOwnPropertySymbols(value).length > 0 ||
-    (fields !== undefined &&
-      Object.keys(value).some((key) => !fields.includes(key)))
+    Object.getOwnPropertySymbols(value).length > 0
   )
     throw new TypeError(
-      'Additional label configuration must use plain objects with supported fields.'
+      'Additional label configuration must use plain objects without accessors.'
     )
+  if (fields)
+    rejectUnknownKeys('The configuration of an additional label', value, fields)
 }

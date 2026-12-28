@@ -59,7 +59,10 @@ export function options(input: GexfOptions = {}): Options {
     fail('GEXF_OPTIONS', 'Options must be an object.')
   for (const name of Reflect.ownKeys(input)) {
     if (typeof name !== 'string' || !Object.hasOwn(limits, name))
-      fail('GEXF_OPTIONS', 'Unknown option.')
+      fail(
+        'GEXF_OPTIONS',
+        `Unknown option ${JSON.stringify(String(name))}. Allowed: ${Object.keys(limits).join(', ')}.`
+      )
     if (!Object.hasOwn(Object.getOwnPropertyDescriptor(input, name)!, 'value'))
       fail('GEXF_OPTIONS', 'Options require own data properties.')
   }

@@ -13,6 +13,7 @@ import {
   isTransparentEdgePaint
 } from './edge-paths.js'
 import { PresentationEnvironment } from './presentation-environment.js'
+import { rejectUnknownKeys } from './unknown-key.js'
 
 export interface EdgeFlowSourceContext {
   readonly source: GraphSnapshot
@@ -107,15 +108,15 @@ function policy(input: EdgeFlowOptions): Policy {
     ...Object.keys(limits)
   ]
   const descriptors = Object.getOwnPropertyDescriptors(input)
+  rejectUnknownKeys('Edge flow options', input, allowed)
   if (
-    Reflect.ownKeys(input).some(
-      (key) => typeof key !== 'string' || !allowed.includes(key)
-    ) ||
     Object.values(descriptors).some(
       (entry) => !('value' in entry) || !entry.enumerable
     )
   )
-    throw new TypeError('Unknown flow fields or accessors.')
+    throw new TypeError(
+      'Edge flow options must be plain values, without accessors.'
+    )
   const values = Object.fromEntries(
     Object.entries(descriptors).map(([key, entry]) => [key, entry.value])
   )

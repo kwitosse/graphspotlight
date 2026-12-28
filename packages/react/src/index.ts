@@ -67,6 +67,7 @@ export type {
   GraphSearchProps,
   GraphStylePickerProps
 } from './explore.js'
+export type { SkippedEdge } from '@graphspotlight/core'
 export { getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
@@ -108,6 +109,8 @@ import {
   type Point,
   type RawGraph,
   type RawGraphInput,
+  type SkippedEdge,
+  skipInvalidEdges,
   validateRawGraph
 } from '@graphspotlight/core'
 import {
@@ -136,6 +139,8 @@ import {
   hasNoPlaces,
   centerGraphOnNode,
   createGraphPins,
+  createSkippedEdgeReport,
+  warn,
   fillParent,
   isArranging,
   onLayoutFit,
@@ -150,7 +155,6 @@ import {
   withGroupBoxes
 } from '@graphspotlight/engine/internal'
 import {
-  warnOnce,
   OnDemandCanvasGraphRenderer,
   SlimCanvasGraphRenderer,
   createViewport,
@@ -376,6 +380,18 @@ export interface GraphProps<
    * goes in `data`. Keep the reference stable: a new object loads the data again.
    */
   readonly graph: RawGraphInput<NodeData, EdgeData>
+  /**
+   * What an invalid edge does, for example one that points to a missing node.
+   * `error`, the default, rejects the whole graph. `skip` draws the rest and
+   * lists the skipped edges in `onEdgesSkipped`.
+   */
+  readonly invalidEdges?: 'error' | 'skip'
+  /**
+   * Called with the edges that `invalidEdges="skip"` left out of a new graph, and
+   * with an empty list once a later graph has none. Each names its `id`,
+   * `source`, `target` and what is wrong. Without this prop, the console tells.
+   */
+  readonly onEdgesSkipped?: (edges: readonly SkippedEdge[]) => void
   /**
    * Draws every node as your own React content, for example a card with a
    * button. The graph measures the content, keeps the cards apart in the layout
@@ -806,10 +822,17 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const lastGraphRef = React.useRef<RawGraphInput<NodeData, EdgeData> | null>(
     null
   )
+  const checked = React.useMemo(
+    () =>
+      givenProps.invalidEdges === 'skip'
+        ? skipInvalidEdges(givenProps.graph)
+        : { graph: givenProps.graph, skippedEdges: [] },
+    [givenProps.graph, givenProps.invalidEdges]
+  )
   // An app that loads its data again has none for a moment. The graph stays.
   const ownProps = {
     ...givenProps,
-    graph: givenProps.graph ?? lastGraphRef.current ?? givenProps.graph
+    graph: checked.graph ?? lastGraphRef.current ?? givenProps.graph
   }
   const structure = useGraphStructure(ownProps)
   const hasCards = ownProps.renderNode !== undefined
@@ -864,6 +887,15 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       graphRuntimeProps.set(runtime, props)
     }
   }, [props])
+
+  const [reportSkippedEdges] = React.useState(createSkippedEdgeReport)
+  React.useEffect(() => {
+    if (checked.graph)
+      reportSkippedEdges(
+        checked.skippedEdges,
+        latestPropsRef.current.onEdgesSkipped
+      )
+  }, [checked])
 
   // Before the engine mounts, so that it starts with the final size.
   const fillRef = React.useRef<ParentFill | null>(null)
@@ -933,9 +965,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         props.rendererFactory?.() ??
         new DefaultRenderer({ visuals: props.visuals, labels: props.labels })
       if (props.rendererFactory && (props.visuals || props.labels))
-        warnOnce(
-          `ignores the \`${props.visuals ? 'visuals' : 'labels'}\` prop next to ` +
-            '`rendererFactory`. Pass it to the renderer that the factory creates.'
+        warn((texts) =>
+          texts.warnUnusedDrawing(props.visuals ? 'visuals' : 'labels')
         )
       firstLayout = awaitsFirstLayout(positionMemory, props.graph, props.layout)
       initialGraph =

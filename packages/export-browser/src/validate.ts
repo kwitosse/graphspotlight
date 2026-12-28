@@ -24,7 +24,9 @@ function object(
     invalid('Expected a plain export options object')
   for (const key of Reflect.ownKeys(input))
     if (typeof key !== 'string' || !keys.includes(key))
-      invalid('Unsupported export option')
+      invalid(
+        `Unknown export option ${JSON.stringify(String(key))}. Allowed: ${keys.join(', ')}.`
+      )
   return input as Record<string, unknown>
 }
 function finite(input: unknown, minimum: number, maximum: number): number {

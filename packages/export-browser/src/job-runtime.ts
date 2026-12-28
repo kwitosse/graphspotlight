@@ -156,13 +156,13 @@ function options(
       'INVALID_INPUT',
       'Invalid graph export job options'
     )
+  const allowed = ['signal', 'timeoutMs', 'executablePath', 'onPhase']
   for (const key of Reflect.ownKeys(input))
-    if (
-      !['signal', 'timeoutMs', 'executablePath', 'onPhase'].includes(
-        String(key)
+    if (!allowed.includes(String(key)))
+      throw new GraphExportJobError(
+        'INVALID_INPUT',
+        `Unknown job option ${JSON.stringify(String(key))}. Allowed: ${allowed.join(', ')}.`
       )
-    )
-      throw new GraphExportJobError('INVALID_INPUT', 'Unsupported job option')
   const { signal, executablePath, onPhase, timeoutMs: requestedTimeout } = input
   const timeoutMs = requestedTimeout ?? 10000
   if (signal !== undefined && !(signal instanceof AbortSignal))

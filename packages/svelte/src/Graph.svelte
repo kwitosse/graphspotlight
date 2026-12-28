@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { validateRawGraph, type RawGraphInput } from '@graphspotlight/core'
+  import { skipInvalidEdges, validateRawGraph, type RawGraphInput } from '@graphspotlight/core'
   import {
     createNewNodeFollower,
     type GraphNewNodeFollower,
@@ -17,6 +17,7 @@
     hasNoPlaces,
     centerGraphOnNode,
     createGraphPins,
+    createSkippedEdgeReport,
     roomOptions,
     finishLayout,
     isArranging,
@@ -50,9 +51,16 @@
   let listHandle = $state.raw<GraphItemListHandle | null>(null)
   // Unchanged values must not rerun effects when a parent spreads its props.
   let keptGraph: RawGraphInput | undefined
+  const givenGraph = $derived(props.graph)
+  const skipsEdges = $derived(props.invalidEdges === 'skip')
+  const checked = $derived.by(() => {
+    const graph = givenGraph
+    // Untracked: a change inside a deep `$state` graph does not load it again.
+    return skipsEdges ? untrack(() => skipInvalidEdges(graph)) : { graph, skippedEdges: [] }
+  })
   const graph = $derived.by(() => {
     // An app that loads its data again has none for a moment. The graph stays.
-    keptGraph = props.graph ?? keptGraph
+    keptGraph = checked.graph ?? keptGraph
     return keptGraph!
   })
   const createLayout = $derived(props.createLayout)
@@ -102,6 +110,12 @@
     if (props.onerror) props.onerror(error)
     else console.error(error)
   }
+
+  const reportSkippedEdges = createSkippedEdgeReport()
+  $effect(() => {
+    const { graph, skippedEdges } = checked
+    if (graph) untrack(() => reportSkippedEdges(skippedEdges, props.onedgesSkipped))
+  })
 
   const pins = createGraphPins((ids) => props.onpinnedNodesChange?.(ids))
 

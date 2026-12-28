@@ -221,7 +221,10 @@ You can also close the groups, or
 
 A closed group is a single node for every layout. Your own layout can
 [recognize these nodes](../guides/custom-layouts.md#recognize-closed-groups).
-Closing a group moves nothing.
+Closing a group moves nothing while others that opened with it are still open.
+Without a `layout`, the automatic layout makes room for a group that opens. When all
+of these groups are closed again and nobody has moved a node meanwhile, the framework
+components bring the picture from before back.
 In the framework components, opening a group runs the layout again when its nodes
 have no place yet, or when a layout ran while the group was closed. With an
 engine, or after you add groups to a graph that is already arranged, run the

@@ -1,4 +1,4 @@
-import { warnIgnoredFields, warnMissingGraph } from './setup-warnings.js'
+import { warn, warnIgnoredFields } from './setup-warnings.js'
 import type {
   GraphEngineOptions,
   GraphEngineFitOptions,
@@ -325,7 +325,8 @@ export class GraphEngine<
       this.store.loadGraph(options.graph)
     }
     if (options.graph) warnIgnoredFields(options.graph)
-    else if ('graph' in options && !options.store) warnMissingGraph()
+    else if ('graph' in options && !options.store)
+      warn((texts) => texts.warnMissingGraph())
 
     this.state.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,
@@ -1257,11 +1258,7 @@ export class GraphEngine<
   ): Promise<GraphEngineLayoutRun | null> {
     if (!this.state.layout && !this.state.destroyed && !this.warnedOfLayout) {
       this.warnedOfLayout = true
-      globalThis.console?.warn(
-        'runLayout() did nothing, because this graph has no layout. ' +
-          'Pass `layout`, call engine.startLayout(layout), or arrange the nodes ' +
-          'automatically with startInitialLayout(engine, { rearrange: true }).'
-      )
+      warn((texts) => texts.warnMissingLayout())
     }
     return executeLayout(this.state, this.state.layout, options)
   }

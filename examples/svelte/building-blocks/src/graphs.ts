@@ -210,6 +210,9 @@ export function liveOrders(
 ): GraphProps {
   return {
     graph,
+    // An edge to a missing node does not keep the rest from the screen.
+    invalidEdges: 'skip',
+    onedgesSkipped: (edges) => report(`Left out ${edges.length} edges`),
     graphUpdatePolicy: 'preserve',
     makeRoom: true,
     pinnedNodeIds: ['shop'],

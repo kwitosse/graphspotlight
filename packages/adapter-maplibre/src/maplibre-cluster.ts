@@ -50,9 +50,13 @@ export function clusterConfig(
   if (value === null || value === undefined) return null
   if (typeof value !== 'object' || Array.isArray(value))
     throw new GeoAdapterError('options', 'clustering must be an object.')
+  const allowed = ['radiusPx', 'minPoints', 'spiderfyMax']
   for (const key of Object.keys(value))
-    if (!['radiusPx', 'minPoints', 'spiderfyMax'].includes(key))
-      throw new GeoAdapterError('options', `Unknown clustering option: ${key}`)
+    if (!allowed.includes(key))
+      throw new GeoAdapterError(
+        'options',
+        `Unknown clustering option ${JSON.stringify(key)}. Allowed: ${allowed.join(', ')}.`
+      )
   const number = (
     input: unknown,
     fallback: number,

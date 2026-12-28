@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { GraphError, validateRawGraph } from '@graphspotlight/core'
-import { Graph } from '@graphspotlight/react'
+import { Graph, type SkippedEdge } from '@graphspotlight/react'
 import { Choice } from '../Example'
 import { useLook } from './look'
 
@@ -45,28 +44,13 @@ const files = {
 }
 const fit = { padding: 36, extent: 'rendered' } as const
 
-/** Returns every mistake with the record and the field to fix. */
-function check(edges: typeof flights) {
-  try {
-    validateRawGraph({ nodes, edges })
-    return []
-  } catch (error) {
-    if (error instanceof GraphError) return error.issues
-    throw error
-  }
-}
-
 export function FlightPlan() {
   const look = useLook()
   const [file, setFile] = useState<keyof typeof files>('Unknown airport')
   const edges = files[file]
-  const issues = useMemo(() => check(edges), [edges])
-  const wrong = new Set(issues.map(({ itemId }) => itemId))
-  // Draw what is valid and leave out the records that need a fix.
-  const graph = useMemo(() => {
-    const faulty = new Set(issues.map(({ itemId }) => itemId))
-    return { nodes, edges: edges.filter(({ id }) => !faulty.has(id)) }
-  }, [edges, issues])
+  const graph = useMemo(() => ({ nodes, edges }), [edges])
+  const [skipped, setSkipped] = useState<readonly SkippedEdge[]>([])
+  const wrong = new Set(skipped.map(({ index }) => index))
 
   return (
     <>
@@ -86,6 +70,9 @@ export function FlightPlan() {
           className="surface"
           ariaLabel="Flights between airports"
           graph={graph}
+          // Draw what is valid and hear about the records that need a fix.
+          invalidEdges="skip"
+          onEdgesSkipped={setSkipped}
           graphUpdatePolicy="preserve"
           fitToViewOnLayout={fit}
           theme={look.theme}
@@ -98,7 +85,7 @@ export function FlightPlan() {
                 <tr
                   key={index}
                   style={
-                    wrong.has(id)
+                    wrong.has(index)
                       ? { background: look.tones.red.fill, fontWeight: 600 }
                       : undefined
                   }
@@ -114,8 +101,8 @@ export function FlightPlan() {
         </aside>
       </div>
       <p className="status" role="status">
-        {issues[0]
-          ? `Fix ${issues[0].itemId}: ${issues[0].message}`
+        {skipped[0]
+          ? `Fix ${skipped[0].id}: ${skipped[0].issues[0]!.message}`
           : 'No mistakes. All flights are on the map.'}
       </p>
     </>

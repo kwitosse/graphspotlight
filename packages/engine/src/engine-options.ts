@@ -74,6 +74,14 @@ export interface GraphEngineLayoutOptions {
   readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
   /**
+   * Arranges only these nodes and leaves all others in place. The arranged part
+   * stays around its old center, or moves to free room near it. A node in a
+   * closed group stands for that group. Unknown, hidden and pinned nodes are
+   * ignored. The engine reports the change with `nodes:moved`, so an edit
+   * history can take it back as one step.
+   */
+  readonly nodeIds?: readonly GraphId[]
+  /**
    * Moves nodes, edges and camera smoothly from the current picture to the new
    * one. `true` takes half a second. The layout itself is applied at once, so
    * whatever interrupts the movement leaves the finished layout.

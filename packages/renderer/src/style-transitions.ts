@@ -13,6 +13,7 @@ import {
   rgbPaint,
   type OpaqueRgb
 } from './opaque-color.js'
+import { rejectUnknownKeys } from './unknown-key.js'
 
 export type StyleTransitionChannel = 'node.fill' | 'node.stroke' | 'edge.stroke'
 /** Complete replacement policy for bounded, native opaque color transitions. */
@@ -98,15 +99,15 @@ function normalize(input: StyleTransitionOptions): Policy {
     'maxSnapshotItems'
   ]
   const descriptors = Object.getOwnPropertyDescriptors(input)
+  rejectUnknownKeys('styleTransitions', input, allowed)
   if (
-    Reflect.ownKeys(input).some(
-      (key) => typeof key !== 'string' || !allowed.includes(key)
-    ) ||
     Object.values(descriptors).some(
       (entry) => !('value' in entry) || !entry.enumerable
     )
   )
-    throw new TypeError('Unknown style transition fields or accessors.')
+    throw new TypeError(
+      'Style transition options must be plain values, without accessors.'
+    )
   const data: Record<string, unknown> = Object.create(null)
   for (const [key, entry] of Object.entries(descriptors))
     data[key] = entry.value

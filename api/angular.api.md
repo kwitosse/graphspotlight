@@ -18,6 +18,7 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
 // GraphComponent @experimental
 class GraphComponent {
     readonly graph: import("@angular/core").InputSignal<RawGraphInput<any, any>>;
+    readonly invalidEdges: import("@angular/core").InputSignal<"error" | "skip">;
     readonly graphUpdatePolicy: import("@angular/core").InputSignal<"preserve" | "relayout">;
     readonly layout: import("@angular/core").InputSignal<CustomGraphLayout<any, any> | null | undefined>;
     readonly createLayout: import("@angular/core").InputSignal<(() => CustomGraphLayout<any, any> & {
@@ -78,6 +79,7 @@ class GraphComponent {
     readonly collapsedGroupIdsChange: OutputEmitterRef<readonly string[]>;
     readonly collapsedNodeIdsChange: OutputEmitterRef<readonly GraphId[]>;
     readonly viewportChange: OutputEmitterRef<ViewportState>;
+    readonly edgesSkipped: OutputEmitterRef<readonly SkippedEdge[]>;
     readonly error: OutputEmitterRef<unknown>;
     // @internal
     readonly mountedEngine: import("@angular/core").Signal<GraphEngine<unknown, unknown> | null>;
@@ -208,6 +210,11 @@ class GraphComponent {
             "isSignal": true;
             "required": false;
         };
+        "invalidEdges": {
+            "alias": "invalidEdges";
+            "isSignal": true;
+            "required": false;
+        };
         "itemList": {
             "alias": "itemList";
             "isSignal": true;
@@ -295,6 +302,7 @@ class GraphComponent {
         "contextMenu": "contextMenu";
         "dragGroupReject": "dragGroupReject";
         "edgeClick": "edgeClick";
+        "edgesSkipped": "edgesSkipped";
         "error": "error";
         "graphEvent": "graphEvent";
         "hoverChange": "hoverChange";
@@ -469,6 +477,7 @@ interface GraphEngineLayoutOptions {
     readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
     readonly fitToView?: GraphEngineFitOptions | boolean;
     readonly output?: LayoutOutputRequest;
+    readonly nodeIds?: readonly GraphId[];
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
@@ -1406,6 +1415,15 @@ interface RenderThemeInput {
 interface SelectionState {
     readonly selectedNodeIds: readonly GraphId[];
     readonly selectedEdgeIds: readonly GraphId[];
+}
+
+// SkippedEdge
+interface SkippedEdge {
+    readonly id: GraphId | undefined;
+    readonly source: GraphId | undefined;
+    readonly target: GraphId | undefined;
+    readonly index: number;
+    readonly issues: readonly GraphIssue[];
 }
 
 // getHideMenuItems

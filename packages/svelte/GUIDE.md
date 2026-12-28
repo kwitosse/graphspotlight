@@ -4,7 +4,7 @@ GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svel
 
 This file holds the rules, a complete starter for Svelte and copyable recipes for this version. More documentation: https://graphspotlight.dev/docs/
 
-Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Svelte 5 · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Route edges again after a drag · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
+Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Svelte 5 · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Route edges again after a drag · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Arrange only the selected nodes · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
 
 ## Before you write code
 
@@ -704,6 +704,41 @@ New nodes follow these rules:
 - **Crossings.** Among the free places nearby, a new node takes one whose edges
   cross no other node, if there is one.
 
+#### Draw the rest when an edge is broken
+
+By default, one edge to a missing node or with a repeated id rejects the graph, so
+that mistakes in your data do not go unnoticed. When edges come from logs or other
+teams, draw everything else and show what is missing:
+
+```tsx
+import { Graph, type SkippedEdge } from '@graphspotlight/react'
+
+function LogGraph() {
+  const [skipped, setSkipped] = useState<readonly SkippedEdge[]>([])
+  return (
+    <>
+      <Graph
+        graph={graph}
+        invalidEdges="skip"
+        onEdgesSkipped={setSkipped}
+        style={{ height: 400 }}
+      />
+      {skipped.map(({ index, id, source, target, issues }) => (
+        <p key={index}>
+          {id}: {source} to {target}. {issues[0].message}
+        </p>
+      ))}
+    </>
+  )
+}
+```
+
+`onEdgesSkipped` runs once for each new list, and with an empty list when the next
+graph has no broken edges. Without it, the console names the first one. Vue calls it
+`@edges-skipped`, Svelte `onedgesSkipped` and Angular `(edgesSkipped)`. Without a
+framework, call `skipInvalidEdges(graph)` from `@graphspotlight/core` first. Mistakes
+in nodes are always errors.
+
 #### Make room for new nodes
 
 In a crowded graph, every free place next to a neighbor can be taken. Set `makeRoom`
@@ -1135,6 +1170,44 @@ option. With an engine, call
 `engine.runLayout({ animate: true, fitToView: true })`. People who prefer reduced
 motion see the result at once. See
 [layout animation](https://graphspotlight.dev/docs/concepts/layout-animation.html) for the details.
+
+### Arrange only the selected nodes
+
+Pass `nodeIds` to a layout. Here, a button puts the selected nodes in a circle, and
+all others stay exactly where they are:
+
+```tsx
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { Graph, type GraphId, type GraphRef } from '@graphspotlight/react'
+
+const circle = createCircularLayout()
+
+function TidyMap() {
+  const ref = useRef<GraphRef>(null)
+  const [selected, setSelected] = useState<readonly GraphId[]>([])
+  const arrange = () =>
+    ref.current?.getEngine()?.startLayout(circle, {
+      nodeIds: selected,
+      animate: true
+    })
+  return (
+    <>
+      <button onClick={arrange}>Arrange in a circle</button>
+      <Graph
+        ref={ref}
+        graph={graph}
+        onSelectionChange={(next) => setSelected(next.selectedNodeIds)}
+        style={{ height: 400 }}
+      />
+    </>
+  )
+}
+```
+
+Any layout works. [Arrange a part of the graph](https://graphspotlight.dev/docs/guides/layouts.html#arrange-a-part-of-the-graph)
+explains where the nodes end up. The
+<a href="../../storybook/?path=/story/arrange-part--arrange-selected-nodes-only" target="_self">example with a lasso</a>
+also has an undo button.
 
 ### Edit the graph in React
 

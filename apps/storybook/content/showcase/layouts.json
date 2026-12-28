@@ -8,6 +8,14 @@
     "search": "layout tree radial rings circular force compare animate transition layoutOptions morph smooth"
   },
   {
+    "id": "arrange-part--arrange-selected-nodes-only",
+    "file": "ArrangePart",
+    "task": "layout",
+    "title": "Arrange only the nodes you select",
+    "description": "Tidy up one corner of the graph and leave everything else in place.",
+    "search": "lasso selection partial layout nodeIds subset arrange selected circle grid layers undo runLayout startLayout"
+  },
+  {
     "id": "grow-graph--add-without-moving",
     "file": "GrowGraph",
     "task": "layout",

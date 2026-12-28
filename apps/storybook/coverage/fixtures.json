@@ -119,6 +119,7 @@
   "scoped-layout": "layout",
   "selected-node-drag": "edit",
   "semantic-zoom": "visuals",
+  "skip-invalid-edges": "data",
   "spanning-forest": "explore",
   "spatial-scene": "layout",
   "spatial-view-state": "layout",

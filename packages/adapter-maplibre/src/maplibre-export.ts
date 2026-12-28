@@ -65,7 +65,7 @@ export function compositeOptions(
     if (!known.has(key))
       throw new GeoAdapterError(
         'options',
-        `Unknown composite export option: ${key}`
+        `Unknown composite export option ${JSON.stringify(key)}. Allowed: ${[...known].join(', ')}.`
       )
   const positive = (
     input: unknown,
@@ -188,12 +188,19 @@ export function styleAttribution(host: MapLibreHost): readonly string[] {
         ? (source as { attribution?: unknown }).attribution
         : undefined
     if (typeof raw !== 'string') continue
-    const text = decodeEntities(raw.replace(/<[^>]*>/g, ''))
-      .replace(/\s+/g, ' ')
-      .trim()
+    const text = decodeEntities(withoutTags(raw)).replace(/\s+/g, ' ').trim()
     if (text && !lines.includes(text)) lines.push(text)
   }
   return Object.freeze(lines)
+}
+
+/** Leaves no "<" behind. A tag that never ends goes as well. */
+function withoutTags(html: string): string {
+  const [start, ...parts] = html.split('<')
+  return parts.reduce((text, part) => {
+    const end = part.indexOf('>')
+    return end < 0 ? text : text + part.slice(end + 1)
+  }, start)
 }
 
 function decodeEntities(text: string): string {

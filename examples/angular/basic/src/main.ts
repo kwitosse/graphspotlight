@@ -272,6 +272,9 @@ class Example {
     graph.pinnedNodeIdsChange.subscribe((ids) =>
       this.lastInput.set(`pinned ${ids.join(', ')}`)
     )
+    graph.edgesSkipped.subscribe((edges) =>
+      this.lastInput.set(`left out ${edges.length} edges`)
+    )
     view.setInput('graph', this.graph)
     view.setInput('styleRules', styleRules)
     view.setInput('edgeAnchors', edgeAnchors)
@@ -435,6 +438,7 @@ class Example {
         graph.pinOnDrag() || 'dragging does not pin',
         graph.rerouteOnDrag() || 'dragging keeps the routes',
         graph.makeRoom() || 'known nodes stay',
+        graph.invalidEdges() === 'skip' || 'every edge must be valid',
         graph.labels()?.mode ?? 'labels where they fit',
         graph.visuals() ? 'own drawings' : 'built-in drawings',
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,

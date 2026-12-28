@@ -68,7 +68,10 @@ export function serializeGraphMl(
           if (!names.includes(name)) {
             if (name.length > opt.maxIdCharacters)
               fail('GRAPHML_LIMIT', 'Field name character limit exceeded.')
-            fail('GRAPHML_UNSUPPORTED', `Unknown exchange field ${name}.`)
+            fail(
+              'GRAPHML_UNSUPPORTED',
+              `Unknown exchange field ${JSON.stringify(name)}. Allowed: ${names.join(', ')}.`
+            )
           }
     }
     fields(document, ['graph', 'keys', 'graphId', 'edgeDefault', 'graphData'])

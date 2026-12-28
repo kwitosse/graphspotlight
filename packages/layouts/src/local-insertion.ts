@@ -179,7 +179,9 @@ function normalize(input: LocalInsertionOptions): Config {
     throw new TypeError('Expected insertion limits.')
   for (const key of Object.keys(input.limits ?? {})) {
     if (!Object.hasOwn(defaults, key))
-      throw new TypeError(`Unknown insertion limit ${key}.`)
+      throw new TypeError(
+        `Unknown insertion limit ${JSON.stringify(key)}. Allowed: ${Object.keys(defaults).join(', ')}.`
+      )
     const name = key as keyof Limits,
       value = input.limits![name]!
     if (!Number.isSafeInteger(value) || value < 0 || value > caps[name])
