@@ -26,6 +26,13 @@ npm install @graphspotlight/angular @graphspotlight/layouts
 [Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/angular)
 to try it without installing anything.
 
+To start a new app that already contains the graph from this page, run this instead of
+the steps above and below:
+
+```sh
+npm create graphspotlight@latest my-graph -- --template angular
+```
+
 ## 2. Draw the graph
 
 These two files are the whole example. In a new app, replace

@@ -21,6 +21,13 @@ npm install @graphspotlight/react @graphspotlight/layouts
 [Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
 to try it without installing anything.
 
+To start a new app that already contains the graph from this page, run this instead of
+the steps above and below:
+
+```sh
+npm create graphspotlight@latest my-graph -- --template react
+```
+
 ### 2. Draw the graph
 
 These two files are the whole example. In a new app, replace `src/App.tsx`
