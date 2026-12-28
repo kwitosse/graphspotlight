@@ -1,10 +1,7 @@
+import { addIncidentEdges } from './incident-edges.js'
 import type { RenderEdge, RenderNode } from './contract.js'
 import { sameNodeBody } from './node-shapes.js'
-import {
-  addIncidentEdges,
-  edgeEndPlaces,
-  type RecordChanges
-} from './record-changes.js'
+import { edgeEndPlaces, type RecordChanges } from './record-changes.js'
 
 /** Visits all records in the order of the array, with their places. */
 export function eachInOrder<T>(

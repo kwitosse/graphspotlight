@@ -12,7 +12,11 @@ import {
   type ShallowRef
 } from 'vue'
 
-import { createGraphEngine, type GraphExtension } from '@graphspotlight/engine'
+import {
+  createGraphEngine,
+  type GraphEngine,
+  type GraphExtension
+} from '@graphspotlight/engine'
 import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
 import type {
   GraphRenderer,
@@ -28,6 +32,8 @@ import {
   type GraphSelectionState
 } from '@graphspotlight/vue'
 import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
+import { createLargeGraph, expectSmallChange } from './fixtures/small-change.js'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 
 // Tooltips and highlights load on demand. See on-demand-features.test.ts.
 beforeAll(loadGraphHoverDetails)
@@ -214,6 +220,21 @@ describe('Graph Vue binding', () => {
     await update(['a', 'b', 'c', 'd'])
     expect(positions().slice(0, 3)).toEqual(first)
     expect(positions()[3]).not.toBeNull()
+  })
+
+  it('keeps all other records when one node of a large graph changes', async () => {
+    await loadLargeGraphTools()
+    const graph = createLargeGraph()
+    const mounted = mountGraph({ graph, graphUpdatePolicy: 'preserve' })
+    await flush()
+    await expectSmallChange(
+      mounted.api().getEngine()! as unknown as GraphEngine,
+      graph,
+      async (next) => {
+        mounted.props.value = { ...mounted.props.value, graph: next }
+        await flush()
+      }
+    )
   })
 
   it('leaves room beside nodes that were measured in the page', async () => {

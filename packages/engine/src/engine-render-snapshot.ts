@@ -21,7 +21,7 @@ import {
   freezeRenderSnapshot,
   GRAPHORA_STYLE_ATTRIBUTE,
   resolveLabelStyle,
-  addIncidentEdges,
+  addEdgesOf,
   areFewChanges,
   denseEdgeStep,
   edgeEndPlaces,
@@ -681,7 +681,7 @@ function patchRenderSnapshot<NodeData, EdgeData>(
 
   const styles = getEvaluatedStyles(runtime, view)
   const newNodes = new Map<number, RenderNode<NodeData>>()
-  let ends: Int32Array | undefined
+  const moved: number[] = []
   for (const place of nodePlaces) {
     const old = previous.nodes[place]
     const record = keepEqual(
@@ -692,15 +692,16 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     )
     if (record === old) continue
     newNodes.set(place, record)
-    if (record.position !== old.position) {
-      ends ??= edgeEndPlaces(edgeChanges, nodeChanges)
-      addIncidentEdges(ends, view.nodes.length, place, edgePlaces)
-    }
+    if (record.position !== old.position) moved.push(place)
   }
+  const ends =
+    moved.length + edgePlaces.size > 0
+      ? edgeEndPlaces(edgeChanges, nodeChanges)
+      : new Int32Array()
+  addEdgesOf(moved, ends, view.nodes.length, edgePlaces)
   if (!areFewChanges(edgePlaces.size, view.edges.length)) return null
   const newEdges = new Map<number, RenderEdge<EdgeData>>()
   for (const place of edgePlaces) {
-    ends ??= edgeEndPlaces(edgeChanges, nodeChanges)
     const source = ends[place * 2],
       target = ends[place * 2 + 1]
     const old = previous.edges[place]

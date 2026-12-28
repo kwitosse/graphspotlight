@@ -49,7 +49,7 @@ interface GraphHoverEffects<N = unknown, E = unknown> {
 interface GraphSourceUpdateHost<N = unknown, E = unknown> {
     snapshot(): GraphSnapshot<N, E>;
     loadGraph(graph: RawGraphInput<N, E>): unknown;
-    loadGraphForInput?(graph: RawGraphInput<N, E>): unknown;
+    loadGraphForInput?(graph: RawGraphInput<N, E>, changes?: readonly GraphBatchOperation<N, E>[]): unknown;
     on?: GraphEventTarget<N, E>['on'];
     getInteractionState(): InteractionRenderState;
 }

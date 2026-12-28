@@ -1,10 +1,10 @@
+import { addIncidentEdges } from './incident-edges.js'
 import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
 import { createEdgeShaper } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import { badgeBounds } from './node-decorations.js'
 import { nodeExtent, nodeZoom, sameNodeBody } from './node-shapes.js'
 import {
-  addIncidentEdges,
   edgeEndPlaces,
   recordChanges,
   type RecordChanges

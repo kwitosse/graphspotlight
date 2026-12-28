@@ -11,7 +11,7 @@ import {
   type RenderNode
 } from '@graphspotlight/renderer'
 import {
-  addIncidentEdges,
+  addEdgesOf,
   areFewChanges,
   createEdgeShaper,
   createRecordFilter,
@@ -117,7 +117,7 @@ describe('render record changes', () => {
     const ends = edgeEndPlaces(recordChanges(edges), recordChanges(nodes))
     expect([...ends]).toEqual([0, 1, 1, 2, 1, 2])
     const found = new Set<number>()
-    addIncidentEdges(ends, nodes.length, 2, found)
+    addEdgesOf([2], ends, nodes.length, found)
     expect([...found].sort()).toEqual([1, 2])
   })
 
