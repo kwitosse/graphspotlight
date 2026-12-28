@@ -305,6 +305,10 @@ export class CanvasLayerRuntime<N, E> {
     return false
   }
 
+  isEnabled(id: string): boolean {
+    return this.entries.get(id)?.enabled === true
+  }
+
   omittedLayerIds(): readonly string[] {
     return Object.freeze(
       [...this.entries.values()]

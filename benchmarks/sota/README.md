@@ -45,6 +45,7 @@ because the numbers may no longer support them.
 | `input`          | Mouse, touch and keys: script and delay until the frame    | None                                                                 |
 | `labels`         | Labels that cover each other or vanish while zooming in    | None offers the boxes                                                |
 | `updates`        | One changed node or 5 new ones per frame                   | The same change through the props of React and Vue                   |
+| `cards`          | 1,000 React components as nodes: pan, zoom, change one     | None                                                                 |
 | `live-data`      | 50 new nodes per second for one minute                     | The same through the props of React and Vue                          |
 | `navigation`     | Five tasks in a large graph: what people do and wait for   | None                                                                 |
 | `leak`           | Memory after 100 times create and destroy                  | None                                                                 |
