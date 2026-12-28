@@ -55,6 +55,17 @@ export function flatten({ area, name, options, result }) {
       push('maxMove', result.maxMove, 'edges', true)
       push('stress against fresh', result.stressAgainstFresh, '', true)
       push('crossings against fresh', result.crossingsAgainstFresh, '', true)
+      if (result.tidied) {
+        const { tidied } = result
+        push(
+          'crossings against fresh, tidied',
+          tidied.crossingsAgainstFresh,
+          '',
+          true
+        )
+        push('meanMove of a tidying step', tidied.meanMove, 'edges', true)
+        push('all tidying steps', tidied.ms.total, 'ms')
+      }
       push('overlaps', result.quality.overlaps, '', true)
       break
     case 'analysis':
