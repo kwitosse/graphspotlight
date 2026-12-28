@@ -65,6 +65,7 @@ const subscribeStoreCommit = Symbol.for(
   '@graphspotlight/internal/subscribe-store-commit'
 )
 
+const loadAsBatch = Symbol.for('@graphspotlight/internal/load-as-batch')
 const prepareLoad = Symbol.for('@graphspotlight/internal/prepare-load')
 
 let preparedLoad:
@@ -497,18 +498,17 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     this.state = nextState
     this.nextGeneratedEdgeSequence = nextGeneratedEdgeSequence
 
-    return this.commit(
-      [
-        (version) => ({
-          type: 'graph:loaded',
-          version,
-          nodeCount: this.state.nodes.size,
-          edgeCount: this.state.edges.size
-        })
-      ],
-      'load'
-    )
+    return this.commit([this.loaded], 'load')
   }
+
+  private readonly loaded: GraphEventFactory<NodeData, EdgeData> = (
+    version
+  ) => ({
+    type: 'graph:loaded',
+    version,
+    nodeCount: this.state.nodes.size,
+    edgeCount: this.state.edges.size
+  })
 
   clear(): GraphMutationResult {
     this.state = createGraphStoreState()
@@ -797,6 +797,8 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         [captureBatchCommit]?: (result: GraphBatchMutationResult) => void
       }
     )[captureBatchCommit]
+    /** The operations turn the graph into a new one that was loaded. */
+    const isLoad = loadAsBatch in operations
     const queuedOperations = [...operations]
     const operationCount = queuedOperations.length
     const batchId =
@@ -1073,7 +1075,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       },
       added: (edge) => edgeIndexes.append(edge)
     })
-    this.nextGeneratedEdgeSequence = generatedEdgeSequence
+    this.nextGeneratedEdgeSequence = isLoad
+      ? Math.max(generatedEdgeSequence, original.edges.size)
+      : generatedEdgeSequence
     const batch = {
       batchId,
       operationCount,
@@ -1082,14 +1086,16 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     }
     const result = this.commit(
       [
-        (version) => ({
-          type: 'graph:batch-applied',
-          version,
-          ...batch,
-          reasons: frozenReasons
-        })
+        isLoad
+          ? this.loaded
+          : (version) => ({
+              type: 'graph:batch-applied',
+              version,
+              ...batch,
+              reasons: frozenReasons
+            })
       ],
-      'batch',
+      isLoad ? 'load' : 'batch',
       onCommit && ((version) => onCommit({ ok: true, version, ...batch }))
     )
 

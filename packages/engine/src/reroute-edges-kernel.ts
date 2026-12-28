@@ -8,13 +8,9 @@ import {
 } from '@graphspotlight/layouts'
 
 import type { EngineState } from './engine-state.js'
-import { scheduleRenderIfMounted } from './engine-rendering.js'
+import { scheduleRenderIfMounted, setHeldRoutes } from './engine-rendering.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
-import {
-  setHeldRoutes,
-  type RerouteHistory,
-  type RoutedPicture
-} from './reroute-edges.js'
+import type { RerouteHistory, RoutedPicture } from './reroute-edges.js'
 import type { GraphViewSnapshot } from './view.js'
 
 /** How many arrangements undo can go back to with their old routes. */

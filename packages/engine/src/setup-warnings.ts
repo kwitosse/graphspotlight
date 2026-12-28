@@ -3,7 +3,7 @@ import type { RawGraphInput } from '@graphspotlight/core'
 import type { EngineState } from './engine-state.js'
 
 /** Graphs are uniform, so a few items are enough and cost nothing. */
-export const CHECKED_ITEMS = 20
+const CHECKED_ITEMS = 20
 const KNOWN_FIELDS =
   /^(id|data|label|attributes|position|source|target|directed)$/
 /** Long enough for a page that is still loading its styles. */
@@ -33,7 +33,7 @@ export function warnIgnoredFields(graph: RawGraphInput): void {
       Object.keys(item ?? {}).some((field) => !KNOWN_FIELDS.test(field))
     )
   )
-    warn((texts) => texts.warnIgnoredFields(graph))
+    warn((texts) => texts.warnIgnoredFields(graph, CHECKED_ITEMS))
 }
 
 /**

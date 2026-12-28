@@ -7,7 +7,7 @@ import type {
 import { resolveObstacleRouterOptions } from '@graphspotlight/layouts/runtime'
 
 import { assertActive } from './engine-lifecycle-events.js'
-import { scheduleRenderIfMounted } from './engine-rendering.js'
+import { setHeldRoutes } from './engine-rendering.js'
 import type { EngineState } from './engine-state.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphViewSnapshot } from './view.js'
@@ -59,17 +59,6 @@ export async function rerouteMovedEdges<NodeData, EdgeData>(
   holdRoutes(runtime)
   kernel ??= await import('./reroute-edges-kernel.js')
   if (!runtime.destroyed) await kernel.rerouteMovedEdges(runtime)
-}
-
-export function setHeldRoutes<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  routes: ReadonlyMap<string, LayoutEdgeRoute> | null
-): void {
-  if (runtime.heldRoutes === routes) return
-  runtime.heldRoutes = routes
-  runtime.routesCheckedFor = null
-  runtime.renderSnapshotCache = null
-  scheduleRenderIfMounted(runtime, 'layout')
 }
 
 /**

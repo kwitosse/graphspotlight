@@ -14,7 +14,7 @@ import {
   type WorldPoint
 } from '@graphspotlight/renderer'
 import {
-  addIncidentEdges,
+  addEdgesOf,
   createEdgeShaper,
   edgeEndPlaces,
   isZoomDependentEdge,
@@ -487,14 +487,10 @@ export class WorldScene {
     const { changed, raised } = edges
     const dirty = new Set(changed.keys())
     // A larger or differently shaped node also moves the ends of its edges.
+    const reshaped: number[] = []
     for (const [place, node] of nodes.changed)
-      if (!sameNodeBody(node, nodes.base[place]))
-        addIncidentEdges(
-          edgeEndPlaces(edges, nodes),
-          nodes.base.length,
-          place,
-          dirty
-        )
+      if (!sameNodeBody(node, nodes.base[place])) reshaped.push(place)
+    addEdgesOf(reshaped, edgeEndPlaces(edges, nodes), nodes.base.length, dirty)
     const { writer, scratch, edgeStarts } = this
     const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
     const hidden = new Set(raised)

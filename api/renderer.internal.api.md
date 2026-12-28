@@ -48,6 +48,9 @@ const GRAPHORA_STYLE_ATTRIBUTE = "graphora:style";
 // GraphPickFilter
 type GraphPickFilter = (type: RenderItemKind, key: string) => boolean;
 
+// LARGE_GRAPH_ITEMS
+const LARGE_GRAPH_ITEMS = 256;
+
 // MAX_STROKE_DASH_ENTRIES
 const MAX_STROKE_DASH_ENTRIES = 32;
 
@@ -154,8 +157,8 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): LabelPickResult<NodeData, EdgeData> | null;
 }
 
-// addIncidentEdges @hidden
-function addIncidentEdges(ends: Int32Array, nodeCount: number, node: number, result: Set<number>): void;
+// addEdgesOf @hidden
+function addEdgesOf(nodes: readonly number[], ends: Int32Array, nodeCount: number, result: Set<number>): void;
 
 // areFewChanges @hidden
 function areFewChanges(count: number, total: number): boolean;

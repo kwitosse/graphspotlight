@@ -1,8 +1,6 @@
 import type { RawGraphInput, SkippedEdge } from '@graphspotlight/core'
 import { warnOnce } from '@graphspotlight/renderer/internal'
 
-import { CHECKED_ITEMS } from './setup-warnings.js'
-
 /** Fields that other graph libraries read from a node or an edge. */
 const LOOK_FIELDS = [
   'color',
@@ -23,13 +21,17 @@ const NAME_FIELDS = ['name', 'title', 'caption']
  * that people know from other libraries. The graph would look wrong for no
  * visible reason.
  */
-export function warnIgnoredFields(graph: RawGraphInput): void {
+export function warnIgnoredFields(
+  graph: RawGraphInput,
+  /** How many nodes and edges to look at. */
+  count: number
+): void {
   if ('links' in graph && graph.edges === undefined)
     warnOnce(
       'ignores the field "links" of the graph. The list of edges is called "edges".'
     )
-  check('node', graph.nodes)
-  check('edge', graph.edges)
+  check('node', graph.nodes, count)
+  check('edge', graph.edges, count)
 }
 
 /** An app often mounts the graph while its data is still loading. */
@@ -39,10 +41,10 @@ export function warnMissingGraph(): void {
   )
 }
 
-function check(kind: 'node' | 'edge', items: unknown): void {
+function check(kind: 'node' | 'edge', items: unknown, count: number): void {
   // The store reports anything that is no list of objects.
   if (!Array.isArray(items)) return
-  for (const item of items.slice(0, CHECKED_ITEMS) as unknown[]) {
+  for (const item of items.slice(0, count) as unknown[]) {
     if (typeof item !== 'object' || item === null) continue
     const warn = (field: string, advice: string) =>
       warnOnce(

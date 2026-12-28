@@ -335,7 +335,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     destroy(): void;
     loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult;
     // @internal
-    loadGraphForInput(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult;
+    loadGraphForInput(graph: RawGraphInput<NodeData, EdgeData>, changes?: readonly GraphBatchOperation<NodeData, EdgeData>[]): GraphMutationResult;
     // @internal
     isGraphInputRefreshCompatible(version: number, nodes: readonly GraphId[], edgeId?: GraphId): boolean;
     snapshot(): GraphSnapshot<NodeData, EdgeData>;

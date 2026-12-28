@@ -17,6 +17,7 @@ import {
   compareGraphSourceContents,
   type RawGraphInput,
   type GraphMutationResult,
+  type GraphBatchOperation,
   type GraphSnapshot,
   type NodePositionUpdate,
   type GraphId,
@@ -461,9 +462,17 @@ export class GraphEngine<
   }
 
   loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult {
+    return this.replaceGraph(graph)
+  }
+
+  private replaceGraph(
+    graph: RawGraphInput<NodeData, EdgeData>,
+    /** All that differs from the current graph, if there is little. */
+    changes?: readonly GraphBatchOperation<NodeData, EdgeData>[]
+  ): GraphMutationResult {
     assertActive(this.state)
 
-    if (this.state.cameraAnimationActive) {
+    if (this.state.cameraAnimationActive && !changes) {
       const previous = this.store.snapshot()
       const incoming = createGraphStore(graph).snapshot()
       if (!compareGraphSourceContents(previous, incoming).changed)
@@ -479,7 +488,9 @@ export class GraphEngine<
     const transition = hasMadeRoom(graph)
       ? prepareLayoutTransition(this.state, true)
       : null
-    const result = this.store.loadGraph(this.withPinnedPlaces(graph))
+    const result = changes
+      ? this.store.applyBatch(changes)
+      : this.store.loadGraph(this.withPinnedPlaces(graph))
     transition?.start()
     warnIgnoredFields(graph)
     const { pins } = this.state
@@ -516,13 +527,14 @@ export class GraphEngine<
    * @internal
    */
   loadGraphForInput(
-    graph: RawGraphInput<NodeData, EdgeData>
+    graph: RawGraphInput<NodeData, EdgeData>,
+    changes?: readonly GraphBatchOperation<NodeData, EdgeData>[]
   ): GraphMutationResult {
     const previous = this.snapshot()
     const previousRefresh = this.inputSourceRefresh
     this.inputSourceRefresh = { previous, version: previous.version + 1 }
     try {
-      return this.loadGraph(graph)
+      return this.replaceGraph(graph, changes)
     } finally {
       this.inputSourceRefresh = previousRefresh
     }
