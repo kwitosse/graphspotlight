@@ -29,6 +29,8 @@ import {
 } from '@graphspotlight/renderer'
 import type { GraphHandle, GraphProps } from '@graphspotlight/svelte'
 
+import { createLargeGraph, expectSmallChange } from './fixtures/small-change.js'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 import SvelteBoundSelection from './fixtures/SvelteBoundSelection.svelte'
 import SvelteHost from './fixtures/SvelteGraphHost.svelte'
 import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
@@ -773,6 +775,15 @@ describe.each([
       graph: { nodes, edges }
     })
     expect(positions(graph)).toEqual(first)
+  })
+
+  it('keeps all other records when one node of a large graph changes', async () => {
+    await loadLargeGraphTools()
+    const graph = createLargeGraph()
+    const view = await mountGraph({ graph, graphUpdatePolicy: 'preserve' })
+    await expectSmallChange(view.engine(), graph, (next) =>
+      view.update({ graph: next })
+    )
   })
 
   it('leaves room beside nodes that were measured in the page', async () => {

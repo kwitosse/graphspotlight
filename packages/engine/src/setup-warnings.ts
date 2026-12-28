@@ -81,8 +81,10 @@ export function warnFlatHost<NodeData, EdgeData>(
   const owner = runtime.mountOwner
   setTimeout(() => {
     if (runtime.mountOwner !== owner || !isFlat()) return
-    warnOnce(
-      'has no room to draw: its element is 0 pixels high. Give it or its parent a height, for example style={{ height: 400 }}. "height: 100%" only works when every element around it has a height.'
+    // Few apps need the text, so the others do not download it.
+    void import('./flat-host-advice.js').then(
+      ({ FLAT_HOST_ADVICE }) => warnOnce(FLAT_HOST_ADVICE),
+      () => {}
     )
   }, HOST_CHECK_DELAY_MS)
 }

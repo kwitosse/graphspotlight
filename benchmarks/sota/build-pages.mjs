@@ -29,7 +29,7 @@ export const workspacePackages = (packages) => ({
 
 export async function buildPages(outdir) {
   await esbuild.build({
-    entryPoints: ['page', 'input-page', 'navigation'].map((page) =>
+    entryPoints: ['page', 'input-page', 'navigation', 'updates'].map((page) =>
       path.join(here, `browser/${page}.mjs`)
     ),
     outdir,
@@ -38,7 +38,12 @@ export async function buildPages(outdir) {
     format: 'esm',
     minify: true,
     target: 'es2022',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __VUE_OPTIONS_API__: 'false',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false'
+    },
     plugins: [workspacePackages(packages)],
     logLevel: 'error'
   })

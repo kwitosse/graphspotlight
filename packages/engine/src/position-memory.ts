@@ -137,14 +137,18 @@ export function createGraphPositionMemory(
   const collapsedPositionByMember = new Map<string, Point>()
   const measured = new Map<string, NodeSize>()
   /** The nodes of the graph that was captured last. */
-  let captured: ReadonlySet<string> = new Set()
+  let captured: GraphSnapshot['nodes'] = []
+  /** The same while nothing else has written their positions. */
+  let known: GraphSnapshot['nodes'] = []
 
   return {
     capture(snapshot, measurements = []) {
       for (const { id, width, height } of measurements)
         measured.set(normalizedKey(id), { width, height })
-      captured = new Set(snapshot.nodes.map(({ id }) => normalizedKey(id)))
-      for (const node of snapshot.nodes) {
+      const before = known
+      captured = known = snapshot.nodes
+      for (const [place, node] of known.entries()) {
+        if (node === before[place]) continue
         if (isFinitePoint(node.position)) {
           positions.set(normalizedKey(node.id), copyPoint(node.position))
           for (const memberId of collapsedMemberIds(node.attributes)) {
@@ -160,6 +164,7 @@ export function createGraphPositionMemory(
       const { groups, view, makeRoom = false, fixedNodeIds } = options
       // Validate all nodes and edges before publishing anything to memory.
       validateRawGraph(graph)
+      known = []
 
       const resolved = new Map<string, Point>()
       // Incoming finite coordinates are controlled values and always win.
@@ -435,7 +440,7 @@ export function createGraphPositionMemory(
       positions.clear()
       collapsedPositionByMember.clear()
       measured.clear()
-      captured = new Set()
+      captured = known = []
     },
     get size() {
       return positions.size
@@ -492,11 +497,11 @@ function collapsedMemberIds(
 
 /** Known nodes that a filter or a closed branch keeps from the screen. */
 function hiddenNodeKeys(
-  known: ReadonlySet<string>,
+  known: GraphSnapshot['nodes'],
   view: GraphViewSnapshot | undefined
 ): ReadonlySet<string> {
   if (!view) return new Set()
-  const hidden = new Set(known)
+  const hidden = new Set(known.map(({ key }) => key))
   for (const { visibleKey, sourceNodeKeys } of view.provenance.nodes)
     for (const key of [visibleKey, ...sourceNodeKeys]) hidden.delete(key)
   return hidden

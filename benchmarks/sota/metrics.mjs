@@ -100,6 +100,10 @@ export function flatten({ area, name, options, result }) {
         push(`${action} frame p95`, delayMs.p95, 'ms')
       }
       break
+    case 'updates':
+      push('change a node, script', result.scriptMs.change, 'ms')
+      push('add 5 nodes, script', result.scriptMs.add, 'ms')
+      break
     case 'size':
       for (const [component, { vite }] of Object.entries(result.bundles))
         push(`${component} first download`, vite.first, 'KB', true)
