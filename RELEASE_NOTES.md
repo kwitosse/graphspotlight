@@ -24,7 +24,7 @@ different after the update:
 **Changed behavior**
 
 - Most graphs take longer in the hierarchical layout. In our measurements with 1,000
-  nodes it was about 30 to 90 % longer, for example 0.30 instead of 0.23 seconds.
+  nodes it was about 15 to 65 % longer, for example 0.42 instead of 0.25 seconds.
   Trees are much faster. `createBrowserWorkerHierarchicalLayout()` keeps the page
   responsive meanwhile.
 - The button of a closed group or branch names the hidden nodes, for example
