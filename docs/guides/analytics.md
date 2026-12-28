@@ -1,6 +1,6 @@
 ---
 title: 'Graph Analysis in TypeScript: Paths and Cycles'
-description: Find neighbors, shortest paths, cycles, components, k-cores, communities and centrality in a graph, and connect the result to the view.
+description: Find paths, cycles, communities, similar nodes, centrality and clustering in a graph, and connect the result to the view.
 ---
 
 # Analyze dependencies
@@ -36,6 +36,14 @@ Vanilla/React builder.
   makes nested groups that start closed.
 - **Show groups and key nodes.** Start with [optimizeModularity and estimateBetweenness](#show-groups-and-key-nodes).
   They need no tuning for most graphs, and `createAnalysisStyles` turns the result into colors, sizes and a legend.
+- **Find similar nodes.** [findSimilarNodes](#find-nodes-with-similar-neighbors)
+  compares neighbors, for example products with the same buyers.
+- **See who is well connected.** [eigenvectorCentrality and analyzeClustering](#find-nodes-with-important-neighbors)
+  tell whose neighbors are important, and whose neighbors know each other.
+- **Find what holds groups together.** [estimateEdgeBetweenness](#find-the-edges-that-link-groups)
+  ranks the edges between groups.
+- **Check for two sides.** [analyzeBipartite](#check-whether-a-graph-has-two-sides) separates
+  customers from products, or shows why that is not possible.
 - **Compare communities or find dense cores.** Use the <a href="./community-comparison.html" target="_self">community comparison</a>
   for broad weighted groups or weak components formed by links at or above a weight cutoff.
   When propagation reaches a limit, use the last completed partition or the initial partition if no sweep fit.
@@ -103,7 +111,7 @@ hubs, even the top needs more samples.
 
 **Styles.** `createAnalysisStyles` gives the eight largest groups a color. Single
 nodes and all other groups are gray. The area of a node grows with its value.
-Pass `colorScheme: 'dark'` for a dark background, or your own `colors`. `legend`
+`edgeWidths` does the same for the width of edges. Pass `colorScheme: 'dark'` for a dark background, or your own `colors`. `legend`
 lists each color with its nodes, for example for
 [`GraphLegend`](../concepts/style-scales.md#show-a-legend). For paths and cycles, pass the IDs to
 `highlight` instead:
@@ -121,6 +129,125 @@ const highlight = {
 Both analyses run synchronously and return the same result for the same `seed`
 and node order. `maxEdgeVisits` limits the work, and `status` is `edges` when that
 limit ended the run. Recompute after nodes or edges change.
+
+## Find nodes with similar neighbors
+
+<a href="../../storybook/?path=/story/similar-products--find-similar-products" target="_self">Pick a product and see which ones have the same buyers</a>.
+
+```ts
+import { findSimilarNodes } from '@graphspotlight/analytics'
+
+const { pairs } = findSimilarNodes(snapshot, { nodeId: 'tent' })
+for (const { nodeIds, similarity, shared } of pairs)
+  console.log(nodeIds[1], similarity, shared)
+```
+
+The similarity of two nodes is the number of neighbors they share, divided by the
+number of all neighbors of both (Jaccard index). It is 1 when all neighbors are
+the same. Pairs without a shared neighbor are left out, and the most similar pair
+comes first. Without `nodeId`, all pairs of the graph compete.
+
+- `direction` picks the neighbors: `out` compares targets, `in` compares sources,
+  and the default `both` compares all.
+- An edge between the two nodes lowers their similarity, because each is a neighbor
+  that the other does not share.
+- `maxPairs` is 100 by default. `minSimilarity` leaves out weak pairs.
+- A node with a few shared neighbors can reach 1 by chance. Check `shared` before
+  you recommend something.
+
+The work grows with the square of the number of neighbors, so comparing all pairs
+in a graph with very large hubs takes long. When `status` is `edges`, the budget
+ended the search and better pairs may be missing. With `nodeId`, it stays fast.
+
+## Find nodes with important neighbors
+
+<a href="../../storybook/?path=/story/well-connected--find-well-connected" target="_self">Compare both answers in one network</a>.
+
+```ts
+import {
+  analyzeClustering,
+  eigenvectorCentrality
+} from '@graphspotlight/analytics'
+
+const { scores } = eigenvectorCentrality(snapshot)
+const { nodes, average } = analyzeClustering(snapshot, {
+  projection: 'undirected'
+})
+```
+
+**Important neighbors.** The score of a node in `eigenvectorCentrality` is
+proportional to the sum of the scores of its neighbors. A person with three
+influential friends can come before one with ten others. Only the order and the
+ratio of the scores have a meaning.
+
+- Direction is ignored by default. With `direction: 'out'`, importance flows from
+  source to target. A graph without cycles then has only zeros, so use
+  [`pageRank`](#detect-communities-and-rank-important-nodes) there.
+- In a graph with several parts, only the best connected part has scores above 0.
+  Analyze each part on its own when you need all of them.
+- `weight` lets some edges count more. Repeated edges count each.
+- Long chains and even grids need many steps. When `status` is `iterations`,
+  raise `maxIterations` above 1,000 or use the scores as a rough order.
+
+**Neighbors that know each other.** `coefficient` in `analyzeClustering` is the
+share of all pairs of neighbors that are connected (local clustering coefficient).
+1 means a closed circle. A node near 0 with many neighbors links people who do not
+know each other. A node with fewer than two neighbors has 0, so check `neighbors`
+too. `average` is the mean of all nodes, and `transitivity` is the share for the
+whole graph. The result is exact, and direction and repeated edges are ignored.
+
+Color the nodes with a [color scale](../concepts/style-scales.md), or pass the
+values as `sizes` to `createAnalysisStyles`.
+
+## Find the edges that link groups
+
+<a href="../../storybook/?path=/story/team-links--find-team-links" target="_self">Cut the strongest links until the groups fall apart</a>.
+
+```ts
+import {
+  createAnalysisStyles,
+  estimateEdgeBetweenness
+} from '@graphspotlight/analytics'
+
+const { scores } = estimateEdgeBetweenness(snapshot, { direction: 'both' })
+const { styleRules } = createAnalysisStyles({
+  edgeWidths: scores.map(({ edgeId, betweenness }) => [edgeId, betweenness])
+})
+```
+
+`betweenness` is the share of all pairs of nodes whose shortest route uses the edge.
+Edges between groups carry the routes of whole groups, so they come first. Edges
+with the same ends share their value. Unlike
+[bridges](#weighted-routes-and-dependency-diagnostics), such an edge need not be
+the only connection.
+
+It works like `estimateBetweenness`: it searches from 256 random nodes by default,
+and the result is exact when `samples` reaches the number of nodes. Use the estimate
+for the top of the list only.
+
+## Check whether a graph has two sides
+
+```ts
+import { analyzeBipartite } from '@graphspotlight/analytics'
+
+const result = analyzeBipartite(snapshot, { projection: 'undirected' })
+if (result.bipartite) {
+  const [customers, products] = result.sides
+  console.log(customers, products)
+} else {
+  console.log('Not two sides:', result.oddCycle.edgeIds)
+}
+```
+
+A graph is bipartite when its nodes fall into two sides and every edge runs between
+them. In every connected part, the side where more directed edges start comes first.
+Without direction, it is the side of the earliest node, so the sides of separate
+parts can be swapped. Nodes without edges are on the first side.
+
+Otherwise `oddCycle` holds a round trip with an odd number of edges. It proves that
+two sides cannot work, and often points to a wrong edge. Pass its `nodeIds` and
+`edgeIds` to `highlight` to show it. It is not always the shortest one. The check
+takes time in proportion to the size of the graph and has no limit.
 
 ## Discover a neighborhood
 
@@ -350,20 +477,24 @@ edges, the first path search takes about 60 ms and the next ones less than 1 ms
 when the nodes are close. Keep one snapshot for several questions, and take a
 new one after a change.
 
-Paths, components, flows, cores and bridges are exact. PageRank stops when the
+Paths, components, flows, cores, bridges, similarity, clustering and the check for two
+sides are exact. PageRank stops when the
 scores change by less than `tolerance` in total; with the default they differ by
-less than 0.0000001 from the exact values in our tests. These three do not
+less than 0.0000001 from the exact values in our tests. Eigenvector centrality stops
+in the same way. These functions do not
 promise the best answer, and their results say so:
 
-| Function               | What is approximate                                                     |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `estimateBetweenness`  | Scores, unless `exact` is true. It is with `samples` at the node count. |
-| `optimizeModularity`   | The grouping. `modularity` tells how clear it is.                       |
-| `createOverviewGroups` | The grouping, unless `groupBy` names all groups.                        |
-| `detectCommunities`    | The grouping. Another `seed` can give another one.                      |
+| Function                  | What is approximate                                                     |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `estimateBetweenness`     | Scores, unless `exact` is true. It is with `samples` at the node count. |
+| `estimateEdgeBetweenness` | Scores, in the same way.                                                |
+| `optimizeModularity`      | The grouping. `modularity` tells how clear it is.                       |
+| `createOverviewGroups`    | The grouping, unless `groupBy` names all groups.                        |
+| `detectCommunities`       | The grouping. Another `seed` can give another one.                      |
 
 The tests compare paths, PageRank, betweenness, harmonic reachability, flow,
-cores, bridges, spanning forests and grouping with NetworkX 3.7 on five graphs.
+cores, bridges, spanning forests, similarity, clustering, eigenvector centrality,
+edge betweenness, two sides and grouping with NetworkX 3.7 on five graphs.
 
 ### Run a long analysis in a worker
 
@@ -403,6 +534,11 @@ function findGroups(
 
 Compare `result.graphVersion` with `store.getVersion()` before you use the
 result, because the graph may have changed in the meantime.
+
+On a graph with 100,000 nodes and 200,000 random edges, clustering takes about
+40 ms, similarity of all pairs 0.1 s and eigenvector centrality 0.8 s (Node 22, one
+run on a cloud machine). Edge betweenness reaches
+its default budget after 170 of 256 samples and 4.5 seconds. Run it in a worker.
 
 ## Find paths in time order
 

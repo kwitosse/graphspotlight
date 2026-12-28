@@ -24,6 +24,30 @@
     "search": "community detection modularity louvain betweenness centrality broker influencer hub karate club optimizeModularity estimateBetweenness createAnalysisStyles"
   },
   {
+    "id": "similar-products--find-similar-products",
+    "file": "SimilarProducts",
+    "task": "explore",
+    "title": "Find products with the same buyers",
+    "description": "Color products by how many buyers they share with the one you pick.",
+    "search": "jaccard similarity similar nodes common neighbors recommendation bipartite two sides customers products findSimilarNodes analyzeBipartite"
+  },
+  {
+    "id": "team-links--find-team-links",
+    "file": "TeamLinks",
+    "task": "explore",
+    "title": "Find the links that hold groups together",
+    "description": "Widen the links that many shortest routes use, and cut them until the groups fall apart.",
+    "search": "edge betweenness girvan newman bridge weak ties between groups cut estimateEdgeBetweenness edgeWidths createAnalysisStyles"
+  },
+  {
+    "id": "well-connected--find-well-connected",
+    "file": "WellConnected",
+    "task": "explore",
+    "title": "See who has important friends",
+    "description": "Color people by the importance of their friends, or by how many of them know each other.",
+    "search": "eigenvector centrality clustering coefficient triangles influence prestige clique transitivity eigenvectorCentrality analyzeClustering"
+  },
+  {
     "id": "web-pages--start-with-an-overview",
     "file": "WebPages",
     "task": "explore",

@@ -18,6 +18,13 @@ export interface AnalysisStyleOptions {
   readonly sizes?: Iterable<readonly [GraphId, number]>
   /** Smallest and largest node radius. Defaults to 8 and 28. */
   readonly radius?: readonly [minimum: number, maximum: number]
+  /**
+   * A value for each edge, for example its betweenness. The edge gets wider with
+   * its value, and edges between groups stay as clear as the others.
+   */
+  readonly edgeWidths?: Iterable<readonly [GraphId, number]>
+  /** Smallest and largest edge width. Defaults to 1 and 8. */
+  readonly width?: readonly [minimum: number, maximum: number]
   /** Picks built-in colors for a light or dark background. Defaults to `light`. */
   readonly colorScheme?: 'light' | 'dark'
   /** Your own colors for the groups. */
@@ -47,10 +54,15 @@ export interface AnalysisStyles {
     readonly edges: readonly {
       readonly id: string
       readonly appearance: (edge: {
+        readonly id?: GraphId
         readonly source: GraphId
         readonly target: GraphId
       }) => {
-        readonly edge: { readonly stroke?: string; readonly opacity?: number }
+        readonly edge: {
+          readonly stroke?: string
+          readonly strokeWidth?: number
+          readonly opacity?: number
+        }
       } | null
     }[]
   }
@@ -94,10 +106,9 @@ const OTHER = { light: '#8a94a8', dark: '#77839a' }
 export function createAnalysisStyles(
   options: AnalysisStyleOptions
 ): AnalysisStyles {
-  const { groups, sizes, colorScheme = 'light' } = options
-  const [minimum, maximum] = options.radius ?? [8, 28]
-  if (!(minimum >= 0 && maximum >= minimum && maximum < Infinity))
-    throw new RangeError('Analysis radius must be an ascending pair.')
+  const { groups, sizes, edgeWidths, colorScheme = 'light' } = options
+  const [minimum, maximum] = readRange(options.radius ?? [8, 28], 'radius')
+  const [thinnest, widest] = readRange(options.width ?? [1, 8], 'width')
   const colors = options.colors ?? COLORS[colorScheme]
   const otherColor = options.otherColor ?? OTHER[colorScheme]
 
@@ -111,18 +122,10 @@ export function createAnalysisStyles(
     for (const id of nodeIds) groupOf.set(String(id), index)
   })
 
-  const values = new Map<string, number>()
-  let largest = 0
-  for (const [id, value] of sizes ?? []) {
-    if (!Number.isFinite(value) || value < 0)
-      throw new RangeError('Analysis sizes must be finite and nonnegative.')
-    values.set(String(id), value)
-    largest = Math.max(largest, value)
-  }
-  const radiusOf = (id: GraphId) => {
-    const share = largest > 0 ? (values.get(String(id)) ?? 0) / largest : 0
-    return Math.sqrt(minimum ** 2 + (maximum ** 2 - minimum ** 2) * share)
-  }
+  const shareOfSize = readShares(sizes, 'sizes')
+  const shareOfWidth = readShares(edgeWidths, 'edge widths')
+  const radiusOf = (id: GraphId) =>
+    Math.sqrt(minimum ** 2 + (maximum ** 2 - minimum ** 2) * shareOfSize(id))
 
   return {
     styleRules: {
@@ -141,22 +144,59 @@ export function createAnalysisStyles(
           }
         }
       ],
-      edges: groups
-        ? [
-            {
-              id: 'analysis',
-              appearance: ({ source, target }) => {
-                const group = groupOf.get(String(source))
-                if (group !== groupOf.get(String(target)))
-                  return { edge: { opacity: 0.35 } }
-                return group === undefined
-                  ? null
-                  : { edge: { stroke: legend[group].color } }
+      edges:
+        groups || edgeWidths
+          ? [
+              {
+                id: 'analysis',
+                appearance: ({ id, source, target }) => {
+                  const group = groupOf.get(String(source))
+                  const isInside = group === groupOf.get(String(target))
+                  if (isInside && group === undefined && !edgeWidths)
+                    return null
+                  return {
+                    edge: {
+                      ...(isInside &&
+                        group !== undefined && { stroke: legend[group].color }),
+                      ...(!isInside && !edgeWidths && { opacity: 0.35 }),
+                      ...(edgeWidths && {
+                        strokeWidth:
+                          thinnest +
+                          (widest - thinnest) *
+                            (id === undefined ? 0 : shareOfWidth(id))
+                      })
+                    }
+                  }
+                }
               }
-            }
-          ]
-        : []
+            ]
+          : []
     },
     legend
   }
+}
+
+function readRange(
+  [minimum, maximum]: readonly [number, number],
+  name: string
+): readonly [number, number] {
+  if (!(minimum >= 0 && maximum >= minimum && maximum < Infinity))
+    throw new RangeError(`Analysis ${name} must be an ascending pair.`)
+  return [minimum, maximum]
+}
+
+/** Each value as a share of the largest. Items without a value have 0. */
+function readShares(
+  entries: Iterable<readonly [GraphId, number]> | undefined,
+  name: string
+): (id: GraphId) => number {
+  const values = new Map<string, number>()
+  let largest = 0
+  for (const [id, value] of entries ?? []) {
+    if (!Number.isFinite(value) || value < 0)
+      throw new RangeError(`Analysis ${name} must be finite and nonnegative.`)
+    values.set(String(id), value)
+    largest = Math.max(largest, value)
+  }
+  return (id) => (largest > 0 ? (values.get(String(id)) ?? 0) / largest : 0)
 }

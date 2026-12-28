@@ -6,11 +6,16 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import {
+  analyzeBipartite,
+  analyzeClustering,
   analyzeKCore,
   analyzeUndirectedConnectivity,
   analyzeUnweightedCentrality,
   createWeaklyConnectedComponents,
+  eigenvectorCentrality,
   estimateBetweenness,
+  estimateEdgeBetweenness,
+  findSimilarNodes,
   maximumFlow,
   minimumSpanningForest,
   optimizeModularity,
@@ -33,6 +38,16 @@ interface Reference {
   readonly weightedPageRank: readonly number[]
   readonly betweenness: readonly number[]
   readonly harmonicReachability: readonly number[]
+  readonly edgeBetweenness: readonly number[]
+  readonly edgeBetweennessBothWays: readonly number[]
+  readonly eigenvector: readonly number[] | null
+  readonly eigenvectorBothWays: readonly number[]
+  readonly similarPairs: readonly (readonly [number, number, number])[]
+  readonly clustering: readonly number[]
+  readonly triangles: readonly number[]
+  readonly averageClustering: number
+  readonly transitivity: number
+  readonly bipartite: boolean
   readonly coreNumber: readonly number[]
   readonly articulationNodes: readonly number[] | null
   readonly bridges: number | null
@@ -132,6 +147,86 @@ describe.each(graphs)('NetworkX agrees on the $name graph', (reference) => {
         reference.betweenness
       )
     ).toBeLessThan(1e-10)
+  })
+
+  it('edges that link groups', () => {
+    for (const [direction, expected] of [
+      ['out', reference.edgeBetweenness],
+      ['both', reference.edgeBetweennessBothWays]
+    ] as const) {
+      const result = estimateEdgeBetweenness(graph, {
+        direction,
+        samples: nodes
+      })
+      expect(result.exact).toBe(true)
+      // Opposite edges share the value of their connection when direction is
+      // ignored. NetworkX has one edge there.
+      const copies = (index: number) =>
+        direction === 'out' || !directed
+          ? 1
+          : reference.edges.filter(([source, target]) => {
+              const [from, to] = reference.edges[index]!
+              return (
+                (source === from && target === to) ||
+                (source === to && target === from)
+              )
+            }).length
+      expect(
+        distance(
+          result.scores.map(
+            ({ betweenness }, index) => betweenness * copies(index)
+          ),
+          expected
+        )
+      ).toBeLessThan(1e-10)
+    }
+  })
+
+  it('eigenvector centrality', () => {
+    for (const [direction, expected] of [
+      ['out', reference.eigenvector],
+      ['both', reference.eigenvectorBothWays]
+    ] as const) {
+      if (expected === null) continue
+      const result = eigenvectorCentrality(graph, {
+        direction,
+        tolerance: 1e-13,
+        maxIterations: 10_000
+      })
+      expect(result.status).toBe('converged')
+      const scores = result.scores.map(({ score }) => score)
+      expect(distance(scores, expected)).toBeLessThan(1e-9)
+    }
+  })
+
+  it('similar neighbors, clustering and two sides', () => {
+    const { pairs } = findSimilarNodes(graph, { maxPairs: nodes ** 2 })
+    const own = pairs
+      .map(({ nodeIds: [a, b], similarity }) => [
+        Number(a),
+        Number(b),
+        Number(similarity.toFixed(12))
+      ])
+      .filter(([a]) => a! < 10)
+      .sort((x, y) => x[0]! - y[0]! || x[1]! - y[1]!)
+    expect(own).toEqual(reference.similarPairs)
+
+    const clustering = analyzeClustering(graph, { projection: 'undirected' })
+    expect(clustering.nodes.map(({ triangles }) => triangles)).toEqual(
+      reference.triangles
+    )
+    expect(
+      distance(
+        clustering.nodes.map(({ coefficient }) => coefficient),
+        reference.clustering
+      )
+    ).toBeLessThan(1e-10)
+    expect(clustering.average).toBeCloseTo(reference.averageClustering, 10)
+    expect(clustering.transitivity).toBeCloseTo(reference.transitivity, 10)
+
+    expect(
+      analyzeBipartite(graph, { projection: 'undirected' }).bipartite
+    ).toBe(reference.bipartite)
   })
 
   it('flow, cores and connectivity', () => {
