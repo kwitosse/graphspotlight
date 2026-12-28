@@ -452,6 +452,10 @@ test('the gallery follows the published chapter order and continues into the nex
     'data-example-id',
     chapters[1].examples[0]
   )
+  // The footer moves down once the graph is there, so a click before misses.
+  await expect(
+    page.locator('canvas[data-graphora-renderer]').first()
+  ).toBeVisible()
   await footer.locator('.chapter-index').click()
   await page.waitForURL(`**/gallery/?task=${chapters[1].id}#examples`)
   await expect(
