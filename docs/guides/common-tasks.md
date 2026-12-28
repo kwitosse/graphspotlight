@@ -883,9 +883,9 @@ function ServiceMapWithList() {
 `GraphRef` without them. The list shares its selection with the graph. See the
 [companion list](../concepts/graph-companion.md) for the TypeScript version.
 
-## Draw nodes as your own React components
+## Draw nodes as your own components
 
-Pass `renderNode` and return any React content. The graph measures it, keeps the
+In React, pass `renderNode` and return any content. The graph measures it, keeps the
 cards apart and ends the edges at their border:
 
 ```tsx
@@ -926,8 +926,36 @@ const renderNode: GraphNodeRender<Service> = ({ label, data, selected }) => (
 - It is made for up to a few hundred nodes. For more, draw the text on the Canvas as
   in the next recipe.
 
-Vue, Svelte and Angular have no such property. Use the next recipe or
-[measured HTML nodes](../concepts/measured-html-nodes.md) there.
+Vue has the `node` slot, Svelte the `node` snippet, and Angular a template with
+`graphspotlightNode`. They work in the same way:
+
+```vue
+<Graph :graph="graph" :layout="layout" style="height: 600px">
+  <template #node="{ label, selected }">
+    <div :class="['card', { selected }]">{{ label }}</div>
+  </template>
+</Graph>
+```
+
+```svelte
+<Graph {graph} {layout}>
+  {#snippet node({ label, selected })}
+    <div class={['card', { selected }]}>{label}</div>
+  {/snippet}
+</Graph>
+```
+
+```html
+<graphspotlight-graph [graph]="graph" [layout]="layout">
+  <ng-template graphspotlightNode let-node>
+    <div class="card" [class.selected]="node.selected">{{ node.label }}</div>
+  </ng-template>
+</graphspotlight-graph>
+```
+
+Rows are `GraphRow` in Vue and Svelte too, and `[graphspotlightRow]="'customer_id'"` in
+Angular. See [Vue](../concepts/vue.md#draw-nodes-with-your-own-components) and
+[Svelte and Angular](../concepts/svelte-angular.md#draw-nodes-with-your-own-components).
 
 ## Draw nodes as cards
 

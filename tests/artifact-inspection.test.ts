@@ -113,7 +113,7 @@ describe('packed public entrypoint inspection', () => {
       const blocks = [
         ...readme.matchAll(/^```\w+\r?\n([\s\S]*?)^```\r?$/gm)
       ].map((match) => match[1].replaceAll('\r\n', '\n').trimEnd())
-      expect(blocks).toHaveLength(2)
+      expect(blocks).toHaveLength(3)
       const window = new Window()
       try {
         const template = window.document.createElement('template')

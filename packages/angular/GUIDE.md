@@ -4,7 +4,7 @@ GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svel
 
 This file holds the rules, a complete starter for Angular and copyable recipes for this version. More documentation: https://graphspotlight.dev/docs/
 
-Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Angular · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Route edges again after a drag · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own React components · Draw nodes as cards · Glide from one layout to another · Arrange only the selected nodes · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
+Sections, to search for when the file is too long to read at once: Before you write code · Packages · Vue, Svelte and Angular starters · Angular · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Route edges again after a drag · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own components · Draw nodes as cards · Glide from one layout to another · Arrange only the selected nodes · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
 
 ## Before you write code
 
@@ -36,9 +36,12 @@ Sections, to search for when the file is too long to read at once: Before you wr
   come back in the same place. In Vue, Svelte and Angular, read the changing
   value before you build the predicate, as shown in the starter. The predicate
   runs later, so a value that is only read inside it does not count as used.
-- For cards made of your own React components, use `renderNode`. Do not build
+- For cards made of your own components, use `renderNode` in React, the `node` slot in
+  Vue, the `node` snippet in Svelte and
+  `<ng-template graphspotlightNode let-node>` in Angular. Do not build
   layers or renderers for them. To connect edges to rows of a card, such as
-  table columns, wrap each row in `GraphRow id="…"` and set `sourceRow` and
+  table columns, wrap each row in `GraphRow id="…"` (Angular:
+  `[graphspotlightRow]`) and set `sourceRow` and
   `targetRow` in the `attributes` of the edge. Do not compute points yourself.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
@@ -1023,9 +1026,9 @@ function ServiceMapWithList() {
 `GraphRef` without them. The list shares its selection with the graph. See the
 [companion list](https://graphspotlight.dev/docs/concepts/graph-companion.html) for the TypeScript version.
 
-### Draw nodes as your own React components
+### Draw nodes as your own components
 
-Pass `renderNode` and return any React content. The graph measures it, keeps the
+In React, pass `renderNode` and return any content. The graph measures it, keeps the
 cards apart and ends the edges at their border:
 
 ```tsx
@@ -1066,8 +1069,36 @@ const renderNode: GraphNodeRender<Service> = ({ label, data, selected }) => (
 - It is made for up to a few hundred nodes. For more, draw the text on the Canvas as
   in the next recipe.
 
-Vue, Svelte and Angular have no such property. Use the next recipe or
-[measured HTML nodes](https://graphspotlight.dev/docs/concepts/measured-html-nodes.html) there.
+Vue has the `node` slot, Svelte the `node` snippet, and Angular a template with
+`graphspotlightNode`. They work in the same way:
+
+```vue
+<Graph :graph="graph" :layout="layout" style="height: 600px">
+  <template #node="{ label, selected }">
+    <div :class="['card', { selected }]">{{ label }}</div>
+  </template>
+</Graph>
+```
+
+```svelte
+<Graph {graph} {layout}>
+  {#snippet node({ label, selected })}
+    <div class={['card', { selected }]}>{label}</div>
+  {/snippet}
+</Graph>
+```
+
+```html
+<graphspotlight-graph [graph]="graph" [layout]="layout">
+  <ng-template graphspotlightNode let-node>
+    <div class="card" [class.selected]="node.selected">{{ node.label }}</div>
+  </ng-template>
+</graphspotlight-graph>
+```
+
+Rows are `GraphRow` in Vue and Svelte too, and `[graphspotlightRow]="'customer_id'"` in
+Angular. See [Vue](https://graphspotlight.dev/docs/concepts/vue.html#draw-nodes-with-your-own-components) and
+[Svelte and Angular](https://graphspotlight.dev/docs/concepts/svelte-angular.html#draw-nodes-with-your-own-components).
 
 ### Draw nodes as cards
 

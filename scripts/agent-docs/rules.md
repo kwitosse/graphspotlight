@@ -28,9 +28,12 @@
   come back in the same place. In Vue, Svelte and Angular, read the changing
   value before you build the predicate, as shown in the starter. The predicate
   runs later, so a value that is only read inside it does not count as used.
-- For cards made of your own React components, use `renderNode`. Do not build
+- For cards made of your own components, use `renderNode` in React, the `node` slot in
+  Vue, the `node` snippet in Svelte and
+  `<ng-template graphspotlightNode let-node>` in Angular. Do not build
   layers or renderers for them. To connect edges to rows of a card, such as
-  table columns, wrap each row in `GraphRow id="…"` and set `sourceRow` and
+  table columns, wrap each row in `GraphRow id="…"` (Angular:
+  `[graphspotlightRow]`) and set `sourceRow` and
   `targetRow` in the `attributes` of the edge. Do not compute points yourself.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue

@@ -130,6 +130,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: PropType<ObstacleRouterOptions | boolean>;
     };
+    selectedRow: {
+        default: undefined;
+        type: PropType<GraphRowTarget | null>;
+    };
     selection: {
         type: PropType<GraphSelectionInput>;
     };
@@ -158,6 +162,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     'update:collapsedGroupIds': (_groupIds: readonly string[]) => boolean;
     'update:collapsedNodeIds': (_nodeIds: readonly GraphId[]) => boolean;
     'update:pinnedNodeIds': (_nodeIds: readonly GraphId[]) => boolean;
+    'update:selectedRow': (_row: GraphRowTarget | null) => boolean;
     'update:selection': (_selection: GraphSelectionState) => boolean;
     canvasClick: (_event: GraphCanvasClickEvent) => boolean;
     contextMenu: (_event: GraphContextMenuEvent<any, any>) => boolean;
@@ -175,6 +180,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     nodeDragStart: (_event: GraphNodeDragEvent<any>) => boolean;
     ready: (_api: GraphExpose<any, any>) => boolean;
     regionChange: (_event: GraphRegionEvent) => boolean;
+    selectedRowChange: (_row: GraphRowTarget | null, _path: GraphRowPath | null) => boolean;
     selectionChange: (_selection: GraphSelectionState, _proposal?: GraphRegionProposal) => boolean;
     viewportChange: (_viewport: ViewportState, _source?: GraphViewportChangeSource) => boolean;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
@@ -296,6 +302,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: PropType<ObstacleRouterOptions | boolean>;
     };
+    selectedRow: {
+        default: undefined;
+        type: PropType<GraphRowTarget | null>;
+    };
     selection: {
         type: PropType<GraphSelectionInput>;
     };
@@ -322,6 +332,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     "onUpdate:collapsedGroupIds"?: ((_groupIds: readonly string[]) => any) | undefined;
     "onUpdate:collapsedNodeIds"?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
     "onUpdate:pinnedNodeIds"?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
+    "onUpdate:selectedRow"?: ((_row: GraphRowTarget | null) => any) | undefined;
     "onUpdate:selection"?: ((_selection: SelectionState) => any) | undefined;
     onCanvasClick?: ((_event: GraphPointerEventBase) => any) | undefined;
     onContextMenu?: ((_event: GraphContextMenuEvent<any, any>) => any) | undefined;
@@ -339,6 +350,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onNodeDragStart?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
     onReady?: ((_api: GraphExpose<any, any>) => any) | undefined;
     onRegionChange?: ((_event: GraphRegionEvent) => any) | undefined;
+    onSelectedRowChange?: ((_row: GraphRowTarget | null, _path: GraphRowPath | null) => any) | undefined;
     onSelectionChange?: ((_selection: SelectionState, _proposal?: GraphRegionProposal | undefined) => any) | undefined;
     onViewportChange?: ((_viewport: ViewportState, _source?: GraphViewportChangeSource | undefined) => any) | undefined;
 }>, {
@@ -359,8 +371,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     makeRoom: boolean;
     pinOnDrag: boolean;
     rerouteOnDrag: ObstacleRouterOptions | boolean;
+    selectedRow: GraphRowTarget | null;
     tooltip: GraphTooltipContent<any, any> | boolean;
-}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+}, GraphSlots, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphCanvasClickEvent @experimental
 type GraphCanvasClickEvent = GraphPointerEventBase;
@@ -1201,6 +1214,16 @@ interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly groupId?: string;
 }
 
+// GraphNodeContent
+interface GraphNodeContent<NodeData = unknown> {
+    readonly id: GraphId;
+    readonly label: string | null;
+    readonly data: NodeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+    readonly pinned: boolean;
+}
+
 // GraphNodeDoubleClickEvent
 interface GraphNodeDoubleClickEvent<N = unknown> {
     readonly nodeId: GraphId;
@@ -1489,6 +1512,44 @@ interface GraphResultListState {
     readonly status: 'empty' | 'error' | 'filtered' | 'idle' | 'pending' | 'ready' | 'stale';
     readonly message: string;
     readonly rows: readonly GraphResultListRow[];
+}
+
+// GraphRow @experimental
+const GraphRow: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    id: {
+        required: true;
+        type: StringConstructor;
+    };
+    selectable: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    id: {
+        required: true;
+        type: StringConstructor;
+    };
+    selectable: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+}>> & Readonly<{}>, {
+    selectable: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphRowPath
+interface GraphRowPath {
+    readonly rows: readonly GraphRowTarget[];
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphRowTarget
+interface GraphRowTarget {
+    readonly nodeId: GraphId;
+    readonly rowId: string;
 }
 
 // GraphSearch @experimental
@@ -1987,6 +2048,12 @@ function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
 ```ts
 // FilterOptions
 type FilterOptions = GraphFilterOptions<any, any>;
+
+// GraphSlots
+type GraphSlots = SlotsType<{
+    default?: () => any;
+    node?: GraphNodeContent<any>;
+}>;
 
 // Item
 type Item = GraphItem<any, any>;
