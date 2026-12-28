@@ -10,6 +10,11 @@ export const MIN_VIEWPORT_RASTER_ITEMS = 50_000
 /** One drawing of an app costs as much as many built-in items. */
 export const MIN_VIEWPORT_RASTER_DRAWINGS = 1_000
 
+/** The layer that holds the elements an app draws instead of nodes. */
+export const CARD_LAYER = 'graphspotlight-node-content'
+/** With fewer items beside cards, painting all of them is as fast. */
+export const MIN_CARD_ITEMS = 100
+
 let tools: LargeGraphTools | undefined
 let loading: Promise<void> | undefined
 

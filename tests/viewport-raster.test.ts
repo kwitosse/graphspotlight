@@ -4,7 +4,9 @@ import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   type RenderNode,
-  type RenderSnapshot
+  type RenderSnapshot,
+  type ViewportState,
+  worldToScreen
 } from '@graphspotlight/renderer'
 import { CanvasViewportRaster } from '../packages/renderer/src/viewport-raster.js'
 
@@ -118,5 +120,107 @@ describe('dense Canvas viewport preview', () => {
       raster.preview(surface, context, snapshot, next, vi.fn(), true)
     ).toBe(true)
     raster.clear()
+  })
+})
+
+describe('a picture that moves with the elements of an app', () => {
+  const setup = () => {
+    vi.useFakeTimers()
+    const element = () => ({
+      style: {} as Record<string, string>,
+      width: 0,
+      height: 0,
+      parentNode: null as unknown,
+      setAttribute() {},
+      append() {},
+      remove() {
+        this.parentNode = null
+      },
+      getContext: () => ({ fillRect() {}, fillStyle: '' })
+    })
+    const made: ReturnType<typeof element>[] = []
+    const surface = {
+      width: 400,
+      height: 200,
+      style: {} as Record<string, string>,
+      ownerDocument: {
+        createElement: () => {
+          made.push(element())
+          return made.at(-1)
+        }
+      },
+      after(frame: { parentNode: unknown }) {
+        frame.parentNode = this
+      }
+    }
+    const { snapshot } = fixture(200)
+    const raster = new CanvasViewportRaster()
+    const paint = vi.fn<(context: unknown, viewport: ViewportState) => void>()
+    const repaint = vi.fn()
+    const move = (x: number, y: number, zoom: number) => {
+      const viewport = { ...snapshot.viewport, center: { x, y }, zoom }
+      const moved = raster.move(
+        surface as unknown as HTMLCanvasElement,
+        snapshot,
+        { ...snapshot, viewport },
+        2,
+        paint,
+        repaint
+      )
+      return { moved, viewport }
+    }
+    return { surface, made, raster, paint, repaint, move }
+  }
+
+  it('puts every point where the camera shows it', () => {
+    const { made, paint, move } = setup()
+    for (const [x, y, zoom] of [
+      [3.3, 1.7, 1],
+      [21.4, -8.9, 1],
+      [14.2, 6.1, 1.183],
+      [-12.7, 3.9, 0.871],
+      [260, 40, 0.5]
+    ]) {
+      const { moved, viewport } = move(x, y, zoom)
+      expect(moved).toBe(true)
+      const [scale, , , , left, top] = made[1].style.transform
+        .slice('matrix('.length, -1)
+        .split(',')
+        .map(Number)
+      const picture = paint.mock.lastCall![1]
+      for (const point of [
+        { x: 0, y: 0 },
+        { x: 37.5, y: -21.25 }
+      ]) {
+        const inPicture = worldToScreen(picture, point)
+        const onPage = worldToScreen(viewport, point)
+        expect(inPicture.x * scale + left).toBeCloseTo(onPage.x, 9)
+        expect(inPicture.y * scale + top).toBeCloseTo(onPage.y, 9)
+      }
+      // No side of the page stays empty.
+      expect(left).toBeLessThanOrEqual(0)
+      expect(top).toBeLessThanOrEqual(0)
+      expect(left + picture.width * scale).toBeGreaterThanOrEqual(200)
+      expect(top + picture.height * scale).toBeGreaterThanOrEqual(100)
+    }
+    // Only the jump at the end leaves the first picture.
+    expect(paint).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives way to an exact picture at rest', () => {
+    const { surface, made, raster, repaint, move } = setup()
+    move(5, 0, 1)
+    expect(surface.style.opacity).toBe('0')
+    vi.advanceTimersByTime(100)
+    move(9, 0, 1)
+    vi.advanceTimersByTime(100)
+    expect(repaint).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(100)
+    expect(repaint).toHaveBeenCalledTimes(1)
+    expect(move(9, 0, 1).moved).toBe(false)
+    raster.clear()
+    expect(surface.style.opacity).toBe('')
+    expect(made[0].parentNode).toBeNull()
+    expect(made[1].width).toBe(0)
   })
 })

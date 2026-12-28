@@ -140,6 +140,53 @@ describe('renderNode', () => {
     expect(card('Orders').style.visibility).toBe('visible')
   })
 
+  it('adds the cards of a large graph in small steps while the camera moves', async () => {
+    // 40 columns that are 100 apart, so that a view of 800 shows a part of them.
+    const nodes = Array.from({ length: 400 }, (_, i) => ({
+      id: `n${i}`,
+      label: `n${i}`,
+      position: { x: (i % 40) * 100, y: Math.floor(i / 40) * 100 }
+    }))
+    await render({
+      graph: { nodes, edges: [] },
+      layout: null,
+      defaultViewport: { center: { x: 400, y: 450 }, zoom: 1 },
+      renderNode: ({ label }) => label
+    })
+    const shown = () => new Set(cards().map(({ textContent }) => textContent))
+    const before = shown()
+    expect(before.size).toBeGreaterThan(50)
+    expect(before.size).toBeLessThan(200)
+    // The steps at rest wait until the test asks for them.
+    const waiting: (() => void)[] = []
+    const { setTimeout: wait } = globalThis
+    vi.stubGlobal('setTimeout', (callback: () => void, delay?: number) =>
+      delay === 32 ? waiting.push(callback) : wait(callback, delay)
+    )
+    const pan = (x: number) =>
+      act(async () => {
+        ref.current!.setViewport({ center: { x, y: 450 } })
+        await new Promise((resolve) => wait(resolve, 60))
+      })
+    await pan(700)
+    const moving = shown()
+    const added = [...moving].filter((id) => !before.has(id))
+    expect(added.length).toBeGreaterThan(0)
+    // At most two frames.
+    expect(added.length).toBeLessThanOrEqual(8)
+    // The others go at rest, when nobody waits for a frame.
+    expect([...before].filter((id) => !moving.has(id))).toEqual([])
+    for (let steps = 0; waiting.length > 0 && steps < 20; steps++)
+      await act(async () => waiting.splice(0).at(-1)!())
+    expect(waiting).toEqual([])
+    expect(shown().has('n173')).toBe(true)
+    expect(shown().has('n160')).toBe(false)
+    // A jump shows everything at once.
+    await pan(3500)
+    expect(shown().has('n195')).toBe(true)
+    expect(shown().has('n170')).toBe(false)
+  })
+
   it('updates content from the state of the app without a layout', async () => {
     const show = (text: string) =>
       render({ renderNode: ({ label }) => `${label} ${text}` })

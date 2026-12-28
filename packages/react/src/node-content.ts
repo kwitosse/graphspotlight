@@ -53,8 +53,15 @@ export interface NodeContentStore<NodeData> {
   readonly subscribe: (listener: () => void) => () => void
   /** Moves the layer with the camera without rendering React. */
   attach(element: HTMLElement | null): void
-  /** Called by the component after React has written the cards. */
-  measured(cards: ReadonlyMap<string, HTMLElement>): void
+  /**
+   * Called by the component after React has written the cards. Reads the sizes
+   * of those that are `resized` or have none yet. Reading all of them would lay
+   * out the page in the middle of a camera move.
+   */
+  measured(
+    cards: ReadonlyMap<string, HTMLElement>,
+    resized?: ReadonlySet<Element>
+  ): void
   /**
    * A new graph drops all sizes, but nothing measures cards that stay the same.
    * Call it before a layout of that graph.
@@ -85,6 +92,11 @@ export interface NodeContentStore<NodeData> {
 /** Above this number, only cards near the visible area are in the document. */
 const MOUNT_ALL_UP_TO = 200
 const OVERSCAN = 200
+/** New cards in one frame while the camera moves. */
+const MOVING_STEP = 4
+/** Cards that come or go at once after that. */
+const RESTING_STEP = 16
+const STEP_DELAY_MS = 32
 
 export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   let cards: readonly Card<NodeData>[] = []
@@ -114,10 +126,48 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     for (const listener of [...listeners]) listener()
   }
 
-  const update = ({
-    snapshot,
-    viewport
-  }: GraphLayerContext<NodeData, unknown>) => {
+  let shownNodes: readonly RenderNode<NodeData>[] | null = null
+  let nextStep: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * While only the camera moves, cards come a few at a time, nearest to the
+   * middle first. The others go when it rests.
+   */
+  const inSteps = (
+    own: readonly RenderNode<NodeData>[],
+    wanted: readonly RenderNode<NodeData>[],
+    isMounted: (key: string) => boolean,
+    distance: (node: RenderNode<NodeData>) => number,
+    isResting: boolean
+  ): readonly RenderNode<NodeData>[] => {
+    const missing = wanted.filter(({ key }) => !isMounted(key))
+    // After a jump, most of the view would be empty.
+    if (missing.length > wanted.length / 2) return wanted
+    const isWanted = new Set(wanted)
+    const leaving = own.filter(
+      (node) => isMounted(node.key) && !isWanted.has(node)
+    )
+    const byDistance = (a: RenderNode<NodeData>, b: RenderNode<NodeData>) =>
+      distance(a) - distance(b)
+    const late = new Set(
+      missing.sort(byDistance).slice(isResting ? RESTING_STEP : MOVING_STEP)
+    )
+    const kept = new Set(
+      isResting ? leaving.sort(byDistance).slice(0, -RESTING_STEP) : leaving
+    )
+    return late.size + kept.size === 0
+      ? wanted
+      : own.filter(
+          (node) => kept.has(node) || (isWanted.has(node) && !late.has(node))
+        )
+  }
+
+  const update = (
+    context: GraphLayerContext<NodeData, unknown>,
+    isResting = false
+  ) => {
+    const { snapshot, viewport } = context
+    clearTimeout(nextStep)
     const { zoom, center, width, height } = viewport
     transform = `matrix(${zoom},0,0,${zoom},${width / 2 - center.x * zoom},${height / 2 - center.y * zoom})`
     if (element) element.style.transform = transform
@@ -133,8 +183,27 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     )
     const wanted = own.length <= MOUNT_ALL_UP_TO ? own : own.filter(near)
     const previous = new Map(cards.map((card) => [card.key, card]))
+    const shown =
+      snapshot.nodes === shownNodes && wanted !== own
+        ? inSteps(
+            own,
+            wanted,
+            (key) => previous.has(key),
+            ({ position }) =>
+              Math.max(
+                Math.abs(position.x - center.x) / width,
+                Math.abs(position.y - center.y) / height
+              ),
+            isResting
+          )
+        : wanted
+    shownNodes = snapshot.nodes
+    // The next frame of a movement comes before that. At rest, only the cards
+    // are missing, so the canvas needs no paint.
+    if (shown !== wanted)
+      nextStep = setTimeout(() => update(context, true), STEP_DELAY_MS)
     publish(
-      wanted.map((node) => {
+      shown.map((node) => {
         const next: Card<NodeData> = {
           key: node.key,
           id: node.id,
@@ -212,7 +281,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
           : { nodeId, rowId }
       )
     },
-    measured(next) {
+    measured(next, resized) {
       elements = next
       if (!engine) return
       rows?.measure()
@@ -225,9 +294,10 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       const updates: { id: GraphId; width: number; height: number }[] = []
       for (const [key, card] of elements) {
         const id = ids.get(key)
+        const old = known.get(key)
+        if (old && !resized?.has(card)) continue
         // Offsets are free of the camera zoom. A hidden page has no sizes.
         const { offsetWidth: width, offsetHeight: height } = card
-        const old = known.get(key)
         if (
           id !== undefined &&
           width > 0 &&
@@ -280,6 +350,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       )
       return () => {
         stopListening()
+        clearTimeout(nextStep)
         handle.dispose()
         if (engine !== nextEngine) return
         engine = null
@@ -433,7 +504,9 @@ export function NodeContent<NodeData>({
   )
   React.useEffect(() => {
     if (typeof ResizeObserver === 'undefined') return
-    const current = new ResizeObserver(() => store.measured(elements))
+    const current = new ResizeObserver((entries) =>
+      store.measured(elements, new Set(entries.map(({ target }) => target)))
+    )
     observer.current = current
     for (const element of elements.values()) current.observe(element)
     return () => {
