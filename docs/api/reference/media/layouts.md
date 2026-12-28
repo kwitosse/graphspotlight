@@ -242,10 +242,23 @@ view and never overlap, but more lines run behind them:
 ```
 
 It works the same in Vue, Svelte and Angular. To change it later, arrange the
-graph again:
+graph again, here with a button in React:
 
-```ts
-await graphRef.current?.runLayout({ compactness: 1, animate: true })
+```tsx
+import { useRef } from 'react'
+import { Graph, type GraphRef } from '@graphspotlight/react'
+
+function Team() {
+  const view = useRef<GraphRef>(null)
+  const tighten = () =>
+    view.current?.runLayout({ compactness: 1, animate: true })
+  return (
+    <>
+      <button onClick={tighten}>Closer together</button>
+      <Graph ref={view} graph={graph} />
+    </>
+  )
+}
 ```
 
 In your own code, use `createInitialLayout({ compactness: 0.5 })`. A graph with
