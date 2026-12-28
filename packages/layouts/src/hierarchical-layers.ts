@@ -2,7 +2,7 @@ import type { Point } from '@graphspotlight/core'
 import type { graphlib } from '@dagrejs/dagre'
 
 import { placeAcross } from './hierarchical-across.js'
-import type { Work } from './slices.js'
+import { isDue, type Work } from './slices.js'
 
 /** A node of the picture, or a place that an edge takes on its way. */
 interface LayerNode {
@@ -76,7 +76,7 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
       height: horizontal ? width : height
     })
   }
-  yield
+  if (isDue()) yield
   const nodes = [...inputs.values()]
   const loops = new Map<LayerNode, EdgeLabel[]>()
   const forward: LayerEdge[] = []
@@ -100,18 +100,18 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
       })
   }
 
-  yield
+  if (isDue()) yield
   const edges = withoutCycles(nodes, forward)
-  yield
+  if (isDue()) yield
   yield* rankConnected(nodes, edges, steps.rank)
-  yield
+  if (isDue()) yield
   const { places, steps: links, ways } = splitLongEdges(edges, horizontal)
   const all = [...nodes, ...places]
-  yield
+  if (isDue()) yield
   const layered = asGraph(all, links)
-  yield
+  if (isDue()) yield
   yield* steps.order(layered)
-  yield
+  if (isDue()) yield
   const layers = toLayers(all)
   const loopPlaces = insertLoops(layers, loops)
 
@@ -126,7 +126,7 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
     nodeGap: nodesep,
     edgeGap: edgesep
   })
-  yield
+  if (isDue()) yield
 
   // Back to the direction of the picture, with the left upper corner at zero.
   const turn = ({ x, y }: Point): Point => {
@@ -159,7 +159,7 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
     output.rank = node.rank
     output.order = node.order
   }
-  yield
+  if (isDue()) yield
   for (const { edge, places } of ways) {
     const points = places.map((place) => move(turn(place)))
     const [source, target] = [edge.source, edge.target].map((node) =>

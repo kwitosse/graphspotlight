@@ -73,7 +73,7 @@ import {
   type HierarchicalRuleOptions,
   type NodeRules
 } from './hierarchical-rules.js'
-import { runAtOnce, runInSlices, type Work } from './slices.js'
+import { isDue, runAtOnce, runInSlices, type Work } from './slices.js'
 
 export const DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION = 'TB'
 export const DEFAULT_HIERARCHICAL_LAYOUT_RANK_SPACING = 80
@@ -315,7 +315,7 @@ export class HierarchicalLayout<
       return routeRequest === 'ignore' ? result : withRoutes(result, [])
     }
 
-    yield
+    if (isDue()) yield
     const groups = createGroupTree(context?.groups, snapshot.nodes)
     const labels = labelRoom(context?.labelSizes)
     const horizontal =
@@ -355,7 +355,7 @@ export class HierarchicalLayout<
       })
     }
 
-    yield
+    if (isDue()) yield
     const previous = this.options.keepOrder
       ? readPreviousPicture(
           context?.previousPositions,
@@ -373,7 +373,7 @@ export class HierarchicalLayout<
         : [snapshot]
     const arranged: ArrangedPart[] = []
     for (const part of parts) {
-      yield
+      if (isDue()) yield
       arranged.push(
         yield* this.arrange(
           part,
@@ -389,7 +389,7 @@ export class HierarchicalLayout<
         )
       )
     }
-    yield
+    if (isDue()) yield
     const partGap = (this.options.nodeSpacing + this.options.rankSpacing) / 2
     if (previous !== undefined) placeLikeBefore(arranged, previous, partGap)
     else if (arranged.length > 1) packParts(arranged, partGap)
@@ -563,7 +563,7 @@ export class HierarchicalLayout<
       nodesep: nodeSpacing,
       edgesep: edgeSpacing
     })
-    yield
+    if (isDue()) yield
     for (const { key } of nodes) {
       const { width, height } = boxes.get(key)!
       const room = details?.rooms.get(key)
@@ -593,7 +593,7 @@ export class HierarchicalLayout<
       })
     )
     const fans = countLabeledEdges(edges, labels)
-    yield
+    if (isDue()) yield
     /**
      * How much the gap between two rows has to grow for a label that must stay
      * clear of the name below the upper node. Edges that meet at a node only
@@ -626,7 +626,7 @@ export class HierarchicalLayout<
       return distance - rankSpacing - (upper.height + lower.height) / 2
     }
     for (const edge of edges) {
-      yield
+      if (isDue()) yield
       // Dagre only knows edges between two layers.
       if (isLevel(edge)) continue
       const pair = directedPair(edge)
@@ -656,7 +656,7 @@ export class HierarchicalLayout<
       )
     }
 
-    yield
+    if (isDue()) yield
     if (groups !== undefined) nestGroups(graph, groups)
 
     const inputIndexes = new Map(
@@ -710,7 +710,7 @@ export class HierarchicalLayout<
       only.y = only.height / 2
     }
 
-    yield
+    if (isDue()) yield
     const mainPath =
       rules?.mainPath.filter((key) => inPart(key) !== undefined) ?? []
     const isMoved = groups !== undefined || mainPath.length > 1
@@ -762,7 +762,7 @@ export class HierarchicalLayout<
       })
     )
 
-    yield
+    if (isDue()) yield
     const diameter =
       2 * Math.min(UNMEASURED_NODE_RADIUS, nodeSpacing / 3, rankSpacing / 5)
     const unmeasured = { width: diameter, height: diameter }
@@ -837,7 +837,7 @@ export class HierarchicalLayout<
         const routes = yield* routeRankedEdges(ranked, between, options)
         return { routes, shift: () => 0 }
       }
-      yield
+      if (isDue()) yield
       const rows = wrap
         ? yield* wrapRows(
             rankedBoxes,
@@ -887,7 +887,7 @@ export class HierarchicalLayout<
         ])
     }
 
-    yield
+    if (isDue()) yield
     if (hasBlocks) {
       const allRoutes = new Map(routes)
       for (const block of blocks) {

@@ -1,4 +1,4 @@
-import type { Work } from './slices.js'
+import { isDue, type Work } from './slices.js'
 
 /** The nodes as numbers, with the values that decide how close they can get. */
 export interface TightenInput {
@@ -61,7 +61,7 @@ export function* tighten(
     to[edge] = right
     value[edge] = distance
   })
-  yield
+  if (isDue()) yield
   const { offsets, items: edgesAt } = incidence(count, from, to)
   const isLink = (edge: number) => edge < linkCount
   const otherEnd = (edge: number, node: number) =>
@@ -202,7 +202,7 @@ export function* tighten(
     group[a] = b
     join(edge)
   }
-  yield
+  if (isDue()) yield
   const waiting: number[] = []
   for (let node = 0; node < count; node += 1)
     if (find(node) === node) waiting.push(node)
@@ -210,7 +210,7 @@ export function* tighten(
   for (let next = 0; trees > 1; next += 1) {
     const root = waiting[next]
     if (find(root) !== root) continue
-    yield
+    if (isDue()) yield
     collect(root)
     let slope = 0
     for (const node of branch) slope += sum[node]
@@ -286,7 +286,7 @@ export function* tighten(
     addUp(otherEnd(entering, top), sum[top])
   }
   while (work < limit) {
-    yield
+    if (isDue()) yield
     let steepest = -TINY
     let top = -1
     for (let node = 0; node < count; node += 1) {
@@ -319,7 +319,7 @@ export function* tighten(
         Math.abs(slopeOf(node, direction)) > TINY
       )
         continue
-      yield
+      if (isDue()) yield
       const start = x[node]
       const entering = move(node, direction, 0)
       if (entering === -1) return

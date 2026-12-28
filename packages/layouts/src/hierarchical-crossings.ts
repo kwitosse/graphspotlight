@@ -1,4 +1,4 @@
-import type { Work } from './slices.js'
+import { isDue, type Work } from './slices.js'
 
 /** What the search for an order needs to know about a layered graph. */
 export interface Layers {
@@ -46,7 +46,7 @@ const MAX_SIFT_WORK = 30_000_000
  */
 export function* findOrder(layers: Layers): Work<number[][]> {
   const levels = yield* createLevels(layers)
-  yield
+  if (isDue()) yield
   const { count, rankCount, rank, isActive, up, down } = levels
   /** Place of a node in its rank. */
   const place = new Int32Array(count)
@@ -63,7 +63,7 @@ export function* findOrder(layers: Layers): Work<number[][]> {
   }
   starts.sort((a, b) => a.crossings - b.crossings)
   const sift = createSifting(levels, starts[0].ranks)
-  yield
+  if (isDue()) yield
   let best = starts[0]
   for (const { ranks } of starts.slice(0, FINALISTS)) {
     if (!(yield* sift(ranks))) break
@@ -80,7 +80,7 @@ export function* findOrder(layers: Layers): Work<number[][]> {
   ): Work<{ ranks: number[][]; crossings: number }> {
     const fromTop = start % 2 === 0
     const ranks = firstOrder(start, fromTop)
-    yield
+    if (isDue()) yield
     remember(ranks)
     const copy = () => ranks.map((nodes) => [...nodes])
     let best = { ranks: copy(), crossings: countCrossings(ranks) }
@@ -90,7 +90,7 @@ export function* findOrder(layers: Layers): Work<number[][]> {
       pass < MAX_SWEEPS && idle < PATIENCE && best.crossings > 0;
       pass++
     ) {
-      yield
+      if (isDue()) yield
       const isDown = pass % 2 === 0
       const isTurned = pass % 4 >= 2
       for (let step = 1; step < rankCount; step++)
@@ -100,9 +100,9 @@ export function* findOrder(layers: Layers): Work<number[][]> {
           !fromTop,
           isTurned
         )
-      yield
+      if (isDue()) yield
       yield* exchange(ranks, isTurned)
-      yield
+      if (isDue()) yield
       const crossings = countCrossings(ranks)
       idle = crossings < best.crossings * CLEARLY_BETTER ? 0 : idle + 1
       if (crossings < best.crossings) best = { ranks: copy(), crossings }
@@ -208,7 +208,7 @@ export function* findOrder(layers: Layers): Work<number[][]> {
     const isOpen = new Uint8Array(rankCount).fill(1)
     let isBetter = true
     for (let round = 0; isBetter && round < MAX_EXCHANGES; round++) {
-      yield
+      if (isDue()) yield
       isBetter = false
       for (let at = 0; at < rankCount; at++) {
         if (!isOpen[at]) continue
@@ -386,13 +386,13 @@ function* createLevels({
     down[source].push([to, weight])
     up[to].push([source, weight])
   }
-  yield
+  if (isDue()) yield
   const toLinks = (list: readonly [number, number][]): Links => ({
     others: Int32Array.from(list, ([other]) => other),
     weights: Float64Array.from(list, ([, weight]) => weight)
   })
   const upLinks = up.map(toLinks)
-  yield
+  if (isDue()) yield
   return {
     count,
     rankCount: isHalved ? (rankCount + 1) >> 1 : rankCount,
@@ -508,7 +508,7 @@ function createSifting(
       for (let block = 0; block < size; block++) {
         if (work > MAX_SIFT_WORK) return total
         if (!isOpen(block)) continue
-        yield
+        if (isDue()) yield
         total += move(block)
         triedAt[block] = clock
       }
@@ -536,7 +536,7 @@ function createSifting(
     const kept = state.map((values) => values.slice())
     let keptClock = clock
     for (let fails = 0; fails < MAX_SHAKES && work < limit;) {
-      yield
+      if (isDue()) yield
       const near = gaps[Math.floor(nextRandom() * (rankCount - 1))].blocks
       let change = 0
       for (let count = 0; count < SHAKEN; count++)

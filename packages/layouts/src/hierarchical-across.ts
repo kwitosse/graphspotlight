@@ -1,5 +1,5 @@
 import { tighten } from './hierarchical-tighten.js'
-import type { Work } from './slices.js'
+import { isDue, type Work } from './slices.js'
 
 /** A node with its place in a rank. */
 export interface PlacedNode {
@@ -50,7 +50,7 @@ export function* placeAcross<Node extends PlacedNode>(
   const to = Int32Array.from(links, ({ target }) => indexes.get(target)!)
   const above = groupBy(count, to, from)
   const below = groupBy(count, from, to)
-  yield
+  if (isDue()) yield
   const isDummy = Uint8Array.from(nodes, (node) => Number(node.isDummy))
   const half = Float64Array.from(nodes, ({ width }) => width / 2)
   const halfGap = Float64Array.from(
@@ -66,7 +66,7 @@ export function* placeAcross<Node extends PlacedNode>(
   for (const downward of [true, false]) {
     const sorted = downward ? rows : [...rows].reverse()
     for (const leftward of [true, false]) {
-      yield
+      if (isDue()) yield
       const ordered = leftward
         ? sorted
         : sorted.map((row) => row.slice().reverse())
@@ -77,7 +77,7 @@ export function* placeAcross<Node extends PlacedNode>(
     }
   }
   alignPictures(pictures, half)
-  yield
+  if (isDue()) yield
 
   const values = new Float64Array(4)
   nodes.forEach((node, index) => {
@@ -118,7 +118,7 @@ function* shorten(
       0
     )
   const before = length()
-  yield
+  if (isDue()) yield
   yield* tighten(
     {
       count: nodes.length,

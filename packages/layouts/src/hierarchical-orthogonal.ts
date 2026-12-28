@@ -14,7 +14,7 @@ import {
   type RankedRouteOptions,
   type Spot
 } from './hierarchical-routes.js'
-import type { Work } from './slices.js'
+import { isDue, type Work } from './slices.js'
 
 /** What a route accepts to save one sideways step, in world units. */
 const STEP_COST = 150
@@ -84,7 +84,7 @@ export function* routeOrthogonalEdges(
       half: (horizontal ? bodySize.height : bodySize.width) / 2
     })
   }
-  yield
+  if (isDue()) yield
   const ranks = collectRanks([...nodes.values()])
   const gaps = ranks.map(({ boxes: row }) => freeGaps(row))
   const spacing = Math.min(MAX_LANE_SPACING, edgeSpacing)
@@ -148,7 +148,7 @@ export function* routeOrthogonalEdges(
   /** Where routes pass each rank, in order. */
   const used = ranks.map((): number[] => [])
   const trunks = ranks.map(() => new Map<string, Trunk>())
-  yield
+  if (isDue()) yield
   const plan = (job: (typeof jobs)[number]) => {
     const { edge, source, target, first, last, lane, alone } = job
     const start = source.center.across + lane
@@ -170,7 +170,7 @@ export function* routeOrthogonalEdges(
   }
   const planned: ReturnType<typeof plan>[] = []
   for (const job of jobs) {
-    yield
+    if (isDue()) yield
     planned.push(plan(job))
   }
 
@@ -240,7 +240,7 @@ export function* routeOrthogonalEdges(
   const shifts = [0]
   const trackPlace: ((track: number) => number)[] = []
   for (const [gap, rank] of ranks.entries()) {
-    yield
+    if (isDue()) yield
     const next = ranks[gap + 1]
     const room = next ? next.start - rank.end : rankSpacing - 2 * rankClearance
     const count = assignTracks([...trunks[gap].values()], spacing)
@@ -250,7 +250,7 @@ export function* routeOrthogonalEdges(
     const middle = shifts[gap] + rank.end + wanted / 2
     trackPlace.push((track) => middle + (track - (count - 1) / 2) * distance)
   }
-  yield
+  if (isDue()) yield
 
   const point = (along: number, across: number): Point =>
     horizontal ? { x: along, y: across } : { x: across, y: along }

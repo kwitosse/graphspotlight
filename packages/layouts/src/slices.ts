@@ -3,7 +3,17 @@ import { createLayoutAbortError } from './abort-error.js'
 /** How long the work may keep the page busy before it lets others go first. */
 const WORK_SLICE_MS = 10
 
-/** Work that says after every short step that it can wait. */
+/**
+ * When the running work should let others go first. A pause passes through all
+ * the functions around it, so the work asks `isDue` before each one.
+ */
+let sliceEnd = Infinity
+
+/** Whether the work has kept the page busy for long enough. */
+export const isDue = (): boolean =>
+  sliceEnd !== Infinity && performance.now() >= sliceEnd
+
+/** Work that pauses after a short step when `isDue` says so. */
 export type Work<Result = void> = Generator<void, Result>
 
 /** Runs the work, and lets the page do something else after every slice. */
@@ -12,22 +22,37 @@ export async function runInSlices<Result>(
   signal: AbortSignal | undefined,
   cancelled: string
 ): Promise<Result> {
-  let sliceEnd = performance.now() + WORK_SLICE_MS
+  let end = performance.now() + WORK_SLICE_MS
   for (;;) {
     if (signal?.aborted) throw createLayoutAbortError(cancelled, 'cancelled')
-    const step = work.next()
+    const step = runUntil(end, work)
     if (step.done) return step.value
-    if (performance.now() < sliceEnd) continue
+    // Some work also pauses without asking.
+    if (performance.now() < end) continue
     await nextTask()
-    sliceEnd = performance.now() + WORK_SLICE_MS
+    end = performance.now() + WORK_SLICE_MS
   }
 }
 
 /** Runs the work without a break. */
 export function runAtOnce<Result>(work: Work<Result>): Result {
   for (;;) {
-    const step = work.next()
+    const step = runUntil(Infinity, work)
     if (step.done) return step.value
+  }
+}
+
+/** Work can start other work, so the end of its own slice comes back. */
+function runUntil<Result>(
+  end: number,
+  work: Work<Result>
+): IteratorResult<void, Result> {
+  const outer = sliceEnd
+  sliceEnd = end
+  try {
+    return work.next()
+  } finally {
+    sliceEnd = outer
   }
 }
 

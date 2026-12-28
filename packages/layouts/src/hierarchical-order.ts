@@ -7,7 +7,7 @@ import {
   withoutContradictions,
   type RulePair
 } from './hierarchical-rules.js'
-import type { Work } from './slices.js'
+import { isDue, type Work } from './slices.js'
 
 /** Edge visits that the search may take. This bounds its time on any device. */
 const MAX_WORK = 300_000
@@ -73,7 +73,7 @@ export function* orderRanks(
     const target = edge && inputIndex(edge.w)
     wanted[index] = own ?? target ?? count + index
   })
-  yield
+  if (isDue()) yield
   const above: Link[][] = keys.map(() => [])
   const below: Link[][] = keys.map(() => [])
   const edges: [number, number, number][] = []
@@ -86,7 +86,7 @@ export function* orderRanks(
     edges.push([from, to, weight])
   }
 
-  yield
+  if (isDue()) yield
   /** Neighbors on the same rank. */
   const beside: number[][] | undefined =
     rules && rules.level.length > 0 ? keys.map(() => []) : undefined
@@ -109,13 +109,13 @@ export function* orderRanks(
   }
   const fixed = new Set(pairs.flat().map(([a, b]) => a * count + b))
 
-  yield
+  if (isDue()) yield
   const place = new Int32Array(count)
   const inputOrder = Array.from({ length: count }, (_, index) => index).sort(
     (a, b) => wanted[a] - wanted[b] || a - b
   )
   for (const links of below) links.sort(([a], [b]) => wanted[a] - wanted[b])
-  yield
+  if (isDue()) yield
   let work = 0
   let random = 1
   if (previousPlace !== undefined) {
@@ -137,7 +137,7 @@ export function* orderRanks(
   }
   const isFree = beside === undefined && fixed.size === 0
   const first = firstOrder(inputOrder)
-  yield
+  if (isDue()) yield
   let best = yield* improve(first, false, isFree ? FIRST_SWEEPS : MAX_SWEEPS)
   if (isFree && best.crossings > 0) {
     const ranks = yield* findOrder({
@@ -148,10 +148,10 @@ export function* orderRanks(
       edges,
       wanted
     })
-    yield
+    if (isDue()) yield
     remember(ranks)
     const crossings = countCrossings(ranks)
-    yield
+    if (isDue()) yield
     if (crossings < best.crossings) best = { ranks, crossings }
   } else
     // `findOrder` knows no rules, so more starts have to do.
@@ -178,9 +178,9 @@ export function* orderRanks(
   let chosen: readonly (readonly number[])[] = []
   let fewest = Infinity
   for (const candidate of candidates) {
-    yield
+    if (isDue()) yield
     const settled = yield* settle(candidate)
-    yield
+    if (isDue()) yield
     const turned = countTurned(settled)
     if (turned >= fewest) continue
     fewest = turned
@@ -234,7 +234,7 @@ export function* orderRanks(
   ): Work<Candidate> {
     remember(ranks)
     let crossings = countCrossings(ranks)
-    yield
+    if (isDue()) yield
     let found: Candidate = { ranks: ranks.map((rank) => [...rank]), crossings }
     let idle = 0
     for (
@@ -245,12 +245,12 @@ export function* orderRanks(
       const down = sweep % 2 === 0
       const links = down ? above : below
       for (let step = 1; step < rankCount; step++) {
-        yield
+        if (isDue()) yield
         const rank = ranks[down ? step : rankCount - 1 - step]
         sortByNeighbors(rank, links, reverseTies && sweep % 4 >= 2)
       }
       for (const rank of ranks) yield* exchange(rank)
-      yield
+      if (isDue()) yield
       crossings = countCrossings(ranks)
       if (crossings < found.crossings) {
         found = { ranks: ranks.map((rank) => [...rank]), crossings }
@@ -364,7 +364,7 @@ export function* orderRanks(
     )
     let improved = true
     for (let round = 0; improved && round < rank.length; round++) {
-      yield
+      if (isDue()) yield
       improved = false
       for (let at = 1; at < rank.length; at++) {
         const left = rank[at - 1]

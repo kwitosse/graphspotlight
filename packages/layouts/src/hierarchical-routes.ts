@@ -1,5 +1,5 @@
 import type { Point } from '@graphspotlight/core'
-import type { Work } from './slices.js'
+import { isDue, type Work } from './slices.js'
 
 /** World units between a route and a node, unless the spacing is smaller. */
 export const MAX_CLEARANCE = 10
@@ -137,7 +137,7 @@ export function* routeRankedEdges(
         : obstacle(center, bodySize, margin, margin)
     )
   }
-  yield
+  if (isDue()) yield
   const ranks = collectRanks([...obstacles.values()])
   const bodyRanks = collectRanks(bodies)
 
@@ -156,7 +156,7 @@ export function* routeRankedEdges(
   /** Edges that pass a rank, with the way that the order of the ranks gave. */
   const long: OwnWay[] = []
   for (const edge of edges) {
-    yield
+    if (isDue()) yield
     if (!edge.points || edge.sourceKey === edge.targetKey) continue
     const [from, to] = [edge.sourceKey, edge.targetKey].map((key) =>
       obstacles.get(key)
@@ -227,7 +227,7 @@ export function* routeRankedEdges(
   /** Where edges pass each rank, in order. */
   const used = ranks.map((): number[] => [])
   for (const { route } of lines) {
-    yield
+    if (isDue()) yield
     passRanks(route.points, true)
   }
   // Short routes have the fewest ways to go, so they choose first.
@@ -237,7 +237,7 @@ export function* routeRankedEdges(
   )
   let added = 0
   for (const { line, job } of bent) {
-    yield
+    if (isDue()) yield
     passRanks(line.route.points, false)
     const rivals = rivalsOf(line, job)
     const points = cutCorners(shortestWay(job), job)
@@ -261,7 +261,7 @@ export function* routeRankedEdges(
     passRanks(line.route.points, true)
   }
   for (const edge of long) {
-    yield
+    if (isDue()) yield
     takeOwnWay(edge)
   }
   const drawn = new Map(

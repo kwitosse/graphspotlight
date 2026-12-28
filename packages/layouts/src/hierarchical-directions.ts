@@ -5,7 +5,7 @@ import {
 } from '@graphspotlight/core'
 
 import { createGroupTree, type GroupBranch } from './hierarchical-groups.js'
-import type { Work } from './slices.js'
+import { isDue, type Work } from './slices.js'
 import type { HierarchicalLayoutDirection } from './hierarchical.js'
 import type {
   LayoutEdgeRoute,
@@ -179,7 +179,7 @@ export function* arrangeTurnedGroups(
 
   const boxes: Box[] = []
   for (const [index, group] of turned.entries()) {
-    yield
+    if (isDue()) yield
     const key = `group ${index} ${group.id}\u0000`
     const result = yield* options.inside(
       part(input, group.nodeKeys),

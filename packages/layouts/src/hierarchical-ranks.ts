@@ -1,6 +1,6 @@
 import type { graphlib } from '@dagrejs/dagre'
 
-import { runAtOnce, type Work } from './slices.js'
+import { isDue, runAtOnce, type Work } from './slices.js'
 
 /** What the rank of a node depends on besides its edges. */
 export interface RankRules {
@@ -91,7 +91,7 @@ export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
   const outflow = new Float64Array(count)
   let idleSteps = 0
   for (;;) {
-    yield
+    if (isDue()) yield
     walkTree()
     // The steepest step usually needs the fewest steps. After many steps that
     // move nothing, only the first one is sure not to run in a circle.
@@ -177,7 +177,7 @@ export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
     }
     add(0)
     while (members.length < count) {
-      yield
+      if (isDue()) yield
       let closest = -1
       for (let edge = 0; edge < from.length; edge++)
         if (
