@@ -455,15 +455,11 @@ function createSifting(
 
   const order = new Int32Array(size)
   const column = new Int32Array(size)
-  // Most blocks are in other ranks than the one that moves. Only those that its
-  // edges can meet count, numbered from left to right as slots.
-  const slotOf = new Int32Array(size)
-  const metBy = new Int32Array(size).fill(-1)
   const near: Int32Array[] = []
-  const columns = new Int32Array(size)
-  /** How the crossings change from the place before a slot to the next one. */
+  const isTaken = new Uint8Array(size)
+  /** How the crossings change from the place before a column to the next one. */
   const change = new Float64Array(size + 2)
-  /** Weight of the neighbors before a slot. */
+  /** Weight of the neighbors before a column. */
   const before = new Float64Array(size + 2)
   let clock = 1
   const movedAt = new Int32Array(rankCount)
@@ -509,7 +505,7 @@ function createSifting(
         if (work > MAX_SIFT_WORK) return total
         if (!isOpen(block)) continue
         if (isDue()) yield
-        total += move(block)
+        total += improve(block)
         triedAt[block] = clock
       }
       if (total === before) break
@@ -540,7 +536,7 @@ function createSifting(
       const near = gaps[Math.floor(nextRandom() * (rankCount - 1))].blocks
       let change = 0
       for (let count = 0; count < SHAKEN; count++)
-        change += move(
+        change += place(
           near[Math.floor(nextRandom() * near.length)],
           nextRandom()
         )
@@ -569,68 +565,88 @@ function createSifting(
   }
 
   /**
-   * Moves a block to the column with the fewest crossings, or to the one at
-   * `share` of the width. Returns the change in crossings.
+   * Moves a block to the place with the fewest crossings. Returns the change in
+   * crossings.
    */
-  function move(block: number, share?: number): number {
-    const nodes = blocks[block]
-    const top = nodes[0]
-    const bottom = nodes[nodes.length - 1]
+  function improve(block: number): number {
     const old = column[block]
-    let slots = 0
-    let low = size
-    let high = 0
-    for (const other of (near[block] ??= blocksNear(block))) {
-      metBy[other] = block
+    // Of equal places, the closest one keeps the picture calm.
+    let crossings = countChanges(block)
+    let left = old
+    let fewestLeft = Infinity
+    for (let at = 0; at <= old; at++) {
+      crossings += change[at]
+      if (crossings <= fewestLeft) {
+        fewestLeft = crossings
+        left = at
+      }
+    }
+    const atOld = crossings
+    let right = old
+    let fewestRight = Infinity
+    for (let at = old + 1; at <= size; at++) {
+      crossings += change[at]
+      if (crossings < fewestRight) {
+        fewestRight = crossings
+        right = at - 1
+      }
+    }
+    change.fill(0)
+    const fewest = Math.min(fewestLeft, fewestRight)
+    if (fewest >= atOld) return 0
+    const goesLeft =
+      fewestLeft < fewestRight ||
+      (fewestLeft === fewestRight && isCloser(block, left, right))
+    moveTo(block, goesLeft ? left : right)
+    return fewest - atOld
+  }
+
+  /** Whether fewer blocks that matter are on the way to the left. */
+  function isCloser(block: number, left: number, right: number): boolean {
+    const old = column[block]
+    let difference = 0
+    for (const other of nearTo(block)) {
       const at = column[other]
-      columns[slots++] = at
-      if (at < low) low = at
-      if (at > high) high = at
+      if (at >= left && at < old) difference++
+      else if (at > old && at <= right) difference--
     }
-    // A look at every column between them is faster than sorting many.
-    if (slots * 8 > high - low) {
-      slots = 0
-      for (let at = low; at <= high; at++)
-        if (metBy[order[at]] === block) columns[slots++] = at
-    } else columns.subarray(0, slots).sort()
+    return difference <= 0
+  }
+
+  /**
+   * Moves a block to the place at `share` of the width. Returns the change in
+   * crossings.
+   */
+  function place(block: number, share: number): number {
+    const near = nearTo(block)
+    const old = column[block]
     let oldSlot = 0
-    for (let slot = 0; slot < slots; slot++) {
-      const other = order[columns[slot]]
-      slotOf[other] = slot
-      metBy[other] = -1
-      if (columns[slot] < old) oldSlot++
+    for (const other of near) {
+      isTaken[column[other]] = 1
+      if (column[other] < old) oldSlot++
     }
+    const slot = Math.floor(share * (near.length + 1))
+    let to = -1
+    // The block goes right before or right after another one.
+    for (let left = slot < oldSlot ? slot + 1 : slot; left > 0;)
+      left -= isTaken[++to]
+    isTaken.fill(0)
+    if (slot === oldSlot) return 0
+    countChanges(block)
+    const [from, until] = to < old ? [to + 1, old] : [old + 1, to + 1]
+    let difference = 0
+    for (let at = from; at <= until; at++) difference += change[at]
+    change.fill(0)
+    moveTo(block, to)
+    return to < old ? -difference : difference
+  }
 
-    change.fill(0, 0, slots + 2)
-    addEnd(up[top], rank[top] - 1, block, true, slots)
-    addEnd(down[bottom], rank[bottom], block, false, slots)
-    for (let at = 0; at + 1 < nodes.length; at++)
-      addInside(rank[nodes[at]], block, down[nodes[at]].weights[0])
-    work += 4 * slots
+  function nearTo(block: number): Int32Array {
+    return (near[block] ??= blocksNear(block))
+  }
 
-    let crossings = 0
-    let atOld = 0
-    let fewest = Infinity
-    let best = share === undefined ? oldSlot : Math.floor(share * (slots + 1))
-    for (let slot = 0; slot <= slots; slot++) {
-      crossings += change[slot]
-      if (slot === oldSlot) atOld = crossings
-      if (share !== undefined) {
-        if (slot === best) fewest = crossings
-        continue
-      }
-      // Of equal places, the closest one keeps the picture calm.
-      if (
-        crossings < fewest ||
-        (crossings === fewest &&
-          Math.abs(slot - oldSlot) < Math.abs(best - oldSlot))
-      ) {
-        fewest = crossings
-        best = slot
-      }
-    }
-    if (best === oldSlot || (share === undefined && fewest >= atOld)) return 0
-    const to = best < oldSlot ? columns[best] : columns[best - 1]
+  function moveTo(block: number, to: number): void {
+    const old = column[block]
     const step = to < old ? -1 : 1
     for (let at = old; at !== to; at += step) {
       order[at] = order[at + step]
@@ -639,51 +655,88 @@ function createSifting(
     order[to] = block
     column[block] = to
     clock++
-    for (const node of nodes) movedAt[rank[node]] = clock
-    return fewest - atOld
+    for (const node of blocks[block]) movedAt[rank[node]] = clock
   }
 
-  /** Crossings of the edges that lead from one end of a block to others. */
+  /**
+   * Fills `change` for a block: how its crossings change from the place before
+   * a column to the next one. Returns those at the far left as `base`.
+   */
+  function countChanges(block: number): number {
+    const nodes = blocks[block]
+    const top = nodes[0]
+    const bottom = nodes[nodes.length - 1]
+    const base =
+      addEnd(up[top], rank[top] - 1, block, true) +
+      addEnd(down[bottom], rank[bottom], block, false)
+    for (let at = 0; at + 1 < nodes.length; at++)
+      addInside(rank[nodes[at]], down[nodes[at]].weights[0])
+    work += 4 * nearTo(block).length
+    return base
+  }
+
+  /**
+   * Crossings of the edges that lead from one end of a block to others. Returns
+   * those with the block at the far left.
+   */
   function addEnd(
     { others, weights }: Links,
     gap: number,
     block: number,
-    isUp: boolean,
-    slots: number
-  ): void {
-    if (others.length === 0) return
-    before.fill(0, 0, slots + 2)
-    let total = 0
-    for (let at = 0; at < others.length; at++) {
-      before[slotOf[blockOf[others[at]]] + 1] += weights[at]
-      total += weights[at]
-    }
-    for (let slot = 1; slot <= slots; slot++) before[slot] += before[slot - 1]
+    isUp: boolean
+  ): number {
+    const count = others.length
+    if (count === 0) return 0
     const { from, to, weights: gapWeights } = gaps[gap]
     const far = isUp ? from : to
     const near = isUp ? to : from
+    let base = 0
+    work += nearTo(block).length + near.length
+    // A look at each neighbor is faster than sums over all columns.
+    const isFew = count <= 2 || (count - 1) * near.length < 2 * size
+    for (let other = 0; isFew && other < count; other++) {
+      const end = column[blockOf[others[other]]]
+      const weight = weights[other]
+      for (let edge = 0; edge < near.length; edge++) {
+        if (near[edge] === block) continue
+        const at = column[far[edge]]
+        if (at === end) continue
+        const crossed = weight * gapWeights[edge]
+        // The other edge crosses all that lead to its other side.
+        if (at < end) {
+          base += crossed
+          change[column[near[edge]] + 1] += -crossed
+        } else change[column[near[edge]] + 1] += crossed
+      }
+    }
+    if (isFew) return base
+    let total = 0
+    before.fill(0)
+    for (let at = 0; at < count; at++) {
+      before[column[blockOf[others[at]]] + 1] += weights[at]
+      total += weights[at]
+    }
+    for (let at = 1; at <= size; at++) before[at] += before[at - 1]
     for (let edge = 0; edge < near.length; edge++) {
       if (near[edge] === block) continue
-      const slot = slotOf[far[edge]]
-      const less = before[slot]
-      const more = total - before[slot + 1]
-      // The other edge crosses all that lead to its other side.
-      change[0] += more * gapWeights[edge]
-      change[slotOf[near[edge]] + 1] += (less - more) * gapWeights[edge]
+      const at = column[far[edge]]
+      const less = before[at]
+      const more = total - before[at + 1]
+      base += more * gapWeights[edge]
+      change[column[near[edge]] + 1] += (less - more) * gapWeights[edge]
     }
-    work += slots + near.length
+    return base
   }
 
   /** Crossings of the straight part of a long edge between two ranks. */
-  function addInside(gap: number, block: number, weight: number): void {
+  function addInside(gap: number, weight: number): void {
     const { from, to, weights } = gaps[gap]
     for (let edge = 0; edge < from.length; edge++) {
-      if (from[edge] === block || to[edge] === block) continue
-      const a = slotOf[from[edge]]
-      const b = slotOf[to[edge]]
-      if (a === b) continue
+      // Both ends in one column, as those of the block itself, add up to nothing.
+      const a = column[from[edge]]
+      const b = column[to[edge]]
       change[Math.min(a, b) + 1] += weight * weights[edge]
-      change[Math.max(a, b) + 1] -= weight * weights[edge]
+      change[Math.max(a, b) + 1] += -weight * weights[edge]
     }
     work += from.length
   }

@@ -131,6 +131,7 @@
   "svg-export": "integration",
   "theme-presets": "visuals",
   "compactness": "layout",
+  "sibling-order": "layout",
   "tidy-layout": "layout",
   "timeline-steps": "explore",
   "transitive-reduction": "explore",
