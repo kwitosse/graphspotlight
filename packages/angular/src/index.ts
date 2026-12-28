@@ -7,6 +7,7 @@
 import {
   afterNextRender,
   computed,
+  contentChild,
   Component,
   DestroyRef,
   effect,
@@ -31,6 +32,8 @@ import {
 import {
   createNewNodeFollower,
   type GraphNewNodeFollower,
+  type GraphRowPath,
+  type GraphRowTarget,
   createGraphEngine,
   createGraphPositionMemory,
   frameInitialGraph,
@@ -54,6 +57,13 @@ import {
 import {
   attachHiddenDescription,
   awaitsFirstLayout,
+  cardLayoutOptions,
+  cardRules,
+  cardTheme,
+  cardVisuals,
+  createNodeCardHost,
+  missingLayersError,
+  type NodeCard,
   hasNoPlaces,
   centerGraphOnNode,
   createGraphPins,
@@ -126,6 +136,7 @@ import {
 } from '@graphspotlight/renderer/internal'
 
 import { GRAPH_ENGINE, graphHosts } from './host.js'
+import { GraphNodeDirective, NodeCardsComponent } from './node-cards.js'
 
 // Types that the inputs use, so that an app needs no second import.
 export type {
@@ -164,6 +175,16 @@ export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
 export { GraphLegendComponent } from './legend.js'
 export { GraphMinimapComponent } from './minimap.js'
+export {
+  GraphNodeDirective,
+  GraphRowDirective,
+  type GraphNodeTemplateContext
+} from './node-cards.js'
+export type {
+  GraphNodeContent,
+  GraphRowPath,
+  GraphRowTarget
+} from '@graphspotlight/engine'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
 export {
@@ -261,6 +282,7 @@ function countListeners<T>(target: OutputEmitterRef<T>): () => number {
 @Component({
   selector: 'graphspotlight-graph',
   standalone: true,
+  imports: [NodeCardsComponent],
   template: `<div
     #surface
     role="region"
@@ -268,6 +290,13 @@ function countListeners<T>(target: OutputEmitterRef<T>): () => number {
     [attr.tabindex]="itemList() === false && menuListeners() > 0 ? 0 : null"
     style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
   >
+    @if (nodeTemplate(); as node) {
+      <graphspotlight-node-cards
+        [host]="cardHost"
+        [cards]="nodeCards()"
+        [template]="node.template"
+      />
+    }
     <ng-content />
   </div>`,
   styles: [':host { display: block; width: 100%; height: 100%; }'],
@@ -352,6 +381,12 @@ export class GraphComponent {
   readonly rerouteOnDrag = input<boolean | ObstacleRouterOptions>(false)
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme = input<RenderThemeInput>()
+  /**
+   * The selected `graphspotlightRow` in a card, or null for none. Its path is
+   * highlighted instead of `highlight`. When set, the app decides. Use
+   * `[(selectedRow)]` to keep it in your state.
+   */
+  readonly selectedRow = input<GraphRowTarget | null>()
   /** The look of selected, highlighted, hovered and dimmed items. */
   readonly interactionStyles = input<InteractionStyleInput>()
   /** `replace` drops the built-in feedback and uses only `interactionStyles`. */
@@ -493,6 +528,13 @@ export class GraphComponent {
   /** Reports each step of a region selection, see `regionSelection`. */
   readonly regionChange = output<GraphRegionEvent>()
   readonly selectionChange = output<SelectionState>()
+  /** Someone selected a `graphspotlightRow` or none. */
+  readonly selectedRowChange = output<GraphRowTarget | null>()
+  /**
+   * Follows `selectedRowChange` with all rows, nodes and edges that lead to the
+   * row or that it leads to.
+   */
+  readonly selectedRowPathChange = output<GraphRowPath | null>()
   readonly pinnedNodeIdsChange = output<readonly GraphId[]>()
   readonly collapsedGroupIdsChange = output<readonly string[]>()
   readonly collapsedNodeIdsChange = output<readonly GraphId[]>()
@@ -506,6 +548,25 @@ export class GraphComponent {
   readonly error = output<unknown>()
 
   /* eslint-enable @typescript-eslint/no-explicit-any */
+
+  /** The template that draws the nodes. */
+  protected readonly nodeTemplate = contentChild(GraphNodeDirective)
+  private readonly hasCards = computed(() => this.nodeTemplate() !== undefined)
+  protected readonly nodeCards = signal<readonly NodeCard[]>([])
+  protected readonly cardHost = createNodeCardHost((cards) =>
+    this.nodeCards.set(cards)
+  )
+  /** The first layout needs to know how large the cards are. */
+  private readonly waitsForCards = signal(false)
+  private readonly shownRules = computed(() =>
+    this.hasCards() ? cardRules(this.styleRules()) : this.styleRules()
+  )
+  private readonly shownVisuals = computed(() =>
+    this.hasCards() ? cardVisuals(this.visuals()) : this.visuals()
+  )
+  private readonly shownTheme = computed(() =>
+    this.hasCards() ? cardTheme(this.theme()) : this.theme()
+  )
 
   private readonly surface =
     viewChild.required<ElementRef<HTMLDivElement>>('surface')
@@ -612,6 +673,8 @@ export class GraphComponent {
       this.dragGroupReject,
       this.regionChange,
       this.selectionChange,
+      this.selectedRowChange,
+      this.selectedRowPathChange,
       this.collapsedGroupIdsChange,
       this.collapsedNodeIdsChange,
       this.viewportChange,
@@ -725,7 +788,37 @@ export class GraphComponent {
         this.ownLayout(),
         this.layoutRequest()
       ]
-      if (engine && inputs) untracked(() => this.arrange(engine))
+      if (engine && inputs && !this.waitsForCards())
+        untracked(() => this.arrange(engine))
+    })
+
+    effect((onCleanup) => {
+      const engine = this.engine()
+      if (!engine || !this.hasCards()) return
+      untracked(() => {
+        const layers = graphHosts.get(engine)?.layers
+        if (!layers) {
+          this.report(missingLayersError('graphspotlightNode'))
+          return
+        }
+        const disconnect = this.zone.runOutsideAngular(() =>
+          this.cardHost.connect(
+            engine,
+            layers,
+            this.surface().nativeElement,
+            (isFirst) => {
+              if (isFirst) this.waitsForCards.set(false)
+              // The layout of new data did not know how large its cards are.
+              else if (!this.preserves())
+                this.layoutRequest.update((count) => count + 1)
+            }
+          )
+        )
+        onCleanup(() => {
+          this.waitsForCards.set(false)
+          disconnect()
+        })
+      })
     })
 
     effect(() => {
@@ -753,7 +846,7 @@ export class GraphComponent {
     })
 
     effect(() => {
-      const drawing = { labels: this.labels(), visuals: this.visuals() }
+      const drawing = { labels: this.labels(), visuals: this.shownVisuals() }
       if (!this.engine()) return
       untracked(() => {
         try {
@@ -766,7 +859,7 @@ export class GraphComponent {
 
     effect(() => {
       const engine = this.engine()
-      const theme = this.theme()
+      const theme = this.shownTheme()
       if (!engine || theme === this.appliedTheme) return
       this.appliedTheme = theme
       untracked(() => {
@@ -816,6 +909,27 @@ export class GraphComponent {
           )
         )
       )
+    })
+
+    // After the highlight of the app, because the path of a row replaces it.
+    effect(() => {
+      if (!this.engine() || !this.hasCards()) return
+      const { shape = 'line' } = this.theme()?.edge ?? {}
+      const rows = {
+        selectedRow: this.selectedRow(),
+        onSelectedRowChange: (
+          row: GraphRowTarget | null,
+          path: GraphRowPath | null
+        ) => {
+          this.selectedRowChange.emit(row)
+          this.selectedRowPathChange.emit(path)
+        },
+        highlight: this.highlight(),
+        isCurved: shape !== 'line',
+        selectable: this.interactive().selection !== false,
+        onReveal: (viewport: ViewportState) => this.reportUserMove(viewport)
+      }
+      untracked(() => this.cardHost.updateRows(rows))
     })
 
     effect(() => {
@@ -897,7 +1011,7 @@ export class GraphComponent {
   private presentation(): GraphPresentation {
     this.ownCollapse()
     return {
-      styleRules: this.styleRules(),
+      styleRules: this.shownRules(),
       edgeAnchors: this.edgeAnchors(),
       ...this.structure.update({
         viewFilters: this.viewFilters(),
@@ -937,6 +1051,7 @@ export class GraphComponent {
   }
 
   private select(engine: GraphEngine, selection: SelectionState): void {
+    this.cardHost.nodesSelected(createSelectionState(selection).selectedNodeIds)
     this.selectionChange.emit(
       this.selection() === undefined
         ? this.showSelection(engine, selection)
@@ -980,7 +1095,7 @@ export class GraphComponent {
     if (this.state === 'destroyed') return
     const surface = this.surface().nativeElement
     const graph = this.shownGraph()
-    const theme = this.theme()
+    const theme = this.shownTheme()
     const viewport = this.viewport()
     const highlight = this.highlight()
     const interactionStyles = this.interactionStyles()
@@ -995,7 +1110,7 @@ export class GraphComponent {
     try {
       const own = createComponentRenderer(this.appliedFactory, {
         labels: this.labels(),
-        visuals: this.visuals()
+        visuals: this.shownVisuals()
       })
       renderer = own.renderer
       this.updateDrawing = own.update
@@ -1073,9 +1188,18 @@ export class GraphComponent {
       },
       onDeferredGraphUpdateError: (error) => this.report(error),
       ...createGraphInputEvents(engine, {
-        onNodeClick: (event) => this.nodeClick.emit(event),
-        onEdgeClick: (event) => this.edgeClick.emit(event),
-        onCanvasClick: (event) => this.canvasClick.emit(event),
+        onNodeClick: (event) => {
+          this.nodeClick.emit(event)
+          this.cardHost.click(event.nodeId)
+        },
+        onEdgeClick: (event) => {
+          this.edgeClick.emit(event)
+          this.cardHost.click(null)
+        },
+        onCanvasClick: (event) => {
+          this.canvasClick.emit(event)
+          this.cardHost.click(null)
+        },
         onHoverChange: (target) => this.hoverChange.emit(target),
         onNodeDragStart: (event) => this.nodeDragStart.emit(event),
         onNodeDrag: (event) => this.nodeDrag.emit(event),
@@ -1145,8 +1269,11 @@ export class GraphComponent {
       }
       this.input.set(detach)
       this.renderer = renderer
+      this.waitsForCards.set(this.hasCards() && layers !== null)
       this.engine.set(engine)
       this.ready.emit(engine)
+      // A layout that the app started has the sizes of the cards or needs none.
+      if (isArranging(engine)) this.waitsForCards.set(false)
     } catch (error) {
       dispose()
       this.report(error)
@@ -1189,6 +1316,7 @@ export class GraphComponent {
           this.rearrange = false
         }
         this.appliedGraph = graph
+        this.cardHost.keepSizes()
         if (this.updatePresentation(engine)) needsLayout = true
         this.structure.takeCollapseChange()
         this.collapse = undefined
@@ -1204,7 +1332,10 @@ export class GraphComponent {
       this.stopLayout()
       const change = this.collapse
       this.collapse = undefined
-      const { fitToView, ...layoutOptions } = this.layoutOptions() ?? {}
+      const { fitToView, ...layoutOptions } = {
+        ...(this.hasCards() && cardLayoutOptions(this.appOwnsCamera())),
+        ...this.layoutOptions()
+      }
       const fit =
         this.fitToViewOnLayout() ??
         fitToView ??

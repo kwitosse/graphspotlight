@@ -6,6 +6,7 @@ import {
   isReactive,
   markRaw,
   onBeforeUnmount,
+  onBeforeUpdate,
   onMounted,
   onUpdated,
   provide,
@@ -14,6 +15,7 @@ import {
   toRaw,
   watch,
   type PropType,
+  type SlotsType,
   type StyleValue
 } from 'vue'
 
@@ -29,6 +31,9 @@ import {
 import {
   createNewNodeFollower,
   type GraphNewNodeFollower,
+  type GraphNodeContent,
+  type GraphRowPath,
+  type GraphRowTarget,
   createGraphEngine,
   frameInitialGraph,
   startInitialLayout,
@@ -55,6 +60,13 @@ import {
 } from '@graphspotlight/engine'
 import {
   attachHiddenDescription,
+  cardLayoutOptions,
+  cardRules,
+  cardTheme,
+  cardVisuals,
+  createNodeCardHost,
+  missingLayersError,
+  type NodeCard,
   hasNoPlaces,
   createGraphPins,
   createSkippedEdgeReport,
@@ -153,6 +165,7 @@ import {
   graphScreenPoint
 } from '@graphspotlight/renderer/internal'
 
+import { NodeCards } from './node-cards.js'
 import { graphHosts, graphViewKey } from './view.js'
 
 /** @experimental */
@@ -311,6 +324,9 @@ interface Runtime {
   layout: CustomGraphLayout<unknown, unknown> | null | undefined
   /** Identifies the pending layout run started for the props. */
   layoutRun: object | null
+  /** Set while the first layout waits for the sizes of the cards. */
+  awaitCards?: { frame(): void; arrange(): void }
+  disconnectCards?: () => void
   readonly cleanups: (() => void)[]
 }
 
@@ -470,6 +486,15 @@ const graphProps = {
    * app has its own.
    */
   collapseControls: { type: Boolean, default: true },
+  /**
+   * The selected `GraphRow` in a card of the `node` slot, or null for none. Its
+   * path is highlighted instead of `highlight`. When set, the app decides. Pair
+   * with `v-model:selected-row`.
+   */
+  selectedRow: {
+    type: Object as PropType<GraphRowTarget | null>,
+    default: undefined
+  },
   /** The look of selected, highlighted, hovered and dimmed items. */
   interactionStyles: { type: Object as PropType<InteractionStyleInput> },
   /** `replace` drops the built-in feedback and uses only `interactionStyles`. */
@@ -581,6 +606,15 @@ const graphEmits = {
   'update:collapsedGroupIds': (_groupIds: readonly string[]) => true,
   'update:pinnedNodeIds': (_nodeIds: readonly GraphId[]) => true,
   'update:collapsedNodeIds': (_nodeIds: readonly GraphId[]) => true,
+  'update:selectedRow': (_row: GraphRowTarget | null) => true,
+  /**
+   * Someone selected a `GraphRow` or none. `path` names all rows, nodes and edges
+   * that lead to it or that it leads to.
+   */
+  selectedRowChange: (
+    _row: GraphRowTarget | null,
+    _path: GraphRowPath | null
+  ) => true,
   hoverChange: (_target: GraphHoverTarget | null) => true,
   nodeClick: (_event: GraphNodeClickEvent<any>) => true,
   nodeDoubleClick: (_event: GraphNodeDoubleClickEvent<any>) => true,
@@ -601,6 +635,19 @@ const graphEmits = {
   error: (_error: unknown) => true
 }
 /* eslint-enable @typescript-eslint/no-unused-vars */
+
+type GraphSlots = SlotsType<{
+  /** Panels, controls and your own content above the drawing. */
+  default?: () => any
+  /**
+   * Draws every node as your own content, for example a card with a button. The
+   * graph measures the content, keeps the cards apart in the layout and ends the
+   * edges at their border. Drag, click and hover work on the whole card except
+   * on its buttons, links and fields. Closed groups stay drawn nodes. An
+   * exported image shows the edges without the cards. Needs the Canvas renderer.
+   */
+  node?: GraphNodeContent<any>
+}>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
@@ -617,6 +664,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
   inheritAttrs: true,
   props: graphProps,
   emits: graphEmits,
+  slots: Object as GraphSlots,
   setup(props, { emit, expose, slots }) {
     const instance = getCurrentInstance()
     const hasListener = (name: string): boolean => {
@@ -682,17 +730,25 @@ export const Graph = /* @__PURE__ */ defineComponent({
       else console.error(error)
     }
 
+    const appOwnsCamera = () =>
+      props.viewport !== undefined || props.defaultViewport !== undefined
+
     const layoutOptions = (): GraphEngineLayoutOptions | undefined =>
-      props.fitToViewOnLayout === undefined
+      props.fitToViewOnLayout === undefined && !hasCards.value
         ? props.layoutOptions
-        : { ...props.layoutOptions, fitToView: props.fitToViewOnLayout }
+        : {
+            ...(hasCards.value && cardLayoutOptions(appOwnsCamera())),
+            ...props.layoutOptions,
+            ...(props.fitToViewOnLayout !== undefined && {
+              fitToView: props.fitToViewOnLayout
+            })
+          }
 
     /** The automatic layout frames its result unless the app owns the camera. */
     const automaticOptions = (
       options?: GraphEngineLayoutOptions
     ): GraphEngineLayoutOptions => ({
-      ...((props.viewport !== undefined ||
-        props.defaultViewport !== undefined) && { fitToView: false }),
+      ...(appOwnsCamera() && { fitToView: false }),
       ...layoutOptions(),
       ...options
     })
@@ -712,6 +768,72 @@ export const Graph = /* @__PURE__ */ defineComponent({
       onError: (error) => warnOrEmit(error)
     })
 
+    // Slots are not reactive outside of a render.
+    const hasCards = shallowRef(slots.node !== undefined)
+    onBeforeUpdate(() => {
+      hasCards.value = slots.node !== undefined
+    })
+    const nodeCards = shallowRef<readonly NodeCard[]>([])
+    const cardHost = createNodeCardHost<unknown>((cards) => {
+      nodeCards.value = cards
+    })
+    const styleRules = computed(() =>
+      hasCards.value ? cardRules(props.styleRules) : props.styleRules
+    )
+    const visuals = computed(() =>
+      hasCards.value ? cardVisuals(props.visuals) : props.visuals
+    )
+    const theme = computed(() =>
+      hasCards.value ? cardTheme(props.theme) : props.theme
+    )
+
+    /** Shows the cards. The first layout waits until they have their sizes. */
+    function connectCards(current: Runtime): void {
+      const begin = () => {
+        const waiting = current.awaitCards
+        current.awaitCards = undefined
+        waiting?.frame()
+        waiting?.arrange()
+      }
+      const surface = host.value
+      if (!hasCards.value || surface === null) return begin()
+      const layers = getGraphLayers<unknown, unknown>(current.renderer)
+      if (!layers) {
+        warnOrEmit(missingLayersError('The node slot'))
+        return begin()
+      }
+      current.disconnectCards = cardHost.connect(
+        current.engine,
+        layers,
+        surface,
+        (isFirst) => {
+          if (!current.active) return
+          if (isFirst) begin()
+          // The layout of new data did not know how large its cards are.
+          else if (props.graphUpdatePolicy !== 'preserve')
+            void runPropsLayout(current, true)
+        }
+      )
+      updateRows()
+    }
+
+    function updateRows(): void {
+      if (!hasCards.value) return
+      cardHost.updateRows({
+        selectedRow: props.selectedRow,
+        onSelectedRowChange(row, path) {
+          emit('update:selectedRow', row)
+          emit('selectedRowChange', row, path)
+        },
+        highlight: props.highlight,
+        isCurved: (props.theme?.edge?.shape ?? 'line') !== 'line',
+        selectable: resolveInteractionOptions(props.interactive).selection,
+        onReveal(viewport) {
+          if (runtime !== null) reportUserMove(runtime, viewport)
+        }
+      })
+    }
+
     /** Without a listener, the message goes to the console and the graph stays. */
     function warnOrEmit(error: unknown): void {
       if (hasListener('onError')) emit('error', error)
@@ -721,7 +843,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     const presentationProps = (): GraphPresentation => {
       void ownCollapse.value
       return {
-        styleRules: props.styleRules,
+        styleRules: styleRules.value,
         edgeAnchors: props.edgeAnchors,
         ...structure.update(props)
       }
@@ -762,6 +884,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
       keepCamera = false,
       anew = false
     ): Promise<void> {
+      // This run takes over from one that still waits for the cards.
+      const waiting = current.awaitCards
+      current.awaitCards = undefined
+      waiting?.frame()
       const layout = currentLayout()
       if (layout === null) {
         settledLayout = { layout }
@@ -844,6 +970,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       proposal?: GraphRegionProposal
     ): void {
       if (!resolveInteractionOptions(props.interactive).selection) return
+      cardHost.nodesSelected(createSelectionState(selection).selectedNodeIds)
       if (props.selection !== undefined) {
         const next = createSelectionState(selection)
         emit('update:selection', next)
@@ -942,7 +1069,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
 
     const drawing = (): Drawing => ({
       labels: props.labels,
-      visuals: props.visuals
+      visuals: visuals.value
     })
 
     function attachInput(
@@ -992,8 +1119,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
             emit('hoverChange', hoverTargetFromPick(pick))
           },
           onClick(pick, pointer) {
-            if (pick !== null)
-              handleClick(current, pick, pointer.nativeEvent as PointerEvent)
+            if (pick === null) return
+            handleClick(current, pick, pointer.nativeEvent as PointerEvent)
+            if (current.active)
+              cardHost.click(pick.type === 'node' ? pick.nodeId : null)
           },
           get onNodeDoubleClick() {
             if (!hasListener('onNodeDoubleClick')) return undefined
@@ -1270,7 +1399,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
             props.viewport !== undefined
               ? createViewport(props.viewport)
               : (keptViewport ?? createViewport(props.defaultViewport)),
-          theme: props.theme,
+          theme: theme.value,
           interaction: highlightToInteractionRenderState(
             createHighlightState(props.highlight),
             selectionToInteractionRenderState(selection)
@@ -1351,29 +1480,46 @@ export const Graph = /* @__PURE__ */ defineComponent({
           },
           onError: warnOrEmit
         })
+        next.cleanups.push(() => next.disconnectCards?.())
         next.cleanups.push(structure.mount(created, layers))
-        if (
-          props.viewport === undefined &&
-          props.defaultViewport === undefined &&
-          keptViewport === null
-        )
-          next.framing = frameInitialGraph(created, {
-            ...layoutOptions(),
-            afterLayout: props.layout != null
-          })
+        const before = created.getViewport()
+        const frame = () => {
+          if (
+            !appOwnsCamera() &&
+            keptViewport === null &&
+            matchesViewportPatch(created.getViewport(), {
+              center: before.center,
+              zoom: before.zoom
+            })
+          )
+            next.framing = frameInitialGraph(created, {
+              ...layoutOptions(),
+              afterLayout: props.layout != null
+            })
+        }
+        if (hasCards.value) next.framing = { pending: true }
+        else frame()
         attachItemList(next)
         next.follower.update(followNewNodes())
         engine.value = created
         emit('ready', exposed)
         // A layout that the app started on `ready` replaces the `layout` prop.
-        if (!next.active || isArranging(created)) return
-        if (
-          !preserve ||
-          firstLayout ||
-          settledLayout === null ||
-          !isSameLayoutConfiguration(settledLayout.layout, currentLayout())
-        )
-          void runPropsLayout(next)
+        if (!next.active) return
+        const isTaken = isArranging(created)
+        const arrange = () => {
+          if (isTaken) return
+          if (
+            !preserve ||
+            firstLayout ||
+            settledLayout === null ||
+            !isSameLayoutConfiguration(settledLayout.layout, currentLayout())
+          )
+            void runPropsLayout(next)
+        }
+        if (hasCards.value) {
+          next.awaitCards = { frame, arrange }
+          connectCards(next)
+        } else arrange()
       } catch (error) {
         failed = current === null
         report(error, current)
@@ -1529,27 +1675,24 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
     })
 
-    watch(
-      () => props.theme,
-      (theme) => {
-        const current = runtime
-        if (current === null) return
-        try {
-          if (current.engine.setTheme(theme) && current.layoutRun !== null) {
-            // The pending run may have measured the old node sizes.
-            cancelPropsLayout(current)
-            void runPropsLayout(current)
-          }
-        } catch (error) {
-          report(error, current)
+    watch(theme, (theme) => {
+      const current = runtime
+      if (current === null) return
+      try {
+        if (current.engine.setTheme(theme) && current.layoutRun !== null) {
+          // The pending run may have measured the old node sizes.
+          cancelPropsLayout(current)
+          void runPropsLayout(current)
         }
+      } catch (error) {
+        report(error, current)
       }
-    )
+    })
 
     watch(
       () => {
         const { viewFilters, viewGroups } = presentationProps()
-        return [props.styleRules, props.edgeAnchors, viewFilters, viewGroups]
+        return [styleRules.value, props.edgeAnchors, viewFilters, viewGroups]
       },
       () => {
         // A new graph applies them itself, after the old one is gone.
@@ -1616,6 +1759,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
                   preserve ? 'preserve' : 'replace'
                 )
               : undefined
+          if (updated === 'applied') cardHost.keepSizes()
           const interruptsLayout =
             updated === 'applied' && current.layoutRun !== null
           // The new graph ends this run. That is not a failure to report.
@@ -1748,11 +1892,32 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
     )
 
+    watch(hasCards, () => {
+      const current = runtime
+      if (current === null) return
+      current.disconnectCards?.()
+      current.disconnectCards = undefined
+      connectCards(current)
+    })
+
+    // After the highlight of the app, because the path of a row replaces it.
+    watch(
+      () => [
+        props.selectedRow,
+        createHighlightState(props.highlight),
+        props.theme,
+        props.interactive
+      ],
+      updateRows
+    )
+
     return () => {
       const children = slots.default?.()
+      const content = slots.node
       // An image cannot contain controls.
       const hasControls =
         children !== undefined ||
+        content !== undefined ||
         ((Boolean(props.collapsible) || props.groups !== undefined) &&
           props.collapseControls)
       return h(
@@ -1770,7 +1935,17 @@ export const Graph = /* @__PURE__ */ defineComponent({
             touchAction: touchAction()
           } satisfies StyleValue
         },
-        children
+        content === undefined
+          ? children
+          : [
+              h(NodeCards, {
+                key: 'graphspotlight-node-cards',
+                host: cardHost,
+                cards: nodeCards.value,
+                content
+              }),
+              children
+            ]
       )
     }
   }

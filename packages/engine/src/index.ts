@@ -273,6 +273,8 @@ export type {
   GraphTimeSource,
   GraphTimeSpan
 } from './timeline-times.js'
+export type { GraphRowPath, GraphRowTarget } from './card-rows.js'
+export type { GraphNodeContent } from './node-cards.js'
 export { createGraphStructure } from './structure.js'
 export type {
   GraphCollapseChange,
