@@ -21,7 +21,7 @@ import {
   vi
 } from 'vitest'
 import { GraphComponent } from '@graphspotlight/angular'
-import type { GraphEngine } from '@graphspotlight/engine'
+import { bridgeHiddenNodes, type GraphEngine } from '@graphspotlight/engine'
 import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
@@ -259,6 +259,30 @@ describe.each([
     expect(
       render.mock.lastCall![0].nodes.map(({ style }) => style.radius)
     ).toEqual([21, 21])
+  })
+
+  it('connects through hidden nodes with viewProjection', async () => {
+    const graph = await mountGraph({
+      graph: {
+        ...placed(['a', 'hub', 'b']),
+        edges: [
+          { id: 1, source: 'a', target: 'hub' },
+          { id: 2, source: 'hub', target: 'b' }
+        ]
+      },
+      viewFilters: [
+        {
+          id: 'no-hub',
+          kind: 'node-filter',
+          predicate: ({ id }) => id !== 'hub'
+        }
+      ],
+      viewProjection: bridgeHiddenNodes()
+    })
+    const edges = () => graph.engine().viewSnapshot().edges.length
+    expect(edges()).toBe(1)
+    await graph.update({ viewProjection: undefined })
+    expect(edges()).toBe(0)
   })
 
   it('centers a node, fits and exports through its handle', async () => {

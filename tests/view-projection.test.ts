@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  bridgeHiddenNodes,
   createGraphEngine,
   captureSavedView,
   restoreSavedView,
@@ -387,16 +388,42 @@ describe('authorized virtual service relationships', () => {
     })
     engine.destroy()
   })
-  it('rejects undirected evidence', () => {
+  it('gives a path of edges without direction one edge without direction', () => {
     const raw = graph()
-    raw.edges[0] = { ...raw.edges[0], directed: false } as (typeof raw.edges)[0]
-    expect(() =>
-      createGraphEngine({
-        graph: raw,
-        viewFilters: [filter],
-        viewProjection: config()
-      })
-    ).toThrow(/directed/)
+    raw.edges = raw.edges.map((edge) => ({ ...edge, directed: false }))
+    const engine = createGraphEngine({
+      graph: raw,
+      viewFilters: [filter],
+      viewProjection: config()
+    })
+    const bridges = engine
+      .viewSnapshot()
+      .edges.filter(({ id }) => id !== 'ab')
+      .map(({ source, target, directed }) => [source, target, directed])
+    expect(bridges).toEqual([
+      ['a', 'b', false],
+      ['a', 'c', false],
+      ['b', 'c', false]
+    ])
+    engine.destroy()
+  })
+  it('keeps the direction as soon as one edge of the path has one', () => {
+    const raw = graph()
+    raw.edges = [
+      { id: 'aq', source: 'a', target: 'q' },
+      { id: 'cq', source: 'c', target: 'q', directed: false } as never
+    ]
+    const engine = createGraphEngine({
+      graph: raw,
+      viewFilters: [filter],
+      viewProjection: bridgeHiddenNodes()
+    })
+    expect(
+      engine
+        .viewSnapshot()
+        .edges.map(({ source, target, directed }) => [source, target, directed])
+    ).toEqual([['a', 'c', true]])
+    engine.destroy()
   })
   it('copies config and preserves it through existing two-argument combined updates', () => {
     const terminals = ['a', 'b', 'c'],
@@ -498,6 +525,108 @@ describe('authorized virtual service relationships', () => {
     const failed = engine.setViewProjection(config({ edgeIds: ['missing'] }))
     expect(failed.ok).toBe(false)
     expect(engine.viewSnapshot()).toBe(before)
+    engine.destroy()
+  })
+})
+
+describe('bridgeHiddenNodes', () => {
+  const pairs = (engine: ReturnType<typeof fixture>) =>
+    engine.viewSnapshot().provenance.edges.flatMap((entry) => {
+      if (entry.kind !== 'projection') return []
+      const { nodeKeys } = entry.witness
+      return [nodeKeys.join(' ')]
+    })
+  const without = (...hidden: string[]) => ({
+    ...filter,
+    predicate: (node: { id: string | number }) =>
+      !hidden.includes(String(node.id))
+  })
+
+  it('is the same object without options, so it can stand in a render', () => {
+    expect(bridgeHiddenNodes()).toBe(bridgeHiddenNodes())
+    expect(bridgeHiddenNodes({ maxHops: 2 })).toEqual({
+      ...bridgeHiddenNodes(),
+      maxHops: 2
+    })
+  })
+
+  it('gives the same connections as the lists written out', () => {
+    const short = fixture(bridgeHiddenNodes())
+    const long = fixture()
+    expect(pairs(short)).toEqual(pairs(long))
+    expect(pairs(short)).toHaveLength(2)
+    expect(short.viewSnapshot().projectionReport?.complete).toBe(true)
+    short.destroy()
+    long.destroy()
+  })
+
+  it('follows filters, hidden items and new data', () => {
+    const engine = fixture(bridgeHiddenNodes())
+    engine.setViewFilters([])
+    expect(pairs(engine)).toEqual([])
+    engine.setViewFilters([without('q')])
+    expect(pairs(engine)).toEqual(['a q b', 'a q c', 'a q t', 't q b', 't q c'])
+    engine.setViewFilters([])
+    engine.hideItems({ nodeIds: ['q'] })
+    expect(pairs(engine)).toContain('a q t')
+    engine.showAllItems()
+    expect(pairs(engine)).toEqual([])
+
+    engine.setViewFilters([without('new')])
+    engine.store.addNode({ id: 'new', data: { id: 'new' } })
+    engine.store.addEdge({ id: 'cn', source: 'c', target: 'new' })
+    engine.store.addEdge({ id: 'na', source: 'new', target: 'a' })
+    expect(pairs(engine)).toEqual(['c new a'])
+    engine.setViewProjection(undefined)
+    expect(pairs(engine)).toEqual([])
+    engine.destroy()
+  })
+
+  it('does not go through edges that a filter hides', () => {
+    const engine = fixture(bridgeHiddenNodes())
+    engine.setViewFilters([
+      filter,
+      {
+        id: 'no-c',
+        kind: 'edge-filter',
+        predicate: ({ id }) => id !== 'qc'
+      }
+    ])
+    expect(pairs(engine)).toEqual(['a q b'])
+    engine.destroy()
+  })
+
+  it('stays live after a round trip through a saved view', () => {
+    const engine = fixture(bridgeHiddenNodes())
+    const saved = parseSavedView(
+      JSON.stringify(captureSavedView(engine, savedOptions))
+    )
+    const second = createGraphEngine({ graph: graph() })
+    restoreSavedView(second, saved, savedOptions)
+    expect(pairs(second)).toEqual(pairs(engine))
+    second.setViewFilters([without('t', 'c', 'q')])
+    expect(pairs(second)).toEqual(['a q b'])
+    engine.destroy()
+    second.destroy()
+  })
+
+  it('reports every connection of a hidden node with many neighbors', () => {
+    const guests = Array.from({ length: 30 }, (_, index) => `guest-${index}`)
+    const engine = createGraphEngine({
+      graph: {
+        nodes: ['hub', ...guests].map((id) => ({ id })),
+        edges: guests.map((id) => ({
+          id: `${id}-hub`,
+          source: id,
+          target: 'hub',
+          directed: false
+        }))
+      },
+      viewFilters: [without('hub')],
+      viewProjection: bridgeHiddenNodes()
+    })
+    expect(engine.viewSnapshot().edges).toHaveLength((30 * 29) / 2)
+    expect(engine.viewSnapshot().projectionReport?.complete).toBe(true)
     engine.destroy()
   })
 })

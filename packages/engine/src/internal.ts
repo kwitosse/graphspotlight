@@ -23,6 +23,7 @@ export {
 } from './binding-props.js'
 export {
   reportFailedDataFilters,
+  clearViewForGraph,
   updateGraphPresentation,
   type GraphPresentation,
   type GraphPresentationUpdate

@@ -76,7 +76,7 @@ export type {
   GraphStylePickerProps
 } from './explore.js'
 export type { SkippedEdge } from '@graphspotlight/core'
-export { getHideMenuItems } from '@graphspotlight/engine'
+export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,
@@ -100,7 +100,8 @@ export type {
   GraphPopoverSide,
   GraphStyleChoice,
   GraphStyleField,
-  GraphSummary
+  GraphSummary,
+  GraphViewProjection
 } from '@graphspotlight/engine'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
@@ -127,8 +128,7 @@ import {
   type RawGraph,
   type RawGraphInput,
   type SkippedEdge,
-  skipInvalidEdges,
-  validateRawGraph
+  skipInvalidEdges
 } from '@graphspotlight/core'
 import {
   createNewNodeFollower,
@@ -149,6 +149,7 @@ import {
   type GraphViewFilter,
   type GraphViewGroup,
   type GraphViewGrouping,
+  type GraphViewProjection,
   type GraphDescriptionHandle,
   type GraphDescriptionOptions,
   type GraphRowPath,
@@ -173,6 +174,7 @@ import {
   reportFailedDataFilters,
   roomOptions,
   runGraphLayout,
+  clearViewForGraph,
   updateGraphPresentation,
   moveGraphCamera,
   type GraphPresentation,
@@ -513,6 +515,11 @@ export interface GraphProps<
    * a filter reveals nodes without a position. Keep the reference stable.
    */
   readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
+  /**
+   * Connects visible nodes that are linked through hidden ones. Pass
+   * `bridgeHiddenNodes()` for all of them. Keep the reference stable.
+   */
+  readonly viewProjection?: GraphViewProjection
   /** The look of selected, highlighted, hovered and dimmed items. */
   readonly interactionStyles?: InteractionStyleInput
   /**
@@ -969,6 +976,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     props.theme,
     props.styleRules,
     props.viewFilters,
+    props.viewProjection,
     props.viewGroups
   ])
 
@@ -1033,6 +1041,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         edgeAnchors: props.edgeAnchors,
         viewFilters: props.viewFilters,
         viewGroups: props.viewGroups,
+        viewProjection: props.viewProjection,
         ...pins.engineOptions(props)
       })
     } catch (error) {
@@ -1347,19 +1356,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       const firstLayout =
         graphChanged &&
         awaitsFirstLayout(runtime.positionMemory, props.graph, props.layout)
-      if (
-        graphChanged &&
-        runtime.presentation.viewFilters !== props.viewFilters
-      ) {
-        // Never run the old filters on the new graph, or the reverse. Data that is
-        // rejected here keeps both the old graph and its filters.
-        validateRawGraph(props.graph)
-        runtime.engine.setViewFilters([])
-        runtime.presentation = {
-          ...runtime.presentation,
-          viewFilters: undefined
-        }
-      }
+      if (graphChanged)
+        runtime.presentation = clearViewForGraph(
+          runtime.engine,
+          runtime.presentation,
+          props,
+          props.graph
+        )
       // A new layout starts from the source graph, like a new graph does. One
       // that animates starts from what is on the screen.
       const updated =
@@ -1425,6 +1428,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     props.edgeAnchors,
     props.viewFilters,
     props.viewGroups,
+    props.viewProjection,
     collapsedNodeIds
   ])
 
@@ -2266,8 +2270,9 @@ function cancelLayoutForProps<NodeData, EdgeData>(
 function presentationProps<NodeData, EdgeData>(
   props: ResolvedProps<NodeData, EdgeData>
 ): GraphPresentation<NodeData, EdgeData> {
-  const { styleRules, edgeAnchors, viewFilters, viewGroups } = props
-  return { styleRules, edgeAnchors, viewFilters, viewGroups }
+  const { styleRules, edgeAnchors, viewFilters, viewGroups, viewProjection } =
+    props
+  return { styleRules, edgeAnchors, viewFilters, viewGroups, viewProjection }
 }
 
 function updatePresentation<NodeData, EdgeData>(
@@ -2348,9 +2353,7 @@ function createRuntimeInput<N, E>(
     position: drag.position,
     previousPosition: drag.previousPosition,
     ...(drag.group ? { group: drag.group } : {}),
-    ...(drag.cancelReason === undefined
-      ? {}
-      : { cancelReason: drag.cancelReason })
+    ...(drag.cancelReason && { cancelReason: drag.cancelReason })
   })
   return createGraphInputController(runtime.engine, runtime.renderer, {
     surface: container,
@@ -2492,39 +2495,30 @@ function handleRuntimeClick<NodeData, EdgeData>(
         }
       : undefined
 
-  if (click.type === 'node:clicked') {
-    latestProps(runtime).onNodeClick?.({
-      nodeId: click.nodeId,
-      ...(click.label === undefined ? {} : { label: click.label }),
-      data: click.node.data,
-      ...groupOf(pick),
-      screenPoint: click.screenPoint,
-      worldPoint: click.worldPoint,
-      viewport: click.viewport,
-      nativeEvent: event
-    })
-    return
-  }
-
-  if (click.type === 'edge:clicked') {
-    latestProps(runtime).onEdgeClick?.({
-      edgeId: click.edgeId,
-      ...(click.label === undefined ? {} : { label: click.label }),
-      data: click.edge.data,
-      screenPoint: click.screenPoint,
-      worldPoint: click.worldPoint,
-      viewport: click.viewport,
-      nativeEvent: event
-    })
-    return
-  }
-
-  latestProps(runtime).onCanvasClick?.({
+  const base = {
     screenPoint: click.screenPoint,
     worldPoint: click.worldPoint,
     viewport: click.viewport,
     nativeEvent: event
-  })
+  }
+  const label = click.label && { label: click.label }
+
+  if (click.type === 'node:clicked')
+    latestProps(runtime).onNodeClick?.({
+      ...base,
+      ...label,
+      nodeId: click.nodeId,
+      data: click.node.data,
+      ...groupOf(pick)
+    })
+  else if (click.type === 'edge:clicked')
+    latestProps(runtime).onEdgeClick?.({
+      ...base,
+      ...label,
+      edgeId: click.edgeId,
+      data: click.edge.data
+    })
+  else latestProps(runtime).onCanvasClick?.(base)
 }
 
 function dispatchContextMenu<N, E>(

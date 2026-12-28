@@ -426,6 +426,19 @@ interface LayoutGraphSnapshot<NodeData = unknown, EdgeData = unknown> extends Gr
     readonly adjacency: LayoutAdjacency;
 }
 
+// MergeNeighborsOptions
+interface MergeNeighborsOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: (node: RawNode<NodeData>) => boolean;
+    readonly into?: (node: RawNode<NodeData>) => boolean;
+    readonly merge: (node: RawNode<NodeData>, neighbors: readonly MergedNeighbor<NodeData, EdgeData>[]) => Partial<Omit<RawNode<NodeData>, 'id'>>;
+}
+
+// MergedNeighbor
+interface MergedNeighbor<NodeData = unknown, EdgeData = unknown> {
+    readonly node: RawNode<NodeData>;
+    readonly edges: readonly RawEdge<EdgeData>[];
+}
+
 // NeighborDirection
 type NeighborDirection = 'both' | 'in' | 'out';
 
@@ -598,6 +611,25 @@ interface SerializeRawGraphOptions {
     readonly space?: number | string;
 }
 
+// SharedValue
+type SharedValue = boolean | number | string;
+
+// SharedValueInfo
+interface SharedValueInfo {
+    readonly id: string;
+    readonly value: SharedValue;
+    readonly count: number;
+}
+
+// SharedValueOptions
+interface SharedValueOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly nodeValue: (node: RawNode<NodeData>) => SharedValue | readonly SharedValue[] | null | undefined;
+    readonly minNodes?: number;
+    readonly node?: (value: SharedValue, nodes: readonly RawNode<NodeData>[]) => Partial<Omit<RawNode<NodeData>, 'id'>>;
+    readonly edge?: (value: SharedValue, node: RawNode<NodeData>) => Partial<Omit<RawEdge<EdgeData>, 'id' | 'source' | 'target'>>;
+}
+
 // SkipInvalidEdgesResult
 interface SkipInvalidEdgesResult<NodeData = unknown, EdgeData = unknown> {
     readonly graph: RawGraphInput<NodeData, EdgeData>;
@@ -622,6 +654,9 @@ function compareGraphSnapshots<N = unknown, E = unknown>(before: GraphSnapshot<N
 // compareGraphSourceContents
 function compareGraphSourceContents<N, E>(previous: GraphSnapshot<N, E>, incoming: GraphSnapshot<N, E>): GraphSnapshotChanges;
 
+// connectSharedValues
+function connectSharedValues<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>, options: SharedValueOptions<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;
+
 // createGraphStore
 function createGraphStore<NodeData = unknown, EdgeData = unknown>(graph?: RawGraphInput<NodeData, EdgeData>): GraphStore<NodeData, EdgeData>;
 
@@ -631,11 +666,17 @@ function createNeighborLoader<N = unknown, E = unknown>(options: NeighborLoaderO
 // createRawGraphFromRecords
 function createRawGraphFromRecords<NodeRecord, EdgeRecord = never, NodeData = NodeRecord, EdgeData = EdgeRecord>(input: RawGraphRecordsInput<NodeRecord, EdgeRecord, NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;
 
+// getSharedValue
+function getSharedValue(node: GraphNode | RawNode): SharedValueInfo | undefined;
+
 // getSourceNodeSize
 function getSourceNodeSize(attributes: Readonly<GraphAttributes>): {
     readonly height: number;
     readonly width: number;
 } | undefined;
+
+// mergeNeighbors
+function mergeNeighbors<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>, options: MergeNeighborsOptions<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;
 
 // parseRawGraphJson
 function parseRawGraphJson<NodeData = unknown, EdgeData = unknown>(json: string): RawGraph<NodeData, EdgeData>;
@@ -651,6 +692,9 @@ function resolveEdgeGroups(edge: Pick<GraphEdge, 'attributes' | 'sourceKey' | 't
 
 // serializeRawGraph
 function serializeRawGraph<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>, options?: SerializeRawGraphOptions): string;
+
+// sharedValueNodeId
+const sharedValueNodeId: (id: string, value: SharedValue) => string;
 
 // skipInvalidEdges
 function skipInvalidEdges<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>): SkipInvalidEdgesResult<NodeData, EdgeData>;

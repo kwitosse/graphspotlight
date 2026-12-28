@@ -6,6 +6,7 @@ import { snapshotToRawGraph } from '@graphspotlight/core'
 import {
   Graph,
   SlimGraph,
+  bridgeHiddenNodes,
   type GraphProps,
   type GraphRef,
   type GraphNodeClickEvent
@@ -39,6 +40,46 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('connects through hidden nodes with viewProjection', async () => {
+    const graph = {
+      nodes: ['a', 'hub', 'b'].map((id) => ({ id, position: { x: 0, y: 0 } })),
+      edges: [
+        { id: 1, source: 'a', target: 'hub' },
+        { id: 2, source: 'hub', target: 'b' }
+      ]
+    }
+    const props = {
+      graph,
+      viewFilters: [
+        {
+          id: 'no-hub',
+          kind: 'node-filter' as const,
+          predicate: ({ id }: { readonly id: unknown }) => id !== 'hub'
+        }
+      ]
+    }
+    const mounted = await mountGraph({
+      ...props,
+      viewProjection: bridgeHiddenNodes()
+    })
+    const edges = () => mounted.ready().getEngine()!.viewSnapshot().edges.length
+    expect(edges()).toBe(1)
+    const update = (next: Partial<GraphProps<TestNodeData>>) =>
+      act(async () =>
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            rendererFactory: mounted.rendererFactory,
+            ...props,
+            ...next
+          })
+        )
+      )
+    await update({})
+    expect(edges()).toBe(0)
+    await update({ viewProjection: bridgeHiddenNodes() })
+    expect(edges()).toBe(1)
+  })
+
   it('stays mounted when highlightNeighbors changes while a filter fails', async () => {
     const onError = vi.fn()
     const viewFilters = [

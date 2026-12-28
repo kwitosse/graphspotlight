@@ -108,8 +108,18 @@ Canvas itself does not gain semantic item DOM from this helper.
 ## Relationships through hidden nodes
 
 `viewProjection` adds a bounded indirect relationship between visible services
-without creating a source edge. An explicit allowlist identifies both hidden
-intermediates and original evidence edges. For example:
+without creating a source edge. For the usual case, `bridgeHiddenNodes()` from
+`@graphspotlight/engine` returns the configuration. It connects all visible nodes
+through all hidden ones and [needs no lists](../guides/shared-values.md#hide-nodes-and-connect-their-neighbors):
+
+```ts
+import { bridgeHiddenNodes } from '@graphspotlight/engine'
+
+engine.setViewProjection(bridgeHiddenNodes())
+```
+
+To decide yourself what may take part, name the hidden intermediates and the
+original evidence edges in lists:
 
 ```ts
 import { createGraphEngine } from '@graphspotlight/engine'
@@ -138,6 +148,12 @@ const engine = createGraphEngine({
 })
 ```
 
+Each of the three lists can be left out. Without `terminalNodeIds`, every visible
+node can be an endpoint. Without `viaNodeIds`, a path can go through every hidden
+node except those outside the time of a timeline or outside a neighborhood. Without
+`edgeIds`, it can use every edge that no edge filter hides. A list that is left out
+follows each change of the filters and the data, also in a saved view.
+
 The `edgeIds` allowlist expressly authorizes reading those source edges even if
 ordinary filters hide them. The projection does not silently resurrect arbitrary
 filtered edges. Only visible authorized terminals can be endpoints, and only
@@ -157,9 +173,10 @@ Canvas, layout and PNG/SVG export consume the active virtual edge normally.
 The policy returns one deterministic shortest eligible witness per ordered pair,
 with at least two original edges. Parallel alternatives and longer paths are
 neither enumerated nor counted. A direct edge does not prevent discovering an
-indirect witness. Traversal is outgoing over directed allowed edges; cycles and
-self-loops are safe, and no virtual self-edge is produced. Selected undirected
-evidence is explicitly unsupported. Numeric aliases, `0` and empty graph IDs
+indirect witness. Traversal follows the direction of directed edges and uses
+undirected ones both ways. A path without any directed edge gives one undirected
+virtual edge per pair. Cycles and self-loops are safe, and no virtual self-edge is
+produced. Numeric aliases, `0` and empty graph IDs
 follow Core semantics. The projection's own `id` must be nonempty.
 
 Defaults / hard ceilings are: hops 4 / 32, inspected fanout per expanded node

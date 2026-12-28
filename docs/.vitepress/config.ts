@@ -487,6 +487,10 @@ export default defineConfig({
             link: '/guides/community-comparison.html'
           },
           { text: 'Hop distances', link: '/guides/hop-rings.html' },
+          {
+            text: 'Shared values as nodes',
+            link: '/guides/shared-values.html'
+          },
           { text: 'Hidden relays', link: '/guides/hidden-relay-bridges.html' },
           {
             text: 'Transport cost and capacity',
