@@ -182,7 +182,7 @@ async function measureDrag(graph, snapshot, result, routerOptions, limits) {
         options: layouts.resolveObstacleRouterOptions(routerOptions),
         check: () => undefined
       }),
-    { ...limits, warmup: 3 }
+    { ...limits, warmup: graph.edges.length < 1000 ? WARMUP : 3 }
   )
   return { edges, ms: timing }
 }

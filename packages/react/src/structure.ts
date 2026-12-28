@@ -14,7 +14,8 @@ import {
 import {
   groupBoxAt,
   isSameGroup,
-  setGroupOpener
+  setViewPart,
+  type ViewPart
 } from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 
@@ -86,7 +87,8 @@ export interface GraphStructure<NodeData, EdgeData> {
   readonly collapsedNodeIds: readonly GraphId[] | null
   readonly toggleGroup: (groupId: string) => void
   readonly toggleNode: (nodeId: GraphId) => void
-  readonly openGroups: (isOpened: (groupId: string) => boolean) => boolean
+  /** The closed groups and branches, for controls that change them. */
+  readonly parts: readonly (readonly [name: string, ViewPart])[]
   /** Opens the groups and branches around a node. False when none is closed. */
   readonly reveal: (
     nodeId: GraphId,
@@ -131,7 +133,8 @@ function useCollapsed<Id extends GraphId>(
 ): readonly [
   readonly Id[],
   (id: Id) => void,
-  (isOpened: (id: Id) => boolean) => boolean
+  (isOpened: (id: Id) => boolean) => boolean,
+  ViewPart<readonly Id[]>
 ] {
   const [own, setOwn] = React.useState<readonly Id[]>(initial ?? NONE)
   const ids = useStable(controlled ?? own, sameItems)
@@ -159,7 +162,11 @@ function useCollapsed<Id extends GraphId>(
     change(rest)
     return true
   }, [])
-  return [ids, toggle, open]
+  const part = React.useMemo(
+    () => ({ read: () => latest.current.ids, write: change }),
+    []
+  )
+  return [ids, toggle, open, part]
 }
 
 const traversalOf = (
@@ -227,12 +234,12 @@ export function useGraphStructure<NodeData, EdgeData>(
   }
 ): GraphStructure<NodeData, EdgeData> {
   const groups = useStable(props.groups, sameGroups)
-  const [collapsedGroupIds, toggleGroup, openGroups] = useCollapsed(
+  const [collapsedGroupIds, toggleGroup, openGroups, groupPart] = useCollapsed(
     props.collapsedGroupIds,
     props.defaultCollapsedGroupIds,
     props.onCollapsedGroupsChange
   )
-  const [collapsedNodes, toggleNode, openNodes] = useCollapsed(
+  const [collapsedNodes, toggleNode, openNodes, branchPart] = useCollapsed(
     props.collapsedNodeIds,
     props.defaultCollapsedNodeIds,
     props.onCollapsedNodesChange
@@ -289,7 +296,10 @@ export function useGraphStructure<NodeData, EdgeData>(
     collapsedNodeIds,
     toggleGroup,
     toggleNode,
-    openGroups,
+    parts: [
+      ['groups', groupPart],
+      ['branches', branchPart]
+    ] as GraphStructure<NodeData, EdgeData>['parts'],
     reveal
   }
 }
@@ -307,7 +317,7 @@ export function useStructureLayers<NodeData, EdgeData>(
   engineKey: readonly unknown[]
 ): void {
   const { groupBackground, collapseControls = true } = props
-  const { toggleGroup, toggleNode, openGroups, collapsedNodeIds } = structure
+  const { toggleGroup, toggleNode, parts, collapsedNodeIds } = structure
   const background = groupBackground === false ? null : (groupBackground ?? {})
   const { padding = 28, nestedPadding = 24, fill, stroke } = background ?? {}
   const hasGroups = structure.viewGroups !== undefined
@@ -365,7 +375,12 @@ export function useStructureLayers<NodeData, EdgeData>(
   React.useEffect(() => {
     const host = getHost()
     if (!host) return
-    return setGroupOpener(host.engine, (ids) => openGroups((id) => ids.has(id)))
+    const removeParts = parts.map(([name, part]) =>
+      setViewPart(host.engine, name, part)
+    )
+    return () => {
+      for (const remove of removeParts) remove()
+    }
   }, engineKey)
 
   const latestCollapsed = React.useRef(collapsedNodeIds ?? NONE)

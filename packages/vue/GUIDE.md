@@ -59,6 +59,12 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `GraphStylePicker fields={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`
   inside `Graph`, with `fields` outside the component. It brings its legend. Angular has
   `graphspotlight-style-picker`.
+- To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
+  Do not write your own path search. For back and forward through opened groups, filters
+  and moves of the view, put `GraphHistory` inside. Angular has
+  `graphspotlight-path-finder` and `graphspotlight-history`.
+- `Graph` already describes itself to screen readers in English. To translate that text,
+  pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put
   `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
   `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.
@@ -637,7 +643,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time

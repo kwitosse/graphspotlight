@@ -16,3 +16,13 @@ export const namedTheme = (name: string): string =>
 export const unusedDrawing = (prop: 'visuals' | 'labels'): string =>
   `ignores \`${prop}\` next to ` +
   '`rendererFactory`. Pass it to the renderer that the factory creates.'
+
+export const unknownIcon = (icon: string): string =>
+  `does not know the icon ${JSON.stringify(icon.slice(0, 60))}. Use ` +
+  '"server", "document", "image" or SVG path data on a 24 x 24 grid.'
+
+export const failedImage = (url: string, problem: string): string =>
+  `could not load the node image ${JSON.stringify(url.slice(0, 200))}: ${problem}`
+
+export const refusedImage = (error: unknown): string =>
+  `cannot show all node images: ${error instanceof Error ? error.message : String(error)}`

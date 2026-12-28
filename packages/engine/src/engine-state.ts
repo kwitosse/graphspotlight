@@ -51,6 +51,7 @@ import type { LayoutTransition } from './layout-transition.js'
 import type { Point, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
+import type { KnownPart } from './view-parts.js'
 import type {
   CustomGraphLayout,
   LayoutEdgeRoute,
@@ -220,6 +221,8 @@ export class EngineState<NodeData, EdgeData> {
     readonly options: GraphEngineFitOptions
     readonly ofLayout: boolean
   } | null = null
+  /** See `setViewPart`. */
+  readonly viewParts = new Map<string, KnownPart>()
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** What stays clear while everything else fades, unless items are highlighted. */

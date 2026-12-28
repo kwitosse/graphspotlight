@@ -16,13 +16,16 @@ import {
   GraphContextMenu,
   GraphControls,
   GraphLegend,
+  GraphDescription,
   GraphDetails,
   GraphFilter,
   GraphHiddenNote,
+  GraphHistory,
   GraphLoading,
   GraphNeighborhood,
   GraphMinimap,
   GraphPanel,
+  GraphPathFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -32,13 +35,19 @@ import {
   type GraphFilterExpose,
   type GraphFilterRanges,
   type GraphHiddenItems,
+  type GraphHistoryExpose,
+  type GraphHistoryState,
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
+  type GraphNeighborhoodFocus,
   type GraphPanelPosition,
+  type GraphPathFinderChange,
+  type GraphPathFinderExpose,
   type GraphSearchExpose,
   type GraphStyleChoice,
   type GraphStylePickerExpose,
+  type GraphSummary,
   type GraphTimelineExpose,
   type RenderThemeInput
 } from '@graphspotlight/vue'
@@ -617,6 +626,101 @@ const PopoverGraph = defineComponent(() => {
   ]
 })
 
+const inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
+  `${nodeCount} services with ${edgeCount} calls`
+const pathTexts = { title: 'How are they connected?' }
+
+const PathGraph = defineComponent(() => {
+  const path = shallowRef('None')
+  const step = shallowRef('Start')
+  const focused = shallowRef<GraphId | null>(null)
+  const view = shallowRef<GraphExpose | null>(null)
+  const finder = shallowRef<GraphPathFinderExpose | null>(null)
+  const history = shallowRef<GraphHistoryExpose | null>(null)
+  return () => [
+    h('h2', 'Find the way and go back'),
+    h(
+      Graph,
+      {
+        graph: services,
+        groups,
+        defaultCollapsedGroupIds: ['data'],
+        description: { text: inShort },
+        ariaLabel: 'Connected services',
+        class: 'graph',
+        style: 'height: 26rem',
+        onReady: (ready: GraphExpose) => (view.value = ready)
+      },
+      () => [
+        h(GraphPathFinder, {
+          ref: finder,
+          openGroups: true,
+          labels: pathTexts,
+          onPathChange: ({ path: found }: GraphPathFinderChange) =>
+            (path.value = found?.nodeIds.join(' > ') ?? 'None')
+        }),
+        h(GraphHistory, {
+          ref: history,
+          onHistoryChange: ({ steps, current }: GraphHistoryState) =>
+            (step.value = steps[current]?.name ?? 'Start')
+        }),
+        h(GraphNeighborhood, {
+          nodeId: focused.value,
+          onFocusChange: ({ nodeId }: GraphNeighborhoodFocus) =>
+            (focused.value = nodeId)
+        })
+      ]
+    ),
+    // The description can also stand below the graph.
+    h('p', h(GraphDescription, { view: view.value, text: inShort })),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          finder.value?.open({ sourceId: 'web', targetId: 'payments-db' })
+      },
+      'From the web to the payments data'
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => finder.value?.close() },
+      'Close the path'
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => (focused.value = 'web') },
+      'Only around the web'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          if (!history.value?.back()) history.value?.forward()
+        }
+      },
+      'Back, or forward again'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          const saved = history.value?.getState()
+          if (!saved) return
+          history.value?.clear()
+          history.value?.setState(saved)
+          history.value?.goTo(saved.current)
+        }
+      },
+      'Save and load the steps'
+    ),
+    h('output', { 'aria-label': 'Path' }, path.value),
+    h('output', { 'aria-label': 'Current step' }, step.value)
+  ]
+})
+
 const kitchen = ['Oven', 'Sink', 'Fridge', 'Shelf'].map((id) => ({
   id,
   label: id
@@ -702,5 +806,6 @@ createApp(() => [
   h(ExploreGraph),
   h(MachineGraph),
   h(PopoverGraph),
+  h(PathGraph),
   h(PinnedGraph)
 ]).mount('#app')

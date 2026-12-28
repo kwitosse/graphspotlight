@@ -84,10 +84,7 @@ export function normalizeAdditionalLabels(
           !Number.isFinite(value.screenOffset.y)
         )
           throw new TypeError('Additional label screen offsets must be finite.')
-        screenOffset = Object.freeze({
-          x: value.screenOffset.x,
-          y: value.screenOffset.y
-        })
+        screenOffset = frozenCopy(value.screenOffset)
       }
       let pathAnchor: EdgeLabelPathAnchor | undefined
       if (value.pathAnchor !== undefined) {
@@ -112,11 +109,7 @@ export function normalizeAdditionalLabels(
           throw new TypeError(
             'Additional label path anchors require an edge owner, no screenOffset, source/center/target, left/right/auto and a finite nonnegative distance.'
           )
-        pathAnchor = Object.freeze({
-          position,
-          ...(distance === undefined ? {} : { distance }),
-          ...(side === undefined ? {} : { side })
-        })
+        pathAnchor = frozenCopy(value.pathAnchor)
       }
       let style: LabelStyleInput | undefined
       if (value.style !== undefined) {
@@ -125,15 +118,7 @@ export function normalizeAdditionalLabels(
         if (style.fontSize !== undefined && style.fontSize <= 0)
           throw new TypeError('Additional label font size must be positive.')
       }
-      return Object.freeze({
-        id: value.id,
-        ownerType: value.ownerType,
-        ownerId: value.ownerId,
-        text: value.text,
-        ...(screenOffset === undefined ? {} : { screenOffset }),
-        ...(pathAnchor === undefined ? {} : { pathAnchor }),
-        ...(style === undefined ? {} : { style })
-      })
+      return frozenCopy({ ...value, screenOffset, pathAnchor, style })
     })
   )
 }
@@ -162,6 +147,15 @@ export function additionalLabelReport<N, E>(
             : ('owner-missing' as const)
       })
     )
+  )
+}
+
+/** Without the keys that are undefined. */
+function frozenCopy<Value extends object>(value: Value): Value {
+  return Object.freeze(
+    Object.fromEntries(
+      Object.entries(value).filter(([, entry]) => entry !== undefined)
+    ) as Value
   )
 }
 

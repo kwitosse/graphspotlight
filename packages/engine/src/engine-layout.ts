@@ -971,20 +971,14 @@ function validateArtifactRequestSupport(
   capabilities: LayoutCapabilities | undefined,
   output: Readonly<Required<LayoutOutputRequest>>
 ): void {
-  if (output.edgeRoutes === 'required') {
-    if (capabilities?.edgeRoutes !== true) {
+  for (const [field, name] of [
+    ['edgeRoutes', 'edge routes'],
+    ['labelPlacements', 'label placements']
+  ] as const)
+    if (output[field] === 'required' && capabilities?.[field] !== true)
       throw new Error(
-        `Layout ${JSON.stringify(layoutName)} does not support required edge routes.`
+        `Layout ${JSON.stringify(layoutName)} does not support required ${name}.`
       )
-    }
-  }
-  if (output.labelPlacements === 'required') {
-    if (capabilities?.labelPlacements !== true) {
-      throw new Error(
-        `Layout ${JSON.stringify(layoutName)} does not support required label placements.`
-      )
-    }
-  }
 }
 
 function validateRequestedArtifactUpdates(

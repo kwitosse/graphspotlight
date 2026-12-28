@@ -3,7 +3,7 @@ import type {
   CanvasImageCache,
   CanvasImageState
 } from './image-assets.js'
-import { warnOnce } from './color-warning.js'
+import { warnLater, warnOnce } from './color-warning.js'
 
 /** Limits for the images of a whole graph, such as a photo on each node. */
 export const NODE_IMAGE_LIMITS = {
@@ -100,10 +100,10 @@ export class NodeImages {
         this.full.delete(url)
         this.assets.set(url, asset)
         asset.subscribe((state) => {
-          if (state.status === 'error')
-            warnOnce(
-              `could not load the node image ${JSON.stringify(url.slice(0, 200))}: ${state.error.message}`
-            )
+          if (state.status === 'error') {
+            const { message } = state.error
+            warnLater((texts) => texts.failedImage(url, message))
+          }
           if (state.status === 'ready' || state.status === 'error')
             this.invalidate()
         })
@@ -120,10 +120,7 @@ export class NodeImages {
           continue
         }
         this.full.add(url)
-        if (needed)
-          warnOnce(
-            `cannot show all node images: ${error instanceof Error ? error.message : String(error)}`
-          )
+        if (needed) warnLater((texts) => texts.refusedImage(error))
         return undefined
       }
   }

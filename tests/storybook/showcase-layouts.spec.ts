@@ -317,15 +317,18 @@ test('a lasso and a layout arrange only the selected people', async ({
   }
 
   // The people glide to their places. A loop drawn meanwhile selects nobody.
-  let last = ''
-  await expect
-    .poll(async () => {
-      const current = await pixels()
-      const settled = current === last
-      last = current
-      return settled
-    })
-    .toBe(true)
+  const arrive = async () => {
+    let last = ''
+    await expect
+      .poll(async () => {
+        const current = await pixels()
+        const settled = current === last
+        last = current
+        return settled
+      })
+      .toBe(true)
+  }
+  await arrive()
   // A loop around the staff on the left leaves the players in their layers.
   const corners = [
     await at(page, 0.02, 0.03),
@@ -341,6 +344,8 @@ test('a lasso and a layout arrange only the selected people', async ({
   await expect(status).toHaveText(/^4 people selected/)
   await press('Grid')
   await expect(status).toHaveText('Grid: 4 people arranged, the rest stayed.')
+  // The text comes before the first step. Undo would bring back that picture.
+  await arrive()
   await press('Undo')
   await expect(status).toHaveText('One step back.')
   expect(await pixels()).not.toBe(start)

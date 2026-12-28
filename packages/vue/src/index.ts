@@ -74,17 +74,22 @@ export {
 export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
 export {
   GraphContextMenu,
+  GraphDescription,
   GraphDetails,
   GraphFilter,
   GraphHiddenNote,
+  GraphHistory,
   GraphLoading,
   GraphNeighborhood,
+  GraphPathFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker
 } from './explore.js'
 export type {
   GraphFilterExpose,
+  GraphHistoryExpose,
+  GraphPathFinderExpose,
   GraphSearchExpose,
   GraphStylePickerExpose
 } from './explore.js'
@@ -101,15 +106,24 @@ export type {
   GraphFilterRange,
   GraphFilterRanges,
   GraphHiddenItems,
+  GraphHistoryChange,
+  GraphHistoryPart,
+  GraphHistoryState,
+  GraphHistoryStep,
   GraphItem,
   GraphItemIds,
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
   GraphNeighborhoodDirection,
+  GraphNeighborhoodFocus,
+  GraphNoPathReason,
+  GraphPath,
+  GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
-  GraphStyleField
+  GraphStyleField,
+  GraphSummary
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

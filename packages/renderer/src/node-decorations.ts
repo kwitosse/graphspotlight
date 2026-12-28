@@ -1,5 +1,5 @@
 import type { CanvasImageCache } from './image-assets.js'
-import { warnOnce, warnUndrawableColor } from './color-warning.js'
+import { warnLater, warnOnce, warnUndrawableColor } from './color-warning.js'
 import type {
   GraphImageAssetFallback,
   NodeBadge,
@@ -269,10 +269,7 @@ function drawIcon(
 ): void {
   if (!icon || icon === 'none' || size < MIN_ICON_PIXELS) return
   if (resolveNodeIcon(icon) === null) {
-    warnOnce(
-      `does not know the icon ${JSON.stringify(icon.slice(0, 60))}. Use ` +
-        '"server", "document", "image" or SVG path data on a 24 x 24 grid.'
-    )
+    warnLater((texts) => texts.unknownIcon(icon))
     return
   }
   target.icon(icon, x, y, size, color)

@@ -86,6 +86,20 @@ Svelte `itemList` and Angular `[itemList]`. In plain TypeScript, attach the list
 yourself with `attachGraphItemList`.
 <a href="/storybook/?path=/story/graph-item-list--use-the-keyboard" target="_self">Try the keyboard access</a>.
 
+### Description
+
+The graph also has a description of a few sentences: how much there is, the groups, the
+most connected nodes, where most arrows point and the longest chain. It changes with
+filters and groups. It is in English, so pass your own `text` when you translate the
+list. See [describe the graph in words](../guides/explore.md#describe-the-graph-in-words).
+
+```tsx
+<Graph
+  graph={graph}
+  description={{ text: ({ nodeCount }) => `${nodeCount} Dienste` }}
+/>
+```
+
 ### Reading order
 
 The list follows the order of your data. To read it as the picture looks, choose

@@ -21,6 +21,7 @@
     direction: props.direction,
     others: props.others,
     fitToView: props.fitToView,
+    onFocusChange: (focus) => props.onfocusChange?.(focus),
     ...reportsOf(source)
   })
 

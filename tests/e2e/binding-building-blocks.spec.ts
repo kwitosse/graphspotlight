@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} groups, controls, minimap and tree`, async ({ page }) => {
@@ -6,21 +6,22 @@ for (const framework of ['vue', 'svelte', 'angular'])
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`/${framework}/building-blocks/`)
     // The name of a closed group ends with its number of hidden nodes.
-    const button = (name: string) =>
-      page.getByRole('button', { name: new RegExp(`^${name}( \\+\\d+)?$`) })
+    const grouped = page.getByLabel('Grouped services', { exact: true })
+    const button = (name: string, area: Page | Locator = page) =>
+      area.getByRole('button', { name: new RegExp(`^${name}( \\+\\d+)?$`) })
     const closedGroups = page.getByLabel('Closed groups')
     const closedTeams = page.getByLabel('Closed teams')
 
-    const databases = button('Databases')
+    const databases = button('Databases', grouped)
     await expect(databases).toHaveText('+2')
     await expect(databases).toHaveAccessibleName('Databases +2')
     await databases.click()
     await expect(closedGroups).toHaveText('None')
     await expect(databases).toHaveAttribute('aria-expanded', 'true')
-    await button('Shop').click()
+    await button('Shop', grouped).click()
     await expect(closedGroups).toHaveText('shop')
-    await expect(button('Shop')).toHaveText('+4')
-    await expect(button('Shop')).toBeFocused()
+    await expect(button('Shop', grouped)).toHaveText('+4')
+    await expect(button('Shop', grouped)).toBeFocused()
     await button('Open all groups').click()
     await expect(databases).toBeVisible()
 
@@ -250,6 +251,53 @@ for (const framework of ['vue', 'svelte', 'angular'])
       await expect(
         page.getByRole('region', { name: 'Orders → Payments', exact: true })
       ).toBeVisible()
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} path finder, history and description`, async ({
+    page
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Connected services"]')
+    const step = page.getByLabel('Current step')
+    const press = (name: string) =>
+      page.getByRole('button', { name, exact: true }).click()
+    await expect(graph).toHaveAccessibleDescription('4 services with 4 calls')
+    await expect(
+      page.getByText('4 services with 4 calls').filter({ visible: true })
+    ).toBeVisible()
+
+    await press('From the web to the payments data')
+    const finder = graph.getByRole('group', { name: 'How are they connected?' })
+    await expect(finder).toContainText('3 steps')
+    await expect(page.getByLabel('Path', { exact: true })).toHaveText(
+      'web > orders > payments > payments-db'
+    )
+    await expect(step).toHaveText('Path from Web to Payments data')
+    // It opens the closed group around the end.
+    await finder.getByRole('button', { name: /^Payments data/ }).click()
+    await expect(
+      graph.getByRole('option', { name: 'Payments data', exact: true })
+    ).toBeAttached()
+    await press('Close the path')
+    await expect(finder).toHaveCount(0)
+
+    await press('Only around the web')
+    await expect(graph).toHaveAccessibleDescription('2 services with 1 calls')
+    await expect(step).toHaveText('Focused on Web')
+    await press('Save and load the steps')
+    await expect(step).toHaveText('Focused on Web')
+    await press('Back, or forward again')
+    await expect(step).toHaveText('Closed the path')
+    await expect(
+      graph.getByRole('option', { name: 'Payments data', exact: true })
+    ).toBeAttached()
+    // The app keeps the focus, and heard that it is gone.
+    await press('Only around the web')
+    await expect(graph).toHaveAccessibleDescription('2 services with 1 calls')
     expect(errors).toEqual([])
   })
 
