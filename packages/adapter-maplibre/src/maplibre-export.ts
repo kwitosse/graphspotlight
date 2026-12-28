@@ -188,13 +188,21 @@ export function styleAttribution(host: MapLibreHost): readonly string[] {
         ? (source as { attribution?: unknown }).attribution
         : undefined
     if (typeof raw !== 'string') continue
-    // The ">" is optional, so that a tag that never ends goes as well.
-    const text = decodeEntities(raw.replace(/<[^>]*>?/g, ''))
+    const text = decodeEntities(withoutTags(raw))
       .replace(/\s+/g, ' ')
       .trim()
     if (text && !lines.includes(text)) lines.push(text)
   }
   return Object.freeze(lines)
+}
+
+/** Leaves no "<" behind. A tag that never ends goes as well. */
+function withoutTags(html: string): string {
+  const [start, ...parts] = html.split('<')
+  return parts.reduce((text, part) => {
+    const end = part.indexOf('>')
+    return end < 0 ? text : text + part.slice(end + 1)
+  }, start)
 }
 
 function decodeEntities(text: string): string {
