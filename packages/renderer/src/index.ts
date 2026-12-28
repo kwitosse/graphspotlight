@@ -454,6 +454,8 @@ export type {
   GraphAnnotationStyle,
   GraphAnnotationMeasure,
   GraphAnnotationStatus,
+  GraphAnnotationDistance,
+  GraphAnnotationDistanceFormat,
   ResolvedGraphAnnotation,
   ResolvedGraphAnnotationShape,
   GraphAnnotationResolution,

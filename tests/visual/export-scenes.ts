@@ -16,6 +16,8 @@ import {
   createDoubleEdgeVisual,
   createFieldCardVisual,
   createGaugeVisual,
+  createGraphAnnotationLayer,
+  createGraphAnnotations,
   createGradientEdgeVisual,
   createHeatTilesVisual,
   createMetricCardVisual,
@@ -318,6 +320,73 @@ export const exportScenes: Record<ExportSceneName, ExportScene> = {
     wave: createWaveEdgeVisual({}),
     neon: createNeonEdgeVisual({})
   }),
+  drawings: {
+    options: {
+      graph: {
+        nodes: [
+          node('a', -200, 0, {}, 'Stage'),
+          node('b', 200, 0, {}, 'Bar'),
+          node('c', 0, 120, {}, 'Door')
+        ],
+        edges: []
+      }
+    },
+    layers: (engine) => [
+      createGraphAnnotationLayer({
+        id: 'drawings',
+        style: { fontFamily: FONT },
+        sourceContext: () => ({
+          source: engine.snapshot(),
+          view: engine.viewSnapshot()
+        }),
+        registry: createGraphAnnotations({
+          version: 1,
+          annotations: [
+            {
+              id: 'distance',
+              text: '',
+              anchor: { type: 'node', id: 'a' },
+              shape: { type: 'distance', to: { type: 'node', id: 'b' } }
+            },
+            {
+              id: 'ellipse',
+              text: 'Wet',
+              anchor: { type: 'node', id: 'c' },
+              shape: { type: 'ellipse', size: { width: 160, height: 90 } },
+              color: '#2563eb'
+            },
+            {
+              id: 'polygon',
+              text: '',
+              anchor: { type: 'world', position: { x: -180, y: 110 } },
+              shape: {
+                type: 'polygon',
+                points: [
+                  { x: -60, y: -50 },
+                  { x: 50, y: -30 },
+                  { x: 30, y: 60 }
+                ]
+              },
+              color: '#16a34a'
+            },
+            {
+              id: 'freehand',
+              text: '',
+              anchor: { type: 'world', position: { x: 0, y: -120 } },
+              shape: {
+                type: 'freehand',
+                points: Array.from({ length: 30 }, (_, index) => ({
+                  x: -200 + index * 14,
+                  y: 40 * Math.sin(index / 3)
+                }))
+              },
+              color: '#dc2626'
+            }
+          ]
+        })
+      })
+    ]
+  },
   overview: {
     zoom: 0.35,
     options: {
