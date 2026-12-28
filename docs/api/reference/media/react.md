@@ -315,6 +315,8 @@ cards without overlaps and ends the edges at their border:
   `fitToViewOnLayout={false}`.
 - Up to 200 cards are all in the document. In a larger graph, only those near the
   visible area are, and the rest counts with the largest size seen first.
+  While the camera moves, new cards appear a few at a time, and the edges move with
+  the cards as one picture. It is drawn sharp again as soon as the camera rests.
 - The Canvas still draws the edges, the boxes of groups and closed groups.
   [Image export](bitmap-export.md) leaves the cards out.
 - It needs the Canvas renderer. For cards without React, or with full control over
