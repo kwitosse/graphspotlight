@@ -11,10 +11,13 @@ const packages = [
   'react'
 ]
 const pages = [
-  ...['react-flow', 'cytoscape', 'sigma', 'vis-network'].flatMap((library) => [
-    `${library}/before`,
-    `${library}/after`
-  ]),
+  ...[
+    'react-flow',
+    'cytoscape',
+    'sigma',
+    'vis-network',
+    'react-force-graph'
+  ].flatMap((library) => [`${library}/before`, `${library}/after`]),
   // yFiles and GoJS need a license, so this repository does not install them.
   'yfiles/after',
   'gojs/after'
