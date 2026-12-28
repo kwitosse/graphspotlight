@@ -263,6 +263,27 @@ describe('input modes', () => {
     expect(modes.getMode()).toBe('select')
   })
 
+  it('switches before the next press, however soon it comes', () => {
+    vi.useFakeTimers()
+    const modes = createGraphInputModes()
+    modes.bindKeys(surface, keys)
+    const pointer = (type: string) =>
+      surface.dispatchEvent(
+        new PointerEvent(type, { pointerId: 1, bubbles: true })
+      )
+    key('keydown', ' ')
+    pointer('pointerdown')
+    key('keyup', ' ')
+    pointer('pointerup')
+    expect(modes.getMode()).toBe('hand')
+    // No timer has run yet.
+    pointer('pointerdown')
+    expect(modes.getMode()).toBe('select')
+    pointer('pointerup')
+    vi.runAllTimers()
+    expect(modes.getMode()).toBe('select')
+  })
+
   it('waits for the end of a drag', () => {
     vi.useFakeTimers()
     const own = pile()
