@@ -1,7 +1,10 @@
 'use client'
 
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import {
+  createOrgChartLayout,
+  type TeamPlacement
+} from '@graphspotlight/layouts'
 import {
   Graph,
   GraphControls,
@@ -11,8 +14,11 @@ import {
 import {
   GRAPHORA_NODE_SIZE_ATTRIBUTE,
   createAtlasTheme,
+  createCanvasEdgeStrokeVisual,
+  createCanvasImageCache,
   type CanvasEdgeVisual,
-  type CanvasEdgeVisualContext,
+  type CanvasImageAsset,
+  traceEdgePath,
   type CanvasNodeVisual
 } from '@graphspotlight/renderer'
 import './org-chart.css'
@@ -24,6 +30,15 @@ export interface Person {
   team: string
   /** Leave it out for the person at the top. */
   managerId?: string
+  /**
+   * The address of a square picture. Without one, the card shows initials. A
+   * picture from another server needs its permission (CORS).
+   */
+  photo?: string
+  /** Assistants stand beside the line between their manager and the team. */
+  assistant?: boolean
+  /** How the team of this person stands. Left out, the chart decides. */
+  teamPlacement?: TeamPlacement
 }
 
 export interface OrgChartProps {
@@ -37,7 +52,7 @@ export interface OrgChartProps {
 
 // Change the look here.
 const CARD = { width: 196, height: 60 }
-const GAP = { column: 28, row: 14, level: 52, indent: 28 }
+const GAP = { nodeGap: 16, levelGap: 48, indent: 32 }
 const FONT = 'system-ui, sans-serif'
 const LOOK = {
   light: {
@@ -81,7 +96,11 @@ export function OrgChart({
     [people]
   )
   const graph = useMemo(() => toGraph(people), [people])
-  const look = useMemo(() => createLook(theme, teams), [theme, teams])
+  const photoOf = useMemo(createPhotos, [])
+  const look = useMemo(
+    () => createLook(theme, teams, photoOf),
+    [theme, teams, photoOf]
+  )
   const closed = useMemo(
     () =>
       ownClosed ??
@@ -182,89 +201,23 @@ export function OrgChart({
 }
 
 const none: readonly string[] = []
-const chartLayout = createOrgLayout('chart')
-const outlineLayout = createOrgLayout('outline')
+const chartLayout = createOrgChartLayout<Person>({
+  assistant: 'assistant',
+  placementOf: 'teamPlacement',
+  ...GAP
+})
+/** Everybody below each other, for phones. */
+const outlineLayout = createOrgChartLayout<Person>({
+  placement: 'stacked',
+  ...GAP
+})
 const layoutOptions = { measureNodes: { padding: 0 } }
-const fit = { padding: 40, extent: 'rendered', maxZoom: 1 } as const
-
-/**
- * Places managers next to each other and teams without managers below each
- * other, so that the chart stays narrow. `outline` stacks everybody.
- */
-function createOrgLayout(mode: 'chart' | 'outline'): GraphLayout<Person> {
-  return {
-    name: `org-chart-${mode}`,
-    configurationKey: mode,
-    run({ nodes, edges }) {
-      const reports = new Map<string, string[]>()
-      for (const { source, target } of edges)
-        reports.set(String(source), [
-          ...(reports.get(String(source)) ?? []),
-          String(target)
-        ])
-      const places = new Map<string, { x: number; y: number }>()
-      const isLeaf = (id: string) => !reports.has(id)
-
-      /** Places a person with everyone below. Returns the size of the block. */
-      const place = (id: string, x: number, y: number) => {
-        places.set(id, { x, y })
-        const team = (reports.get(id) ?? []).filter((id) => !places.has(id))
-        let width = CARD.width
-        let bottom = y + CARD.height
-        if (mode === 'outline' || team.every(isLeaf)) {
-          for (const report of team) {
-            const block = place(report, x + GAP.indent, bottom + GAP.row)
-            width = Math.max(width, GAP.indent + block.width)
-            bottom = block.bottom
-          }
-        } else {
-          const level = bottom + GAP.level
-          let left = x
-          for (const report of team) {
-            const block = place(report, left, level)
-            left += block.width + GAP.column
-            bottom = Math.max(bottom, block.bottom)
-          }
-          width = Math.max(width, left - GAP.column - x)
-          // Above the middle of the team.
-          const first = places.get(team[0]!)!.x
-          const last = places.get(team.at(-1)!)!.x
-          places.set(id, { x: (first + last) / 2, y })
-        }
-        return { width, bottom }
-      }
-
-      const managed = new Set(edges.map(({ target }) => String(target)))
-      let left = 0
-      let bottom = 0
-      for (const { id } of nodes)
-        if (!managed.has(String(id))) {
-          const block = place(String(id), left, 0)
-          left += block.width + GAP.column
-          bottom = Math.max(bottom, block.bottom)
-        }
-      const width = left - GAP.column
-      return {
-        positions: nodes.map(({ id, key }) => {
-          const { x, y } = places.get(String(id)) ?? { x: 0, y: 0 }
-          return {
-            id,
-            key,
-            position: { x: x + CARD.width / 2, y: y + CARD.height / 2 }
-          }
-        }),
-        bounds: {
-          minX: 0,
-          minY: 0,
-          maxX: width,
-          maxY: bottom,
-          width,
-          height: bottom
-        }
-      }
-    }
-  }
-}
+// The search field covers the top.
+const fit = {
+  padding: { top: 64, right: 24, bottom: 24, left: 24 },
+  extent: 'rendered',
+  maxZoom: 1
+} as const
 
 function toGraph(people: readonly Person[]) {
   const known = new Set(people.map(({ id }) => id))
@@ -283,7 +236,28 @@ function toGraph(people: readonly Person[]) {
   }
 }
 
-function createLook(mode: 'light' | 'dark', teams: readonly string[]) {
+/** Loads each picture once. */
+function createPhotos() {
+  const cache = createCanvasImageCache()
+  const photos = new Map<string, CanvasImageAsset>()
+  return (url: string | undefined, onLoad: () => void) => {
+    if (!url) return undefined
+    let photo = photos.get(url)
+    if (!photo) {
+      photo = cache.acquire(url)
+      photos.set(url, photo)
+    }
+    const state = photo.getState()
+    if (state.status === 'loading') photo.subscribe(onLoad)
+    return state.status === 'ready' ? state.source : undefined
+  }
+}
+
+function createLook(
+  mode: 'light' | 'dark',
+  teams: readonly string[],
+  photoOf: ReturnType<typeof createPhotos>
+) {
   const colors = LOOK[mode]
   const { theme } = createAtlasTheme(mode)
   const colorOf = (team: string) =>
@@ -295,19 +269,31 @@ function createLook(mode: 'light' | 'dark', teams: readonly string[]) {
   const card: CanvasNodeVisual<Person> = {
     bounds: () => ({ minX: left, minY: top, maxX: -left, maxY: -top }),
     // The origin is the center of the card.
-    draw(context, { node }) {
+    draw(context, { node, invalidate }) {
       const person = node.data!
       const color = colorOf(person.team)
-      context.fillStyle = color
-      context.globalAlpha *= 0.16
-      context.beginPath()
-      context.arc(left + 32, 0, 19, 0, Math.PI * 2)
-      context.fill()
-      context.globalAlpha /= 0.16
+      const photo = photoOf(person.photo, invalidate)
+      const x = left + 32
       context.textBaseline = 'middle'
-      context.textAlign = 'center'
-      context.font = `650 13px ${FONT}`
-      context.fillText(initials(person.name), left + 32, 0.5)
+      context.beginPath()
+      context.arc(x, 0, 19, 0, Math.PI * 2)
+      if (photo) {
+        context.save()
+        context.clip()
+        context.drawImage(photo, x - 19, -19, 38, 38)
+        context.restore()
+        context.strokeStyle = color
+        context.lineWidth = 2
+        context.stroke()
+      } else {
+        context.fillStyle = color
+        context.globalAlpha *= 0.16
+        context.fill()
+        context.globalAlpha /= 0.16
+        context.textAlign = 'center'
+        context.font = `650 13px ${FONT}`
+        context.fillText(initials(person.name), x, 0.5)
+      }
       context.textAlign = 'left'
       context.fillStyle = colors.name
       context.font = `650 14px ${FONT}`
@@ -338,7 +324,13 @@ function createLook(mode: 'light' | 'dark', teams: readonly string[]) {
       edges: [
         {
           id: 'line',
-          appearance: { edge: { stroke: colors.line, strokeWidth: 1.5 } }
+          appearance: {
+            edge: {
+              stroke: colors.line,
+              strokeWidth: 1.5,
+              opacity: 1
+            }
+          }
         }
       ]
     },
@@ -356,58 +348,17 @@ function createLook(mode: 'light' | 'dark', teams: readonly string[]) {
   }
 }
 
-/** A line with corners from a manager to a report, in screen pixels. */
-function corners({
-  edge: { sourcePoint: from, targetPoint: to },
-  snapshot: { viewport }
-}: CanvasEdgeVisualContext<Person>) {
-  const point = (x: number, y: number) => ({
-    x: (x - viewport.center.x) * viewport.zoom + viewport.width / 2,
-    y: (y - viewport.center.y) * viewport.zoom + viewport.height / 2
-  })
-  const bottom = from.y + CARD.height / 2
-  // A report in a stack is entered from the left, others from above.
-  if (to.x - from.x === GAP.indent) {
-    const x = to.x - (CARD.width + GAP.indent) / 2
-    return [
-      point(x, bottom),
-      point(x, to.y),
-      point(to.x - CARD.width / 2, to.y)
-    ]
-  }
-  const top = to.y - CARD.height / 2
-  const middle = top - GAP.level / 2
-  return [
-    point(from.x, bottom),
-    point(from.x, middle),
-    point(to.x, middle),
-    point(to.x, top)
-  ]
-}
-
 const line: CanvasEdgeVisual<Person> = {
-  bounds(visual) {
-    const points = corners(visual)
-    const xs = points.map(({ x }) => x)
-    const ys = points.map(({ y }) => y)
-    return {
-      minX: Math.min(...xs) - 4,
-      minY: Math.min(...ys) - 4,
-      maxX: Math.max(...xs) + 4,
-      maxY: Math.max(...ys) + 4
-    }
-  },
-  draw(context, visual) {
-    const { highlightedEdgeIds = [] } = visual.snapshot.interaction
+  ...createCanvasEdgeStrokeVisual<Person>(8, (context, visual) => {
+    const { edge, geometry, snapshot } = visual
     // Keeps the shared part of a highlighted line on top of the others.
-    if (!highlightedEdgeIds.includes(visual.edge.id))
+    if (!snapshot.interaction.highlightedEdgeIds.includes(edge.id))
       context.globalCompositeOperation = 'destination-over'
-    context.lineWidth = visual.edge.style.strokeWidth
-    context.lineJoin = 'round'
+    context.lineWidth = edge.style.strokeWidth
     context.beginPath()
-    for (const { x, y } of corners(visual)) context.lineTo(x, y)
+    traceEdgePath(context, geometry)
     context.stroke()
-  },
+  }),
   // Lines only connect. They are not selected.
   hitTest: () => false
 }

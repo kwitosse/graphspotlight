@@ -99,6 +99,7 @@
   "node-shape-outlines": "visuals",
   "obstacle-router": "layout",
   "open-group-placement": "data",
+  "org-chart-layout": "layout",
   "outline-layer": "visuals",
   "outside-names": "visuals",
   "overview-groups": "explore",
