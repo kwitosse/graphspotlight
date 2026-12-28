@@ -97,6 +97,7 @@ import {
   selectionToInteractionRenderState,
   updateHoverFromPick,
   createGraphHoverEffects,
+  prepareInput,
   createGraphSourceUpdates,
   handleGraphPointerDown,
   handleGraphWheel,
@@ -1608,6 +1609,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(followNewNodes, (options) => runtime?.follower.update(options))
+
+    watch(
+      () => resolveInteractionOptions(props.interactive).regionSelection,
+      (regionSelection) => prepareInput({ regionSelection })
+    )
 
     // These copies also notice when the app changes a reactive object in place.
     watch(

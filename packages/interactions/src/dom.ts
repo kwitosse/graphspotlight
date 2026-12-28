@@ -33,6 +33,7 @@ import {
 } from './pointer-events.js'
 import {
   createGraphInputController,
+  prepareInput,
   type GraphInputHost,
   type GraphInputController,
   type GraphInputControllerOptions,
@@ -273,7 +274,10 @@ export function attachGraphInput<N, E>(
   let graphTouchMenu = false
   let disposed = false
   const syncTouchAction = () => {
-    if (!disposed) sharedScroll.sync()
+    if (!disposed) {
+      sharedScroll.sync()
+      prepareInput(resolvePolicy())
+    }
     if (disposed || (writtenTouchAction !== undefined && !ownsTouchAction()))
       return
     const policy = resolvePolicy()

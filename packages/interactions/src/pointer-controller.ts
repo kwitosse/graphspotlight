@@ -443,6 +443,17 @@ export async function loadRegionGesture(): Promise<void> {
   createRegions ??= (await import('./region-gesture.js')).createRegionGesture
 }
 
+/**
+ * Bindings call this when their options change. A finger gives no sign before
+ * its first drag, so the code has to be there by then.
+ */
+export function prepareInput({
+  regionSelection
+}: Pick<GraphInputPolicy, 'regionSelection'>): void {
+  // A drag tries again and warns when the code cannot load.
+  if (regionSelection) loadRegionGesture().catch(() => {})
+}
+
 let createSnap: typeof createDragSnap | undefined
 const loadSnap = async (): Promise<void> => {
   createSnap ??= (await import('./drag-snap.js')).createDragSnap

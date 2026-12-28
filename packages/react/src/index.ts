@@ -205,6 +205,7 @@ import {
   isGraphKeyTarget,
   handleGraphPointerDown,
   createGraphHoverEffects,
+  prepareInput,
   handleGraphWheel,
   attachSharedScroll,
   DEFAULT_INPUT_POLICY,
@@ -1368,6 +1369,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   React.useEffect(() => {
     runtimeRef.current?.follower.update(followNewNodes)
   }, [followNewNodes, props.rendererFactory, attempt])
+
+  const selectsRegions = Boolean(
+    resolveInteractionOptions(props.interactive).regionSelection
+  )
+  React.useEffect(
+    () => prepareInput({ regionSelection: selectsRegions && {} }),
+    [selectsRegions]
+  )
 
   const hasHover = resolveInteractionOptions(props.interactive).hover
   const hasTooltip = Boolean(props.tooltip)
