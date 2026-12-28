@@ -219,9 +219,9 @@ export class EngineState<NodeData, EdgeData> {
     readonly options: GraphEngineFitOptions
     readonly ofLayout: boolean
   } | null = null
-  /** Show everything while a layout runs, so that it places every item. */
   /** See `setViewPart`. */
   readonly viewParts = new Map<string, KnownPart>()
+  /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** What stays clear while everything else fades, unless items are highlighted. */
   readonly clearItems = new Map<
