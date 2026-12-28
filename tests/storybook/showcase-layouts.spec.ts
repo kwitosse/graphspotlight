@@ -129,6 +129,23 @@ test('tasks keep their order while a renovation plan grows', async ({
   await expect(status).toContainText('changed places')
 })
 
+test('a changed plan loses its crossings while nobody uses it', async ({
+  page
+}) => {
+  const { pixels, status } = await open(page, 'tidy-up--quiet-moments')
+  const next = page.getByRole('button', { name: 'Plan the next day' })
+  for (const day of [2, 3]) {
+    await next.click()
+    await expect(status).toHaveText(`Day ${day}.`)
+  }
+  await pixels()
+  const before = await pixels()
+  await page.getByRole('checkbox', { name: 'Tidy up' }).check()
+  await expect(status).toContainText('instead of', { timeout: 15_000 })
+  await expect(status).toContainText('Tidy, with', { timeout: 60_000 })
+  expect(await pixels()).not.toBe(before)
+})
+
 test('rules change where the steps of an order stand', async ({ page }) => {
   const { pixels, status } = await open(page, 'layer-rules--set-rules')
   await expect(status).toContainText('one straight line')
