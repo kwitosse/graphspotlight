@@ -656,6 +656,7 @@ interface IndentedLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
 interface InitialLayoutOptions {
     readonly previousPositions?: ReadonlyMap<string, Point>;
     readonly changedNodeKeys?: Iterable<string>;
+    readonly viewSize?: LayoutSize;
 }
 
 // LAYOUT_WORKER_PROTOCOL
@@ -1812,7 +1813,7 @@ function createIncrementalLayout<N = unknown, E = unknown>(options?: Incremental
 function createIndentedLayout<N = unknown, E = unknown>(options?: IndentedLayoutOptions<N>): DirectLayout<N, E>;
 
 // createInitialLayout
-function createInitialLayout<NodeData = unknown, EdgeData = unknown>({ previousPositions, changedNodeKeys }?: InitialLayoutOptions): GraphLayout<NodeData, EdgeData>;
+function createInitialLayout<NodeData = unknown, EdgeData = unknown>({ previousPositions, changedNodeKeys, viewSize }?: InitialLayoutOptions): GraphLayout<NodeData, EdgeData>;
 
 // createLayoutAbortError
 function createLayoutAbortError(message: string, reason: LayoutAbortReason, options?: ErrorOptions): LayoutAbortError;

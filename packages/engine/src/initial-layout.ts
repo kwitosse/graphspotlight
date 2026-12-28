@@ -98,12 +98,23 @@ export function startInitialLayout<NodeData, EdgeData>(
             arrangedTogether: state.arrangedTogether,
             groupPlaces: state.viewRuntime['syntheticPositions'],
             groupKey: groupViewNodeId
-          }
+          },
+          visibleSize()
         )
         .run(input, context)
     }
   }
   state.arrangedTogether.automaticLayout = layout
+  /** The room that the fit leaves, or nothing while the host has no size. */
+  const visibleSize = () => {
+    if (awaitsHostSize(state)) return undefined
+    const { width, height } = engine.getViewport()
+    const room = {
+      width: width - 2 * FIT_PADDING,
+      height: height - 2 * FIT_PADDING
+    }
+    return room.width > 0 && room.height > 0 ? room : undefined
+  }
   const start = (
     startOptions: GraphEngineScopedLayoutOptions
   ): GraphEngineLayoutHandle | undefined => {
