@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} groups, controls, minimap and tree`, async ({ page }) => {
@@ -6,23 +6,22 @@ for (const framework of ['vue', 'svelte', 'angular'])
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`/${framework}/building-blocks/`)
     // The name of a closed group ends with its number of hidden nodes.
-    const button = (name: string) =>
-      page
-        .getByRole('group', { name: 'Grouped services', exact: true })
-        .getByRole('button', { name: new RegExp(`^${name}( \\+\\d+)?$`) })
+    const grouped = page.getByLabel('Grouped services', { exact: true })
+    const button = (name: string, area: Page | Locator = page) =>
+      area.getByRole('button', { name: new RegExp(`^${name}( \\+\\d+)?$`) })
     const closedGroups = page.getByLabel('Closed groups')
     const closedTeams = page.getByLabel('Closed teams')
 
-    const databases = button('Databases')
+    const databases = button('Databases', grouped)
     await expect(databases).toHaveText('+2')
     await expect(databases).toHaveAccessibleName('Databases +2')
     await databases.click()
     await expect(closedGroups).toHaveText('None')
     await expect(databases).toHaveAttribute('aria-expanded', 'true')
-    await button('Shop').click()
+    await button('Shop', grouped).click()
     await expect(closedGroups).toHaveText('shop')
-    await expect(button('Shop')).toHaveText('+4')
-    await expect(button('Shop')).toBeFocused()
+    await expect(button('Shop', grouped)).toHaveText('+4')
+    await expect(button('Shop', grouped)).toBeFocused()
     await button('Open all groups').click()
     await expect(databases).toBeVisible()
 

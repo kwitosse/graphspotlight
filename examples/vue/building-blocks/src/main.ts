@@ -637,7 +637,6 @@ const PathGraph = defineComponent(() => {
   const view = shallowRef<GraphExpose | null>(null)
   const finder = shallowRef<GraphPathFinderExpose | null>(null)
   const history = shallowRef<GraphHistoryExpose | null>(null)
-  let saved: GraphHistoryState | null = null
   return () => [
     h('h2', 'Find the way and go back'),
     h(
@@ -707,22 +706,15 @@ const PathGraph = defineComponent(() => {
       'button',
       {
         type: 'button',
-        onClick: () => (saved = history.value?.getState() ?? null)
-      },
-      'Save the steps'
-    ),
-    h(
-      'button',
-      {
-        type: 'button',
         onClick: () => {
-          history.value?.clear()
+          const saved = history.value?.getState()
           if (!saved) return
+          history.value?.clear()
           history.value?.setState(saved)
           history.value?.goTo(saved.current)
         }
       },
-      'Load the steps'
+      'Save and load the steps'
     ),
     h('output', { 'aria-label': 'Path' }, path.value),
     h('output', { 'aria-label': 'Current step' }, step.value)
