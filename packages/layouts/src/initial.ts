@@ -13,14 +13,15 @@ import { createLayoutAbortError } from './abort-error.js'
 import {
   arrangeByDistance,
   buildNeighbors,
-  createRandom
+  createRandom,
+  type Neighbors
 } from './distance-positions.js'
 import {
   makeRoomForEdgeLabels,
   MAX_EDGES_WITH_LABELS,
   MAX_LABELED_NODES
 } from './edge-label-room.js'
-import { applyFlatForces } from './flat-forces.js'
+import { applyClusterForces, applyFlatForces } from './flat-forces.js'
 import { updateLocally } from './local-update.js'
 import { arrangeByMerging } from './multilevel-positions.js'
 import { alignWithPrevious } from './previous-positions.js'
@@ -48,6 +49,10 @@ const NODE_GAP = 8
 const USUAL_NODE_SIZE = { width: 32, height: 32 }
 /** The forces settle linked nodes slightly farther apart than their target. */
 const START_STRETCH = 1.2
+/** Forces in which busy nodes push harder. They take most crossings away. */
+const UNFOLDING = { iterations: 200, gravity: 0.3, linLog: false }
+/** These forces have no lengths of their own. They expect links about this long. */
+const UNFOLDING_LENGTH = 20
 /** The nodes start in good places, so the forces only have to refine them. */
 const REFINING = {
   ticks: 40,
@@ -77,7 +82,7 @@ const REARRANGING = {
 const SETTLING = {
   ticks: 40,
   centerStrength: 0.08,
-  startAlpha: 0.3,
+  startAlpha: 0.05,
   finalAlpha: 0.005
 }
 
@@ -342,6 +347,11 @@ function* arrange(
     if (index !== undefined) pins.set(index, position)
   }
   const placed = nodes.some(({ position }) => position !== null)
+  const usual =
+    START_STRETCH *
+    (distances.length === 0
+      ? options.linkDistance
+      : distances.reduce((sum, value) => sum + value, 0) / distances.length)
   const start = placed
     ? nodes.map(
         ({ position }, index) =>
@@ -350,12 +360,13 @@ function* arrange(
     : yield* arrangeByDistance(
         nodes.length,
         links,
-        START_STRETCH *
-          (distances.length === 0
-            ? options.linkDistance
-            : distances.reduce((sum, value) => sum + value, 0) /
-              distances.length),
-        previous
+        usual,
+        previous,
+        undefined,
+        undefined,
+        pins.size > 0
+          ? undefined
+          : (part, neighbors, x, y) => unfold(part, neighbors, x, y, usual)
       )
 
   const center = pins.size > 0 ? moveToPins(start, pins, placed) : ORIGIN
@@ -398,6 +409,59 @@ function* arrange(
     yield
   }
   return { points: bodies.map(({ x, y }) => ({ x: x!, y: y! })) }
+}
+
+/**
+ * Distances alone put the leaves of a node on top of each other and leave
+ * branches crossed. Moves the nodes of a connected part so that they spread out.
+ */
+function* unfold(
+  nodes: readonly number[],
+  { offsets, targets }: Neighbors,
+  x: Float64Array,
+  y: Float64Array,
+  /** How long links are, before and after. */
+  usual: number
+): Generator<void, void> {
+  // So few nodes have no crossing to lose.
+  if (nodes.length < 4) return
+  const places = new Map(nodes.map((node, place) => [node, place]))
+  const mass = new Float64Array(nodes.length)
+  const source: number[] = []
+  const target: number[] = []
+  for (const [place, node] of nodes.entries()) {
+    // With the number of links itself, links between busy nodes get too long.
+    mass[place] = Math.sqrt(offsets[node + 1]! - offsets[node]! + 1)
+    for (let at = offsets[node]!; at < offsets[node + 1]!; at++)
+      if (targets[at]! > node) {
+        source.push(place)
+        target.push(places.get(targets[at]!)!)
+      }
+  }
+  const scale = UNFOLDING_LENGTH / usual
+  const partX = Float64Array.from(nodes, (node) => x[node]! * scale)
+  const partY = Float64Array.from(nodes, (node) => y[node]! * scale)
+  yield* applyClusterForces(
+    { x: partX, y: partY, mass, radius: new Float64Array(nodes.length) },
+    {
+      source: Uint32Array.from(source),
+      target: Uint32Array.from(target),
+      weight: new Float64Array(source.length).fill(1)
+    },
+    UNFOLDING
+  )
+  let length = 0
+  for (const [link, from] of source.entries())
+    length +=
+      Math.hypot(
+        partX[from]! - partX[target[link]!]!,
+        partY[from]! - partY[target[link]!]!
+      ) / source.length
+  const back = usual / (length || UNFOLDING_LENGTH)
+  for (const [place, node] of nodes.entries()) {
+    x[node] = partX[place]! * back
+    y[node] = partY[place]! * back
+  }
 }
 
 /**
