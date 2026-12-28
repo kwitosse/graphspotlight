@@ -9,6 +9,7 @@ import {
 } from '@graphspotlight/layouts'
 import type {
   ArrangedNodes,
+  EarlierPictures,
   GraphStructure,
   PreviousArrangement
 } from './arranged-nodes.js'
@@ -34,6 +35,8 @@ const MIN_KNOWN_SHARE = 0.5
 const MOST_ADDED_SHARE = 0.2
 /** Directions to try for a group that opens. */
 const TURNS = 24
+/** Rounding when a whole group moves. */
+const SAME_PLACE = 1e-3
 /** After this long, the page gets a turn. */
 const WORK_SLICE_MS = 10
 
@@ -59,9 +62,18 @@ export function createFirstLayout<NodeData, EdgeData>(
     )
     return {
       name: 'force',
-      run: async (input, context) =>
-        (await fitIntoPicture(input, context, open, picture)) ??
-        layout.run(input, context)
+      async run(input, context) {
+        const { arrangedTogether } = picture
+        const { earlier } = arrangedTogether
+        if (!context?.fixedNodes && earlier instanceof PicturesBeforeOpening) {
+          const places = earlier.goBack(input.nodes)
+          if (places) return withPositions(input, context, places)
+        }
+        const result = await fitIntoPicture(input, context, open, picture)
+        if (result) return result
+        arrangedTogether.earlier = undefined
+        return layout.run(input, context)
+      }
     }
   }
   const known = previous?.positions
@@ -145,11 +157,81 @@ function openGroups(
 
 /** What the engine knows about the nodes on screen. */
 interface PictureNow {
-  readonly arrangedTogether: Pick<ArrangedNodes, 'areMixed' | 'movedWithout'>
+  readonly arrangedTogether: Pick<
+    ArrangedNodes,
+    'areMixed' | 'movedWithout' | 'earlier'
+  >
+  /** All nodes, also those inside closed groups. */
+  readonly sourceNodes: () => LayoutInput['nodes']
   /** Where closed groups are, or were before they opened. */
   readonly groupPlaces: ReadonlyMap<string, Point | null>
   /** Handed over, because an import would split the first download. */
   readonly groupKey: (id: string) => string
+}
+
+/**
+ * Remembers where everything was before a group opened. Once it is closed
+ * again, the nodes that made room for it can return to a picture that the
+ * person knows, instead of staying at the side.
+ */
+class PicturesBeforeOpening implements EarlierPictures {
+  private readonly pictures: ReadonlyMap<string, Point>[] = []
+  /** Where this layout has put each node. */
+  private readonly now = new Map<string, Point>()
+
+  constructor(private readonly picture: PictureNow) {}
+
+  add(
+    before: ReadonlyMap<string, Point>,
+    after: ReadonlyMap<string, Point>
+  ): void {
+    if (!this.isUntouched()) {
+      this.pictures.length = 0
+      this.now.clear()
+    }
+    this.pictures.push(before)
+    // The place of an open group follows its members, which are checked anyway.
+    for (const key of before.keys()) this.now.delete(key)
+    for (const [key, place] of after) this.now.set(key, { ...place })
+  }
+
+  canReturn(nodes: readonly { readonly key: string }[]): boolean {
+    return this.find(nodes) >= 0 && this.isUntouched()
+  }
+
+  goBack(
+    nodes: readonly { readonly key: string }[]
+  ): ReadonlyMap<string, Point> | undefined {
+    if (!this.canReturn(nodes)) return undefined
+    const places = this.pictures[this.find(nodes)]!
+    this.pictures.length = this.find(nodes)
+    for (const [key, place] of places) this.now.set(key, place)
+    return places
+  }
+
+  /** The earliest picture that shows exactly these nodes. */
+  private find(nodes: readonly { readonly key: string }[]): number {
+    return this.pictures.findIndex(
+      (places) =>
+        places.size === nodes.length &&
+        nodes.every(({ key }) => places.has(key))
+    )
+  }
+
+  /** Whether each node is still where this layout has put it. */
+  private isUntouched(): boolean {
+    const { groupPlaces, sourceNodes } = this.picture
+    const current = new Map(groupPlaces)
+    for (const { key, position } of sourceNodes()) current.set(key, position)
+    return [...this.now].every(([key, { x, y }]) => {
+      const place = current.get(key)
+      return (
+        place &&
+        Math.abs(place.x - x) < SAME_PLACE &&
+        Math.abs(place.y - y) < SAME_PLACE
+      )
+    })
+  }
 }
 
 /**
@@ -161,9 +243,10 @@ async function fitIntoPicture<NodeData, EdgeData>(
   input: LayoutInput<NodeData, EdgeData>,
   context: LayoutRunContext | undefined,
   open: readonly GraphViewGroupSnapshot[],
-  { arrangedTogether, groupPlaces, groupKey }: PictureNow
+  picture: PictureNow
 ): Promise<LayoutResult | undefined> {
   if (context?.fixedNodes) return undefined
+  const { arrangedTogether, groupPlaces, groupKey } = picture
   const nodes = new Map(input.nodes.map((node) => [node.key, node]))
   const opened = open.flatMap((group) => {
     const key = groupKey(group.id)
@@ -190,6 +273,7 @@ async function fitIntoPicture<NodeData, EdgeData>(
       position ? [[key, { ...position }] as const] : []
     )
   )
+  const before = new Map([...places].map(([key, at]) => [key, { ...at }]))
   const partOf = createPartFinder(input, open)
   if (added.length > 0) {
     if (added.length > MOST_ADDED_SHARE * places.size) return undefined
@@ -200,9 +284,10 @@ async function fitIntoPicture<NodeData, EdgeData>(
   }
   const openedIds = new Set(opened.map(({ id }) => id))
   const pause = createPauses()
-  for (const { parentId, visibleNodeKeys, center } of opened) {
+  for (const { id, parentId, visibleNodeKeys, center } of opened) {
     // The group around it brings its members along.
     if (parentId !== undefined && openedIds.has(parentId)) continue
+    before.set(groupKey(id), center)
     // Each run is short, so none of them pauses by itself.
     await pause()
     const part = partOf(visibleNodeKeys)
@@ -219,6 +304,16 @@ async function fitIntoPicture<NodeData, EdgeData>(
       places.set(key, place)
   }
   await inSlices(separate(createUnits(input, context, places, open), open))
+  if (added.length > 0) arrangedTogether.earlier = undefined
+  else {
+    const { earlier } = arrangedTogether
+    const pictures =
+      earlier instanceof PicturesBeforeOpening
+        ? earlier
+        : new PicturesBeforeOpening(picture)
+    pictures.add(before, places)
+    arrangedTogether.earlier = pictures
+  }
   return withPositions(input, context, places)
 }
 

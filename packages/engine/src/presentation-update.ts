@@ -82,13 +82,15 @@ export function updateGraphPresentation<NodeData, EdgeData>(
     )
   // A closed group keeps its place. Opening one calls for a layout when its
   // members have no place yet, or one in an older picture. The first groups of
-  // a graph do too, or their boxes would overlap.
+  // a graph do too, or their boxes would overlap. When all groups are closed
+  // that made others move aside, the automatic layout brings those back.
   if (groupsChanged)
     refresh(
       () => engine.setViewGroups(next.viewGroups),
       ({ nodes, groups }) =>
         revealed ||
         unplaced(nodes) ||
+        arrangedTogether.earlier?.canReturn(nodes) ||
         (!previous.viewGroups?.groups.length &&
           !!groups?.length &&
           arrangedTogether.wouldArrangeGroups) ||

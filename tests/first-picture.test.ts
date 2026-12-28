@@ -244,6 +244,38 @@ describe('the view shapes the first picture', () => {
   })
 })
 
+describe('a small view', () => {
+  it.each([
+    ['a database schema', schema, 0.3],
+    ['imports', hono, 0.2]
+  ])('shows %s large in spite of long names', async (_, graph, least) => {
+    const engine = createGraphEngine({
+      graph,
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        pick: () => null,
+        render() {}
+      },
+      resizeObserverFactory: null
+    })
+    engine.mount({
+      clientWidth: 390,
+      clientHeight: 700,
+      children: []
+    } as unknown as HTMLElement)
+    await startInitialLayout(engine)!.finished
+    const { zoom, center } = engine.getViewport()
+    expect(zoom).toBeGreaterThan(least)
+    for (const { position } of engine.snapshot().nodes) {
+      expect(Math.abs(position!.x - center.x) * zoom).toBeLessThan(195)
+      expect(Math.abs(position!.y - center.y) * zoom).toBeLessThan(350)
+    }
+    engine.destroy()
+  })
+})
+
 describe('small graphs have room for every name', () => {
   /** How many names cover neither an earlier name nor another node. */
   const free = (

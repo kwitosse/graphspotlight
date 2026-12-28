@@ -4,23 +4,17 @@ import type {
   PickResult
 } from '@graphspotlight/renderer'
 import { graphScreenPoint } from '@graphspotlight/renderer/internal'
-import {
-  createHighlightState,
-  highlightNeighborhood,
-  highlightToInteractionRenderState,
-  type HighlightState
-} from './highlight.js'
+import type { HighlightState } from './highlight.js'
 import type {
   GraphHoverDetails,
   GraphHoverEffectHooks,
   GraphHoverEffectHost,
   GraphHoverEffectOptions,
+  GraphHoverTools,
   GraphTooltipItem,
   GraphTooltipLook,
   GraphTooltipPlace
 } from './hover-effects.js'
-import { isGraphKeyTarget } from './item-list.js'
-import { tooltipEventFromPick } from './pointer-events.js'
 
 type Highlight = Pick<
   InteractionRenderState,
@@ -207,7 +201,14 @@ export function createGraphHoverDetails<N, E>(
   surface: HTMLElement,
   host: GraphHoverEffectHost<N, E>,
   options: () => GraphHoverEffectOptions<N, E>,
-  hooks: GraphHoverEffectHooks<N, E> = {}
+  hooks: GraphHoverEffectHooks<N, E>,
+  {
+    createHighlightState,
+    highlightNeighborhood,
+    highlightToInteractionRenderState,
+    isGraphKeyTarget,
+    tooltipEventFromPick
+  }: GraphHoverTools
 ): GraphHoverDetails<N, E> {
   let hovered: PickResult<N, E> | null = null
   let focused: PickResult<N, E> | null = null

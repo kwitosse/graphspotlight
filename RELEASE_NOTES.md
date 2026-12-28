@@ -18,6 +18,14 @@ workspace builds. See [project status](docs/project-status.md) and
 - Graphs with up to 100 nodes make room for their names. In our three test graphs with
   50 to 68 nodes, 98 to 100 % of the names show in a view of 1200 × 700, before it
   was 25 to 58 %. Saved positions stay as they are.
+- A name at the left or right side of the view moves inward instead of being cut off,
+  as far as its neighbors allow.
+- When you close the groups that you opened, the automatic layout brings the overview
+  back as it was. Until now, the other nodes stayed at the side. After you move a node
+  yourself, nothing returns on its own.
+- Dense graphs with long names are larger in a small view. The fit no longer leaves
+  room for names beside the outer nodes when that would shrink the graph by more
+  than a quarter.
 
 **New**
 

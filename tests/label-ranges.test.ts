@@ -187,6 +187,46 @@ describe('names while the camera moves', () => {
     }
   })
 
+  it('moves names at the side of the view inward, as far as there is room', () => {
+    const base = graph(150)
+    let moved = 0
+    const last = new Map<string, number>()
+    for (let x = -300; x < 300; x += 2) {
+      const labels = [...shown(base, 1, { x, y: 0 }).values()]
+      for (const { ownerKey, position, screenPoint } of labels) {
+        const offset = screenPoint.x - (position.x - x + 450)
+        if (offset) moved++
+        // Two pixels of camera movement never make a name jump.
+        expect(
+          Math.abs(offset - (last.get(ownerKey) ?? offset))
+        ).toBeLessThanOrEqual(4.001)
+        last.set(ownerKey, offset)
+      }
+      labels.forEach((a, i) => {
+        for (const b of labels.slice(i + 1))
+          expect(
+            Math.abs(a.screenPoint.x - b.screenPoint.x) >=
+              (a.textLayout.width + b.textLayout.width) / 2 ||
+              Math.abs(a.screenPoint.y - b.screenPoint.y) >=
+                (a.textLayout.height + b.textLayout.height) / 2
+          ).toBe(true)
+      })
+    }
+    expect(moved).toBeGreaterThan(50)
+  })
+
+  it('shows a whole name for a node at the side of the view', () => {
+    const base = graph(1)
+    const { x, y } = base.nodes[0]!.position
+    for (const side of [-1, 1]) {
+      const view = shown(base, 1, { x: x + side * 445, y })
+      const { screenPoint, textLayout } = view.get('n0')!
+      const half = textLayout.width / 2
+      expect(screenPoint.x - half).toBeGreaterThanOrEqual(0)
+      expect(screenPoint.x + half).toBeLessThanOrEqual(900)
+    }
+  })
+
   it('shows each name at last, and never two on each other', () => {
     const base = graph(150)
     for (const zoom of [0.7, 1, 1.7, 3]) {
