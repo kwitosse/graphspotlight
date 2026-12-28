@@ -3106,7 +3106,7 @@ const map = {
   ),
   stories
 }
-write('coverage.json', JSON.stringify(map, null, 2) + '\n')
+write('coverage.json', JSON.stringify(map) + '\n')
 write(
   'index-data.json',
   JSON.stringify({
