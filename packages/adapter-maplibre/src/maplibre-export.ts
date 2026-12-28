@@ -188,9 +188,7 @@ export function styleAttribution(host: MapLibreHost): readonly string[] {
         ? (source as { attribution?: unknown }).attribution
         : undefined
     if (typeof raw !== 'string') continue
-    const text = decodeEntities(withoutTags(raw))
-      .replace(/\s+/g, ' ')
-      .trim()
+    const text = decodeEntities(withoutTags(raw)).replace(/\s+/g, ' ').trim()
     if (text && !lines.includes(text)) lines.push(text)
   }
   return Object.freeze(lines)
