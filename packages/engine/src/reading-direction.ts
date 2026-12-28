@@ -333,5 +333,6 @@ function maximum(values: readonly number[]): number {
 }
 
 function median(values: number[]): number {
-  return values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!
+  // Sorts numbers several times faster than an array with a callback.
+  return Float64Array.from(values).sort()[Math.floor(values.length / 2)]!
 }

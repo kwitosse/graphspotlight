@@ -184,7 +184,6 @@ export function createGraphPositionMemory(
         }
       }
 
-      const neighbors = neighborKeys(graph)
       const pendingKeys = new Set(
         graph.nodes
           .filter(
@@ -194,6 +193,7 @@ export function createGraphPositionMemory(
           )
           .map((node) => normalizedKey(node.id))
       )
+      const neighbors = neighborKeys(graph, pendingKeys)
       const rooms = new Map<string, NodeRoom>()
       const roomOf = (key: string) => rooms.get(key) ?? {}
       const hidden = hiddenNodeKeys(captured, view)
@@ -448,16 +448,16 @@ export function createGraphPositionMemory(
   }
 }
 
+/** Neighbors along the edges that have at least one end among these nodes. */
 function neighborKeys<NodeData, EdgeData>(
-  graph: RawGraphInput<NodeData, EdgeData>
+  graph: RawGraphInput<NodeData, EdgeData>,
+  nodes: ReadonlySet<string>
 ): ReadonlyMap<string, ReadonlySet<string>> {
   const result = new Map<string, Set<string>>()
-  const visible = new Set(graph.nodes.map((node) => normalizedKey(node.id)))
   for (const edge of graph.edges ?? []) {
     const source = normalizedKey(edge.source)
     const target = normalizedKey(edge.target)
-    if (!visible.has(source) || !visible.has(target) || source === target)
-      continue
+    if (source === target || !(nodes.has(source) || nodes.has(target))) continue
     append(result, source, target)
     append(result, target, source)
   }

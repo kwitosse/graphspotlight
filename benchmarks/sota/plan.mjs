@@ -213,6 +213,14 @@ export function createPlan({ quick }) {
         nodes,
         frames: quick ? 20 : 60
       })
+  if (!quick)
+    for (const library of [OWN, `${OWN}-react`, `${OWN}-vue`])
+      add('live-data', '5000, 50 per second', 'live-data', {
+        library,
+        nodes: 5000,
+        perSecond: 50,
+        seconds: 60
+      })
   // About a minute each, so only the nightly run has them.
   if (!quick)
     for (const nodes of [1000, 10_000])

@@ -54,6 +54,7 @@ const adapters = {
     engine.mount(host)
     engine.render()
     return {
+      engine: () => engine,
       setData: (place, data) =>
         engine.store.updateNodeData(graph.nodes[place].id, data),
       add: (nodes, edges) =>
@@ -65,16 +66,28 @@ const adapters = {
   },
   'graphspotlight-react'(graph) {
     const root = createRoot(host)
-    return throughProps(graph, (next) =>
-      root.render(React.createElement(ReactGraph, { ...props, graph: next }))
-    )
+    let ready
+    const onReady = (view) => (ready = view)
+    return {
+      ...throughProps(graph, (next) =>
+        root.render(
+          React.createElement(ReactGraph, { ...props, onReady, graph: next })
+        )
+      ),
+      engine: () => ready.getEngine()
+    }
   },
   'graphspotlight-vue'(graph) {
     const current = shallowRef(graph)
+    let ready
+    const onReady = (view) => (ready = view)
     createApp({
-      render: () => h(VueGraph, { ...props, graph: current.value })
+      render: () => h(VueGraph, { ...props, onReady, graph: current.value })
     }).mount(host)
-    return throughProps(graph, (next) => (current.value = next))
+    return {
+      ...throughProps(graph, (next) => (current.value = next)),
+      engine: () => ready.getEngine()
+    }
   }
 }
 
@@ -95,6 +108,7 @@ function throughProps({ nodes, edges }, show) {
 }
 
 let app
+let places
 let count
 let changes = 0
 let added = 0
@@ -111,21 +125,25 @@ const actions = {
     const place = (changes++ * 37) % count
     app.setData(place, { state: changes % COLORS.length })
   },
-  add() {
-    const side = Math.sqrt(count) * 40
-    const nodes = []
-    const edges = []
-    for (let i = 0; i < NEW_NODES; i++) {
-      const index = count + added++
-      nodes.push(nodeAt(index, (index * 97) % side, (index * 61) % side))
-      edges.push({
-        id: `new${index}`,
-        source: `n${index}`,
-        target: `n${(index * 7) % count}`
-      })
-    }
-    app.add(nodes, edges)
+  add: () => addNodes(NEW_NODES)
+}
+
+/** Each new node has an edge to an old one and stands beside it. */
+function addNodes(amount) {
+  const nodes = []
+  const edges = []
+  for (let i = 0; i < amount; i++) {
+    const index = count + added++
+    const neighbor = (index * 7) % count
+    const { x, y } = places[neighbor]
+    nodes.push(nodeAt(index, x + 30, y + 12))
+    edges.push({
+      id: `new${index}`,
+      source: `n${index}`,
+      target: `n${neighbor}`
+    })
   }
+  app.add(nodes, edges)
 }
 
 window.bench = {
@@ -133,11 +151,52 @@ window.bench = {
   async mount(library, nodes) {
     count = nodes
     const load = createLoadGraph(nodes)
+    places = load.nodes
     app = adapters[library]({
       nodes: load.nodes.map(({ x, y }, index) => nodeAt(index, x, y)),
       edges: load.edges
     })
     await pause(1500)
+  },
+  /**
+   * Adds one node after the other, at this many per second, as live data does.
+   * Returns the number of nodes and the time between frames, how long pointer
+   * events waited, and how many of the first nodes did not keep their place.
+   */
+  async stream(perSecond, seconds) {
+    const start = performance.now()
+    const frames = []
+    const delays = []
+    const watch = (event) => {
+      const now = performance.now()
+      // The browser joins moves that happen within one frame.
+      for (const { timeStamp } of event.getCoalescedEvents())
+        delays.push(now - timeStamp)
+    }
+    window.addEventListener('pointermove', watch, { capture: true })
+    const { store } = app.engine()
+    const first = store.snapshot().nodes.slice(0, count)
+    const moved = new Set()
+    let checkAt = start
+    let sent = 0
+    let last = start
+    while (last - start < seconds * 1000) {
+      const due = Math.floor(((performance.now() - start) / 1000) * perSecond)
+      if (due > sent) addNodes(due - sent)
+      sent = due
+      const now = await frame()
+      frames.push(now - last)
+      last = now
+      await pause(0)
+      if (now < checkAt) continue
+      checkAt = now + 1000
+      for (const { id, position } of first) {
+        const at = store.getNode(id)?.position
+        if (at?.x !== position.x || at.y !== position.y) moved.add(id)
+      }
+    }
+    window.removeEventListener('pointermove', watch, { capture: true })
+    return { sent, frames, delays, moved: moved.size }
   },
   /** One change per frame. */
   async play(action, frames) {
