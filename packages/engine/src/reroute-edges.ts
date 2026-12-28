@@ -32,6 +32,9 @@ let kernel: typeof import('./reroute-edges-kernel.js') | undefined
 const loadKernel = async () =>
   (kernel ??= await import('./reroute-edges-kernel.js'))
 
+/** Loads the code that keeps bends. A failure shows at the first move. */
+export const loadRerouting = () => loadKernel().catch(() => {})
+
 /** Turns `rerouteOnDrag` on or off. Rejects invalid router options. */
 export function setRerouteOnDrag<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -44,7 +47,7 @@ export function setRerouteOnDrag<NodeData, EdgeData>(
     ? resolveObstacleRouterOptions(options === true ? {} : options)
     : null
   // Ready for the first drag, whose edges would lose their bends otherwise.
-  if (options) loadKernel().catch(() => {})
+  if (options) void loadRerouting()
   if (options && runtime.layoutArtifacts.edgeRoutes !== null)
     runtime.keepsUnmovedRoutes = true
 }

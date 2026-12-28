@@ -46,6 +46,7 @@ import { hasFittedNodes } from './node-size.js'
 import { holdPicture, loadTurningPaths } from './layout-transition.js'
 import { createPartLayout } from './part-layout.js'
 import { holdPins, pinnedPlaces } from './pins.js'
+import { loadRerouting } from './reroute-edges.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphViewIdentity, GraphViewState } from './view.js'
@@ -449,10 +450,13 @@ export async function executeLayout<NodeData, EdgeData>(
     layoutPromise = Promise.resolve(
       layout.runInSlices?.(snapshot, context) ?? layout.run(snapshot, context)
     )
-    if (holds)
-      layoutPromise = Promise.all([layoutPromise, loadTurningPaths()]).then(
-        ([result]) => result
-      )
+    // A first move right after the layout needs this code at once.
+    if (holds || runtime.rerouteOnDrag)
+      layoutPromise = Promise.all([
+        layoutPromise,
+        holds && loadTurningPaths(),
+        runtime.rerouteOnDrag && loadRerouting()
+      ]).then(([result]) => result)
   } catch (error) {
     finishLayoutError(runtime, run, error)
     throw error
