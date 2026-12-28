@@ -3150,7 +3150,9 @@ const map = {
       story: demos.get(id)
     })
   ),
-  stories
+  // The catalog searches index-data.json. Without its search texts, this
+  // published file is about 4 MB smaller.
+  stories: stories.map((story) => ({ ...story, search: undefined }))
 }
 write('coverage.json', JSON.stringify(map) + '\n')
 write(
