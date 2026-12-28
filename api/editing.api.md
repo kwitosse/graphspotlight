@@ -448,6 +448,50 @@ interface EndpointHandle {
     readonly point: ScreenPoint;
 }
 
+// HandleKeysOptions @experimental
+interface HandleKeysOptions<N = unknown, E = unknown> {
+    readonly container: HTMLElement;
+    readonly tools?: DiagramToolsController<N, E> | LegacyDiagramToolsController<N, E>;
+    readonly edges?: EdgeEditingController<N, E>;
+    readonly id?: string;
+    readonly step?: number;
+    readonly largeStep?: number;
+    readonly labels?: {
+        readonly event?: (event: KeyHandleEvent) => string;
+        readonly group?: string;
+        readonly handle?: (handle: KeyHandle) => string;
+        readonly instructions?: string;
+    };
+}
+
+// KeyHandle @experimental
+interface KeyHandle {
+    readonly kind: 'bend' | 'bend-add' | 'edge-end' | 'resize';
+    readonly itemType: 'edge' | 'node';
+    readonly id: GraphId;
+    readonly name: string;
+    readonly side?: RectangleResizeHandle | ResizeCorner;
+    readonly position?: number;
+    readonly count?: number;
+    readonly end?: EdgeEnd;
+}
+
+// KeyHandleEvent @experimental
+interface KeyHandleEvent {
+    readonly type: 'cancelled' | 'confirmed' | 'moved' | 'rejected' | 'removed' | 'started' | 'unchanged';
+    readonly handle: KeyHandle;
+    readonly size?: {
+        readonly height: number;
+        readonly width: number;
+    };
+    readonly offset?: Point;
+    readonly target?: {
+        readonly name: string;
+        readonly portId?: string;
+    };
+    readonly message?: string;
+}
+
 // LegacyDiagramToolsController @experimental
 interface LegacyDiagramToolsController<N = unknown, E = unknown> extends Omit<DiagramToolsController<N, E>, 'resizeRectangle'> {
     resizeRectangle(id: GraphId, handle: RectangleResizeHandle, delta: WorldPoint): boolean;
@@ -668,6 +712,9 @@ function createEditCommands<N, E>(engine: GraphEngine<N, E>, options: EditComman
 
 // createEditHistory @experimental
 function createEditHistory<NodeData = unknown, EdgeData = unknown>(store: GraphStore<NodeData, EdgeData>, options?: EditHistoryOptions): EditHistory<NodeData, EdgeData>;
+
+// createHandleKeys @experimental
+function createHandleKeys<N = unknown, E = unknown>(options: HandleKeysOptions<N, E>): GraphExtension<N, E>;
 
 // createPortAnchorResolver @experimental
 function createPortAnchorResolver<NodeData = unknown, EdgeData = unknown>(model?: PortModel<NodeData>): GraphEdgeAnchorResolver<NodeData, EdgeData>;
