@@ -3,6 +3,7 @@ import cytoscape, { type ElementDefinition } from 'cytoscape'
 import Graph from 'graphology'
 import { fromCytoscape } from '../cytoscape/convert'
 import { fromGoJS } from '../gojs/convert'
+import { fromForceGraph } from '../react-force-graph/convert'
 import { fromReactFlow } from '../react-flow/convert'
 import { fromSigma } from '../sigma/convert'
 import { fromVisNetwork } from '../vis-network/convert'
@@ -133,6 +134,37 @@ test('vis-network positions are kept on request', () => {
   expect(graph.nodes).toEqual([
     { id: 1, label: '1', data: nodes[0], position: { x: 5, y: 0 } },
     { id: 2, label: '2', data: nodes[1] }
+  ])
+})
+
+test('react-force-graph links keep their ends after the first drawing', () => {
+  const a = { id: 'a', name: 'A', x: 5, y: 0 }
+  const b = { id: 2 }
+  const graph = fromForceGraph(
+    {
+      nodes: [a, b],
+      links: [
+        { source: 'a', target: 2 },
+        { source: a, target: b, name: 'calls', calls: 3 },
+        { source: 2, target: 'a', id: 'back' }
+      ]
+    },
+    { keepPositions: true }
+  )
+  expect(graph.nodes).toEqual([
+    { id: 'a', label: 'A', data: a, position: { x: 5, y: 0 } },
+    { id: 2, label: '2', data: b }
+  ])
+  expect(graph.edges).toEqual([
+    { id: '["a",2]#1', source: 'a', target: 2, data: {} },
+    {
+      id: '["a",2]#2',
+      source: 'a',
+      target: 2,
+      label: 'calls',
+      data: { name: 'calls', calls: 3 }
+    },
+    { id: 'back', source: 2, target: 'a', data: { id: 'back' } }
   ])
 })
 

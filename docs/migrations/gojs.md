@@ -224,3 +224,4 @@ license terms on the
 [GoJS pricing page](https://gojs.net/latest/pricing).
 
 GoJS is a product of Northwoods Software, which was not involved in this guide.
+Still choosing? [Compare GoJS and GraphSpotlight](../compare/gojs.md).
