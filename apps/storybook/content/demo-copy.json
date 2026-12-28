@@ -291,13 +291,25 @@
     "prompt": "Close Shop with its button, then close Ben in the org chart.",
     "aliases": "Vue minimap zoom buttons controls panel groups collapse expand tree org chart GraphControls GraphMinimap GraphPanel"
   },
+  "vue-node-cards": {
+    "prompt": "Close raw_orders with its button, then click the column total.",
+    "aliases": "Vue node slot custom component card HTML node button GraphRow table column database schema lineage"
+  },
   "svelte-building-blocks": {
     "prompt": "Close Shop with its button, then close Ben in the org chart.",
     "aliases": "Svelte minimap zoom buttons controls panel groups collapse expand tree org chart GraphControls GraphMinimap GraphPanel"
   },
+  "svelte-node-cards": {
+    "prompt": "Close raw_orders with its button, then click the column total.",
+    "aliases": "Svelte node snippet custom component card HTML node button GraphRow table column database schema lineage"
+  },
   "angular-building-blocks": {
     "prompt": "Close Shop with its button, then close Ben in the org chart.",
     "aliases": "Angular minimap zoom buttons controls panel groups collapse expand tree org chart GraphControls GraphMinimap GraphPanel"
+  },
+  "angular-node-cards": {
+    "prompt": "Close raw_orders with its button, then click the column total.",
+    "aliases": "Angular graphspotlightNode ng-template graphspotlightRow custom component card HTML node button GraphRow table column database schema lineage"
   },
   "vue-standalone-27": {
     "prompt": "Choose Update graph, then select a node.",

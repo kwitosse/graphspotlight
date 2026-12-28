@@ -6,9 +6,7 @@ import { describe, expect, it } from 'vitest'
  * one has to reach all four, or stand here with the reason.
  */
 const REACT_ONLY: Readonly<Record<string, string>> = {
-  renderNode: 'React elements as nodes',
-  selectedRow: 'rows of renderNode',
-  onSelectedRowChange: 'rows of renderNode',
+  renderNode: 'the `node` slot or snippet and `graphspotlightNode` do it',
   className: 'a class on the element does it',
   style: 'a style on the element does it',
   role: 'an attribute on the element does it',

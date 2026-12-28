@@ -1,0 +1,47 @@
+.graph {
+  height: 460px;
+  border: 1px solid #dce2ef;
+}
+.table {
+  width: 170px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: 13px system-ui;
+}
+.table.selected {
+  border-color: #324fe5;
+}
+.table header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  background: #f1f5f9;
+  font-weight: 600;
+}
+/* The page styles of the website must not make this button larger. */
+main .table header button {
+  width: 24px;
+  height: 24px;
+  min-height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #0f172a !important;
+  background: #fff !important;
+}
+.column {
+  padding: 5px 10px;
+}
+.column[role='button'] {
+  cursor: pointer;
+}
+.column[role='button']:hover,
+.column[data-on-path] {
+  background: #e0e7ff;
+}
+.column[data-selected] {
+  font-weight: 700;
+}

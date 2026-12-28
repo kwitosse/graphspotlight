@@ -1175,6 +1175,16 @@ interface GraphNewNodeFollower {
 // GraphNoPathReason
 type GraphNoPathReason = 'direction' | 'hidden' | 'none' | 'too-long';
 
+// GraphNodeContent
+interface GraphNodeContent<NodeData = unknown> {
+    readonly id: GraphId;
+    readonly label: string | null;
+    readonly data: NodeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+    readonly pinned: boolean;
+}
+
 // GraphNodeDragGroupMember
 interface GraphNodeDragGroupMember {
     readonly id: GraphId;
@@ -1373,6 +1383,19 @@ type GraphRendererDiagnostics = {
 } | {
     readonly status: 'destroyed' | 'not-requested' | 'reentrant' | 'superseded';
 };
+
+// GraphRowPath
+interface GraphRowPath {
+    readonly rows: readonly GraphRowTarget[];
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphRowTarget
+interface GraphRowTarget {
+    readonly nodeId: GraphId;
+    readonly rowId: string;
+}
 
 // GraphSearchControlOptions
 interface GraphSearchControlOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {

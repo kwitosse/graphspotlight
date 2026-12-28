@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte'
+import type { HTMLAttributes } from 'svelte/elements'
 import type {
   GraphEvent,
   GraphId,
@@ -30,9 +31,12 @@ import type {
   GraphLoadingOptions,
   GraphNeighborhoodFocus,
   GraphNeighborhoodOptions,
+  GraphNodeContent,
   GraphPathFinderChange,
   GraphPathFinderOptions,
   GraphPopoverOptions,
+  GraphRowPath,
+  GraphRowTarget,
   GraphSearchControlOptions,
   GraphStyleChoice,
   GraphStylePickerOptions,
@@ -232,6 +236,21 @@ export interface GraphProps {
   /** `GraphControls`, `GraphMinimap`, `GraphPanel` or your own components. */
   readonly children?: Snippet
   /**
+   * Draws every node as your own content, for example a card with a button.
+   * Write it as `{#snippet node(item)}` inside `Graph`. The graph measures the
+   * content, keeps the cards apart in the layout and ends the edges at their
+   * border. Drag, click and hover work on the whole card except on its buttons,
+   * links and fields. Closed groups stay drawn nodes. An exported image shows
+   * the edges without the cards. Needs the Canvas renderer.
+   */
+  readonly node?: Snippet<[GraphNodeContent<any>]>
+  /**
+   * The selected `GraphRow` in a card of `node`, or null for none. Its path is
+   * highlighted instead of `highlight`. When set, the app decides. Update it in
+   * `onselectedRowChange`.
+   */
+  readonly selectedRow?: GraphRowTarget | null
+  /**
    * What input does, for example `{ wheelAction: 'page' }`. `false` turns all
    * input off.
    */
@@ -290,6 +309,14 @@ export interface GraphProps {
   /** Reports each step of a region selection, see `regionSelection`. */
   readonly onregionChange?: (event: GraphRegionEvent) => void
   readonly onselectionChange?: (selection: SelectionState) => void
+  /**
+   * Someone selected a `GraphRow` or none. `path` names all rows, nodes and edges
+   * that lead to it or that it leads to.
+   */
+  readonly onselectedRowChange?: (
+    row: GraphRowTarget | null,
+    path: GraphRowPath | null
+  ) => void
   /** Someone pinned or unpinned nodes. Receives all pinned nodes. */
   readonly onpinnedNodesChange?: (pinnedNodeIds: readonly GraphId[]) => void
   readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void
@@ -329,6 +356,18 @@ export interface GraphHandle {
    */
   exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null
   fitToView(options?: GraphEngineFitOptions): ViewportState | null
+}
+
+/** @experimental */
+export interface GraphRowProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'id'
+> {
+  /** Names the row for `sourceRow` and `targetRow`. Unique within its node. */
+  readonly id: string
+  /** `false` leaves clicks and keys to the card. Defaults to true. */
+  readonly selectable?: boolean
+  readonly children?: Snippet
 }
 
 /** @experimental */

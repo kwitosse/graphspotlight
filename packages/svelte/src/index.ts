@@ -19,6 +19,7 @@ export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
+export { default as GraphRow } from './GraphRow.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphStylePicker } from './GraphStylePicker.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
@@ -44,6 +45,7 @@ export type {
   GraphPathFinderProps,
   GraphPopoverProps,
   GraphProps,
+  GraphRowProps,
   GraphSearchExports,
   GraphSearchProps,
   GraphStylePickerExports,
@@ -51,6 +53,11 @@ export type {
   GraphTimelineExports,
   GraphTimelineProps
 } from './props.js'
+export type {
+  GraphNodeContent,
+  GraphRowPath,
+  GraphRowTarget
+} from '@graphspotlight/engine'
 export { getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,

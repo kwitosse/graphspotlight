@@ -96,6 +96,48 @@ export const standaloneDemos = [
     ]
   },
   {
+    id: 'vue-node-cards',
+    title: 'Draw nodes as your own Vue components',
+    section: 'vue',
+    task: 'integration',
+    description:
+      'Fill the node slot with your own card, put a button in it and lead lines to the rows of a table.',
+    prompt:
+      'Close a table with its button, drag a card, then click a column to see its path.',
+    previewPath: '../vue/node-cards/index.html',
+    sourcePath: 'examples/vue/node-cards/src/main.ts',
+    guidePath: '/docs/concepts/vue.html',
+    features: ['vue binding', 'HTML nodes', 'rows inside a card']
+  },
+  {
+    id: 'svelte-node-cards',
+    title: 'Draw nodes as your own Svelte components',
+    section: 'svelte',
+    task: 'integration',
+    description:
+      'Fill the node snippet with your own card, put a button in it and lead lines to the rows of a table.',
+    prompt:
+      'Close a table with its button, drag a card, then click a column to see its path.',
+    previewPath: '../svelte/node-cards/index.html',
+    sourcePath: 'examples/svelte/node-cards/src/App.svelte',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: ['svelte binding', 'HTML nodes', 'rows inside a card']
+  },
+  {
+    id: 'angular-node-cards',
+    title: 'Draw nodes as your own Angular components',
+    section: 'angular',
+    task: 'integration',
+    description:
+      'Fill an ng-template with your own card, put a button in it and lead lines to the rows of a table.',
+    prompt:
+      'Close a table with its button, drag a card, then click a column to see its path.',
+    previewPath: '../angular/node-cards/index.html',
+    sourcePath: 'examples/angular/node-cards/src/main.ts',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: ['angular binding', 'HTML nodes', 'rows inside a card']
+  },
+  {
     id: 'vue-standalone-27',
     title: 'Use the engine in Vue 2.7',
     section: 'vue',

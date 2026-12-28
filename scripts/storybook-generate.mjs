@@ -93,6 +93,7 @@ const aliases = {
 const checkedDemoSources = new Set([
   'angular-basic',
   'angular-building-blocks',
+  'angular-node-cards',
   'performance-medium-graph',
   'react-callbacks',
   'vanilla-bounded-traversal',
@@ -111,7 +112,8 @@ const checkedDemoSources = new Set([
   'vanilla-spatial',
   'vanilla-subtree-packing',
   'vue-basic',
-  'vue-building-blocks'
+  'vue-building-blocks',
+  'vue-node-cards'
 ])
 const demoSource = [
   ...sourceInventory.demos.map((demo) => ({
@@ -194,7 +196,8 @@ for (const demo of demoSource) {
   })
   const svelteSource = {
     'svelte-basic': 'examples/svelte/basic/src/demo-bindings.ts',
-    'svelte-building-blocks': 'examples/svelte/building-blocks/src/graphs.ts'
+    'svelte-building-blocks': 'examples/svelte/building-blocks/src/graphs.ts',
+    'svelte-node-cards': 'examples/svelte/node-cards/src/tables.ts'
   }[demo.id]
   if (svelteSource) {
     const relative = svelteSource

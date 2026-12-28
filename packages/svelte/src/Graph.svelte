@@ -17,6 +17,13 @@
   import {
     attachHiddenDescription,
     awaitsFirstLayout,
+    cardLayoutOptions,
+    cardRules,
+    cardTheme,
+    cardVisuals,
+    createNodeCardHost,
+    missingLayersError,
+    type NodeCard,
     hasNoPlaces,
     centerGraphOnNode,
     createGraphPins,
@@ -37,6 +44,7 @@
   import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
   import type { GraphRenderer, ViewportState } from '@graphspotlight/renderer'
   import { createComponentRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphspotlight/renderer/internal'
+  import NodeCards from './NodeCards.svelte'
   import { graphHosts, setGraphEngine } from './host.js'
   import type { GraphHandle, GraphProps } from './props.js'
 
@@ -74,13 +82,24 @@
       previousLayout = props.layout
     return previousLayout
   })
-  const styleRules = $derived(props.styleRules)
+  const hasCards = $derived(props.node !== undefined)
+  let cards = $state.raw<readonly NodeCard[]>([])
+  const cardHost = createNodeCardHost((next) => {
+    cards = next
+  })
+  /** The first layout needs to know how large the cards are. */
+  let waitsForCards = $state(false)
+  const givenRules = $derived(props.styleRules)
+  const styleRules = $derived(hasCards ? cardRules(givenRules) : givenRules)
+  const givenVisuals = $derived(props.visuals)
+  const visuals = $derived(hasCards ? cardVisuals(givenVisuals) : givenVisuals)
   const viewFilters = $derived(props.viewFilters)
   const groups = $derived(props.groups)
   const itemList = $derived(props.itemList)
   const hasItemList = $derived(props.itemList !== false)
   const rendererFactory = $derived(props.rendererFactory)
-  const theme = $derived(props.theme)
+  const givenTheme = $derived(props.theme)
+  const theme = $derived(hasCards ? cardTheme(givenTheme) : givenTheme)
   const interactionStyles = $derived(props.interactionStyles)
   const interactionStyleMode = $derived(props.interactionStyleMode)
   const highlight = $derived(props.highlight)
@@ -151,7 +170,7 @@
     // svelte-package drops a bare read of the state itself.
     readOwnCollapse()
     return {
-      styleRules: props.styleRules,
+      styleRules,
       edgeAnchors: props.edgeAnchors,
       ...structure.update(props)
     }
@@ -176,6 +195,7 @@
 
   function select(target: GraphEngine, proposed: SelectionState) {
     const next = createSelectionState(proposed)
+    cardHost.nodesSelected(next.selectedNodeIds)
     selection = next
     // An app that binds with a setter can decline the change.
     showSelection(target, selection ?? next)
@@ -201,7 +221,7 @@
     keptViewport = null
     framing = undefined
     try {
-      const { labels, visuals } = props
+      const { labels } = props
       ;({ renderer, update: updateDrawing } = createComponentRenderer(factory, { labels, visuals }))
       applied = presentation()
       appliedTheme = theme
@@ -270,9 +290,18 @@
       },
       onDeferredGraphUpdateError: report,
       ...createGraphInputEvents(mounted, {
-        onNodeClick: (event) => props.onnodeClick?.(event),
-        onEdgeClick: (event) => props.onedgeClick?.(event),
-        onCanvasClick: (event) => props.oncanvasClick?.(event),
+        onNodeClick: (event) => {
+          props.onnodeClick?.(event)
+          cardHost.click(event.nodeId)
+        },
+        onEdgeClick: (event) => {
+          props.onedgeClick?.(event)
+          cardHost.click(null)
+        },
+        onCanvasClick: (event) => {
+          props.oncanvasClick?.(event)
+          cardHost.click(null)
+        },
         onHoverChange: (target) => props.onhoverChange?.(target),
         onNodeDragStart: (event) => props.onnodeDragStart?.(event),
         onNodeDrag: (event) => props.onnodeDrag?.(event),
@@ -328,7 +357,10 @@
       input = detach
       engine = mounted
       mountedRenderer = renderer
+      waitsForCards = hasCards && layers !== null
       props.onready?.(mounted)
+      // A layout that the app started has the sizes of the cards or needs none.
+      if (isArranging(mounted)) waitsForCards = false
     } catch (error) {
       dispose()
       report(error)
@@ -439,7 +471,29 @@
   $effect(() => {
     const mounted = engine
     const inputs = [graph, createLayout, layoutProp, layoutRequest]
-    if (mounted && inputs) untrack(() => arrange(mounted))
+    if (mounted && inputs && !waitsForCards) untrack(() => arrange(mounted))
+  })
+
+  $effect(() => {
+    const mounted = engine
+    if (!mounted || !surface || !hasCards) return
+    const host = surface
+    return untrack(() => {
+      const layers = graphHosts.get(mounted)?.layers
+      if (!layers) {
+        report(missingLayersError('The node snippet'))
+        return
+      }
+      const disconnect = cardHost.connect(mounted, layers, host, (isFirst) => {
+        if (isFirst) waitsForCards = false
+        // The layout of new data did not know how large its cards are.
+        else if (!preserves()) layoutRequest += 1
+      })
+      return () => {
+        waitsForCards = false
+        disconnect()
+      }
+    })
   })
 
   // A camera that the app controls cannot follow anything.
@@ -512,6 +566,7 @@
           rearrange = false
         }
         appliedGraph = graph
+        cardHost.keepSizes()
         if (updatePresentation(mounted)) needsLayout = true
         structure.takeCollapseChange()
         collapse = undefined
@@ -527,7 +582,10 @@
       stopLayout()
       const change = collapse
       collapse = undefined
-      const { fitToView, ...layoutOptions } = props.layoutOptions ?? {}
+      const { fitToView, ...layoutOptions } = {
+        ...(hasCards && cardLayoutOptions(appOwnsCamera())),
+        ...props.layoutOptions
+      }
       const fit =
         props.fitToViewOnLayout ?? fitToView ?? (appOwnsCamera() ? false : undefined)
       layout = createLayout?.()
@@ -605,12 +663,13 @@
   }
 
   $effect(() => {
-    const { labels, visuals } = props
+    const { labels } = props
+    const drawn = visuals
     // Also notices a change inside a reactive `labels` object.
     if (!engine || JSON.stringify(labels) === null) return
     untrack(() => {
       try {
-        updateDrawing?.({ labels, visuals })
+        updateDrawing?.({ labels, visuals: drawn })
       } catch (error) {
         report(error)
       }
@@ -663,6 +722,26 @@
         highlightToInteractionRenderState(next, mounted.getInteractionState())
       )
     })
+  })
+
+  // After the highlight of the app, because the path of a row replaces it.
+  $effect(() => {
+    if (!hasCards || !engine) return
+    const { selectedRow, interactive } = props
+    const { shape = 'line' } = givenTheme?.edge ?? {}
+    const { selection: selectable = true } = resolveGraphInputPolicy(interactive)
+    const shown = createHighlightState(highlight)
+    untrack(() =>
+      cardHost.updateRows({
+        selectedRow,
+        onSelectedRowChange: (row, path) =>
+          props.onselectedRowChange?.(row, path),
+        highlight: shown,
+        isCurved: shape !== 'line',
+        selectable,
+        onReveal: reportUserMove
+      })
+    )
   })
 
   $effect(() => {
@@ -724,4 +803,4 @@
   aria-label={props.ariaLabel ?? 'Graph'}
   tabindex={!hasItemList && props.oncontextMenu ? 0 : undefined}
   style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
->{@render props.children?.()}</div>
+>{#if props.node}<NodeCards host={cardHost} {cards} content={props.node} />{/if}{@render props.children?.()}</div>

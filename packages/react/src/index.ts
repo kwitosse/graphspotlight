@@ -151,11 +151,16 @@ import {
   type GraphViewGrouping,
   type GraphDescriptionHandle,
   type GraphDescriptionOptions,
+  type GraphRowPath,
+  type GraphRowTarget,
   type GraphViewportChangeSource,
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
   hasNoPlaces,
+  cardLayoutOptions,
+  createNodeContentStore,
+  type NodeContentStore,
   centerGraphOnNode,
   attachHiddenDescription,
   createGraphPins,
@@ -271,17 +276,19 @@ import {
   type TooltipStore
 } from './tooltip.js'
 import {
-  createNodeContentStore,
   NodeContent,
   useNodeContentLook,
-  type GraphNodeRender,
-  type NodeContentStore
+  type GraphNodeRender
 } from './node-content.js'
 export type { GraphTooltipRender } from './tooltip.js'
-export type { GraphNodeContent, GraphNodeRender } from './node-content.js'
-import type { GraphRowPath, GraphRowTarget } from './rows.js'
+export type { GraphNodeRender } from './node-content.js'
 export { GraphRow } from './rows.js'
-export type { GraphRowPath, GraphRowProps, GraphRowTarget } from './rows.js'
+export type { GraphRowProps } from './rows.js'
+export type {
+  GraphNodeContent,
+  GraphRowPath,
+  GraphRowTarget
+} from '@graphspotlight/engine'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
 
 export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
@@ -2303,14 +2310,7 @@ function layoutOptionsForProps<NodeData, EdgeData>(
   const appOwnsCamera =
     props.viewport !== undefined || props.defaultViewport !== undefined
   return {
-    // Cards are large: a layout has to know their size, and few of them fit
-    // into the first view.
-    ...(renderNode && {
-      measureNodes: { padding: 16 },
-      ...(!appOwnsCamera && {
-        fitToView: { padding: 24, extent: 'rendered', maxZoom: 1.25 } as const
-      })
-    }),
+    ...(renderNode && cardLayoutOptions(appOwnsCamera)),
     ...layoutOptions,
     ...(fitToView !== undefined && { fitToView })
   }
