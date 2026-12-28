@@ -401,6 +401,17 @@ function changedNodes(
   return changed
 }
 
+/** Leaves out groups that also have nodes outside of the layout. */
+export function groupsWithin(
+  { nodes }: LayoutInput,
+  groups: readonly GraphViewGroupSnapshot[] | undefined
+): readonly GraphViewGroupSnapshot[] | undefined {
+  const keys = new Set(nodes.map(({ key }) => key))
+  return groups?.filter(({ visibleNodeKeys }) =>
+    visibleNodeKeys.every((key) => keys.has(key))
+  )
+}
+
 /** Describes what this layout looks at, with the open groups as extra nodes. */
 export function describeStructure(
   input: LayoutInput,

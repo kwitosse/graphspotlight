@@ -65,7 +65,7 @@ export function compositeOptions(
     if (!known.has(key))
       throw new GeoAdapterError(
         'options',
-        `Unknown composite export option: ${key}`
+        `Unknown composite export option ${JSON.stringify(key)}. Allowed: ${[...known].join(', ')}.`
       )
   const positive = (
     input: unknown,

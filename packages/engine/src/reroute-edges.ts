@@ -20,6 +20,8 @@ export interface RoutedPicture {
 
 /** The routes for each arrangement since the last layout, so for undo too. */
 export interface RerouteHistory {
+  /** Knows the pictures before this one. */
+  before: RerouteHistory | null
   /** Undefined when nobody has routed the edges for these places. */
   find(
     view: Pick<GraphViewSnapshot<unknown, unknown>, 'nodes'>

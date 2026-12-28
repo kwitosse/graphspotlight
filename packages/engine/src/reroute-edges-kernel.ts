@@ -46,7 +46,8 @@ class RouteHistory implements RerouteHistory {
     readonly picture: RoutedPicture,
     edges: GraphViewSnapshot<unknown, unknown>['edges'],
     artifacts: GraphLayoutArtifacts,
-    fixedBends: ObstacleRouterOptions['fixedBends']
+    fixedBends: ObstacleRouterOptions['fixedBends'],
+    public before: RerouteHistory | null
   ) {
     for (const { key, position } of picture.nodes)
       if (position) this.places.set(key, position)
@@ -85,7 +86,7 @@ class RouteHistory implements RerouteHistory {
         })
     )
     if (entry) this.last = entry
-    return entry?.artifacts
+    return entry?.artifacts ?? this.before?.find(view)
   }
 
   add(entry: Entry): void {
@@ -144,7 +145,8 @@ async function reroute<NodeData, EdgeData>(
       picture,
       view.edges,
       runtime.layoutArtifacts,
-      options.fixedBends
+      options.fixedBends,
+      runtime.reroutes
     )
   // Back at an earlier arrangement, whose routes are known.
   if (history.find(view)) {

@@ -76,6 +76,7 @@ interface GraphEngineLayoutOptions {
     readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
     readonly fitToView?: GraphEngineFitOptions | boolean;
     readonly output?: LayoutOutputRequest;
+    readonly nodeIds?: readonly GraphId[];
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
@@ -384,6 +385,7 @@ type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 // GraphProps @experimental
 interface GraphProps {
     readonly graph: RawGraphInput<any, any>;
+    readonly invalidEdges?: 'error' | 'skip';
     readonly graphUpdatePolicy?: 'preserve' | 'relayout';
     readonly layout?: CustomGraphLayout<any, any> | null;
     readonly createLayout?: (() => CustomGraphLayout<any, any> & {
@@ -445,6 +447,7 @@ interface GraphProps {
     readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void;
     readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;
     readonly onviewportChange?: (viewport: ViewportState, source?: GraphViewportChangeSource) => void;
+    readonly onedgesSkipped?: (edges: readonly SkippedEdge[]) => void;
     readonly onerror?: (error: unknown) => void;
 }
 
@@ -673,6 +676,15 @@ interface RenderThemeInput {
 interface SelectionState {
     readonly selectedNodeIds: readonly GraphId[];
     readonly selectedEdgeIds: readonly GraphId[];
+}
+
+// SkippedEdge
+interface SkippedEdge {
+    readonly id: GraphId | undefined;
+    readonly source: GraphId | undefined;
+    readonly target: GraphId | undefined;
+    readonly index: number;
+    readonly issues: readonly GraphIssue[];
 }
 
 // getGraphEngine @experimental

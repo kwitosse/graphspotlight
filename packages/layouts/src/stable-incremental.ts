@@ -121,7 +121,9 @@ export class StableIncrementalLayout<
     this.limits = { ...DEFAULT_STABLE_INCREMENTAL_LIMITS }
     for (const name of Object.keys(options.limits ?? {})) {
       if (!Object.hasOwn(this.limits, name))
-        throw new TypeError('Unknown stable limit.')
+        throw new TypeError(
+          `Unknown stable limit ${JSON.stringify(name)}. Allowed: ${Object.keys(this.limits).join(', ')}.`
+        )
       const key = name as keyof StableIncrementalLimits,
         value = options.limits![key]!
       if (!Number.isSafeInteger(value) || value < 0 || value > this.limits[key])

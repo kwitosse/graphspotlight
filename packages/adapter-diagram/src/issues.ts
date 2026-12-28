@@ -101,7 +101,10 @@ export function prepare(text: string, input: MermaidOptions = {}): Settings {
   const settings = { ...defaults }
   for (const [name, value] of Object.entries(input)) {
     if (!Object.hasOwn(defaults, name))
-      throw new DiagramError('DIAGRAM_OPTIONS', `Unknown option ${name}.`)
+      throw new DiagramError(
+        'DIAGRAM_OPTIONS',
+        `Unknown option ${JSON.stringify(name)}. Allowed: ${Object.keys(defaults).join(', ')}.`
+      )
     if (value === undefined) continue
     if (
       name === 'skipInvalidStatements'

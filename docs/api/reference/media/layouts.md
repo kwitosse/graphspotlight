@@ -113,6 +113,35 @@ In the components for React, Vue, Svelte and Angular, pass the same object as
 [Layout and camera animation](../concepts/layout-animation.md) explains what happens
 when something interrupts the movement.
 
+## Arrange a part of the graph
+
+With `nodeIds`, a layout arranges only these nodes. The others do not move:
+
+```ts
+import { createCircularLayout } from '@graphspotlight/layouts'
+
+await engine.startLayout(createCircularLayout(), {
+  nodeIds: engine.getInteractionState().selectedNodeIds,
+  animate: true
+}).finished
+```
+
+- The layout sees the chosen nodes and the edges between them.
+- The part keeps its old center. If it would lie on other nodes there, it moves to the
+  nearest free place. Without enough room nearby, it takes the place with the fewest
+  overlaps.
+- Pinned nodes stay in place, also when they are in the list. Unknown and hidden nodes
+  are ignored.
+- When the picture has routed edges, those between the part and the rest get new
+  routes. Edges that the part does not touch keep theirs.
+- With [edit commands](editing.md#copy-paste-delete-and-record-moves), one undo
+  brings back the old places and routes.
+
+`engine.runLayout({ nodeIds })` does the same with the layout of the engine, and
+`startInitialLayout(engine, { rearrange: true, nodeIds })` with the automatic one.
+The camera stays where it is unless you pass `fitToView`.
+<a href="../../storybook/?path=/story/arrange-part--arrange-selected-nodes-only" target="_self">Try it with a lasso</a>.
+
 ## Make room for cards
 
 The engine tells the built-in layouts how large the nodes are, so that circles and

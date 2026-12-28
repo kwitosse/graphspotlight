@@ -120,17 +120,21 @@ const ARROW_HALF_WIDTH = 5
 const ARROW_GAP = 4
 
 function labelStyle(input: GraphAnnotationStyle = {}): ResolvedLabelStyle {
-  const data = annotationRecord(input, [
-    'fontFamily',
-    'fontSize',
-    'color',
-    'backgroundColor',
-    'maxWidth',
-    'maxLines',
-    'padding',
-    'direction',
-    'shapeColor'
-  ])
+  const data = annotationRecord(
+    input,
+    [
+      'fontFamily',
+      'fontSize',
+      'color',
+      'backgroundColor',
+      'maxWidth',
+      'maxLines',
+      'padding',
+      'direction',
+      'shapeColor'
+    ],
+    'The annotation style'
+  )
   paintOf(data.shapeColor)
   const bounded = (
     key: string,

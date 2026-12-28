@@ -17,6 +17,7 @@ import {
   middle
 } from './edge-paths.js'
 import { nodeExtent } from './node-shapes.js'
+import { rejectUnknownKeys } from './unknown-key.js'
 import {
   worldToScreen,
   type ScreenPoint,
@@ -167,20 +168,17 @@ export function normalizeEdgeCrossingOptions(
     Object.getOwnPropertySymbols(input).length > 0 ||
     Object.values(Object.getOwnPropertyDescriptors(input)).some(
       (value) => value.get || value.set
-    ) ||
-    Object.keys(input).some(
-      (key) =>
-        ![
-          'enabled',
-          'minZoom',
-          'radius',
-          'haloWidth',
-          'haloColor',
-          ...Object.keys(limits)
-        ].includes(key)
     )
   )
     throw new TypeError('Invalid edge crossing options.')
+  rejectUnknownKeys('Edge crossing options', input, [
+    'enabled',
+    'minZoom',
+    'radius',
+    'haloWidth',
+    'haloColor',
+    ...Object.keys(limits)
+  ])
   const result = {
     enabled: input.enabled === undefined ? false : input.enabled,
     minZoom: input.minZoom === undefined ? 0.75 : input.minZoom,

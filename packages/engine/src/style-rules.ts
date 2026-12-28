@@ -25,7 +25,8 @@ import {
   normalizeLabelFit,
   normalizeNodeBadges,
   normalizeStrokeDash,
-  rememberLabelTokens
+  rememberLabelTokens,
+  rejectUnknownKeys
 } from '@graphspotlight/renderer/internal'
 
 export interface NodeAppearance {
@@ -180,12 +181,10 @@ function tokens(
   input: unknown,
   kind: keyof typeof fields
 ): Record<string, unknown> {
+  const values = object(input, `${kind} appearance`)
+  rejectUnknownKeys(`The ${kind} appearance`, values, fields[kind])
   const result: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(
-    object(input, `${kind} appearance`)
-  )) {
-    if (!(fields[kind] as readonly string[]).includes(key))
-      throw new TypeError(`Unknown ${kind} token: ${key}.`)
+  for (const [key, value] of Object.entries(values)) {
     if (value === undefined) continue
     if (key === 'backgroundInsets') {
       result[key] = Object.freeze(tokens(value, 'labelInsets'))
@@ -316,12 +315,16 @@ export function normalizeInteractionStyles(
     'Interaction styles'
   )) {
     if (!states.includes(state))
-      throw new TypeError(`Unknown interaction style: ${state}.`)
+      throw new TypeError(
+        `Unknown interaction style ${JSON.stringify(state)}. Allowed: ${states.join(', ')}.`
+      )
     if (overlay === undefined) continue
     const group: Record<string, unknown> = {}
     for (const [kind, style] of plainStyleEntries(overlay, state)) {
       if (kind !== 'node' && kind !== 'edge' && kind !== 'label')
-        throw new TypeError(`Unknown interaction appearance: ${kind}.`)
+        throw new TypeError(
+          `The interaction style ${state} has the unknown key ${JSON.stringify(kind)}. Allowed: node, edge, label.`
+        )
       if (style === undefined) continue
       const values = Object.fromEntries(plainStyleEntries(style, kind))
       if (kind === 'edge') {
@@ -368,11 +371,15 @@ function appearance(
   input: unknown,
   kind: 'node' | 'edge'
 ): NodeAppearance | EdgeAppearance {
+  const groups = object(input, 'Rule appearance')
+  rejectUnknownKeys(`The appearance of a rule for ${kind}s`, groups, [
+    kind,
+    'label'
+  ])
   const result: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(object(input, 'Rule appearance'))) {
-    if (key !== kind && key !== 'label')
-      throw new TypeError(`Unknown ${kind} appearance group: ${key}.`)
-    if (value !== undefined) result[key] = tokens(value, key)
+  for (const [key, value] of Object.entries(groups)) {
+    if (value !== undefined)
+      result[key] = tokens(value, key as typeof kind | 'label')
   }
   return Object.freeze(result)
 }
@@ -389,12 +396,11 @@ function normalizeRules<Record, Appearance>(
         throw new TypeError(
           'Rule IDs must be nonblank and unique within their item kind.'
         )
-      if (
-        Object.keys(rule).some(
-          (key) => !['id', 'when', 'appearance'].includes(key)
-        )
-      )
-        throw new TypeError(`Unknown configuration in rule ${rule.id}.`)
+      rejectUnknownKeys(`Style rule ${JSON.stringify(rule.id)}`, rule, [
+        'id',
+        'when',
+        'appearance'
+      ])
       if (rule.when !== undefined && typeof rule.when !== 'function')
         throw new TypeError(`Rule ${rule.id} predicate must be a function.`)
       ids.add(rule.id)
@@ -415,8 +421,7 @@ export function normalizeStyleRules<N, E>(
   input: GraphStyleRules<N, E>
 ): ResolvedGraphStyleRules<N, E> {
   const config = object(input, 'Style configuration')
-  if (Object.keys(config).some((key) => key !== 'nodes' && key !== 'edges'))
-    throw new TypeError('Unknown style configuration key.')
+  rejectUnknownKeys('styleRules', config, ['nodes', 'edges'])
   return Object.freeze({
     nodes: normalizeRules<GraphNode<N>, NodeAppearance>(
       config.nodes === undefined ? [] : config.nodes,

@@ -131,7 +131,8 @@ export interface GraphEnginePinsChangedEvent {
 
 /**
  * A person has moved nodes with the pointer, a key or the control panel. After a
- * cancelled drag too, unless the nodes went back.
+ * cancelled drag too, unless the nodes went back. A layout that arranges only
+ * some nodes, with `nodeIds`, reports them as well.
  */
 export interface GraphEngineNodesMovedEvent {
   readonly type: 'nodes:moved'

@@ -21,10 +21,12 @@ import {
   type OutputEmitterRef
 } from '@angular/core'
 import {
+  skipInvalidEdges,
   validateRawGraph,
   type GraphEvent,
   type GraphId,
-  type RawGraphInput
+  type RawGraphInput,
+  type SkippedEdge
 } from '@graphspotlight/core'
 import {
   createNewNodeFollower,
@@ -52,6 +54,7 @@ import {
   hasNoPlaces,
   centerGraphOnNode,
   createGraphPins,
+  createSkippedEdgeReport,
   finishLayout,
   isArranging,
   onLayoutFit,
@@ -122,7 +125,12 @@ import {
 import { GRAPH_ENGINE, graphHosts } from './host.js'
 
 // Types that the inputs use, so that an app needs no second import.
-export type { GraphId, RawGraph, RawGraphInput } from '@graphspotlight/core'
+export type {
+  GraphId,
+  RawGraph,
+  RawGraphInput,
+  SkippedEdge
+} from '@graphspotlight/core'
 export type {
   GraphCenterOptions,
   GraphEngineFitOptions,
@@ -260,6 +268,12 @@ export class GraphComponent {
   // with its own records, such as `GraphStyleRules<Service>`.
   /* eslint-disable @typescript-eslint/no-explicit-any */
   readonly graph = input.required<RawGraphInput<any, any>>()
+  /**
+   * What an invalid edge does, for example one that points to a missing node.
+   * `error`, the default, rejects the whole graph. `skip` draws the rest and
+   * lists the skipped edges in `edgesSkipped`.
+   */
+  readonly invalidEdges = input<'error' | 'skip'>('error')
   /**
    * What a new `graph` object does. `relayout` arranges and frames the graph
    * again. `preserve` keeps the camera, the selection and all known positions,
@@ -461,6 +475,12 @@ export class GraphComponent {
   readonly collapsedGroupIdsChange = output<readonly string[]>()
   readonly collapsedNodeIdsChange = output<readonly GraphId[]>()
   readonly viewportChange = output<ViewportState>()
+  /**
+   * Called with the edges that `invalidEdges="skip"` left out of a new graph, and
+   * with an empty list once a later graph has none. Each names its `id`,
+   * `source`, `target` and what is wrong. Without a listener, the console tells.
+   */
+  readonly edgesSkipped = output<readonly SkippedEdge[]>()
   readonly error = output<unknown>()
 
   /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -477,13 +497,20 @@ export class GraphComponent {
     equal: isSameLayoutConfiguration
   })
   private readonly errorListeners = countListeners(this.error)
+  private readonly skippedEdgeListeners = countListeners(this.edgesSkipped)
+  private readonly reportSkippedEdges = createSkippedEdgeReport()
+  private readonly checked = computed(() =>
+    this.invalidEdges() === 'skip'
+      ? skipInvalidEdges(this.graph())
+      : { graph: this.graph(), skippedEdges: [] }
+  )
   /** Without the item list, the menu keys need a tab stop of their own. */
   protected readonly menuListeners = countListeners(this.contextMenu)
   private readonly longPressListeners = countListeners(this.longPress)
   private keptGraph: RawGraphInput | undefined
   /** An app that loads its data again has none for a moment. The graph stays. */
   private readonly shownGraph = computed(() => {
-    this.keptGraph = this.graph() ?? this.keptGraph
+    this.keptGraph = this.checked().graph ?? this.keptGraph
     return this.keptGraph!
   })
   /** The `graph` input that was handled last. A drag can delay showing it. */
@@ -553,6 +580,7 @@ export class GraphComponent {
       this.collapsedGroupIdsChange,
       this.collapsedNodeIdsChange,
       this.viewportChange,
+      this.edgesSkipped,
       this.error
     ])
       listenInZone(target as OutputEmitterRef<unknown>, this.zone)
@@ -645,6 +673,19 @@ export class GraphComponent {
         this.layoutRequest()
       ]
       if (engine && inputs) untracked(() => this.arrange(engine))
+    })
+
+    effect(() => {
+      const { graph, skippedEdges } = this.checked()
+      if (!graph) return
+      untracked(() =>
+        this.reportSkippedEdges(
+          skippedEdges,
+          this.skippedEdgeListeners() > 0
+            ? (edges) => this.edgesSkipped.emit(edges)
+            : undefined
+        )
+      )
     })
 
     effect(() => {

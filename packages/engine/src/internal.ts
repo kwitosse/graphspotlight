@@ -27,6 +27,8 @@ export {
   type GraphPresentation,
   type GraphPresentationUpdate
 } from './presentation-update.js'
+export { warn } from './setup-warnings.js'
+export { createSkippedEdgeReport } from './skipped-edges.js'
 export { keepFitsClearOf } from './covered-areas.js'
 export { MOVE_ICON, PRESSED_BACKGROUND } from './graph-controls.js'
 export { createNodeMover, type NodeMover } from './node-mover.js'

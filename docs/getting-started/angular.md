@@ -52,6 +52,10 @@ Replace the records in `src/app/graph.ts`. Nodes need an `id` and usually a
 `label`; edges need `source` and `target`. Positions are optional: a layout
 places the nodes, and without a `layout` the graph arranges them by itself.
 
+An edge to a missing node is an error, and the graph keeps its last valid picture. To
+draw the rest instead, set `invalidEdges="skip"`. `(edgesSkipped)` then lists each edge
+that was left out, with its id, source and target.
+
 If the graph stays blank or an edge is refused, see
 [troubleshooting](../troubleshooting.md).
 
