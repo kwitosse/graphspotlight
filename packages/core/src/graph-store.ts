@@ -1,3 +1,4 @@
+import { isPoint, isRecord } from './plain-values.js'
 import {
   createNodeCollection,
   createEdgeCollection,
@@ -133,10 +134,6 @@ type GraphEventFactory<NodeData, EdgeData> = (
   version: number
 ) => GraphEvent<NodeData, EdgeData>
 
-function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function throwGraphError(issue: GraphIssue): never {
   throw new GraphError([issue])
 }
@@ -162,22 +159,8 @@ function throwInvalid(
   })
 }
 
-function validatePoint(
-  position: unknown,
-  itemId: GraphId,
-  options: { allowNull?: boolean } = {}
-): void {
-  if (position === null && options.allowNull === true) {
-    return
-  }
-
-  if (
-    !isRecord(position) ||
-    typeof position.x !== 'number' ||
-    !Number.isFinite(position.x) ||
-    typeof position.y !== 'number' ||
-    !Number.isFinite(position.y)
-  ) {
+function validatePoint(position: unknown, itemId: GraphId): void {
+  if (!isPoint(position)) {
     throwGraphError({
       code: 'INVALID_POSITION',
       message: 'Node position x and y must be finite numbers.',
@@ -261,7 +244,7 @@ function withPosition<NodeData>(
   node: GraphNode<NodeData>,
   position: Point | null
 ): GraphNode<NodeData> {
-  validatePoint(position, node.id, { allowNull: true })
+  if (position !== null) validatePoint(position, node.id)
   return Object.freeze({
     ...node,
     position: position && Object.freeze({ x: position.x, y: position.y }),
@@ -341,25 +324,15 @@ function validateNewEdge(edge: RawEdge<unknown>, hasNode: KeyTest) {
   const sourceKey = normalizeGraphId(edge.source)
   const targetKey = normalizeGraphId(edge.target)
 
-  if (!hasNode(sourceKey)) {
-    throwGraphError({
-      code: 'MISSING_EDGE_SOURCE',
-      message: missingEdgeEndMessage('source', edge),
-      itemType: 'edge',
-      itemId,
-      field: 'source'
-    })
-  }
-
-  if (!hasNode(targetKey)) {
-    throwGraphError({
-      code: 'MISSING_EDGE_TARGET',
-      message: missingEdgeEndMessage('target', edge),
-      itemType: 'edge',
-      itemId,
-      field: 'target'
-    })
-  }
+  for (const end of ['source', 'target'] as const)
+    if (!hasNode(end === 'source' ? sourceKey : targetKey))
+      throwGraphError({
+        code: end === 'source' ? 'MISSING_EDGE_SOURCE' : 'MISSING_EDGE_TARGET',
+        message: missingEdgeEndMessage(end, edge),
+        itemType: 'edge',
+        itemId,
+        field: end
+      })
   return { itemId, sourceKey, targetKey }
 }
 

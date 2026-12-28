@@ -33,6 +33,7 @@ import {
   GraphSearchComponent,
   GraphStylePickerComponent,
   GraphTimelineComponent,
+  bridgeHiddenNodes,
   type GraphCenterOptions
 } from '@graphspotlight/angular'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
@@ -311,6 +312,12 @@ class Example {
   toggleQueue(): void {
     const hidden = this.component?.instance.viewFilters() === hideQueue
     this.component?.setInput('viewFilters', hidden ? undefined : hideQueue)
+    // Calls that went through the queue stay visible.
+    const bridged = this.component?.instance.viewProjection() !== undefined
+    this.component?.setInput(
+      'viewProjection',
+      bridged ? undefined : bridgeHiddenNodes()
+    )
   }
 
   showApi(): void {

@@ -34,6 +34,19 @@ export type {
   GraphComparisonSummary,
   GraphSnapshotComparison
 } from './comparison.js'
+export {
+  connectSharedValues,
+  getSharedValue,
+  mergeNeighbors,
+  sharedValueNodeId
+} from './shared-values.js'
+export type {
+  MergedNeighbor,
+  MergeNeighborsOptions,
+  SharedValue,
+  SharedValueInfo,
+  SharedValueOptions
+} from './shared-values.js'
 export { createNeighborLoader } from './neighbor-loader.js'
 export type {
   NeighborRequestContext,

@@ -519,6 +519,7 @@ interface GraphProps {
     readonly styleRules?: GraphStyleRules<any, any>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<any, any> | null;
     readonly viewFilters?: readonly GraphViewFilter<any, any>[];
+    readonly viewProjection?: GraphViewProjection;
     readonly groups?: readonly GraphViewGroup[];
     readonly collapsedGroupIds?: readonly string[];
     readonly defaultCollapsedGroupIds?: readonly string[];
@@ -796,6 +797,19 @@ interface GraphViewGroup {
     readonly showAmount?: boolean;
 }
 
+// GraphViewProjection
+interface GraphViewProjection {
+    readonly id: string;
+    readonly terminalNodeIds?: readonly GraphId[];
+    readonly viaNodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
+    readonly maxHops?: number;
+    readonly maxFanout?: number;
+    readonly maxVisits?: number;
+    readonly maxOutputEdges?: number;
+    readonly maxWitnessItems?: number;
+}
+
 // HighlightNeighborsTrigger
 type HighlightNeighborsTrigger = 'both' | 'hover' | 'selection';
 
@@ -847,6 +861,9 @@ interface SkippedEdge {
     readonly index: number;
     readonly issues: readonly GraphIssue[];
 }
+
+// bridgeHiddenNodes
+const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
 // getGraphEngine @experimental
 function getGraphEngine(): GraphEngineContext;

@@ -35,7 +35,11 @@ import {
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
-import type { GraphId, NodePositionUpdate } from '@graphspotlight/core'
+import type {
+  GraphId,
+  GraphSnapshot,
+  NodePositionUpdate
+} from '@graphspotlight/core'
 import type {
   ScreenPoint,
   InteractionRenderStateInput,
@@ -145,110 +149,96 @@ function cancelMotionForView<NodeData, EdgeData>(
     runtime.animation?.cancel()
 }
 
-export function setViewFilters<NodeData, EdgeData>(
+/**
+ * Changes the view and tells everyone who depends on it. A camera on its way
+ * may go on (`cancel`), always stops (`stop`) or is left alone (`keep`).
+ */
+function changeView<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+  change: (
+    view: EngineState<NodeData, EdgeData>['viewRuntime'],
+    source: GraphSnapshot<NodeData, EdgeData>
+  ) => GraphViewRefreshResult<NodeData, EdgeData>,
+  motion: 'cancel' | 'stop' | 'keep' = 'cancel',
+  onChanged?: (snapshot: GraphViewSnapshot<NodeData, EdgeData>) => void,
+  reason: GraphViewRefreshReason = 'filters'
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
-  cancelMotionForView(runtime)
-  const previousView = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = runtime.viewRuntime.setFilters(
-    runtime.engine.store.snapshot(),
-    filters
-  )
+  if (motion === 'cancel') cancelMotionForView(runtime)
+  const { viewRuntime } = runtime
+  const previous = currentViewIdentity(viewRuntime.getState())
+  const result = change(viewRuntime, runtime.engine.store.snapshot())
   if (result.ok) {
-    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
+    onChanged?.(result.snapshot)
+    invalidateGeometryForViewChange(runtime, previous, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
+    if (motion === 'stop') runtime.animation?.cancel()
   }
-  finishViewRefresh(runtime, 'filters', result)
+  finishViewRefresh(runtime, reason, result)
   return result
 }
 
+export const setViewFilters = <NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(runtime, (view, source) => view.setFilters(source, filters))
+
 /** Limits the view for a control. With `blend`, the change fades in. */
-export function setControlFilters<NodeData, EdgeData>(
+export const setControlFilters = <NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   control: GraphFilterControl,
   filters: readonly GraphViewFilter<NodeData, EdgeData>[],
   blend = false
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  assertActive(runtime)
-  cancelMotionForView(runtime)
-  const previousView = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = runtime.viewRuntime.setControlFilters(
-    runtime.engine.store.snapshot(),
-    control,
-    filters
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(
+    runtime,
+    (view, source) => view.setControlFilters(source, control, filters),
+    'cancel',
+    (snapshot) => {
+      runtime.blendedView = blend ? snapshot : null
+    }
   )
-  if (result.ok) {
-    runtime.blendedView = blend ? result.snapshot : null
-    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
-    invalidateActiveLayoutsForViewChange(runtime)
-  }
-  finishViewRefresh(runtime, 'filters', result)
-  return result
-}
 
-export function setViewConfiguration<NodeData, EdgeData>(
+export const setViewConfiguration = <NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   filters: readonly GraphViewFilter<NodeData, EdgeData>[],
   grouping: GraphViewGrouping | undefined,
   projection?: GraphViewProjection | null,
   edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData> | null
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  assertActive(runtime)
-  const previous = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = runtime.viewRuntime.setConfiguration(
-    runtime.engine.store.snapshot(),
-    filters,
-    grouping,
-    projection,
-    edgeAggregation
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(
+    runtime,
+    (view, source) =>
+      view.setConfiguration(
+        source,
+        filters,
+        grouping,
+        projection,
+        edgeAggregation
+      ),
+    'keep'
   )
-  if (result.ok) {
-    invalidateGeometryForViewChange(runtime, previous, result.snapshot.view)
-    invalidateActiveLayoutsForViewChange(runtime)
-  }
-  finishViewRefresh(runtime, 'filters', result)
-  return result
-}
 
-export function setViewProjection<NodeData, EdgeData>(
+export const setViewProjection = <NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   projection: GraphViewProjection | undefined
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  assertActive(runtime)
-  const previous = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = runtime.viewRuntime.setProjection(
-    runtime.engine.store.snapshot(),
-    projection
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(
+    runtime,
+    (view, source) => view.setProjection(source, projection),
+    'stop'
   )
-  if (result.ok) {
-    invalidateGeometryForViewChange(runtime, previous, result.snapshot.view)
-    invalidateActiveLayoutsForViewChange(runtime)
-    runtime.animation?.cancel()
-  }
-  finishViewRefresh(runtime, 'filters', result)
-  return result
-}
 
-export function setViewEdgeAggregation<NodeData, EdgeData>(
+export const setViewEdgeAggregation = <NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   aggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  assertActive(runtime)
-  const previous = currentViewIdentity(runtime.viewRuntime.getState()),
-    result = runtime.viewRuntime.setEdgeAggregation(
-      runtime.engine.store.snapshot(),
-      aggregation
-    )
-  if (result.ok) {
-    invalidateGeometryForViewChange(runtime, previous, result.snapshot.view)
-    invalidateActiveLayoutsForViewChange(runtime)
-    runtime.animation?.cancel()
-  }
-  finishViewRefresh(runtime, 'filters', result)
-  return result
-}
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(
+    runtime,
+    (view, source) => view.setEdgeAggregation(source, aggregation),
+    'stop'
+  )
 
 export function setSyntheticNodePositions<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -280,83 +270,39 @@ export function setViewGroups<NodeData, EdgeData>(
     runtime.viewRuntime.getConfiguration().grouping === undefined
   )
     return { ok: true, snapshot: previous.snapshot }
-  cancelMotionForView(runtime)
-  const snapshot =
-    previous.status === 'current'
-      ? previous.snapshot
-      : previous.lastCommittedSnapshot
-  const result = runtime.viewRuntime.setGrouping(
-    runtime.engine.store.snapshot(),
-    grouping
+  return changeView(runtime, (view, source) =>
+    view.setGrouping(source, grouping)
   )
-  if (result.ok) {
-    invalidateGeometryForViewChange(
-      runtime,
-      snapshot.view,
-      result.snapshot.view
-    )
-    invalidateActiveLayoutsForViewChange(runtime)
-  }
-  finishViewRefresh(runtime, 'filters', result)
-  return result
 }
 
-export function updateViewFilter<NodeData, EdgeData>(
+export const updateViewFilter = <NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   id: string,
   replacement: GraphViewFilter<NodeData, EdgeData>
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  assertActive(runtime)
-  cancelMotionForView(runtime)
-  const previousView = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = runtime.viewRuntime.updateFilter(
-    runtime.engine.store.snapshot(),
-    id,
-    replacement
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(runtime, (view, source) =>
+    view.updateFilter(source, id, replacement)
   )
-  if (result.ok) {
-    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
-    invalidateActiveLayoutsForViewChange(runtime)
-  }
-  finishViewRefresh(runtime, 'filters', result)
-  return result
-}
 
-export function setViewFilterEnabled<NodeData, EdgeData>(
+export const setViewFilterEnabled = <NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   id: string,
   enabled: boolean
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  assertActive(runtime)
-  cancelMotionForView(runtime)
-  const previousView = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = runtime.viewRuntime.setFilterEnabled(
-    runtime.engine.store.snapshot(),
-    id,
-    enabled
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(runtime, (view, source) =>
+    view.setFilterEnabled(source, id, enabled)
   )
-  if (result.ok) {
-    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
-    invalidateActiveLayoutsForViewChange(runtime)
-  }
-  finishViewRefresh(runtime, 'filters', result)
-  return result
-}
 
-export function refreshView<NodeData, EdgeData>(
+export const refreshView = <NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
-): GraphViewRefreshResult<NodeData, EdgeData> {
-  assertActive(runtime)
-  cancelMotionForView(runtime)
-  const previousView = currentViewIdentity(runtime.viewRuntime.getState())
-  const result = runtime.viewRuntime.refresh(runtime.engine.store.snapshot())
-  if (result.ok) {
-    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
-    invalidateActiveLayoutsForViewChange(runtime)
-  }
-  finishViewRefresh(runtime, 'refresh', result)
-  return result
-}
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(
+    runtime,
+    (view, source) => view.refresh(source),
+    'cancel',
+    undefined,
+    'refresh'
+  )
 
 export function pick<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -524,9 +470,7 @@ export function finishViewRefreshBody<NodeData, EdgeData>(
         type: 'view:changed',
         reason,
         sourceVersion: result.snapshot.sourceVersion,
-        ...(result.snapshot.view === undefined
-          ? {}
-          : { view: result.snapshot.view }),
+        ...(result.snapshot.view && { view: result.snapshot.view }),
         nodeCount: result.snapshot.nodes.length,
         edgeCount: result.snapshot.edges.length
       })
@@ -646,17 +590,17 @@ function addPickProvenance<NodeData, EdgeData>(
   picked: PickResult<NodeData, EdgeData> | null,
   snapshot: GraphViewSnapshot<NodeData, EdgeData>
 ): GraphViewPickResult<NodeData, EdgeData> | null {
-  if (picked?.type === 'node') {
-    const provenance = visibleNodeProvenance(snapshot, picked.node.key)
-    if (provenance === undefined) return null
-    return Object.freeze({ ...picked, provenance })
-  }
-  if (picked?.type === 'edge') {
-    const provenance = visibleEdgeProvenance(snapshot, picked.edge.key)
-    if (provenance === undefined) return null
-    return Object.freeze({ ...picked, provenance })
-  }
-  return picked
+  if (picked?.type !== 'node' && picked?.type !== 'edge') return picked
+  const provenance =
+    picked.type === 'node'
+      ? visibleNodeProvenance(snapshot, picked.node.key)
+      : visibleEdgeProvenance(snapshot, picked.edge.key)
+  return provenance
+    ? (Object.freeze({ ...picked, provenance }) as GraphViewPickResult<
+        NodeData,
+        EdgeData
+      >)
+    : null
 }
 
 /** What each closed group and each merged edge stands for. */

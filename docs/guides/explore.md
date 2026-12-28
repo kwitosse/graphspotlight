@@ -249,6 +249,9 @@ members.
 <a href="../../storybook/?path=/story/react-building-blocks--hide-nodes" target="_self">Try
 it in Storybook</a>.
 
+To keep the connections that ran through hidden nodes, add
+[`viewProjection={bridgeHiddenNodes()}`](./shared-values.md#hide-nodes-and-connect-their-neighbors).
+
 ## Color and size by data
 
 `GraphStylePicker` shows two menus with the fields that you offer. A choice colors or

@@ -4,7 +4,7 @@ GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svel
 
 This file holds the rules, a complete starter for React and copyable recipes for this version. More documentation: https://graphspotlight.dev/docs/
 
-Sections, to search for when the file is too long to read at once: Before you write code · Packages · Your first React graph · 1. Install · 2. Draw the graph · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Route edges again after a drag · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own components · Draw nodes as cards · Glide from one layout to another · Arrange only the selected nodes · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
+Sections, to search for when the file is too long to read at once: Before you write code · Packages · Your first React graph · 1. Install · 2. Draw the graph · Common tasks · Color nodes by data · Draw busier edges thicker · Open a detail panel on click · Use your own data type · Highlight the neighbors of a node · Show your own tooltip · Open details on double click · Center a node · Filter nodes · Turn a shared value into a node · Collapse a branch · Group nodes · Add zoom buttons and a minimap · Explain colors and sizes with a legend · Let people search, filter and inspect · Show how a graph changed over time · Load more data without moving the graph · Pin nodes so that they stay in place · Route edges again after a drag · Follow live data with the camera · Switch to dark mode · Download a PNG · Offer a list for keyboard and screen reader users · Draw nodes as your own components · Draw nodes as cards · Glide from one layout to another · Arrange only the selected nodes · Edit the graph in React · Show a label for every node · Draw a tree or an org chart
 
 ## Before you write code
 
@@ -488,6 +488,29 @@ function TeamMap({ team }: { team?: string }) {
 
 A selected node stays selected while a filter hides it, and `onSelectionChange` is not
 called. If your details panel should close then, check the node with the same condition.
+
+### Turn a shared value into a node
+
+`connectSharedValues` adds a node for each value that at least two nodes have, such
+as an address, and connects it to them. The given graph stays as it is:
+
+```tsx
+import { connectSharedValues } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+
+const withTeams = connectSharedValues<Service>(graph, {
+  id: 'team',
+  nodeValue: (node) => node.data?.team
+})
+
+function ServicesByTeam() {
+  return <Graph graph={withTeams} style={{ height: 400 }} />
+}
+```
+
+`mergeNeighbors` goes the other way and puts nodes into the data of their neighbors.
+To hide nodes and connect their neighbors directly, add a filter and
+`viewProjection={bridgeHiddenNodes()}`. See [shared values](https://graphspotlight.dev/docs/guides/shared-values.html).
 
 ### Collapse a branch
 
