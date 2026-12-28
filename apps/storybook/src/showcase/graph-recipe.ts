@@ -204,6 +204,16 @@ export const layouts = {
     create: 'createDendrogramLayout',
     options: ({ below, beside }) => ({ nodeGap: below, levelGap: beside + 80 })
   },
+  'org-chart': {
+    group: 'Trees',
+    label: 'Org chart',
+    create: 'createOrgChartLayout',
+    options: ({ below, beside }) => ({
+      nodeGap: below,
+      levelGap: below + 40,
+      indent: beside + 32
+    })
+  },
   indented: {
     group: 'Trees',
     label: 'Folder list',

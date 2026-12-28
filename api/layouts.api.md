@@ -1312,6 +1312,16 @@ interface OrderedLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly order?: NodeField<N, number | string>;
 }
 
+// OrgChartLayoutOptions
+interface OrgChartLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
+    readonly assistant?: NodeField<N, boolean | null | undefined>;
+    readonly placement?: 'auto' | TeamPlacement;
+    readonly placementOf?: NodeField<N, 'auto' | TeamPlacement | null | undefined>;
+    readonly direction?: TreeLayoutDirection;
+    readonly levelGap?: number;
+    readonly indent?: number;
+}
+
 // PackedCircle
 interface PackedCircle {
     readonly id: GraphId;
@@ -1637,6 +1647,9 @@ interface SwimlaneLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly lanePadding?: number;
 }
 
+// TeamPlacement
+type TeamPlacement = 'columns' | 'row' | 'stacked';
+
 // TidyLayout
 interface TidyLayout<NodeData = unknown, EdgeData = unknown> extends GraphLayout<NodeData, EdgeData> {
     readonly report: TidyLayoutReport | undefined;
@@ -1864,6 +1877,9 @@ function createMindMapLayout<N = unknown, E = unknown>(options?: MindMapLayoutOp
 
 // createObstacleRouter
 function createObstacleRouter<NodeData = unknown, EdgeData = unknown>(options?: ObstacleRouterOptions): ObstacleRouter<NodeData, EdgeData>;
+
+// createOrgChartLayout
+function createOrgChartLayout<N = unknown, E = unknown>(options?: OrgChartLayoutOptions<N>): DirectLayout<N, E>;
 
 // createRadialLayout
 function createRadialLayout<N = unknown, E = unknown>(options?: RadialLayoutOptions): RadialLayout<N, E>;
