@@ -467,6 +467,13 @@ describe('groups as a prop', () => {
     expect(button('Shop')).toBeNull()
   })
 
+  it('keeps the button of an open group above the numbers on closed ones', async () => {
+    await render({ groups: shop, collapsedGroupIds: [] })
+    expect(button('Shop')!.style.zIndex).toBe('1')
+    await render({ groups: shop, collapsedGroupIds: ['shop'] })
+    expect(button('Shop')!.style.zIndex).toBe('')
+  })
+
   it('leaves the buttons out on request', async () => {
     await render({ groups: shop, collapseControls: false })
     expect(button('Shop')).toBeNull()
