@@ -1,9 +1,7 @@
 import type { RenderSnapshot } from './contract.js'
 import type { ViewportState } from './viewport.js'
+import { MIN_VIEWPORT_RASTER_ITEMS } from './large-graphs.js'
 
-export const MIN_VIEWPORT_RASTER_ITEMS = 50_000
-/** One drawing of an app costs as much as many built-in items. */
-export const MIN_VIEWPORT_RASTER_DRAWINGS = 1_000
 const MAX_BACKING_PIXELS = 8_388_608
 const REST_DELAY_MS = 64
 
@@ -94,6 +92,10 @@ export class CanvasViewportRaster {
       this.bitmap = undefined
     }
   }
+}
+
+export function createViewportRaster(): CanvasViewportRaster {
+  return new CanvasViewportRaster()
 }
 
 function rasterDestination(

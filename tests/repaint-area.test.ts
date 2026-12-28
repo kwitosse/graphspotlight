@@ -125,9 +125,14 @@ describe('RepaintArea.addLabels', () => {
     ])
   })
 
-  it('gives up if unchanged labels are painted in another order', () => {
+  it('adds where unchanged labels cover each other in another order', () => {
     const a = label('a', 100),
-      b = label('b', 110)
-    expect(compare([a, b], [b, a]).known).toBe(false)
+      b = label('b', 110),
+      c = label('c', 500)
+    const { known, area } = compare([a, b, c], [b, a, c])
+    expect(known).toBe(true)
+    // Both labels reach over all of these.
+    expect([92, 105, 118].every((x) => area.touches(at(x)))).toBe(true)
+    expect(area.touches(at(500))).toBe(false)
   })
 })

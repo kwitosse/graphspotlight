@@ -104,6 +104,13 @@ export function flatten({ area, name, options, result }) {
       push('change a node, script', result.scriptMs.change, 'ms')
       push('add 5 nodes, script', result.scriptMs.add, 'ms')
       break
+    case 'live-data':
+      push('script per frame', result.scriptMs, 'ms')
+      push('pointer delay p95', result.delayMs.p95, 'ms')
+      push('lost pointer moves', result.lostMoves, '')
+      push('moved nodes', result.moved, '')
+      push('memory per new node', result.heapPerNodeKB, 'KB')
+      break
     case 'size':
       for (const [component, { vite }] of Object.entries(result.bundles))
         push(`${component} first download`, vite.first, 'KB', true)
