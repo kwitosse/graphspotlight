@@ -4,6 +4,7 @@ Run it with `pip install networkx scipy` and `python generate.py`. The graphs ar
 seeded, so only another version of NetworkX can change the file.
 """
 
+import itertools
 import json
 import random
 from pathlib import Path
@@ -27,6 +28,30 @@ def rounded(values):
     return [round(values[node], 12) for node in sorted(values)]
 
 
+def centrality(graph):
+    """Power iteration, or nothing where it does not settle."""
+    try:
+        return rounded(
+            nx.eigenvector_centrality(graph, max_iter=20_000, tol=1e-15, weight="count")
+        )
+    except nx.PowerIterationFailedConvergence:
+        return None
+
+
+def similar_pairs(graph):
+    """Jaccard similarity of the first nodes and all they share a neighbor with."""
+    candidates = [
+        pair for pair in itertools.combinations(sorted(graph), 2) if pair[0] < 10
+    ]
+    pairs = nx.jaccard_coefficient(graph, candidates)
+    return [[a, b, round(value, 12)] for a, b, value in pairs if value > 0]
+
+
+def edge_shares(graph, edges):
+    values = nx.edge_betweenness_centrality(graph)
+    return [round(values.get((a, b), values.get((b, a))), 12) for a, b in edges]
+
+
 def describe(name, graph, seed):
     numbers = random.Random(seed)
     for _, _, data in graph.edges(data=True):
@@ -35,6 +60,11 @@ def describe(name, graph, seed):
     undirected = nx.Graph()
     undirected.add_nodes_from(graph)
     undirected.add_edges_from(graph.edges(data=True))
+    # Opposite arcs count twice where every edge counts.
+    counted = undirected.copy()
+    for a, b in graph.edges:
+        counted[a][b]["count"] = counted[a][b].get("count", 0) + 1
+        graph[a][b]["count"] = 1
     target = max(graph)
     # Two opposite arcs would become parallel edges in a graph without direction.
     simple = undirected.number_of_edges() == graph.number_of_edges()
@@ -59,6 +89,16 @@ def describe(name, graph, seed):
         "harmonicReachability": rounded(
             {node: value / others for node, value in harmonic.items()}
         ),
+        "edgeBetweenness": edge_shares(graph, graph.edges),
+        "edgeBetweennessBothWays": edge_shares(undirected, graph.edges),
+        "eigenvector": centrality(graph),
+        "eigenvectorBothWays": centrality(counted),
+        "similarPairs": similar_pairs(undirected),
+        "clustering": rounded(nx.clustering(undirected)),
+        "triangles": rounded(nx.triangles(undirected)),
+        "averageClustering": nx.average_clustering(undirected),
+        "transitivity": nx.transitivity(undirected),
+        "bipartite": nx.is_bipartite(undirected),
         "coreNumber": rounded(nx.core_number(undirected)),
         "articulationNodes": sorted(nx.articulation_points(undirected))
         if simple
