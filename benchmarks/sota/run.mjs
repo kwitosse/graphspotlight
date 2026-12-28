@@ -8,7 +8,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { flatten } from './metrics.mjs'
-import { createPlan } from './plan.mjs'
+import { createPlan, selectShard } from './plan.mjs'
 import { writeReport } from './report.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
@@ -19,6 +19,8 @@ const { values: options } = parseArgs({
     areas: { type: 'string', default: '' },
     /** Only this repository, without the other libraries. */
     own: { type: 'boolean', default: false },
+    /** One of several equally long parts, such as 1/3. */
+    shard: { type: 'string', default: '1/1' },
     out: { type: 'string', default: path.join(here, 'results/latest') }
   }
 })
@@ -27,10 +29,13 @@ if (!existsSync(path.join(here, '../../packages/core/dist/index.js')))
   throw new Error('Run `pnpm build` in the repository root first.')
 
 const areas = options.areas.split(',').filter(Boolean)
-const cases = createPlan(options).filter(
-  ({ area, own }) =>
-    (areas.length === 0 || areas.some((prefix) => area.startsWith(prefix))) &&
-    (own || !options.own)
+const cases = selectShard(
+  createPlan(options).filter(
+    ({ area, own }) =>
+      (areas.length === 0 || areas.some((prefix) => area.startsWith(prefix))) &&
+      (own || !options.own)
+  ),
+  options.shard
 )
 const out = path.resolve(options.out)
 mkdirSync(path.dirname(out), { recursive: true })
