@@ -146,6 +146,8 @@ export function TeamMap(props: {
   [ordered rules](../guides/styling.md#apply-ordered-rules-without-changing-graph-data).
 - `viewFilters` hides nodes and edges and leaves `graph` as it is. When a filter
   reveals nodes that have no position yet, the layout runs again.
+- `viewProjection={bridgeHiddenNodes()}` connects visible nodes that are linked
+  through hidden ones. See [shared values](../guides/shared-values.md#hide-nodes-and-connect-their-neighbors).
 - `labels` sets when labels are drawn. By default, labels that would cover each
   other are hidden until you zoom in. The mode `all` always draws
   [every label](../guides/common-tasks.md#show-a-label-for-every-node). The options

@@ -37,7 +37,6 @@ export type {
 export {
   connectSharedValues,
   getSharedValue,
-  GRAPHORA_VALUE_ATTRIBUTE,
   sharedValueNodeId
 } from './shared-values.js'
 export type {

@@ -95,6 +95,7 @@
   const givenVisuals = $derived(props.visuals)
   const visuals = $derived(hasCards ? cardVisuals(givenVisuals) : givenVisuals)
   const viewFilters = $derived(props.viewFilters)
+  const viewProjection = $derived(props.viewProjection)
   const groups = $derived(props.groups)
   const itemList = $derived(props.itemList)
   const hasItemList = $derived(props.itemList !== false)
@@ -173,7 +174,7 @@
     return {
       styleRules,
       edgeAnchors: props.edgeAnchors,
-      viewProjection: props.viewProjection,
+      viewProjection,
       ...structure.update(props)
     }
   }
@@ -394,7 +395,7 @@
       theme,
       styleRules,
       viewFilters,
-      props.viewProjection,
+      viewProjection,
       groups
     ]
     untrack(() => {

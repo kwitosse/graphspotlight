@@ -1784,9 +1784,9 @@ type GraphViewPickResult<NodeData = unknown, EdgeData = unknown> = (EdgePickResu
 // GraphViewProjection
 interface GraphViewProjection {
     readonly id: string;
-    readonly terminalNodeIds: readonly GraphId[];
-    readonly viaNodeIds: readonly GraphId[];
-    readonly edgeIds: readonly GraphId[];
+    readonly terminalNodeIds?: readonly GraphId[];
+    readonly viaNodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
     readonly maxHops?: number;
     readonly maxFanout?: number;
     readonly maxVisits?: number;
@@ -2381,6 +2381,9 @@ function attachGraphStylePicker<NodeData, EdgeData>(element: HTMLElement, engine
 
 // attachGraphTimeline
 function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
+
+// bridgeHiddenNodes
+const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
 // captureSavedView
 function captureSavedView<N, E>(engine: GraphEngine<N, E>, options?: SavedViewOptions<N, E> & {

@@ -520,7 +520,9 @@ into a search field, a filter and a panel for the selected item.
 `attachGraphContextMenu` opens your entries on a right click or a long press.
 `attachGraphStylePicker` adds menus for what colors and sizes show.
 `engine.hideItems`, `showOnlyItems`, `showAllItems` and `undoHide` hide items by ID, and
-`attachGraphHiddenNote` tells people about it.
+`attachGraphHiddenNote` tells people about it. `engine.setViewProjection(bridgeHiddenNodes())`
+connects what was linked through hidden nodes. See
+[shared values](../../docs/guides/shared-values.md).
 
 `attachGraphPathFinder` finds the paths between two nodes, `attachGraphHistory` goes back
 and forward through what a person did, and `attachGraphDescription` describes the graph in

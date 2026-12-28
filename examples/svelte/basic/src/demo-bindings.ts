@@ -1,6 +1,7 @@
 import type { RawGraph } from '@graphspotlight/core'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import {
+  bridgeHiddenNodes,
   Graph,
   type GraphCenterOptions,
   type GraphHandle,
@@ -78,6 +79,8 @@ export function demoBindings(
     cursorFeedback: true,
     interactive: { wheelAction: 'zoom' },
     viewFilters: hideQueue ? withoutQueue : everything,
+    // Calls that went through the queue stay visible.
+    viewProjection: hideQueue ? bridgeHiddenNodes() : undefined,
     ariaLabel: 'Service dependency graph',
     itemList: { label: 'Services and calls' },
     ongraphEvent: callbacks.ongraphEvent,

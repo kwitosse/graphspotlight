@@ -1,7 +1,7 @@
 import { invalidGraph } from './errors.js'
 import { normalizeGraphId } from './ids.js'
 import type {
-  GraphAttributes,
+  GraphNode,
   RawEdge,
   RawGraph,
   RawGraphInput,
@@ -9,7 +9,7 @@ import type {
 } from './types.js'
 
 /** The attribute that marks a node that stands for a value. */
-export const GRAPHORA_VALUE_ATTRIBUTE = 'graphora:value'
+const GRAPHORA_VALUE_ATTRIBUTE = 'graphora:value'
 
 export type SharedValue = string | number | boolean
 
@@ -54,9 +54,9 @@ export const sharedValueNodeId = (id: string, value: SharedValue): string =>
   JSON.stringify(['graphora', 'value', id, String(value)])
 
 /** Tells what a node stands for, or nothing for a node of your data. */
-export function getSharedValue(node: {
-  readonly attributes?: Readonly<GraphAttributes>
-}): SharedValueInfo | undefined {
+export function getSharedValue(
+  node: RawNode | GraphNode
+): SharedValueInfo | undefined {
   return node.attributes?.[GRAPHORA_VALUE_ATTRIBUTE] as
     SharedValueInfo | undefined
 }

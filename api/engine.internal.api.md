@@ -52,6 +52,7 @@ interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
     readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
     readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[];
     readonly viewGroups?: GraphViewGrouping;
+    readonly viewProjection?: GraphViewProjection;
 }
 
 // GraphPresentationUpdate @internal
@@ -163,6 +164,9 @@ const cardVisuals: <NodeData, EdgeData>(visuals: CanvasVisualsOptions<NodeData, 
 
 // centerGraphOnNode @internal
 function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, nodeId: GraphId, options?: GraphCenterOptions, onViewportChange?: (viewport: ViewportState) => void): boolean;
+
+// clearViewForGraph @internal
+function clearViewForGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>): GraphPresentation<NodeData, EdgeData>;
 
 // createGraphPins
 function createGraphPins(onChange: (pinnedNodeIds: readonly GraphId[]) => void): GraphPins;
