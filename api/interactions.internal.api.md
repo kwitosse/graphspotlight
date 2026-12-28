@@ -179,6 +179,9 @@ function loadRegionGesture(): Promise<void>;
 // loadSharedScroll
 function loadSharedScroll(): Promise<void>;
 
+// prepareInput
+function prepareInput({ regionSelection }: Pick<GraphInputPolicy, 'regionSelection'>): void;
+
 // resolveGraphInputPolicy
 function resolveGraphInputPolicy(interactive: GraphInputPolicy | boolean | undefined): GraphInputPolicy;
 

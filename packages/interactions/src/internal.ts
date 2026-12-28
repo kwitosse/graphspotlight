@@ -66,7 +66,8 @@ export { attachGraphResultList } from './result-list.js'
 export {
   createGraphInputController,
   DEFAULT_INPUT_POLICY,
-  loadRegionGesture
+  loadRegionGesture,
+  prepareInput
 } from './pointer-controller.js'
 export {
   createLongPressEvent,
