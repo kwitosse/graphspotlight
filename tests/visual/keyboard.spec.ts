@@ -113,6 +113,10 @@ test('moves several nodes together', async ({ page }) => {
   await press('Space', 'ArrowDown', 'Space')
   const before = await state()
   await tabTo('Move selection')
+  // The button learns about the selection with the next frame.
+  await expect(
+    page.getByRole('button', { name: 'Move selection' })
+  ).toBeEnabled()
   await press('Enter', 'ArrowRight', 'ArrowRight', 'Escape')
   await expect
     .poll(async () => (await state()).positions.web.x)
