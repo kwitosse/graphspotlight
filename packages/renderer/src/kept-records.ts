@@ -6,6 +6,7 @@ import {
   prepareNode,
   prepareRecords
 } from './immutable-snapshot.js'
+import { growIndexes, recordGrowth } from './grown-records.js'
 import { areFewChanges } from './record-changes.js'
 
 interface Items<N, E> {
@@ -88,6 +89,15 @@ export function keepRecords<N, E>(
   ]
   for (const records of [nextNodes, nextEdges, nextLabels])
     prepareRecords(records)
+  if (nodeSteps.removed.length === 0) recordGrowth(nodes, nextNodes)
+  if (edgeSteps.removed.length === 0) recordGrowth(edges, nextEdges)
+  if (nodeSteps.removed.length + edgeSteps.removed.length === 0)
+    growIndexes({ nodes, edges }, { nodes: nextNodes, edges: nextEdges })
+  // New names of nodes go in front of those of edges, which then move.
+  const isAppended =
+    nextLabels.length > labels.length &&
+    labels.every((label, place) => label === nextLabels[place])
+  if (isAppended) recordGrowth(labels, nextLabels)
   return {
     records: { nodes: nextNodes, edges: nextEdges, labels: nextLabels },
     items: { nodes: nodeSteps.items, edges: edgeSteps.items }

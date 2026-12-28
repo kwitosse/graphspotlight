@@ -517,7 +517,8 @@ graph.
 
 Change the graph by creating a new object, for example
 `{ nodes: [...graph.nodes, ...more.nodes], edges: [...graph.edges, ...more.edges] }`.
-See [update data](../concepts/data-reconciliation.md).
+See [update data](../concepts/data-reconciliation.md), and
+[live data](./live-data.md) for many updates per second.
 
 With an engine, let a controller place the new nodes and add them in one batch.
 Nothing else moves:

@@ -791,7 +791,8 @@ graph.
 
 Change the graph by creating a new object, for example
 `{ nodes: [...graph.nodes, ...more.nodes], edges: [...graph.edges, ...more.edges] }`.
-See [update data](https://graphspotlight.dev/docs/concepts/data-reconciliation.html).
+See [update data](https://graphspotlight.dev/docs/concepts/data-reconciliation.html), and
+[live data](https://graphspotlight.dev/docs/guides/live-data.html) for many updates per second.
 
 With an engine, let a controller place the new nodes and add them in one batch.
 Nothing else moves:
