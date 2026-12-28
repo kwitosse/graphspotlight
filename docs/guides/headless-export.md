@@ -9,6 +9,10 @@ Render PNG, SVG and PDF files from GraphSpotlight JSON in Node with the optional
 `@graphspotlight/export-browser` package. Use it for exports without a user's
 browser; it is not a hosted export service.
 
+For SVG and PNG, you often need no Chromium:
+[pictures on a server](server-images.md) come from Node.js alone. This package is
+for PDF files and for text that must come from a real browser.
+
 Each job runs in a fresh headless Chromium that the package owns. Packed dist contains the browser code: consumers need no repository,
 TypeScript aliases, Vite or development server. Existing public renderer APIs
 supply scene geometry/metadata. Chromium prints that exact SVG into a real PDF.
@@ -76,7 +80,7 @@ reduce the printed label size. Open the PDF at its intended paper size, and
 adjust the job's `style.fontSize`, paper or margins if labels are too small. A4, Letter, or custom80–500mm sides
 and0–30mm margins are supported. No multipage flow, poster tiling, physical
 printer fidelity, arbitrary HTML or hydration is claimed. This is a
-browser-backed Node job, not a new DOM-free Canvas backend.
+browser-backed Node job.
 
 Hard caps:1MiB UTF-8 JSON, depth32,2000 nodes/6000 edges,4096 UTF-16 units per label
 and128000 total. PNG8192px per side/16MP; SVG4MiB/30000 elements; encoded

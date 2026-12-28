@@ -22,7 +22,7 @@ GraphSpotlight covers many of the same tasks as open source, but is much younger
 | Analysis                | [Paths, communities, centrality](../guides/analytics.md)                                           | Paths, clusters, centrality                                     |
 | Notes on the graph      | [Annotations](../concepts/annotations.md)                                                          | Annotations                                                     |
 | Search, filter, details | [Ready-made](../guides/explore.md)                                                                 | Functions to filter. You build the controls                     |
-| Export                  | PNG, JPEG, SVG, [PDF](../concepts/pdf-export.md)                                                   | PNG, JPEG, SVG, PDF                                             |
+| Export                  | PNG, JPEG, SVG, [PDF](../concepts/pdf-export.md), [on a server](../guides/server-images.md)        | PNG, JPEG, SVG, PDF                                             |
 | Frameworks              | React. [Vue](../concepts/vue.md), [Svelte and Angular](../concepts/svelte-angular.md) experimental | ReGraph for React, KeyLines for everything else                 |
 | Support                 | No contract                                                                                        | Email support during UK working hours                           |
 | License                 | MIT, no key                                                                                        | Subscription                                                    |

@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:4f7ac3e72a4e0b7fb2afbd10c815518cb0623d79acc95b7ae1696cf083b5bd4b",
+    "revision": "sha256:b9b94d79cf8392ddd8351637594171a70addeccae45f54c8679837ae97adeb63",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,12 +20,12 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 4346,
-      "sha256": "7918c5e1fbb6f8cf0344c7191a702c928719c7fc16bc9e281f4a38b82e4ce998",
+      "bytes": 4472,
+      "sha256": "c6270cb8d65cecdba07016553b78702829de4eac45345c190f55761a38beea81",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 12
+        "outsideCurated": 13
       }
     },
     {
@@ -92,12 +92,12 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 16470,
-      "sha256": "33761746a342f6b5d7887828941d58cc235504fbc48e314ca7ef9123bcd12975",
+      "bytes": 15640,
+      "sha256": "629710254df2bf5c98de973ffa7906c751caab424849134016bb553e9897ecda",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
-        "outsideCurated": 3
+        "outsideCurated": 2
       }
     },
     {

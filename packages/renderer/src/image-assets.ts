@@ -489,10 +489,7 @@ function loadBrowserImage(
         probe.width = probe.height = 1
         try {
           const context = probe.getContext('2d')
-          if (!context)
-            throw new Error(
-              'Canvas image export-readiness verification requires a 2D context.'
-            )
+          if (!context) throw new Error('No 2D context to check the image.')
           context.drawImage(image, 0, 0, 1, 1)
           context.getImageData(0, 0, 1, 1)
         } finally {

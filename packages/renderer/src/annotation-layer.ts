@@ -9,6 +9,7 @@ import type {
   GraphLayerContext,
   GraphLayerMountContext
 } from './layers.js'
+import { textRuler } from './canvas-tools.js'
 import { fontVersion } from './font-loads.js'
 import type { GraphSvgPrimitive } from './svg-primitives.js'
 import { resolveEdgeGeometries } from './edge-geometry.js'
@@ -326,11 +327,8 @@ function drawShape(
 
 /** Measures text without a function of the app. */
 function createTextMeasure(): GraphAnnotationMeasure {
-  const context =
-    typeof document === 'undefined'
-      ? null
-      : document.createElement('canvas').getContext('2d')
   return (text, style) => {
+    const context = textRuler()
     if (!context) return { width: text.length * style.fontSize * 0.56 }
     context.font = `normal ${style.fontSize}px ${style.fontFamily}`
     context.direction = style.direction ?? 'ltr'

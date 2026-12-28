@@ -430,7 +430,11 @@ export default defineConfig({
           { text: 'PNG export', link: '/concepts/bitmap-export.html' },
           { text: 'SVG export', link: '/concepts/svg-export.html' },
           { text: 'PDF export', link: '/concepts/pdf-export.html' },
-          { text: 'Export from Node.js', link: '/guides/headless-export.html' }
+          { text: 'Pictures on a server', link: '/guides/server-images.html' },
+          {
+            text: 'Export with Chromium',
+            link: '/guides/headless-export.html'
+          }
         ]
       },
       {

@@ -104,3 +104,7 @@ image headers have their own 8192-dimension ceiling. These limits do not sandbox
 application callback execution or browser image decoders.
 
 [Try the export example](../../vanilla/image-export/index.html).
+
+## Without a browser
+
+The same picture can come from Node.js, see [pictures on a server](../guides/server-images.md).

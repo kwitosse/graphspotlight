@@ -59,6 +59,21 @@ have no positions. If they do, `frameInitialGraph(engine)` brings them into view
 when none would be visible. After `engine.loadGraph(next)`, call
 `startInitialLayout(engine)` again. Nodes then stay close to where they were.
 
+## Make a picture on a server
+
+`@graphspotlight/engine/server` draws the same graph in Node.js, without a browser:
+
+```ts
+import { renderGraphToSvg } from '@graphspotlight/engine/server'
+
+const { svg } = await renderGraphToSvg({ graph })
+```
+
+`renderGraphToImage()` makes PNG, JPEG and WebP files with the optional package
+`@napi-rs/canvas`. See
+[pictures on a server](https://graphspotlight.dev/docs/guides/server-images.html) for
+fonts, images and limits.
+
 ## API notes
 
 `startLayout(layout, options)` executes a per-call layout through the same guarded
