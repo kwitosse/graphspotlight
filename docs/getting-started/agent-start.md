@@ -20,7 +20,7 @@ npx skills add kwitosse/graphspotlight
 ```
 
 The [skills command](https://www.npmjs.com/package/skills) comes from Vercel and knows
-Claude Code, Cursor, Codex, Copilot and others. You can also copy the folder
+Claude Code, Cursor, Codex and many others. You can also copy the folder
 `skills/graphspotlight` of our repository into the skills folder of your assistant, for
 example `.claude/skills/` for Claude Code.
 
