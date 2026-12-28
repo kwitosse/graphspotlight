@@ -16,7 +16,7 @@ export interface LabelWeight {
 }
 
 type EdgeCounts = ReadonlyMap<string, number>
-const edgeCounts = new WeakMap<object, EdgeCounts>()
+export const edgeCounts = new WeakMap<object, EdgeCounts>()
 
 function countEdges(edges: readonly RenderEdge[]): EdgeCounts {
   // A changed edge keeps its two nodes, so the original records will do.

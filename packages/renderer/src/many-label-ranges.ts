@@ -1,5 +1,6 @@
 import type { RenderEdge, RenderLabel, RenderNode } from './contract.js'
 import { renderNodesByKey } from './edge-geometry.js'
+import { rootChanges } from './grown-records.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import {
   compareLabelWeights,
@@ -13,7 +14,6 @@ import {
   type LabelRangeBox
 } from './label-ranges.js'
 import { sortManyByWeight } from './many-label-order.js'
-import { recordChanges } from './record-changes.js'
 
 interface Ranges {
   /** NaN for labels without a box, so that one that comes back is new. */
@@ -26,9 +26,10 @@ interface Ranges {
 /** The ranges of the labels asked for last, for a graph and its later forms. */
 interface Known {
   readonly nodes: object
-  readonly edges: object
   readonly settings: readonly unknown[]
-  /** Records that these ranges have in place of those of the base. */
+  /** The number of edges at a node is part of the weight of its label. */
+  edges: readonly RenderEdge[]
+  /** Records that these ranges have in place of those of the base, or after. */
   labels: ReadonlyMap<number, RenderLabel>
   moved: ReadonlyMap<number, RenderNode>
   ranges: Ranges
@@ -55,20 +56,21 @@ export function manyLabelRanges(
   /** Whatever else the boxes depend on. */
   settings: readonly unknown[] = []
 ): ReturnType<typeof labelRanges> {
-  const labelChanges = recordChanges(labels)
-  const nodeChanges = recordChanges(nodes)
+  const labelChanges = rootChanges(labels)
+  const nodeChanges = rootChanges(nodes)
   const { base } = labelChanges
-  const { base: baseEdges } = recordChanges(edges)
   let last = known.get(base)
+  const newEdges = last && appendedEdges(last.edges, edges)
   if (
     last?.nodes !== nodeChanges.base ||
-    last.edges !== baseEdges ||
+    !newEdges ||
+    labels.length < last.ranges.zooms.length ||
     last.settings.some((value, i) => value !== settings[i])
   ) {
     last = {
       nodes: nodeChanges.base,
-      edges: baseEdges,
       settings,
+      edges,
       labels: labelChanges.changed,
       moved: nodeChanges.changed,
       ranges: compareAll(labels, nodes, edges, boxOf)
@@ -76,7 +78,7 @@ export function manyLabelRanges(
     if (arePreparedRecords(base)) known.set(base, last)
     return last.ranges.zooms
   }
-  const { ranges } = last
+  const ranges = (last.ranges = extended(last.ranges, labels.length))
   const labelAt = (at: number, changed: Known['labels']) =>
     changed.get(at) ?? base[at]
   const nodeAt = (at: number, changed: Known['moved']) =>
@@ -84,17 +86,33 @@ export function manyLabelRanges(
   const places = new Set(changedPlaces(last.labels, labelChanges.changed))
   const movedBefore = new Map<string, RenderNode>()
   const newPlaces = changedPlaces(last.moved, nodeChanges.changed)
-  if (newPlaces.length > 0) {
+  if (newPlaces.length + newEdges.length > 0) {
+    // Labels behind the base are among the changed ones.
     const byNode = (last.placesByNode ??= placesByNode(base))
+    const later = new Map<string, number[]>()
+    for (const [at, { ownerType, ownerKey }] of labelChanges.changed)
+      if (at >= base.length && ownerType === 'node')
+        later.set(ownerKey, [...(later.get(ownerKey) ?? []), at])
+    const addLabelsOf = (key: string) => {
+      for (const group of [byNode, later])
+        for (const at of group.get(key) ?? []) places.add(at)
+    }
     for (const place of newPlaces) {
       const node = nodeAt(place, last.moved)
-      movedBefore.set(node.key, node)
-      for (const at of byNode.get(node.key) ?? []) places.add(at)
+      // Undefined for a node that was not there.
+      if (node) movedBefore.set(node.key, node)
+      addLabelsOf((node ?? nodeAt(place, nodeChanges.changed)).key)
+    }
+    for (const { sourceKey, targetKey } of newEdges) {
+      addLabelsOf(sourceKey)
+      addLabelsOf(targetKey)
     }
   }
   if (places.size > 0) {
     const owners = renderNodesByKey(nodes)
     const weigh = createLabelWeights(nodes, edges)
+    const weighBefore =
+      newEdges.length > 0 ? createLabelWeights(nodes, last.edges) : weigh
     const boxes: Changes['boxes'] = new Map()
     const weightOf = (at: number) => {
       const label = labelAt(at, labelChanges.changed)
@@ -113,7 +131,7 @@ export function manyLabelRanges(
         box.some((value, i) => value !== ranges.boxes[at * RANGE_FIELDS + i]) ||
         compareLabelWeights(
           weightOf(at),
-          weigh(
+          weighBefore(
             labelAt(at, last.labels),
             movedBefore.get(label.ownerKey) ?? owner
           )
@@ -126,9 +144,34 @@ export function manyLabelRanges(
         compareChanged(ranges, { boxes, weightOf }) ??
         compareAll(labels, nodes, edges, boxOf)
   }
+  last.edges = edges
   last.labels = labelChanges.changed
   last.moved = nodeChanges.changed
   return last.ranges.zooms
+}
+
+/** The edges behind those of before, or null if others are different, too. */
+function appendedEdges(
+  before: readonly RenderEdge[],
+  after: readonly RenderEdge[]
+): readonly RenderEdge[] | null {
+  const { base, changed } = rootChanges(after)
+  if (after.length < before.length || rootChanges(before).base !== base)
+    return null
+  // A changed edge keeps its two nodes.
+  return [...changed].flatMap(([place, edge]) =>
+    place >= before.length ? [edge] : []
+  )
+}
+
+/** The same ranges with room for appended labels, which have no box yet. */
+function extended(ranges: Ranges, count: number): Ranges {
+  if (ranges.zooms.length === count) return ranges
+  const boxes = new Float64Array(count * RANGE_FIELDS).fill(NaN)
+  boxes.set(ranges.boxes)
+  const zooms = new Float64Array(count)
+  zooms.set(ranges.zooms)
+  return { boxes, order: ranges.order, zooms }
 }
 
 /** Places with another record in the second map than in the first. */

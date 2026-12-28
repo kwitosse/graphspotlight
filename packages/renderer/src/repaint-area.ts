@@ -1,3 +1,4 @@
+import type { MovedEdges } from './camera-scene.js'
 import { differentEdges, differentPlaces } from './changed-places.js'
 import type { RenderEdge, RenderSnapshot } from './contract.js'
 import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
@@ -14,7 +15,7 @@ import {
 import { createScreenProjector, type ScreenPoint } from './viewport.js'
 
 /** Side of a tile in bitmap pixels. */
-const TILE = 32
+const TILE = 16
 /** With a larger share of the page, a complete paint is simpler and as fast. */
 const MAX_SHARE = 0.5
 
@@ -116,10 +117,27 @@ export class RepaintArea {
     )
   }
 
+  /** The bounds of all marked tiles before a move, with its margin. */
+  envelopeAt({
+    scale,
+    x,
+    y,
+    margin
+  }: Pick<MovedEdges, 'scale' | 'x' | 'y' | 'margin'>): ScreenBounds {
+    this.sums ??= this.sumRows()
+    const { minX, minY, maxX, maxY } = this.envelope
+    return {
+      minX: (minX - margin - x) / scale,
+      minY: (minY - margin - y) / scale,
+      maxX: (maxX + margin - x) / scale,
+      maxY: (maxY + margin - y) / scale
+    }
+  }
+
   /**
-   * Adds the labels that look different. Returns false if everything has to be
-   * painted: when most of the page changes, or when the other labels come in a
-   * new order, because then any of them can cover another one.
+   * Adds the labels that look different, and those that come earlier or later
+   * than before, because then another one can cover them. Returns false if most
+   * of the page changes, so that everything has to be painted.
    */
   addLabels(
     before: readonly PositionedRenderLabel[],
@@ -127,16 +145,14 @@ export class RepaintArea {
   ): boolean {
     if (before === after) return !this.isLarge
     const old = new Map(before.map((label, index) => [label.id, index]))
-    const kept = new Set<number>()
-    let latest = -1
+    const equal: number[] = []
     for (const label of after) {
       const index = old.get(label.id)
-      if (index !== undefined && isEqual(before[index], label)) {
-        if (index < latest) return false
-        latest = index
-        kept.add(index)
-      } else this.add(labelPaintBounds(label))
+      if (index !== undefined && isEqual(before[index], label))
+        equal.push(index)
+      else this.add(labelPaintBounds(label))
     }
+    const kept = longestRise(equal)
     before.forEach((label, index) => {
       if (!kept.has(index)) this.add(labelPaintBounds(label))
     })
@@ -289,6 +305,28 @@ export class RepaintArea {
   }
 }
 
+/** The most numbers that already stand in rising order. */
+function longestRise(numbers: readonly number[]): ReadonlySet<number> {
+  // For each length, the smallest number that can end such a run.
+  const ends: number[] = []
+  const previous = new Map<number, number | undefined>()
+  for (const number of numbers) {
+    let low = 0,
+      high = ends.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (ends[middle] < number) low = middle + 1
+      else high = middle
+    }
+    ends[low] = number
+    previous.set(number, ends[low - 1])
+  }
+  const run = new Set<number>()
+  for (let at = ends.at(-1); at !== undefined; at = previous.get(at))
+    run.add(at)
+  return run
+}
+
 /** Everything that drawing a label can cover, with room for wide glyphs. */
 function labelPaintBounds(label: PositionedRenderLabel): ScreenBounds {
   const { screenPoint, style } = label
@@ -344,14 +382,8 @@ export function changedArea(
     recordChanges(before.nodes),
     recordChanges(after.nodes)
   ] as const
-  const nodePlaces = differentPlaces(...nodes)
-  const edgePlaces =
-    nodePlaces &&
-    differentEdges(
-      nodes,
-      [recordChanges(before.edges), recordChanges(after.edges)],
-      nodePlaces
-    )
+  const nodePlaces = differentPlaces(before.nodes, after.nodes)
+  const edgePlaces = nodePlaces && differentEdges(before, after, nodePlaces)
   if (!edgePlaces || nodePlaces.size + edgePlaces.size > MAX_CHANGES)
     return null
   const { width, height } = after.viewport
@@ -361,19 +393,21 @@ export function changedArea(
   for (const { base, changed } of nodes)
     for (const place of nodePlaces) {
       const node = changed.get(place) ?? base[place]
-      area.add(nodeScreenBounds(node, project(node.position), zoom))
+      // Not there yet in the snapshot before.
+      if (node) area.add(nodeScreenBounds(node, project(node.position), zoom))
     }
   if (edgePlaces.size > 0)
     for (const snapshot of [before, after]) {
       const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
       const arrows = snapshot.displayDetail?.arrows ?? true
       for (const place of edgePlaces)
-        addEdge(
-          area,
-          withStroke(edgeAt(place), strokeWidthOf),
-          shapeAt(place),
-          arrows
-        )
+        if (place < snapshot.edges.length)
+          addEdge(
+            area,
+            withStroke(edgeAt(place), strokeWidthOf),
+            shapeAt(place),
+            arrows
+          )
     }
   return area
 }

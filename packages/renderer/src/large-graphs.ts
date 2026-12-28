@@ -6,6 +6,10 @@ export const LARGE_GRAPH_ITEMS = 256
 /** Below this many edges, resolving them again costs less than a millisecond. */
 export const MIN_REUSED_EDGES = 1_000
 
+export const MIN_VIEWPORT_RASTER_ITEMS = 50_000
+/** One drawing of an app costs as much as many built-in items. */
+export const MIN_VIEWPORT_RASTER_DRAWINGS = 1_000
+
 let tools: LargeGraphTools | undefined
 let loading: Promise<void> | undefined
 

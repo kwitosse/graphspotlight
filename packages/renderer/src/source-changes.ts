@@ -77,8 +77,8 @@ export function compareSource<N, E>(
           ? Object.freeze({ ...read[i], generatedId })
           : read[i]
       })
-      const known = new Set(incomingNodes.map(({ key }) => key))
-      for (const key of ends.keys()) if (!known.has(key)) return null
+      for (const { key } of incomingNodes) ends.delete(key)
+      if (ends.size > 0) return null
     }
   } catch {
     // A full check tells what is wrong with the whole graph.
@@ -304,10 +304,14 @@ function hasTwice(
   items: readonly { readonly key: string }[],
   from: number
 ): boolean {
-  return (
-    from < items.length &&
-    new Set(items.map(({ key }) => key)).size < items.length
-  )
+  const added = new Set<string>()
+  for (let place = from; place < items.length; place++)
+    added.add(items[place].key)
+  if (added.size < items.length - from) return true
+  if (added.size > 0)
+    for (let place = 0; place < from; place++)
+      if (added.has(items[place].key)) return true
+  return false
 }
 
 /** The ID that the store gives an edge at this place. */

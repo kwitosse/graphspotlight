@@ -11,13 +11,19 @@ import {
 } from '@graphspotlight/renderer'
 import {
   loadLargeGraphTools,
+  prepareEdge,
+  prepareLabel,
+  prepareNode,
+  raiseRecords,
   replaceRecords
 } from '@graphspotlight/renderer/internal'
 import {
   labelRanges,
   type LabelRangeBox
 } from '../packages/renderer/src/label-ranges.js'
+import { prepareRecords } from '../packages/renderer/src/immutable-snapshot.js'
 import { sortByWeight } from '../packages/renderer/src/label-order.js'
+import { recordGrowth } from '../packages/renderer/src/grown-records.js'
 import { sortManyByWeight } from '../packages/renderer/src/many-label-order.js'
 import { manyLabelRanges } from '../packages/renderer/src/many-label-ranges.js'
 
@@ -25,6 +31,23 @@ function generator(seed: number) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 2 ** 32
+  }
+}
+
+function frozen<T extends object>(records: readonly T[]): readonly T[] {
+  prepareRecords(records)
+  return records
+}
+
+function ends(random: () => number, count: number) {
+  const [source, target] = [random(), random()].map((value) =>
+    Math.floor(value * count)
+  )
+  return {
+    source,
+    target,
+    sourceKey: `n${source}`,
+    targetKey: `n${target}`
   }
 }
 
@@ -394,6 +417,59 @@ describe('shortcuts for many labels', () => {
       nodes = replaceRecords(nodes, newNodes)
       labels = replaceRecords(labels, newLabels)
       const now = { ...base, nodes, labels }
+      expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
+    }
+  })
+
+  it.each([1, 2, 3])('finds them again while the graph grows, %i', (seed) => {
+    const random = generator(seed)
+    // All items that come later. The last ones are nodes for the next steps.
+    const all = graph(1200, seed)
+    const edge = (index: number, count: number) =>
+      prepareEdge({
+        id: `e${index}`,
+        key: `e${index}`,
+        ...ends(random, count),
+        directed: false,
+        attributes: {},
+        style: { ...DEFAULT_RENDER_THEME.edge, visible: true }
+      })
+    let nodes = frozen(all.nodes.slice(0, 400))
+    let labels = frozen(all.labels.slice(0, 400))
+    let edges = frozen(
+      Array.from({ length: 800 }, (_, index) => edge(index, 400))
+    )
+    for (let step = 0; step < 80; step++) {
+      const added = step % 20 === 19 ? 60 : Math.floor(random() * 6)
+      const grow = <T extends object>(before: readonly T[], more: T[]) => {
+        const after = frozen([...before, ...more])
+        recordGrowth(before, after)
+        return after
+      }
+      const count = nodes.length + added
+      nodes = grow(nodes, all.nodes.slice(nodes.length, count))
+      labels = grow(labels, all.labels.slice(labels.length, count))
+      edges = grow(
+        edges,
+        Array.from({ length: Math.floor(random() * 4) }, (_, index) =>
+          edge(edges.length + index, count)
+        )
+      )
+      if (random() < 0.5) {
+        const at = Math.floor(random() * count)
+        const position = { x: random() * 400, y: random() * 400 }
+        nodes = replaceRecords(
+          nodes,
+          new Map([[at, prepareNode({ ...nodes[at], position })]])
+        )
+        labels = replaceRecords(
+          labels,
+          new Map([[at, prepareLabel({ ...labels[at], position })]])
+        )
+      }
+      // Raised edges have another order, as while they are selected.
+      const shown = random() < 0.3 ? raiseRecords(edges, [3, 700]) : edges
+      const now = { ...all, nodes, labels, edges: shown }
       expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
     }
   })
