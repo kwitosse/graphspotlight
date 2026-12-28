@@ -281,6 +281,28 @@ describe('initial layout', () => {
     return nearest
   }
 
+  it.each([
+    // Distances and equal forces alone left 1,480 and 460 crossings.
+    ['a large tree', 1000, 0, 300],
+    ['a graph with links across', 300, 60, 420]
+  ])('crosses few edges in %s', async (_, count, extra, limit) => {
+    let state = 7
+    const below = (end: number) => {
+      state = (state * 48271) % 2147483647
+      return Math.floor((state / 2147483647) * end)
+    }
+    const links: [number, number][] = []
+    for (let node = 1; node < count; node++) links.push([below(node), node])
+    for (let link = 0; link < extra; link++) {
+      const from = below(count)
+      const to = below(count)
+      if (from !== to) links.push([from, to])
+    }
+    const result = await createInitialLayout().run(graphOf(count, links))
+    expect(crossings(result, links)).toBeLessThan(limit)
+    expect(closest(result)).toBeGreaterThan(50)
+  })
+
   it('unfolds small trees and meshes without crossings', async () => {
     const tree = [
       [0, 1],
