@@ -469,7 +469,17 @@ export function fitViewport<NodeData, EdgeData>(
   }
   if (items.length === 0 && result !== null)
     return fitBounds(viewport, result.bounds, options)
-  return fitSceneExtents(viewport, items, options)
+  const fit = fitSceneExtents(viewport, items, options)
+  // Names slide along the edge of the view, so they need no room beside a node.
+  const tight = fitSceneExtents(
+    viewport,
+    items.map((item) => ({
+      ...item,
+      labelBelow: { width: 0, height: item.labelBelow?.height ?? 0 }
+    })),
+    options
+  )
+  return fit.zoom < tight.zoom * 0.75 ? tight : fit
 }
 
 /** The loops of edges that start and end at one of these nodes. */

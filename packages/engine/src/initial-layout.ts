@@ -98,7 +98,10 @@ export function startInitialLayout<NodeData, EdgeData>(
           layout.structure,
           {
             arrangedTogether: state.arrangedTogether,
-            groupPlaces: state.viewRuntime['syntheticPositions'],
+            get groupPlaces() {
+              return state.viewRuntime['syntheticPositions']
+            },
+            sourceNodes: () => engine.store.snapshot().nodes,
             groupKey: groupViewNodeId
           },
           // A part need not have the shape of the view.
