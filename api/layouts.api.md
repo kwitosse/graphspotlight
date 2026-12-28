@@ -1322,6 +1322,16 @@ interface OrgChartLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
     readonly indent?: number;
 }
 
+// OrganicLayoutOptions
+interface OrganicLayoutOptions<N = unknown> extends ArrangementOptions {
+    readonly rows?: readonly (readonly GraphId[])[];
+    readonly columns?: readonly (readonly GraphId[])[];
+    readonly leftToRight?: readonly (readonly GraphId[])[];
+    readonly topToBottom?: readonly (readonly GraphId[])[];
+    readonly together?: NodeField<N, number | string | null | undefined>;
+    readonly linkDistance?: number;
+}
+
 // PackedCircle
 interface PackedCircle {
     readonly id: GraphId;
@@ -1880,6 +1890,9 @@ function createObstacleRouter<NodeData = unknown, EdgeData = unknown>(options?: 
 
 // createOrgChartLayout
 function createOrgChartLayout<N = unknown, E = unknown>(options?: OrgChartLayoutOptions<N>): DirectLayout<N, E>;
+
+// createOrganicLayout
+function createOrganicLayout<N = unknown, E = unknown>(options?: OrganicLayoutOptions<N>): SteppedLayout<N, E>;
 
 // createRadialLayout
 function createRadialLayout<N = unknown, E = unknown>(options?: RadialLayoutOptions): RadialLayout<N, E>;
