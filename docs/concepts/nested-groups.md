@@ -159,8 +159,9 @@ Two arrangements make room for the boxes of open groups:
 
 A box then contains only its own nodes and the boxes of groups inside it. There
 is room for the border, the name and the button. Edges still point in the reading
-direction, and long edges still bend around other nodes. They can pass through
-the box of another group. No option is needed.
+direction, and long edges still bend around other nodes. A group ends before
+anything begins that its edges lead to, so edges rarely pass through the box of
+another group. No option is needed.
 <a href="../../storybook/?path=/story/react-building-blocks--layered-groups" target="_self">Try it with a process across teams</a>.
 
 The room fits the default `padding` of 28 and `nestedPadding` of 24 of the

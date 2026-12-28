@@ -1,5 +1,5 @@
 import type { GraphId, Point } from '@graphspotlight/core'
-import { graphlib, layout as runDagreLayout } from '@dagrejs/dagre'
+import { graphlib } from '@dagrejs/dagre'
 
 import type {
   GraphLayout,
@@ -43,15 +43,12 @@ import {
   foldLeaves,
   foldPrevious
 } from './hierarchical-leaves.js'
-import {
-  keepGroupedRules,
-  orderGroupedRanks,
-  orderRanks
-} from './hierarchical-order.js'
+import { orderRanks } from './hierarchical-order.js'
 import {
   routeOrthogonalEdges,
   type OrthogonalRoutes
 } from './hierarchical-orthogonal.js'
+import { groupFrames } from './hierarchical-groups.js'
 import { packParts, type PackablePart } from './hierarchical-packing.js'
 import {
   edgesLeadingBack,
@@ -534,6 +531,11 @@ export class HierarchicalLayout<
     const nodeOf = new Map(nodes.map(({ key }) => [dagreKey(key), key]))
     const inPart = (key: string | undefined) =>
       key !== undefined && nodeOf.has(dagreKey(key)) ? dagreKey(key) : undefined
+    const setsLayer = (key: string) => {
+      if (rules === undefined) return false
+      const layer = rules.layerOf(key)
+      return layer !== key || layer === rules.first || layer === rules.last
+    }
     const rankRules = rules && {
       isNode: (key: string) => nodeOf.has(key),
       layerOf: (key: string) => dagreKey(rules.layerOf(nodeOf.get(key)!)),
@@ -551,8 +553,7 @@ export class HierarchicalLayout<
     const isLevel = (edge: (typeof edges)[number]) =>
       directed?.level.has(edge) ?? false
     const graph = new graphlib.Graph({
-      multigraph: true,
-      compound: groups !== undefined
+      multigraph: true
     })
     graph.setGraph({
       rankdir: direction,
@@ -657,8 +658,6 @@ export class HierarchicalLayout<
     }
 
     if (isDue()) yield
-    if (groups !== undefined) nestGroups(graph, groups)
-
     const inputIndexes = new Map(
       nodes.map(({ key }, index) => [dagreKey(key), index])
     )
@@ -679,30 +678,18 @@ export class HierarchicalLayout<
             [dagreKey(sourceKey), dagreKey(targetKey)] as const
         )
     }
-    if (groups !== undefined)
-      runDagreLayout(
-        graph,
-        // Groups restrict the order, and Dagre keeps to that.
-        previousPlace || orderRules
-          ? {
-              customOrder: (
-                ranked: unknown,
-                orderLikeDagre: (graph: never) => void
-              ) => {
-                const graph = ranked as graphlib.Graph
-                if (previousPlace)
-                  orderGroupedRanks(graph, inputIndex, previousPlace)
-                else orderLikeDagre(graph as never)
-                if (orderRules) keepGroupedRules(graph, orderRules.order)
-              }
-            }
-          : {}
-      )
-    else if (nodes.length > 1)
+    if (nodes.length > 1)
       yield* layoutLayers(graph, {
         rank: (ranked) => rankInTurns(ranked, rankRules),
         order: (ranked) =>
-          orderRanks(ranked, inputIndex, previousPlace, orderRules)
+          orderRanks(ranked, inputIndex, previousPlace, orderRules),
+        groups: groups && {
+          tree: groups,
+          apart: nodes.every(({ key }) => !setsLayer(key)),
+          nodeKey: (key) => nodeOf.get(key)!,
+          previousPlace,
+          order: orderRules?.order
+        }
       })
     else {
       const only = graph.node(dagreKey(nodes[0].key))
@@ -713,7 +700,7 @@ export class HierarchicalLayout<
     if (isDue()) yield
     const mainPath =
       rules?.mainPath.filter((key) => inPart(key) !== undefined) ?? []
-    const isMoved = groups !== undefined || mainPath.length > 1
+    const isMoved = mainPath.length > 1
     if (isMoved)
       separateGroups(
         groups ?? {
@@ -824,7 +811,8 @@ export class HierarchicalLayout<
         horizontal,
         rankSpacing,
         edgeSpacing,
-        moved: isMoved
+        moved: isMoved,
+        frames: groups && groupFrames(groups, rankedBoxes, details?.rooms)
       }
       const route = function* (
         ranked: readonly RankedBox[],
@@ -1138,22 +1126,6 @@ function routeLoopsBeside(
     })
   }
   return routes
-}
-
-/** Tells Dagre which nodes belong together, so that it keeps them close. */
-function nestGroups(graph: graphlib.Graph, tree: GroupBranch): void {
-  let count = 0
-  const visit = (branch: GroupBranch, parent: string | undefined): void => {
-    for (const key of branch.nodeKeys)
-      if (parent !== undefined) graph.setParent(dagreKey(key), parent)
-    for (const group of branch.groups) {
-      const key = `group:${count++}`
-      graph.setNode(key, {})
-      if (parent !== undefined) graph.setParent(key, parent)
-      visit(group, key)
-    }
-  }
-  visit(tree, undefined)
 }
 
 function withRoutes(

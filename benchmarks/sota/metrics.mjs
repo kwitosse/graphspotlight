@@ -15,6 +15,7 @@ export function flatten({ area, name, options, result }) {
       'crossings',
       'overlaps',
       'throughNodes',
+      'throughGroups',
       'stress',
       'edgeLengthVariation',
       'bendsPerEdge',
@@ -131,6 +132,14 @@ export function flatten({ area, name, options, result }) {
 const INDEX_METRICS = {
   'layout-layered': [
     'crossings',
+    'throughNodes',
+    'overlaps',
+    'bendsPerEdge',
+    'areaPerNode'
+  ],
+  'layout-grouped': [
+    'crossings',
+    'throughGroups',
     'throughNodes',
     'overlaps',
     'bendsPerEdge',

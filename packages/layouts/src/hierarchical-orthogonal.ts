@@ -1,6 +1,8 @@
 import type { Point } from '@graphspotlight/core'
 import {
+  collectFrames,
   collectRanks,
+  foreignFrames,
   freeGaps,
   isClear,
   MAX_CLEARANCE,
@@ -88,6 +90,8 @@ export function* routeOrthogonalEdges(
   const ranks = collectRanks([...nodes.values()])
   const gaps = ranks.map(({ boxes: row }) => freeGaps(row))
   const spacing = Math.min(MAX_LANE_SPACING, edgeSpacing)
+  // Lines between two ranks keep out of the borders of the groups there.
+  const frames = collectFrames(options.frames, ranks, horizontal)
 
   const siblings = new Map<string, string[]>()
   const pairOf = ({
@@ -344,8 +348,10 @@ export function* routeOrthogonalEdges(
     last: number,
     start: number,
     end: number,
-    { points, sourceKey, targetKey }: RankedEdge
+    edge: RankedEdge
   ): number[] {
+    const { points, sourceKey, targetKey } = edge
+    const foreign = foreignFrames(frames, edge)
     const direction = first < last ? 1 : -1
     const late =
       degree.get(sourceKey)! >= degree.get(targetKey)! ? LATE_COST : -LATE_COST
@@ -364,11 +370,18 @@ export function* routeOrthogonalEdges(
             .find(([along]) => along >= from && along <= to)?.[1]
       const wishes = [start, end, ...ways.map(({ across }) => across)]
       if (reserved !== undefined) wishes.push(reserved)
-      const places = new Set(
-        [...new Set(wishes)].flatMap((wish) =>
-          passages(gaps[index], used[index], wish, spacing)
-        )
+      const inTheWay = foreign.filter(
+        (frame) => frame.start < to && frame.end > from
       )
+      for (const { low, high } of inTheWay)
+        wishes.push(low - clearance, high + clearance)
+      const free = [...new Set(wishes)].flatMap((wish) =>
+        passages(gaps[index], used[index], wish, spacing)
+      )
+      const outside = free.filter((across) =>
+        inTheWay.every(({ low, high }) => across <= low || across >= high)
+      )
+      const places = new Set(outside.length > 0 ? outside : free)
       if (places.size === 0) places.add(reserved ?? end)
       ways = [...places]
         .map((across) => cheapest(ways, across, stepCost))

@@ -59,6 +59,24 @@ const generators = {
     }
     return { nodes: plainNodes(count), edges, size: BOX }
   },
+  /** Steps of a process in groups of 12, which later groups build on. */
+  grouped(count, random) {
+    const { edges, add } = edgeSet(true)
+    const size = 12
+    const nodes = plainNodes(count).map((node, index) => ({
+      ...node,
+      group: `g${Math.floor(index / size)}`
+    }))
+    const before = (index, from) =>
+      from + Math.floor(random() * Math.max(1, index - from))
+    for (let index = 1; index < count; index++) {
+      const start = Math.floor(index / size) * size
+      add(before(index, index > start ? start : 0), index)
+      if (random() < 0.15) add(before(index, start), index)
+      if (random() < 0.2) add(before(index, 0), index)
+    }
+    return { nodes, edges, size: BOX, groupPadding: 28 }
+  },
   /** Preferential attachment with two links per new node. */
   'scale-free'(count, random) {
     const { edges, add } = edgeSet()
@@ -179,6 +197,15 @@ function fromPairs(ids, pairs, size) {
 
 export const structures = Object.keys(generators)
 export const realGraphs = Object.keys(real)
+
+/** The nodes of every open group, or nothing for a graph without them. */
+export function openGroups({ nodes, groupPadding }) {
+  const groups = new Map()
+  if (groupPadding === undefined) return groups
+  for (const { id, group } of nodes)
+    groups.set(group, [...(groups.get(group) ?? []), id])
+  return groups
+}
 
 /** `name` is a structure with a size such as `tree-1000`, or a real graph. */
 export function createGraph(name, seed = 7) {

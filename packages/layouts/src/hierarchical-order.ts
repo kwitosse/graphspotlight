@@ -498,113 +498,6 @@ function swapGain(left: readonly Link[], right: readonly Link[]): number {
 /** Passes that move a guessed place to the middle of its neighbors. */
 const GUESSES = 12
 
-/**
- * Orders the ranks of a graph with groups like the last picture. New nodes and
- * passing edges go to the middle of their neighbors. The nodes of a group stay
- * together, between the borders that Dagre added for it.
- */
-export function orderGroupedRanks(
-  graph: graphlib.Graph,
-  inputIndex: (key: string) => number | undefined,
-  previousPlace: (key: string) => number | undefined
-): void {
-  const places = guessPlaces(graph, previousPlace)
-  const keys: readonly string[] = graph.nodes()
-  const parentOf = (key: string) => graph.parent(key) as string | undefined
-  // A group is where its known nodes are, or else its new ones.
-  const members = new Map<string, { known: number[]; guessed: number[] }>()
-  for (const key of keys) {
-    const at = places.get(key)
-    if (at === undefined || inputIndex(key) === undefined) continue
-    for (let group = parentOf(key); group; group = parentOf(group)) {
-      const sums = members.get(group) ?? { known: [], guessed: [] }
-      members.set(group, sums)
-      if (previousPlace(key) === undefined) sums.guessed.push(at)
-      else sums.known.push(at)
-    }
-  }
-  for (const [group, { known, guessed }] of members)
-    places.set(group, mean(known.length > 0 ? known : guessed))
-
-  const ranks: string[][] = []
-  for (const key of keys) {
-    const { rank } = graph.node(key)
-    if (graph.children(key).length === 0 && rank !== undefined)
-      (ranks[rank] ??= []).push(key)
-  }
-  for (const rank of ranks) {
-    if (rank === undefined) continue
-    const units = new Map<string | undefined, Set<string>>()
-    for (const key of rank)
-      for (let unit = key; ;) {
-        const parent = parentOf(unit)
-        const siblings = units.get(parent) ?? new Set()
-        units.set(parent, siblings.add(unit))
-        if (parent === undefined) break
-        unit = parent
-      }
-    let order = 0
-    const visit = (parent: string | undefined): void => {
-      const siblings = [...units.get(parent)!].map((key) => ({
-        key,
-        side: sideOf(graph.node(key).borderType),
-        at: places.get(key) ?? places.get(parent ?? ''),
-        index: inputIndex(key) ?? Infinity
-      }))
-      siblings.sort(
-        (a, b) =>
-          a.side - b.side ||
-          byPlace(a.at, b.at) ||
-          (a.index === b.index ? 0 : a.index - b.index)
-      )
-      for (const { key } of siblings)
-        if (units.has(key)) visit(key)
-        else graph.node(key).order = order++
-    }
-    visit(undefined)
-  }
-}
-
-/**
- * Changes the order of the ranks of a graph with groups until it follows the
- * rules. Two nodes in different groups move together with their groups, so a
- * rule that would tear a group apart has no effect.
- */
-export function keepGroupedRules(
-  graph: graphlib.Graph,
-  order: OrderRules['order']
-): void {
-  const parentOf = (key: string) => graph.parent(key) as string | undefined
-  const rankOf = (key: string): number => graph.node(key).rank
-  const pairs = groupedPairs(order, parentOf, rankOf)
-  if (pairs.length === 0) return
-  const ranks: string[][] = []
-  for (const key of graph.nodes())
-    if (graph.children(key).length === 0 && rankOf(key) !== undefined)
-      (ranks[rankOf(key)] ??= []).push(key)
-  for (const rank of ranks) {
-    if (rank === undefined) continue
-    rank.sort((a, b) => graph.node(a).order - graph.node(b).order)
-    // Groups are in the order of their first node.
-    const units = new Map<string | undefined, Set<string>>()
-    for (const key of rank)
-      for (let unit = key; ;) {
-        const parent = parentOf(unit)
-        const siblings = units.get(parent) ?? new Set()
-        units.set(parent, siblings.add(unit))
-        if (parent === undefined) break
-        unit = parent
-      }
-    let place = 0
-    const visit = (parent: string | undefined): void => {
-      for (const key of keepPairs([...units.get(parent)!], pairs))
-        if (units.has(key)) visit(key)
-        else graph.node(key).order = place++
-    }
-    visit(undefined)
-  }
-}
-
 /** Pairs of nodes or whole groups with the same parent that follow the rules. */
 export function groupedPairs<T>(
   order: readonly (readonly T[])[],
@@ -635,12 +528,8 @@ export function groupedPairs<T>(
   return withoutContradictions(pairs)
 }
 
-function sideOf(border: string | undefined): number {
-  return border === 'borderLeft' ? -1 : border === 'borderRight' ? 1 : 0
-}
-
 /** The places from the last picture, and one between the neighbors for others. */
-function guessPlaces(
+export function guessPlaces(
   graph: graphlib.Graph,
   previousPlace: (key: string) => number | undefined
 ): Map<string, number | undefined> {

@@ -54,8 +54,12 @@ to check the copied recipe against installed SDK archives.
 With open [groups](../concepts/nested-groups.md#layouts-and-open-groups), use the
 hierarchical layout, the automatic one or the ELK adapter. All three keep the
 group boxes apart. The other built-in layouts ignore groups. In a pipeline, a repair or packing stage
-moves nodes without regard to groups. With several hundred nodes, the hierarchical
-layout takes about four to six times as long when groups are open.
+moves nodes without regard to groups. In the hierarchical layout, a group ends
+before anything begins that its edges lead to, so edges rarely pass through a
+foreign group. The picture gets taller for that. Groups that lead to each other in
+a circle share their layers, as do all groups next to `firstLayer`, `lastLayer`
+or `sameLayer`. With several hundred nodes, this layout takes about twice as long
+when groups are open.
 
 [Compare hierarchy, radial focus and routed cards on one pipeline](../../vanilla/elk-layout/index.html).
 The example starts with the built-in hierarchy and loads the ELK Worker on demand.

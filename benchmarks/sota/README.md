@@ -31,28 +31,29 @@ because the numbers may no longer support them.
 
 ## What is measured
 
-| Area             | Cases                                                      | Compared with                                                        |
-| ---------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| `core`           | Load and change 100 to 1,000,000 nodes, memory             | graphology                                                           |
-| `layout-layered` | Time and quality of hierarchies                            | ELK, dagre, Graphviz `dot`                                           |
-| `layout-tree`    | Time and quality of trees                                  | ELK, dagre                                                           |
-| `layout-force`   | Time and quality of organic layouts                        | graphology ForceAtlas2, d3-force, Cytoscape.js, G6, Graphviz `neato` |
-| `routing`        | Edges around nodes, at first, again and after a drag       | Straight edges, and ELK around its own nodes                         |
-| `stability`      | 100 small changes: movement, quality against a fresh start | The own fresh layout                                                 |
-| `analysis`       | Time and correctness                                       | graphology                                                           |
-| `browser`        | First image, pan, zoom, hover, drag, idle work             | Sigma.js, Cytoscape.js, G6                                           |
-| `browser-labels` | The same with names, and 10,000 names in one view          | None                                                                 |
-| `input`          | Mouse, touch and keys: script and delay until the frame    | None                                                                 |
-| `labels`         | Labels that cover each other or vanish while zooming in    | None offers the boxes                                                |
-| `updates`        | One changed node or 5 new ones per frame                   | The same change through the props of React and Vue                   |
-| `cards`          | 1,000 React components as nodes: pan, zoom, change one     | None                                                                 |
-| `live-data`      | 50 new nodes per second for one minute                     | The same through the props of React and Vue                          |
-| `navigation`     | Five tasks in a large graph: what people do and wait for   | None                                                                 |
-| `leak`           | Memory after 100 times create and destroy                  | None                                                                 |
-| `size`           | Download                                                   | See `../library-comparison`                                          |
+| Area             | Cases                                                        | Compared with                                                        |
+| ---------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `core`           | Load and change 100 to 1,000,000 nodes, memory               | graphology                                                           |
+| `layout-layered` | Time and quality of hierarchies                              | ELK, dagre, Graphviz `dot`                                           |
+| `layout-grouped` | Hierarchies with open groups, and edges through other groups | ELK, Graphviz clusters                                               |
+| `layout-tree`    | Time and quality of trees                                    | ELK, dagre                                                           |
+| `layout-force`   | Time and quality of organic layouts                          | graphology ForceAtlas2, d3-force, Cytoscape.js, G6, Graphviz `neato` |
+| `routing`        | Edges around nodes, at first, again and after a drag         | Straight edges, and ELK around its own nodes                         |
+| `stability`      | 100 small changes: movement, quality against a fresh start   | The own fresh layout                                                 |
+| `analysis`       | Time and correctness                                         | graphology                                                           |
+| `browser`        | First image, pan, zoom, hover, drag, idle work               | Sigma.js, Cytoscape.js, G6                                           |
+| `browser-labels` | The same with names, and 10,000 names in one view            | None                                                                 |
+| `input`          | Mouse, touch and keys: script and delay until the frame      | None                                                                 |
+| `labels`         | Labels that cover each other or vanish while zooming in      | None offers the boxes                                                |
+| `updates`        | One changed node or 5 new ones per frame                     | The same change through the props of React and Vue                   |
+| `cards`          | 1,000 React components as nodes: pan, zoom, change one       | None                                                                 |
+| `live-data`      | 50 new nodes per second for one minute                       | The same through the props of React and Vue                          |
+| `navigation`     | Five tasks in a large graph: what people do and wait for     | None                                                                 |
+| `leak`           | Memory after 100 times create and destroy                    | None                                                                 |
+| `size`           | Download                                                     | See `../library-comparison`                                          |
 
 Graphs come from `graphs.mjs` with a fixed seed: trees, layered graphs,
-scale-free, grid, dense, clustered and many components. The four real graphs are
+scale-free, grid, dense, clustered, steps in groups and many components. The four real graphs are
 in this repository: imports of [Hono](https://github.com/honojs/hono) (MIT),
 the AdventureWorks database schema (MIT, Microsoft), the packages behind
 `create-react-app` from the npm registry, and the imports of this repository.

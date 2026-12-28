@@ -2,7 +2,15 @@ import type { Point } from '@graphspotlight/core'
 import type { graphlib } from '@dagrejs/dagre'
 
 import { placeAcross } from './hierarchical-across.js'
+import {
+  BOX_GAP,
+  placeGroups,
+  type GroupLayerOptions
+} from './hierarchical-group-layers.js'
+import type { GroupBranch } from './hierarchical-groups.js'
+import { guessPlaces } from './hierarchical-order.js'
 import { isDue, type Work } from './slices.js'
+import type { LayoutPadding } from './types.js'
 
 /** A node of the picture, or a place that an edge takes on its way. */
 interface LayerNode {
@@ -16,6 +24,7 @@ interface LayerNode {
   /** Set for the places of an edge. `orderRanks` reads it. */
   readonly edgeObj?: LayerEdge
   readonly isDummy: boolean
+  readonly room?: LayoutPadding | undefined
 }
 
 interface EdgeLabel {
@@ -42,6 +51,16 @@ export interface LayerSteps {
   readonly rank: (graph: graphlib.Graph) => Work
   /** Gives every node its place in the rank as `order`. */
   readonly order: (graph: graphlib.Graph) => Work
+  /** Open groups, each of which gets a box of its own. */
+  readonly groups?: LayerGroups | undefined
+}
+
+export interface LayerGroups extends Pick<
+  GroupLayerOptions,
+  'tree' | 'nodeKey' | 'previousPlace' | 'order'
+> {
+  /** Whether groups may move to other ranks to get out of the way of edges. */
+  readonly apart: boolean
 }
 
 /** Dagre reserves this next to an edge without a label, so next to a loop. */
@@ -69,9 +88,10 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
   // From here on, ranks follow each other from top to bottom.
   const inputs = new Map<string, LayerNode>()
   for (const key of graph.nodes() as string[]) {
-    const { width, height } = graph.node(key)
+    const { width, height, room } = graph.node(key)
     inputs.set(key, {
       ...createNode(key, 0),
+      room,
       width: horizontal ? height : width,
       height: horizontal ? width : height
     })
@@ -103,7 +123,12 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
   if (isDue()) yield
   const edges = withoutCycles(nodes, forward)
   if (isDue()) yield
-  yield* rankConnected(nodes, edges, steps.rank)
+  yield* rankConnected(
+    nodes,
+    edges,
+    steps.rank,
+    steps.groups?.apart && separateRanks(nodes, edges, steps.groups)
+  )
   if (isDue()) yield
   const { places, steps: links, ways } = splitLongEdges(edges, horizontal)
   const all = [...nodes, ...places]
@@ -112,20 +137,54 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
   if (isDue()) yield
   yield* steps.order(layered)
   if (isDue()) yield
+  const { groups } = steps
+  if (groups !== undefined)
+    yield* placeGroups(all, links, ways, {
+      ...groups,
+      nodeGap: nodesep,
+      edgeGap: edgesep,
+      sides: horizontal ? ['top', 'bottom'] : ['left', 'right'],
+      guessedPlaces:
+        groups.previousPlace && guessPlaces(layered, groups.previousPlace)
+    })
   const layers = toLayers(all)
   const loopPlaces = insertLoops(layers, loops)
 
+  const rooms =
+    groups &&
+    roomForGroups(
+      nodes,
+      groups,
+      layers.length,
+      horizontal
+        ? backward
+          ? ['right', 'left']
+          : ['left', 'right']
+        : backward
+          ? ['bottom', 'top']
+          : ['top', 'bottom']
+    )
   let y = 0
-  for (const layer of layers) {
+  /** Where the last box ends that a group has closed before. */
+  let end = -Infinity
+  layers.forEach((layer, rank) => {
     let height = 0
     for (const node of layer) height = Math.max(height, node.height)
+    const { before, after } = rooms?.[rank] ?? NO_ROOM
+    if (before > 0) y = Math.max(y, end + BOX_GAP + before)
     for (const node of layer) node.y = y + height / 2
-    y += height + ranksep / 2
-  }
-  yield* placeAcross(layers, links, {
-    nodeGap: nodesep,
-    edgeGap: edgesep
+    y += height
+    if (after > 0) end = Math.max(end, y + after)
+    y += ranksep / 2
   })
+  if (groups === undefined)
+    yield* placeAcross(layers, links, {
+      nodeGap: nodesep,
+      edgeGap: edgesep
+    })
+  else
+    for (const { place, owner } of loopPlaces)
+      place.x = owner.x + owner.width / 2 + LOOP_ROOM
   if (isDue()) yield
 
   // Back to the direction of the picture, with the left upper corner at zero.
@@ -183,6 +242,47 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
       { x, y }
     ].map((point) => move(turn(point)))
   }
+}
+
+const NO_ROOM = { before: 0, after: 0 }
+
+/** The space that the borders of groups take before and after each rank. */
+function roomForGroups(
+  nodes: readonly LayerNode[],
+  { tree, nodeKey }: LayerGroups,
+  rankCount: number,
+  [start, end]: readonly [keyof LayoutPadding, keyof LayoutPadding]
+) {
+  const rooms = Array.from({ length: rankCount }, () => ({ ...NO_ROOM }))
+  const byKey = new Map(nodes.map((node) => [nodeKey(node.key), node]))
+  const visit = (branch: GroupBranch): LayerNode[] => {
+    const inside = [
+      ...branch.nodeKeys.map((key) => byKey.get(key)!),
+      ...branch.groups.flatMap(visit)
+    ]
+    let first = Infinity
+    let last = -Infinity
+    for (const { rank } of inside) {
+      first = Math.min(first, rank)
+      last = Math.max(last, rank)
+    }
+    for (const { rank, room } of inside) {
+      const { padding } = branch
+      if (rank === first)
+        rooms[rank].before = Math.max(
+          rooms[rank].before,
+          padding[start] - (room?.[start] ?? 0)
+        )
+      if (rank === last)
+        rooms[rank].after = Math.max(
+          rooms[rank].after,
+          padding[end] - (room?.[end] ?? 0)
+        )
+    }
+    return inside
+  }
+  visit(tree)
+  return rooms
 }
 
 function createNode(key: string, rank: number, edgeObj?: LayerEdge): LayerNode {
@@ -270,14 +370,16 @@ function withoutCycles(
 function* rankConnected(
   nodes: readonly LayerNode[],
   edges: readonly LayerEdge[],
-  rank: LayerSteps['rank']
+  rank: LayerSteps['rank'],
+  fences: Fences | false = false
 ): Work {
   const root = createNode('_root', 0)
   yield* rank(
     asGraph(
-      [...nodes, root],
+      [...nodes, ...(fences ? fences.nodes : []), root],
       [
         ...edges,
+        ...(fences ? fences.edges : []),
         ...nodes.map((target) => ({
           v: root.key,
           w: target.key,
@@ -294,6 +396,135 @@ function* rankConnected(
     Infinity
   )
   for (const node of nodes) node.rank -= first
+}
+
+interface Fences {
+  readonly nodes: readonly LayerNode[]
+  readonly edges: readonly LayerEdge[]
+}
+
+/**
+ * Lets a group end before anything begins that its edges lead to. Then no edge
+ * has to pass a group beside its own. Groups that lead to each other in a
+ * circle share their ranks.
+ */
+function separateRanks(
+  nodes: readonly LayerNode[],
+  edges: readonly LayerEdge[],
+  { tree, nodeKey }: LayerGroups
+): Fences {
+  const fences = { nodes: [] as LayerNode[], edges: [] as LayerEdge[] }
+  const byKey = new Map(nodes.map((node) => [nodeKey(node.key), node]))
+  type Unit = LayerNode | GroupBranch
+  const parents = new Map<Unit, GroupBranch>()
+  const sides = new Map<Unit, readonly [LayerNode, LayerNode]>()
+  const connect = (source: LayerNode, target: LayerNode, minlen: number) =>
+    fences.edges.push({
+      v: source.key,
+      w: target.key,
+      source,
+      target,
+      weight: 0,
+      minlen
+    })
+  const enter = (branch: GroupBranch): void => {
+    const own = [0, 1].map(() =>
+      createNode(`_g${fences.nodes.push(null!)}`, 0)
+    ) as [LayerNode, LayerNode]
+    fences.nodes.splice(-2, 2, ...own)
+    sides.set(branch, own)
+    for (const unit of [
+      ...branch.nodeKeys.map((key) => byKey.get(key)!),
+      ...branch.groups
+    ]) {
+      parents.set(unit, branch)
+      if ('nodeKeys' in unit) enter(unit)
+      else sides.set(unit, [unit, unit])
+      const [first, last] = sides.get(unit)!
+      connect(own[0], first, 0)
+      connect(last, own[1], 0)
+    }
+  }
+  enter(tree)
+  const chainOf = (node: LayerNode): Unit[] => {
+    const chain: Unit[] = []
+    for (let at: Unit | undefined = node; at; at = parents.get(at))
+      chain.push(at)
+    return chain.reverse()
+  }
+  /** The units that edges lead to, inside every group. */
+  const next = new Map<Unit, Set<Unit>>()
+  for (const { source, target } of edges) {
+    const [from, to] = [chainOf(source), chainOf(target)]
+    let depth = 0
+    while (from[depth] === to[depth]) depth += 1
+    const known = next.get(from[depth])
+    if (known) known.add(to[depth])
+    else next.set(from[depth], new Set([to[depth]]))
+  }
+  const visit = (branch: GroupBranch): void => {
+    const units: Unit[] = [
+      ...branch.nodeKeys.map((key) => byKey.get(key)!),
+      ...branch.groups
+    ]
+    const circles = findCircles(units, (unit) => next.get(unit) ?? [])
+    const sizes = new Map<number, number>()
+    for (const circle of circles.values())
+      sizes.set(circle, (sizes.get(circle) ?? 0) + 1)
+    for (const unit of units) {
+      for (const other of next.get(unit) ?? [])
+        if (circles.get(unit) !== circles.get(other))
+          connect(sides.get(unit)![1], sides.get(other)![0], 2)
+      // An edge could leave a group in a circle and come back to it.
+      if ('nodeKeys' in unit && sizes.get(circles.get(unit)!) === 1) visit(unit)
+    }
+  }
+  visit(tree)
+  return fences
+}
+
+/** The same number for all that lead to each other (Tarjan). */
+function findCircles<Unit>(
+  units: readonly Unit[],
+  next: (unit: Unit) => Iterable<Unit>
+): Map<Unit, number> {
+  const circles = new Map<Unit, number>()
+  const seen = new Map<Unit, number>()
+  const lowest = new Map<Unit, number>()
+  const open: Unit[] = []
+  for (const first of units) {
+    if (seen.has(first)) continue
+    const path: { unit: Unit; rest: Iterator<Unit> }[] = []
+    const start = (unit: Unit): void => {
+      seen.set(unit, seen.size)
+      lowest.set(unit, seen.get(unit)!)
+      open.push(unit)
+      path.push({ unit, rest: next(unit)[Symbol.iterator]() })
+    }
+    start(first)
+    while (path.length > 0) {
+      const { unit, rest } = path[path.length - 1]
+      const step = rest.next()
+      if (!step.done) {
+        if (!seen.has(step.value)) start(step.value)
+        else if (!circles.has(step.value))
+          lowest.set(unit, Math.min(lowest.get(unit)!, seen.get(step.value)!))
+        continue
+      }
+      path.pop()
+      const parent = path[path.length - 1]?.unit
+      if (parent !== undefined)
+        lowest.set(parent, Math.min(lowest.get(parent)!, lowest.get(unit)!))
+      if (lowest.get(unit) !== seen.get(unit)) continue
+      const circle = seen.get(unit)!
+      let member: Unit
+      do {
+        member = open.pop()!
+        circles.set(member, circle)
+      } while (member !== unit)
+    }
+  }
+  return circles
 }
 
 /** Gives every edge a place in each rank that it passes. */

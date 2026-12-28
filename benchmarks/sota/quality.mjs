@@ -1,6 +1,8 @@
 // Numbers that describe how good a picture is. Positions are node centres in a
 // Map by node id. Routes are optional: edge index -> points between the ends.
 
+import { openGroups } from './graphs.mjs'
+
 /** All pairs of line segments from different edges that cross. */
 export function countCrossings(edges, segments) {
   if (segments.length === 0) return 0
@@ -229,6 +231,29 @@ function angularResolution(graph, positions, bendsOf) {
   return count === 0 ? 1 : sum / count
 }
 
+/** Pairs of an edge and an open group that holds neither of its ends. */
+function throughGroups(graph, segments, positions) {
+  const hits = new Set()
+  const { size, groupPadding } = graph
+  for (const [group, ids] of openGroups(graph)) {
+    const own = new Set(ids)
+    const xs = ids.map((id) => positions.get(id).x)
+    const ys = ids.map((id) => positions.get(id).y)
+    const [left, right] = [Math.min(...xs), Math.max(...xs)]
+    const [top, bottom] = [Math.min(...ys), Math.max(...ys)]
+    const middle = { x: (left + right) / 2, y: (top + bottom) / 2 }
+    // Touching a border is fine.
+    const halfW = (right - left + size.width) / 2 + groupPadding - 1
+    const halfH = (bottom - top + size.height) / 2 + groupPadding - 1
+    for (const { a, b, edge } of segments) {
+      const { source, target } = graph.edges[edge]
+      if (own.has(source) || own.has(target)) continue
+      if (hitsBox(a, b, middle, halfW, halfH)) hits.add(`${edge}|${group}`)
+    }
+  }
+  return hits.size
+}
+
 /** Above this, crossings come from a sample of this many edges. */
 const SAMPLED_EDGES = 5000
 
@@ -287,6 +312,9 @@ export function measureQuality(graph, positions, routes = new Map()) {
     throughNodes: Math.round(
       throughNodes(edges, sampled, positions, graph.size) / share
     ),
+    ...(graph.groupPadding === undefined
+      ? {}
+      : { throughGroups: throughGroups(graph, segments, positions) }),
     ...(share < 1 ? { sampledEdges: SAMPLED_EDGES } : {}),
     stress: measureStress(graph, positions),
     edgeLength: mean,

@@ -1,6 +1,7 @@
 // Everything the tasks need from the built packages of this repository.
 import { createGraphStore } from '../../../packages/core/dist/index.js'
 import * as layouts from '../../../packages/layouts/dist/index.js'
+import { openGroups } from '../graphs.mjs'
 
 export { createGraphStore, layouts }
 export * as analytics from '../../../packages/analytics/dist/index.js'
@@ -20,7 +21,13 @@ export function createStore(graph, positions) {
   })
 }
 
-const NO_PADDING = { top: 0, right: 0, bottom: 0, left: 0 }
+const everySide = (value) => ({
+  top: value,
+  right: value,
+  bottom: value,
+  left: value
+})
+const NO_PADDING = everySide(0)
 
 /** The sizes that the engine would measure. */
 export function createGeometry(graph, snapshot) {
@@ -44,8 +51,15 @@ export function createGeometry(graph, snapshot) {
 /** Runs a layout the way the engine does, with measured node sizes. */
 export async function runLayout(layout, graph, snapshot, context = {}) {
   const wantsSizes = layout.capabilities?.nodeGeometry !== undefined
+  const keys = new Map(snapshot.nodes.map(({ id, key }) => [id, key]))
+  const groups = Array.from(openGroups(graph), ([id, ids]) => ({
+    id,
+    nodeKeys: ids.map((node) => keys.get(node)),
+    padding: everySide(graph.groupPadding)
+  }))
   const result = await layout.run(snapshot, {
     ...(wantsSizes ? { geometry: createGeometry(graph, snapshot) } : {}),
+    ...(groups.length > 0 ? { groups } : {}),
     output: { edgeRoutes: 'if-supported', labelPlacements: 'ignore' },
     ...context
   })
