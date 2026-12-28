@@ -17,6 +17,9 @@ import { loadGraphHoverDetails } from '@graphspotlight/interactions/internal'
 // Tooltips and highlights load on demand. See on-demand-features.test.ts.
 beforeAll(loadGraphHoverDetails)
 
+import { createLargeGraph, expectSmallChange } from './fixtures/small-change.js'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
+
 const { act } = React
 
 const graph = {
@@ -227,4 +230,15 @@ it('keeps the keyboard focus in the item list when theme, layout or styles chang
     expect(document.activeElement).toBe(list)
     expect(engine.getInteractionState().focusedNodeId).toBe('b')
   }
+})
+
+it('keeps all other records when one node of a large graph changes', async () => {
+  await loadLargeGraphTools()
+  const graph = createLargeGraph()
+  const props = { graphUpdatePolicy: 'preserve', layout: null } as const
+  await expectSmallChange(
+    await render({ ...props, graph }),
+    graph,
+    async (next) => void (await render({ ...props, graph: next }))
+  )
 })

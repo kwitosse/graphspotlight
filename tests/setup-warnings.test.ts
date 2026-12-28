@@ -60,16 +60,17 @@ describe('setup warnings', () => {
     return { element, size }
   }
 
-  it('says that the element has no height', () => {
+  it('says that the element has no height', async () => {
     const engine = new GraphEngine({ graph: { nodes: [{ id: 'a' }] } })
     engine.mount(host(300, 0).element)
     expect(messages()).toEqual([])
     vi.advanceTimersByTime(2000)
+    await vi.dynamicImportSettled()
     expect(messages()).toEqual([expect.stringContaining('0 pixels high')])
     engine.destroy()
   })
 
-  it('stays silent for hidden, late and removed elements', () => {
+  it('stays silent for hidden, late and removed elements', async () => {
     const mount = (element: HTMLElement) => {
       const engine = new GraphEngine({ graph: { nodes: [{ id: 'a' }] } })
       engine.mount(element)
@@ -81,6 +82,7 @@ describe('setup warnings', () => {
     mount(host(300, 0).element).destroy()
     late.size.height = 200
     vi.advanceTimersByTime(2000)
+    await vi.dynamicImportSettled()
     expect(messages()).toEqual([])
     hidden.destroy()
     lateEngine.destroy()
