@@ -23,6 +23,7 @@ import {
   createIndentedLayout,
   createLineageLayout,
   createMindMapLayout,
+  createOrgChartLayout,
   createScatterLayout,
   createSnakeLayout,
   createSpiralLayout,
@@ -178,6 +179,11 @@ const all: Record<string, () => GraphLayout<Item, Way>> = {
   indented: () => createIndentedLayout<Item, Way>(),
   lineage: () => createLineageLayout<Item, Way>({ focusId: 0 }),
   'mind-map': () => createMindMapLayout<Item, Way>(),
+  'org-chart': () => createOrgChartLayout<Item, Way>(),
+  'org-chart in columns': () =>
+    createOrgChartLayout<Item, Way>({ placement: 'columns' }),
+  'org-chart below each other': () =>
+    createOrgChartLayout<Item, Way>({ placement: 'stacked', direction: 'LR' }),
   scatter: () => createScatterLayout<Item, Way>({ x: 'at', y: 'size' }),
   snake: () => createSnakeLayout<Item, Way>(),
   spiral: () => createSpiralLayout<Item, Way>(),

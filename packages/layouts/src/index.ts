@@ -389,6 +389,11 @@ export type {
   DendrogramLayoutOptions,
   FishboneLayoutOptions
 } from './arrangements/trees.js'
+export { createOrgChartLayout } from './arrangements/org-chart.js'
+export type {
+  OrgChartLayoutOptions,
+  TeamPlacement
+} from './arrangements/org-chart.js'
 export {
   createClusterLayout,
   createTreemapLayout

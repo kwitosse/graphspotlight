@@ -291,7 +291,8 @@ same option. The dendrogram always follows the data.
 
 A tree with many people per team becomes a long strip, because all siblings
 stand in one row. `leafPlacement: 'stacked'` places the childless nodes of a
-parent below each other, as in an organization chart:
+parent below each other. For a real organization chart with assistants, use
+[the layout made for it](#organization-charts).
 
 ```ts
 import { createTreeLayout } from '@graphspotlight/layouts'
@@ -327,6 +328,66 @@ draw all edges straight. When you call `layout.run()` yourself, ask for the
 routes with `output: { edgeRoutes: 'if-supported' }`.
 
 <a href="../../storybook/?path=/story/org-chart--arrange-a-company" target="_self">Try it with an organization chart</a>.
+
+## Organization charts
+
+`createOrgChartLayout` draws a company: assistants beside the line, managers side
+by side and compact teams. Each branch can stand in its own way.
+
+```ts
+import {
+  createOrgChartLayout,
+  type TeamPlacement
+} from '@graphspotlight/layouts'
+
+interface Person {
+  assistant?: boolean
+  team?: TeamPlacement
+}
+
+const layout = createOrgChartLayout<Person>({
+  assistant: 'assistant',
+  placementOf: 'team'
+})
+```
+
+`assistant` names the field that is `true` for an assistant. Assistants stand in
+pairs between their manager and the team, the first one on the left. They can have
+a team of their own.
+
+A team stands in one of these ways:
+
+| Placement   | The people of the team                                             |
+| ----------- | ------------------------------------------------------------------ |
+| `'row'`     | Side by side, each with their own team below                       |
+| `'stacked'` | Below each other, moved to the right of a line                     |
+| `'columns'` | In two columns with the line between them, read from left to right |
+
+Without a choice, managers stand side by side. A team in which nobody leads others
+is stacked, and from six people on it gets two columns. `placement` sets one way
+for the whole chart. `placementOf` is read from the manager and applies to that
+team only, not to the teams further down. Both options take the name of a field or
+a function, see [point to your data](diagram-layouts.md#point-to-your-data).
+
+| Option      | Default | Meaning                                                        |
+| ----------- | ------- | -------------------------------------------------------------- |
+| `levelGap`  | 48      | Space between a manager and a row of people                    |
+| `nodeGap`   | 16      | Space between neighbors                                        |
+| `indent`    | 32      | How far a stack moves to the side, and the gap between columns |
+| `direction` | `'TB'`  | Where teams are, seen from the manager                         |
+| `parentId`  |         | The field with the ID of the manager, instead of the edges     |
+
+People stand in the order of `nodes`. No edge runs behind another card, as long as
+the layout knows the size of each card. Edges that are not between a person and
+their manager, such as a second manager, are straight and can cross cards. As with
+stacked leaves, the edges of a node become straight when someone drags it.
+
+On a phone, a chart in which everybody is stacked fits best:
+`createOrgChartLayout({ placement: 'stacked' })`.
+
+<a href="../../storybook/?path=/story/org-chart-layout--teams-and-assistants" target="_self">Change the shape of a team</a>,
+or [copy a finished org chart](../guides/templates.md) with photos, a search field
+and teams that open and close.
 
 ## Open groups
 

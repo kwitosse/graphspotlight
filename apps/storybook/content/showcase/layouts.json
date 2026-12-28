@@ -216,6 +216,14 @@
     "search": "indented tree list folders files outline explorer collapse createIndentedLayout"
   },
   {
+    "id": "org-chart-layout--teams-and-assistants",
+    "file": "CompanyTeams",
+    "task": "layout",
+    "title": "Give each team its own shape",
+    "description": "Draw assistants beside the line and large teams in two columns.",
+    "search": "org chart organization assistant staff team columns stacked createOrgChartLayout placementOf TeamPlacement"
+  },
+  {
     "id": "dendrogram-layout--animal-families",
     "file": "AnimalDendrogram",
     "task": "layout",

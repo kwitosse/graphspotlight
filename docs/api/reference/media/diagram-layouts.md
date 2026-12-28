@@ -1,6 +1,6 @@
 ---
 title: 'Diagram Layouts: Swimlanes, Timeline, Sankey'
-description: 21 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
+description: 22 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
 ---
 
 # Diagram layouts
@@ -32,13 +32,14 @@ shows most layouts with the same data and gives you the React code.
 
 ## Trees
 
-| Layout                   | Use it for                                 | Main options          | Example                                                                                                                 |
-| ------------------------ | ------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `createBalloonLayout`    | Every branch in its own circle             | `parentId`            | <a href="/storybook/?path=/story/balloon-layout--planets-and-moons" target="_self">Give every branch its own circle</a> |
-| `createMindMapLayout`    | Branches on both sides of a topic          | `rootId`, `direction` | <a href="/storybook/?path=/story/mind-map-layout--plan-a-trip" target="_self">Draw a mind map</a>                       |
-| `createIndentedLayout`   | One line per node, like a folder list      | `parentId`, `indent`  | <a href="/storybook/?path=/story/indented-layout--folders-and-files" target="_self">Show a tree like a folder list</a>  |
-| `createDendrogramLayout` | A tree with all ends on one line or circle | `shape`, `direction`  | <a href="/storybook/?path=/story/dendrogram-layout--animal-families" target="_self">Line up the ends of a tree</a>      |
-| `createFishboneLayout`   | Causes of a problem                        | `parentId`            | <a href="/storybook/?path=/story/fishbone-layout--bitter-coffee" target="_self">Find the causes of a problem</a>        |
+| Layout                   | Use it for                                  | Main options               | Example                                                                                                                  |
+| ------------------------ | ------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `createBalloonLayout`    | Every branch in its own circle              | `parentId`                 | <a href="/storybook/?path=/story/balloon-layout--planets-and-moons" target="_self">Give every branch its own circle</a>  |
+| `createMindMapLayout`    | Branches on both sides of a topic           | `rootId`, `direction`      | <a href="/storybook/?path=/story/mind-map-layout--plan-a-trip" target="_self">Draw a mind map</a>                        |
+| `createIndentedLayout`   | One line per node, like a folder list       | `parentId`, `indent`       | <a href="/storybook/?path=/story/indented-layout--folders-and-files" target="_self">Show a tree like a folder list</a>   |
+| `createDendrogramLayout` | A tree with all ends on one line or circle  | `shape`, `direction`       | <a href="/storybook/?path=/story/dendrogram-layout--animal-families" target="_self">Line up the ends of a tree</a>       |
+| `createOrgChartLayout`   | A company with assistants and compact teams | `assistant`, `placementOf` | <a href="/storybook/?path=/story/org-chart-layout--teams-and-assistants" target="_self">Give each team its own shape</a> |
+| `createFishboneLayout`   | Causes of a problem                         | `parentId`                 | <a href="/storybook/?path=/story/fishbone-layout--bitter-coffee" target="_self">Find the causes of a problem</a>         |
 
 The parent of a node comes from the edges, from parent to child. If your data
 names the parent, set `parentId` to that field. With `rootId`, the tree starts at
@@ -197,8 +198,8 @@ larger than its area.
 
 ## Curved and bent edges
 
-Arc, columns, dendrogram, fishbone, hive, indented, lineage and swimlane bend some
-of their edges. When someone drags a node, its edges become straight lines until
+Arc, columns, dendrogram, fishbone, hive, indented, lineage, org chart and swimlane
+bend some of their edges. When someone drags a node, its edges become straight lines until
 the layout runs again.
 
 ## Large graphs

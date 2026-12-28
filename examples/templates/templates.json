@@ -2,7 +2,7 @@
   {
     "id": "org-chart",
     "title": "Org chart",
-    "description": "People as cards with their team color. Close whole teams, find someone by name and see who they report to.",
+    "description": "People as cards with photo, name and role. Assistants stand beside the line. Close whole teams, find someone by name and see who they report to.",
     "data": "One record per person with the ID of their manager."
   },
   {
