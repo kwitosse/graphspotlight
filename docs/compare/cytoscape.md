@@ -36,7 +36,8 @@ app and you want layout, rendering, picking, selection and controlled
 updates coordinated by one engine. Its own packages include force,
 hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
 local insertion for new data, and a smaller analytics set (traversal, shortest
-and weighted paths, components, degree, PageRank, communities). GraphSpotlight's
+and weighted paths, components, degree, PageRank, communities, similarity and
+clustering). GraphSpotlight's
 library code is MIT. The SDK is an alpha on npm, so test upgrades in your
 application.
 

@@ -213,3 +213,44 @@ test('the heat of late trains moves in the evening', async ({ page }) => {
   await expect(status).toContainText('Theater, 14 minutes')
   await expect.poll(picture).not.toBe(morning)
 })
+
+test('a product shows what its buyers bought too', async ({ page }) => {
+  const { status, click, picture } = await open(
+    page,
+    'similar-products--find-similar-products'
+  )
+  await expect(status).toHaveText(
+    'Most like Tent: Sleeping bag (100 %), Camp stove (67 %), Headlamp (50 %)'
+  )
+  const before = await picture()
+  await click(57.9, 79)
+  await expect(status).toContainText('Most like Yoga mat: Dumbbells (67 %)')
+  await expect.poll(picture).not.toBe(before)
+})
+
+test('cutting the widest links separates the offices', async ({ page }) => {
+  const { status, picture } = await open(page, 'team-links--find-team-links')
+  await expect(status).toHaveText('Most routes use the link Jon to Kim')
+  const before = await picture()
+  const cut = page.getByRole('button', { name: 'Cut the widest link' })
+  for (let count = 0; count < 3; count += 1) await cut.click()
+  await expect(status).toHaveText('3 separate groups after 3 cuts')
+  await expect(cut).toBeDisabled()
+  await expect.poll(picture).not.toBe(before)
+})
+
+test('the color shows important friends or closed circles', async ({
+  page
+}) => {
+  const { status, picture } = await open(
+    page,
+    'well-connected--find-well-connected'
+  )
+  await expect(status).toHaveText(
+    'Olga has 7 friends. Rank 7 of 16 by important friends'
+  )
+  const before = await picture()
+  await page.getByRole('radio', { name: 'Friends know each other' }).check()
+  await expect(status).toContainText('0 % of their pairs know each other')
+  await expect.poll(picture).not.toBe(before)
+})
