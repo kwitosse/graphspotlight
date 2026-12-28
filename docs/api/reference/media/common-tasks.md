@@ -876,7 +876,8 @@ TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](../concepts/bitmap-export.md) for sizes and
-limits.
+limits. To make the picture on a server, for an e-mail or a report, see
+[pictures on a server](server-images.md).
 
 ## Offer a list for keyboard and screen reader users
 

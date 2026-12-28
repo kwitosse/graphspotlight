@@ -1,4 +1,5 @@
 import type { ResolvedTheme } from './contract.js'
+import { textRuler } from './canvas-tools.js'
 import { fontVersion } from './font-loads.js'
 import { parseOpaqueColor } from './opaque-color.js'
 import { renderColorScheme } from './styles.js'
@@ -356,7 +357,6 @@ export function measurePath(points: readonly ScreenPoint[]): MeasuredPath {
 const MAX_TEXTS = 4096
 const widths = new Map<string, number>()
 let widthsVersion = 0
-let ruler: CanvasRenderingContext2D | null | undefined
 
 function font(mark: Pick<TextMark, 'weight' | 'size' | 'family'>): string {
   return `${mark.weight ?? 400} ${mark.size}px ${mark.family}`
@@ -371,16 +371,9 @@ function textWidth(text: string, weight: number, family: string): number {
   const key = `${weight} ${family}\n${text}`
   const known = widths.get(key)
   if (known !== undefined) return known
-  if (ruler === undefined)
-    ruler =
-      typeof document === 'undefined'
-        ? null
-        : (document.createElement('canvas').getContext?.('2d') ?? null)
-  let width = text.length * 56
-  if (ruler) {
-    ruler.font = font({ weight, size: 100, family })
-    width = ruler.measureText(text).width
-  }
+  const ruler = textRuler()
+  if (ruler) ruler.font = font({ weight, size: 100, family })
+  const width = ruler ? ruler.measureText(text).width : text.length * 56
   if (widths.size >= MAX_TEXTS) widths.clear()
   widths.set(key, width)
   return width

@@ -60,9 +60,10 @@ async function draw(
   const zoom = scene.zoom ?? 1
   renderer = createGraphRenderer({
     renderer: backend,
-    ...(scene.visuals && { visuals: scene.visuals }),
-    ...(scene.crossings && { crossings: scene.crossings })
+    ...(scene.visuals && { visuals: scene.visuals })
   })
+  if (scene.crossings && backend === 'canvas')
+    (renderer as OnDemandCanvasGraphRenderer).setEdgeCrossings(scene.crossings)
   engine = createGraphEngine({
     ...scene.options,
     renderer,
@@ -89,6 +90,19 @@ async function draw(
   await drawn
 }
 
+async function svgPicture(svg: string, ratio: number): Promise<string> {
+  const image = new Image()
+  image.src = `data:image/svg+xml,${encodeURIComponent(
+    svg.replace('<svg ', '<svg text-rendering="geometricPrecision" ')
+  )}`
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = image.width * ratio
+  canvas.height = image.height * ratio
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL()
+}
+
 /** The view as this format shows it, as a picture with the pixels of the screen. */
 async function exported(format: ExportFormat): Promise<string> {
   const options = { scope: 'viewport' } as const
@@ -96,44 +110,38 @@ async function exported(format: ExportFormat): Promise<string> {
   if (format === 'png')
     // An explicit ratio paints again instead of copying the screen.
     return renderer.exportImage!({ ...options, pixelRatio: ratio }).dataUrl
-  const canvas = document.createElement('canvas')
-  canvas.width = host.clientWidth * ratio
-  canvas.height = host.clientHeight * ratio
-  const context = canvas.getContext('2d')!
   if (format === 'svg') {
-    const image = new Image()
     const { svg } = renderer.exportSvg!({
       ...options,
       unsupportedVisuals: 'raster'
     })
-    image.src = `data:image/svg+xml,${encodeURIComponent(
-      svg.replace('<svg ', '<svg text-rendering="geometricPrecision" ')
-    )}`
-    await image.decode()
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
-  } else {
-    const { blob } = await exportGraphPdf(renderer, {
-      ...options,
-      fonts
-    })
-    const pdf = getDocument({ data: await blob.arrayBuffer() })
-    const page = await (await pdf.promise).getPage(1)
-    // pdf.js skips pixels when it makes pictures smaller. The browser does not.
-    const large = document.createElement('canvas')
-    large.width = canvas.width * 3
-    large.height = canvas.height * 3
-    // pdf.js would make an opaque canvas. Some machines smooth text in color
-    // there, but never on the canvas of a graph.
-    large.getContext('2d')
-    const { width } = page.getViewport({ scale: 1 })
-    await page.render({
-      canvas: large,
-      viewport: page.getViewport({ scale: large.width / width })
-    }).promise
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(large, 0, 0, canvas.width, canvas.height)
-    await pdf.destroy()
+    return svgPicture(svg, ratio)
   }
+  const canvas = document.createElement('canvas')
+  canvas.width = host.clientWidth * ratio
+  canvas.height = host.clientHeight * ratio
+  const context = canvas.getContext('2d')!
+  const { blob } = await exportGraphPdf(renderer, {
+    ...options,
+    fonts
+  })
+  const pdf = getDocument({ data: await blob.arrayBuffer() })
+  const page = await (await pdf.promise).getPage(1)
+  // pdf.js skips pixels when it makes pictures smaller. The browser does not.
+  const large = document.createElement('canvas')
+  large.width = canvas.width * 3
+  large.height = canvas.height * 3
+  // pdf.js would make an opaque canvas. Some machines smooth text in color
+  // there, but never on the canvas of a graph.
+  large.getContext('2d')
+  const { width } = page.getViewport({ scale: 1 })
+  await page.render({
+    canvas: large,
+    viewport: page.getViewport({ scale: large.width / width })
+  }).promise
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(large, 0, 0, canvas.width, canvas.height)
+  await pdf.destroy()
   return canvas.toDataURL()
 }
 
@@ -254,7 +262,7 @@ async function compare(one: string, two: string) {
   }
 }
 
-const api = { useFont, draw, exported, glued, compare }
+const api = { useFont, draw, exported, svgPicture, glued, compare }
 declare global {
   interface Window {
     exportCheck: typeof api

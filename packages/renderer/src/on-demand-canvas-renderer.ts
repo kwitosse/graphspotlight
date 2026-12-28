@@ -39,6 +39,7 @@ import {
 } from './edge-geometry.js'
 import { traceEdgeCrossingDisplay } from './edge-paths.js'
 import {
+  exportedLayerIds,
   fitImageExportScale,
   planImageExport,
   resolveImageExportOptions,
@@ -414,6 +415,13 @@ export class OnDemandCanvasGraphRenderer<
     }
   }
 
+  private createScratch(container: HTMLElement): HTMLCanvasElement {
+    const scratch = createCanvas(container)
+    if (scratch === this.canvas)
+      throw new Error('Export requires a detached Canvas.')
+    return scratch
+  }
+
   private paintImage(
     options: GraphImageExportOptions,
     current: RenderSnapshot<NodeData, EdgeData> | null
@@ -443,21 +451,7 @@ export class OnDemandCanvasGraphRenderer<
       this.effectivePixelRatio()
     )
     const info = this.layers.exportInfo()
-    if (Array.isArray(config.layers))
-      for (const id of config.layers) {
-        if (!info.some((layer) => layer.id === id && layer.enabled))
-          throw new Error('Requested export layer is unavailable: ' + id)
-      }
-    const included = info
-      .filter(
-        (layer) =>
-          layer.enabled &&
-          layer.mounted &&
-          layer.type === 'canvas' &&
-          config.layers !== 'none' &&
-          (config.layers === 'all' || config.layers.includes(layer.id))
-      )
-      .map((layer) => layer.id)
+    const included = exportedLayerIds(info, config)
     const includedIds = new Set(included)
     const omitted = info
       .filter((layer) => layer.enabled && !included.includes(layer.id))
@@ -493,9 +487,7 @@ export class OnDemandCanvasGraphRenderer<
     } else {
       const selected = selectImageExportSnapshot(current, config)
       empty = selected.nodes.length === 0 && selected.edges.length === 0
-      const scratch = createCanvas(this.container)
-      if (scratch === this.canvas)
-        throw new Error('Bitmap export requires a distinct detached Canvas.')
+      const scratch = this.createScratch(this.container)
       scratch.width = 1
       scratch.height = 1
       const context = scratch.getContext('2d')
@@ -576,9 +568,7 @@ export class OnDemandCanvasGraphRenderer<
     }
     const unbounded = this.layers.unboundedLayerIds(included)
     if (!dataUrl.startsWith('data:image/'))
-      throw new Error(
-        'Canvas bitmap export failed; the browser may have rejected its dimensions.'
-      )
+      throw new Error('Bitmap export failed. The picture may be too large.')
 
     return {
       dataUrl,
@@ -625,30 +615,14 @@ export class OnDemandCanvasGraphRenderer<
     const limits = resolveSvgLimits(options)
     const styleSample =
       this.styleTransitions?.capture(this.lastSnapshot) ?? null
-    const config = resolveImageExportOptions(
-      { ...options, scale: undefined, pixelRatio: 1 },
-      1
-    )
-    if (options.scale !== undefined) {
-      if (config.scope === 'viewport')
-        throw new TypeError('SVG scale requires graph or selection scope.')
-      if (
-        options.scale !== 'fit' &&
-        (!Number.isFinite(options.scale) || options.scale <= 0)
-      )
-        throw new RangeError("SVG scale must be 'fit' or finite and positive.")
-    }
+    const config = resolveImageExportOptions({ ...options, pixelRatio: 1 }, 1)
     const selected = selectImageExportSnapshot(current, config)
     if (
       selected.nodes.length + selected.edges.length + selected.labels.length >
       250000
     )
       throw new RangeError('SVG input exceeds the hard record-work limit.')
-    const scratch = createCanvas(this.container)
-    if (scratch === this.canvas)
-      throw new Error(
-        'SVG export requires a distinct detached Canvas for text measurement.'
-      )
+    const scratch = this.createScratch(this.container)
     const context = scratch.getContext('2d')
     if (!context)
       throw new Error('SVG export requires Canvas text measurement support.')
@@ -662,22 +636,7 @@ export class OnDemandCanvasGraphRenderer<
     let failure: unknown
     try {
       const info = this.layers.exportInfo()
-      if (Array.isArray(config.layers))
-        for (const id of config.layers)
-          if (!info.some((layer) => layer.id === id && layer.enabled))
-            throw new Error('Requested SVG layer is unavailable: ' + id)
-      const layerIds = new Set(
-        info
-          .filter(
-            (layer) =>
-              layer.enabled &&
-              layer.mounted &&
-              layer.type === 'canvas' &&
-              config.layers !== 'none' &&
-              (config.layers === 'all' || config.layers.includes(layer.id))
-          )
-          .map((layer) => layer.id)
-      )
+      const layerIds = new Set(exportedLayerIds(info, config))
       const scale =
         options.scale === 'fit'
           ? fitImageExportScale(
@@ -780,9 +739,7 @@ export class OnDemandCanvasGraphRenderer<
               throw new RangeError(
                 'SVG Canvas fallback exceeds raster allocation limits.'
               )
-            const canvas = createCanvas(this.container!)
-            if (canvas === this.canvas)
-              throw new Error('SVG raster fallback requires a detached Canvas.')
+            const canvas = this.createScratch(this.container!)
             try {
               canvas.width = width
               canvas.height = height

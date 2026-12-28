@@ -131,6 +131,7 @@
   "storybook-layout-contracts": "layout",
   "style-rules": "visuals",
   "style-scales": "visuals",
+  "server-pictures": "integration",
   "svg-export": "integration",
   "theme-presets": "visuals",
   "compactness": "layout",
