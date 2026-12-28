@@ -126,14 +126,33 @@ export function tighten(
       }
   }
 
-  const stops: { edge: number; at: number }[] = []
+  // Edges ahead of the branch, as a heap with the closest one first. Most
+  // branches stop at one of the first, so sorting all would be too much.
+  const stops = new Int32Array(edgeCount)
+  const stopAt = new Float64Array(edgeCount)
+  let stopCount = 0
+  const isCloser = (a: number, b: number): boolean =>
+    stopAt[a] < stopAt[b] || (stopAt[a] === stopAt[b] && a > b)
+  const sink = (edge: number, start: number): void => {
+    let at = start
+    for (;;) {
+      let next = 2 * at + 1
+      if (next >= stopCount) break
+      if (next + 1 < stopCount && isCloser(stops[next + 1], stops[next]))
+        next += 1
+      if (!isCloser(stops[next], edge)) break
+      stops[at] = stops[next]
+      at = next
+    }
+    stops[at] = edge
+  }
   /**
    * Moves the branch in one direction as long as that makes the edges shorter,
    * or as long as it costs nothing with `isFree`. Returns the edge that has no
    * room left then, or -1 when nothing ends the way.
    */
   const slide = (direction: number, slope: number, isFree: boolean): number => {
-    stops.length = 0
+    stopCount = 0
     for (const node of branch)
       for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
         const edge = edgesAt[i]
@@ -144,11 +163,16 @@ export function tighten(
         const ahead = isLink(edge)
           ? (isFrom ? -side[edge] : side[edge]) === direction
           : (isFrom ? 1 : -1) === direction
-        if (ahead) stops.push({ edge, at: room(edge) })
+        if (!ahead) continue
+        stopAt[edge] = room(edge)
+        stops[stopCount++] = edge
       }
-    stops.sort((a, b) => a.at - b.at || b.edge - a.edge)
+    for (let at = (stopCount >> 1) - 1; at >= 0; at -= 1) sink(stops[at], at)
     let rest = slope
-    for (const { edge, at } of stops) {
+    while (stopCount > 0) {
+      const edge = stops[0]
+      stopCount -= 1
+      if (stopCount > 0) sink(stops[stopCount], 0)
       if (isLink(edge)) {
         rest += 2 * value[edge]
         if (rest < -TINY || (isFree && rest <= TINY)) {
@@ -156,7 +180,7 @@ export function tighten(
           continue
         }
       }
-      for (const node of branch) x[node] += direction * at
+      for (const node of branch) x[node] += direction * stopAt[edge]
       return edge
     }
     return -1

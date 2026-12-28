@@ -445,6 +445,7 @@ function createSifting(
   // edges can meet count, numbered from left to right as slots.
   const slotOf = new Int32Array(size)
   const metBy = new Int32Array(size).fill(-1)
+  const near: Int32Array[] = []
   const columns = new Int32Array(size)
   /** How the crossings change from the place before a slot to the next one. */
   const change = new Float64Array(size + 2)
@@ -540,6 +541,17 @@ function createSifting(
     }
   }
 
+  /** All other blocks that the edges of this one can meet. */
+  function blocksNear(block: number): Int32Array {
+    const nodes = blocks[block]
+    const found = new Set<number>()
+    const last = Math.min(rankCount - 1, rank[nodes[nodes.length - 1]])
+    for (let gap = Math.max(0, rank[nodes[0]] - 1); gap <= last; gap++)
+      for (const other of gaps[gap].blocks) found.add(other)
+    found.delete(block)
+    return Int32Array.from(found)
+  }
+
   /**
    * Moves a block to the column with the fewest crossings, or to the one at
    * `share` of the width. Returns the change in crossings.
@@ -552,19 +564,13 @@ function createSifting(
     let slots = 0
     let low = size
     let high = 0
-    for (
-      let gap = Math.max(0, rank[top] - 1);
-      gap <= Math.min(rankCount - 1, rank[bottom]);
-      gap++
-    )
-      for (const other of gaps[gap].blocks) {
-        if (other === block || metBy[other] === block) continue
-        metBy[other] = block
-        const at = column[other]
-        columns[slots++] = at
-        if (at < low) low = at
-        if (at > high) high = at
-      }
+    for (const other of (near[block] ??= blocksNear(block))) {
+      metBy[other] = block
+      const at = column[other]
+      columns[slots++] = at
+      if (at < low) low = at
+      if (at > high) high = at
+    }
     // A look at every column between them is faster than sorting many.
     if (slots * 8 > high - low) {
       slots = 0
