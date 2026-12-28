@@ -24,6 +24,14 @@
     "search": "resize handles rectangle snap grid floor plan createDiagramTools node size Größe ändern"
   },
   {
+    "id": "zoo-walk--draw-and-measure",
+    "file": "ZooWalk",
+    "task": "edit",
+    "title": "Draw and measure on a graph",
+    "description": "Draw lines, areas and arrows on a graph with a mouse, pen or finger, and measure distances.",
+    "search": "draw drawing freehand pen touch polygon ellipse arrow distance measure ruler undo whiteboard annotation attachGraphDrawing createEditHistory"
+  },
+  {
     "id": "edit-with-keys--handles-by-keyboard",
     "file": "EditWithKeys",
     "task": "edit",

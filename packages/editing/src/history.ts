@@ -51,6 +51,19 @@ export interface EditHistoryEntry {
   readonly label: string
   readonly nodes: readonly ItemChange<GraphNode<unknown>>[]
   readonly edges: readonly ItemChange<GraphEdge<unknown>>[]
+  /** Set for a change outside the graph data. */
+  readonly change?: EditHistoryChange
+}
+
+/**
+ * How to take back and repeat a change outside the graph data, for example to a
+ * drawing. Return false when something else has changed it in the meantime.
+ *
+ * @experimental
+ */
+export interface EditHistoryChange {
+  undo(): boolean | void
+  redo(): boolean | void
 }
 
 /** @experimental */
@@ -70,6 +83,7 @@ export type EditHistoryResult =
   | {
       readonly ok: true
       readonly label: string
+      /** Without operations for a change outside the graph data. */
       readonly result: GraphBatchMutationResult
     }
   | {
@@ -156,6 +170,14 @@ export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   recordMove(
     from: readonly NodePositionUpdate[],
     label?: string
+  ): EditHistoryEntry | null
+  /**
+   * Add a change outside the graph data that has happened already, so that one
+   * undo covers both. Returns null while another edit is open.
+   */
+  recordChange(
+    label: string,
+    change: EditHistoryChange
   ): EditHistoryEntry | null
   undo(): EditHistoryResult
   redo(): EditHistoryResult
@@ -743,6 +765,34 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       notify()
     }
 
+    if (entry.change) {
+      let done: boolean | void
+      restoring = true
+      try {
+        done = entry.change[direction]()
+      } finally {
+        restoring = false
+      }
+      finish(done !== false)
+      return done === false
+        ? {
+            ok: false,
+            reason: 'conflict',
+            message: `${entry.label} changed after this step.`
+          }
+        : {
+            ok: true,
+            label: entry.label,
+            result: {
+              ok: true,
+              version: store.getVersion(),
+              batchId: `graphora-history:${direction}`,
+              operationCount: 0,
+              affectedNodeIds: [],
+              affectedEdgeIds: []
+            }
+          }
+    }
     const planned = restoreOperations(store, entry, direction, arranged)
     if (!planned.ok) {
       if (!planned.retryable) finish(false)
@@ -857,6 +907,24 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     return entry
   }
 
+  const recordChange = (
+    label: string,
+    change: EditHistoryChange
+  ): EditHistoryEntry | null => {
+    assertUsable()
+    synchronizeReplacement()
+    if (recording() || restoring) return null
+    const entry: EditHistoryEntry = Object.freeze({
+      label,
+      nodes: [],
+      edges: [],
+      change
+    })
+    record(entry)
+    notify()
+    return entry
+  }
+
   const commit = (
     plan: EdgeEditPlan<NodeData, EdgeData>
   ): EdgeEditCommitResult => {
@@ -947,6 +1015,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     },
     begin,
     recordMove,
+    recordChange,
     undo: () => step('undo'),
     redo: () => step('redo'),
     clear() {

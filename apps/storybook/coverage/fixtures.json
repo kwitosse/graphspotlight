@@ -48,6 +48,7 @@
   "force-layout": "layout",
   "geo-anchors": "layout",
   "geo-saved-state": "layout",
+  "graph-drawing": "edit",
   "graph-patterns": "explore",
   "graph-questions": "explore",
   "graph-query": "explore",

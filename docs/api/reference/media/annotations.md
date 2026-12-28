@@ -153,6 +153,49 @@ const layer = createGraphAnnotationLayer({
 Drawings are saved with the view and appear in PNG, SVG and PDF like all other
 annotations.
 
+## Draw with a mouse, a pen or a finger
+
+`attachGraphDrawing` lets people draw all shapes themselves. The drawings go into
+your registry, and one history undoes drawings and changes of the graph:
+
+```ts
+import { bindHistoryKeys, createEditHistory } from '@graphspotlight/editing'
+import { attachGraphDrawing } from '@graphspotlight/interactions'
+
+const history = createEditHistory(engine.store)
+const drawing = attachGraphDrawing(container, {
+  engine,
+  annotations: notes,
+  history,
+  tool: 'freehand',
+  color: '#dc2626',
+  onCommit: () => localStorage.setItem('notes', JSON.stringify(notes.capture()))
+})
+bindHistoryKeys(container, history)
+
+// From the buttons of your toolbar:
+drawing.setTool('distance')
+drawing.setTool(null) // The graph gets the pointer back.
+```
+
+- `container` is the element of the graph. In React, take it from
+  `getElement()` of the graph ref. The registry needs its layer, as shown above.
+- `freehand` follows the pointer. `ellipse` and `box` go from corner to corner,
+  with Shift as a circle or a square. `arrow` and `distance` hold on to a node at
+  each end.
+- `polygon` takes one click per corner. A click on the first corner, a double
+  click or Enter finishes it, and Backspace takes back a corner.
+- Escape cancels an unfinished drawing.
+- Once someone has used a pen, fingers move the graph, and a resting hand draws
+  nothing.
+- `drawing.add('ellipse')` puts a shape in the middle of the view, for people who
+  do not use a pointer.
+- The registry changes with every move of the pointer. Use `onCommit` to save. It
+  runs once per finished drawing, and again after undo and redo.
+
+<a href="../../storybook/?path=/story/zoo-walk--draw-and-measure" target="_self">Try it with a walk through the zoo</a>.
+Loading another graph empties the history, but not the registry.
+
 ## Save notes with the view
 
 Pass the registry to both functions:
