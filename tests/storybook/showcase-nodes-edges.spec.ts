@@ -116,8 +116,9 @@ test('a chord diagram names a city and a move', async ({ page }) => {
   const middle = await point(50, 50)
   await page.mouse.move(middle.x, middle.y, { steps: 4 })
   await expect(status).toContainText(/ to .*: \d+ people/)
-  await page.getByRole('button', { name: /^Berlin/ }).focus()
-  await expect(page.getByRole('button', { name: /^Berlin/ })).toBeFocused()
+  const berlin = await point(66.2, 50)
+  await page.mouse.move(berlin.x, berlin.y, { steps: 4 })
+  await expect(status).toContainText('Berlin: 1630 leave, 1640 arrive')
 })
 
 test('a badge names the open problem', async ({ page }) => {
