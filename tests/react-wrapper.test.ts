@@ -201,10 +201,20 @@ describe('Graph React wrapper', () => {
       expect(center.x).toBeGreaterThan(4900)
     })
 
-    it('keeps the camera when a node is visible or the app sets one', async () => {
-      const origin = { x: 0, y: 0 }
+    it('shows the whole graph unless the app sets a camera', async () => {
       const center = { x: -700, y: 20 }
-      expect(camera(await mountGraph({ graph: nearby })).center).toEqual(origin)
+      for (const layout of [null, undefined]) {
+        const mounted = await mountGraph({ graph: nearby, layout })
+        expect(camera(mounted).center).toEqual({ x: 2650, y: 2050 })
+        await rerender(mounted, {
+          layout,
+          graphUpdatePolicy: 'preserve',
+          graph: {
+            nodes: [...nearby.nodes, { id: 'd', position: { x: -9000, y: 0 } }]
+          }
+        })
+        expect(camera(mounted).center).toEqual({ x: 2650, y: 2050 })
+      }
       expect(
         camera(await mountGraph({ graph, defaultViewport: { center } })).center
       ).toEqual(center)
@@ -888,6 +898,7 @@ describe('Graph React wrapper', () => {
       onSelectionChange = vi.fn(),
       onNodeClick = vi.fn()
     const mounted = await mountGraph({
+      defaultViewport: {},
       onViewportChange,
       onSelectionChange,
       onNodeClick
@@ -1248,7 +1259,11 @@ describe('Graph React wrapper', () => {
       ],
       edges: [{ source: 'a', target: 'b' }]
     }
-    const mounted = await mountGraph({ graph, graphUpdatePolicy: 'preserve' })
+    const mounted = await mountGraph({
+      graph,
+      graphUpdatePolicy: 'preserve',
+      defaultViewport: {}
+    })
     const api = mounted.ready()
 
     vi.mocked(mounted.renderer.pick).mockReturnValue(nodePick({ x: 0, y: 0 }))
@@ -1309,6 +1324,7 @@ describe('Graph React wrapper', () => {
       const props = {
         graph,
         graphUpdatePolicy: 'preserve' as const,
+        defaultViewport: {},
         onNodeDragLifecycle,
         onNodeDragEnd
       }
@@ -1383,6 +1399,7 @@ describe('Graph React wrapper', () => {
     const props = {
       graph,
       graphUpdatePolicy: 'preserve' as const,
+      defaultViewport: {},
       interactive: { dragSelectedNodes: true },
       defaultSelection: { selectedNodeIds: ['a', 'b'] },
       onGraphEvent,

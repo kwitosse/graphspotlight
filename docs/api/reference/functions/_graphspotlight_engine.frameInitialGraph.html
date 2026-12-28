@@ -19,9 +19,7 @@
 <div class="tsd-comment tsd-typography"><p>Brings a graph with its own positions into view when it is first shown.
 Call it once, right after mounting, when the application has not set a
 camera. A layout frames its own result, so this stands back while one runs.</p>
-<p>Without <code>fitToView</code>, the camera only moves when no positioned node would be
-visible. <code>true</code> or fit options always frame the graph, and <code>false</code> never
-does. While the graph is empty, filtered out, not placed yet or its host has
+<p>It frames the whole graph, unless <code>fitToView</code> is <code>false</code>. While the graph is empty, filtered out, not placed yet or its host has
 no room, it waits. It moves the camera at most once, and never after
 something else has moved it.</p>
 <p>With <code>afterLayout</code>, it waits for the first layout that the application runs.

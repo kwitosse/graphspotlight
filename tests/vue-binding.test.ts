@@ -159,6 +159,14 @@ describe('Graph Vue binding', () => {
       expect((await center({})).x).toBeGreaterThan(4900)
       expect((await center({ layout: null })).x).toBeGreaterThan(4900)
       expect((await center({ fitToViewOnLayout: false })).x).toBe(0)
+      // Also when a part of the graph is visible without the fit.
+      const partly = {
+        nodes: [
+          { id: 'a', position: { x: 0, y: 0 } },
+          { id: 'b', position: { x: 3000, y: 2000 } }
+        ]
+      }
+      expect(await center({ graph: partly })).toEqual({ x: 1500, y: 1000 })
       const own = { x: -700, y: 20 }
       expect(await center({ defaultViewport: { center: own } })).toEqual(own)
       expect(await center({ viewport: { center: own } })).toEqual(own)
