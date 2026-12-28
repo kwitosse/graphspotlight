@@ -23,7 +23,6 @@ import {
 } from '@angular/core'
 import {
   skipInvalidEdges,
-  validateRawGraph,
   type GraphEvent,
   type GraphId,
   type RawGraphInput,
@@ -52,6 +51,7 @@ import {
   type GraphStyleRules,
   type GraphTreeTraversal,
   type GraphViewFilter,
+  type GraphViewProjection,
   type GraphViewGroup
 } from '@graphspotlight/engine'
 import {
@@ -74,6 +74,7 @@ import {
   getGraphLayers,
   reportFailedDataFilters,
   roomOptions,
+  clearViewForGraph,
   updateGraphPresentation,
   updateGraphViewport,
   type GraphPresentation,
@@ -151,7 +152,8 @@ export type {
   GraphEngineLayoutOptions,
   GraphStyleRules,
   GraphViewFilter,
-  GraphViewGroup
+  GraphViewGroup,
+  GraphViewProjection
 } from '@graphspotlight/engine'
 export type {
   GraphListConnection,
@@ -201,7 +203,7 @@ export {
   GraphSearchComponent,
   GraphStylePickerComponent
 } from './explore.js'
-export { getHideMenuItems } from '@graphspotlight/engine'
+export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,
@@ -430,6 +432,11 @@ export class GraphComponent {
    * a filter reveals nodes without a position.
    */
   readonly viewFilters = input<readonly GraphViewFilter<any, any>[]>()
+  /**
+   * Connects visible nodes that are linked through hidden ones. Pass
+   * `bridgeHiddenNodes()` for all of them.
+   */
+  readonly viewProjection = input<GraphViewProjection>()
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.
@@ -698,6 +705,7 @@ export class GraphComponent {
         this.theme(),
         this.styleRules(),
         this.viewFilters(),
+        this.viewProjection(),
         this.groups()
       ]
       untracked(() => {
@@ -1013,6 +1021,7 @@ export class GraphComponent {
     return {
       styleRules: this.shownRules(),
       edgeAnchors: this.edgeAnchors(),
+      viewProjection: this.viewProjection(),
       ...this.structure.update({
         viewFilters: this.viewFilters(),
         groups: this.groups(),
@@ -1298,13 +1307,12 @@ export class GraphComponent {
     const anew = !first && layoutChanged && hasNoPlaces(graph)
     try {
       if (this.appliedGraph !== graph) {
-        if (this.applied.viewFilters !== this.presentation().viewFilters) {
-          // Never run the old filters on the new graph, or the reverse. Data that is
-          // rejected here keeps both the old graph and its filters.
-          validateRawGraph(graph)
-          engine.setViewFilters([])
-          this.applied = { ...this.applied, viewFilters: undefined }
-        }
+        this.applied = clearViewForGraph(
+          engine,
+          this.applied,
+          this.presentation(),
+          graph
+        )
         if (preserve) {
           this.positionMemory.capture(engine.snapshot())
           if (this.awaitsLayout(graph)) needsLayout = true

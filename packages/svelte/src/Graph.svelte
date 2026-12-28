@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { skipInvalidEdges, validateRawGraph, type RawGraphInput } from '@graphspotlight/core'
+  import { skipInvalidEdges, type RawGraphInput } from '@graphspotlight/core'
   import {
     createNewNodeFollower,
     type GraphNewNodeFollower,
@@ -34,6 +34,7 @@
     onLayoutFit,
     getGraphLayers,
     reportFailedDataFilters,
+    clearViewForGraph,
     updateGraphPresentation,
     updateGraphViewport,
     withGroupBoxes,
@@ -172,6 +173,7 @@
     return {
       styleRules,
       edgeAnchors: props.edgeAnchors,
+      viewProjection: props.viewProjection,
       ...structure.update(props)
     }
   }
@@ -392,6 +394,7 @@
       theme,
       styleRules,
       viewFilters,
+      props.viewProjection,
       groups
     ]
     untrack(() => {
@@ -548,13 +551,7 @@
     let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
     try {
       if (appliedGraph !== graph) {
-        if (applied.viewFilters !== presentation().viewFilters) {
-          // Never run the old filters on the new graph, or the reverse. Data that is
-          // rejected here keeps both the old graph and its filters.
-          validateRawGraph(graph)
-          mounted.setViewFilters([])
-          applied = { ...applied, viewFilters: undefined }
-        }
+        applied = clearViewForGraph(mounted, applied, presentation(), graph)
         if (preserve) {
           positionMemory.capture(mounted.snapshot())
           if (awaitsLayout(graph)) needsLayout = true

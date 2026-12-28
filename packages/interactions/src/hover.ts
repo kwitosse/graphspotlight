@@ -25,28 +25,19 @@ export interface HoverStateUpdate {
   readonly changed: boolean
 }
 
-export const DEFAULT_HOVER_STATE: HoverState = freezeHoverState({
+export const DEFAULT_HOVER_STATE: HoverState = Object.freeze({
   hoveredNodeId: null,
   hoveredEdgeId: null
 })
 
 /** Creates a hover state for a node, an edge or nothing. */
 export function createHoverState(target: HoverTarget = null): HoverState {
-  if (target === null) {
-    return DEFAULT_HOVER_STATE
-  }
-
-  if (target.type === 'node') {
-    return freezeHoverState({
-      hoveredNodeId: target.nodeId,
-      hoveredEdgeId: null
-    })
-  }
-
-  return freezeHoverState({
-    hoveredNodeId: null,
-    hoveredEdgeId: target.edgeId
-  })
+  return target
+    ? Object.freeze({
+        hoveredNodeId: target.type === 'node' ? target.nodeId : null,
+        hoveredEdgeId: target.type === 'edge' ? target.edgeId : null
+      })
+    : DEFAULT_HOVER_STATE
 }
 
 export function hoverTargetFromPick(
@@ -56,7 +47,7 @@ export function hoverTargetFromPick(
     return {
       type: 'node',
       nodeId: pick.nodeId,
-      ...(pick.label === undefined ? {} : { label: pick.label })
+      ...(pick.label && { label: pick.label })
     }
   }
 
@@ -64,7 +55,7 @@ export function hoverTargetFromPick(
     return {
       type: 'edge',
       edgeId: pick.edgeId,
-      ...(pick.label === undefined ? {} : { label: pick.label })
+      ...(pick.label && { label: pick.label })
     }
   }
 
@@ -113,11 +104,4 @@ function isHoverStateChanged(
     previousState.hoveredNodeId !== nextState.hoveredNodeId ||
     previousState.hoveredEdgeId !== nextState.hoveredEdgeId
   )
-}
-
-function freezeHoverState(state: HoverState): HoverState {
-  return Object.freeze({
-    hoveredNodeId: state.hoveredNodeId,
-    hoveredEdgeId: state.hoveredEdgeId
-  })
 }

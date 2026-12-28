@@ -101,7 +101,11 @@ export type {
   EdgeAggregationSummary,
   EdgeAggregationReport
 } from './edge-aggregation.js'
-export { GraphViewProjectionError, projectionViewEdgeId } from './projection.js'
+export {
+  bridgeHiddenNodes,
+  GraphViewProjectionError,
+  projectionViewEdgeId
+} from './projection.js'
 export type {
   GraphViewProjection,
   GraphViewProjectionReport,
