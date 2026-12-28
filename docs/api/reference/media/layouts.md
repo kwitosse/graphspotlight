@@ -231,6 +231,31 @@ const { width, height } = engine.getViewport()
 const layout = createInitialLayout({ viewSize: { width, height } })
 ```
 
+### Bring nodes closer together
+
+The automatic layout leaves a lot of room. `compactness` goes from 0 (airy, the
+default) to 1 (compact). In a compact picture, nodes appear larger in the same
+view and never overlap, but more lines run behind them:
+
+```tsx
+<Graph graph={graph} layoutOptions={{ compactness: 0.5 }} />
+```
+
+It works the same in Vue, Svelte and Angular. To change it later, arrange the
+graph again:
+
+```ts
+await graphRef.current?.runLayout({ compactness: 1, animate: true })
+```
+
+In your own code, use `createInitialLayout({ compactness: 0.5 })`. A graph with
+1,000 nodes in clusters needs about a third of the area at 0.5 and a ninth at 1,
+with 2 and 12 % more crossings. Other layouts ignore `compactness` and have
+their own spacing options.
+<a href="/storybook/?path=/story/how-compact--closer-together" target="_self">Try it in Storybook</a>.
+
+### How it stays responsive
+
 The work is split into short slices on the main thread, so the page keeps
 responding. It needs no worker file. Above 2,000 nodes it merges neighbors into
 a smaller graph, arranges that, and undoes the merges step by step. At that

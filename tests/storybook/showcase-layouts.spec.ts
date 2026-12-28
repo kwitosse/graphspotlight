@@ -146,6 +146,19 @@ test('a changed plan loses its crossings while nobody uses it', async ({
   expect(await pixels()).not.toBe(before)
 })
 
+test('nodes grow when a picture gets compact', async ({ page }) => {
+  const { status } = await open(page, 'how-compact--closer-together')
+  const slider = page.getByRole('slider', { name: 'How compact' })
+  const width = async () =>
+    Number(/(\d+) pixels/.exec((await status.textContent()) ?? '')?.[1])
+  await expect.poll(width).toBeGreaterThan(0)
+  const airy = await width()
+  await slider.fill('1')
+  await expect.poll(width).toBeGreaterThan(1.5 * airy)
+  await slider.fill('0')
+  await expect.poll(width).toBeLessThan(1.3 * airy)
+})
+
 test('rules change where the steps of an order stand', async ({ page }) => {
   const { pixels, status } = await open(page, 'layer-rules--set-rules')
   await expect(status).toContainText('one straight line')

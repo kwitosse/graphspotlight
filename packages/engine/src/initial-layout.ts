@@ -106,7 +106,8 @@ export function startInitialLayout<NodeData, EdgeData>(
             groupKey: groupViewNodeId
           },
           // A part need not have the shape of the view.
-          options.nodeIds ? undefined : visibleSize()
+          options.nodeIds ? undefined : visibleSize(),
+          options.compactness
         )
         .run(input, context)
     }
