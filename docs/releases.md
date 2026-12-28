@@ -154,6 +154,10 @@ confirms the last command with two-factor authentication.
    `npm stage reject <stage-id>`. Never do this earlier: while `0.0.0-stage` is the
    only version, npm also removed the package after the rejection.
 
+`create-graphspotlight` has its own version and workflow, `publish-create.yml`. It
+installs the `latest` packages, so an alpha does not need a new version of it. For its
+first version, follow the same steps with that file name.
+
 If npm refuses one package, the run publishes all others that do not depend on it
 and then fails. Fix the cause and re-run only the failed job.
 

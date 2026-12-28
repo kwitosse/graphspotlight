@@ -1,7 +1,6 @@
 {
   "name": "create-graphspotlight",
   "version": "0.1.0",
-  "private": true,
   "description": "Starts a small app that draws an interactive graph, with React, Vue, Svelte, Angular or plain TypeScript",
   "keywords": [
     "graphspotlight",
