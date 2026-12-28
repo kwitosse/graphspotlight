@@ -262,3 +262,39 @@ export function createPlan({ quick }) {
   add('size', 'download', 'size', {})
   return cases
 }
+
+/** Rough seconds of a quick case on GitHub's runners. Others take one or two. */
+const SECONDS = {
+  browser: 11,
+  'browser-labels': 5,
+  labels: 6,
+  updates: 6,
+  cards: 12,
+  navigation: 21,
+  size: 4
+}
+
+/**
+ * Every case belongs to exactly one shard, and the shards take about as long as
+ * each other. Compare two versions only within the same shard and computer.
+ */
+export function selectShard(cases, shard) {
+  const [, index, count] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard) ?? []
+  if (!index || Number(index) > Number(count))
+    throw new RangeError('Expected a shard such as 1/3.')
+  const seconds = ({ area, options }) =>
+    (SECONDS[area] ?? 1.5) * (options.library?.endsWith('webgl') ? 3.5 : 1)
+  const shards = Array.from({ length: Number(count) }, () => ({
+    cases: new Set(),
+    seconds: 0
+  }))
+  for (const item of cases.toSorted((a, b) => seconds(b) - seconds(a))) {
+    const shortest = shards.reduce((best, other) =>
+      other.seconds < best.seconds ? other : best
+    )
+    shortest.cases.add(item)
+    shortest.seconds += seconds(item)
+  }
+  const selected = shards[Number(index) - 1].cases
+  return cases.filter((item) => selected.has(item))
+}
