@@ -10,7 +10,8 @@ node benchmarks/sota/run.mjs
 
 It writes `results/latest.json` (raw data) and `results/latest.md` (report). The
 full run takes about an hour, `--quick` about a minute. `--areas core,layout`
-limits the areas and `--own` skips the other libraries.
+limits the areas and `--own` skips the other libraries. `--shard 1/3` runs one
+of three parts, which pull requests measure on three computers at once.
 
 `SOTA_CHROMIUM=/path/to/chrome` picks a browser, `SOTA_CHANNEL=chrome` an
 installed one. `SOTA_HEADED=1` shows it, which real graphics cards may need.

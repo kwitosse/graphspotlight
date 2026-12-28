@@ -18,10 +18,15 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compare:
-    name: Quick benchmarks
+    name: Quick benchmarks (${{ matrix.shard }})
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each part measures both versions, so a slower runner affects both.
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,10 +53,12 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       # Taking turns spreads slow phases of the runner over both versions.
       - name: Measure
+        env:
+          SHARD: ${{ matrix.shard }}/3
         run: |
           for round in 1 2 3; do
-            node ../base/benchmarks/sota/run.mjs --quick --own --out "$RUNNER_TEMP/base-$round"
-            node benchmarks/sota/run.mjs --quick --own --out "$RUNNER_TEMP/head-$round"
+            node ../base/benchmarks/sota/run.mjs --quick --own --shard "$SHARD" --out "$RUNNER_TEMP/base-$round"
+            node benchmarks/sota/run.mjs --quick --own --shard "$SHARD" --out "$RUNNER_TEMP/head-$round"
           done
       - name: Compare
         run: |

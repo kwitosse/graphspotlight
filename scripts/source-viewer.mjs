@@ -1,6 +1,8 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises'
+import { availableParallelism } from 'node:os'
 import path from 'node:path'
 import { URL } from 'node:url'
+import { Worker } from 'node:worker_threads'
 import { createHighlighter } from 'shiki'
 import { transformerStyleToClass } from '@shikijs/transformers'
 import { siteIcons } from './site-icons.mjs'
@@ -35,21 +37,17 @@ export function sourceLanguage(file) {
   return 'text'
 }
 
-export async function writeSourceViewers({ siteRoot, manifest, revision }) {
-  const sourceRoot = path.join(siteRoot, 'source')
-  const files = (await listFiles(sourceRoot)).filter(
-    (file) => !file.endsWith(sourceViewerSuffix)
-  )
+/** Returns a function that reads a file and highlights it. */
+export async function createSourceHighlighter() {
   const highlighter = await createHighlighter({
     themes: ['github-light', 'github-dark'],
     langs: [...new Set(languages.values())]
   })
   const toClass = transformerStyleToClass({ classPrefix: 'sv-' })
-  for (const file of files) {
-    const relative = path.relative(sourceRoot, file).split(path.sep).join('/')
-    const text = await readFile(file, 'utf8')
-    const code = highlighter.codeToHtml(text.replace(/\n$/, ''), {
-      lang: sourceLanguage(relative),
+  return async (file) => {
+    const text = (await readFile(file, 'utf8')).replace(/\n$/, '')
+    const code = highlighter.codeToHtml(text, {
+      lang: sourceLanguage(file),
       themes: { light: 'github-light', dark: 'github-dark' },
       defaultColor: false,
       transformers: [
@@ -61,23 +59,69 @@ export async function writeSourceViewers({ siteRoot, manifest, revision }) {
         }
       ]
     })
+    return { code, lineCount: text.split('\n').length, css: toClass.getCSS() }
+  }
+}
+
+/** Highlighting takes most of the time, so every processor core helps. */
+async function highlightAll(files, write) {
+  // A class is named after its style, so all workers agree on the names.
+  const rules = new Set()
+  const queue = [...files]
+  await Promise.all(
+    Array.from(
+      { length: Math.min(availableParallelism(), files.length) },
+      async () => {
+        const worker = new Worker(
+          new URL('./source-viewer-worker.mjs', import.meta.url)
+        )
+        const failed = new Promise((_resolve, reject) =>
+          worker.once('error', reject)
+        )
+        try {
+          let css = ''
+          for (let file = queue.shift(); file; file = queue.shift()) {
+            const answer = new Promise((resolve) =>
+              worker.once('message', resolve)
+            )
+            worker.postMessage(file)
+            const result = await Promise.race([answer, failed])
+            css = result.css
+            await write(file, result)
+          }
+          for (const rule of css.match(/[^}]+\}/g) ?? []) rules.add(rule)
+        } finally {
+          await worker.terminate()
+        }
+      }
+    )
+  )
+  return [...rules].sort().join('')
+}
+
+export async function writeSourceViewers({ siteRoot, manifest, revision }) {
+  const sourceRoot = path.join(siteRoot, 'source')
+  const files = (await listFiles(sourceRoot)).filter(
+    (file) => !file.endsWith(sourceViewerSuffix)
+  )
+  const css = await highlightAll(files, async (file, { code, lineCount }) => {
+    const relative = path.relative(sourceRoot, file).split(path.sep).join('/')
     await writeFile(
       file + sourceViewerSuffix,
       renderSourcePage({
         relative,
         code,
-        lineCount: text.replace(/\n$/, '').split('\n').length,
+        lineCount,
         context: sourceContext(relative, manifest),
         revision
       })
     )
-  }
-  highlighter.dispose()
+  })
   await writeFile(
     path.join(siteRoot, sourceViewerStylesheet),
     (await readFile(new URL('./source-viewer.css', import.meta.url), 'utf8')) +
       '\n/* Generated token colors (github-light / github-dark). */\n' +
-      tokenCss(toClass.getCSS())
+      tokenCss(css)
   )
   await writeFile(
     path.join(siteRoot, sourceViewerScript),
