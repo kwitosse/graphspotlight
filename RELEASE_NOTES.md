@@ -7,13 +7,91 @@ workspace builds. See [project status](docs/project-status.md) and
 
 ## 0.1.0-alpha.8 (not published yet)
 
+**Default pictures change**
+
+Saved positions stay as they are. Graphs that are arranged for the first time can look
+different after the update:
+
+- The default layout crosses fewer edges in most graphs with up to 2,000 nodes. Large
+  trees gain the most.
+- The hierarchical layout crosses fewer edges and draws larger graphs with shorter edges
+  on less area. Graphs that cross no edges look as before.
+- Arrows on wide edges are wider than the line. A rule that highlights an edge with a
+  wider line also makes its arrow larger. `arrow: { size: 8 }` keeps the size.
+- Names no longer appear and vanish while the camera moves. Where nodes are crowded,
+  fewer names show than before.
+
+**Changed behavior**
+
+- Most graphs take longer in the hierarchical layout. In our measurements with 1,000
+  nodes it was about 30 to 90 % longer, for example 0.30 instead of 0.23 seconds.
+  Trees are much faster. `createBrowserWorkerHierarchicalLayout()` keeps the page
+  responsive meanwhile.
+- The button of a closed group or branch names the hidden nodes, for example
+  "Databases +5". Tests that look for the exact old name need an update. When a filter
+  hides some of its nodes, the button shows `+12/340`.
+- In a focused graph, letters jump to a node by its name. If your app uses single letters
+  as shortcuts there, call `preventDefault()` in your handler.
+- With `dragSelectedNodes`, Shift and an arrow key move the whole selection.
+- The page no longer scrolls when a person turns the wheel while holding a node or the
+  background.
+- The code for `regionSelection` loads when an app turns it on. A drag before it is there
+  selects nothing and reports a rejected region with the reason `loading`.
+- In large graphs, `optimizeModularity` can put some nodes in another group than before.
+
 **New**
 
-- Vue has `GraphResultList`, a list of search hits, a path or other results with
-  messages for screen readers. It works like the one for React. See
-  [Result list](docs/concepts/vue.md#result-list).
+- **Calm changes:** when new data changes little, the automatic layout moves only the
+  nodes near the change. A group opens where its closed node was.
+  `createInitialLayout()` does the same with `previousPositions`.
+- **Overview of very large graphs:** `createOverviewGroups` makes nested groups from your
+  own names or from the edges. `showAmount: true` shows how much a group holds.
+- **Search into closed groups:** `GraphSearch` and `GraphDetails` have `openGroups`.
+- **Editing:** `createEditCommands` has copy, cut, paste, duplicate, delete, select all,
+  undo and redo with keys that you can replace. Undo works again after a layout.
+- **Tools:** `createGraphInputModes` switches between a select tool, a hand tool and your
+  own. `selectBehind` selects what lies beneath, and `engine.pickAll(point)` lists it.
+- **Dragging:** `snapDrag` lines nodes up with their neighbors, equal gaps or a grid.
+  `panInertia` lets the graph glide on after a pan. Both are off by default.
+- **Edge routes:** `createObstacleRouter()` finds a way around nodes for nearly every
+  edge, also in large pictures. `ends: 'separate'` gives each edge its own place at a
+  node, and `fixedBends` keeps bends that a person has set.
+- **Hierarchical layout in a Worker:** `createBrowserWorkerHierarchicalLayout()`.
+  `findLayoutRuleConflicts()` names nodes for which a rule could not be kept.
+- **Keyboard:** Alt with the arrow keys walks along the connections of a node, and Shift
+  with Space selects a range. Translate the new `connectionDescription` of `itemList`.
+- **PDF pages:** `exportGraphPdf()` continues a large graph on several pages with
+  `pages: { format: 'a4' }`.
+- **Exports:** SVG and PDF files are sharper, show all labels of the whole graph and
+  accept `scale: 'fit'`.
+- **Vue, Svelte and Angular:** `Graph` takes `labels` and `visuals` like in React. Svelte
+  and Angular also report long presses and the steps of a region selection.
+- **Vue:** `GraphResultList` is a list of search hits, a path or other results with
+  messages for screen readers. See [Result list](docs/concepts/vue.md#result-list).
+- **Data that still loads:** `graph` can be `undefined` or `null`. The graph stays empty,
+  or keeps the last picture when data loads again. Messages about wrong data say what to
+  change.
+- **Hidden nodes:** `GraphHiddenNote` has `filtered` and also counts nodes that filters
+  take away.
 - A guide for [moving from Sigma.js](docs/migrations/sigma.md) converts the Graphology
   graph behind a view. Its example runs before and after the move.
+
+**Faster**
+
+- Hovering, selecting and dragging in large Canvas graphs repaint only what changes.
+- Single changes to a large graph no longer copy the whole graph.
+- WebGL draws many labels on the GPU.
+- Repeated paths and PageRank on the same data, and finding groups in large graphs, take
+  less time.
+
+**Fixed**
+
+- With `activation: 'background'` for region selection, a click on the background calls
+  the click handler and clears the selection.
+- The first drag with a finger selects a region, also when the app turned on
+  `regionSelection` just before.
+- Wrapped labels break where readers of Chinese, Japanese, Thai, Lao, Khmer and Burmese
+  expect it, and after the hyphen in names such as `payment-gateway`.
 
 ## 0.1.0-alpha.7
 
