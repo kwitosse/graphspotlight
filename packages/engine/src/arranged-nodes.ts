@@ -26,10 +26,18 @@ interface ArrangedNode {
   readonly position: Point | null
 }
 
+/** The pictures before groups opened. */
+export interface EarlierPictures {
+  /** Whether the groups are closed again, and nothing else moved since. */
+  canReturn(nodes: readonly { readonly key: string }[]): boolean
+}
+
 /** Remembers which nodes a layout placed in relation to each other. */
 export class ArrangedNodes {
   /** The latest layout that ran because the application chose none. */
   automaticLayout: { structure?: GraphStructure } | undefined
+  /** Set by the automatic layout once a group opened inside a picture. */
+  earlier: EarlierPictures | undefined
 
   private runs = new Map<string, number>()
   private run = 0
