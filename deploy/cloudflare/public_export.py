@@ -37,7 +37,7 @@ JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
 TEXT_SUFFIXES = (".js", ".html", ".txt", ".xml", ".svg", ".css", ".json", ".csv")
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
-SOCIAL_TAGS = 4402
+SOCIAL_TAGS = 4488
 SAMPLE_PDF = "eaba030d58ed91907cc5d7a26afd93be7188e4a7b098d4206911fd0b3b94356b"
 
 
@@ -102,9 +102,9 @@ def correct(original, origin, profile=None):
         files[compact.FEED] = feed
         # The current Storybook artifact step already removes upstream fonts.
         require(not any("nunito-sans-" in name for name in files), "Unexpected font file")
-        # Preserve official Markdown citations while hiding local source downloads.
+        # Hide local Markdown downloads. Links to GitHub are reviewed and stay visible.
         edit("preview-controls.css", 'a[href$=".md"], a[href*=".md#"]',
-             f'a:not([href="{compact.SIGMA_CHANGELOG}"])[href$=".md"], a[href*=".md#"]')
+             'a:not([href^="https://github.com/"])[href$=".md"], a[href*=".md#"]')
     else:
         for suffix in ("regular", "italic", "bold", "bold-italic"):
             del files[f"storybook/sb-common-assets/nunito-sans-{suffix}.woff2"]
@@ -192,7 +192,7 @@ def scan_markers(name, data, alpha=False):
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
-    require(len(inventory) == 240 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
+    require(len(inventory) == 264 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
             "Missing or modified license, notice or module list")
     entries = 0
     for name, data in inventory.items():
@@ -205,7 +205,7 @@ def audit(tree, pins):
     if pins.get("profile") == compact.PROFILE:
         compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
                                      tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
-        require(entries == 281, "Unexpected compact module count")
+        require(entries == 292, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
     # The site uses the reader's system fonts, so any font file is unreviewed.

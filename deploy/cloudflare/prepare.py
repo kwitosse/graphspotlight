@@ -61,7 +61,7 @@ def read_manifest(data, profile=None, *, preview_sha256=None):
                 and (name != compact.STATUS or profile == compact.PROFILE)
                 and name.casefold() != "docs/compare.html"
                 and (not name.casefold().startswith("docs/compare/") or
-                     (profile == compact.PROFILE and name in compact.COMPARE))
+                     (profile == compact.PROFILE and name in {*compact.COMPARE, compact.BENCHMARKS}))
                 and name not in {"storybook/coverage.json", "storybook/project.json", "source-viewer.js"},
                 f"Held path {name}")
         files[name] = sha
