@@ -501,6 +501,17 @@ describe('shortcuts for many labels', () => {
     }
   })
 
+  it('chooses the same labels while all nodes are at one point', () => {
+    const base = graph(400)
+    const now = {
+      ...base,
+      nodes: base.nodes.map((node, i) =>
+        i % 3 ? { ...node, position: { x: 0, y: 0 } } : node
+      )
+    }
+    expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
+  })
+
   it('sorts labels in the same order', () => {
     const random = generator(9)
     const weights = Array.from({ length: 500 }, () => ({

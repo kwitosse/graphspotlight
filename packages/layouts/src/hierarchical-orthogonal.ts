@@ -14,6 +14,7 @@ import {
   type RankedRouteOptions,
   type Spot
 } from './hierarchical-routes.js'
+import type { Work } from './slices.js'
 
 /** What a route accepts to save one sideways step, in world units. */
 const STEP_COST = 150
@@ -58,11 +59,11 @@ export interface OrthogonalRoutes {
  * direction, crosses over in the middle between two ranks and passes other
  * ranks through free gaps between the nodes.
  */
-export function routeOrthogonalEdges(
+export function* routeOrthogonalEdges(
   boxes: readonly RankedBox[],
   edges: readonly RankedEdge[],
   options: RankedRouteOptions
-): OrthogonalRoutes {
+): Work<OrthogonalRoutes> {
   const { horizontal, rankSpacing, edgeSpacing } = options
   const clearance = Math.min(MAX_CLEARANCE, edgeSpacing / 2)
   const rankClearance = Math.min(clearance, rankSpacing / 4)
@@ -83,6 +84,7 @@ export function routeOrthogonalEdges(
       half: (horizontal ? bodySize.height : bodySize.width) / 2
     })
   }
+  yield
   const ranks = collectRanks([...nodes.values()])
   const gaps = ranks.map(({ boxes: row }) => freeGaps(row))
   const spacing = Math.min(MAX_LANE_SPACING, edgeSpacing)
@@ -146,7 +148,8 @@ export function routeOrthogonalEdges(
   /** Where routes pass each rank, in order. */
   const used = ranks.map((): number[] => [])
   const trunks = ranks.map(() => new Map<string, Trunk>())
-  const planned = jobs.map((job) => {
+  yield
+  const plan = (job: (typeof jobs)[number]) => {
     const { edge, source, target, first, last, lane, alone } = job
     const start = source.center.across + lane
     const end = target.center.across + lane
@@ -164,7 +167,12 @@ export function routeOrthogonalEdges(
       }
     })
     return { ...job, places, steps, forward: direction > 0 }
-  })
+  }
+  const planned: ReturnType<typeof plan>[] = []
+  for (const job of jobs) {
+    yield
+    planned.push(plan(job))
+  }
 
   // The larger family of an edge decides whose line it joins.
   const families = new Map<string, number>()
@@ -230,7 +238,9 @@ export function routeOrthogonalEdges(
 
   // Ranks move apart where many lines share a gap.
   const shifts = [0]
-  const trackPlace = ranks.map((rank, gap) => {
+  const trackPlace: ((track: number) => number)[] = []
+  for (const [gap, rank] of ranks.entries()) {
+    yield
     const next = ranks[gap + 1]
     const room = next ? next.start - rank.end : rankSpacing - 2 * rankClearance
     const count = assignTracks([...trunks[gap].values()], spacing)
@@ -238,8 +248,9 @@ export function routeOrthogonalEdges(
     shifts.push(shifts[gap] + (next ? wanted - room : 0))
     const distance = Math.min(spacing, wanted / (count + 1))
     const middle = shifts[gap] + rank.end + wanted / 2
-    return (track: number) => middle + (track - (count - 1) / 2) * distance
-  })
+    trackPlace.push((track) => middle + (track - (count - 1) / 2) * distance)
+  }
+  yield
 
   const point = (along: number, across: number): Point =>
     horizontal ? { x: along, y: across } : { x: across, y: along }

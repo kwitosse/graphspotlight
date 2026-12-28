@@ -775,6 +775,11 @@ function createGraphAnalysisIndex<NodeData = unknown, EdgeData = unknown>(graph:
 // createOverviewGroups
 function createOverviewGroups<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, options?: OverviewGroupsOptions<N>): OverviewGroups;
 
+// createOverviewGroupsInSlices
+function createOverviewGroupsInSlices<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, options?: OverviewGroupsOptions<N> & {
+    readonly signal?: AbortSignal | undefined;
+}): Promise<OverviewGroups>;
+
 // createWeaklyConnectedComponents
 function createWeaklyConnectedComponents<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>): readonly (readonly GraphId[])[];
 

@@ -1,5 +1,6 @@
 import type { GraphSnapshot } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { runAtOnce, STEPS_IN_ONE_GO, type Work } from './slices.js'
 
 /** Neighbors of all nodes in compressed rows, each row in edge order. */
 export interface Arcs {
@@ -33,22 +34,33 @@ const cache = new WeakMap<
  * then only pay for the search. The lists of a store snapshot are frozen; other
  * lists could change unnoticed, so they are read every time.
  */
-export function readTopology({ nodes, edges }: TopologyInput): Topology {
+export function readTopology(input: TopologyInput): Topology {
+  return runAtOnce(readTopologyInTurns(input))
+}
+
+export function* readTopologyInTurns({
+  nodes,
+  edges
+}: TopologyInput): Work<Topology> {
   const known = cache.get(edges)
   if (known?.nodes === nodes) return known.topology
-  const topology = createTopology({ nodes, edges })
+  const topology = yield* createTopology({ nodes, edges })
   if (Object.isFrozen(nodes) && Object.isFrozen(edges))
     cache.set(edges, { nodes, topology })
   return topology
 }
 
-function createTopology({ nodes, edges }: TopologyInput): Topology {
+function* createTopology({ nodes, edges }: TopologyInput): Work<Topology> {
   const size = nodes.length
   const positions = new Map<string, number>()
-  for (let i = 0; i < size; i += 1) positions.set(nodes[i].key, i)
+  for (let i = 0; i < size; i += 1) {
+    if (i % STEPS_IN_ONE_GO === 0) yield
+    positions.set(nodes[i].key, i)
+  }
   const sources = new Int32Array(edges.length)
   const targets = new Int32Array(edges.length)
   for (let i = 0; i < edges.length; i += 1) {
+    if (i % STEPS_IN_ONE_GO === 0) yield
     const source = positions.get(edges[i].sourceKey) ?? -1
     const target = positions.get(edges[i].targetKey) ?? -1
     const complete = source !== -1 && target !== -1

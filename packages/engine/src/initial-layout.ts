@@ -15,6 +15,7 @@ import type {
   GraphEngineLayoutRun,
   GraphEngineScopedLayoutOptions
 } from './engine-options.js'
+import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphEngine } from './graph-engine.js'
 import type { EngineState } from './engine-state.js'
 import { holdPicture } from './layout-transition.js'
@@ -101,7 +102,7 @@ export function startInitialLayout<NodeData, EdgeData>(
             get groupPlaces() {
               return state.viewRuntime['syntheticPositions']
             },
-            sourceNodes: () => engine.store.snapshot().nodes,
+            nodePlace: (key) => engine.store.getNode(key)?.position,
             groupKey: groupViewNodeId
           },
           // A part need not have the shape of the view.
@@ -338,12 +339,15 @@ function concealGraph<NodeData, EdgeData>(
     (child): child is HTMLElement =>
       child.tagName === 'CANVAS' || child.hasAttribute('data-graphora-renderer')
   )
-  const owner = (runtime.concealment = {})
+  const owner = (runtime.concealment = {
+    skipped: runtime.concealment?.skipped === true
+  })
   for (const element of drawing) element.style.visibility = 'hidden'
   return () => {
     // A newer initial layout keeps the drawing hidden until it settles.
     if (runtime.concealment !== owner) return
     runtime.concealment = null
     for (const element of drawing) element.style.visibility = ''
+    if (owner.skipped) scheduleRenderIfMounted(runtime, 'layout')
   }
 }

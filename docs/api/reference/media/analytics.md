@@ -367,7 +367,8 @@ cores, bridges, spanning forests and grouping with NetworkX 3.7 on five graphs.
 
 ### Run a long analysis in a worker
 
-All functions block the page while they run. A snapshot can be sent to a worker
+All functions block the page while they run, except
+[createOverviewGroupsInSlices](./large-graphs.md#start-with-an-overview). A snapshot can be sent to a worker
 when the `data` of its nodes and edges can be copied, so without functions or
 DOM elements. Ending the worker cancels the analysis.
 

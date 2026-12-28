@@ -48,7 +48,10 @@ import {
   orderGroupedRanks,
   orderRanks
 } from './hierarchical-order.js'
-import { routeOrthogonalEdges } from './hierarchical-orthogonal.js'
+import {
+  routeOrthogonalEdges,
+  type OrthogonalRoutes
+} from './hierarchical-orthogonal.js'
 import { packParts, type PackablePart } from './hierarchical-packing.js'
 import {
   edgesLeadingBack,
@@ -56,7 +59,7 @@ import {
   readPreviousPicture,
   type PreviousPicture
 } from './hierarchical-previous.js'
-import { rankNodes } from './hierarchical-ranks.js'
+import { rankInTurns, rankNodes } from './hierarchical-ranks.js'
 import {
   routeRankedEdges,
   type RankedBox,
@@ -70,6 +73,7 @@ import {
   type HierarchicalRuleOptions,
   type NodeRules
 } from './hierarchical-rules.js'
+import { runAtOnce, runInSlices, type Work } from './slices.js'
 
 export const DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION = 'TB'
 export const DEFAULT_HIERARCHICAL_LAYOUT_RANK_SPACING = 80
@@ -207,6 +211,7 @@ export class HierarchicalLayout<
   constructor(options: HierarchicalLayoutOptions = {}) {
     this.options = normalizeHierarchicalLayoutOptions(options)
     this.capabilities = Object.freeze({
+      abortSignal: true,
       nodeGeometry: 'optional' as const,
       measuresNodes: true,
       edgeRoutes: true,
@@ -226,6 +231,31 @@ export class HierarchicalLayout<
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
   ): LayoutResult {
+    return runAtOnce(this.work(snapshot, context))
+  }
+
+  /**
+   * Returns the same result as `run`, and lets the page react to input and draw
+   * in between. The engine uses it.
+   */
+  async runInSlices(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): Promise<LayoutResult> {
+    // A class or an app that replaced `run` wants that one.
+    if (this.run !== HierarchicalLayout.prototype.run)
+      return this.run(snapshot, context)
+    return runInSlices(
+      this.work(snapshot, context),
+      context?.signal,
+      'The hierarchical layout was cancelled.'
+    )
+  }
+
+  private *work(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): Work<LayoutResult> {
     const { direction, groupDirections, keepOrder, center } = this.options
     const edgeGroups = findEdgeGroups(context?.groups, snapshot.edges)
     const turned = findTurnedGroups(
@@ -236,7 +266,7 @@ export class HierarchicalLayout<
       edgeGroups
     )
     if (context === undefined || turned.length === 0)
-      return this.place(snapshot, context)
+      return yield* this.place(snapshot, context)
     // As in every graph with open groups, nothing is packed or wrapped.
     const options: HierarchicalLayoutOptions = {
       ...this.options,
@@ -244,7 +274,7 @@ export class HierarchicalLayout<
       maxLayersPerRow: undefined,
       center: { x: 0, y: 0 }
     }
-    return arrangeTurnedGroups(snapshot, context, turned, edgeGroups, {
+    return yield* arrangeTurnedGroups(snapshot, context, turned, edgeGroups, {
       direction,
       center,
       follows:
@@ -256,18 +286,18 @@ export class HierarchicalLayout<
         ) !== undefined,
       defaultSize: 2 * UNMEASURED_NODE_RADIUS,
       inside: (input, inner, direction) =>
-        new HierarchicalLayout({ ...options, direction }).run(input, inner),
+        new HierarchicalLayout({ ...options, direction }).work(input, inner),
       around: (input, outer, details) =>
         new HierarchicalLayout(options).place(input, outer, details)
     })
   }
 
   /** Arranges the graph in one direction. */
-  private place(
+  private *place(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext,
     details?: BoxDetails
-  ): LayoutResult {
+  ): Work<LayoutResult> {
     const geometrySnapshot =
       context?.geometry === undefined
         ? undefined
@@ -285,6 +315,7 @@ export class HierarchicalLayout<
       return routeRequest === 'ignore' ? result : withRoutes(result, [])
     }
 
+    yield
     const groups = createGroupTree(context?.groups, snapshot.nodes)
     const labels = labelRoom(context?.labelSizes)
     const horizontal =
@@ -324,6 +355,7 @@ export class HierarchicalLayout<
       })
     }
 
+    yield
     const previous = this.options.keepOrder
       ? readPreviousPicture(
           context?.previousPositions,
@@ -339,20 +371,25 @@ export class HierarchicalLayout<
       groups === undefined && this.options.packComponents
         ? connectedParts(snapshot, rules?.together)
         : [snapshot]
-    const arranged = parts.map((part) =>
-      this.arrange(
-        part,
-        boxes,
-        labels.edges,
-        spreadsFans ? labels.nameHeights : undefined,
-        groups,
-        previous,
-        rules,
-        geometrySnapshot === undefined,
-        routeRequest !== 'ignore',
-        details
+    const arranged: ArrangedPart[] = []
+    for (const part of parts) {
+      yield
+      arranged.push(
+        yield* this.arrange(
+          part,
+          boxes,
+          labels.edges,
+          spreadsFans ? labels.nameHeights : undefined,
+          groups,
+          previous,
+          rules,
+          geometrySnapshot === undefined,
+          routeRequest !== 'ignore',
+          details
+        )
       )
-    )
+    }
+    yield
     const partGap = (this.options.nodeSpacing + this.options.rankSpacing) / 2
     if (previous !== undefined) placeLikeBefore(arranged, previous, partGap)
     else if (arranged.length > 1) packParts(arranged, partGap)
@@ -441,7 +478,7 @@ export class HierarchicalLayout<
   }
 
   /** Places connected nodes with Dagre and routes the edges between them. */
-  private arrange(
+  private *arrange(
     part: Part,
     nodeBoxes: ReadonlyMap<string, NodeBox>,
     labels: ReadonlyMap<string, LayoutSize>,
@@ -453,7 +490,7 @@ export class HierarchicalLayout<
     isUnmeasured: boolean,
     wantsRoutes: boolean,
     details: BoxDetails | undefined
-  ): ArrangedPart {
+  ): Work<ArrangedPart> {
     const { direction, rankSpacing, nodeSpacing, edgeSpacing } = this.options
     const { maxLeavesPerLayer, maxLayersPerRow } = this.options
     const horizontal = direction === 'LR' || direction === 'RL'
@@ -526,6 +563,7 @@ export class HierarchicalLayout<
       nodesep: nodeSpacing,
       edgesep: edgeSpacing
     })
+    yield
     for (const { key } of nodes) {
       const { width, height } = boxes.get(key)!
       const room = details?.rooms.get(key)
@@ -555,6 +593,7 @@ export class HierarchicalLayout<
       })
     )
     const fans = countLabeledEdges(edges, labels)
+    yield
     /**
      * How much the gap between two rows has to grow for a label that must stay
      * clear of the name below the upper node. Edges that meet at a node only
@@ -587,6 +626,7 @@ export class HierarchicalLayout<
       return distance - rankSpacing - (upper.height + lower.height) / 2
     }
     for (const edge of edges) {
+      yield
       // Dagre only knows edges between two layers.
       if (isLevel(edge)) continue
       const pair = directedPair(edge)
@@ -616,6 +656,7 @@ export class HierarchicalLayout<
       )
     }
 
+    yield
     if (groups !== undefined) nestGroups(graph, groups)
 
     const inputIndexes = new Map(
@@ -658,8 +699,8 @@ export class HierarchicalLayout<
           : {}
       )
     else if (nodes.length > 1)
-      layoutLayers(graph, {
-        rank: (ranked) => rankNodes(ranked, rankRules),
+      yield* layoutLayers(graph, {
+        rank: (ranked) => rankInTurns(ranked, rankRules),
         order: (ranked) =>
           orderRanks(ranked, inputIndex, previousPlace, orderRules)
       })
@@ -669,6 +710,7 @@ export class HierarchicalLayout<
       only.y = only.height / 2
     }
 
+    yield
     const mainPath =
       rules?.mainPath.filter((key) => inPart(key) !== undefined) ?? []
     const isMoved = groups !== undefined || mainPath.length > 1
@@ -720,6 +762,7 @@ export class HierarchicalLayout<
       })
     )
 
+    yield
     const diameter =
       2 * Math.min(UNMEASURED_NODE_RADIUS, nodeSpacing / 3, rankSpacing / 5)
     const unmeasured = { width: diameter, height: diameter }
@@ -783,22 +826,20 @@ export class HierarchicalLayout<
         edgeSpacing,
         moved: isMoved
       }
-      const route = (
+      const route = function* (
         ranked: readonly RankedBox[],
         between: readonly RankedEdge[],
         moved = isMoved
-      ) =>
-        isOrthogonal
-          ? routeOrthogonalEdges(ranked, between, { ...routeOptions, moved })
-          : {
-              routes: routeRankedEdges(ranked, between, {
-                ...routeOptions,
-                moved
-              }),
-              shift: () => 0
-            }
+      ): Work<OrthogonalRoutes> {
+        const options = { ...routeOptions, moved }
+        if (isOrthogonal)
+          return yield* routeOrthogonalEdges(ranked, between, options)
+        const routes = yield* routeRankedEdges(ranked, between, options)
+        return { routes, shift: () => 0 }
+      }
+      yield
       const rows = wrap
-        ? wrapRows(
+        ? yield* wrapRows(
             rankedBoxes,
             rankedEdges,
             (ranked, between) => route(ranked, between, true),
@@ -819,7 +860,7 @@ export class HierarchicalLayout<
           centers.set(key, { x: x + by.x, y: y + by.y })
         }
       } else if (wantsRoutes) {
-        const routed = route(rankedBoxes, rankedEdges)
+        const routed = yield* route(rankedBoxes, rankedEdges)
         routes = routed.routes
         for (const [key, { x, y }] of centers) {
           const shift = routed.shift(key)
@@ -846,6 +887,7 @@ export class HierarchicalLayout<
         ])
     }
 
+    yield
     if (hasBlocks) {
       const allRoutes = new Map(routes)
       for (const block of blocks) {

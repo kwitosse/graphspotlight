@@ -569,51 +569,39 @@ export function reconcileSyntheticInteraction<NodeData, EdgeData>(
   snapshot: GraphViewSnapshot<NodeData, EdgeData>
 ): void {
   const previous = runtime.syntheticInteractionMembership
-  const next: ReturnType<typeof collectSyntheticMembership> = isSourceOnlyView(
-    snapshot
-  )
+  const next: typeof previous = isSourceOnlyView(snapshot)
     ? new Map()
     : collectSyntheticMembership(snapshot.provenance)
-  const keep = (id: GraphId | null): boolean =>
-    id === null ||
-    !previous.has(String(id)) ||
-    previous.get(String(id)) === next.get(String(id))
   runtime.syntheticInteractionMembership = next
-  if (
-    [
-      ...runtime.interaction.selectedNodeIds,
-      ...runtime.interaction.selectedEdgeIds,
-      ...runtime.interaction.highlightedNodeIds,
-      ...runtime.interaction.highlightedEdgeIds,
-      runtime.interaction.focusedNodeId,
-      runtime.interaction.focusedEdgeId,
-      runtime.interaction.hoveredNodeId,
-      runtime.interaction.hoveredEdgeId,
-      runtime.interaction.draggingNodeId
-    ].some((id) => !keep(id))
-  )
-    runtime.interaction = mergeInteractionRenderState({
-      ...runtime.interaction,
-      selectedNodeIds: runtime.interaction.selectedNodeIds.filter(keep),
-      selectedEdgeIds: runtime.interaction.selectedEdgeIds.filter(keep),
-      highlightedNodeIds: runtime.interaction.highlightedNodeIds.filter(keep),
-      highlightedEdgeIds: runtime.interaction.highlightedEdgeIds.filter(keep),
-      focusedNodeId: keep(runtime.interaction.focusedNodeId)
-        ? runtime.interaction.focusedNodeId
-        : null,
-      focusedEdgeId: keep(runtime.interaction.focusedEdgeId)
-        ? runtime.interaction.focusedEdgeId
-        : null,
-      hoveredNodeId: keep(runtime.interaction.hoveredNodeId)
-        ? runtime.interaction.hoveredNodeId
-        : null,
-      hoveredEdgeId: keep(runtime.interaction.hoveredEdgeId)
-        ? runtime.interaction.hoveredEdgeId
-        : null,
-      draggingNodeId: keep(runtime.interaction.draggingNodeId)
-        ? runtime.interaction.draggingNodeId
-        : null
-    })
+  if (previous.size === 0) return
+  let lost = false
+  // Only a few items are selected or pointed at, so only those are compared.
+  const keep = (id: GraphId): boolean => {
+    const before = previous.get(String(id))
+    const now = next.get(String(id))
+    const isSame =
+      !before ||
+      before === now ||
+      (!!now && describeMembers(before) === describeMembers(now))
+    lost ||= !isSame
+    return isSame
+  }
+  const keepOne = (id: GraphId | null): GraphId | null =>
+    id !== null && keep(id) ? id : null
+  const { interaction } = runtime
+  const kept = {
+    ...interaction,
+    selectedNodeIds: interaction.selectedNodeIds.filter(keep),
+    selectedEdgeIds: interaction.selectedEdgeIds.filter(keep),
+    highlightedNodeIds: interaction.highlightedNodeIds.filter(keep),
+    highlightedEdgeIds: interaction.highlightedEdgeIds.filter(keep),
+    focusedNodeId: keepOne(interaction.focusedNodeId),
+    focusedEdgeId: keepOne(interaction.focusedEdgeId),
+    hoveredNodeId: keepOne(interaction.hoveredNodeId),
+    hoveredEdgeId: keepOne(interaction.hoveredEdgeId),
+    draggingNodeId: keepOne(interaction.draggingNodeId)
+  }
+  if (lost) runtime.interaction = mergeInteractionRenderState(kept)
 }
 
 function regionInteractionChanged(
@@ -667,39 +655,18 @@ function addPickProvenance<NodeData, EdgeData>(
   return picked
 }
 
-// View snapshots with unchanged topology share their provenance object, so
-// position-only refreshes reuse the membership instead of rescanning it.
-const syntheticMembershipCache = new WeakMap<
-  GraphViewSnapshot['provenance'],
-  ReadonlyMap<string, string>
->()
-
+/** What each closed group and each merged edge stands for. */
 export function collectSyntheticMembership(
   provenance: GraphViewSnapshot['provenance']
-): ReadonlyMap<string, string> {
-  const cached = syntheticMembershipCache.get(provenance)
-  if (cached !== undefined) return cached
-  const membership = new Map<string, string>()
-  for (const entries of [provenance.nodes, provenance.edges]) {
-    for (const entry of entries) {
-      if (entry.kind !== 'source')
-        membership.set(entry.visibleKey, syntheticMembership(entry))
-    }
-  }
-  syntheticMembershipCache.set(provenance, membership)
+): EngineState<unknown, unknown>['syntheticInteractionMembership'] {
+  const membership = new Map<string, ViewNodeProvenance | ViewEdgeProvenance>()
+  for (const entries of [provenance.nodes, provenance.edges])
+    for (const entry of entries)
+      if (entry.kind !== 'source') membership.set(entry.visibleKey, entry)
   return membership
 }
 
-function syntheticMembership(
+/** Leaves out sums, because these change without a change of the members. */
+const describeMembers = (
   provenance: ViewNodeProvenance | ViewEdgeProvenance
-): string {
-  // Metric refreshes change geometry/view identity, not the selected member set.
-  return provenance.kind === 'aggregate' && provenance.aggregation !== undefined
-    ? JSON.stringify({
-        kind: provenance.kind,
-        visibleKey: provenance.visibleKey,
-        sourceNodeKeys: provenance.sourceNodeKeys,
-        sourceEdgeKeys: provenance.sourceEdgeKeys
-      })
-    : JSON.stringify(provenance)
-}
+): string => JSON.stringify({ ...provenance, aggregation: undefined })

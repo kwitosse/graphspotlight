@@ -161,8 +161,8 @@ interface PictureNow {
     ArrangedNodes,
     'areMixed' | 'movedWithout' | 'earlier'
   >
-  /** All nodes, also those inside closed groups. */
-  readonly sourceNodes: () => LayoutInput['nodes']
+  /** Also for a node inside a closed group, but not for the group itself. */
+  readonly nodePlace: (key: string) => Point | null | undefined
   /** Where closed groups are, or were before they opened. */
   readonly groupPlaces: ReadonlyMap<string, Point | null>
   /** Handed over, because an import would split the first download. */
@@ -220,11 +220,9 @@ class PicturesBeforeOpening implements EarlierPictures {
 
   /** Whether each node is still where this layout has put it. */
   private isUntouched(): boolean {
-    const { groupPlaces, sourceNodes } = this.picture
-    const current = new Map(groupPlaces)
-    for (const { key, position } of sourceNodes()) current.set(key, position)
+    const { groupPlaces, nodePlace } = this.picture
     return [...this.now].every(([key, { x, y }]) => {
-      const place = current.get(key)
+      const place = nodePlace(key) ?? groupPlaces.get(key)
       return (
         place &&
         Math.abs(place.x - x) < SAME_PLACE &&

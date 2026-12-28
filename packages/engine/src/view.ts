@@ -14,12 +14,23 @@ import type {
 } from '@graphspotlight/renderer'
 import { followMembers, type GroupMemberPlaces } from './group-follow.js'
 import {
+  haveSameKeys,
+  indexGroups,
+  isSameList,
+  type GroupIndex
+} from './group-index.js'
+import {
   evaluateGrouping,
   groupViewNodeId,
   normalizeGrouping,
   type GraphViewGrouping,
+  type GroupedPicture,
   type GraphViewGroupSnapshot
 } from './grouped-view.js'
+import {
+  sourceEdgeProvenance,
+  sourceNodeProvenance
+} from './source-provenance.js'
 import type { Point, NodePositionUpdate } from '@graphspotlight/core'
 import {
   evaluateEdgeAggregation,
@@ -230,7 +241,9 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private edgeAggregation?: NormalizedAggregation<NodeData, EdgeData>
   private groupingRevision = 0
   private syntheticPositions = new Map<string, Point | null>()
-  private memberPlaces: GroupMemberPlaces = new Map()
+  private memberPlaces?: GroupMemberPlaces
+  private groupIndex?: GroupIndex
+  private lastPicture?: GroupedPicture<NodeData, EdgeData>
 
   constructor(
     source: GraphSnapshot<NodeData, EdgeData>,
@@ -346,22 +359,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     source: GraphSnapshot<NodeData, EdgeData>,
     grouping: GraphViewGrouping | undefined
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    this.assertActive()
-    this.latestSourceVersion = source.version
-    if (this.evaluating) return this.rejectReentrant(source.version)
-    const candidate = normalizeGrouping(grouping)
-    const result = this.evaluate({
-      source,
-      filters: this.filters,
-      grouping: candidate,
-      configurationChanged: true,
-      markStaleOnFailure: false
-    })
-    if (result.ok) {
-      this.grouping = candidate
-      this.groupingRevision++
-    }
-    return result
+    return this.setConfiguration(source, this.filters, grouping)
   }
 
   getConfiguration(): {
@@ -376,7 +374,8 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.assertActive()
     return Object.freeze({
       filters: Object.freeze([...this.filters]),
-      grouping: normalizeGrouping(this.grouping),
+      // Nobody can change it, so nobody needs a copy.
+      grouping: this.grouping,
       projection: this.projection,
       edgeAggregation: this.edgeAggregation,
       groupingRevision: this.groupingRevision,
@@ -402,7 +401,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.latestSourceVersion = source.version
     if (this.evaluating) return this.rejectReentrant(source.version)
     const candidateFilters = validateFilters(filters),
-      candidateGrouping = normalizeGrouping(grouping),
+      candidateGrouping = normalizeGrouping(grouping, this.grouping),
       candidateProjection =
         projection === undefined
           ? this.projection
@@ -492,9 +491,11 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
 
   applySyntheticPositions(updates: readonly NodePositionUpdate[]): void {
     this.assertActive()
-    const places = new Map(this.memberPlaces)
-    for (const update of updates) places.delete(String(update.id))
-    this.memberPlaces = places
+    if (this.memberPlaces) {
+      const groups = new Set(this.memberPlaces.groups)
+      for (const update of updates) groups.delete(String(update.id))
+      this.memberPlaces = { ...this.memberPlaces, groups }
+    }
     for (const update of updates)
       this.syntheticPositions.set(
         String(update.id),
@@ -645,18 +646,16 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         )
       }
 
-      const grouping = Object.prototype.hasOwnProperty.call(options, 'grouping')
-        ? options.grouping
-        : this.grouping
-      const projection = Object.prototype.hasOwnProperty.call(
-        options,
-        'projection'
-      )
-        ? options.projection
-        : this.projection
-      const aggregation = Object.hasOwn(options, 'edgeAggregation')
-        ? options.edgeAggregation
-        : this.edgeAggregation
+      const {
+        grouping,
+        projection,
+        edgeAggregation: aggregation
+      } = {
+        grouping: this.grouping,
+        projection: this.projection,
+        edgeAggregation: this.edgeAggregation,
+        ...options
+      }
       if (aggregation !== undefined && projection !== undefined)
         throw new GraphViewAggregationError(
           'unsupported',
@@ -689,16 +688,20 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
           ? undefined
           : evaluateProjection(options.source, nodes, edges, projection)
       if (projected) edges = projected.edges
+      this.groupIndex =
+        grouping && indexGroups(options.source, grouping, this.groupIndex)
       const followed =
         grouping === undefined
           ? undefined
           : followMembers(
               options.source,
+              this.groupIndex!,
               grouping,
               this.syntheticPositions,
               this.memberPlaces
             )
-      const grouped =
+      const isPlain = !aggregation && !projection
+      const picture =
         grouping === undefined
           ? undefined
           : evaluateGrouping(
@@ -706,6 +709,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
               nodes,
               edges,
               grouping,
+              this.groupIndex!,
               followed!.positions,
               aggregation === undefined
                 ? undefined
@@ -716,8 +720,10 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
               projected &&
                 new Map(
                   projected.provenance.map((path) => [path.visibleKey, path])
-                )
+                ),
+              isPlain ? this.lastPicture : undefined
             )
+      const grouped = picture?.view
       if (grouped !== undefined) {
         nodes = grouped.nodes
         edges = grouped.edges
@@ -727,37 +733,22 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
           ? aggregated
           : { report: grouped.aggregationReport }
       const previousSnapshot = this.requireCurrentSnapshot()
-      const projectionChanged =
-        (projected !== undefined ||
-          previousSnapshot.projectionReport !== undefined) &&
-        // With groups, a path can be part of a merged edge. The comparison of
-        // the whole provenance below notices its changes.
-        ((grouped === undefined &&
-          JSON.stringify(projected?.provenance ?? []) !==
-            JSON.stringify(
-              previousSnapshot.provenance.edges.filter(
-                (p) => p.kind === 'projection'
-              )
-            )) ||
-          JSON.stringify(projected?.report) !==
-            JSON.stringify(previousSnapshot.projectionReport))
-      const membershipChanged =
-        !hasSameMembership(previousSnapshot, nodes, edges) ||
-        (grouped !== undefined &&
-          JSON.stringify(grouped.provenance) !==
-            JSON.stringify(previousSnapshot.provenance)) ||
-        projectionChanged ||
-        ((summary !== undefined ||
-          previousSnapshot.edgeAggregationReport !== undefined) &&
-          ((aggregated !== undefined &&
-            JSON.stringify(aggregated.provenance) !==
-              JSON.stringify(
-                previousSnapshot.provenance.edges.filter(
-                  (p) => p.kind === 'aggregate' && p.aggregation !== undefined
+      const derived =
+        grouped?.provenance ?? (aggregated ?? projected)?.provenance
+      const hasChanged = () =>
+        !haveSameKeys(previousSnapshot.nodes, nodes) ||
+        !haveSameKeys(previousSnapshot.edges, edges) ||
+        (derived !== undefined &&
+          isDifferent(
+            derived,
+            grouped
+              ? previousSnapshot.provenance
+              : previousSnapshot.provenance.edges.filter(
+                  ({ kind }) => kind !== 'source'
                 )
-              )) ||
-            JSON.stringify(summary?.report) !==
-              JSON.stringify(previousSnapshot.edgeAggregationReport)))
+          )) ||
+        isDifferent(projected?.report, previousSnapshot.projectionReport) ||
+        isDifferent(summary?.report, previousSnapshot.edgeAggregationReport)
       const hasView =
         enabledFilters.length > 0 ||
         grouping !== undefined ||
@@ -766,9 +757,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       let nextViewVersion = this.viewVersion
       if (
         hasView &&
-        (nextViewVersion === 0 ||
-          options.configurationChanged ||
-          membershipChanged)
+        (nextViewVersion === 0 || options.configurationChanged || hasChanged())
       ) {
         nextViewVersion += 1
       }
@@ -788,6 +777,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       )
 
       this.viewVersion = nextViewVersion
+      this.lastPicture = isPlain ? picture : undefined
       if (followed !== undefined) {
         this.syntheticPositions = followed.positions
         this.memberPlaces = followed.places
@@ -879,7 +869,9 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.currentSnapshot = null
     this.state = null
     this.syntheticPositions.clear()
-    this.memberPlaces = new Map()
+    this.memberPlaces = undefined
+    this.groupIndex = undefined
+    this.lastPicture = undefined
   }
 }
 
@@ -962,7 +954,7 @@ function createViewSnapshot<NodeData, EdgeData>(
   // plain source provenance (both derived from keys alone) stay valid.
   const sameTopology =
     previous !== undefined &&
-    sameKeys(previous.nodes, frozenNodes) &&
+    haveSameKeys(previous.nodes, frozenNodes) &&
     sameEdgeTopology(previous.edges, frozenEdges)
   const sourceOnly =
     groupedProvenance === undefined &&
@@ -1072,26 +1064,6 @@ interface ProvenanceCell {
 }
 
 const provenanceCells = new WeakMap<GraphViewProvenance, ProvenanceCell>()
-const noKeys = Object.freeze([]) as readonly []
-
-function sourceNodeProvenance(key: InternalGraphId): ViewNodeProvenance {
-  return Object.freeze({
-    kind: 'source',
-    visibleKey: key,
-    sourceNodeKeys: Object.freeze([key] as const),
-    sourceEdgeKeys: noKeys
-  })
-}
-
-function sourceEdgeProvenance(key: InternalGraphId): ViewEdgeProvenance {
-  return Object.freeze({
-    kind: 'source',
-    visibleKey: key,
-    sourceNodeKeys: noKeys,
-    sourceEdgeKeys: Object.freeze([key] as const)
-  })
-}
-
 /** The entry of one visible node, without building the whole list for it. */
 export function visibleNodeProvenance(
   snapshot: GraphViewSnapshot,
@@ -1199,49 +1171,23 @@ interface AdjacencyCell<NodeData, EdgeData> {
 
 const adjacencyCells = new WeakMap<object, AdjacencyCell<unknown, unknown>>()
 
-function hasSameMembership<NodeData, EdgeData>(
-  previous: GraphViewSnapshot<NodeData, EdgeData>,
-  nodes: readonly GraphNode<NodeData>[],
-  edges: readonly GraphEdge<EdgeData>[]
-): boolean {
-  return sameKeys(previous.nodes, nodes) && sameKeys(previous.edges, edges)
+/** Whether two plain values differ. The same object needs no comparison. */
+function isDifferent(a: unknown, b: unknown): boolean {
+  return a !== b && JSON.stringify(a) !== JSON.stringify(b)
 }
 
-function sameKeys(
-  previous: readonly { readonly key: InternalGraphId }[],
-  next: readonly { readonly key: InternalGraphId }[]
-): boolean {
-  if (previous === next) return true
-  if (previous.length !== next.length) return false
-  // Most records are shared, and comparing them first skips reading each one.
-  for (let index = 0; index < next.length; index += 1)
-    if (
-      previous[index] !== next[index] &&
-      previous[index].key !== next[index].key
-    )
-      return false
-  return true
-}
-
-function sameEdgeTopology(
+const sameEdgeTopology = (
   previous: readonly GraphEdge<unknown>[],
   next: readonly GraphEdge<unknown>[]
-): boolean {
-  if (previous === next) return true
-  if (previous.length !== next.length) return false
-  for (let index = 0; index < next.length; index += 1) {
-    const before = previous[index]
-    const after = next[index]
-    if (
-      before !== after &&
-      (before.key !== after.key ||
-        before.sourceKey !== after.sourceKey ||
-        before.targetKey !== after.targetKey)
-    )
-      return false
-  }
-  return true
-}
+): boolean =>
+  isSameList(
+    previous,
+    next,
+    (a, b) =>
+      a.key === b.key &&
+      a.sourceKey === b.sourceKey &&
+      a.targetKey === b.targetKey
+  )
 
 function calculateBounds(
   nodes: readonly GraphNode<unknown>[]

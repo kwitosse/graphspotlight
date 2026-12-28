@@ -7,6 +7,7 @@ import {
   withoutContradictions,
   type RulePair
 } from './hierarchical-rules.js'
+import type { Work } from './slices.js'
 
 /** Edge visits that the search may take. This bounds its time on any device. */
 const MAX_WORK = 300_000
@@ -47,12 +48,12 @@ interface Candidate {
  *
  * An order in `rules` wins over both.
  */
-export function orderRanks(
+export function* orderRanks(
   graph: graphlib.Graph,
   inputIndex: (key: string) => number | undefined,
   previousPlace?: (key: string) => number | undefined,
   rules?: OrderRules
-): void {
+): Work {
   const keys: readonly string[] = graph.nodes()
   const indexes = new Map(keys.map((key, index) => [key, index]))
   const count = keys.length
@@ -72,6 +73,7 @@ export function orderRanks(
     const target = edge && inputIndex(edge.w)
     wanted[index] = own ?? target ?? count + index
   })
+  yield
   const above: Link[][] = keys.map(() => [])
   const below: Link[][] = keys.map(() => [])
   const edges: [number, number, number][] = []
@@ -84,6 +86,7 @@ export function orderRanks(
     edges.push([from, to, weight])
   }
 
+  yield
   /** Neighbors on the same rank. */
   const beside: number[][] | undefined =
     rules && rules.level.length > 0 ? keys.map(() => []) : undefined
@@ -106,11 +109,13 @@ export function orderRanks(
   }
   const fixed = new Set(pairs.flat().map(([a, b]) => a * count + b))
 
+  yield
   const place = new Int32Array(count)
   const inputOrder = Array.from({ length: count }, (_, index) => index).sort(
     (a, b) => wanted[a] - wanted[b] || a - b
   )
   for (const links of below) links.sort(([a], [b]) => wanted[a] - wanted[b])
+  yield
   let work = 0
   let random = 1
   if (previousPlace !== undefined) {
@@ -127,17 +132,15 @@ export function orderRanks(
       // From now on, the rules also have to respect the known order.
       pairs[at].push(...neighbors(rank.filter((node) => kept[node])))
     })
-    write(settle(improve(ranks, false)))
+    write(yield* settle(yield* improve(ranks, false)))
     return
   }
   const isFree = beside === undefined && fixed.size === 0
-  let best = improve(
-    firstOrder(inputOrder),
-    false,
-    isFree ? FIRST_SWEEPS : MAX_SWEEPS
-  )
+  const first = firstOrder(inputOrder)
+  yield
+  let best = yield* improve(first, false, isFree ? FIRST_SWEEPS : MAX_SWEEPS)
   if (isFree && best.crossings > 0) {
-    const ranks = findOrder({
+    const ranks = yield* findOrder({
       count,
       rankCount,
       rankOf,
@@ -145,15 +148,20 @@ export function orderRanks(
       edges,
       wanted
     })
+    yield
     remember(ranks)
     const crossings = countCrossings(ranks)
+    yield
     if (crossings < best.crossings) best = { ranks, crossings }
   } else
     // `findOrder` knows no rules, so more starts have to do.
     for (let start = 1; start <= MAX_STARTS; start++) {
       // One more start costs about as much as the ones so far.
       if (best.crossings === 0 || work + work / start > MAX_WORK) break
-      const found = improve(firstOrder(shuffle(inputOrder)), start % 2 === 1)
+      const found = yield* improve(
+        firstOrder(shuffle(inputOrder)),
+        start % 2 === 1
+      )
       if (found.crossings < best.crossings) best = found
     }
   const mirrored = {
@@ -167,11 +175,18 @@ export function orderRanks(
   const candidates = [best]
   if (fixed.size === 0 || countCrossings(mirrored.ranks) <= best.crossings)
     candidates.push(mirrored)
-  const chosen = candidates
-    .map(settle)
-    .map((ranks) => ({ ranks, turned: countTurned(ranks) }))
-    .reduce((a, b) => (b.turned < a.turned ? b : a))
-  write(chosen.ranks)
+  let chosen: readonly (readonly number[])[] = []
+  let fewest = Infinity
+  for (const candidate of candidates) {
+    yield
+    const settled = yield* settle(candidate)
+    yield
+    const turned = countTurned(settled)
+    if (turned >= fewest) continue
+    fewest = turned
+    chosen = settled
+  }
+  write(chosen)
 
   function write(ranks: readonly (readonly number[])[]): void {
     for (const rank of ranks)
@@ -212,13 +227,14 @@ export function orderRanks(
   }
 
   /** Sorts ranks by their neighbors, down and up, until nothing gets better. */
-  function improve(
+  function* improve(
     ranks: number[][],
     reverseTies: boolean,
     maxSweeps = MAX_SWEEPS
-  ): Candidate {
+  ): Work<Candidate> {
     remember(ranks)
     let crossings = countCrossings(ranks)
+    yield
     let found: Candidate = { ranks: ranks.map((rank) => [...rank]), crossings }
     let idle = 0
     for (
@@ -229,10 +245,12 @@ export function orderRanks(
       const down = sweep % 2 === 0
       const links = down ? above : below
       for (let step = 1; step < rankCount; step++) {
+        yield
         const rank = ranks[down ? step : rankCount - 1 - step]
         sortByNeighbors(rank, links, reverseTies && sweep % 4 >= 2)
       }
-      for (const rank of ranks) exchange(rank)
+      for (const rank of ranks) yield* exchange(rank)
+      yield
       crossings = countCrossings(ranks)
       if (crossings < found.crossings) {
         found = { ranks: ranks.map((rank) => [...rank]), crossings }
@@ -340,12 +358,13 @@ export function orderRanks(
   }
 
   /** Swaps neighbors in a rank as long as that removes crossings. */
-  function exchange(rank: number[], tieByInput = false): void {
+  function* exchange(rank: number[], tieByInput = false): Work {
     const sides = new Map(
       rank.map((node) => [node, [inOrder(above[node]), inOrder(below[node])]])
     )
     let improved = true
     for (let round = 0; improved && round < rank.length; round++) {
+      yield
       improved = false
       for (let at = 1; at < rank.length; at++) {
         const left = rank[at - 1]
@@ -398,10 +417,10 @@ export function orderRanks(
   }
 
   /** Puts siblings back into the order of the input where nothing crosses. */
-  function settle({ ranks }: Candidate): number[][] {
+  function* settle({ ranks }: Candidate): Work<number[][]> {
     const settled = ranks.map((rank) => [...rank])
     remember(settled)
-    for (const rank of settled) exchange(rank, true)
+    for (const rank of settled) yield* exchange(rank, true)
     return settled
   }
 

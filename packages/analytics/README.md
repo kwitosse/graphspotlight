@@ -38,7 +38,8 @@ Included helpers:
 - `optimizeModularity`: connected, seeded modularity communities (Louvain) with
   a resolution option and a score for how clear the groups are
 - `createOverviewGroups`: nested, closed groups that make a very large graph
-  readable when it opens
+  readable when it opens. `createOverviewGroupsInSlices` does the same without
+  stopping the page
 - `estimateBetweenness`: seeded, sampled node betweenness for large graphs
 - `createAnalysisStyles`: style rules and a legend from groups and node values
 - weighted PageRank with convergence diagnostics and dangling-node handling

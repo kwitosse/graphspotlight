@@ -43,7 +43,7 @@ import {
 import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
 import { hasFittedNodes } from './node-size.js'
-import { holdPicture } from './layout-transition.js'
+import { holdPicture, loadTurningPaths } from './layout-transition.js'
 import { createPartLayout } from './part-layout.js'
 import { holdPins, pinnedPlaces } from './pins.js'
 import { invalidateRegion } from './engine-position-work.js'
@@ -446,7 +446,13 @@ export async function executeLayout<NodeData, EdgeData>(
       throw new TypeError(
         `A layout must be an object such as createForceLayout(), not ${typeof layout === 'function' ? 'a function. Call it first' : typeof layout === 'string' ? JSON.stringify(layout) : 'an object without run()'}.`
       )
-    layoutPromise = Promise.resolve(layout.run(snapshot, context))
+    layoutPromise = Promise.resolve(
+      layout.runInSlices?.(snapshot, context) ?? layout.run(snapshot, context)
+    )
+    if (holds)
+      layoutPromise = Promise.all([layoutPromise, loadTurningPaths()]).then(
+        ([result]) => result
+      )
   } catch (error) {
     finishLayoutError(runtime, run, error)
     throw error

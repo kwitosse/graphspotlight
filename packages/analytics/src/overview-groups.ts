@@ -5,7 +5,8 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import { findGroups } from './modularity.js'
-import { readTopology, type Arcs } from './topology.js'
+import { runAtOnce, runInSlices, STEPS_IN_ONE_GO, type Work } from './slices.js'
+import { readTopologyInTurns, type Arcs } from './topology.js'
 
 export interface OverviewGroupsOptions<NodeData = unknown> {
   /**
@@ -65,13 +66,34 @@ interface Part {
  * Groups for a graph that is too large to read at once. Every level has few
  * groups, and opening one shows the groups or nodes inside. The same graph
  * always gets the same groups, whose ids stay the same as long as their names
- * or their most connected nodes do. Takes one to two seconds for 100,000 nodes and
- * can run in a worker.
+ * or their most connected nodes do. Takes about a second for 100,000 nodes, so
+ * use `createOverviewGroupsInSlices` on the page, or a worker.
  */
 export function createOverviewGroups<N = unknown, E = unknown>(
   graph: GraphSnapshot<N, E>,
   options: OverviewGroupsOptions<N> = {}
 ): OverviewGroups {
+  return runAtOnce(findOverviewGroups(graph, options))
+}
+
+/**
+ * The same groups as `createOverviewGroups`, found in short slices. The page
+ * reacts to input and draws in between, and it needs no worker. An aborted
+ * `signal` rejects with its reason.
+ */
+export function createOverviewGroupsInSlices<N = unknown, E = unknown>(
+  graph: GraphSnapshot<N, E>,
+  options: OverviewGroupsOptions<N> & {
+    readonly signal?: AbortSignal | undefined
+  } = {}
+): Promise<OverviewGroups> {
+  return runInSlices(findOverviewGroups(graph, options), options.signal)
+}
+
+function* findOverviewGroups<N, E>(
+  graph: GraphSnapshot<N, E>,
+  options: OverviewGroupsOptions<N>
+): Work<OverviewGroups> {
   const { groupBy = [], maxGroups = 24, maxGroupSize = 200, labels } = options
   if (
     !Array.isArray(groupBy) ||
@@ -83,35 +105,39 @@ export function createOverviewGroups<N = unknown, E = unknown>(
     invalid('maxGroupSize')
 
   const { nodes } = graph
-  const arcs = readTopology(graph).arcs('both')
+  const topology = yield* readTopologyInTurns(graph)
+  yield
+  const arcs = topology.arcs('both')
+  yield
   const groups: OverviewGroup[] = []
   const other = labels?.other ?? 'Other'
   const around =
     labels?.around ?? ((node) => `Around ${node.label ?? String(node.id)}`)
 
   /** Adds the parts of a group. Returns whether there were several. */
-  const divide = (
+  const divide = function* (
     members: readonly number[],
     level: number,
     path: readonly unknown[],
     hubs: ReadonlySet<number>
-  ): boolean => {
+  ): Work<boolean> {
     if (members.length <= maxGroupSize) return false
     const read = groupBy[level]
     const parts = read
       ? divideByName(members, (index) => read(nodes[index]), maxGroups)
-      : divideByEdges(members, arcs, maxGroups)
+      : yield* divideByEdges(members, arcs, maxGroups)
     if (parts.length < 2)
-      return read ? divide(members, level + 1, path, hubs) : false
-    for (const part of parts) add(part, level, path, hubs)
+      return read ? yield* divide(members, level + 1, path, hubs) : false
+    for (const part of parts) yield* add(part, level, path, hubs)
     return true
   }
-  const add = (
+  const add = function* (
     part: Part,
     level: number,
     path: readonly unknown[],
     hubs: ReadonlySet<number>
-  ): void => {
+  ): Work {
+    yield
     const hub =
       part.name === undefined && !part.rest
         ? findHub(part.nodes, arcs, hubs)
@@ -134,11 +160,11 @@ export function createOverviewGroups<N = unknown, E = unknown>(
     }
     groups.push(group)
     let divided = part.parts !== undefined
-    for (const inner of part.parts ?? []) add(inner, level, own, hubs)
+    for (const inner of part.parts ?? []) yield* add(inner, level, own, hubs)
     // Thousands of small leftovers would otherwise nest without end.
     const deepest = own.length > 2 && own.slice(-3).every((id) => id === null)
     if (!divided && !deepest)
-      divided = divide(
+      divided = yield* divide(
         part.nodes,
         level + 1,
         own,
@@ -151,7 +177,7 @@ export function createOverviewGroups<N = unknown, E = unknown>(
       )
     })
   }
-  divide(
+  yield* divide(
     nodes.map((_, index) => index),
     0,
     [],
@@ -232,21 +258,28 @@ function divideByName(
 }
 
 /** Groups with many edges inside. Small ones join the one they belong to most. */
-function divideByEdges(
+function* divideByEdges(
   members: readonly number[],
   { offsets, targets }: Arcs,
   maxGroups: number
-): Part[] {
-  const local = new Map(members.map((node, index) => [node, index]))
+): Work<Part[]> {
+  const local = new Map<number, number>()
+  for (const [index, node] of members.entries()) {
+    if (index % STEPS_IN_ONE_GO === 0) yield
+    local.set(node, index)
+  }
   const ends: number[] = []
-  members.forEach((node, index) => {
+  for (const [index, node] of members.entries()) {
+    if (index % STEPS_IN_ONE_GO === 0) yield
     for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
       const target = local.get(targets[i])
       // Both directions are listed. A loop connects nothing.
       if (target !== undefined && target > index) ends.push(index, target)
     }
-  })
-  const found = findGroups(members.length, ends)
+  }
+  yield
+  const found = yield* findGroups(members.length, ends)
+  yield
   const lists: number[][] = []
   const numbers = new Map<number, number>()
   members.forEach((node, index) => {
@@ -257,9 +290,11 @@ function divideByEdges(
       lists.push([node])
     }
   })
+  yield
   const links = lists.map(() => new Map<number, number>())
   const degrees = new Float64Array(lists.length)
   for (let i = 0; i < ends.length; i += 2) {
+    if (i % (2 * STEPS_IN_ONE_GO) === 0) yield
     const a = numbers.get(found[ends[i]])!
     const b = numbers.get(found[ends[i + 1]])!
     degrees[a] += 1
@@ -282,6 +317,7 @@ function divideByEdges(
   let left = lists.length
   const fits = () => left + (rest.length > 0 ? 1 : 0) <= maxGroups
   for (let size = 1; size < MIN_SIZE || !fits(); size += 1) {
+    yield
     for (const group of bySize.get(size) ?? []) {
       if (lists[group].length !== size) continue
       if (size >= MIN_SIZE && fits()) break

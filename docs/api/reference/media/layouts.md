@@ -499,9 +499,15 @@ that may be shared.
 
 ## Run the hierarchical layout in a Worker
 
-From about 500 nodes on, the hierarchical layout keeps the page busy for more
-than 50 ms. `createBrowserWorkerHierarchicalLayout()` takes the same options and
-gives the same picture, but computes it in a bundled module Worker:
+When the engine or a component runs it, the hierarchical layout works in short
+slices. The page can react and draw in between, also with thousands of nodes, and
+needs no Worker. `layout.run()` computes everything at once. If you call the
+layout yourself, use `await layout.runInSlices()` for the same picture in slices.
+Only an arrangement with open groups still runs in one go.
+
+To keep the work off the main thread, `createBrowserWorkerHierarchicalLayout()`
+takes the same options and gives the same picture, but computes it in a bundled
+module Worker:
 
 ```ts
 import { createBrowserWorkerHierarchicalLayout } from '@graphspotlight/layouts/browser'
@@ -511,8 +517,7 @@ const layout = createBrowserWorkerHierarchicalLayout({ direction: 'LR' })
 layout.dispose()
 ```
 
-In Chromium, a run with 1,000 nodes stopped the page for 8 ms at most, instead
-of the whole run. A new Worker starts for every run. With
+A new Worker starts for every run. With
 `ownership: 'shared'`, one Worker stays ready until `dispose()`.
 
 ## Run custom and incremental layouts in a Worker

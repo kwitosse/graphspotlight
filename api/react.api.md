@@ -240,6 +240,7 @@ interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
     readonly capabilities?: LayoutCapabilities;
     readonly configurationKey?: string | undefined;
     run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): LayoutResult | Promise<LayoutResult>;
+    runInSlices?(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): Promise<LayoutResult>;
 }
 
 // GraphLegend

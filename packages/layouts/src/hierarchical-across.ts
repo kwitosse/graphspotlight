@@ -1,4 +1,5 @@
 import { tighten } from './hierarchical-tighten.js'
+import type { Work } from './slices.js'
 
 /** A node with its place in a rank. */
 export interface PlacedNode {
@@ -37,11 +38,11 @@ interface Neighbors {
  * corner, and takes the middle of the inner two for every node. Where that
  * leaves long edges, their total length is made as small as possible instead.
  */
-export function placeAcross<Node extends PlacedNode>(
+export function* placeAcross<Node extends PlacedNode>(
   ranks: readonly (readonly Node[])[],
   links: readonly PlacedEdge<Node>[],
   { nodeGap, edgeGap }: AcrossOptions
-): void {
+): Work {
   const nodes = ranks.flat()
   const count = nodes.length
   const indexes = new Map(nodes.map((node, index) => [node, index]))
@@ -49,6 +50,7 @@ export function placeAcross<Node extends PlacedNode>(
   const to = Int32Array.from(links, ({ target }) => indexes.get(target)!)
   const above = groupBy(count, to, from)
   const below = groupBy(count, from, to)
+  yield
   const isDummy = Uint8Array.from(nodes, (node) => Number(node.isDummy))
   const half = Float64Array.from(nodes, ({ width }) => width / 2)
   const halfGap = Float64Array.from(
@@ -64,6 +66,7 @@ export function placeAcross<Node extends PlacedNode>(
   for (const downward of [true, false]) {
     const sorted = downward ? rows : [...rows].reverse()
     for (const leftward of [true, false]) {
+      yield
       const ordered = leftward
         ? sorted
         : sorted.map((row) => row.slice().reverse())
@@ -74,6 +77,7 @@ export function placeAcross<Node extends PlacedNode>(
     }
   }
   alignPictures(pictures, half)
+  yield
 
   const values = new Float64Array(4)
   nodes.forEach((node, index) => {
@@ -81,7 +85,7 @@ export function placeAcross<Node extends PlacedNode>(
     values.sort()
     node.x = (values[1] + values[2]) / 2
   })
-  shorten(nodes, rows, from, to, half, halfGap)
+  yield* shorten(nodes, rows, from, to, half, halfGap)
 }
 
 /** How much an edge resists a bend: at a node, next to one, and in between. */
@@ -94,14 +98,14 @@ const STRAIGHTNESS = [1, 2, 6]
 const WORTH_IT = 2 / 3
 
 /** Moves the nodes closer together when that makes the edges much shorter. */
-function shorten(
+function* shorten(
   nodes: readonly PlacedNode[],
   rows: readonly Int32Array[],
   from: Int32Array,
   to: Int32Array,
   half: Float64Array,
   halfGap: Float64Array
-): void {
+): Work {
   const x = Float64Array.from(nodes, (node) => node.x)
   const links = Array.from(from, (a, index) => {
     const b = to[index]
@@ -114,7 +118,8 @@ function shorten(
       0
     )
   const before = length()
-  tighten(
+  yield
+  yield* tighten(
     {
       count: nodes.length,
       links,

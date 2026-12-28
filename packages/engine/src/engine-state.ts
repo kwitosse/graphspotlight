@@ -35,6 +35,8 @@ import {
 import {
   type GraphFilterControl,
   type GraphViewSnapshot,
+  type ViewEdgeProvenance,
+  type ViewNodeProvenance,
   GraphViewRuntime
 } from './view.js'
 import { ArrangedNodes } from './arranged-nodes.js'
@@ -135,10 +137,10 @@ export class EngineState<NodeData, EdgeData> {
 
   viewRuntime!: GraphViewRuntime<NodeData, EdgeData>
 
-  syntheticInteractionMembership: ReadonlyMap<string, string> = new Map<
+  syntheticInteractionMembership: ReadonlyMap<
     string,
-    string
-  >()
+    ViewNodeProvenance | ViewEdgeProvenance
+  > = new Map()
 
   animation: GraphAnimationHandle | null = null
   cameraAnimationActive = false
@@ -255,7 +257,7 @@ export class EngineState<NodeData, EdgeData> {
 
   mountOwner: EngineMount | null = null
   /** Identifies the initial layout that currently hides the drawing. */
-  concealment: object | null = null
+  concealment: { skipped: boolean } | null = null
 
   readonly arrangedTogether = new ArrangedNodes()
 

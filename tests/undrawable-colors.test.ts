@@ -20,6 +20,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** The texts load on demand. */
+const textsLoaded = () => vi.dynamicImportSettled()
+
 /** Every method of a context, with only the results the renderer reads. */
 const canvas = () => {
   const context = new Proxy({} as Record<string, unknown>, {
@@ -65,31 +68,35 @@ function paint(style: object, times = 1) {
   renderer.destroy()
 }
 
-it('names a CSS variable once and says what to do about it', () => {
+it('names a CSS variable once and says what to do about it', async () => {
   paint({ fill: 'var(--brand-1)' }, 3)
+  await textsLoaded()
   expect(warn).toHaveBeenCalledTimes(1)
   expect(warn.mock.calls[0][0]).toMatch(
     /"var\(--brand-1\)".*getPropertyValue\("--brand-1"\)/
   )
 })
 
-it('names an invalid color once', () => {
+it('names an invalid color once', async () => {
   paint({ fill: 'red', stroke: 'bluu' }, 2)
+  await textsLoaded()
   expect(warn).toHaveBeenCalledTimes(1)
   expect(warn.mock.calls[0][0]).toContain('"bluu"')
 })
 
-it('warns for the WebGL renderer too, but once for both', () => {
+it('warns for the WebGL renderer too, but once for both', async () => {
   const resolve = createColorResolver(undefined)
   resolve('var(--brand-2)')
   resolve('rgb(1, 2, 3)')
   createColorResolver(undefined)('var(--brand-2)')
   paint({ fill: 'var(--brand-2)' })
+  await textsLoaded()
   expect(warn).toHaveBeenCalledTimes(1)
 })
 
-it('stays silent where the browser cannot check a color', () => {
+it('stays silent where the browser cannot check a color', async () => {
   vi.stubGlobal('CSS', undefined)
   paint({ fill: 'not-checked' })
+  await textsLoaded()
   expect(warn).not.toHaveBeenCalled()
 })

@@ -6,6 +6,7 @@ import type { graphlib } from '@dagrejs/dagre'
 import { describe, expect, it } from 'vitest'
 
 import { rankNodes } from '../packages/layouts/src/hierarchical-ranks.js'
+import { runAtOnce } from '../packages/layouts/src/slices.js'
 import {
   tighten,
   type TightenInput
@@ -103,7 +104,7 @@ describe('tighten', () => {
     for (let seed = 1; seed <= 400; seed += 1) {
       const { x, ...input } = createInput(seed)
       const before = lengthOf(input, x)
-      tighten(input, x)
+      runAtOnce(tighten(input, x))
       for (const { left, right, distance } of input.gaps)
         expect(x[right]! - x[left]!).toBeGreaterThan(distance - 1e-6)
       let best: number

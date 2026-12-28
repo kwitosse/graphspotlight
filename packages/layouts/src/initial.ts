@@ -9,7 +9,6 @@ import {
   type SimulationNodeDatum
 } from 'd3-force'
 
-import { createLayoutAbortError } from './abort-error.js'
 import {
   arrangeByDistance,
   buildNeighbors,
@@ -26,6 +25,7 @@ import { applyClusterForces, applyFlatForces } from './flat-forces.js'
 import { updateLocally } from './local-update.js'
 import { arrangeByMerging } from './multilevel-positions.js'
 import { alignWithPrevious } from './previous-positions.js'
+import { runInSlices } from './slices.js'
 import { fitShapeToView } from './view-shape.js'
 import {
   createForceLayout,
@@ -41,8 +41,6 @@ import type {
   LayoutSize
 } from './types.js'
 
-// Keeps a frame of 16 ms free for input and drawing on a typical device.
-const WORK_SLICE_MS = 10
 /** Room between the circles around two linked nodes. */
 const LINK_GAP = 22
 /** Room around a node that has its own size. */
@@ -173,7 +171,8 @@ export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
           previousPositions && { positions: previousPositions, changed },
           viewSize
         ),
-        context?.signal
+        context?.signal,
+        'The initial layout was cancelled.'
       )
     }
   })
@@ -745,36 +744,4 @@ function averageOf(values: ArrayLike<number>): number {
   let sum = 0
   for (let index = 0; index < values.length; index++) sum += values[index]!
   return sum / Math.max(1, values.length)
-}
-
-/** Runs the work, and lets the page do something else after every slice. */
-async function runInSlices<Result>(
-  work: Generator<void, Result>,
-  signal: AbortSignal | undefined
-): Promise<Result> {
-  let sliceEnd = performance.now() + WORK_SLICE_MS
-  for (;;) {
-    if (signal?.aborted)
-      throw createLayoutAbortError(
-        'The initial layout was cancelled.',
-        'cancelled'
-      )
-    const step = work.next()
-    if (step.done) return step.value
-    if (performance.now() < sliceEnd) continue
-    await nextTask()
-    sliceEnd = performance.now() + WORK_SLICE_MS
-  }
-}
-
-/** Browsers slow timers down in background tabs, but not messages. */
-function nextTask(): Promise<void> {
-  return new Promise((resolve) => {
-    const { port1, port2 } = new MessageChannel()
-    port1.onmessage = () => {
-      port1.close()
-      resolve()
-    }
-    port2.postMessage(null)
-  })
 }

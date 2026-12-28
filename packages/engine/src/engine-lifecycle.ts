@@ -191,7 +191,7 @@ export function destroy<NodeData, EdgeData>(
     errors.push(error)
   }
   runtime.viewRuntime.destroy()
-  runtime.syntheticInteractionMembership = new Map<string, string>()
+  runtime.syntheticInteractionMembership = new Map()
   runtime.styleEvaluation = null
   runtime.nodeMeasurements.clear()
   runtime.fittedNodes.clear()

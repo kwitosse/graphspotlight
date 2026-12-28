@@ -1,5 +1,7 @@
 import type { graphlib } from '@dagrejs/dagre'
 
+import { runAtOnce, type Work } from './slices.js'
+
 /** What the rank of a node depends on besides its edges. */
 export interface RankRules {
   /** Whether a key belongs to the graph itself. Dagre adds more nodes. */
@@ -18,7 +20,7 @@ export interface RankRules {
  * objects. With groups, that takes many seconds for 1,000 nodes. Here one walk
  * over the nodes is enough for a step.
  */
-export function rankNodes(graph: graphlib.Graph, rules?: RankRules): void {
+export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
   /** Nodes that have to share a rank count as one. */
   const keyOf = (key: string): string =>
     rules?.isNode(key) ? rules.layerOf(key) : key
@@ -79,7 +81,7 @@ export function rankNodes(graph: graphlib.Graph, rules?: RankRules): void {
 
   // The spanning tree. All its edges have no slack.
   const treeEdgesOf = keys.map((): number[] => [])
-  growTree()
+  yield* growTree()
 
   const walk = new Int32Array(count)
   /** Place of a node in the walk. Its subtree follows, up to its end. */
@@ -89,6 +91,7 @@ export function rankNodes(graph: graphlib.Graph, rules?: RankRules): void {
   const outflow = new Float64Array(count)
   let idleSteps = 0
   for (;;) {
+    yield
     walkTree()
     // The steepest step usually needs the fewest steps. After many steps that
     // move nothing, only the first one is sure not to run in a circle.
@@ -153,7 +156,7 @@ export function rankNodes(graph: graphlib.Graph, rules?: RankRules): void {
   }
 
   /** Connects all nodes. Moves the tree so far to reach the closest node. */
-  function growTree(): void {
+  function* growTree(): Work {
     const reached = new Uint8Array(count)
     const members: number[] = []
     const add = (first: number): void => {
@@ -174,6 +177,7 @@ export function rankNodes(graph: graphlib.Graph, rules?: RankRules): void {
     }
     add(0)
     while (members.length < count) {
+      yield
       let closest = -1
       for (let edge = 0; edge < from.length; edge++)
         if (
@@ -219,4 +223,9 @@ export function rankNodes(graph: graphlib.Graph, rules?: RankRules): void {
       end[parent] = Math.max(end[parent], end[node])
     }
   }
+}
+
+/** Gives the nodes their ranks without a break, as Dagre needs it. */
+export function rankNodes(graph: graphlib.Graph, rules?: RankRules): void {
+  runAtOnce(rankInTurns(graph, rules))
 }
