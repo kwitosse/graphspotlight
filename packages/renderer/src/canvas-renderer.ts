@@ -46,7 +46,9 @@ import type {
 } from './contract.js'
 import type { CameraScene } from './camera-scene.js'
 import {
+  CARD_LAYER,
   largeGraphTools,
+  MIN_CARD_ITEMS,
   MIN_REUSED_EDGES,
   MIN_VIEWPORT_RASTER_DRAWINGS,
   MIN_VIEWPORT_RASTER_ITEMS
@@ -71,7 +73,10 @@ import type {
   LabelPlacementOptions,
   LabelPlacementReport
 } from './label-placement.js'
-import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
+import {
+  freezeRenderSnapshot,
+  isPreparedRenderSnapshot
+} from './immutable-snapshot.js'
 import type { CanvasViewportRaster } from './viewport-raster.js'
 import {
   createSpatialScene,
@@ -609,28 +614,47 @@ export class SlimCanvasGraphRenderer<
       this.labelOptions.worldSize === undefined &&
       this.nativeEdgeStroke === undefined &&
       this.interactionNodeStroke === undefined &&
-      !this.layers.hasEnabledLayers() &&
+      !this.layers.hasEnabledLayers('canvas') &&
       isPreparedRenderSnapshot(snapshot)
-    if (
-      canMovePicture &&
-      this.lastNativePaint?.rasterEligible &&
-      (this.viewportRaster ??=
-        largeGraphTools()?.createViewportRaster())?.preview(
-        surface,
-        context,
-        this.lastNativePaint.snapshot,
-        snapshot,
-        () => this.invalidateLayers(),
-        true
-      )
-    )
-      return
-
-    this.viewportRaster?.clear()
     const metrics = (this.labelMetrics ??= new CanvasLabelMetricsCache(
       this.context,
       this.canvas
     ))
+    const drawn = this.lastNativePaint
+    if (canMovePicture && drawn?.rasterEligible) {
+      const raster = (this.viewportRaster ??=
+        largeGraphTools()?.createViewportRaster())
+      const repaint = () => this.invalidateLayers()
+      if (
+        this.layers.isEnabled(CARD_LAYER)
+          ? raster?.move(
+              surface,
+              drawn.snapshot,
+              snapshot,
+              ratio,
+              (target, viewport) =>
+                this.paintSnapshot(
+                  target,
+                  freezeRenderSnapshot({ ...snapshot, viewport }),
+                  { ratio, metrics }
+                ),
+              repaint
+            )
+          : raster?.preview(
+              surface,
+              context,
+              drawn.snapshot,
+              snapshot,
+              repaint,
+              true
+            )
+      ) {
+        this.layers.drawHtml(snapshot)
+        return
+      }
+    }
+
+    this.viewportRaster?.clear()
     const last = this.lastNativePaint
     const before =
       shown !== null && shown === last?.snapshot && !this.repaintAll
@@ -638,7 +662,9 @@ export class SlimCanvasGraphRenderer<
         : null
     this.repaintAll = false
     this.drawings = 0
-    let painted: ReturnType<typeof this.paintSnapshot>
+    let painted: ReturnType<
+      SlimCanvasGraphRenderer<NodeData, EdgeData>['paintSnapshot']
+    >
     let painting = false
     try {
       this.edgeFlow?.advance(frame)
@@ -686,7 +712,9 @@ export class SlimCanvasGraphRenderer<
         canMovePicture &&
         !painted.visuals?.moving.length &&
         (snapshot.nodes.length + snapshot.edges.length >=
-          MIN_VIEWPORT_RASTER_ITEMS ||
+          (this.layers.isEnabled(CARD_LAYER)
+            ? MIN_CARD_ITEMS
+            : MIN_VIEWPORT_RASTER_ITEMS) ||
           this.drawings >= MIN_VIEWPORT_RASTER_DRAWINGS)
     }
     let styleSample = painted.styles
