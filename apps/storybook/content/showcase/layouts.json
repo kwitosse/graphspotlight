@@ -40,6 +40,14 @@
     "search": "live data update stable hierarchical layered layout keepOrder previousPositions mental map relayout reorder swap add remove node"
   },
   {
+    "id": "tidy-up--quiet-moments",
+    "file": "TidyUp",
+    "task": "layout",
+    "title": "Tidy up in quiet moments",
+    "description": "Let a picture that keeps its order lose its crossings step by step while nobody uses it.",
+    "search": "live data update keepOrder crossings improve idle tidyWhenIdle createTidyLayout small animated steps order after many changes background"
+  },
+  {
     "id": "layer-rules--set-rules",
     "file": "LayerRules",
     "task": "layout",
