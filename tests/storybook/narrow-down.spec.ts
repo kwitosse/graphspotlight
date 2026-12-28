@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test'
+import { settledPixels } from '../e2e/support/canvas'
 
 const open = async (page: Page, story: string) => {
   const errors: string[] = []
@@ -70,6 +71,8 @@ test('hides, keeps a selection and undoes each step', async ({ page }) => {
   const list = graph.getByRole('listbox', { name: 'Nodes and edges' })
   const note = graph.getByRole('status').filter({ hasText: 'hidden' })
 
+  // The menu closes when the view moves, so the first fit has to be done.
+  await settledPixels(graph.locator('canvas').first())
   // The keyboard opens the menu at the firewall.
   await list.focus()
   await page.keyboard.press('ArrowDown')
