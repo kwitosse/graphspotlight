@@ -146,6 +146,13 @@ describe('tidyWhenIdle', () => {
   const pause = (ms: number) =>
     new Promise((resolve) => setTimeout(resolve, ms))
 
+  /** Storybook runs these tests too, and its `expect` cannot wait. */
+  async function until(isTrue: () => boolean) {
+    for (let waited = 0; waited < 20_000 && !isTrue(); waited += 10)
+      await pause(10)
+    expect(isTrue()).toBe(true)
+  }
+
   /** An engine whose picture people have tangled by hand. */
   async function withTangledEngine(
     check: (engine: GraphEngine, runs: string[]) => Promise<void>
@@ -188,14 +195,11 @@ describe('tidyWhenIdle', () => {
       withTangledEngine(async (engine, runs) => {
         const layout = createTidyLayout(keep, { maxMove: 2 })
         tidyWhenIdle(engine, { layout, idleMs: 5, animate: false })
-        await expect
-          .poll(
-            () =>
-              layout.report &&
-              layout.report.crossingsAfter === layout.report.crossingsBefore,
-            { timeout: 20_000 }
-          )
-          .toBe(true)
+        await until(
+          () =>
+            layout.report !== undefined &&
+            layout.report.crossingsAfter === layout.report.crossingsBefore
+        )
         expect(layout.report!.crossingsAfter).toBeLessThan(8)
         await pause(60)
         const count = runs.length
@@ -203,7 +207,7 @@ describe('tidyWhenIdle', () => {
         expect(runs).toHaveLength(count)
         // A new edge is a new reason to look.
         engine.store.addEdge({ id: 'new', source: 'n0', target: 'n19' })
-        await expect.poll(() => runs.length).toBeGreaterThan(count)
+        await until(() => runs.length > count)
       }),
     30_000
   )
@@ -244,7 +248,7 @@ describe('tidyWhenIdle', () => {
         idleMs: 5,
         onError: (error) => errors.push(error)
       })
-      await expect.poll(() => errors.length).toBe(1)
+      await until(() => errors.length === 1)
       await pause(40)
       expect(errors).toEqual([new Error('broken')])
       expect(() => tidyWhenIdle(engine, { layout, idleMs: -1 })).toThrow(
