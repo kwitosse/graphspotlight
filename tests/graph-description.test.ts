@@ -117,6 +117,20 @@ describe('attachGraphDescription', () => {
     expect(host.hasAttribute('aria-describedby')).toBe(false)
   })
 
+  it('waits until a graph in motion rests', async () => {
+    const text = vi.fn(() => 'text')
+    await start(services, { text })
+    expect(text).toHaveBeenCalledTimes(1)
+    for (const ids of [['mail'], ['api'], ['web'], ['lonely']]) {
+      engine.setHiddenItems({ nodeIds: ids, edgeIds: [] })
+      engine.render()
+      await settle(150)
+    }
+    expect(text).toHaveBeenCalledTimes(1)
+    await settle(500)
+    expect(text).toHaveBeenCalledTimes(2)
+  })
+
   it.each<[string, RawGraph, Partial<GraphSummary>]>([
     [
       'loops',

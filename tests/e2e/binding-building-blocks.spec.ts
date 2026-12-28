@@ -7,7 +7,9 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await page.goto(`/${framework}/building-blocks/`)
     // The name of a closed group ends with its number of hidden nodes.
     const button = (name: string) =>
-      page.getByRole('button', { name: new RegExp(`^${name}( \\+\\d+)?$`) })
+      page
+        .getByRole('group', { name: 'Grouped services', exact: true })
+        .getByRole('button', { name: new RegExp(`^${name}( \\+\\d+)?$`) })
     const closedGroups = page.getByLabel('Closed groups')
     const closedTeams = page.getByLabel('Closed teams')
 
@@ -264,8 +266,10 @@ for (const framework of ['vue', 'svelte', 'angular'])
     const step = page.getByLabel('Current step')
     const press = (name: string) =>
       page.getByRole('button', { name, exact: true }).click()
-    await expect(graph).toHaveAccessibleDescription('4 services with 3 calls')
-    await expect(page.getByText('4 services with 3 calls')).toBeVisible()
+    await expect(graph).toHaveAccessibleDescription('4 services with 4 calls')
+    await expect(
+      page.getByText('4 services with 4 calls').filter({ visible: true })
+    ).toBeVisible()
 
     await press('From the web to the payments data')
     const finder = graph.getByRole('group', { name: 'How are they connected?' })

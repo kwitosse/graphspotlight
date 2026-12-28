@@ -8,8 +8,12 @@ import type {
 import type { GraphEngine } from './graph-engine.js'
 import type { GraphViewSnapshot } from './view.js'
 
-/** A graph in motion changes with every frame. */
-const REFRESH_MS = 400
+/** The graph has come to rest. A dragged node changes it with every frame. */
+const REST_MS = 400
+/** A graph that never rests gets a new text this often. */
+const MOVING_MS = 5000
+/** Enough arrows to know where most of them point. */
+const MAX_ARROWS = 2000
 const MAX_CONNECTED = 3
 /** Below this many edges, a node does not stand out. */
 const MIN_CONNECTED = 3
@@ -40,6 +44,8 @@ export function createDescription<NodeData, EdgeData>(
   descriptions.set(engine, all)
   let timer: ReturnType<typeof setTimeout> | undefined
   let seen: unknown
+  let next: unknown
+  let waitsSince = 0
   let styled: unknown
   let active = true
 
@@ -59,10 +65,11 @@ export function createDescription<NodeData, EdgeData>(
   all.push(own)
 
   function write(): void {
+    clearTimeout(timer)
     timer = undefined
     const view = engine.getViewState()
     if (!active || view.status !== 'current' || !isFirst()) return
-    seen = view.snapshot
+    seen = next = view.snapshot
     try {
       const summary = summarize(engine, view.snapshot, findReadingDirection)
       const text = getOptions().text?.(summary) ?? describe(summary)
@@ -79,8 +86,13 @@ export function createDescription<NodeData, EdgeData>(
       if (surface?.contains(element!)) shown.paint(engine.getTheme())
     }
     const view = engine.getViewState()
-    if (view.status === 'current' && view.snapshot !== seen)
-      timer ??= setTimeout(write, REFRESH_MS)
+    if (view.status !== 'current' || view.snapshot === next) return
+    next = view.snapshot
+    const now = Date.now()
+    if (timer === undefined) waitsSince = now
+    else if (now - waitsSince > MOVING_MS) return
+    clearTimeout(timer)
+    timer = next === seen ? undefined : setTimeout(write, REST_MS)
   }
   const relink = () => {
     for (const description of all) description.link()
@@ -129,10 +141,8 @@ function summarize<NodeData, EdgeData>(
       node = parents[node] = parents[parents[node]!]!
     return node
   }
-  const leaving: number[][] = nodes.map(() => [])
   const arriving = new Int32Array(nodes.length)
-  const arrows: { from: Point; to: Point }[] = []
-  let hasArrows = false
+  const arrowEnds: number[] = []
   for (const { sourceKey, targetKey, directed } of edges) {
     const from = places.get(sourceKey)
     const to = places.get(targetKey)
@@ -142,12 +152,25 @@ function summarize<NodeData, EdgeData>(
     degrees[to]!++
     parents[partOf(from)] = partOf(to)
     if (!directed) continue
-    hasArrows = true
-    leaving[from]!.push(to)
+    arrowEnds.push(from, to)
     arriving[to]!++
-    const [start, end] = [nodes[from]!.position, nodes[to]!.position]
-    if (start && end) arrows.push({ from: start, to: end })
   }
+  const arrows: { from: Point; to: Point }[] = []
+  const every = Math.ceil(arrowEnds.length / 2 / MAX_ARROWS) * 2
+  for (let at = 0; at < arrowEnds.length; at += every) {
+    const from = nodes[arrowEnds[at]!]!.position
+    const to = nodes[arrowEnds[at + 1]!]!.position
+    if (from && to) arrows.push({ from, to })
+  }
+  // The targets of all arrows, those of one node next to each other.
+  const starts = new Int32Array(nodes.length + 1)
+  for (let at = 0; at < arrowEnds.length; at += 2) starts[arrowEnds[at]! + 1]!++
+  for (let node = 0; node < nodes.length; node++)
+    starts[node + 1]! += starts[node]!
+  const targets = new Int32Array(arrowEnds.length / 2)
+  const free = starts.slice()
+  for (let at = 0; at < arrowEnds.length; at += 2)
+    targets[free[arrowEnds[at]!]!++] = arrowEnds[at + 1]!
 
   let nodesWithoutEdges = 0
   const parts = new Set<number>()
@@ -171,7 +194,8 @@ function summarize<NodeData, EdgeData>(
   let last = -1
   for (const node of ready) {
     if (last < 0 || steps[node]! > steps[last]!) last = node
-    for (const next of leaving[node]!) {
+    for (let at = starts[node]!; at < starts[node + 1]!; at++) {
+      const next = targets[at]!
       if (previous[next]! < 0 || steps[node]! + 1 > steps[next]!) {
         steps[next] = steps[node]! + 1
         previous[next] = node
@@ -207,7 +231,7 @@ function summarize<NodeData, EdgeData>(
           ? 'down'
           : 'up',
     longestChain:
-      hasArrows && !hasLoops
+      arrowEnds.length > 0 && !hasLoops
         ? {
             from: nodeName(nodes[first]!),
             to: nodeName(nodes[last]!),
