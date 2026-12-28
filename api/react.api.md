@@ -191,9 +191,6 @@ interface GraphHistoryChange {
     readonly count: number;
 }
 
-// GraphHistoryComponent
-type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;
-
 // GraphHistoryPart
 type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
@@ -505,9 +502,6 @@ interface GraphPathFinderChange {
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
 }
-
-// GraphPathFinderComponent
-type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;
 
 // GraphPathFinderProps
 interface GraphPathFinderProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPathFinderOptions<EdgeData>, 'onError' | keyof GraphItemControlOptions> {
@@ -953,6 +947,12 @@ function useGraphView<NodeData = unknown, EdgeData = unknown>(): GraphRef<NodeDa
 type FromGraph<Data> = [
     Data
 ][Data extends unknown ? 0 : never];
+
+// GraphHistoryComponent
+type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;
+
+// GraphPathFinderComponent
+type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;
 
 // GraphTimelineComponent
 type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;

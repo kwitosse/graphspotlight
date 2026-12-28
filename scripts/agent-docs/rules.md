@@ -51,6 +51,12 @@
   `GraphStylePicker fields={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`
   inside `Graph`, with `fields` outside the component. It brings its legend. Angular has
   `graphspotlight-style-picker`.
+- To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
+  Do not write your own path search. For back and forward through opened groups, filters
+  and moves of the view, put `GraphHistory` inside. Angular has
+  `graphspotlight-path-finder` and `graphspotlight-history`.
+- `Graph` already describes itself to screen readers in English. To translate that text,
+  pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put
   `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
   `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.

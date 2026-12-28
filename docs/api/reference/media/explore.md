@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a filter for values and number ranges, hidden nodes with undo, colors by data, details, a popover and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a filter for values and number ranges, hidden nodes with undo, colors by data, details, paths, a history and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -15,6 +15,9 @@ you need:
 | `GraphFilter`       | Switch values in your data off, or keep a range of numbers |
 | `GraphStylePicker`  | Choose what colors and sizes show, with a legend           |
 | `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all   |
+| `GraphPathFinder`   | Pick two nodes and see how they are connected              |
+| `GraphHistory`      | Go back and forward through everything they did            |
+| `GraphDescription`  | Read the graph in a few sentences                          |
 | `GraphDetails`      | Read the data and the neighbors of the selected node       |
 | `GraphPopover`      | Read or use your own content right at a node or edge       |
 | `GraphContextMenu`  | Open your entries with a right click or a long press       |
@@ -83,7 +86,8 @@ components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
 `graphspotlight-popover`, `graphspotlight-context-menu`,
 `graphspotlight-neighborhood`, `graphspotlight-style-picker`,
-`graphspotlight-hidden-note` and `graphspotlight-loading`.
+`graphspotlight-hidden-note`, `graphspotlight-path-finder`,
+`graphspotlight-history`, `graphspotlight-description` and `graphspotlight-loading`.
 
 ## Search
 
@@ -342,13 +346,14 @@ export function Lineage() {
 }
 ```
 
-| Option      | What it does                                                                        |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `nodeId`    | The node in the middle. `null` shows the whole graph again.                         |
-| `steps`     | How many edges to follow. Defaults to 1. `Infinity` follows them to the end.        |
-| `direction` | `out` finds what the node leads to, `in` what leads to it. Defaults to `both`.      |
-| `others`    | `hide` removes everything else from view, `fade` keeps it pale. Defaults to `hide`. |
-| `fitToView` | Moves the camera to the neighborhood, and back at the end. Defaults to true.        |
+| Option          | What it does                                                                        |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `nodeId`        | The node in the middle. `null` shows the whole graph again.                         |
+| `steps`         | How many edges to follow. Defaults to 1. `Infinity` follows them to the end.        |
+| `direction`     | `out` finds what the node leads to, `in` what leads to it. Defaults to `both`.      |
+| `others`        | `hide` removes everything else from view, `fade` keeps it pale. Defaults to `hide`. |
+| `fitToView`     | Moves the camera to the neighborhood, and back at the end. Defaults to true.        |
+| `onFocusChange` | A `GraphHistory` went to another neighborhood. Keep it in your state.               |
 
 Edges without `directed: true` count in both directions. Nodes keep their places,
 and at the end the camera returns to where it was.
@@ -363,6 +368,163 @@ A graph can have one neighborhood. With `fade`, a highlight from
 `highlightNeighbors` or `highlight` comes first.
 <a href="../../storybook/?path=/story/react-building-blocks--neighborhood" target="_self">Try
 the steps and directions in Storybook</a>.
+
+## Find the path between two nodes
+
+`GraphPathFinder` is a button with a panel. People click two nodes in the graph, or
+type their names, and see how they are connected. Everything else fades:
+
+```tsx
+import { Graph, GraphPathFinder } from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'payments', label: 'Payments' }
+  ],
+  edges: [
+    { id: 'a', source: 'web', target: 'orders', directed: true },
+    { id: 'b', source: 'orders', target: 'payments', directed: true }
+  ]
+}
+
+export function CallPaths() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphPathFinder direction="out" maxSteps={6} />
+    </Graph>
+  )
+}
+```
+
+The shortest path comes first, and two buttons lead through the others. The list below
+names every node on the way. If there is no path, the panel says why: nothing connects
+the two, the shortest one has too many steps, it only leads against the arrows, or a
+filter hides a part of it.
+
+A path into a closed group leads to that group, and the list names the node and the
+group. With `openGroups`, a press on the node opens the group.
+
+| Option                 | What it does                                                          |
+| ---------------------- | --------------------------------------------------------------------- |
+| `sourceId`, `targetId` | The two ends. A new value opens the panel.                            |
+| `direction`            | `out` follows the arrows, `in` goes against them. Defaults to `both`. |
+| `weight`               | What an edge costs, a number from 0. The least sum then wins.         |
+| `formatWeight`         | Text for the sum, such as `12 ms`                                     |
+| `maxSteps`             | Most edges in a path. No limit by default.                            |
+| `maxPaths`             | Most paths to go through. Defaults to 10.                             |
+| `fitToView`            | Moves the camera to each path. Defaults to true.                      |
+| `openGroups`           | A press on a node of the path opens the closed groups around it       |
+| `defaultOpen`          | Shows the panel from the start                                        |
+| `onPathChange`         | Reports `{ sourceId, targetId, path }`. `path` is null without one.   |
+| `labels`               | Translates the texts                                                  |
+
+Define `weight` outside the component, because a new function searches again. A ref has
+`open({ sourceId, targetId })` and `close()`, for example for a menu entry. A graph can
+have one path finder. It follows what filters leave visible. The search runs in the
+page, so in graphs with 100,000 nodes it can take one or two seconds.
+<a href="../../storybook/?path=/story/react-building-blocks--find-path" target="_self">Try
+it in Storybook</a>.
+
+For paths without a panel, use `findPaths` of the [analysis](./analytics.md) package.
+
+## Go back and forward
+
+`GraphHistory` adds two arrows and a list of steps. A step is what a person did: opened a
+group, set a filter, focused on a node, found a path, hid something, selected something
+or moved the view.
+
+```tsx
+<GraphHistory />
+```
+
+Small moves of the camera belong to the step before them. After going back, something
+new replaces the later steps. With the focus on the graph, the keys `<` and `>` do the
+same as the arrows.
+
+| Option            | What it does                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `parts`           | What makes a step: `groups`, `filter`, `focus`, `path`, `hidden`, `selection` and `camera`. All by default. Read once. |
+| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                    |
+| `keys`            | `false` turns the two keys off                                                                                         |
+| `defaultState`    | Steps that you stored                                                                                                  |
+| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                         |
+| `labels`          | Translates the texts. `step` names a step in your words.                                                               |
+
+If your app keeps the closed groups, the selection or the neighborhood in its own state,
+it hears about each step through the event that it already uses, such as
+`onCollapsedGroupsChange` or `onFocusChange`.
+
+The history does not touch your data or the places of nodes. The undo of a
+[graph editor](./editing.md) stays independent of it.
+
+A ref has `back()`, `forward()`, `goTo(index)`, `clear()`, `getState()` and `setState()`.
+The state is plain JSON, so you can store it next to a
+[saved view](../concepts/saved-views.md). Restore the saved view first, then the steps:
+
+```ts
+history.setState(stored)
+// Shows the graph as it was in that step.
+history.goTo(stored.current)
+```
+
+<a href="../../storybook/?path=/story/react-building-blocks--exploration-history" target="_self">Try
+it in Storybook</a>.
+
+## Describe the graph in words
+
+`Graph` gives screen readers a short text with its name. You do not have to add
+anything:
+
+> 8 nodes and 7 edges. 1 group: Coast (2 nodes). Most connected: Millbrook (3 edges),
+> Easton (3 edges). Most arrows point right. The longest chain has 5 steps, from
+> Springwell to Sandy Bay.
+
+The text follows filters, groups and new data. To show it to everyone, add
+`GraphDescription`. This one stands below the graph:
+
+```tsx
+import { Graph, GraphDescription, type GraphRef } from '@graphspotlight/react'
+import { useState } from 'react'
+
+const graph = {
+  nodes: [
+    { id: 'spring', label: 'Spring' },
+    { id: 'sea', label: 'Sea' }
+  ],
+  edges: [{ id: 'river', source: 'spring', target: 'sea', directed: true }]
+}
+
+export function River() {
+  const [view, setView] = useState<GraphRef | null>(null)
+  return (
+    <>
+      <Graph graph={graph} style={{ height: 480 }} onReady={setView} />
+      <GraphDescription view={view} />
+    </>
+  )
+}
+```
+
+To write the text yourself, for example in another language, pass a function as `text`.
+It gets the numbers and names:
+
+```tsx
+<Graph
+  graph={graph}
+  style={{ height: 480 }}
+  description={{
+    text: ({ nodeCount, edgeCount }) =>
+      `${nodeCount} Orte und ${edgeCount} Flüsse.`
+  }}
+/>
+```
+
+`GraphDescription` has the same `text`. Pass `description={false}` to `Graph` for no
+text.
+<a href="../../storybook/?path=/story/react-building-blocks--describe-graph" target="_self">Try
+it in Storybook</a>.
 
 ## Details
 
@@ -489,7 +651,8 @@ it with 3,000 nodes</a>.
 
 ## Place them yourself
 
-`GraphSearch`, `GraphFilter`, `GraphStylePicker` and `GraphHiddenNote` take a corner as
+`GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphHiddenNote`, `GraphPathFinder`,
+`GraphHistory` and `GraphDescription` take a corner as
 `position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
 the style `{ zIndex: 102 }`, so that an open list covers the details.
@@ -504,11 +667,14 @@ an adapted example</a>.
 ```ts
 import {
   attachGraphContextMenu,
+  attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
   attachGraphHiddenNote,
+  attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker
@@ -520,6 +686,8 @@ const filterElement = document.querySelector<HTMLElement>('#filter')!
 const detailsElement = document.querySelector<HTMLElement>('#details')!
 const noteElement = document.querySelector<HTMLElement>('#note')!
 const pickerElement = document.querySelector<HTMLElement>('#picker')!
+const pathElement = document.querySelector<HTMLElement>('#path')!
+const historyElement = document.querySelector<HTMLElement>('#history')!
 
 const removeSearch = attachGraphSearch(searchElement, engine)
 attachGraphFilter(filterElement, engine, {
@@ -530,6 +698,10 @@ attachGraphHiddenNote(noteElement, engine)
 attachGraphStylePicker(pickerElement, engine, {
   fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
 })
+attachGraphPathFinder(pathElement, engine)
+attachGraphHistory(historyElement, engine)
+// Without an element, only screen readers get the text.
+attachGraphDescription(null, engine)
 attachGraphContextMenu(engine, { items: () => [] })
 attachGraphNeighborhood(engine, { nodeId: 'orders', steps: 2 })
 
@@ -549,4 +721,6 @@ options. To place an element of your own, `engine.getItemPlace({ type: 'node', i
 returns where a node and its name are on screen. The parts set the inline style of their element, so put margins on a
 wrapper.
 <a href="../../storybook/?path=/story/react-building-blocks--explore-without-react" target="_self">Open
-the example without React</a>.
+the example without React</a>, or
+<a href="../../storybook/?path=/story/react-building-blocks--paths-and-history-without-react" target="_self">the
+one with paths and a history</a>.

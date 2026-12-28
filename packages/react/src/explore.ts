@@ -534,7 +534,10 @@ export interface GraphHistoryRef {
   back(): boolean
   /** Returns false when there is no later step. */
   forward(): boolean
-  /** Goes to the step with this place in the list. */
+  /**
+   * Goes to the step with this place in the list. The current one shows the graph
+   * as it was in this step, for example after `setState`.
+   */
   goTo(index: number): boolean
   /** Null while there is no graph. */
   getState(): GraphHistoryState | null

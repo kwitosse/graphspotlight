@@ -786,7 +786,10 @@ export class GraphHistoryComponent {
     return this.handle()?.forward() ?? false
   }
 
-  /** Goes to the step with this place in the list. */
+  /**
+   * Goes to the step with this place in the list. The current one shows the graph
+   * as it was in this step, for example after `setState`.
+   */
   goTo(index: number): boolean {
     return this.handle()?.goTo(index) ?? false
   }

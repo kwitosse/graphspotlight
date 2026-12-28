@@ -13,19 +13,23 @@ import {
   GraphContextMenu,
   GraphControls,
   GraphLegend,
+  GraphDescription,
   GraphDetails,
   GraphFilter,
   GraphHiddenNote,
+  GraphHistory,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
+  GraphPathFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
   GraphTimeline,
   type GraphContextMenuProps,
   type GraphControlsProps,
+  type GraphDescriptionProps,
   type GraphDetailsProps,
   type GraphEngineContext,
   type GraphLegendItem,
@@ -35,6 +39,9 @@ import {
   type GraphFilterExports,
   type GraphFilterProps,
   type GraphHiddenNoteProps,
+  type GraphHistoryExports,
+  type GraphHistoryProps,
+  type GraphId,
   type GraphItem,
   type GraphLoadingProps,
   type GraphMenuTarget,
@@ -42,6 +49,8 @@ import {
   type GraphNeighborhoodProps,
   type GraphPanelPosition,
   type GraphPanelProps,
+  type GraphPathFinderExports,
+  type GraphPathFinderProps,
   type GraphPopoverProps,
   type GraphSearchExports,
   type GraphSearchProps,
@@ -54,6 +63,9 @@ import {
 
 export const parts = {
   Graph,
+  GraphDescription,
+  GraphHistory,
+  GraphPathFinder,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
@@ -553,6 +565,63 @@ export const sideNeighborhood = (
   nodeId: isOpen ? 'orders' : null,
   others: 'fade',
   fitToView: false
+})
+
+const inShort: GraphDescriptionProps['text'] = ({ nodeCount, edgeCount }) =>
+  `${nodeCount} services with ${edgeCount} calls`
+export const connectedGraph = (onready: GraphProps['onready']): GraphProps => ({
+  graph: services,
+  groups,
+  defaultCollapsedGroupIds: ['data'],
+  description: { text: inShort },
+  ariaLabel: 'Connected services',
+  onready
+})
+export const pathFinder = (report: Report): GraphPathFinderProps => ({
+  position: 'top-left',
+  openGroups: true,
+  labels: { title: 'How are they connected?' },
+  onpathChange: ({ path }) => report(path?.nodeIds.join(' > ') ?? 'None')
+})
+export const findPayments = (finder: GraphPathFinderExports) =>
+  finder.open({ sourceId: 'web', targetId: 'payments-db' })
+export const closePath = (finder: GraphPathFinderExports) => finder.close()
+export const steps = (report: Report): GraphHistoryProps => ({
+  position: 'top',
+  onhistoryChange: ({ steps, current }) =>
+    report(steps[current]?.name ?? 'Start')
+})
+/** Goes back, or forward again from the first step. */
+export function backOrForward(history: GraphHistoryExports): void {
+  if (!history.back()) history.forward()
+}
+/** Takes the steps along, as an app does that stores them. */
+export function reloadSteps(history: GraphHistoryExports): void {
+  const saved = history.getState()
+  history.clear()
+  if (!saved) return
+  history.setState(saved)
+  history.goTo(saved.current)
+}
+export const around = (
+  nodeId: GraphId | null,
+  move: (nodeId: GraphId | null) => void
+): GraphNeighborhoodProps => ({
+  nodeId,
+  onfocusChange: (focus) => move(focus.nodeId)
+})
+export const inWords = (engine: GraphEngine | null): GraphDescriptionProps => ({
+  engine,
+  position: 'static',
+  text: inShort
+})
+/** The controls also work next to the graph, with its engine. */
+export const sidePath = (engine: GraphEngine | null): GraphPathFinderProps => ({
+  engine,
+  sourceId: null
+})
+export const sideSteps = (engine: GraphEngine | null): GraphHistoryProps => ({
+  engine
 })
 
 interface Machine {

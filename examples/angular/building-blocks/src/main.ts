@@ -12,13 +12,16 @@ import {
   GraphContextMenuComponent,
   GraphControlsComponent,
   GraphLegendComponent,
+  GraphDescriptionComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
+  GraphHistoryComponent,
   GraphLoadingComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
+  GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
@@ -27,11 +30,14 @@ import {
   type GraphContextMenuEvent,
   type GraphFilterRanges,
   type GraphHiddenItems,
+  type GraphHistoryState,
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
-  type GraphStyleField
+  type GraphPathFinderChange,
+  type GraphStyleField,
+  type GraphSummary
 } from '@graphspotlight/angular'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
@@ -266,13 +272,16 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphContextMenuComponent,
     GraphControlsComponent,
     GraphLegendComponent,
+    GraphDescriptionComponent,
     GraphDetailsComponent,
     GraphFilterComponent,
     GraphHiddenNoteComponent,
+    GraphHistoryComponent,
     GraphLoadingComponent,
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
     GraphPanelComponent,
+    GraphPathFinderComponent,
     GraphPopoverComponent,
     GraphSearchComponent,
     GraphStylePickerComponent,
@@ -478,6 +487,50 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </button>
     <output aria-label="Popover at">{{ pointedName() }}</output>
 
+    <h2>Find the way and go back</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="services"
+        [groups]="groups"
+        [defaultCollapsedGroupIds]="['data']"
+        [description]="{ text: inShort }"
+        ariaLabel="Connected services"
+        (ready)="connected.set($event)"
+      >
+        <graphspotlight-path-finder
+          #finder
+          [openGroups]="true"
+          [labels]="{ title: 'How are they connected?' }"
+          (pathChange)="reportPath($event)"
+        />
+        <graphspotlight-history #past (historyChange)="reportStep($event)" />
+        <graphspotlight-neighborhood
+          [nodeId]="focused()"
+          (focusChange)="focused.set($event.nodeId)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <!-- The description can also stand below the graph. -->
+    <graphspotlight-description [engine]="connected()" [text]="inShort" />
+    <button
+      type="button"
+      (click)="finder.open({ sourceId: 'web', targetId: 'payments-db' })"
+    >
+      From the web to the payments data
+    </button>
+    <button type="button" (click)="finder.close()">Close the path</button>
+    <button type="button" (click)="focused.set('web')">
+      Only around the web
+    </button>
+    <button type="button" (click)="past.back() || past.forward()">
+      Back, or forward again
+    </button>
+    <button type="button" (click)="reload(past)">
+      Save and load the steps
+    </button>
+    <output aria-label="Path">{{ path() }}</output>
+    <output aria-label="Current step">{{ step() }}</output>
+
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
       <!-- New data keeps every position. The app hears about each action. -->
@@ -522,6 +575,28 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   ]
 })
 class Example {
+  readonly connected = signal<GraphEngine | null>(null)
+  readonly focused = signal<GraphId | null>(null)
+  readonly path = signal('None')
+  readonly step = signal('Start')
+  readonly inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
+    `${nodeCount} services with ${edgeCount} calls`
+
+  reportPath({ path }: GraphPathFinderChange): void {
+    this.path.set(path?.nodeIds.join(' > ') ?? 'None')
+  }
+  reportStep({ steps, current }: GraphHistoryState): void {
+    this.step.set(steps[current]?.name ?? 'Start')
+  }
+  /** Takes the steps along, as an app does that stores them. */
+  reload(history: GraphHistoryComponent): void {
+    const saved = history.getState()
+    history.clear()
+    if (!saved) return
+    history.setState(saved)
+    history.goTo(saved.current)
+  }
+
   readonly machines = machines
   readonly machineFields = machineFields
   readonly machineFacets = machineFacets

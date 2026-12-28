@@ -183,7 +183,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   })
   await toggle.click()
   await expect(page.getByLabel('Building blocks')).toHaveText(
-    '1 group · group background · collapsible · collapse buttons · closed by the app: 0 · default fit · 0 pinned · dragging does not pin · dragging keeps the routes · known nodes stay · labels where they fit · built-in drawings · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left · timeline · times · 2020 to 2024 by 2 · starts at Year 2024 · Outside timeline, 4000 ms · waits for play · Outside legend: 1 section, top-left, Lowest to Highest'
+    '1 group · group background · collapsible · collapse buttons · closed by the app: 0 · default fit · 0 pinned · dragging does not pin · dragging keeps the routes · known nodes stay · labels where they fit · describes itself · built-in drawings · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left · timeline · times · 2020 to 2024 by 2 · starts at Year 2024 · Outside timeline, 4000 ms · waits for play · Outside legend: 1 section, top-left, Lowest to Highest'
   )
   const controls = page.getByRole('group', { name: 'Outside controls' })
   const zoom = () =>
@@ -213,7 +213,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await page.getByRole('button', { name: 'Play or pause' }).click()
   await expect(page.getByLabel('Timeline state')).toHaveText('paused at 2024')
   await expect(page.getByLabel('Explore parts')).toHaveText(
-    'same graph · Search services at top-left · 5 results, zoom 1.2 · edges and own text · Filter services at top-right · 1 list · closed · hide the rest · Show every service at the bottom · counts filtered nodes · Color services at top-right · 1 field, 2 colors, from #93c5fd · Calls at top-right · fields and neighbors · opens groups · menu for Services: 1 entry · 2 steps both ways, fade others · no focus yet · Arranging the services after 500 ms · Close popover at the bottom'
+    'same graph · Search services at top-left · 5 results, zoom 1.2 · edges and own text · Filter services at top-right · 1 list · closed · hide the rest · Show every service at the bottom · counts filtered nodes · Color services at top-right · 1 field, 2 colors, from #93c5fd · Calls at top-right · fields and neighbors · opens groups · menu for Services: 1 entry · 2 steps both ways, fade others · no focus yet · Arranging the services after 500 ms · Close popover at the bottom · Find a call path at top-left · 4 paths out of 6 steps, 2 ms each · What you did at the top · 20 steps of filter and selection, 0 stored · nothing to go back to · description at bottom-left'
   )
   await page.getByRole('button', { name: 'Find a node' }).click()
   await page.keyboard.type('mail')
@@ -234,7 +234,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect(overview).toHaveCount(0)
   await page.getByRole('button', { name: 'Inspect Angular ownership' }).click()
   await expect(page.getByLabel('Angular ownership')).toHaveText(
-    'graphspotlight-graph · standalone · compiled graph mounted · 14 compiled building blocks · direct construction requires Angular injection'
+    'graphspotlight-graph · standalone · compiled graph mounted · 17 compiled building blocks · direct construction requires Angular injection'
   )
   expect(errors).toEqual([])
 })

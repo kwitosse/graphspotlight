@@ -17,13 +17,16 @@ import {
   GraphContextMenuComponent,
   GraphControlsComponent,
   GraphLegendComponent,
+  GraphDescriptionComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
+  GraphHistoryComponent,
   GraphLoadingComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
+  GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
@@ -281,6 +284,7 @@ class Example {
       label: 'Services and calls'
     }
     view.setInput('itemList', itemList)
+    view.setInput('description', true)
     view.setInput('tooltip', true)
     view.setInput('highlightNeighbors', true)
     view.setInput('interactive', { wheelAction: 'zoom' })
@@ -436,6 +440,7 @@ class Example {
         graph.rerouteOnDrag() || 'dragging keeps the routes',
         graph.makeRoom() || 'known nodes stay',
         graph.labels()?.mode ?? 'labels where they fit',
+        graph.description() === true && 'describes itself',
         graph.visuals() ? 'own drawings' : 'built-in drawings',
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
         buttons.showZoom() && buttons.showFitToView() && 'all buttons',
@@ -522,6 +527,35 @@ class Example {
     popover.setInput('side', 'bottom')
     popover.setInput('labels', { close: 'Close popover' })
 
+    const finder = outlet.createComponent(GraphPathFinderComponent)
+    finder.setInput('engine', engine)
+    finder.setInput('sourceId', null)
+    finder.setInput('targetId', null)
+    finder.setInput('direction', 'out')
+    finder.setInput('weight', () => 2)
+    finder.setInput('formatWeight', (sum: number) => `${sum} ms`)
+    finder.setInput('maxSteps', 6)
+    finder.setInput('maxPaths', 4)
+    finder.setInput('fitToView', false)
+    finder.setInput('defaultOpen', false)
+    finder.setInput('labels', { title: 'Find a call path' })
+    const history = outlet.createComponent(GraphHistoryComponent)
+    history.setInput('engine', engine)
+    history.setInput('parts', ['filter', 'selection'])
+    history.setInput('maxSteps', 20)
+    history.setInput('keys', false)
+    history.setInput('defaultState', { steps: [], current: -1 })
+    history.setInput('labels', { group: 'What you did' })
+    const words = outlet.createComponent(GraphDescriptionComponent)
+    words.setInput('engine', engine)
+    words.setInput(
+      'text',
+      ({ nodeCount }: { nodeCount: number }) => `${nodeCount} services in words`
+    )
+
+    const { instance: way } = finder
+    const { instance: past } = history
+    const { instance: text } = words
     const { instance: wait } = loading
     const { instance: bubble } = popover
     const { instance: field } = search
@@ -551,6 +585,18 @@ class Example {
     look.choiceChange.subscribe(({ colorBy }) =>
       this.explored.set(`Colors show ${colorBy}`)
     )
+    way.pathChange.subscribe(({ path }) =>
+      this.explored.set(`Path with ${path?.nodeIds.length ?? 0} nodes`)
+    )
+    past.historyChange.subscribe(({ steps, current }) => {
+      if (current < steps.length - 1) this.explored.set('Went back')
+    })
+    focus.focusChange.subscribe(({ nodeId }) =>
+      this.explored.set(`Focus on ${nodeId ?? 'nothing'}`)
+    )
+    // Closed again at once, because this page shows only that it is there.
+    way.open({ sourceId: null, targetId: null })
+    way.close()
     this.search = field
     this.filter = list
     this.exploreSummary.set(
@@ -564,6 +610,9 @@ class Example {
           bubble.engine() === engine &&
           undo.engine() === engine &&
           look.engine() === engine &&
+          way.engine() === engine &&
+          past.engine() === engine &&
+          text.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -595,7 +644,20 @@ class Example {
           bubble.edgeId() === null &&
           bubble.header() &&
           bubble.fields() &&
-          `${bubble.labels()?.close} at the ${bubble.side()}`
+          `${bubble.labels()?.close} at the ${bubble.side()}`,
+        `${way.labels()?.title} at ${way.position()}`,
+        way.sourceId() === null &&
+          way.targetId() === null &&
+          !way.defaultOpen() &&
+          !way.openGroups() &&
+          !way.fitToView() &&
+          way.weight() &&
+          `${way.maxPaths()} paths ${way.direction()} of ${way.maxSteps()} steps, ${way.formatWeight()?.(2)} each`,
+        `${past.labels()?.group} at the ${past.position()}`,
+        !past.keys() &&
+          `${past.maxSteps()} steps of ${past.parts()?.join(' and ')}, ${past.defaultState()?.steps.length} stored`,
+        !past.back() && !past.forward() && 'nothing to go back to',
+        text.text() && `description at ${text.position()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -641,7 +703,10 @@ class Example {
       () => new GraphLoadingComponent(),
       () => new GraphPopoverComponent(),
       () => new GraphHiddenNoteComponent(),
-      () => new GraphStylePickerComponent()
+      () => new GraphStylePickerComponent(),
+      () => new GraphPathFinderComponent(),
+      () => new GraphHistoryComponent(),
+      () => new GraphDescriptionComponent()
     ])
       try {
         construct()
@@ -678,7 +743,13 @@ class Example {
       'ɵcmp' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵcmp,
       'ɵfac' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵfac,
       'ɵcmp' in GraphStylePickerComponent && GraphStylePickerComponent.ɵcmp,
-      'ɵfac' in GraphStylePickerComponent && GraphStylePickerComponent.ɵfac
+      'ɵfac' in GraphStylePickerComponent && GraphStylePickerComponent.ɵfac,
+      'ɵcmp' in GraphPathFinderComponent && GraphPathFinderComponent.ɵcmp,
+      'ɵfac' in GraphPathFinderComponent && GraphPathFinderComponent.ɵfac,
+      'ɵcmp' in GraphHistoryComponent && GraphHistoryComponent.ɵcmp,
+      'ɵfac' in GraphHistoryComponent && GraphHistoryComponent.ɵfac,
+      'ɵcmp' in GraphDescriptionComponent && GraphDescriptionComponent.ɵcmp,
+      'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [

@@ -89,7 +89,10 @@ export interface GraphHistoryHandle {
   back(): boolean
   /** Returns false when there is no later step. */
   forward(): boolean
-  /** Goes to the step with this place in the list. */
+  /**
+   * Goes to the step with this place in the list. The current one shows the graph
+   * as it was in this step, for example after `setState`.
+   */
   goTo(index: number): boolean
   getState(): GraphHistoryState
   /** Replaces the steps. The graph itself stays as it is. */
@@ -335,9 +338,9 @@ export function attachGraphHistory<NodeData, EdgeData>(
   function goTo(index: number): boolean {
     if (!active) return false
     look()
-    if (!Number.isInteger(index) || !steps[index] || index === current)
-      return false
-    if (timer !== undefined && !returning && !isBusy()) {
+    if (!Number.isInteger(index) || !steps[index]) return false
+    if (index === current) clearTimeout(timer)
+    else if (timer !== undefined && !returning && !isBusy()) {
       // The step that a person leaves keeps the camera of this moment.
       clearTimeout(timer)
       timer = undefined

@@ -522,6 +522,10 @@ into a search field, a filter and a panel for the selected item.
 `engine.hideItems`, `showOnlyItems`, `showAllItems` and `undoHide` hide items by ID, and
 `attachGraphHiddenNote` tells people about it.
 
+`attachGraphPathFinder` finds the paths between two nodes, `attachGraphHistory` goes back
+and forward through what a person did, and `attachGraphDescription` describes the graph in
+a few sentences.
+
 `attachGraphNeighborhood(engine, { nodeId, steps, direction })` shows only what is
 within some steps of a node. `attachGraphPopover` keeps an element at a node or
 edge, and `attachGraphLoading` shows a sign while the first layout runs. For an

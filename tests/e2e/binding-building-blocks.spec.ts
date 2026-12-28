@@ -253,6 +253,51 @@ for (const framework of ['vue', 'svelte', 'angular'])
     expect(errors).toEqual([])
   })
 
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} path finder, history and description`, async ({
+    page
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Connected services"]')
+    const step = page.getByLabel('Current step')
+    const press = (name: string) =>
+      page.getByRole('button', { name, exact: true }).click()
+    await expect(graph).toHaveAccessibleDescription('4 services with 3 calls')
+    await expect(page.getByText('4 services with 3 calls')).toBeVisible()
+
+    await press('From the web to the payments data')
+    const finder = graph.getByRole('group', { name: 'How are they connected?' })
+    await expect(finder).toContainText('3 steps')
+    await expect(page.getByLabel('Path', { exact: true })).toHaveText(
+      'web > orders > payments > payments-db'
+    )
+    await expect(step).toHaveText('Path from Web to Payments data')
+    // It opens the closed group around the end.
+    await finder.getByRole('button', { name: /^Payments data/ }).click()
+    await expect(
+      graph.getByRole('option', { name: 'Payments data', exact: true })
+    ).toBeAttached()
+    await press('Close the path')
+    await expect(finder).toHaveCount(0)
+
+    await press('Only around the web')
+    await expect(graph).toHaveAccessibleDescription('2 services with 1 calls')
+    await expect(step).toHaveText('Focused on Web')
+    await press('Save and load the steps')
+    await expect(step).toHaveText('Focused on Web')
+    await press('Back, or forward again')
+    await expect(step).toHaveText('Closed the path')
+    await expect(
+      graph.getByRole('option', { name: 'Payments data', exact: true })
+    ).toBeAttached()
+    // The app keeps the focus, and heard that it is gone.
+    await press('Only around the web')
+    await expect(graph).toHaveAccessibleDescription('2 services with 1 calls')
+    expect(errors).toEqual([])
+  })
+
 for (const framework of ['svelte', 'angular'])
   test(`${framework} live data, selection, clicks and menus`, async ({
     page

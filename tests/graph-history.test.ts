@@ -292,6 +292,9 @@ describe('attachGraphHistory', () => {
     expect(names()).toEqual(['Start'])
     history.setState(stored)
     expect(history.getState()).toEqual(stored)
+    expect(history.goTo(stored.current)).toBe(true)
+    expect(selected()).toEqual(['api'])
+    expect(history.goTo(7)).toBe(false)
   })
 
   it('keeps no more steps than allowed and lists them', async () => {
