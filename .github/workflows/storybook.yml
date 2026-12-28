@@ -18,14 +18,20 @@ jobs:
       matrix:
         # Together the parts run every test exactly once.
         include:
-          - part: stories
-            tests: --grep "published stories batch"
+          - part: stories 1
+            tests: --grep "published stories batch" --shard 1/2
+            browsers: chromium
+          - part: stories 2
+            tests: --grep "published stories batch" --shard 2/2
             browsers: chromium
           - part: features 1
-            tests: --grep-invert "published stories batch" --shard 1/2
+            tests: --grep-invert "published stories batch" --shard 1/3
             browsers: chromium firefox webkit
           - part: features 2
-            tests: --grep-invert "published stories batch" --shard 2/2
+            tests: --grep-invert "published stories batch" --shard 2/3
+            browsers: chromium firefox webkit
+          - part: features 3
+            tests: --grep-invert "published stories batch" --shard 3/3
             browsers: chromium firefox webkit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,16 +48,16 @@ jobs:
         run: |
           bash scripts/install-browsers.sh ${{ matrix.browsers }} > "$RUNNER_TEMP/browsers.log" 2>&1 &
           browsers=$!
-          pnpm site:build
+          pnpm site:build --without-checks
           wait "$browsers" || failed=1
           cat "$RUNNER_TEMP/browsers.log"
           exit "${failed:-0}"
       - run: pnpm storybook:smoke ${{ matrix.tests }}
       # The next checks read the packages and the site that were just built.
       - name: Check the public API against the reviewed snapshot
-        if: ${{ !cancelled() && matrix.part == 'features 2' }}
+        if: ${{ !cancelled() && matrix.part == 'stories 1' }}
         run: pnpm api:check
-      - if: ${{ !cancelled() && matrix.part == 'features 2' }}
+      - if: ${{ !cancelled() && matrix.part == 'stories 1' }}
         run: pnpm storybook:coverage
   consumer:
     name: Installed packages
@@ -69,6 +75,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm build
+      # The browser jobs leave these out when they build the site.
+      - run: pnpm site:build --only-checks
       - run: bash scripts/install-browsers.sh chromium
       - run: pnpm storybook:consumer:check
         env:
