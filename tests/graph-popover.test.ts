@@ -123,7 +123,7 @@ describe('getItemPlace', () => {
     expect(engine.getItemPlace({ type: 'node', id: 'none' })).toBeNull()
 
     // The visible part of a node that the edge of the graph cuts.
-    engine.setViewport({ center: { x: 400, y: 0 }, zoom: 1 })
+    engine.setViewport({ center: { x: 408, y: 0 }, zoom: 1 })
     engine.render()
     const cut = engine.getItemPlace({ type: 'node', id: 'a' })!
     expect(cut.bounds.left).toBe(0)

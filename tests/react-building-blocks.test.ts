@@ -442,6 +442,75 @@ describe('groups as a prop', () => {
     })
   })
 
+  describe('with the automatic layout', () => {
+    const teams = [0, 1, 2, 3].map((team) => ({
+      id: `team${team}`,
+      label: `Team ${team}`,
+      nodeIds: Array.from({ length: 12 }, (_, i) => `${team}-${i}`)
+    }))
+    const company = {
+      nodes: teams.flatMap(({ nodeIds }) => nodeIds.map((id) => ({ id }))),
+      edges: Array.from({ length: 48 }, (_, i) => ({
+        id: i,
+        source: `${i % 4}-${i % 12}`,
+        target: `${(i * 7 + 1) % 4}-${(i * 5 + 3) % 12}`
+      }))
+    }
+    const props = {
+      graph: company,
+      groups: teams,
+      defaultCollapsedGroupIds: teams.map(({ id }) => id)
+    }
+    const picture = () =>
+      Object.fromEntries(
+        ref
+          .current!.getEngine()!
+          .viewSnapshot()
+          .nodes.map(({ key, position }) => [key, position])
+      )
+
+    it('brings the overview back once all groups are closed again', async () => {
+      await render(props)
+      const overview = picture()
+      const zoom = ref.current!.getViewport()!.zoom
+      await click('Team 1')
+      const first = picture()
+      expect(Object.keys(first)).toHaveLength(15)
+      expect(first).not.toMatchObject(
+        Object.fromEntries(
+          Object.entries(overview).filter(([key]) => key in first)
+        )
+      )
+      await click('Team 2')
+      await click('Team 2')
+      expect(picture()).toEqual(first)
+      await click('Team 2')
+      // In another order, the last one brings everything back.
+      await click('Team 1')
+      await click('Team 2')
+      expect(picture()).toEqual(overview)
+      expect(ref.current!.getViewport()!.zoom).toBeCloseTo(zoom)
+      // The group opens as it did before.
+      await click('Team 1')
+      expect(picture()).toEqual(first)
+    })
+
+    it('leaves the picture alone after a person moved a node', async () => {
+      await render(props)
+      await click('Team 1')
+      const engine = ref.current!.getEngine()!
+      const [key] = Object.keys(picture()).filter((id) => id.startsWith('1-'))
+      act(() => {
+        engine.updateNodePosition(key!, { x: 900, y: 900 })
+      })
+      const before = picture()
+      await click('Team 1')
+      const after = picture()
+      for (const id of Object.keys(after).filter((id) => id in before))
+        expect(after[id]).toEqual(before[id])
+    })
+  })
+
   it('only proposes a change when the app controls the closed groups', async () => {
     const onCollapsedGroupsChange = vi.fn()
     const props = { groups: shop, onCollapsedGroupsChange }
