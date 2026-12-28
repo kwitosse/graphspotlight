@@ -79,36 +79,32 @@ export function connectSharedValues<NodeData = unknown, EdgeData = unknown>(
 
   const found = new Map<
     string,
-    { readonly value: SharedValue; readonly nodes: Set<RawNode<NodeData>> }
+    { readonly value: SharedValue; readonly members: Set<RawNode<NodeData>> }
   >()
-  for (const node of graph.nodes) {
-    const given = options.nodeValue(node)
-    for (const value of (Array.isArray(given) ? given : [given]) as readonly (
+  for (const node of graph.nodes)
+    for (const value of [options.nodeValue(node)].flat() as readonly (
       SharedValue | null | undefined
     )[]) {
-      if (value === null || value === undefined || Number.isNaN(value)) continue
-      const text = String(value)
-      if (text.trim() === '') continue
-      const entry = found.get(text)
-      if (entry) entry.nodes.add(node)
-      else found.set(text, { value, nodes: new Set([node]) })
+      const text = String(value ?? '')
+      if (text.trim() === '' || Number.isNaN(value)) continue
+      const entry = found.get(text) ?? { value: value!, members: new Set() }
+      found.set(text, entry)
+      entry.members.add(node)
     }
-  }
 
   const nodes = [...graph.nodes]
   const edges = [...(graph.edges ?? [])]
-  for (const [text, { value, nodes: members }] of found) {
+  for (const [text, { value, members }] of found) {
     if (members.size < minNodes) continue
     const valueId = sharedValueNodeId(id, value)
     const fields = options.node?.(value, [...members])
-    const info: SharedValueInfo = { id, value, count: members.size }
     nodes.push({
       ...fields,
       id: valueId,
       label: fields?.label ?? text,
       attributes: {
         ...fields?.attributes,
-        [GRAPHORA_VALUE_ATTRIBUTE]: { ...info }
+        [GRAPHORA_VALUE_ATTRIBUTE]: { id, value, count: members.size }
       }
     })
     for (const node of members)
@@ -127,4 +123,81 @@ export function connectSharedValues<NodeData = unknown, EdgeData = unknown>(
       })
   }
   return { nodes, edges }
+}
+
+/** A node that another one takes in, and the edges between the two. */
+export interface MergedNeighbor<NodeData = unknown, EdgeData = unknown> {
+  readonly node: RawNode<NodeData>
+  readonly edges: readonly RawEdge<EdgeData>[]
+}
+
+export interface MergeNeighborsOptions<NodeData = unknown, EdgeData = unknown> {
+  /** True for the nodes that go into their neighbors, such as addresses. */
+  readonly nodes: (node: RawNode<NodeData>) => boolean
+  /** True for the neighbors that take them in. Defaults to all others. */
+  readonly into?: (node: RawNode<NodeData>) => boolean
+  /**
+   * The fields that change on a node that takes others in. Return new objects
+   * and leave the given ones as they are.
+   */
+  readonly merge: (
+    node: RawNode<NodeData>,
+    neighbors: readonly MergedNeighbor<NodeData, EdgeData>[]
+  ) => Partial<Omit<RawNode<NodeData>, 'id'>>
+}
+
+/**
+ * Returns a graph without the nodes of one kind. Each of their neighbors takes
+ * them into its own data. All edges of a merged node go with it. A node without
+ * a neighbor to go to stays. The given graph stays as it is.
+ */
+export function mergeNeighbors<NodeData = unknown, EdgeData = unknown>(
+  graph: RawGraphInput<NodeData, EdgeData>,
+  options: MergeNeighborsOptions<NodeData, EdgeData>
+): RawGraph<NodeData, EdgeData> {
+  const leaving = new Map<string, RawNode<NodeData>>()
+  const taking = new Map<
+    string,
+    Map<string, MergedNeighbor<NodeData, EdgeData>>
+  >()
+  for (const node of graph.nodes) {
+    const key = normalizeGraphId(node.id)
+    if (options.nodes(node)) leaving.set(key, node)
+    else if (options.into?.(node) ?? true) taking.set(key, new Map())
+  }
+
+  const edges = graph.edges ?? []
+  const merged = new Set<string>()
+  const take = (host: string, guest: string, edge: RawEdge<EdgeData>) => {
+    const node = leaving.get(guest)
+    const guests = taking.get(host)
+    if (!node || !guests) return
+    merged.add(guest)
+    guests.set(guest, {
+      node,
+      edges: [...(guests.get(guest)?.edges ?? []), edge]
+    })
+  }
+  for (const edge of edges) {
+    const source = normalizeGraphId(edge.source)
+    const target = normalizeGraphId(edge.target)
+    take(source, target, edge)
+    take(target, source, edge)
+  }
+
+  return {
+    nodes: graph.nodes.flatMap((node) => {
+      const key = normalizeGraphId(node.id)
+      if (merged.has(key)) return []
+      const guests = taking.get(key)
+      return guests?.size
+        ? { ...node, ...options.merge(node, [...guests.values()]), id: node.id }
+        : node
+    }),
+    edges: edges.filter(
+      ({ source, target }) =>
+        !merged.has(normalizeGraphId(source)) &&
+        !merged.has(normalizeGraphId(target))
+    )
+  }
 }

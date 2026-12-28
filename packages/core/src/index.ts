@@ -37,18 +37,16 @@ export type {
 export {
   connectSharedValues,
   getSharedValue,
+  mergeNeighbors,
   sharedValueNodeId
 } from './shared-values.js'
 export type {
+  MergedNeighbor,
+  MergeNeighborsOptions,
   SharedValue,
   SharedValueInfo,
   SharedValueOptions
 } from './shared-values.js'
-export { mergeNeighbors } from './merge-neighbors.js'
-export type {
-  MergedNeighbor,
-  MergeNeighborsOptions
-} from './merge-neighbors.js'
 export { createNeighborLoader } from './neighbor-loader.js'
 export type {
   NeighborRequestContext,
