@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:282bfea9aa43d2aa0729cc537dd6046bc64a916baa8c2bf773f6783581c77ec2",
+    "revision": "sha256:f2e5853464d8b5f8f96767345c5f5c880e251f81bb81c1d5e26d7cbe0f8fc1da",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -104,7 +104,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
       "manifestPath": "packages/engine/package.json",
-      "manifestSha256": "5b132aeea201934cbe9bd4d991bdac8235b448b647c553efa99093b99eb07f00"
+      "manifestSha256": "4ac5efd1e40eb36d0ff903e3ddf4593b05af0c227c065a264bed544daf373211"
     },
     {
       "name": "@graphspotlight/export-browser",

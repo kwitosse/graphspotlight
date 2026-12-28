@@ -6,13 +6,18 @@ import * as esbuild from 'esbuild'
 
 const packages = fileURLToPath(new URL('../../packages', import.meta.url))
 
-/** A page script with this repository's built packages. */
-export async function bundle(page = 'page.ts'): Promise<string> {
+/** A page script, or a module for Node.js, with this repository's built packages. */
+export async function bundle(
+  page = 'page.ts',
+  platform: 'browser' | 'node' = 'browser'
+): Promise<string> {
   const { outputFiles } = await esbuild.build({
     entryPoints: [fileURLToPath(new URL(page, import.meta.url))],
     bundle: true,
     write: false,
-    format: 'iife',
+    platform,
+    format: platform === 'node' ? 'esm' : 'iife',
+    external: ['@napi-rs/canvas'],
     target: 'es2022',
     // The source paths of this workspace must not replace the built packages.
     tsconfigRaw: {},

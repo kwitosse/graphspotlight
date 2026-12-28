@@ -141,6 +141,7 @@ PAGES = {
     "docs/guides/graphml-exchange.html",
     "docs/guides/group-scope.html",
     "docs/guides/headless-export.html",
+    "docs/guides/server-images.html",
     "docs/guides/hop-rings.html",
     "docs/guides/interactions.html",
     "docs/guides/large-graphs.html",

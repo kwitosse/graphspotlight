@@ -1,0 +1,13 @@
+{
+  "name": "graph-mail",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@graphspotlight/engine": "latest",
+    "@graphspotlight/layouts": "latest",
+    "@napi-rs/canvas": "^1.2.1"
+  }
+}
