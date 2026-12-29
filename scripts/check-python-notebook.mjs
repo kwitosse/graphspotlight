@@ -166,7 +166,7 @@ try {
   assert.equal(await canvas(), picture, 'The plain wheel changed the graph.')
 
   // Browser to Python: search selects the node.
-  const search = view.getByLabel('Find a node')
+  const search = view.getByRole('combobox', { name: 'Find a node' })
   await search.fill('Valjean')
   await search.press('Enter')
   await waitFor(
@@ -228,6 +228,22 @@ try {
     return Math.abs(x - after['New character'][0]) > 10
   }, 'the dragged position in Python')
 
+  // Our menu opens instead of the one of the notebook.
+  await stage.click({ position: { x: 4, y: 4 } })
+  await page.mouse.move(
+    target.x + target.width / 2 + 60,
+    target.y + target.height / 2 + 30
+  )
+  await page.mouse.click(
+    target.x + target.width / 2 + 60,
+    target.y + target.height / 2 + 30,
+    { button: 'right' }
+  )
+  await page.getByRole('menuitem', { name: 'Hide', exact: true }).click()
+  await view.getByText('1 hidden').waitFor()
+  assert.equal(await page.locator('.lm-Menu').count(), 0)
+  await view.getByRole('button', { name: 'Show all' }).click()
+
   // The rest of the notebook runs, and the view follows the dark theme.
   await notebook
     .getByRole('heading', { name: 'Work with the selection' })
@@ -239,6 +255,15 @@ try {
   )
   const services = notebook.locator('.graphspotlight').nth(1)
   await services.scrollIntoViewIfNeeded()
+  await services.getByRole('button', { name: /^Nodes/ }).click()
+  await services
+    .getByRole('row', { name: /Checkout/ })
+    .getByRole('checkbox')
+    .click()
+  await waitFor(
+    async () => (await evaluate('services.selected_nodes'))[0] === 'Checkout',
+    'the row selected in the table'
+  )
   await screenshot('3-table')
   await page.evaluate(() => {
     document.body.dataset.jpThemeLight = 'false'

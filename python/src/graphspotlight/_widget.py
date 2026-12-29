@@ -12,6 +12,7 @@ import anywidget
 import traitlets
 
 from . import _style, _values, layouts, styles
+from ._columns import Columns
 from ._convert import GraphInput, read_graph
 from ._html import page
 from ._positions import Positions, to_canvas
@@ -64,6 +65,14 @@ class Graph(anywidget.AnyWidget):
     palette:
         Colors: ``"default"``, ``"ember"``, ``"fjord"``, ``"graphite"``, ``"meadow"`` or
         ``"orchid"``.
+    filters:
+        Attributes that people can filter by, such as ``["team", "year"]``. Texts get a
+        list, amounts and dates a range.
+    table:
+        ``True`` adds a table of the nodes and edges below the graph. A list of names
+        chooses the columns. Its values become part of the view and of ``to_html``.
+    minimap:
+        A small overview in the corner that shows and moves the visible part.
     positions:
         ``{node: (x, y)}``, for example from ``networkx.spring_layout``.
     scroll_zoom:
@@ -107,6 +116,9 @@ class Graph(anywidget.AnyWidget):
         collapsed: bool | Iterable[Any] = False,
         layout: str | layouts.Layout = "force",
         direction: str | None = None,
+        filters: str | Iterable[str] | None = None,
+        table: bool | Iterable[str] = False,
+        minimap: bool = False,
         positions: Mapping[Hashable, Any] | None = None,
         height: int = 480,
         theme: str = "auto",
@@ -137,6 +149,9 @@ class Graph(anywidget.AnyWidget):
             "collapsed": collapsed,
             "layout": layout,
             "direction": direction,
+            "filters": filters,
+            "table": table,
+            "minimap": minimap,
             "height": height,
             "theme": theme,
             "palette": palette,
@@ -202,7 +217,7 @@ class Graph(anywidget.AnyWidget):
         """Return the view as one HTML page that works offline.
 
         With ``path``, also write it to that file. The page contains the labels and
-        tooltips of the graph. Selections there do not reach Python.
+        tooltips of the graph, and what the filters and the table show. Selections there do not reach Python.
         """
         content = page(
             title=self._options["title"] or "Graph",
@@ -319,6 +334,8 @@ class Graph(anywidget.AnyWidget):
             "highlightNeighbors": bool(settings["highlight_neighbors"]),
             "wheelZoom": bool(settings["scroll_zoom"]),
             "toolbar": bool(settings["toolbar"]),
+            "minimap": bool(settings["minimap"]),
+            "explore": True,
             "hasSizes": settings["node_size"] is not None,
             **scales,
         }
@@ -362,6 +379,16 @@ class Graph(anywidget.AnyWidget):
         headings = [
             name or _style.text(node.id) for name, node in zip(names, graph.nodes)
         ]
+        edge_names = (
+            [""] * len(graph.edges)
+            if settings["edge_label"] is None
+            else _style.labels(
+                edge_values, "edge_label", settings["edge_label"], lambda _key: ""
+            )
+        )
+        columns = Columns(node_values, edge_values)
+        filters = columns.filters(settings["filters"])
+        table = columns.table(settings["table"], {"nodes": headings, "edges": edge_names})
         node_colors, node_scale = _style.colors(
             node_values, "node_color", settings["node_color"], limit
         )
@@ -386,19 +413,13 @@ class Graph(anywidget.AnyWidget):
                 shape=shapes[index],
                 layout=node_layout[index] or None,
                 style=node_look[index] or None,
+                values=columns.of("nodes", index),
             )
             for index, node in enumerate(graph.nodes)
         ]
 
         heading = dict(zip((node.id for node in graph.nodes), headings))
         arrow = "→" if graph.directed else "–"
-        edge_names = (
-            [""] * len(graph.edges)
-            if settings["edge_label"] is None
-            else _style.labels(
-                edge_values, "edge_label", settings["edge_label"], lambda _key: ""
-            )
-        )
         edge_colors, edge_scale = _style.colors(
             edge_values, "edge_color", settings["edge_color"], limit
         )
@@ -423,6 +444,7 @@ class Graph(anywidget.AnyWidget):
                 tooltip=edge_tips[index],
                 layout=edge_layout[index] or None,
                 style=edge_look[index] or None,
+                values=columns.of("edges", index),
             )
             for index, edge in enumerate(graph.edges)
         ]
@@ -431,6 +453,9 @@ class Graph(anywidget.AnyWidget):
             "edgeColor": edge_scale,
             "nodeStyle": node_style,
             "edgeStyle": edge_style,
+            "columns": columns.columns,
+            "filters": filters,
+            "table": table,
             "layoutOptions": {
                 **layout.options,
                 **{

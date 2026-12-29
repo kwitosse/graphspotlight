@@ -31,6 +31,22 @@ export type ColorValue = number | string | null
 
 export type Values = Readonly<Record<string, unknown>>
 
+/** A date is a text in ISO format. */
+export type ColumnValue = string | number | readonly string[] | null
+
+export interface Column {
+  readonly label: string
+  readonly kind: 'text' | 'number' | 'time'
+}
+
+/** What people can filter by, with the places of its columns. */
+export interface Facet {
+  readonly label: string
+  readonly range: boolean
+  readonly nodes?: number
+  readonly edges?: number
+}
+
 export interface NodeData {
   readonly color?: ColorValue
   /** Share of the largest value, from 0 to 1. */
@@ -41,6 +57,8 @@ export interface NodeData {
   /** Values that a ready-made look draws, by its option. */
   readonly style?: Values
   readonly shape?: BuiltInNodeShape
+  /** Attributes in the order of the columns. */
+  readonly values?: readonly ColumnValue[]
 }
 export interface EdgeData {
   readonly color?: ColorValue
@@ -50,6 +68,8 @@ export interface EdgeData {
   readonly layout?: Values
   /** Values that a ready-made look draws, by its option. */
   readonly style?: Values
+  /** Attributes in the order of the columns. */
+  readonly values?: readonly ColumnValue[]
 }
 
 export interface GraphData {
@@ -80,6 +100,7 @@ export type ColorScale =
       readonly title: string
       readonly min: string
       readonly max: string
+      readonly domain: readonly [number, number]
       readonly other: string | null
     }
 
@@ -108,5 +129,18 @@ export interface Options {
   readonly highlightNeighbors: boolean
   readonly wheelZoom: boolean
   readonly toolbar: boolean
+  /** Adds the path finder and a menu that hides and shows items. */
+  readonly explore?: boolean
+  readonly minimap?: boolean
+  readonly columns?: {
+    readonly nodes: readonly Column[]
+    readonly edges: readonly Column[]
+  }
+  readonly filters?: readonly Facet[]
+  /** Which columns the table shows. Without it, there is no table. */
+  readonly table?: {
+    readonly nodes: readonly number[]
+    readonly edges: readonly number[]
+  } | null
   readonly title: string
 }

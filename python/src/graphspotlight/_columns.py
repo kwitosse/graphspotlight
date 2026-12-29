@@ -1,0 +1,150 @@
+"""Attributes that the filter and the table show."""
+
+from __future__ import annotations
+
+import datetime
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from . import _style, _values
+
+# More different numbers than this get a range with two handles instead of a list.
+_LISTED_NUMBERS = 8
+
+Column = dict[str, Any]
+
+
+class Columns:
+    """Collects attributes of the nodes and edges, each of them once."""
+
+    def __init__(self, nodes: _style.Resolver, edges: _style.Resolver) -> None:
+        self._resolvers = {"nodes": nodes, "edges": edges}
+        self.columns: dict[str, list[Column]] = {"nodes": [], "edges": []}
+        self._rows: dict[str, list[list[Any]]] = {"nodes": [], "edges": []}
+
+    def filters(self, spec: Any) -> list[dict[str, Any]]:
+        """One list or range for each attribute, for nodes and edges together."""
+        return [
+            _facet(name, {part: self._add(part, name) for part in parts}, self._found)
+            for name, parts in self._read("filters", spec)
+        ]
+
+    def table(self, spec: Any, labels: Mapping[str, list[str]]) -> dict[str, list[int]] | None:
+        """The columns next to the labels. ``True`` takes all that fit in a cell."""
+        if spec is None or spec is False:
+            return None
+        shown: dict[str, list[int]] = {"nodes": [], "edges": []}
+        if spec is True:
+            for part, resolver in self._resolvers.items():
+                for name in resolver.names:
+                    values = _read_column(resolver, name)
+                    # The table already starts with the labels.
+                    if _fits(values) and [_style.text(value) for value in values] != labels[part]:
+                        shown[part].append(self._add(part, name))
+            return shown
+        for name, parts in self._read("table", spec):
+            for part in parts:
+                shown[part].append(self._add(part, name))
+        return shown
+
+    def of(self, part: str, index: int) -> list[Any] | None:
+        """The values of one node or edge, in the order of the columns."""
+        columns = self._rows[part]
+        return [column[index] for column in columns] if columns else None
+
+    def _read(self, option: str, spec: Any) -> list[tuple[Any, list[str]]]:
+        if spec is None:
+            return []
+        names = [spec] if isinstance(spec, str) else spec
+        if isinstance(names, Mapping) or not isinstance(names, Iterable):
+            raise TypeError(f"{option} must be the name of an attribute or a list of names.")
+        found = []
+        for name in dict.fromkeys(names):
+            parts = [
+                part
+                for part, resolver in self._resolvers.items()
+                if name in resolver.names or name in resolver.computed
+            ]
+            if not parts and any(resolver.ids for resolver in self._resolvers.values()):
+                known = dict.fromkeys(
+                    other
+                    for resolver in self._resolvers.values()
+                    for other in (*resolver.names, *resolver.computed)
+                )
+                raise ValueError(
+                    f"{option}: no node or edge has an attribute {name!r}. "
+                    f"There are: {', '.join(map(str, known))}."
+                )
+            found.append((name, parts))
+        return found
+
+    def _add(self, part: str, name: Any) -> int:
+        columns = self.columns[part]
+        for index, column in enumerate(columns):
+            if column["label"] == str(name):
+                return index
+        values = [
+            None if _style.is_missing(value) else value
+            for value in _read_column(self._resolvers[part], name)
+        ]
+        present = [value for value in values if value is not None]
+        if present and all(_style.is_number(value) for value in present):
+            kind, read = "number", _values.plain
+        elif present and all(_is_time(value) for value in present):
+            kind, read = "time", _time
+        else:
+            kind, read = "text", _text
+        columns.append({"label": str(name), "kind": kind})
+        self._rows[part].append([None if value is None else read(value) for value in values])
+        return len(columns) - 1
+
+    def _found(self, part: str, index: int) -> tuple[str, list[Any]]:
+        return self.columns[part][index]["kind"], self._rows[part][index]
+
+
+def _facet(name: Any, places: dict[str, int], found: Any) -> dict[str, Any]:
+    columns = [found(part, index) for part, index in places.items()]
+    kinds = {kind for kind, _ in columns}
+    different = {value for _, values in columns for value in values if not isinstance(value, list)}
+    is_range = kinds == {"time"} or (kinds == {"number"} and len(different) > _LISTED_NUMBERS)
+    return {"label": str(name), "range": is_range, **places}
+
+
+def _read_column(resolver: _style.Resolver, name: Any) -> list[Any]:
+    if name in resolver.names:
+        return [row.get(name) for row in resolver.attributes]
+    return resolver.computed[name]()
+
+
+def _is_time(value: Any) -> bool:
+    return (
+        isinstance(value, datetime.date)
+        or hasattr(value, "to_pydatetime")
+        or type(value).__name__ == "datetime64"
+    )
+
+
+def _time(value: Any) -> str:
+    """Without a time zone, the browser shows the same hour as Python."""
+    if hasattr(value, "to_pydatetime"):  # pandas
+        value = value.to_pydatetime(warn=False)
+    elif type(value).__name__ == "datetime64":  # numpy
+        return str(value.astype("datetime64[ms]"))
+    if isinstance(value, datetime.datetime):
+        return value.isoformat(timespec="milliseconds")
+    return f"{value.isoformat()}T00:00"
+
+
+def _text(value: Any) -> str | list[str]:
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_style.text(entry) for entry in value]
+    return _style.text(value)
+
+
+def _fits(values: list[Any]) -> bool:
+    """Whether a cell can show the values, unlike a dictionary or a picture."""
+    present = [value for value in values if not _style.is_missing(value)]
+    return bool(present) and all(
+        isinstance(value, (str, bool)) or _style.is_number(value) or _is_time(value)
+        for value in present
+    )
