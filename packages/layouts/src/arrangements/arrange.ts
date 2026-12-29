@@ -104,6 +104,8 @@ export interface Draft<N, E> {
   readonly links: readonly Link<E>[]
   /** All edges that lead from a node back to itself. */
   readonly loops: readonly Link<E>[]
+  /** Sizes and paddings, for layouts that line up the nodes without padding. */
+  readonly boxes: readonly LayoutNodeGeometry[]
   /** Sizes with padding. */
   readonly width: Float64Array
   readonly height: Float64Array
@@ -186,6 +188,7 @@ function prepare<N, E>(
     nodes,
     links,
     loops,
+    boxes,
     width: Float64Array.from(
       boxes,
       ({ size, padding }) => size.width + padding.left + padding.right
