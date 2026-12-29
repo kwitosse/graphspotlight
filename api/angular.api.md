@@ -560,6 +560,90 @@ interface GraphEngineLayoutOptions {
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
+// GraphExpandComponent @experimental
+class GraphExpandComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly load: import("@angular/core").InputSignal<(request: import("@graphspotlight/engine").GraphNeighborRequest<any>) => PromiseLike<import("@graphspotlight/engine").GraphNeighbors<any, any>> | import("@graphspotlight/engine").GraphNeighbors<any, any>>;
+    readonly neighborCount: import("@angular/core").InputSignal<((node: import("@graphspotlight/core").GraphNode<any>) => number | undefined) | undefined>;
+    readonly pageSize: import("@angular/core").InputSignal<number | undefined>;
+    readonly buttons: import("@angular/core").InputSignal<"active" | "all" | "none">;
+    readonly doubleClick: import("@angular/core").InputSignal<boolean>;
+    readonly fitToView: import("@angular/core").InputSignal<boolean>;
+    readonly makeRoom: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpened: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphExpandTexts | undefined>;
+    readonly openedChange: import("@angular/core").OutputEmitterRef<readonly GraphId[]>;
+    open(nodeId: GraphId): void;
+    close(nodeId: GraphId): void;
+    getOpened(): readonly GraphId[];
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphExpandComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphExpandComponent, "graphspotlight-expand", never, {
+        "buttons": {
+            "alias": "buttons";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpened": {
+            "alias": "defaultOpened";
+            "isSignal": true;
+            "required": false;
+        };
+        "doubleClick": {
+            "alias": "doubleClick";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fitToView": {
+            "alias": "fitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "load": {
+            "alias": "load";
+            "isSignal": true;
+            "required": true;
+        };
+        "makeRoom": {
+            "alias": "makeRoom";
+            "isSignal": true;
+            "required": false;
+        };
+        "neighborCount": {
+            "alias": "neighborCount";
+            "isSignal": true;
+            "required": false;
+        };
+        "pageSize": {
+            "alias": "pageSize";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "openedChange": "openedChange";
+    }, never, never, true, never>;
+}
+
+// GraphExpandTexts
+interface GraphExpandTexts {
+    readonly show?: string;
+    readonly showMore?: string;
+    readonly hide?: string;
+    readonly stop?: string;
+    readonly retry?: string;
+    readonly added?: (name: string, count: number, left: number | undefined) => string;
+    readonly none?: (name: string) => string;
+}
+
 // GraphFilterComponent @experimental
 class GraphFilterComponent {
     readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
@@ -801,7 +885,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1069,6 +1153,13 @@ class GraphMinimapComponent {
     }, {}, never, never, true, never>;
 }
 
+// GraphNeighborRequest
+interface GraphNeighborRequest<NodeData = unknown> {
+    readonly node: GraphNode<NodeData>;
+    readonly next: unknown;
+    readonly signal: AbortSignal;
+}
+
 // GraphNeighborhoodComponent @experimental
 class GraphNeighborhoodComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
@@ -1124,6 +1215,14 @@ interface GraphNeighborhoodFocus {
     readonly nodeId: GraphId | null;
     readonly steps: number;
     readonly direction: GraphNeighborhoodDirection;
+}
+
+// GraphNeighbors
+interface GraphNeighbors<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+    readonly next?: unknown;
+    readonly remaining?: number;
 }
 
 // GraphNoPathReason
@@ -1951,6 +2050,9 @@ interface SkippedEdge {
 
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
+
+// getExpandMenuItems
+function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];

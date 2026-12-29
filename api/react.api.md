@@ -135,6 +135,32 @@ interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly nodeIds?: readonly GraphId[];
 }
 
+// GraphExpand
+const GraphExpand: GraphExpandComponent;
+
+// GraphExpandProps
+interface GraphExpandProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphExpandOptions<NodeData, EdgeData>, 'onError' | 'onViewportChange'> {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphExpandRef
+interface GraphExpandRef {
+    open(nodeId: GraphId): void;
+    close(nodeId: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
+// GraphExpandTexts
+interface GraphExpandTexts {
+    readonly show?: string;
+    readonly showMore?: string;
+    readonly hide?: string;
+    readonly stop?: string;
+    readonly retry?: string;
+    readonly added?: (name: string, count: number, left: number | undefined) => string;
+    readonly none?: (name: string) => string;
+}
+
 // GraphExtensionHookOptions
 interface GraphExtensionHookOptions {
     readonly enabled?: boolean;
@@ -222,7 +248,7 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryProps
 interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
@@ -434,6 +460,13 @@ interface GraphMinimapProps<NodeData = unknown, EdgeData = unknown> extends Omit
     readonly appearance?: MinimapAppearance<NodeData, EdgeData>;
 }
 
+// GraphNeighborRequest
+interface GraphNeighborRequest<NodeData = unknown> {
+    readonly node: GraphNode<NodeData>;
+    readonly next: unknown;
+    readonly signal: AbortSignal;
+}
+
 // GraphNeighborhood
 function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphNeighborhoodProps<NodeData, EdgeData>): null;
 
@@ -450,6 +483,14 @@ interface GraphNeighborhoodFocus {
 // GraphNeighborhoodProps
 interface GraphNeighborhoodProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphNeighborhoodOptions, 'onError' | 'onViewportChange'> {
     readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphNeighbors
+interface GraphNeighbors<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+    readonly next?: unknown;
+    readonly remaining?: number;
 }
 
 // GraphNoPathReason
@@ -1021,6 +1062,9 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// getExpandMenuItems
+function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
+
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
@@ -1041,6 +1085,9 @@ function useGraphView<NodeData = unknown, EdgeData = unknown>(): GraphRef<NodeDa
 type FromGraph<Data> = [
     Data
 ][Data extends unknown ? 0 : never];
+
+// GraphExpandComponent
+type GraphExpandComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphExpandProps<NodeData, EdgeData> & React.RefAttributes<GraphExpandRef>) => React.ReactElement | null;
 
 // GraphHistoryComponent
 type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;

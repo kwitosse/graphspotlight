@@ -405,6 +405,8 @@ In Angular:
 - `<GraphNeighborhood {nodeId} steps={2} />` in Svelte and
   `<graphspotlight-neighborhood [nodeId]="nodeId" [steps]="2" />` in Angular show
   only what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphExpand {load} />` and `<graphspotlight-expand [load]="load" />` load the neighbors
+  of a node when someone opens it. See [open neighbors](../guides/explore.md#open-neighbors).
 - `<GraphGrid />` and `<graphspotlight-grid />` show dots or lines behind the graph. See
   [show a grid](../guides/editing.md#show-a-grid-behind-the-graph).
 - `<GraphPathFinder />` and `<graphspotlight-path-finder />` find the paths between two

@@ -198,7 +198,8 @@ import {
   entries. Pointing at an entry highlights its nodes, and a click hides them. See
   [scales and legends](style-scales.md#show-a-legend).
 - `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people
-  find nodes, hide some, read their data and open a menu. `GraphNeighborhood`
+  find nodes, hide some, read their data and open a menu. `GraphExpand` loads the
+  neighbors of a node when someone opens it. `GraphNeighborhood`
   shows only what is within a few steps of a node. `GraphHiddenNote` with
   `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker`
   lets them choose what colors and sizes show. `GraphPathFinder` shows how two

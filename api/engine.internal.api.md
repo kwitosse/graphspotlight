@@ -248,7 +248,7 @@ function placeAfterFailure<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
 
 // roomOptions
-function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'makeRoom'>;
+function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'makeRoom' | 'otherNodes'>;
 
 // runGraphLayout
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;

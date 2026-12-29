@@ -110,6 +110,33 @@ interface GraphEngineLayoutOptions {
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
+// GraphExpand @experimental
+const GraphExpand: Component<GraphExpandProps, GraphExpandExports>;
+
+// GraphExpandExports @experimental
+interface GraphExpandExports {
+    open(nodeId: GraphId): void;
+    close(nodeId: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
+// GraphExpandProps @experimental
+interface GraphExpandProps extends Omit<GraphExpandOptions<any, any>, 'onError' | 'onOpenedChange' | 'onViewportChange'> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onopenedChange?: (nodeIds: readonly GraphId[]) => void;
+}
+
+// GraphExpandTexts
+interface GraphExpandTexts {
+    readonly show?: string;
+    readonly showMore?: string;
+    readonly hide?: string;
+    readonly stop?: string;
+    readonly retry?: string;
+    readonly added?: (name: string, count: number, left: number | undefined) => string;
+    readonly none?: (name: string) => string;
+}
+
 // GraphFilter @experimental
 const GraphFilter: Component<GraphFilterProps, GraphFilterExports>;
 
@@ -203,7 +230,7 @@ interface GraphHistoryExports {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryProps @experimental
 interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
@@ -394,6 +421,13 @@ interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
     readonly appearance?: MinimapAppearance<any, any>;
 }
 
+// GraphNeighborRequest
+interface GraphNeighborRequest<NodeData = unknown> {
+    readonly node: GraphNode<NodeData>;
+    readonly next: unknown;
+    readonly signal: AbortSignal;
+}
+
 // GraphNeighborhood @experimental
 const GraphNeighborhood: Component<GraphNeighborhoodProps>;
 
@@ -411,6 +445,14 @@ interface GraphNeighborhoodFocus {
 interface GraphNeighborhoodProps extends Omit<GraphNeighborhoodOptions, 'onError' | 'onFocusChange' | 'onViewportChange'> {
     readonly engine?: GraphEngine<any, any> | null;
     readonly onfocusChange?: (focus: GraphNeighborhoodFocus) => void;
+}
+
+// GraphNeighbors
+interface GraphNeighbors<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+    readonly next?: unknown;
+    readonly remaining?: number;
 }
 
 // GraphNoPathReason
@@ -927,6 +969,9 @@ interface SkippedEdge {
 
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
+
+// getExpandMenuItems
+function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
 // getGraphEngine @experimental
 function getGraphEngine(): GraphEngineContext;

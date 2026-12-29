@@ -630,6 +630,110 @@ interface GraphEngineLayoutOptions {
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
+// GraphExpand @experimental
+const GraphExpand: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    buttons: {
+        default: string;
+        type: PropType<"active" | "all" | "none">;
+    };
+    defaultOpened: {
+        type: PropType<readonly GraphId[]>;
+    };
+    doubleClick: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphExpandTexts>;
+    };
+    load: {
+        required: true;
+        type: PropType<ExpandOptions["load"]>;
+    };
+    makeRoom: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    neighborCount: {
+        type: PropType<ExpandOptions["neighborCount"]>;
+    };
+    pageSize: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    openedChange: (_nodeIds: readonly GraphId[]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    buttons: {
+        default: string;
+        type: PropType<"active" | "all" | "none">;
+    };
+    defaultOpened: {
+        type: PropType<readonly GraphId[]>;
+    };
+    doubleClick: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphExpandTexts>;
+    };
+    load: {
+        required: true;
+        type: PropType<ExpandOptions["load"]>;
+    };
+    makeRoom: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    neighborCount: {
+        type: PropType<ExpandOptions["neighborCount"]>;
+    };
+    pageSize: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onOpenedChange?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
+}>, {
+    buttons: "active" | "all" | "none";
+    doubleClick: boolean;
+    fitToView: boolean;
+    makeRoom: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphExpandExpose @experimental
+interface GraphExpandExpose {
+    open(nodeId: GraphId): void;
+    close(nodeId: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
+// GraphExpandTexts
+interface GraphExpandTexts {
+    readonly show?: string;
+    readonly showMore?: string;
+    readonly hide?: string;
+    readonly stop?: string;
+    readonly retry?: string;
+    readonly added?: (name: string, count: number, left: number | undefined) => string;
+    readonly none?: (name: string) => string;
+}
+
 // GraphExpose @experimental
 interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
     readonly engine: GraphEngine<N, E> | null;
@@ -932,7 +1036,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1220,6 +1324,13 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
     width: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
+// GraphNeighborRequest
+interface GraphNeighborRequest<NodeData = unknown> {
+    readonly node: GraphNode<NodeData>;
+    readonly next: unknown;
+    readonly signal: AbortSignal;
+}
+
 // GraphNeighborhood @experimental
 const GraphNeighborhood: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     direction: {
@@ -1288,6 +1399,14 @@ interface GraphNeighborhoodFocus {
     readonly nodeId: GraphId | null;
     readonly steps: number;
     readonly direction: GraphNeighborhoodDirection;
+}
+
+// GraphNeighbors
+interface GraphNeighbors<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+    readonly next?: unknown;
+    readonly remaining?: number;
 }
 
 // GraphNoPathReason
@@ -2236,6 +2355,9 @@ interface SkippedEdge {
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
+// getExpandMenuItems
+function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
+
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
@@ -2255,6 +2377,9 @@ function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
 ## Used by the exports, but not exported
 
 ```ts
+// ExpandOptions
+type ExpandOptions = GraphExpandOptions<any, any>;
+
 // FilterOptions
 type FilterOptions = GraphFilterOptions<any, any>;
 
