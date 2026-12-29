@@ -90,9 +90,7 @@ export function createRouteReader<E>(read: EdgeRouteReader<E>) {
         }
         if (typeof route === 'string') {
           if (issues.length < MAX_ISSUES)
-            issues.push(
-              Object.freeze({ id: edge.id, key: edge.key, message: route })
-            )
+            issues.push(Object.freeze({ id: edge.id, message: route }))
         } else if (route) {
           byKey.set(edge.key, route)
           pointCount += route.xs.length

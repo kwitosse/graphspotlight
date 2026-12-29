@@ -46,7 +46,8 @@ motion is disabled.
 
 Dots travel the actual native routed/curved/loop path. Raised crossing arcs use their
 real semicircle lengths; phase continues across all parts. Own endpoint markers
-are avoided and later upper-edge halos occlude lower-edge dots. Dot picking is
+are avoided. A long edge spends its `maxDotsPerEdge` only on the part in view, so
+it flows wherever you look. Later upper-edge halos occlude lower-edge dots. Dot picking is
 the ordinary owner path/arc behavior. Dots add no layout/collision obstacles.
 The independent hex overlay fill uses owner opacity without changing legacy
 SVG base/marker composition; choose contrast suitable for your palette.

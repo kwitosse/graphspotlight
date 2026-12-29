@@ -52,7 +52,13 @@ export function mountShippingRoutes(
   const adapter = createLeafletAdapter<Port, Lane>({
     binding: { id: 'ports', read: (node) => node.data },
     // Each edge follows its own list of coordinates.
-    edgeRoute: (edge) => edge.data?.way
+    edgeRoute: (edge) => edge.data?.way,
+    // This page has short routes. The default allows a million points.
+    presentationLimits: { maxRoutePoints: 100_000 }
+  })
+  // A route with a mistake is drawn as a straight line. Say so.
+  const unsubscribe = adapter.subscribe(({ routeIssues }) => {
+    for (const { id, message } of routeIssues) report(`${id}: ${message}`)
   })
   const engine = createGraphEngine<Port, Lane>({
     renderer: adapter.renderer,
@@ -205,6 +211,7 @@ export function mountShippingRoutes(
         { duration: 600 }
       ),
     dispose() {
+      unsubscribe()
       rings.dispose()
       engine.destroy()
       adapter.dispose()

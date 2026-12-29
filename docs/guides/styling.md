@@ -287,6 +287,28 @@ from 0 (source) to 1 (target). They are part of PNG, SVG and PDF exports. A clic
 badge counts as a click on what is below it.
 <a href="/storybook/?path=/story/ferry-routes--mark-and-turn-off" target="_self">Try it with ferries</a>.
 
+### Mark events with a ring
+
+`attachEventRings` marks an event, such as an alarm, with a ring around a node. A second
+ring spreads from it:
+
+```ts
+import { CanvasGraphRenderer, attachEventRings } from '@graphspotlight/renderer'
+
+const renderer = new CanvasGraphRenderer()
+const rings = attachEventRings(renderer, {
+  marks: [{ nodeId: 'pump-3' }, { nodeId: 'tank-1', color: '#b45309' }]
+})
+
+// Whenever the alarms change. An empty list removes all rings.
+rings.update({ marks: [{ nodeId: 'tank-1' }] })
+```
+
+The movement does not draw the graph again, and it stands still for people who prefer less
+motion. Offer a pause button with `rings.update({ motion: 'static' })`, and name the
+events in your page, because the rings say nothing to a screen reader. The first ring is
+part of exports. They also work [on a map](other-maps.md#mark-an-event-on-the-map).
+
 ### Mark pinned nodes
 
 A [pinned node](./common-tasks.md#pin-nodes-so-that-they-stay-in-place) gets a badge

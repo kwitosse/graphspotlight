@@ -86,10 +86,13 @@ function show(
     style?: object
     label?: string
   }[],
-  options: Partial<MapAdapterOptions<Place, Way, Recorder>> = {}
+  options: Partial<MapAdapterOptions<Place, Way, Recorder>> = {},
+  /** By default the engine draws at once. */
+  schedule = (draw: () => void): unknown => draw()
 ) {
   const map = new TestMap(),
     overlay = document.createElement('div')
+  overlay.style.pointerEvents = 'none'
   document.body.append(map.element, overlay)
   const read = vi.fn((edge: { data?: Way }) => edge.data?.way as never)
   const adapter = createMapAdapter<Place, Way, Recorder>({
@@ -117,7 +120,7 @@ function show(
     renderer: adapter.renderer,
     renderScheduler: {
       schedule: (callback) => {
-        callback()
+        schedule(() => callback(0))
         return 0
       },
       cancel() {}
@@ -400,5 +403,101 @@ describe('edges along a route', () => {
         edgeRoute: [] as never
       })
     ).toThrow('edgeRoute must be a function.')
+  })
+
+  it('puts the name on the longest part of a route that the world border cuts', () => {
+    const { map, edges, adapter } = show({ a: [179, 0], b: [-100, 0] }, [
+      {
+        source: 'a',
+        target: 'b',
+        way: [
+          [-170, 9],
+          [-130, 9]
+        ],
+        label: 'Cable'
+      }
+    ])
+    map.moveTo({ zoom: 2, longitude: 0 })
+    const [short, long] = edges()
+    expect(lengthOf(short!.route!)).toBeLessThan(lengthOf(long!.route!))
+    const { labels, theme } = adapter.renderer.last!
+    expect(labels.map(({ ownerKey }) => ownerKey)).toEqual([long!.key])
+    // The map shows through, so names bring the background of the theme along.
+    expect(theme.backgroundColor).toBe('rgba(0,0,0,0)')
+    expect(theme.labelHaloColor).toMatch(/^#/)
+  })
+
+  it('shows layers that fit on a map, which can place things while they draw', () => {
+    let place: (() => void) | undefined
+    class Layers extends Recorder {
+      addLayer = () => ({ enabled: true, disposed: false, dispose() {} })
+      override render(snapshot: RenderSnapshot<Place, Way>) {
+        super.render(snapshot)
+        place?.()
+      }
+    }
+    const { map, adapter } = show({ a: [0, 0], b: [20, 0] }, [], {
+      createRenderer: () => new Layers()
+    })
+    const add = (id: string, fitsMaps?: boolean) =>
+      adapter.renderer.addLayer!({
+        id,
+        type: 'canvas',
+        order: 'overlay',
+        fitsMaps,
+        draw() {}
+      } as never)
+    const seen: Point[] = []
+    place = () =>
+      seen.push(adapter.projectGeo({ longitude: 10, latitude: 0 }) as Point)
+    add('rings', true)
+    map.moveTo({ longitude: 10 })
+    expect(adapter.getState().status).toBe('ready')
+    expect(seen.at(-1)).toEqual({ x: WIDTH / 2, y: HEIGHT / 2 })
+    add('unknown')
+    map.moveTo({ longitude: 11 })
+    expect(adapter.getState().reason).toBe('unlisted-layer')
+  })
+
+  it('keeps a click right after a hover while the map repaints on its own', () => {
+    const waiting: (() => void)[] = []
+    class Picking extends Recorder {
+      override pick = ((
+        point: Point,
+        { edges }: RenderSnapshot<Place, Way>
+      ) => ({
+        type: 'edge',
+        edgeId: edges[0]!.id,
+        edge: edges[0],
+        screenPoint: point,
+        worldPoint: point,
+        distance: 0
+      })) as never
+    }
+    const { map, adapter } = show(
+      { a: [0, 0], b: [20, 0] },
+      [{ source: 'a', target: 'b' }],
+      { createRenderer: () => new Picking() },
+      (callback) => waiting.push(callback)
+    )
+    waiting.splice(0).forEach((run) => run())
+    map.requestFrame()
+    const onEdgeClick = vi.fn()
+    adapter.attachInput({
+      surface: document.body.lastElementChild as HTMLElement,
+      callbacks: () => ({ onEdgeClick })
+    })
+    const event = (type: string) => {
+      const event = new MouseEvent(type, { button: 0, buttons: 0 })
+      map.element.dispatchEvent(event)
+      return event
+    }
+    const point = { x: 410, y: 300 }
+    map.events!.hover(point, event('mousemove'))
+    // The hover still waits to be drawn, but the map paints, as with moving dots.
+    adapter.renderer.invalidate?.()
+    map.events!.frame()
+    map.events!.click(point, event('click'))
+    expect(onEdgeClick).toHaveBeenCalledTimes(1)
   })
 })

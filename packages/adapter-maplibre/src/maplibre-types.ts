@@ -151,8 +151,8 @@ export interface GeoOmission {
 }
 /** A route that cannot be used. Its edge is drawn as a straight line. */
 export interface GeoRouteIssue {
+  /** The edge. */
   readonly id: GraphId
-  readonly key: string
   /** What is wrong and how to correct it. */
   readonly message: string
 }
