@@ -271,6 +271,17 @@ function layoutParts(
   }
 
   const extent = (value = 0) => Math.abs(number(value))
+  // Browsers round the height of a font to pixels. Small parts would move by
+  // almost one pixel, so their height comes from the size of the label.
+  const own = measure(text, { ...style, fontSize })
+  const ascent = Math.max(
+    style.fontSize * 0.8,
+    extent(own.fontBoundingBoxAscent)
+  )
+  const descent = Math.max(
+    style.fontSize * 0.2,
+    extent(own.fontBoundingBoxDescent)
+  )
   const rows = lines.map((line) => {
     const pieces = piecesOf(line)
     const sizes = pieces.map(({ part }) => parts[part].size ?? 1)
@@ -280,14 +291,8 @@ function layoutParts(
       pieces: inReadingOrder(pieces, direction),
       width,
       height: lineHeight * largest,
-      ascent: Math.max(
-        style.fontSize * largest * 0.8,
-        ...pieces.map(({ metrics }) => extent(metrics.fontBoundingBoxAscent))
-      ),
-      descent: Math.max(
-        style.fontSize * largest * 0.2,
-        ...pieces.map(({ metrics }) => extent(metrics.fontBoundingBoxDescent))
-      )
+      ascent: ascent * largest,
+      descent: descent * largest
     }
   })
   const total = rows.reduce((sum, { height }) => sum + height, 0)

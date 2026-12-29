@@ -236,7 +236,12 @@ function create(styleRules: GraphStyleRules): GraphEngine {
     },
     styleRules
   })
-  engine.mount({} as HTMLElement)
+  // In Storybook these tests run in a browser, which observes the size.
+  engine.mount(
+    typeof document === 'undefined'
+      ? ({} as HTMLElement)
+      : document.createElement('div')
+  )
   frames.set(engine, () => frame!)
   return engine
 }
