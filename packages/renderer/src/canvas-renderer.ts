@@ -1153,7 +1153,8 @@ export class SlimCanvasGraphRenderer<
 
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
       const project = createScreenProjector(snapshot.viewport)
-      native.nodes.forEach((node, index) => {
+      const nodesNear = area && !visuals ? area.nodesNear(snapshot) : null
+      const drawNode = (node: RenderNode<NodeData>, index: number) => {
         if (!isDue(edgeCount + index)) return
         if (
           (scene !== null && !scene.nodeBounds.shows(index, width, height)) ||
@@ -1161,7 +1162,7 @@ export class SlimCanvasGraphRenderer<
         )
           return
         const center = project(node.position)
-        if (moved) {
+        if (moved && !nodesNear) {
           const bounds =
             this.visuals.paintBoundsOf(visuals, node.key) ??
             nodeScreenBounds(node, center, snapshot.viewport.zoom)
@@ -1177,7 +1178,10 @@ export class SlimCanvasGraphRenderer<
           styles?.nodes.get(node.key),
           snapshot
         )
-      })
+      }
+      if (nodesNear)
+        for (const place of nodesNear) drawNode(native.nodes[place], place)
+      else native.nodes.forEach(drawNode)
       painter.end()
 
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)

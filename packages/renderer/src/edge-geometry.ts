@@ -252,6 +252,57 @@ function resolveEdgeFans(
   return result
 }
 
+/** The edges that share both nodes with another one, or null without any. */
+export function edgeFansOf({
+  nodes,
+  edges
+}: Pick<RenderSnapshot, 'nodes' | 'edges'>): EdgeFans | null {
+  const changes = recordChanges(edges)
+  return resolveEdgeFans(changes, edgeEndPlaces(changes, recordChanges(nodes)))
+}
+
+/**
+ * Takes over what is known about parallel edges to a frozen array with other
+ * edges appended, unless one of those is parallel to any edge. `ends` are those
+ * of the new array.
+ */
+export function growEdgeFans(
+  before: readonly RenderEdge[],
+  after: readonly RenderEdge[],
+  ends: Int32Array,
+  nodeCount: number
+): void {
+  const { base, changed } = recordChanges(before)
+  const fans = edgeFans.get(base)
+  // A changed edge can have a route now, which moves the others of its fan.
+  if (
+    fans === undefined ||
+    (fans && [...changed.keys()].some((place) => fans.at(place).count > 1))
+  )
+    return
+  const isNew = new Uint8Array(nodeCount)
+  const pairs = new Set<number>()
+  for (let place = base.length; place < after.length; place++) {
+    const source = ends[place * 2],
+      target = ends[place * 2 + 1]
+    isNew[source] = isNew[target] = 1
+    const pair = Math.min(source, target) * nodeCount + Math.max(source, target)
+    if (pairs.has(pair)) return
+    pairs.add(pair)
+  }
+  for (let at = 0; at < base.length * 2; at += 2) {
+    const source = ends[at],
+      target = ends[at + 1]
+    if (
+      isNew[source] &&
+      isNew[target] &&
+      pairs.has(Math.min(source, target) * nodeCount + Math.max(source, target))
+    )
+      return
+  }
+  edgeFans.set(after, fans)
+}
+
 /**
  * Resolves edge shapes one by one, by place in the base of the edge array.
  *
