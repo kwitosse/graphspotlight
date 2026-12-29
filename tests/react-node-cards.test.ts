@@ -291,6 +291,39 @@ describe('renderNode', () => {
       expect(visible().has('n175')).toBe(true)
     })
 
+    it('follows the size of near cards only and reads a skipped one when it wakes', async () => {
+      const observed = new Set<Element>()
+      let report: ResizeObserverCallback
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: ResizeObserverCallback) {
+            report = callback
+          }
+          observe = (element: Element) => observed.add(element)
+          unobserve = (element: Element) => observed.delete(element)
+          disconnect = () => observed.clear()
+        }
+      )
+      const tell = (target: Element) =>
+        act(async () =>
+          report([{ target } as ResizeObserverEntry], {} as ResizeObserver)
+        )
+      await show(gridOf(400))
+      await rest(40)
+      const [near, far] = [exact('n164'), exact('n175')]
+      expect(observed.has(far)).toBe(true)
+      await act(async () => naps.at(-1)!())
+      while (waiting.length > 0) await rest(1)
+      expect(observed.has(near)).toBe(true)
+      expect(observed.has(far)).toBe(false)
+      far.firstChild!.textContent = 'a longer text'
+      await pan(1_200)
+      expect(observed.has(far)).toBe(true)
+      await tell(far)
+      expect(far.style.left).toBe(`${1_500 - far.offsetWidth / 2}px`)
+    })
+
     it('never skips the card with the focus', async () => {
       await render({
         graph: { nodes: gridOf(400), edges: [] },
