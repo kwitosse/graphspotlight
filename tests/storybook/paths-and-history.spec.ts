@@ -52,6 +52,15 @@ test('finds the path between two services with the keyboard', async ({
   await expect(
     itemsOf(page, 'Calls between services', /^Ledger/)
   ).not.toHaveCount(0)
+  // One more node. The panel now shows what connects all three.
+  await finder.getByRole('button', { name: 'Add a node' }).click()
+  await expect(finder.getByRole('combobox', { name: 'To 2' })).toBeFocused()
+  await page.keyboard.type('Warehouse')
+  await page.keyboard.press('Enter')
+  await expect(path).toContainText('Stock')
+  await expect(finder).toContainText('In between')
+  await finder.getByRole('button', { name: 'Remove: To 2' }).click()
+  await expect(finder).not.toContainText('In between')
   await finder.getByRole('button', { name: 'Close' }).press('Escape')
   await expect(finder).toHaveCount(0)
   await expect(path).toHaveText('No path in the graph yet.')
@@ -148,6 +157,13 @@ test('works without React', async ({ page }) => {
   await expect(page.getByRole('group', { name: 'Weg suchen' })).toContainText(
     '3 Etappen'
   )
+  await page
+    .getByRole('button', { name: 'From the valley to two huts' })
+    .click()
+  await expect(page.getByRole('group', { name: 'Weg suchen' })).toContainText(
+    'Dazwischen'
+  )
+  await expect(change).toContainText('trails through')
   await expect(page.getByText(/^7 Orte und 8 Wege\./)).toBeVisible()
   expect(errors).toEqual([])
 })

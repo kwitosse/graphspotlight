@@ -250,6 +250,8 @@ export { attachGraphPathFinder } from './graph-path-finder.js'
 export type {
   GraphNoPathReason,
   GraphPath,
+  GraphConnection,
+  GraphConnectNodes,
   GraphPathFinderChange,
   GraphPathFinderHandle,
   GraphPathFinderOptions,

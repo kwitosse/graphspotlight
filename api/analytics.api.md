@@ -179,6 +179,23 @@ interface CommunityResult {
     readonly seed: number;
 }
 
+// ConnectNodesOptions
+interface ConnectNodesOptions<EdgeData = unknown> {
+    readonly direction?: TraversalDirection;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+    readonly edgeFilter?: (edge: GraphEdge<EdgeData>) => boolean;
+    readonly maxSteps?: number;
+}
+
+// ConnectNodesResult
+interface ConnectNodesResult {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly totalWeight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly isBest: boolean;
+}
+
 // CriticalPathNodeTiming
 interface CriticalPathNodeTiming {
     readonly nodeId: GraphId;
@@ -892,6 +909,9 @@ function analyzeWhatIf<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, sce
 
 // breadthFirstTraversal
 function breadthFirstTraversal<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>, startNodeId: GraphId, options?: TraversalOptions): readonly GraphId[];
+
+// connectNodes
+function connectNodes<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, nodeIds: readonly GraphId[], options?: ConnectNodesOptions<E>): ConnectNodesResult | null;
 
 // createAnalysisStyles
 function createAnalysisStyles(options: AnalysisStyleOptions): AnalysisStyles;

@@ -207,6 +207,26 @@ interface GraphCollapseChange {
     restoreAnchor(): ViewportState | null;
 }
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenuHandle
 interface GraphContextMenuHandle<NodeData = unknown, EdgeData = unknown> {
     (): void;
@@ -1330,6 +1350,8 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderHandle
@@ -1337,6 +1359,7 @@ interface GraphPathFinderHandle<EdgeData = unknown> {
     (): void;
     update(options: GraphPathFinderOptions<EdgeData>): void;
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;
@@ -1347,6 +1370,8 @@ interface GraphPathFinderHandle<EdgeData = unknown> {
 interface GraphPathFinderOptions<EdgeData = unknown> extends GraphItemControlOptions {
     readonly sourceId?: GraphId | null;
     readonly targetId?: GraphId | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connect?: GraphConnectNodes<EdgeData>;
     readonly direction?: GraphNeighborhoodDirection;
     readonly weight?: (edge: GraphEdge<EdgeData>) => number;
     readonly formatWeight?: (weight: number) => string;
@@ -1367,6 +1392,10 @@ interface GraphPathFinderTexts {
     readonly to?: string;
     readonly choose?: string;
     readonly swap?: string;
+    readonly add?: string;
+    readonly remove?: string;
+    readonly between?: string;
+    readonly apart?: (first: string, others: readonly string[]) => string;
     readonly close?: string;
     readonly previous?: string;
     readonly next?: string;

@@ -515,6 +515,9 @@ export const PathsAndHistoryWithoutReact = {
         <button type="button" onClick={() => trails.current?.toSummit()}>
           From the valley to the summit
         </button>{' '}
+        <button type="button" onClick={() => trails.current?.toThreeHuts()}>
+          From the valley to two huts
+        </button>{' '}
         <button type="button" onClick={() => trails.current?.close()}>
           Close the path
         </button>{' '}
