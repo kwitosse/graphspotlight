@@ -261,6 +261,8 @@ export interface GroupedPicture<N = unknown, E = unknown> {
   readonly edges: readonly GraphEdge<E>[]
   readonly view: GroupedView<N, E>
   readonly merged: ReadonlyMap<string, MergedEdge<E>>
+  /** The keys of the edges inside each closed group, by its number. */
+  readonly inner: readonly (readonly string[] | undefined)[]
 }
 
 export function evaluateGrouping<N, E>(
@@ -297,7 +299,11 @@ export function evaluateGrouping<N, E>(
   /** Which of the shown nodes stands for each node, or -1. */
   const shownBy = new Int32Array(count).fill(-1)
   const outputNodes: GraphNode<N>[] = []
-  const represented = new Map<number, GraphNode<N>[]>()
+  /** How many shown nodes each closed group stands for. */
+  const amounts: number[] = []
+  /** These nodes, but only where needed: a large graph has very many. */
+  const listed = new Map<number, GraphNode<N>[]>()
+  const isFiltered = nodes.length < count
   /** The closed groups in the order in which they are drawn. */
   const closed: number[] = []
   const placeOf: number[] = []
@@ -310,12 +316,18 @@ export function evaluateGrouping<N, E>(
     const owner = closedAround[groupOf[node]] ?? -1
     if (owner < 0) shownBy[node] = outputNodes.push(item) - 1
     else {
-      const list = represented.get(owner)
-      if (list) list.push(item)
-      else {
-        represented.set(owner, [item])
+      if (placeOf[owner] === undefined) {
         placeOf[owner] = closed.push(owner) - 1
+        amounts[owner] = 0
+        if (
+          isFiltered ||
+          groups[owner].summary ||
+          !positions.has(groupKeys[owner])
+        )
+          listed.set(owner, [])
       }
+      amounts[owner] += 1
+      listed.get(owner)?.push(item)
       // Closed groups come after all other nodes, which are counted first.
       shownBy[node] = -2 - placeOf[owner]
     }
@@ -323,7 +335,8 @@ export function evaluateGrouping<N, E>(
   const visibleCount = outputNodes.length
   for (let node = 0; node < count; node += 1)
     if (shownBy[node] < -1) shownBy[node] = visibleCount - 2 - shownBy[node]
-  for (const [group, visibleMembers] of represented) {
+  for (const group of closed) {
+    const visibleMembers = listed.get(group) ?? []
     const key = groupKeys[group],
       definition = groups[group]
     let position = positions.get(key)
@@ -344,7 +357,7 @@ export function evaluateGrouping<N, E>(
         attributes: closedGroupAttributes(
           definition.attributes,
           definition.style,
-          definition.showAmount ? visibleMembers.length : undefined
+          definition.showAmount ? amounts[group] : undefined
         ),
         position,
         needsLayout: position === null,
@@ -388,7 +401,17 @@ export function evaluateGrouping<N, E>(
   /** The source edges behind an edge, which can stand for a hidden path. */
   const evidence = (edge: GraphEdge<E>): readonly string[] =>
     projected?.get(edge.key)?.sourceEdgeKeys ?? [edge.key]
-  const internalEdges = groups.map((): string[] => [])
+  // The edges inside a group that was closed before are still the same.
+  const known =
+    last?.index === index && isSameList(last.edges, edges) ? last.inner : []
+  const inner: (readonly string[] | undefined)[] = []
+  /** The lists to fill, by the place of the group. */
+  const internalEdges = closed.map((group) => {
+    const before = known[group]
+    const list: string[] = []
+    inner[group] = before ?? list
+    return before ? undefined : list
+  })
   const ends = readEnds(index, edges)
   const showsAmount = (shown: number) =>
     groups[closed[shown - visibleCount]]?.showAmount
@@ -417,7 +440,7 @@ export function evaluateGrouping<N, E>(
     let from = shownBy[ends[2 * at]],
       to = shownBy[ends[2 * at + 1]]
     if (from === to && from >= visibleCount) {
-      internalEdges[closed[from - visibleCount]].push(...evidence(edge))
+      internalEdges[from - visibleCount]?.push(...evidence(edge))
       continue
     }
     if (from < visibleCount && to < visibleCount) {
@@ -621,19 +644,19 @@ export function evaluateGrouping<N, E>(
   const nodeProvenance: ViewNodeProvenance[] = outputNodes
     .slice(0, visibleCount)
     .map(({ key }) => sourceNodeProvenance(key))
-  for (const [group, visibleMembers] of represented) {
-    const inner = internalEdges[group]
+  for (const group of closed) {
+    const keys = inner[group]!
     nodeProvenance.push(
       Object.freeze({
         kind: 'group',
         groupId: groups[group].id,
         visibleKey: groupKeys[group],
         sourceNodeKeys:
-          visibleMembers.length === members[group].length
+          amounts[group] === members[group].length
             ? members[group]
-            : Object.freeze(visibleMembers.map((n) => n.key)),
+            : Object.freeze(listed.get(group)!.map((n) => n.key)),
         // Several hidden paths can share an edge. Plain edges are here only once.
-        sourceEdgeKeys: Object.freeze(projected ? [...new Set(inner)] : inner)
+        sourceEdgeKeys: Object.freeze(projected ? [...new Set(keys)] : keys)
       })
     )
   }
@@ -673,7 +696,7 @@ export function evaluateGrouping<N, E>(
           })
         })
   }
-  return { grouping, index, nodes, edges, view, merged }
+  return { grouping, index, nodes, edges, view, merged, inner }
 }
 
 /** The nodes of a group and of the groups inside it, or null without one. */

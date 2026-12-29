@@ -34,10 +34,14 @@ export const isSameList = <Item>(
   a: readonly Item[],
   b: readonly Item[],
   same?: (a: Item, b: Item) => boolean
-): boolean =>
-  a === b ||
-  (a.length === b.length &&
-    a.every((item, at) => item === b[at] || same?.(item, b[at])))
+): boolean => {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  // A plain loop, because these lists can hold everything in a large graph.
+  for (let at = 0; at < a.length; at += 1)
+    if (a[at] !== b[at] && !same?.(a[at], b[at])) return false
+  return true
+}
 
 export const haveSameKeys = (
   a: readonly { readonly key: string }[],

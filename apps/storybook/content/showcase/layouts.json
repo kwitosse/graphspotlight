@@ -64,6 +64,14 @@
     "search": "live data update keepOrder crossings improve idle tidyWhenIdle createTidyLayout small animated steps order after many changes background"
   },
   {
+    "id": "tidy-parts--after-many-changes",
+    "file": "TidyParts",
+    "task": "layout",
+    "title": "Tidy up after many changes",
+    "description": "Let the automatic layout draw one part of the graph after the other anew, at its place, while nobody uses it.",
+    "search": "live data update automatic layout distances stress improve idle tidyWhenIdle createTidyPartsLayout connected components clusters animated steps stretched long edges background"
+  },
+  {
     "id": "layer-rules--set-rules",
     "file": "LayerRules",
     "task": "layout",

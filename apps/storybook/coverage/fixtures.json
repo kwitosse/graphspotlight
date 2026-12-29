@@ -156,6 +156,7 @@
   "theme-presets": "visuals",
   "auto-layout": "layout",
   "tidy-layout": "layout",
+  "tidy-parts": "layout",
   "timeline-steps": "explore",
   "transitive-reduction": "explore",
   "tree-collapse": "explore",
