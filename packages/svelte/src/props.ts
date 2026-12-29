@@ -21,6 +21,7 @@ import type {
   GraphFilterRanges,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
+  GraphGridOptions,
   GraphHiddenItems,
   GraphHiddenNoteOptions,
   GraphHistoryOptions,
@@ -614,6 +615,12 @@ export interface GraphNeighborhoodProps extends Omit<
    * your own state.
    */
   readonly onfocusChange?: (focus: GraphNeighborhoodFocus) => void
+}
+
+/** @experimental */
+export interface GraphGridProps extends GraphGridOptions {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
 }
 
 /** @experimental */

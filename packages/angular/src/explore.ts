@@ -17,6 +17,7 @@ import {
   attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphGrid,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -37,6 +38,8 @@ import {
   type GraphFilterOptions,
   type GraphFilterRanges,
   type GraphFilterTexts,
+  type GraphGridHandle,
+  type GraphGridOptions,
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
@@ -955,6 +958,52 @@ export class GraphLoadingComponent {
       }),
       (engine, options) =>
         attachGraphLoading(this.element().nativeElement, engine, options)
+    )
+  }
+}
+
+/**
+ * A grid of dots or lines behind the graph. It moves and scales with the camera
+ * and stays calm while people zoom. Exports leave it out unless they get
+ * `backdrop: true`. Put it inside `graphspotlight-graph`. Works with Canvas and
+ * WebGL.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-grid',
+  standalone: true,
+  template: '',
+  styles: [':host { display: none; }']
+})
+export class GraphGridComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** Defaults to `dots`. */
+  readonly pattern = input<GraphGridOptions['pattern']>()
+  /**
+   * Distance in graph units, or one for each direction, as in
+   * `snapDrag: { grid }`. Defaults to 20.
+   */
+  readonly size = input<GraphGridOptions['size']>()
+  /** Defaults to the color of edges in the theme. */
+  readonly color = input<string>()
+  /** From 0 to 1. */
+  readonly opacity = input<number>()
+  /** Diameter of a dot or width of a line in CSS pixels. */
+  readonly thickness = input<number>()
+
+  constructor() {
+    useControl<GraphGridOptions, GraphGridHandle>(
+      this.engine,
+      () => ({
+        pattern: this.pattern(),
+        size: this.size(),
+        color: this.color(),
+        opacity: this.opacity(),
+        thickness: this.thickness()
+      }),
+      attachGraphGrid
     )
   }
 }

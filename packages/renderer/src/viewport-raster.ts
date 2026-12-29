@@ -1,4 +1,4 @@
-import type { RenderSnapshot } from './contract.js'
+import type { GraphBackdrop, RenderSnapshot } from './contract.js'
 import type { ViewportState } from './viewport.js'
 import { MIN_VIEWPORT_RASTER_ITEMS } from './large-graphs.js'
 
@@ -34,6 +34,8 @@ export class CanvasViewportRaster {
   private timer: ReturnType<typeof setTimeout> | undefined
   private settle = false
   private picture: Picture | undefined
+  /** Something behind the canvas shows through, so no color may cover it. */
+  backdrop: GraphBackdrop | null = null
 
   preview(
     surface: HTMLCanvasElement,
@@ -83,7 +85,7 @@ export class CanvasViewportRaster {
       context.setTransform(1, 0, 0, 1, 0, 0)
       context.globalAlpha = 1
       context.clearRect(0, 0, surface.width, surface.height)
-      context.fillStyle = next.theme.backgroundColor
+      context.fillStyle = this.colorBehind(next)
       context.fillRect(0, 0, surface.width, top)
       context.fillRect(0, bottom, surface.width, surface.height - bottom)
       context.fillRect(0, top, left, bottom - top)
@@ -134,10 +136,11 @@ export class CanvasViewportRaster {
 
   private paintPicture(
     surface: HTMLCanvasElement,
-    { viewport, theme }: RenderSnapshot,
+    next: RenderSnapshot,
     ratio: number,
     paint: PaintPicture
   ): Picture | undefined {
+    const { viewport } = next
     const room = Math.sqrt(
       MAX_PICTURE_PIXELS / (surface.width * surface.height)
     )
@@ -151,7 +154,7 @@ export class CanvasViewportRaster {
     if (!context) return undefined
     canvas.width = surface.width + 2 * x
     canvas.height = surface.height + 2 * y
-    context.fillStyle = theme.backgroundColor
+    context.fillStyle = this.colorBehind(next)
     context.fillRect(0, 0, canvas.width, canvas.height)
     const wide = {
       ...viewport,
@@ -165,6 +168,10 @@ export class CanvasViewportRaster {
     // Still there for the pointer.
     surface.style.opacity = '0'
     return { surface, frame, canvas, viewport: wide }
+  }
+
+  private colorBehind({ theme }: RenderSnapshot): string {
+    return this.backdrop ? 'transparent' : theme.backgroundColor
   }
 
   private repaintAtRest(repaint: () => void, delay: number): void {

@@ -18,6 +18,7 @@ import {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphGridComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
@@ -278,6 +279,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
     GraphLoadingComponent,
+    GraphGridComponent,
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
     GraphPanelComponent,
@@ -300,6 +302,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
       >
         <graphspotlight-panel><center-button /></graphspotlight-panel>
         <graphspotlight-controls [showMove]="true" [showFullScreen]="true" />
+        <graphspotlight-grid [size]="24" />
         <graphspotlight-minimap label="Service overview" />
       </graphspotlight-graph>
     </div>

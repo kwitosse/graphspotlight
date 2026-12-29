@@ -335,6 +335,8 @@ script:
   show. `@choice-change` reports it.
 - `<GraphNeighborhood :node-id="nodeId" :steps="2" direction="out" />` shows only
   what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphGrid />` shows dots or lines behind the graph. See
+  [show a grid](../guides/editing.md#show-a-grid-behind-the-graph).
 - `<GraphPathFinder />` finds the paths between two nodes. `@path-change` reports them,
   and a template ref gives `open()` and `close()`.
 - `<GraphHistory />` goes back and forward through what a person did. A template ref

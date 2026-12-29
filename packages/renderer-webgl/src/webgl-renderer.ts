@@ -6,6 +6,7 @@ import {
   type AutomaticLabelOptions,
   type CanvasImageCache,
   type CanvasVisualsOptions,
+  type GraphBackdrop,
   type GraphImageExport,
   type GraphImageExportOptions,
   type GraphItemLabel,
@@ -48,6 +49,9 @@ import {
 import { CameraFrames, type CameraPlacement } from './camera-frames.js'
 import { ActiveItems } from './active-items.js'
 import { WorldScene, type SceneChanges } from './world-scene.js'
+
+/** Lets the page behind the graph show through. */
+const CLEAR = [0, 0, 0, 0] as const
 
 /**
  * Which backend painted the latest frame.
@@ -178,6 +182,7 @@ export class WebGLGraphRenderer<
   private readonly ownImages: CanvasImageCache | null
   private decoratedNodes = createDecoratedNodeFilter()
   private invalidationHandler: (() => void) | null = null
+  private backdrop: GraphBackdrop | null = null
   private destroyed = false
   private readonly onContextLost = (event: Event) => {
     event.preventDefault()
@@ -242,6 +247,13 @@ export class WebGLGraphRenderer<
 
   setInvalidationHandler(handler: (() => void) | null): void {
     this.invalidationHandler = handler
+  }
+
+  setBackdrop(backdrop: GraphBackdrop | null): void {
+    this.backdrop = backdrop
+    // It paints the fallback and the exports, and asks for a new frame.
+    this.canvasRenderer.setBackdrop(backdrop)
+    this.invalidate()
   }
 
   private updateFonts(names: (fontFamily: string) => boolean): void {
@@ -559,7 +571,9 @@ export class WebGLGraphRenderer<
         ...this.size,
         ratio,
         minWorldStroke,
-        background: this.colors(snapshot.theme.backgroundColor)
+        background: this.backdrop
+          ? CLEAR
+          : this.colors(snapshot.theme.backgroundColor)
       },
       reusedBuffers,
       scene,

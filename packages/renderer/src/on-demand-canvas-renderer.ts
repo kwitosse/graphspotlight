@@ -43,7 +43,8 @@ import {
   fitImageExportScale,
   planImageExport,
   resolveImageExportOptions,
-  selectImageExportSnapshot
+  selectImageExportSnapshot,
+  type ResolvedImageExportOptions
 } from './image-export.js'
 import { drawEdgeMarker } from './item-painter.js'
 import { resolveRenderLabelLayouts } from './label-rendering.js'
@@ -462,7 +463,8 @@ export class OnDemandCanvasGraphRenderer<
       config.padding === 0 &&
       options.pixelRatio === undefined &&
       options.backgroundColor === undefined &&
-      config.layers === 'all'
+      config.layers === 'all' &&
+      !this.backdrop
     let width = this.canvas.width,
       height = this.canvas.height,
       displayWidth = this.size.width,
@@ -496,26 +498,7 @@ export class OnDemandCanvasGraphRenderer<
       const metrics = new CanvasLabelMetricsCache(context, scratch)
       const previousScene = this.cachedScene
       try {
-        const scale =
-          config.scale === 'fit'
-            ? fitImageExportScale(
-                (candidate) =>
-                  this.imageExportBounds(
-                    svgSnapshotAtScale(selected, candidate),
-                    metrics,
-                    false,
-                    includedIds
-                  ),
-                config
-              )
-            : config.scale
-        const source =
-          scale === undefined ? selected : svgSnapshotAtScale(selected, scale)
-        const bounds =
-          config.scope === 'viewport'
-            ? null
-            : this.imageExportBounds(source, metrics, false, includedIds)
-        const plan = planImageExport(source, bounds, config)
+        const plan = this.planExport(selected, config, metrics, includedIds)
         scratch.width = plan.width
         scratch.height = plan.height
         // Paint the entire backing store, including the final fractional CSS pixel.
@@ -538,6 +521,7 @@ export class OnDemandCanvasGraphRenderer<
           painted = this.paintSnapshot(context, plan.snapshot, {
             ratio: config.pixelRatio,
             layerIds: includedIds,
+            backdrop: config.backdrop ? this.backdrop : null,
             offset: plan.offset,
             assets: config.assets,
             flow: flowCapture,
@@ -596,6 +580,30 @@ export class OnDemandCanvasGraphRenderer<
     }
   }
 
+  /** The scale, the crop and the size of an export. */
+  private planExport(
+    selected: RenderSnapshot<NodeData, EdgeData>,
+    config: ResolvedImageExportOptions,
+    metrics: CanvasLabelMetricsCache,
+    layerIds: ReadonlySet<string>,
+    tooLarge?: string
+  ) {
+    const at = (scale: number) => svgSnapshotAtScale(selected, scale)
+    const boundsOf = (snapshot: RenderSnapshot<NodeData, EdgeData>) =>
+      this.imageExportBounds(snapshot, metrics, false, layerIds)
+    const scale =
+      config.scale === 'fit'
+        ? fitImageExportScale((candidate) => boundsOf(at(candidate)), config)
+        : config.scale
+    const source = scale === undefined ? selected : at(scale)
+    return planImageExport(
+      source,
+      config.scope === 'viewport' ? null : boundsOf(source),
+      config,
+      tooLarge
+    )
+  }
+
   exportSvg(options: GraphSvgExportOptions = {}): GraphSvgExport {
     return this.exportInDetail(options.scope, (snapshot) =>
       this.paintSvg(options, snapshot)
@@ -637,27 +645,11 @@ export class OnDemandCanvasGraphRenderer<
     try {
       const info = this.layers.exportInfo()
       const layerIds = new Set(exportedLayerIds(info, config))
-      const scale =
-        options.scale === 'fit'
-          ? fitImageExportScale(
-              (candidate) =>
-                this.imageExportBounds(
-                  svgSnapshotAtScale(selected, candidate),
-                  metrics,
-                  false,
-                  layerIds
-                ),
-              config
-            )
-          : options.scale
-      const source =
-        scale === undefined ? selected : svgSnapshotAtScale(selected, scale)
-      const plan = planImageExport(
-        source,
-        config.scope === 'viewport'
-          ? null
-          : this.imageExportBounds(source, metrics, false, layerIds),
+      const plan = this.planExport(
+        selected,
         config,
+        metrics,
+        layerIds,
         config.scope === 'viewport'
           ? 'SVG export exceeds dimension/pixel allocation limits; choose a smaller scope.'
           : 'SVG export exceeds dimension/pixel allocation limits; reduce scale or choose a smaller scope.'
@@ -713,6 +705,7 @@ export class OnDemandCanvasGraphRenderer<
           images: this.decorations.images,
           layers: this.layers,
           layerIds,
+          backdrop: config.backdrop ? this.backdrop : null,
           options: { ...options, scope: config.scope },
           rasterize: (bounds, draw, visualDensity) => {
             isRasterized = true

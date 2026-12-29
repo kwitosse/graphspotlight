@@ -366,6 +366,11 @@ export {
   type DisabledItems,
   type DisabledItemsOptions
 } from './disabled-items.js'
+export {
+  attachGraphGrid,
+  type GraphGridHandle,
+  type GraphGridOptions
+} from './graph-grid.js'
 export { attachGraphLens, type GraphLensOptions } from './lens.js'
 export { showOtherEnd, type ShowOtherEndOptions } from './other-end.js'
 export { tidyWhenIdle, type TidyWhenIdleOptions } from './tidy-when-idle.js'

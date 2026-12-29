@@ -344,6 +344,41 @@ option is set.
 
 <a href="../../storybook/?path=/story/line-up-nodes--line-up-nodes" target="_self">Try the options in Storybook</a>.
 
+### Show a grid behind the graph
+
+`GraphGrid` draws dots or lines behind the graph. They move and scale with the camera.
+When people zoom out, every second dot fades away, so the grid stays calm. Give it the
+same distance as `snapDrag`, and nodes land on what people see:
+
+```tsx
+import { Graph, GraphGrid, type RawGraph } from '@graphspotlight/react'
+
+export function FloorPlan({ graph }: { graph: RawGraph }) {
+  return (
+    <Graph graph={graph} interactive={{ snapDrag: { grid: 40 } }}>
+      <GraphGrid pattern="lines" size={40} />
+    </Graph>
+  )
+}
+```
+
+| Option      | What it does                                       | Default                   |
+| ----------- | -------------------------------------------------- | ------------------------- |
+| `pattern`   | `'dots'` or `'lines'`                              | `'dots'`                  |
+| `size`      | distance in graph units, `20` or `{x,y}`           | `20`                      |
+| `color`     | color of the dots or lines                         | edge color of the theme   |
+| `opacity`   | from 0 to 1                                        | `0.55` dots, `0.22` lines |
+| `thickness` | diameter of a dot or width of a line in CSS pixels | `2` dots, `1` lines       |
+
+It is also in the Vue, Svelte and Angular packages. Without a framework, call
+`attachGraphGrid(engine, options)` once the graph is on the page. The function that it
+returns takes the grid away, and its `update(options)` changes it.
+
+The grid works with the Canvas and the WebGL renderer, but not on maps. Your own renderer
+needs a `setBackdrop` method. Pictures leave the grid out. To
+include it, pass `backdrop: true` to `exportImage`, `exportSvg` or `exportGraphPdf`.
+<a href="../../storybook/?path=/story/background-grid--place-on-a-grid" target="_self">Try it in Storybook</a>.
+
 ### Place a prepared subgraph with a preview
 
 <a href="../../storybook/?path=/story/prepared-subgraph-placement--place-relay-kit" target="_self">Open the relay kit recipe</a>.

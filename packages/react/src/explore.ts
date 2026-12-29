@@ -4,6 +4,7 @@ import {
   attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphGrid,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -17,6 +18,7 @@ import {
   type GraphDetailsOptions,
   type GraphEngine,
   type GraphFilterOptions,
+  type GraphGridOptions,
   type GraphHiddenNoteOptions,
   type GraphHistoryHandle,
   type GraphHistoryOptions,
@@ -433,6 +435,31 @@ export function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({
     view,
     options,
     attachGraphNeighborhood
+  )
+  return null
+}
+
+export interface GraphGridProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphGridOptions {
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+}
+
+/**
+ * A grid of dots or lines behind the graph. It moves and scales with the camera
+ * and stays calm while people zoom. Exports leave it out unless they get
+ * `backdrop: true`. Put it inside `Graph`. Works with Canvas and WebGL.
+ */
+export function GraphGrid<NodeData = unknown, EdgeData = unknown>({
+  view,
+  ...options
+}: GraphGridProps<NodeData, EdgeData>): null {
+  useControl<NodeData, EdgeData, GraphGridOptions>(
+    view,
+    options,
+    attachGraphGrid
   )
   return null
 }

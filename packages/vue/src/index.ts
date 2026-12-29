@@ -81,6 +81,7 @@ export {
   GraphHiddenNote,
   GraphHistory,
   GraphLoading,
+  GraphGrid,
   GraphNeighborhood,
   GraphPathFinder,
   GraphPopover,

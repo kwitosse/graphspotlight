@@ -206,6 +206,8 @@ import {
   did, and `GraphDescription` shows the graph in words. `GraphPopover` shows your own
   content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
   [search, filter and inspect](../guides/explore.md).
+- `GraphGrid` shows dots or lines behind the graph. See
+  [show a grid](../guides/editing.md#show-a-grid-behind-the-graph).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
 - To place the controls, the minimap, the legend or the timeline somewhere else, pass them
