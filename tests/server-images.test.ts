@@ -229,6 +229,38 @@ describe('Images on a server', () => {
     vi.restoreAllMocks()
   })
 
+  it('knows the size of an image before it unpacks it', async () => {
+    const url = (type: string, bytes: Uint8Array) =>
+      `data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`
+    const draw = async (image: string) => {
+      const loadImage = vi.fn(canvas.loadImage)
+      const picture = await renderGraphToImage({
+        graph: { nodes: [node('a', 0, { image })] },
+        canvas: { ...canvas, loadImage } as unknown as GraphServerCanvas
+      })
+      return [loadImage.mock.calls.length, picture.missingImages.length]
+    }
+    const small = canvas.createCanvas(37, 21)
+    const formats = {
+      png: small.toBuffer('image/png'),
+      jpeg: small.toBuffer('image/jpeg'),
+      webp: small.toBuffer('image/webp'),
+      gif: small.toBuffer('image/gif'),
+      avif: small.toBuffer('image/avif')
+    }
+    for (const [type, bytes] of Object.entries(formats))
+      expect([type, ...(await draw(url(type, bytes)))]).toEqual([type, 1, 0])
+
+    // The same file with another size in its header, as an attacker writes it.
+    const huge = Buffer.from(formats.png)
+    huge.writeUInt32BE(60_000, 16)
+    huge.writeUInt32BE(60_000, 20)
+    expect(await draw(url('png', huge))).toEqual([0, 1])
+    expect(await draw(url('x-unknown', Buffer.from('what is this')))).toEqual([
+      0, 1
+    ])
+  })
+
   it('uses each font only for its own picture', async () => {
     const families = () =>
       canvas.GlobalFonts.families.map(({ family }) => family).sort()

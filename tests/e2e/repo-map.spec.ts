@@ -16,7 +16,7 @@ const files: Record<string, string> = {
 }
 
 /** Answers for GitHub, so that the test needs no network. */
-async function fakeGitHub(page: Page) {
+async function fakeGitHub(page: Page, content = files) {
   const requests: string[] = []
   const headers = { 'access-control-allow-origin': '*' }
   await page.route('https://api.github.com/**', async (route) => {
@@ -30,7 +30,7 @@ async function fakeGitHub(page: Page) {
       headers,
       json: {
         truncated: false,
-        tree: Object.entries(files).map(([path, text]) => ({
+        tree: Object.entries(content).map(([path, text]) => ({
           path,
           type: 'blob',
           size: text.length
@@ -41,7 +41,7 @@ async function fakeGitHub(page: Page) {
   await page.route('https://raw.githubusercontent.com/**', async (route) => {
     const { pathname } = new URL(route.request().url())
     requests.push(pathname)
-    const text = files[pathname.replace('/acme/shop/c0ffee/', '')]
+    const text = content[pathname.replace('/acme/shop/c0ffee/', '')]
     return route.fulfill({
       status: text === undefined ? 404 : 200,
       headers,
@@ -127,6 +127,25 @@ test('opens a shared link and shares it again', async ({
         .evaluate((image: HTMLImageElement) => image.naturalWidth)
     )
     .toBeGreaterThan(0)
+})
+
+test('stops at a file that is made to keep it busy', async ({ page }) => {
+  await page.clock.install()
+  await fakeGitHub(page, {
+    ...files,
+    'src/busy.ts': `import${' '.repeat(390_000)}x`
+  })
+  await page.goto(path)
+  const search = page.getByRole('combobox', { name: 'GitHub repository' })
+  await search.fill('acme/shop')
+  await search.press('Enter')
+  // The page keeps answering, and gives up after 20 seconds.
+  await expect(async () => {
+    await page.clock.fastForward(20_000)
+    await expect(page.getByRole('alert')).toContainText('takes too long', {
+      timeout: 500
+    })
+  }).toPass()
 })
 
 test('explains a missing repository and a wrong name', async ({ page }) => {

@@ -456,6 +456,9 @@ function raiseFontVersion(): void;
 // raiseRecords @hidden
 function raiseRecords<T extends object>(records: readonly T[], places: readonly number[]): readonly T[];
 
+// readRasterSize
+function readRasterSize(at: (index: number) => number): RasterSize | undefined;
+
 // recordChanges @hidden
 function recordChanges<T>(records: readonly T[]): RecordChanges<T>;
 
@@ -654,6 +657,13 @@ class NodeImages {
 
 // PolygonShape
 type PolygonShape = 'hexagon' | 'octagon' | 'pentagon' | 'triangle';
+
+// RasterSize
+interface RasterSize {
+    readonly type: 'gif' | 'jpeg' | 'png' | 'webp';
+    readonly width: number;
+    readonly height: number;
+}
 
 // RuleMemory
 interface RuleMemory<A> {

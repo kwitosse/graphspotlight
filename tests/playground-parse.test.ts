@@ -288,6 +288,15 @@ describe('playground: Graphviz, GraphML and GEXF', () => {
     expect(performance.now() - start).toBeLessThan(1000)
   })
 
+  it('reads an XML file with comments that never end without a long search', () => {
+    const start = performance.now()
+    parse(`<graphml>${'<!--'.repeat(200_000)}`)
+    expect(performance.now() - start).toBeLessThan(1000)
+    const file =
+      '<!-- a --><!-- <gexf> --><graphml><graph edgedefault="directed"><node id="a"/></graph></graphml>'
+    expect(parse(file).nodes).toHaveLength(1)
+  })
+
   it('reads a DOT file with its clusters, colors and own values', () => {
     const parsed = parse(`// from a build
 digraph {

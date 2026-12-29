@@ -34,7 +34,8 @@ export function createReader(root: string) {
 
   return async function read(
     { listed, folder, maxFiles }: Request,
-    onProgress: (read: number, all: number) => void = () => {}
+    onProgress: (read: number, all: number) => void = () => {},
+    onLinking: () => void = () => {}
   ): Promise<Read | null> {
     const stamps = new Map<string, string>()
     const entries: Entry[] = []
@@ -71,6 +72,7 @@ export function createReader(root: string) {
     const current = new Set(wanted.map(({ path: at }) => at))
     for (const at of known.keys()) if (!current.has(at)) known.delete(at)
 
+    onLinking()
     const map = createMap(
       { name: path.basename(root), commit: null, cut: false },
       { ...choice, code: [...choice.code, ...tests] },

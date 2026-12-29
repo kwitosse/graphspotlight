@@ -32,6 +32,7 @@ export {
 export { edgePatternOf } from './edge-pattern.js'
 export { resolveEdgeDash } from './edge-decorations.js'
 export { NODE_IMAGE_LIMITS } from './node-images.js'
+export { readRasterSize } from './raster-size.js'
 export { iconReach } from './node-icons.js'
 export {
   normalizeEdgeMarker,
