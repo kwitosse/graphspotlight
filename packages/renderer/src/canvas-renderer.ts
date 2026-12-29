@@ -1126,7 +1126,7 @@ export class SlimCanvasGraphRenderer<
             fallbacks.map((item) => item.reason).join(', ')
         )
       const arrows = snapshot.displayDetail?.arrows ?? true
-      const painter = new CanvasItemPainter(context)
+      const painter = new CanvasItemPainter(context, area)
       /** Nothing changes how a single edge is painted. */
       const isPlain =
         scene !== null &&
