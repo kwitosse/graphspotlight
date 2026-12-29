@@ -51,7 +51,7 @@ import {
   type CameraPlacement,
   type PaintPart
 } from './camera-frames.js'
-import { EdgeSample } from './edge-sample.js'
+import { SceneSample } from './scene-sample.js'
 import { ActiveItems } from './active-items.js'
 import type { NodePictures } from './node-pictures.js'
 import { WorldScene, type SceneChanges } from './world-scene.js'
@@ -198,9 +198,9 @@ export class WebGLGraphRenderer<
   private restTimer: ReturnType<typeof setTimeout> | undefined
   /** Frame that paints the next part of the image with all lines. */
   private refining: number | undefined
-  private edgeSample: {
+  private sceneSample: {
     readonly scene: WorldScene
-    readonly lines: EdgeSample
+    readonly sample: SceneSample
   } | null = null
   private report: WebGLFrameReport | null = null
   /** The same on the GPU. Null if this GPU cannot do it. */
@@ -729,10 +729,16 @@ export class WebGLGraphRenderer<
     this.stopRefining()
     const gl = this.gl!
     const frames = (this.cameraFrames ??= new CameraFrames(gl))
-    const options = { ...camera, ...look }
-    if (this.edgeSample?.scene !== scene || !(reusedBuffers || changes))
-      this.edgeSample = { scene, lines: new EdgeSample(scene) }
-    const lines = this.edgeSample.lines.measure(camera, look)
+    if (this.sceneSample?.scene !== scene || !(reusedBuffers || changes))
+      this.sceneSample = { scene, sample: new SceneSample(scene) }
+    const { sample } = this.sceneSample
+    const optionsFor = (at: CameraPlacement) => ({
+      ...at,
+      ...look,
+      crowd: sample.crowd(at.scale, look.ratio)
+    })
+    const options = optionsFor(camera)
+    const lines = sample.measure(camera, look)
     const { partWork } = frames
     const density = look.ratio / 2
     const work = lines.total * density + program.instances * INSTANCE_WORK
@@ -753,7 +759,7 @@ export class WebGLGraphRenderer<
       frames.isComplete(camera) &&
       scene.zoomDrift(this.lastSnapshot!.viewport) === 1
     const paintPart: PaintPart = (at, part, longest) =>
-      program.draw({ ...at, ...look, longest }, part)
+      program.draw({ ...optionsFor(at), longest }, part)
 
     if (changes) this.active.add(changes)
     if (
@@ -795,7 +801,7 @@ export class WebGLGraphRenderer<
               camera,
               performance.now(),
               work,
-              (at, part) => program.draw({ ...at, ...look }, part, runs)
+              (at, part) => program.draw(optionsFor(at), part, runs)
             )
             // The new image shows none of them.
             if (done) active.leaveOut(scene)
@@ -869,7 +875,7 @@ export class WebGLGraphRenderer<
 
   private clearCameraFrames(): void {
     this.stopRefining()
-    this.edgeSample = null
+    this.sceneSample = null
     this.lastView = null
     this.active.clear()
     this.cameraFrames?.reset()

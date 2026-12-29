@@ -140,6 +140,7 @@ uniform vec2 uSize;
 uniform vec2 uOffset;
 uniform float uScale;
 uniform float uRatio;
+uniform float uCrowd;
 out vec2 vLocal;
 out vec2 vHalf;
 flat out float vShape;
@@ -172,8 +173,10 @@ void main() {
   // Sharp polygon corners reach farther than the stroke is wide.
   float reach = shape > ${NODE_SHAPE_CODES.triangle}.0 - 0.5 ? 2.0 : 0.5;
   longest *= uScale;
+  // Highlighted nodes have a glow and stay easy to see in a crowd.
+  float least = aMinSize > 0.0 ? aMinSize * uCrowd : -aMinSize;
   float grow =
-    max(1.0, 0.5 * abs(aMinSize) / max(1e-6, max(longest.x, longest.y)));
+    max(1.0, 0.5 * least / max(1e-6, max(longest.x, longest.y)));
   vec2 body = aBody.zw * uScale * grow;
   if (aMinSize > 0.0)
     stroke *= min(1.0, 2.0 * min(body.x, body.y) / ${FULL_OUTLINE_SIZE}.0);
@@ -325,6 +328,8 @@ export interface DrawOptions extends CameraPlacement {
    * `EdgeLengths`. Without it, or with 0, all lines are drawn.
    */
   readonly longest?: number
+  /** Factor for the smallest size of nodes. Omitted: 1. */
+  readonly crowd?: number
 }
 
 /** Texture units behind those of labels and of the last image. */
@@ -335,7 +340,16 @@ const linkNodes = (gl: WebGL2RenderingContext, pictures: boolean) =>
     gl,
     nodeVertex(pictures),
     nodeFragment(pictures),
-    ['uSize', 'uOffset', 'uScale', 'uRatio', 'uPictures', 'uAtlas', 'uTable'],
+    [
+      'uSize',
+      'uOffset',
+      'uScale',
+      'uRatio',
+      'uCrowd',
+      'uPictures',
+      'uAtlas',
+      'uTable'
+    ],
     ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke', 'aMinSize']
   )
 
@@ -608,8 +622,10 @@ export class WebGLSceneProgram {
     if (total(ranges) === 0) return
     const { gl } = this
     this.use(this.nodeProgram, options)
-    const { uRatio, uPictures, uAtlas, uTable } = this.nodeProgram.uniforms
+    const { uRatio, uCrowd, uPictures, uAtlas, uTable } =
+      this.nodeProgram.uniforms
     gl.uniform1f(uRatio, options.ratio)
+    gl.uniform1f(uCrowd, options.crowd ?? 1)
     if (this.pictures) {
       gl.uniform1f(uPictures, options.pictures)
       gl.uniform1i(uAtlas, PICTURE_UNIT)
