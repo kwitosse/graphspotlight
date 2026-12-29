@@ -696,6 +696,85 @@ class GraphGridComponent {
     }, {}, never, never, true, never>;
 }
 
+// GraphGroupField
+interface GraphGroupField<NodeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphGroupMenuTexts
+interface GraphGroupMenuTexts {
+    readonly groupSelected?: (count: number) => string;
+    readonly rename?: (name: string) => string;
+    readonly ungroup?: (name: string) => string;
+    readonly newGroup?: (count: number) => string;
+    readonly name?: string;
+}
+
+// GraphGroupPickerComponent @experimental
+class GraphGroupPickerComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly fields: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphGroupField<any>[]>;
+    readonly defaultGrouping: import("@angular/core").InputSignal<Partial<GraphGroupingChoice> | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphGroupPickerTexts | undefined>;
+    readonly groupingChange: import("@angular/core").OutputEmitterRef<GraphGroupingChoice>;
+    getGrouping(): GraphGroupingChoice;
+    setGrouping(grouping: Partial<GraphGroupingChoice>): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphGroupPickerComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphGroupPickerComponent, "graphspotlight-group-picker", never, {
+        "defaultGrouping": {
+            "alias": "defaultGrouping";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fields": {
+            "alias": "fields";
+            "isSignal": true;
+            "required": true;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "groupingChange": "groupingChange";
+    }, never, never, true, never>;
+}
+
+// GraphGroupPickerTexts
+interface GraphGroupPickerTexts {
+    readonly group?: string;
+    readonly groupBy?: string;
+    readonly thenBy?: string;
+    readonly none?: string;
+    readonly openAll?: string;
+    readonly closeAll?: string;
+    readonly ownGroups?: (count: number) => string;
+    readonly ungroup?: string;
+}
+
+// GraphGroupingChoice
+interface GraphGroupingChoice {
+    readonly groupBy: readonly string[];
+    readonly ownGroups: readonly GraphOwnGroup[];
+    readonly ungrouped: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
+}
+
 // GraphHiddenItems
 type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
@@ -801,7 +880,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1178,6 +1257,13 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
 // GraphNodeTemplateContext @experimental
 interface GraphNodeTemplateContext {
     readonly $implicit: GraphNodeContent<any>;
+}
+
+// GraphOwnGroup
+interface GraphOwnGroup {
+    readonly id: string;
+    readonly label: string;
+    readonly nodeIds: readonly GraphId[];
 }
 
 // GraphPanelComponent @experimental
@@ -1951,6 +2037,9 @@ interface SkippedEdge {
 
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
+
+// getGroupMenuItems
+function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphGroupMenuTexts): readonly GraphMenuItem[];
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];

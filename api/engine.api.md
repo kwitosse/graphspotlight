@@ -912,6 +912,52 @@ interface GraphGroupDragOptions {
     readonly maxDragViewNodes?: number;
 }
 
+// GraphGroupField
+interface GraphGroupField<NodeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphGroupMenuTexts
+interface GraphGroupMenuTexts {
+    readonly groupSelected?: (count: number) => string;
+    readonly rename?: (name: string) => string;
+    readonly ungroup?: (name: string) => string;
+    readonly newGroup?: (count: number) => string;
+    readonly name?: string;
+}
+
+// GraphGroupPickerHandle
+interface GraphGroupPickerHandle<NodeData = unknown> {
+    (): void;
+    update(options: GraphGroupPickerOptions<NodeData>): void;
+    getGrouping(): GraphGroupingChoice;
+    setGrouping(grouping: Partial<GraphGroupingChoice>): void;
+}
+
+// GraphGroupPickerOptions
+interface GraphGroupPickerOptions<NodeData = unknown> {
+    readonly fields: readonly GraphGroupField<NodeData>[];
+    readonly defaultGrouping?: Partial<GraphGroupingChoice>;
+    readonly labels?: GraphGroupPickerTexts;
+    readonly onGroupingChange?: (grouping: GraphGroupingChoice) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphGroupPickerTexts
+interface GraphGroupPickerTexts {
+    readonly group?: string;
+    readonly groupBy?: string;
+    readonly thenBy?: string;
+    readonly none?: string;
+    readonly openAll?: string;
+    readonly closeAll?: string;
+    readonly ownGroups?: (count: number) => string;
+    readonly ungroup?: string;
+}
+
 // GraphGroupStyle
 interface GraphGroupStyle {
     readonly color?: string;
@@ -924,6 +970,14 @@ interface GraphGroupStyle {
         readonly fontSize?: number;
         readonly fontWeight?: number;
     };
+}
+
+// GraphGroupingChoice
+interface GraphGroupingChoice {
+    readonly groupBy: readonly string[];
+    readonly ownGroups: readonly GraphOwnGroup[];
+    readonly ungrouped: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
 }
 
 // GraphHiddenItems
@@ -992,7 +1046,7 @@ interface GraphHistoryOptions extends GraphItemControlOptions {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1336,6 +1390,13 @@ interface GraphOutline {
     readonly nodeIds: readonly GraphId[];
     readonly label?: string;
     readonly style?: GraphGroupStyle;
+}
+
+// GraphOwnGroup
+interface GraphOwnGroup {
+    readonly id: string;
+    readonly label: string;
+    readonly nodeIds: readonly GraphId[];
 }
 
 // GraphPath
@@ -2556,6 +2617,9 @@ function attachGraphFilter<NodeData, EdgeData>(element: HTMLElement, engine: Gra
 // attachGraphGrid
 function attachGraphGrid<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options?: GraphGridOptions): GraphGridHandle;
 
+// attachGraphGroupPicker
+function attachGraphGroupPicker<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphGroupPickerOptions<NodeData>): GraphGroupPickerHandle<NodeData>;
+
 // attachGraphHiddenNote
 function attachGraphHiddenNote<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphHiddenNoteOptions): GraphHiddenNoteHandle;
 
@@ -2701,6 +2765,9 @@ function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 }): {
     readonly pending: boolean;
 };
+
+// getGroupMenuItems
+function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphGroupMenuTexts): readonly GraphMenuItem[];
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];

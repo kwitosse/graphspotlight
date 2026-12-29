@@ -201,7 +201,7 @@ import {
   find nodes, hide some, read their data and open a menu. `GraphNeighborhood`
   shows only what is within a few steps of a node. `GraphHiddenNote` with
   `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker`
-  lets them choose what colors and sizes show. `GraphPathFinder` shows how two
+  lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphPathFinder` shows how two
   nodes are connected, `GraphHistory` goes back and forward through what people
   did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and
   edges in a table next to the graph. `GraphPopover` shows your own

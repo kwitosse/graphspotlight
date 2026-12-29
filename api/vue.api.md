@@ -808,6 +808,96 @@ const GraphGrid: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
 }>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
+// GraphGroupField
+interface GraphGroupField<NodeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphGroupMenuTexts
+interface GraphGroupMenuTexts {
+    readonly groupSelected?: (count: number) => string;
+    readonly rename?: (name: string) => string;
+    readonly ungroup?: (name: string) => string;
+    readonly newGroup?: (count: number) => string;
+    readonly name?: string;
+}
+
+// GraphGroupPicker @experimental
+const GraphGroupPicker: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultGrouping: {
+        type: PropType<Partial<GraphGroupingChoice>>;
+    };
+    fields: {
+        required: true;
+        type: PropType<GroupOptions["fields"]>;
+    };
+    labels: {
+        type: PropType<GraphGroupPickerTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    groupingChange: (_grouping: GraphGroupingChoice) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultGrouping: {
+        type: PropType<Partial<GraphGroupingChoice>>;
+    };
+    fields: {
+        required: true;
+        type: PropType<GroupOptions["fields"]>;
+    };
+    labels: {
+        type: PropType<GraphGroupPickerTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onGroupingChange?: ((_grouping: GraphGroupingChoice) => any) | undefined;
+}>, {
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphGroupPickerExpose @experimental
+interface GraphGroupPickerExpose {
+    getGrouping(): GraphGroupingChoice;
+    setGrouping(grouping: Partial<GraphGroupingChoice>): void;
+}
+
+// GraphGroupPickerTexts
+interface GraphGroupPickerTexts {
+    readonly group?: string;
+    readonly groupBy?: string;
+    readonly thenBy?: string;
+    readonly none?: string;
+    readonly openAll?: string;
+    readonly closeAll?: string;
+    readonly ownGroups?: (count: number) => string;
+    readonly ungroup?: string;
+}
+
+// GraphGroupingChoice
+interface GraphGroupingChoice {
+    readonly groupBy: readonly string[];
+    readonly ownGroups: readonly GraphOwnGroup[];
+    readonly ungrouped: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
+}
+
 // GraphHiddenItems
 type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
@@ -932,7 +1022,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1329,6 +1419,13 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
+}
+
+// GraphOwnGroup
+interface GraphOwnGroup {
+    readonly id: string;
+    readonly label: string;
+    readonly nodeIds: readonly GraphId[];
 }
 
 // GraphPanel @experimental
@@ -2236,6 +2333,9 @@ interface SkippedEdge {
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
+// getGroupMenuItems
+function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphGroupMenuTexts): readonly GraphMenuItem[];
+
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
@@ -2270,6 +2370,9 @@ interface GraphTableColumnBase {
     readonly id?: string;
     readonly width?: number;
 }
+
+// GroupOptions
+type GroupOptions = GraphGroupPickerOptions<any>;
 
 // Item
 type Item = GraphItem<any, any>;
