@@ -14,7 +14,7 @@ const compact: Plugin = {
   enforce: 'post',
   async generateBundle(_options, bundle) {
     for (const [file, output] of Object.entries(bundle)) {
-      // The one worker in use is part of the file. The others never start.
+      // The view never starts a worker, because a notebook loads one file.
       if (/^assets\/[a-z]+-worker-/.test(file)) delete bundle[file]
       else if (output.type === 'chunk') {
         const { code } = await transformWithEsbuild(output.code, file, {
@@ -29,16 +29,15 @@ const compact: Plugin = {
   }
 }
 
-// Notebooks load one file, so the layouts and the worker are part of it.
+// Notebooks load one file, so the layouts are part of it.
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   plugins: [bundleNotices(), compact],
-  worker: { format: 'iife' },
   resolve: {
     alias: [
       {
-        find: /^@graphspotlight\/layouts\/(runtime|browser|force-worker)(\?.*)?$/,
-        replacement: dist('layouts/dist/$1.js$2')
+        find: /^@graphspotlight\/layouts\/runtime$/,
+        replacement: dist('layouts/dist/runtime.js')
       },
       {
         find: /^@graphspotlight\/([a-z-]+)\/internal$/,

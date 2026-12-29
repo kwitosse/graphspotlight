@@ -117,7 +117,11 @@ export function flatten({ area, name, options, result }) {
       push('change a node, script', result.scriptMs.change, 'ms')
       push('add 5 nodes, script', result.scriptMs.add, 'ms')
       if (result.scriptMs.addUnplaced !== undefined) {
-        push('add 5 without a place', result.scriptMs.addUnplaced, 'ms')
+        push(
+          'add 5 without a place, main thread',
+          result.busyMs.addUnplaced,
+          'ms'
+        )
         push('remove 5 nodes, main thread', result.busyMs.remove, 'ms')
         push('replace 5 nodes, main thread', result.busyMs.replace, 'ms')
       }

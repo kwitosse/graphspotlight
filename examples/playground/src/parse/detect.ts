@@ -27,7 +27,7 @@ export function detectDiagram(
   hasArrow: (line: string) => boolean
 ): Extract<Format, 'mermaid' | 'dot' | 'xml'> | undefined {
   const start = text.slice(0, 20_000)
-  if (/^\s*<(?:\?xml|!--|graphml|gexf)\b/i.test(start)) return 'xml'
+  if (/^\s*<(?:\?xml|!--|(?:graphml|gexf)\b)/i.test(start)) return 'xml'
   if (isDot(start)) return 'dot'
   // Mermaid allows settings between two `---` lines or in `%%{ }%%` first.
   const [first = '', ...rest] = start

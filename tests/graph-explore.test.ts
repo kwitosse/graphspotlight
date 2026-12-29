@@ -14,6 +14,9 @@ import {
   type GraphEngine,
   type GraphFilterOptions,
   type GraphItem,
+  type GraphContextMenuOptions,
+  type GraphMenuEntries,
+  type GraphMenuEntry,
   type GraphMenuTarget
 } from '@graphspotlight/engine'
 import { createCircularLayout } from '@graphspotlight/layouts'
@@ -21,6 +24,7 @@ import {
   Graph,
   GraphAnalysis,
   GraphContextMenu,
+  type GraphContextMenuRef,
   GraphDetails,
   getHideMenuItems,
   GraphFilter,
@@ -590,6 +594,315 @@ describe('controls without a framework', () => {
       pointer(document.body, 'pointerdown', 0, 0)
       expect(menuEntries()).toEqual([])
     })
+
+    describe('with more than plain entries', () => {
+      const open = (id = 'ada') => {
+        const { x, y } = at(id)
+        host.focus()
+        pointer(host, 'contextmenu', x, y)
+      }
+      const allEntries = () =>
+        Array.from(document.querySelectorAll<HTMLElement>('[role^="menuitem"]'))
+      const names = () =>
+        allEntries().map((row) => row.querySelector('span span')!.textContent)
+      const focused = () =>
+        document.activeElement!.querySelector('span span')?.textContent
+      const attachEntries = (
+        entries: () => GraphMenuEntries,
+        more: Partial<GraphContextMenuOptions<Person, Link>> = {}
+      ) => {
+        chosen = []
+        engine.fitToView()
+        return attachGraphContextMenu<Person, Link>(engine, {
+          items: entries,
+          ...more
+        })
+      }
+      const choose = (name: string) => () => void chosen.push(name)
+
+      it('leaves out lines that separate nothing', () => {
+        attachEntries(() => [
+          'separator',
+          false,
+          { label: 'Open', onSelect: choose('open') },
+          'separator',
+          null,
+          'separator',
+          { label: 'Pin', onSelect: choose('pin') },
+          'separator'
+        ])
+        open()
+        expect(document.querySelectorAll('[role="separator"]')).toHaveLength(1)
+        expect(names()).toEqual(['Open', 'Pin'])
+      })
+
+      it('opens and leaves submenus with the keyboard', () => {
+        attachEntries(() => [
+          { label: 'Open', onSelect: choose('open') },
+          {
+            label: 'Move to',
+            items: [
+              { label: 'Sales', onSelect: choose('sales') },
+              {
+                label: 'More',
+                items: () => [{ label: 'Archive', onSelect: choose('archive') }]
+              }
+            ]
+          }
+        ])
+        open()
+        press(document.activeElement!, 'ArrowDown')
+        const owner = document.activeElement!
+        expect(owner.getAttribute('aria-haspopup')).toBe('menu')
+        press(owner, 'ArrowRight')
+        expect(owner.getAttribute('aria-expanded')).toBe('true')
+        expect(focused()).toBe('Sales')
+        // Escape leaves one level at a time.
+        press(document.activeElement!, 'Escape')
+        expect(document.activeElement).toBe(owner)
+        expect(owner.getAttribute('aria-expanded')).toBe('false')
+        press(owner, 'ArrowRight')
+        press(document.activeElement!, 'm')
+        press(document.activeElement!, 'ArrowRight')
+        expect(focused()).toBe('Archive')
+        press(document.activeElement!, 'ArrowLeft')
+        expect(focused()).toBe('More')
+        press(document.activeElement!, 'ArrowRight')
+        ;(document.activeElement as HTMLElement).click()
+        expect(chosen).toEqual(['archive'])
+        expect(allEntries()).toEqual([])
+        expect(document.activeElement).toBe(host)
+      })
+
+      it('opens a submenu under a resting mouse', () => {
+        vi.useFakeTimers()
+        try {
+          attachEntries(() => [
+            {
+              label: 'Move to',
+              items: [{ label: 'Sales', onSelect: choose('sales') }]
+            },
+            { label: 'Pin', onSelect: choose('pin') }
+          ])
+          open()
+          const [owner, pin] = allEntries()
+          pointer(owner!, 'pointermove', 10, 10)
+          expect(names()).toEqual(['Move to', 'Pin'])
+          vi.advanceTimersByTime(200)
+          expect(names()).toEqual(['Move to', 'Sales', 'Pin'])
+          expect(document.activeElement).toBe(owner)
+          // On its way to the submenu, the mouse crosses the next entry.
+          pointer(pin!, 'pointermove', 200, 40)
+          expect(names()).toContain('Sales')
+          pointer(allEntries()[1]!, 'pointermove', 260, 40)
+          vi.advanceTimersByTime(1000)
+          expect(names()).toContain('Sales')
+          expect(focused()).toBe('Sales')
+          // It rests on the next entry.
+          pointer(pin!, 'pointermove', 100, 40)
+          vi.advanceTimersByTime(1000)
+          expect(names()).toEqual(['Move to', 'Pin'])
+          expect(document.activeElement).toBe(pin)
+        } finally {
+          vi.useRealTimers()
+        }
+      })
+
+      it('shows a check mark, an icon, a reason and a shortcut', () => {
+        const cleanup = vi.fn()
+        attachEntries(() => [
+          { label: 'Star', checked: true, onSelect: choose('star') },
+          { label: 'Flag', checked: false, onSelect: choose('flag') },
+          {
+            label: 'Pay',
+            icon: 'M4 4h16v16H4z',
+            disabled: true,
+            description: 'Only for owners',
+            onSelect: choose('pay')
+          },
+          {
+            label: 'Delete',
+            icon: (element) => {
+              element.innerHTML = '!<svg></svg><svg width="9"></svg>'
+              return cleanup
+            },
+            shortcut: 'Mod+Delete',
+            danger: true,
+            onSelect: choose('delete')
+          }
+        ])
+        open()
+        const [star, flag, pay, remove] = allEntries()
+        expect(star!.getAttribute('role')).toBe('menuitemcheckbox')
+        expect(star!.getAttribute('aria-checked')).toBe('true')
+        expect(flag!.getAttribute('aria-checked')).toBe('false')
+        expect(star!.querySelector('path')).not.toBeNull()
+        expect(flag!.querySelector('path')).toBeNull()
+        expect(pay!.querySelector('path')!.getAttribute('d')).toBe(
+          'M4 4h16v16H4z'
+        )
+        expect(pay!.getAttribute('aria-label')).toBe('Pay')
+        expect(pay!.getAttribute('aria-description')).toBe('Only for owners')
+        expect(remove!.getAttribute('aria-keyshortcuts')).toBe('Control+Delete')
+        expect(remove!.textContent).toBe('!DeleteCtrl+Delete')
+        // Without a size, Safari would not show it.
+        expect(
+          [...remove!.querySelectorAll('svg')].map((svg) =>
+            svg.getAttribute('width')
+          )
+        ).toEqual(['18', '9'])
+        expect(remove!.style.color).not.toBe('')
+        press(document.activeElement!, 'Delete', { ctrlKey: true })
+        expect(chosen).toEqual(['delete'])
+        expect(cleanup).toHaveBeenCalledOnce()
+      })
+
+      it('runs a shortcut without the menu, but not in a text field', async () => {
+        const entries = vi.fn((target: GraphMenuTarget<Person, Link>) =>
+          target.type === 'node'
+            ? [
+                {
+                  label: 'Edit',
+                  items: [
+                    {
+                      label: 'Rename',
+                      shortcut: 'F2',
+                      onSelect: choose(`rename ${target.node.id}`)
+                    }
+                  ]
+                },
+                {
+                  label: 'Pay',
+                  shortcut: 'p',
+                  disabled: true,
+                  onSelect: choose('pay')
+                }
+              ]
+            : []
+        )
+        attachEntries(() => [], { items: entries })
+        await select(['sal'])
+        host.focus()
+        expect(press(host, 'F2').defaultPrevented).toBe(true)
+        expect(chosen).toEqual(['rename sal'])
+        expect(press(host, 'F2', { shiftKey: true }).defaultPrevented).toBe(
+          false
+        )
+        press(host, 'p')
+        const calls = entries.mock.calls.length
+        press(host, 'ArrowDown')
+        press(host, 'Shift', { shiftKey: true })
+        const field = document.createElement('input')
+        host.append(field)
+        press(field, 'F2')
+        expect(entries).toHaveBeenCalledTimes(calls)
+        expect(chosen).toEqual(['rename sal'])
+      })
+
+      it('waits for entries and tells when they cannot load', async () => {
+        const onError = vi.fn()
+        let answer: (entries: GraphMenuEntry[]) => void
+        const entries = vi.fn(
+          () =>
+            new Promise<GraphMenuEntry[]>((resolve) => {
+              answer = resolve
+            })
+        )
+        attachEntries(entries, { onError, labels: { failed: 'Kaputt' } })
+        open()
+        expect(names()).toEqual(['Loading…'])
+        answer!([
+          {
+            label: 'Later',
+            items: () => Promise.reject(new Error('offline'))
+          }
+        ])
+        await settle(0)
+        expect(focused()).toBe('Later')
+        press(document.activeElement!, 'Enter')
+        ;(document.activeElement as HTMLElement).click()
+        await settle(0)
+        expect(names()).toEqual(['Later', 'Kaputt'])
+        expect(onError).toHaveBeenCalledOnce()
+        press(document.activeElement!, 'Escape')
+        press(document.activeElement!, 'Escape')
+        // A server is not asked again with every key.
+        const calls = entries.mock.calls.length
+        press(host, 'a')
+        press(host, 'b')
+        expect(entries).toHaveBeenCalledTimes(calls)
+        // An answer after the menu has closed changes nothing.
+        open()
+        press(document.activeElement!, 'Escape')
+        answer!([{ label: 'Late', onSelect: choose('late') }])
+        await settle(0)
+        expect(allEntries()).toEqual([])
+      })
+
+      it('shows own content and keeps the keyboard inside', () => {
+        const content = document.createElement('div')
+        const swatch = content.appendChild(document.createElement('button'))
+        vi.spyOn(swatch, 'getClientRects').mockReturnValue([
+          new DOMRect()
+        ] as unknown as DOMRectList)
+        const onOpenChange = vi.fn()
+        attachEntries(() => [{ label: 'Open', onSelect: choose('open') }], {
+          content: (target) => (target.type === 'node' ? content : null),
+          onOpenChange
+        })
+        open()
+        const dialog = document.querySelector('[role="dialog"]')!
+        expect(dialog.getAttribute('aria-label')).toBe('Ada')
+        expect(document.activeElement).toBe(dialog)
+        press(dialog, 'Tab')
+        expect(document.activeElement).toBe(swatch)
+        press(swatch, 'Tab')
+        expect(focused()).toBe('Open')
+        press(document.activeElement!, 'Tab')
+        expect(document.activeElement).toBe(swatch)
+        press(swatch, 'Escape')
+        expect(document.querySelector('[role="dialog"]')).toBeNull()
+        expect(content.isConnected).toBe(false)
+        expect(document.activeElement).toBe(host)
+        expect(onOpenChange.mock.calls.map(([target]) => target?.type)).toEqual(
+          ['node', undefined]
+        )
+      })
+
+      it('opens from a button, which also closes it', () => {
+        const menu = attachEntries(() => [
+          { label: 'Open', onSelect: choose('open') }
+        ])
+        const button = document.createElement('button')
+        document.body.append(button)
+        button.focus()
+        const click = () => {
+          pointer(button, 'pointerdown', 5, 5)
+          return menu.open({ type: 'node', id: 'ada' }, button)
+        }
+        expect(click()).toBe(true)
+        expect(focused()).toBe('Open')
+        expect(click()).toBe(false)
+        expect(allEntries()).toEqual([])
+        expect(document.activeElement).toBe(button)
+        expect(menu.open({ type: 'node', id: 'nobody' })).toBe(false)
+        expect(menu.open(null)).toBe(true)
+        expect(
+          document.querySelector('[role="menu"]')!.getAttribute('aria-label')
+        ).toBe('Graph')
+      })
+
+      it('closes when its node is gone', async () => {
+        attachEntries(() => [{ label: 'Open', onSelect: choose('open') }])
+        open()
+        engine.store.updateNodeData('sal', { team: 'Sales' })
+        await settle()
+        expect(allEntries()).toHaveLength(1)
+        engine.store.removeNode('ada')
+        await settle()
+        expect(allEntries()).toEqual([])
+      })
+    })
   })
 })
 
@@ -844,6 +1157,46 @@ describe('React components', () => {
       { onError }
     )
     expect(String(onError.mock.calls[0]![0])).toContain('no team')
+  })
+
+  it('shows elements of the app as icons and content of a menu', async () => {
+    const menu = React.createRef<GraphContextMenuRef>()
+    const element = (color: string) =>
+      React.createElement(
+        GraphContextMenu<Person, Link>,
+        {
+          ref: menu,
+          items: () => [
+            {
+              label: 'Paint',
+              icon: React.createElement('svg', null, color),
+              onSelect() {}
+            }
+          ]
+        },
+        (target, close) =>
+          target.type === 'canvas'
+            ? React.createElement('button', { onClick: close }, `All ${color}`)
+            : null
+      )
+    await render(element('red'))
+    await run(() => menu.current!.open(null))
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.querySelector('button')!.textContent).toBe('All red')
+    const icon = menuEntries()[0]!.querySelector('svg')!
+    expect(icon.textContent).toBe('red')
+    expect(icon.getAttribute('width')).toBe('18')
+    // Own content follows the state of the app while the menu is open.
+    await render(element('blue'))
+    expect(dialog.querySelector('button')!.textContent).toBe('All blue')
+    await run(() => dialog.querySelector('button')!.click())
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    await run(() => menu.current!.open({ type: 'node', id: 'ada' }))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(menuEntries()).toHaveLength(1)
+    // The app can also remove the menu while it is open.
+    await render(null)
+    expect(menuEntries()).toEqual([])
   })
 
   it('opens a menu whose entries see the latest props', async () => {

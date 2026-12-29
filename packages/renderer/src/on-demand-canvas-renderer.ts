@@ -14,6 +14,7 @@ import type {
   RenderEdge,
   RenderSnapshot
 } from './contract.js'
+import { strokeDashedEdge } from './dashed-path.js'
 import type { CanvasVisualsOptions } from './custom-visuals.js'
 import type {
   EdgeCrossingBridge,
@@ -830,10 +831,14 @@ export class OnDemandCanvasGraphRenderer<
         context.setLineDash([...dash.dash])
       if (edge.style.strokeDashOffset !== undefined)
         context.lineDashOffset = dash.offset
-      context.beginPath()
-      if (crossing !== undefined) traceEdgeCrossingDisplay(context, crossing)
-      else traceEdgePath(context, line)
-      context.stroke()
+      if (crossing === undefined && edge.style.strokeDash !== undefined)
+        strokeDashedEdge(context, line, dash.offset)
+      else {
+        context.beginPath()
+        if (crossing !== undefined) traceEdgeCrossingDisplay(context, crossing)
+        else traceEdgePath(context, line)
+        context.stroke()
+      }
     }
     if (edge.style.strokeDash !== undefined) context.setLineDash([])
     if (crossing !== undefined)

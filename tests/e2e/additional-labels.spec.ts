@@ -41,10 +41,11 @@ test('two real Canvas labels on one edge keep distinct hover/click identities an
     const box = (await canvas.boundingBox())!
     return { x: box.x + value.x, y: box.y + value.y - 4 }
   }
+  // Read both now. A soft change paints stored pictures instead of texts.
   const weight = await labelPoint('Weight:')
+  const role = await labelPoint('Role:')
   await page.mouse.move(weight.x, weight.y)
   await expect(status).toHaveAttribute('data-label-id', 'weight')
-  const role = await labelPoint('Role:')
   await page.mouse.move(role.x, role.y)
   await expect(status).toHaveAttribute('data-label-id', 'role')
   await expect(status).toContainText('Full relationship details')

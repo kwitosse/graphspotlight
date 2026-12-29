@@ -68,7 +68,12 @@ export function nodeCorner<N, E>(
 export function createCollapseControlLayer<Id, N, E>(
   id: string,
   read: (layer: GraphLayerContext<N, E>) => Iterable<CollapseControl<Id>>,
-  onToggle: (id: Id) => void
+  onToggle: (id: Id) => void,
+  /** The button with the keyboard focus is gone. Receives those that stay. */
+  onFocusLost?: (
+    id: Id,
+    others: readonly { readonly id: Id; readonly button: HTMLElement }[]
+  ) => void
 ): HtmlGraphLayer<N, E> {
   let update: ((layer: GraphLayerContext<N, E>) => void) | null = null
   return {
@@ -140,11 +145,22 @@ export function createCollapseControlLayer<Id, N, E>(
           sign.style.borderColor = theme.edge.stroke
           sign.style.fontFamily = theme.label.fontFamily
         }
-        for (const [key, { button }] of mounted)
+        const { activeElement } = root.getRootNode() as Document | ShadowRoot
+        let lost: CollapseControl<Id> | undefined
+        for (const [key, { button, control }] of mounted)
           if (!kept.has(key)) {
+            if (button === activeElement) lost = control
             button.remove()
             mounted.delete(key)
           }
+        if (lost)
+          onFocusLost?.(
+            lost.id,
+            Array.from(mounted.values(), ({ button, control }) => ({
+              id: control.id,
+              button
+            }))
+          )
       }
       update(context)
       return () => {

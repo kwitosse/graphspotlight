@@ -270,7 +270,7 @@ const followed = await call('follow_edges', {
 })
 assert.match(textOf(followed), /1 step \(1\): 3\n2 steps \(1\): 2$/)
 
-// A large file reaches the view in parts and is arranged in a worker.
+// A large file reaches the view in parts.
 const rows = ['source,target,label']
 for (let index = 1; index < 1200; index++)
   rows.push(

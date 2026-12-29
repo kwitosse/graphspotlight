@@ -92,3 +92,9 @@ describe('nodes whose ids are numbered', () => {
     expect(store.getNode('n50')).toBeUndefined()
   })
 })
+
+it('reads a very long id once', () => {
+  const start = performance.now()
+  createGraphStore({ nodes: [{ id: `${'1'.repeat(400_000)}x` }], edges: [] })
+  expect(performance.now() - start).toBeLessThan(1000)
+})

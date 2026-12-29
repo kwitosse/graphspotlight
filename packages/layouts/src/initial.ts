@@ -14,6 +14,7 @@ import { compact, scaleOf } from './compact.js'
 import {
   arrangeByDistance,
   buildNeighbors,
+  findComponents,
   createRandom,
   type Neighbors
 } from './distance-positions.js'
@@ -28,6 +29,8 @@ import { updateLocally } from './local-update.js'
 import { arrangeByMerging } from './multilevel-positions.js'
 import { alignWithPrevious } from './previous-positions.js'
 import { runInSlices } from './slices.js'
+import { evenOut } from './even-out.js'
+import { fanLeaves } from './fan-leaves.js'
 import { fitShapeToView } from './view-shape.js'
 import {
   createForceLayout,
@@ -52,7 +55,10 @@ const USUAL_NODE_SIZE = { width: 32, height: 32 }
 /** The forces settle linked nodes slightly farther apart than their target. */
 const START_STRETCH = 1.2
 /** After the forces, links in new pictures are about this much longer. */
-const AIRY_STRETCH = 1.4
+const AIRY_STRETCH = 1.5
+/** Separate parts that grew into each other move apart in such steps. */
+const PART_GROWTH = 0.05
+const MOST_PART_GROWTH = 4
 /** Forces in which busy nodes push harder. They take most crossings away. */
 const UNFOLDING = { iterations: 200, gravity: 0.3, linLog: false }
 /** These forces have no lengths of their own. They expect links about this long. */
@@ -613,6 +619,35 @@ function* arrange(
     MIN_TICKS,
     Math.round(phase.ticks * Math.min(1, FULL_TICK_NODES / nodes.length))
   )
+  if (settles) {
+    const x = Float64Array.from(start, (point) => point.x)
+    const y = Float64Array.from(start, (point) => point.y)
+    yield* applyFlatForces(
+      {
+        x,
+        y,
+        mass: new Float64Array(nodes.length).fill(1),
+        radius: Float64Array.from(radii)
+      },
+      {
+        source: Uint32Array.from(links, (link) => link[0]),
+        target: Uint32Array.from(links, (link) => link[1]),
+        weight: new Float64Array(links.length).fill(1),
+        length: Float64Array.from(distances)
+      },
+      {
+        ...phase,
+        ticks,
+        charge: options.chargeStrength,
+        collisionTicks: ticks
+      }
+    )
+    yield* evenOutParts(x, y, links, radii, nodeBodies(nodes, context))
+    const points = start.map((_, node) => ({ x: x[node]!, y: y[node]! }))
+    if (turnsBranches) yield* turnBranchesOf(points, links, radii, usual, true)
+    yield* fanLeavesOf(points, links, radii)
+    return { points }
+  }
   const bodies: Body[] = start.map(({ x, y }, index) => {
     const pin = pins.get(index)
     return {
@@ -644,9 +679,86 @@ function* arrange(
     simulation.tick()
     yield
   }
-  const points = bodies.map(({ x, y }) => ({ x: x!, y: y! }))
-  if (turnsBranches) yield* turnBranchesOf(points, links, radii, usual, true)
-  return { points }
+  return { points: bodies.map(({ x, y }) => ({ x: x!, y: y! })) }
+}
+
+function* fanLeavesOf(
+  points: Point[],
+  links: readonly (readonly [number, number])[],
+  radii: readonly number[]
+): Generator<void, void> {
+  const x = Float64Array.from(points, (point) => point.x)
+  const y = Float64Array.from(points, (point) => point.y)
+  const neighbors = buildNeighbors(points.length, links)
+  yield* fanLeaves(neighbors, links, radii, NODE_GAP, LINK_GAP, x, y)
+  for (const index of points.keys())
+    points[index] = { x: x[index]!, y: y[index]! }
+}
+
+/** Improves every connected part and keeps the parts apart. */
+function* evenOutParts(
+  x: Float64Array,
+  y: Float64Array,
+  links: readonly (readonly [number, number])[],
+  radii: readonly number[],
+  sizes: readonly LayoutSize[]
+): Generator<void, void> {
+  const neighbors = buildNeighbors(x.length, links)
+  const parts = findComponents(x.length, neighbors)
+  const partOf = new Uint32Array(x.length)
+  const middles: Point[] = []
+  for (const [index, part] of parts.entries()) {
+    const middleOf = (): Point => ({
+      x: averageOf(part.map((node) => x[node]!)),
+      y: averageOf(part.map((node) => y[node]!))
+    })
+    const middle = middleOf()
+    yield* evenOut(part, neighbors, radii, sizes, x, y)
+    const moved = middleOf()
+    for (const node of part) {
+      partOf[node] = index
+      x[node]! += middle.x - moved.x
+      y[node]! += middle.y - moved.y
+    }
+    middles.push(middle)
+  }
+  if (parts.length === 1) return
+  let growth = 1
+  while (growth < MOST_PART_GROWTH && partsTouch(x, y, partOf, sizes)) {
+    for (const [index, middle] of middles.entries())
+      for (const node of parts[index]!) {
+        x[node]! += PART_GROWTH * middle.x
+        y[node]! += PART_GROWTH * middle.y
+      }
+    growth += PART_GROWTH
+    yield
+  }
+}
+
+/** Whether nodes of different parts are too close to each other. */
+function partsTouch(
+  x: Float64Array,
+  y: Float64Array,
+  partOf: Uint32Array,
+  sizes: readonly LayoutSize[]
+): boolean {
+  const widest = sizes.reduce((most, { width }) => Math.max(most, width), 0)
+  const order = Uint32Array.from(x.keys()).sort((a, b) => x[a]! - x[b]!)
+  for (const [at, node] of order.entries())
+    for (let next = at + 1; next < order.length; next++) {
+      const other = order[next]!
+      const apart = x[other]! - x[node]!
+      if (apart >= widest + NODE_GAP) break
+      const { width, height } = sizes[node]!
+      const size = sizes[other]!
+      if (
+        partOf[node] !== partOf[other] &&
+        apart < (width + size.width) / 2 + NODE_GAP &&
+        Math.abs(y[node]! - y[other]!) < (height + size.height) / 2 + NODE_GAP
+      )
+        return true
+    }
+  return false
 }
 
 function* turnBranchesOf(

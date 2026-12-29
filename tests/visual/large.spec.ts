@@ -73,6 +73,21 @@ test('a large graph moves without most long edges and shows all at rest', async 
   await Promise.all(pages.map(settle))
   expect(await difference(page, complete)).toBeLessThan(0.002)
 
+  await Promise.all(pages.map((each) => each.close()))
+})
+
+test('a drag in a large graph shows all lines again at rest', async ({
+  browser
+}) => {
+  test.setTimeout(180_000)
+  const pages = await Promise.all([open(browser, false), open(browser, true)])
+  const [page, complete] = pages
+  // Canvas paints until the code for dashes is there.
+  await page.waitForFunction(() => window.large.first(), null, {
+    timeout: 45_000
+  })
+  await Promise.all(pages.map(settle))
+
   // Items that change are painted over the image, not with everything else.
   await page.evaluate(() => {
     window.large.draws()

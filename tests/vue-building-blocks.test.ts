@@ -316,9 +316,10 @@ describe('groups as a prop', () => {
       nodes: services.nodes.map(({ id, label }) => ({ id, label }))
     }
     await render({ graph: loose })
+    await vi.waitFor(() => expect(places()).not.toContain(undefined))
     const before = places()
     await render({ graph: loose, groups: shop })
-    expect(places()).not.toEqual(before)
+    await vi.waitFor(() => expect(places()).not.toEqual(before))
 
     const stacked = {
       ...services,

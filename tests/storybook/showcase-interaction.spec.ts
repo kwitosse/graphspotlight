@@ -158,7 +158,20 @@ test('a lens follows the mouse and lets clicks through', async ({ page }) => {
 
 test('a run of the timeline becomes a video', async ({ page }) => {
   await open(page, 'video--save-a-video')
-  await page.getByRole('button', { name: 'Record all years' }).click()
+  const record = page.getByRole('button', { name: 'Record all years' })
+  // WebKit on Linux has no recorder. The graph shows all the same.
+  if (
+    !(await page.evaluate(
+      () =>
+        'MediaRecorder' in globalThis &&
+        'captureStream' in HTMLCanvasElement.prototype
+    ))
+  ) {
+    await expect(status(page)).toHaveText('This browser cannot record a video.')
+    await expect(record).toBeDisabled()
+    return
+  }
+  await record.click()
   await expect(status(page)).toHaveText('Recording.')
   // Five seconds of the timeline and one for its end.
   await expect(status(page)).toHaveText(

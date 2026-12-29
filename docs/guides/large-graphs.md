@@ -203,7 +203,10 @@ of the graph that reaches a little beyond the page. Where drawing turns out to b
 slow, for example without a graphics card, it does so from 1,000 nodes and edges
 on. Text and lines scale with the picture and are sharp again as soon as the
 camera rests for a moment. While you keep moving, the next picture is painted in
-small parts ahead of the camera. You do not have to turn anything on.
+small parts ahead of the camera. The first picture is painted while the camera
+rests, so a move starts without a pause. It takes a few dozen megabytes on a large
+screen and is dropped after a minute without a move. You do not have to turn
+anything on.
 
 Hovering, selecting and changing a few items repaints only the parts of the page
 that changed. Drawings of your own can

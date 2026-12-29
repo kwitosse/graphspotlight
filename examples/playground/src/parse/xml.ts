@@ -7,10 +7,24 @@ import type { Look, Parsed, Value } from './types'
 const STYLE = 'graphora:style'
 type Values = Readonly<Record<string, Value>>
 
+/** A comment that never ends hides the rest, so it is searched only once. */
+function withoutComments(text: string): string {
+  let result = ''
+  let at = 0
+  for (;;) {
+    const start = text.indexOf('<!--', at)
+    if (start < 0) return result + text.slice(at)
+    result += text.slice(at, start)
+    const end = text.indexOf('-->', start + 4)
+    if (end < 0) return result
+    at = end + 3
+  }
+}
+
 /** Reads GraphML, for example from yEd or NetworkX, and GEXF from Gephi. */
 export function readXml(text: string): Parsed {
   // The first element decides. Comments and a declaration can come first.
-  const root = /<([\w:]+)/.exec(text.replace(/<!--[^]*?-->/g, ''))?.[1] ?? ''
+  const root = /<([\w:]+)/.exec(withoutComments(text))?.[1] ?? ''
   const read = /gexf$/i.test(root) ? readGexf : readGraphMl
   const { graph, names, weights, issues } = read(text)
   const parsed: Parsed = {

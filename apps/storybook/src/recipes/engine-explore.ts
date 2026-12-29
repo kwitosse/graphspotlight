@@ -8,6 +8,7 @@ import {
   startInitialLayout,
   type GraphContextMenuHandle,
   type GraphContextMenuOptions,
+  type GraphContextMenuTexts,
   type GraphDetailsHandle,
   type GraphDetailsOptions,
   type GraphDetailsPosition,
@@ -17,6 +18,9 @@ import {
   type GraphItem,
   type GraphItemControlOptions,
   type GraphItemSelection,
+  type GraphMenuEntries,
+  type GraphMenuEntry,
+  type GraphMenuRender,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodHandle,
   type GraphNeighborhoodOptions,
@@ -111,7 +115,7 @@ export function mountTrams(
     connections: true
   }
   const menu: GraphContextMenuOptions<Stop, Track> = {
-    items: (target) =>
+    items: (target): GraphMenuEntries =>
       target.type === 'canvas'
         ? []
         : [
@@ -119,8 +123,31 @@ export function mountTrams(
               label: 'Travel from here',
               disabled: target.type === 'edge',
               onSelect: () => report(`From ${describe(target)}`)
-            }
-          ]
+            },
+            // The timetable comes from a server.
+            { label: 'Next trams', items: () => nextTrams(describe(target)) }
+          ],
+    content(target) {
+      if (target.type !== 'node') return null
+      const text = document.createElement('p')
+      text.style.margin = '0'
+      text.textContent = `${target.node.data!.stops} lines stop here`
+      return text
+    },
+    onOpenChange: (target) =>
+      (surface.dataset.menu = target === null ? 'closed' : target.type),
+    onError: (error) => report(`No timetable: ${String(error)}`)
+  }
+  const nextTrams = async (
+    stop: string
+  ): Promise<readonly GraphMenuEntry[]> => {
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    if (stop.includes('Airport')) throw new Error('closed at night')
+    return ['12:04', '12:19'].map((time) => ({
+      label: time,
+      icon: drawClock,
+      onSelect: () => report(`${time} from ${stop}`)
+    }))
   }
 
   const searchField: GraphSearchHandle<Stop, Track> = attachGraphSearch(
@@ -163,6 +190,8 @@ export function mountTrams(
       neighborhood.update({ ...whole, nodeId: isNear ? 'Airport' : null })
     },
     find: () => searchField.focus(),
+    showMenu: (button: HTMLElement) =>
+      contextMenu.open({ type: 'node', id: 'Market' }, button),
     toggleLine() {
       const isHidden = lineFilter.getHidden().Line !== undefined
       lineFilter.setHidden(isHidden ? {} : { Line: ['Line 2'] })
@@ -172,7 +201,14 @@ export function mountTrams(
       lineFilter.update({ ...filter, labels: { filter: 'Filtern' } })
       panel.update({ ...details, labels: { connections: 'Verbindungen' } })
       contextMenu.close()
-      contextMenu.update({ ...menu, labels: { canvas: 'Netz' } })
+      const labels: GraphContextMenuTexts = {
+        canvas: 'Netz',
+        back: 'Zurück',
+        loading: 'Lädt …',
+        failed: 'Nicht erreichbar',
+        empty: 'Nichts zu wählen'
+      }
+      contextMenu.update({ ...menu, labels })
     },
     destroy() {
       // Each part can also be removed on its own.
@@ -185,6 +221,12 @@ export function mountTrams(
       engine.destroy()
     }
   }
+}
+
+/** A sign of your own. The function it returns runs when the menu closes. */
+const drawClock: GraphMenuRender = (element) => {
+  element.textContent = '◷'
+  return () => element.replaceChildren()
 }
 
 function describe(item: GraphItem<Stop, Track>): string {

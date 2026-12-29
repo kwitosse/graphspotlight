@@ -35,6 +35,11 @@ export interface GraphLayerMountContext<
 interface LayerBase {
   readonly id: string
   readonly coordinates?: GraphLayerCoordinates
+  /**
+   * The layer takes every place from the snapshot that it gets. A map adapter
+   * then shows it without its name in `geoLayerIds`.
+   */
+  readonly fitsMaps?: boolean
   dispose?(): void
 }
 /** A world rectangle that a layer fills, with extra room in CSS pixels. */
@@ -350,7 +355,8 @@ export class CanvasLayerRuntime<N, E> {
     snapshot: RenderSnapshot<N, E>,
     selected?: ReadonlySet<string>
   ): (label: { readonly screenPoint: ScreenPoint }) => string {
-    const { backgroundColor } = snapshot.theme
+    const { theme } = snapshot
+    const backgroundColor = theme.labelHaloColor ?? theme.backgroundColor
     const areas = (['background', 'underlay'] as const).flatMap((order) =>
       [...this.entries.values()].flatMap(({ layer, enabled, disposed }) =>
         enabled &&
