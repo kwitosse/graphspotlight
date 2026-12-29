@@ -681,6 +681,9 @@ function mergeNeighbors<NodeData = unknown, EdgeData = unknown>(graph: RawGraphI
 // parseRawGraphJson
 function parseRawGraphJson<NodeData = unknown, EdgeData = unknown>(json: string): RawGraph<NodeData, EdgeData>;
 
+// prepareGraph
+function prepareGraph<Graph extends RawGraphInput>(graph: Graph): Promise<Graph>;
+
 // readAppNodeSize
 const readAppNodeSize: typeof getSourceNodeSize;
 

@@ -274,7 +274,7 @@ function validateEdge(
 export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
   graph: unknown
 ): asserts graph is RawGraph<NodeData, EdgeData> {
-  readRawGraph(graph, sameRecord, sameRecord)
+  runAtOnce(readRawGraph(graph, sameRecord, sameRecord))
 }
 
 interface Identified {
@@ -285,11 +285,20 @@ function sameRecord<Item>(item: Item): Item {
   return item
 }
 
+const STEP_ITEMS = 1000
+
+export function runAtOnce<Result>(work: Generator<void, Result>): Result {
+  for (;;) {
+    const step = work.next()
+    if (step.done) return step.value
+  }
+}
+
 /**
  * Validates a graph and passes each item to its reader in the same pass, up to
  * the first issue. Returns what the readers made, by normalized explicit ID.
  */
-export function readRawGraph<
+export function* readRawGraph<
   NodeRecord extends Identified,
   EdgeRecord extends Identified
 >(
@@ -302,11 +311,14 @@ export function readRawGraph<
     source: NodeRecord,
     target: NodeRecord
   ) => EdgeRecord
-): {
-  readonly nodes: Map<string, NodeRecord>
-  /** Undefined if every edge has an id that comes after the one before. */
-  readonly edges: Map<string, EdgeRecord> | undefined
-} {
+): Generator<
+  void,
+  {
+    readonly nodes: Map<string, NodeRecord>
+    /** Undefined if every edge has an id that comes after the one before. */
+    readonly edges: Map<string, EdgeRecord> | undefined
+  }
+> {
   const issues: GraphIssue[] = []
 
   if (!isRecord(graph)) {
@@ -348,6 +360,7 @@ export function readRawGraph<
     : new Map<string, Identified>()
 
   for (let index = 0; index < rawNodes.length; index += 1) {
+    if (index % STEP_ITEMS === STEP_ITEMS - 1) yield
     const rawNode: unknown = rawNodes[index]
     if (
       !validateNode(rawNode, index, issues, pass) ||
@@ -376,13 +389,20 @@ export function readRawGraph<
     )
   }
 
-  collectEdgeIssues(
-    rawEdges,
-    (key) => nodesByKey.get(key),
-    edgesByKey,
-    issues,
-    readEdge as EdgeReader
-  )
+  const findNode = (key: string) => nodesByKey.get(key)
+  for (let start = 0; start < rawEdges.length; start += STEP_ITEMS) {
+    yield
+    collectEdgeIssues(
+      rawEdges,
+      findNode,
+      edgesByKey,
+      issues,
+      readEdge as EdgeReader,
+      undefined,
+      start,
+      Math.min(start + STEP_ITEMS, rawEdges.length)
+    )
+  }
 
   // Only an explicit id can collide with a generated one.
   const checkedEdges = edgesByKey?.size ? rawEdges.length : 0
@@ -449,10 +469,12 @@ function collectEdgeIssues(
   edgesByKey: Map<string, Identified> | undefined,
   issues: GraphIssue[],
   readEdge: EdgeReader,
-  edgeIndex: (index: number) => number = (index) => index
+  edgeIndex: (index: number) => number = (index) => index,
+  start = 0,
+  end = rawEdges.length
 ): void {
   const pass: ValidationPass = { ancestors: new Set() }
-  for (let inputIndex = 0; inputIndex < rawEdges.length; inputIndex += 1) {
+  for (let inputIndex = start; inputIndex < end; inputIndex += 1) {
     const rawEdge = rawEdges[inputIndex]
     const index = edgeIndex(inputIndex)
     if (!validateEdge(rawEdge, index, issues, pass)) {
