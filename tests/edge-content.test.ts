@@ -513,4 +513,26 @@ describe.each([
     await (_name === 'React' ? act(press) : press())
     expect(texts()).toEqual(['Flour *'])
   })
+
+  it('gives the focus to the graph when its content goes away', async () => {
+    const update = await mountGraph()
+    const [first, second] = contents().map((content) =>
+      content.querySelector('button')!
+    )
+    first.focus()
+    await update({ when: ({ id }) => id === 'ab' })
+    expect(texts()).toEqual(['Flour'])
+    expect(document.activeElement).toBe(first)
+    await update({ when: ({ id }) => id === 'bc' })
+    expect(second.isConnected).toBe(false)
+    const { activeElement } = document
+    expect(activeElement).not.toBe(document.body)
+    expect(activeElement!.contains(contents()[0])).toBe(true)
+
+    // Without the focus, the page stays as it is.
+    ;(activeElement as HTMLElement).blur()
+    await update({ when: () => false })
+    expect(contents()).toEqual([])
+    expect(document.activeElement).toBe(document.body)
+  })
 })

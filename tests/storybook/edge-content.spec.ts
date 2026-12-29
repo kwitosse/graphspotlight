@@ -114,3 +114,44 @@ test('works without React next to nodes that WebGL draws', async ({ page }) => {
   await expect(pipes).toHaveCount(3)
   expect(errors).toEqual([])
 })
+
+test('keeps the keyboard in the graph while content changes', async ({
+  page
+}) => {
+  await open(page, 'edge-content-without-react')
+  const button = page.getByRole('button', { name: /Pumping station to Harbor/ })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveText('closed')
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveText('260 l')
+
+  await open(page, 'edge-content')
+  const graph = page.getByRole('group', { name: 'How a bicycle gets repaired' })
+  await expect(graph.getByRole('combobox')).toHaveCount(2)
+  const line = page.getByRole('button', { name: /^Add a step between/ })
+  const area = (await graph.locator('canvas').first().boundingBox())!
+  // Walk over the picture until a line without a rule shows its button.
+  for (let x = 20; x < area.width && (await line.count()) === 0; x += 12)
+    for (const y of [0.35, 0.5, 0.65])
+      if ((await line.count()) === 0)
+        await page.mouse.move(area.x + x, area.y + area.height * y)
+  await line.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Steps')).toHaveText('7 steps')
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.tagName))
+    .not.toBe('BODY')
+})
+
+test('shows data models, classes and own shapes', async ({ page }) => {
+  const errors = await open(page, 'arrowheads')
+  const select = page.getByLabel('Diagram')
+  for (const name of ['Data model', 'Classes', 'Own shapes']) {
+    await select.selectOption(name)
+    const graph = page.getByRole('group', { name })
+    await expect(graph.locator('canvas').first()).toBeVisible()
+  }
+  expect(errors).toEqual([])
+})

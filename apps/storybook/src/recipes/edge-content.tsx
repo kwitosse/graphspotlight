@@ -18,17 +18,17 @@ const start = {
   nodes: [
     { id: 'arrive', label: 'Bicycle arrives' },
     { id: 'look', label: 'Look at it' },
-    { id: 'repair', label: 'Repair it' },
+    { id: 'order', label: 'Order parts' },
     { id: 'ask', label: 'Ask the owner' },
-    { id: 'ride', label: 'Test ride' },
-    { id: 'collect', label: 'Owner collects it' }
+    { id: 'repair', label: 'Repair it' },
+    { id: 'ride', label: 'Test ride' }
   ],
   edges: [
     { id: 'arrive-look', source: 'arrive', target: 'look' },
     {
-      id: 'look-repair',
+      id: 'look-order',
       source: 'look',
-      target: 'repair',
+      target: 'order',
       data: { rule: 'under 50 €' }
     },
     {
@@ -37,9 +37,9 @@ const start = {
       target: 'ask',
       data: { rule: 'over 50 €' }
     },
+    { id: 'order-repair', source: 'order', target: 'repair' },
     { id: 'ask-repair', source: 'ask', target: 'repair' },
-    { id: 'repair-ride', source: 'repair', target: 'ride' },
-    { id: 'ride-collect', source: 'ride', target: 'collect' }
+    { id: 'repair-ride', source: 'repair', target: 'ride' }
   ].map((edge): Edge => ({ ...edge, directed: true }))
 }
 interface Edge {
@@ -51,10 +51,12 @@ interface Edge {
 }
 
 const rules = ['under 50 €', 'over 50 €', 'over 100 €']
+// A phone shows the process from top to bottom.
+const isNarrow = window.innerWidth < 600
 const layout = createHierarchicalLayout({
-  direction: 'LR',
-  rankSpacing: 170,
-  nodeSpacing: 90
+  direction: isNarrow ? 'TB' : 'LR',
+  rankSpacing: isNarrow ? 70 : 170,
+  nodeSpacing: isNarrow ? 230 : 90
 })
 
 const fit = { padding: 40, extent: 'rendered' } as const
@@ -135,7 +137,7 @@ export function RepairProcess() {
         ariaLabel="How a bicycle gets repaired"
         style={{ width: '100%', height: 420 }}
       >
-        <GraphEdgeContent<unknown, Way> when={hasRule} at={0.55}>
+        <GraphEdgeContent<unknown, Way> when={hasRule} at={0.65}>
           {(edge) => (
             <select
               aria-label={`Rule from ${edge.sourceId} to ${edge.targetId}`}

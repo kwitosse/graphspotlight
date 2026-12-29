@@ -30,8 +30,14 @@ const ways: [string, string, Track['kind'], number][] = [
   ['Dorna', 'Eskil', 'ferry', 90],
   ['Dorna', 'Fjelva', 'railway', 31]
 ]
+// A phone shows the map from top to bottom.
+const isNarrow = window.innerWidth < 600
 const graph = {
-  nodes: towns.map(({ id, x, y }) => ({ id, label: id, position: { x, y } })),
+  nodes: towns.map(({ id, x, y }) => ({
+    id,
+    label: id,
+    position: isNarrow ? { x: y * 2.2, y: x } : { x, y }
+  })),
   edges: ways.map(([source, target, kind, minutes]) => ({
     id: `${source} to ${target}`,
     source,
@@ -101,7 +107,7 @@ export function Journeys({
         >
           {line}
         </GraphEdgeLine>
-        <GraphEdgeContent<unknown, Track>>
+        <GraphEdgeContent<unknown, Track> fixedSize>
           {({ id, data }) => (
             <button
               type="button"

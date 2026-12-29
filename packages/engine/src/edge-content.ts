@@ -362,6 +362,9 @@ function createHost<EdgeData>(
   /** The edges that have content, whether or not it is in view. */
   let covered: ReadonlyMap<string, Slot<EdgeData>> = new Map()
   let spots = new Map<string, Spot>()
+  let surface: HTMLElement | null = null
+  /** Content that had the focus when its edge lost it. */
+  let left: Element | null = null
   /** How much larger the coordinates in the layer are than those of the graph. */
   let unit = 1
 
@@ -399,6 +402,12 @@ function createHost<EdgeData>(
       )
     )
       return
+    const [first] = elements.values()
+    const root = first?.getRootNode() as Document | ShadowRoot | undefined
+    const active = root?.activeElement ?? null
+    const stays = new Set(next.map(({ key }) => key))
+    for (const [key, element] of active ? elements : [])
+      if (!stays.has(key) && element.contains(active)) left = element
     entries = next
     onChange(next)
   }
@@ -428,6 +437,14 @@ function createHost<EdgeData>(
         if (elements.get(key) !== element) return
         elements.delete(key)
         sizes.delete(key)
+        if (element !== left) return
+        left = null
+        // Frameworks remove the element right before or after this.
+        queueMicrotask(() => {
+          const { activeElement, body } = element.ownerDocument
+          if (!element.isConnected && (activeElement ?? body) === body)
+            surface?.focus({ preventScroll: true })
+        })
       }
     },
     connect(givenEngine, layer, initialOptions) {
@@ -438,7 +455,7 @@ function createHost<EdgeData>(
       let active = true
       let seen: readonly unknown[] = []
       let hidden: ReadonlySet<string> = new Set()
-      const surface = graphSurface(givenEngine)
+      surface = graphSurface(givenEngine)
       const { renderer } = givenEngine['state']
       if (isLine && !renderer?.setBackdrop)
         throw new Error('This renderer cannot show your own lines.')
@@ -796,6 +813,7 @@ function createHost<EdgeData>(
       const stop = () => {
         if (!active) return
         active = false
+        surface = null
         clearTimeout(nextStep)
         clearTimeout(endOfPan)
         halos?.remove()
@@ -880,11 +898,9 @@ function attachRendered<
     for (const [key, item] of shown) {
       if (keys.has(key)) continue
       shown.delete(key)
-      const hadFocus = item.element.contains(document.activeElement)
       item.clean?.()
       item.detach()
       item.element.remove()
-      if (hadFocus) surface.focus({ preventScroll: true })
     }
     for (const entry of entries) {
       const { key } = entry

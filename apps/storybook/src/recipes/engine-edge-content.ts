@@ -34,7 +34,7 @@ const places: Record<string, [x: number, y: number]> = {
   'South lake': [0, 220],
   'Pumping station': [260, 130],
   'Old town': [540, 0],
-  Harbor: [560, 130],
+  Harbor: [780, 130],
   Hillside: [540, 260]
 }
 
@@ -48,13 +48,15 @@ export function mountPipes(
     id: `${source} to ${target}`,
     source,
     target,
-    label: `${litres} litres`,
+    label: `${litres} l`,
     data: { litres, open: true }
   }))
+  // A phone shows the pipes from top to bottom.
+  const isNarrow = surface.clientWidth < 600
   const nodes = Object.entries(places).map(([id, [x, y]]) => ({
     id,
     label: id,
-    position: { x, y }
+    position: isNarrow ? { x: y * 2.4, y: x } : { x, y }
   }))
   const engine = createGraphEngine<unknown, Pipe>({
     graph: { nodes, edges },
@@ -66,20 +68,26 @@ export function mountPipes(
   })
   engine.mount(surface)
   startInitialLayout(engine)
+  engine.fitToView({ padding: 40, extent: 'rendered' })
   const input = attachGraphInput(surface, engine, renderer)
 
   const onlyLarge: GraphEdgeContentOptions<Pipe>['when'] = ({ data }) =>
     data!.litres >= 300
   const render = (element: HTMLElement, edge: GraphEdgeContentItem<Pipe>) => {
     const isOpen = edge.data!.open
-    const button = document.createElement('button')
+    // The same button for every change, so that it keeps the focus.
+    const button =
+      element.querySelector('button') ??
+      element.appendChild(document.createElement('button'))
     button.type = 'button'
     button.textContent = isOpen ? edge.label : 'closed'
     button.ariaLabel = `${isOpen ? 'Close' : 'Open'} ${edge.id}`
     button.onclick = () => toggle(edge.id)
-    element.replaceChildren(button)
   }
-  const options: GraphEdgeContentRenderOptions<Pipe> = { render }
+  const options: GraphEdgeContentRenderOptions<Pipe> = {
+    render,
+    fixedSize: true
+  }
   const content: GraphEdgeContentHandle<typeof options> =
     attachGraphEdgeContent(engine, options)
 
