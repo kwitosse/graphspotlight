@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Chrome, CopyCode } from './Chrome'
 
+/** The published file names the stories of a contract by their place. */
+type PublishedIndex = Omit<Index, 'contracts'> & {
+  contracts: (Omit<Index['contracts'][number], 'stories'> & {
+    stories: number[]
+  })[]
+}
+
 interface Index {
   revision: string
   entries: { id: string }[]
@@ -50,7 +57,14 @@ export const BrowseExports = {
       void fetch('./coverage.json', { signal: controller.signal })
         .then(async (response) => {
           if (!response.ok) throw new Error('Could not load API index.')
-          setIndex((await response.json()) as Index)
+          const published = (await response.json()) as PublishedIndex
+          setIndex({
+            ...published,
+            contracts: published.contracts.map((row) => ({
+              ...row,
+              stories: row.stories.map((place) => published.stories[place]!.id)
+            }))
+          })
         })
         .catch(() => {
           if (!controller.signal.aborted) setError(true)
