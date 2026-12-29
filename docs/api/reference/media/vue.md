@@ -359,6 +359,9 @@ script:
 - `<GraphAnalysis :questions="questions" />` offers questions such as which nodes connect
   the others, and shows the answer in the graph. `@answer-change` reports it. A template
   ref gives `ask()` and `getQuestion()`.
+- `<GraphPatternFinder :find="findPatternInSlices" />` finds more places like the selected
+  nodes, or shapes such as triangles. `@match-change` reports them. A template ref gives
+  `open()` and `close()`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.
