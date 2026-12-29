@@ -2,10 +2,13 @@ import type { MovedEdges } from './camera-scene.js'
 import { differentEdges, differentPlaces } from './changed-places.js'
 import type { RenderEdge, RenderSnapshot } from './contract.js'
 import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
+import { FLATTEN_ERROR, flattenEdgePath } from './edge-paths.js'
 import { createEdgeShaper, type EdgePathGeometry } from './edge-geometry.js'
 import { sameFrame, type FadeRegion } from './interaction-fade.js'
 import type { PositionedRenderLabel } from './label-rendering.js'
 import { withStroke } from './moved-edges.js'
+import { commonChanges } from './grown-records.js'
+import { placeBefore } from './moved-places.js'
 import { recordChanges } from './record-changes.js'
 import {
   edgeScreenBounds,
@@ -16,13 +19,48 @@ import { createScreenProjector, type ScreenPoint } from './viewport.js'
 
 /** Side of a tile in bitmap pixels. */
 const TILE = 16
+/** Side of the larger tiles that `mayTouchLine` looks at, in tiles. */
+const COARSE = 4
 /** With a larger share of the page, a complete paint is simpler and as fast. */
 const MAX_SHARE = 0.5
+
+/** A curve that needs more straight pieces counts with its bounds. */
+const MAX_PIECES = 256
 
 /** With more changed nodes and edges than this, everything is painted. */
 const MAX_CHANGES = 2_000
 /** With more rectangles, looking at the rows that a line crosses is faster. */
 const MAX_TESTED_RECTANGLES = 12
+
+/**
+ * With more of them, a second canvas is faster than clipping. Without a graphics
+ * card that already starts at about 12, but the browser then paints at once
+ * instead of after the script, so it is left to clearly scattered changes.
+ */
+const MAX_CLIPPED_RECTANGLES = 48
+
+/** By page. Not shared, because an image can forbid to read both of them. */
+const copies = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
+
+/** An empty canvas of the same size, or null if the browser gives none. */
+function openCopy(page: HTMLCanvasElement): CanvasRenderingContext2D | null {
+  let copy = copies.get(page)
+  if (!copy)
+    copies.set(page, (copy = page.ownerDocument.createElement('canvas')))
+  // This also clears it and forgets the last clip, even after an error.
+  copy.width = page.width
+  copy.height = page.height
+  return copy.getContext('2d')
+}
+
+function pixelsOf({
+  minX,
+  minY,
+  maxX,
+  maxY
+}: ScreenBounds): [number, number, number, number] {
+  return [minX * TILE, minY * TILE, (maxX - minX) * TILE, (maxY - minY) * TILE]
+}
 
 const EMPTY: ScreenBounds = {
   minX: Infinity,
@@ -46,6 +84,10 @@ export class RepaintArea {
   private envelope: ScreenBounds = EMPTY
   /** The marked tiles as few rectangles, in tiles. */
   private rectangles: ScreenBounds[] | null = null
+  private copy: CanvasRenderingContext2D | null = null
+  private coarseSums: Uint32Array | null = null
+  private readonly coarseColumns: number
+  private readonly coarseRows: number
 
   constructor(
     width: number,
@@ -56,10 +98,12 @@ export class RepaintArea {
     this.columns = Math.ceil(width / this.side)
     this.rows = Math.ceil(height / this.side)
     this.marks = new Uint8Array(this.columns * this.rows)
+    this.coarseColumns = Math.ceil(this.columns / COARSE)
+    this.coarseRows = Math.ceil(this.rows / COARSE)
   }
 
   add(bounds: ScreenBounds): void {
-    this.sums = this.rectangles = null
+    this.sums = this.rectangles = this.coarseSums = null
     this.visitBox(bounds, (row, from, to) => {
       this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
       return false
@@ -68,7 +112,7 @@ export class RepaintArea {
 
   /** A straight line that reaches this far to each side. */
   addLine(a: ScreenPoint, b: ScreenPoint, reach: number): void {
-    this.sums = this.rectangles = null
+    this.sums = this.rectangles = this.coarseSums = null
     this.visitLine(a, b, reach, (row, from, to) => {
       this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
       return false
@@ -103,6 +147,63 @@ export class RepaintArea {
         return true
     }
     return false
+  }
+
+  /**
+   * A quick test that most lines of a large graph fail. Some pass it although
+   * they touch nothing.
+   */
+  mayTouchLine(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    reach: number
+  ): boolean {
+    const sums = (this.coarseSums ??= this.sumCoarseRows())
+    const side = this.side * COARSE
+    const { coarseColumns: columns, coarseRows: rows } = this
+    const left = Math.min(x1, x2) - reach,
+      right = Math.max(x1, x2) + reach
+    const slope = y1 === y2 ? 0 : (x2 - x1) / (y2 - y1)
+    const last = Math.min(
+      rows - 1,
+      Math.floor((Math.max(y1, y2) + reach) / side)
+    )
+    let row = Math.max(0, Math.floor((Math.min(y1, y2) - reach) / side))
+    for (; row <= last; row++) {
+      let from = left,
+        to = right
+      if (slope !== 0) {
+        // Where the line enters and leaves the row and its surroundings.
+        const a = x1 + (row * side - reach - y1) * slope,
+          b = x1 + ((row + 1) * side + reach - y1) * slope
+        from = Math.max(from, Math.min(a, b) - reach)
+        to = Math.min(to, Math.max(a, b) + reach)
+      }
+      const first = Math.max(0, Math.floor(from / side)),
+        end = Math.min(columns - 1, Math.floor(to / side))
+      const start = row * (columns + 1)
+      if (first <= end && sums[start + end + 1] > sums[start + first])
+        return true
+    }
+    return false
+  }
+
+  private sumCoarseRows(): Uint32Array {
+    const { coarseColumns: columns, coarseRows: rows } = this
+    const sums = new Uint32Array((columns + 1) * rows)
+    this.marks.forEach((mark, at) => {
+      if (mark === 0) return
+      const row = Math.floor(at / this.columns / COARSE),
+        column = Math.floor((at % this.columns) / COARSE)
+      sums[row * (columns + 1) + column + 1] = 1
+    })
+    for (let row = 0; row < rows; row++)
+      for (let column = 1; column <= columns; column++)
+        sums[row * (columns + 1) + column] +=
+          sums[row * (columns + 1) + column - 1]
+    return sums
   }
 
   /** A quick test that most items of a large graph fail. */
@@ -184,19 +285,45 @@ export class RepaintArea {
         }
   }
 
-  /** Limits painting to the marked tiles until the context is restored. */
-  clip(context: CanvasRenderingContext2D): void {
+  /**
+   * Starts to paint only the marked tiles, until `close`. Returns the context to
+   * draw with. Clipping to many small tiles makes each line slow to draw, so
+   * then everything goes to a second canvas and the tiles are copied from it.
+   */
+  open(page: CanvasRenderingContext2D): CanvasRenderingContext2D {
+    const boxes = (this.rectangles ??= this.mergeTiles())
+    if (boxes.length > MAX_CLIPPED_RECTANGLES) this.copy = openCopy(page.canvas)
+    const context = this.copy ?? page
     context.setTransform(1, 0, 0, 1, 0, 0)
     context.beginPath()
-    for (const box of (this.rectangles ??= this.mergeTiles()))
+    if (this.copy) {
+      this.sums ??= this.sumRows()
+      const { minX, minY, maxX, maxY } = this.envelope
+      const { ratio } = this
       context.rect(
-        box.minX * TILE,
-        box.minY * TILE,
-        (box.maxX - box.minX) * TILE,
-        (box.maxY - box.minY) * TILE
+        Math.round(minX * ratio),
+        Math.round(minY * ratio),
+        Math.round((maxX - minX) * ratio),
+        Math.round((maxY - minY) * ratio)
       )
+    } else for (const box of boxes) context.rect(...pixelsOf(box))
     context.clip()
     context.setTransform(this.ratio, 0, 0, this.ratio, 0, 0)
+    return context
+  }
+
+  /** Puts the painted tiles on the page. */
+  close(page: CanvasRenderingContext2D): void {
+    const { copy } = this
+    if (!copy) return
+    page.save()
+    page.setTransform(1, 0, 0, 1, 0, 0)
+    for (const box of this.rectangles!) {
+      const [x, y, width, height] = pixelsOf(box)
+      page.clearRect(x, y, width, height)
+      page.drawImage(copy.canvas, x, y, width, height, x, y, width, height)
+    }
+    page.restore()
   }
 
   /** Equal runs in successive rows become one rectangle. */
@@ -393,10 +520,6 @@ export function changedArea(
   strokeWidthOf: (width: number) => number
 ): RepaintArea | null {
   if (!canKeepPicture(before, after)) return null
-  const nodes = [
-    recordChanges(before.nodes),
-    recordChanges(after.nodes)
-  ] as const
   const nodePlaces = differentPlaces(before.nodes, after.nodes)
   const edgePlaces = nodePlaces && differentEdges(before, after, nodePlaces)
   if (!edgePlaces || nodePlaces.size + edgePlaces.size > MAX_CHANGES)
@@ -405,26 +528,45 @@ export function changedArea(
   const area = new RepaintArea(width, height, ratio)
   const project = createScreenProjector(after.viewport)
   const { zoom } = after.viewport
-  for (const { base, changed } of nodes)
-    for (const place of nodePlaces) {
+  const addNodes = (snapshot: RenderSnapshot, places: Iterable<number>) => {
+    const { base, changed } = recordChanges(snapshot.nodes)
+    for (const place of places) {
       const node = changed.get(place) ?? base[place]
       // Not there yet in the snapshot before.
       if (node) area.add(nodeScreenBounds(node, project(node.position), zoom))
     }
-  if (edgePlaces.size > 0)
-    for (const snapshot of [before, after]) {
-      const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
-      const arrows = snapshot.displayDetail?.arrows ?? true
-      for (const place of edgePlaces)
-        if (place < snapshot.edges.length)
-          addEdge(
-            area,
-            withStroke(edgeAt(place), strokeWidthOf),
-            shapeAt(place),
-            arrows
-          )
-    }
+  }
+  addNodes(before, placesIn(before.nodes, after.nodes, nodePlaces))
+  addNodes(after, nodePlaces)
+  const addEdges = (snapshot: RenderSnapshot, places: readonly number[]) => {
+    if (places.length === 0) return
+    const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+    const arrows = snapshot.displayDetail?.arrows ?? true
+    for (const place of places)
+      addEdge(
+        area,
+        withStroke(edgeAt(place), strokeWidthOf),
+        shapeAt(place),
+        arrows
+      )
+  }
+  addEdges(before, placesIn(before.edges, after.edges, edgePlaces))
+  addEdges(after, [...edgePlaces])
   return area
+}
+
+/** Where different and removed items stood before. */
+function placesIn(
+  before: readonly unknown[],
+  after: readonly unknown[],
+  places: ReadonlySet<number>
+): readonly number[] {
+  const shift =
+    before === after ? undefined : commonChanges(before, after)?.shift
+  return [
+    ...Array.from(places, (place) => placeBefore(shift, place)),
+    ...(shift?.removed ?? [])
+  ].filter((place) => place >= 0 && place < before.length)
 }
 
 /**
@@ -452,17 +594,17 @@ function addEdge(
   arrows: boolean
 ): void {
   const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
-  if (geometry.kind !== 'line') {
+  const path = flattenEdgePath(geometry, MAX_PIECES)
+  // The outside of a sharp corner can reach far.
+  if (!path || geometry.kind === 'polyline') {
     area.add(edgeScreenBounds(edge.style, geometry, markers))
     return
   }
-  // The bounds of a long diagonal line would cover most of the page.
+  // The bounds of a long diagonal edge would cover most of the page.
   const { strokeWidth, haloWidth = 0 } = edge.style
-  area.addLine(
-    geometry.source,
-    geometry.target,
-    strokeWidth / 2 + haloWidth + 1
-  )
+  const reach = strokeWidth / 2 + haloWidth + 1 + FLATTEN_ERROR
+  for (let index = 1; index < path.points.length; index++)
+    area.addLine(path.points[index - 1], path.points[index], reach)
   for (const { bounds } of markers)
     area.add({
       minX: bounds.minX - 1 - strokeWidth / 2,

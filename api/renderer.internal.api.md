@@ -158,6 +158,21 @@ interface RecordChanges<T> {
     readonly raised: readonly number[];
 }
 
+// RuleResults
+interface RuleResults<A> {
+    readonly byKey: ReadonlyMap<string, A>;
+    readonly list: readonly (A | undefined)[];
+    readonly grownFrom?: readonly (A | undefined)[] | undefined;
+    readonly memory?: RuleMemory<A>;
+}
+
+// RuleTools
+interface RuleTools<I, R, A> {
+    ask(rule: R, item: I): unknown;
+    check(rule: R, item: I, answer: unknown): A;
+    merge(values: readonly A[]): A;
+}
+
 // SceneExtentItem @hidden
 interface SceneExtentItem {
     readonly center: WorldPoint;
@@ -348,6 +363,9 @@ function isBuiltInNodeShape(value: unknown): value is BuiltInNodeShape;
 
 // isCardTarget
 function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
+
+// isCheckedGraph
+function isCheckedGraph(graph: object): boolean;
 
 // isFittedSize
 function isFittedSize(size: RenderSize): boolean;
@@ -559,6 +577,20 @@ function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: num
 ## Used by the exports, but not exported
 
 ```ts
+// Answer
+interface Answer<A> {
+    readonly print: string | null;
+    readonly said: unknown;
+    readonly value: A;
+}
+
+// Answers
+interface Answers<A> {
+    readonly print: string | null;
+    readonly byRule: readonly (Answer<A> | undefined)[];
+    readonly merged: A | undefined;
+}
+
 // Bytes
 type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -585,6 +617,11 @@ interface FontProgram {
     readonly entry: 'FontFile2' | 'FontFile3';
 }
 
+// Item
+type Item = {
+    readonly key: string;
+};
+
 // LargeGraphTools
 type LargeGraphTools = typeof import('./large-graph-tools.js');
 
@@ -601,6 +638,14 @@ class NodeImages {
 
 // PolygonShape
 type PolygonShape = 'hexagon' | 'octagon' | 'pentagon' | 'triangle';
+
+// RuleMemory
+interface RuleMemory<A> {
+    readonly rules: readonly unknown[];
+    readonly items: readonly Item[];
+    readonly answers: readonly Answers<A>[];
+    readonly byPrint: ReadonlyMap<string, Answers<A>>;
+}
 
 // StandardFontName
 type StandardFontName = 'Courier' | 'Courier-Bold' | 'Helvetica' | 'Helvetica-Bold' | 'Times-Bold' | 'Times-Roman';

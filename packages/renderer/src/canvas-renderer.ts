@@ -922,7 +922,8 @@ export class SlimCanvasGraphRenderer<
       )
 
     const earlyVisuals = moved && this.visuals.prepare(snapshot, NO_GEOMETRIES)
-    context.save()
+    const page = context
+    page.save()
     try {
       let area: RepaintArea | null =
         moved &&
@@ -953,7 +954,7 @@ export class SlimCanvasGraphRenderer<
       )
         area = null
       options.beforePaint?.(area)
-      area?.clip(context)
+      if (area) context = area.open(page)
       context.setTransform(
         options.ratio,
         0,
@@ -1130,6 +1131,7 @@ export class SlimCanvasGraphRenderer<
         behind
       )
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
+      area?.close(page)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
       return {
         placements: report,
@@ -1150,7 +1152,7 @@ export class SlimCanvasGraphRenderer<
       report = null
       throw error
     } finally {
-      context.restore()
+      page.restore()
     }
   }
 

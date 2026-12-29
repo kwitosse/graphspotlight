@@ -16,20 +16,30 @@ async function work(browser, url, { library, nodes, frames }) {
   )
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
-  const script = async () => {
+  const read = async () => {
     const { metrics } = await cdp.send('Performance.getMetrics')
-    return metrics.find(({ name }) => name === 'ScriptDuration').value * 1000
+    const of = (metric) =>
+      metrics.find(({ name }) => name === metric).value * 1000
+    return { script: of('ScriptDuration'), task: of('TaskDuration') }
   }
   const play = (action, times) =>
     page.evaluate(([a, n]) => window.bench.play(a, n), [action, times])
   const scriptMs = {}
-  for (const action of ['change', 'add']) {
+  // With the painting. Without a graphics card, a copy between two canvases
+  // paints within the script, so script time alone cannot compare removals.
+  const busyMs = {}
+  const actions = library.startsWith('graphspotlight')
+    ? ['change', 'add', 'addUnplaced', 'remove', 'replace']
+    : ['change', 'add']
+  for (const action of actions) {
     // A first round warms the code up.
     await play(action, 10)
-    const before = await script()
+    const before = await read()
     await play(action, frames)
-    scriptMs[action] = ((await script()) - before) / frames
+    const after = await read()
+    scriptMs[action] = (after.script - before.script) / frames
+    busyMs[action] = (after.task - before.task) / frames
   }
   if (errors.length > 0) throw new Error(errors[0])
-  return { scriptMs }
+  return { scriptMs, busyMs }
 }

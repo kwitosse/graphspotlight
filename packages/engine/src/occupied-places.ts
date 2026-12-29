@@ -1,7 +1,6 @@
 import type { Point } from '@graphspotlight/core'
 
 import type { OpenGroup } from './group-members.js'
-import { boundsNear } from './push-aside.js'
 
 export interface NodeSize {
   readonly width: number
@@ -23,9 +22,15 @@ export interface NodeRoom {
 export interface Place extends Point {
   readonly room: NodeRoom
   readonly key?: string
+  /** The last count that came across this place. */
+  seen?: number
 }
 
 export interface OccupiedPlaces {
+  /** Every place, in the order in which they came. */
+  readonly all: readonly Place[]
+  /** All lists that hold this place, or have to when it is new. */
+  listsOf(place: Place): Place[][]
   add(point: Point, room: NodeRoom, key?: string): void
   /** Forgets everything. Only then can a place become free again. */
   reset(): void
@@ -74,6 +79,11 @@ const MAX_CELLS = 64
 const MAX_STEPS = 2048
 /** Turns a column and a row into one number. Cells that share it only cost time. */
 const CELL_ROWS = 2 ** 24
+
+/** Makes similar averages equal, so that a new node does not change the grid. */
+export function roundSide(average: number): number {
+  return average > 0 ? 2 ** Math.round(Math.log2(average)) : 0
+}
 
 /**
  * Remembers where nodes and their labels are in a grid, so that a lookup only
@@ -205,8 +215,20 @@ export function createOccupiedPlaces(
     )
   }
 
+  const listsOf = (place: Place): Place[][] => [
+    all,
+    ...(cellsUnder(place)?.map((key) => {
+      const cell = cells.get(key) ?? []
+      cells.set(key, cell)
+      return cell
+    }) ?? [large])
+  ]
+
   let revision = 0
+  let counts = 0
   return {
+    all,
+    listsOf,
     get revision() {
       return revision
     },
@@ -219,36 +241,50 @@ export function createOccupiedPlaces(
       boxes.clear()
     },
     countCrossed(from, to, ends) {
-      const line = { from, to }
-      const length = Math.hypot(to.x - from.x, to.y - from.y)
+      const across = to.x - from.x
+      const down = to.y - from.y
+      const length = Math.hypot(across, down)
       const steps = Math.ceil((2 * length) / cellSize)
       if (!Number.isFinite(steps)) return 0
-      const near = new Set(steps > MAX_STEPS ? all : large)
+      let count = 0
+      counts += 1
+      const visit = (places: readonly Place[] = []) => {
+        for (const place of places) {
+          if (place.seen === counts) continue
+          place.seen = counts
+          const { room, key } = place
+          const { width, height } = room.size ?? DEFAULT_SIZE
+          // From the middle of the line to the middle of the node.
+          const x = place.x - (from.x + to.x) / 2
+          const y = place.y - (from.y + to.y) / 2
+          if (
+            2 * Math.abs(x) < width + Math.abs(across) &&
+            2 * Math.abs(y) < height + Math.abs(down) &&
+            (length === 0 ||
+              2 * Math.abs(across * y - down * x) <
+                Math.abs(across) * height + Math.abs(down) * width) &&
+            !room.unseen &&
+            !(key !== undefined && ends.includes(key))
+          )
+            count += 1
+        }
+      }
+      visit(steps > MAX_STEPS ? all : large)
+      let last = NaN
       for (let step = 0; steps <= MAX_STEPS && step <= steps; step += 1) {
         const share = steps === 0 ? 0 : step / steps
-        const column = Math.floor((from.x + (to.x - from.x) * share) / cellSize)
-        const row = Math.floor((from.y + (to.y - from.y) * share) / cellSize)
-        for (const place of cells.get(column * CELL_ROWS + row) ?? [])
-          near.add(place)
-      }
-      let count = 0
-      for (const { x, y, room, key } of near) {
-        if (room.unseen || (key !== undefined && ends.includes(key))) continue
-        const { width, height } = room.size ?? DEFAULT_SIZE
-        const box = {
-          left: x - width / 2,
-          right: x + width / 2,
-          top: y - height / 2,
-          bottom: y + height / 2
-        }
-        if (boundsNear(line, box, 0)) count += 1
+        const column = Math.floor((from.x + across * share) / cellSize)
+        const row = Math.floor((from.y + down * share) / cellSize)
+        const cell = column * CELL_ROWS + row
+        if (cell !== last) visit(cells.get(cell))
+        last = cell
       }
       return count
     },
     add({ x, y }, room, key) {
       if (clearance === 0) return
-      const place = { x, y, room, key }
-      all.push(place)
+      const place: Place = { x, y, room, key }
+      for (const list of listsOf(place)) list.push(place)
       if (!room.unseen)
         for (const group of room.groups ?? []) {
           const { extent, box } = boxWith(group, place)
@@ -257,13 +293,6 @@ export function createOccupiedPlaces(
           extents.set(group, extent)
           boxes.set(group, box)
         }
-      const keys = cellsUnder(place)
-      if (!keys) large.push(place)
-      for (const key of keys ?? []) {
-        const found = cells.get(key)
-        if (found) found.push(place)
-        else cells.set(key, [place])
-      }
     },
     blocker({ x, y }, room) {
       if (clearance === 0) return undefined

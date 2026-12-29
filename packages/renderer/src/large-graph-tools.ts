@@ -4,18 +4,18 @@
  */
 export { labelIndexOf } from './label-index.js'
 export { sortManyByWeight } from './many-label-order.js'
-export { manyLabelRanges } from './many-label-ranges.js'
+export { knownLabelOrder, manyLabelRanges } from './many-label-ranges.js'
 export { pickCandidates } from './quick-pick.js'
 export { drawMovedEdges } from './moved-edges.js'
 export { changedArea } from './repaint-area.js'
 export { keepRecords } from './kept-records.js'
 export { createCameraScene } from './camera-scene.js'
-export { printPlain } from './print-plain.js'
 export {
   drawsTheSame,
   isCard,
   onlyCardContentsChanged
 } from './card-contents.js'
+export { askRules } from './rule-memory.js'
 export { nextCards } from './card-steps.js'
 export { compareSource } from './source-changes.js'
 export { createViewportRaster } from './viewport-raster.js'

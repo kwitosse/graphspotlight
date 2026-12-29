@@ -1,6 +1,6 @@
 import type { RenderEdge, RenderLabel, RenderNode } from './contract.js'
 import { renderNodesByKey } from './edge-geometry.js'
-import { rootChanges } from './grown-records.js'
+import { commonChanges, rootChanges } from './grown-records.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import {
   compareLabelWeights,
@@ -13,6 +13,12 @@ import {
   type labelRanges,
   type LabelRangeBox
 } from './label-ranges.js'
+import {
+  placeAfter,
+  placeBefore,
+  shiftTo,
+  type PlaceShift
+} from './moved-places.js'
 import { sortManyByWeight } from './many-label-order.js'
 
 interface Ranges {
@@ -25,7 +31,7 @@ interface Ranges {
 
 /** The ranges of the labels asked for last, for a graph and its later forms. */
 interface Known {
-  readonly nodes: object
+  readonly nodes: readonly RenderNode[]
   readonly settings: readonly unknown[]
   /** The number of edges at a node is part of the weight of its label. */
   edges: readonly RenderEdge[]
@@ -33,8 +39,6 @@ interface Known {
   labels: ReadonlyMap<number, RenderLabel>
   moved: ReadonlyMap<number, RenderNode>
   ranges: Ranges
-  /** Places of the labels of each node. */
-  placesByNode?: ReadonlyMap<string, readonly number[]>
 }
 const known = new WeakMap<object, Known>()
 
@@ -59,8 +63,8 @@ export function manyLabelRanges(
   const labelChanges = rootChanges(labels)
   const nodeChanges = rootChanges(nodes)
   const { base } = labelChanges
-  let last = known.get(base)
-  const newEdges = last && appendedEdges(last.edges, edges)
+  let last = known.get(base) ?? afterRemoval(base, nodeChanges.base)
+  const newEdges = last && edgeSteps(last.edges, edges)
   if (
     last?.nodes !== nodeChanges.base ||
     !newEdges ||
@@ -87,25 +91,18 @@ export function manyLabelRanges(
   const movedBefore = new Map<string, RenderNode>()
   const newPlaces = changedPlaces(last.moved, nodeChanges.changed)
   if (newPlaces.length + newEdges.length > 0) {
-    // Labels behind the base are among the changed ones.
-    const byNode = (last.placesByNode ??= placesByNode(base))
-    const later = new Map<string, number[]>()
-    for (const [at, { ownerType, ownerKey }] of labelChanges.changed)
-      if (at >= base.length && ownerType === 'node')
-        later.set(ownerKey, [...(later.get(ownerKey) ?? []), at])
-    const addLabelsOf = (key: string) => {
-      for (const group of [byNode, later])
-        for (const at of group.get(key) ?? []) places.add(at)
-    }
+    const keys = new Set<string>()
     for (const place of newPlaces) {
       const node = nodeAt(place, last.moved)
       // Undefined for a node that was not there.
       if (node) movedBefore.set(node.key, node)
-      addLabelsOf((node ?? nodeAt(place, nodeChanges.changed)).key)
+      keys.add((node ?? nodeAt(place, nodeChanges.changed)).key)
     }
-    for (const { sourceKey, targetKey } of newEdges) {
-      addLabelsOf(sourceKey)
-      addLabelsOf(targetKey)
+    for (const { sourceKey, targetKey } of newEdges)
+      keys.add(sourceKey).add(targetKey)
+    for (let at = 0; at < labels.length; at++) {
+      const { ownerType, ownerKey } = labelAt(at, labelChanges.changed)
+      if (ownerType === 'node' && keys.has(ownerKey)) places.add(at)
     }
   }
   if (places.size > 0) {
@@ -150,18 +147,86 @@ export function manyLabelRanges(
   return last.ranges.zooms
 }
 
-/** The edges behind those of before, or null if others are different, too. */
-function appendedEdges(
+/** Edges that were appended or removed, or null if others are different, too. */
+function edgeSteps(
   before: readonly RenderEdge[],
   after: readonly RenderEdge[]
 ): readonly RenderEdge[] | null {
-  const { base, changed } = rootChanges(after)
-  if (after.length < before.length || rootChanges(before).base !== base)
-    return null
+  const common = commonChanges(before, after)
+  if (!common) return null
+  const { old, now, shift } = common
+  const isNew = (place: number) => {
+    const from = placeBefore(shift, place)
+    return from < 0 || from >= before.length
+  }
+  if (!shift && after.length < before.length) return null
   // A changed edge keeps its two nodes.
-  return [...changed].flatMap(([place, edge]) =>
-    place >= before.length ? [edge] : []
-  )
+  return [
+    ...[...now.changed].flatMap(([place, edge]) =>
+      isNew(place) ? [edge] : []
+    ),
+    ...(shift?.removed ?? []).flatMap((place) =>
+      place < before.length ? [old.changed.get(place) ?? old.base[place]] : []
+    )
+  ]
+}
+
+/**
+ * What was known about the labels before some of them were removed, for those
+ * that are left.
+ */
+function afterRemoval(
+  labels: readonly RenderLabel[],
+  nodes: readonly RenderNode[]
+): Known | undefined {
+  const shift = shiftTo(labels)
+  const last = shift && known.get(shift.from)
+  if (!last) return undefined
+  const nodeShift = last.nodes === nodes ? undefined : shiftTo(nodes)
+  if (last.nodes !== nodes && nodeShift?.from !== last.nodes) return undefined
+  const count = last.ranges.zooms.length
+  const gone = shift.removed.filter((place) => place < count)
+  // Labels that waited for one of these can show earlier now.
+  const ranges = compareChanged(last.ranges, {
+    boxes: new Map(gone.map((place) => [place, undefined])),
+    weightOf: () => {
+      throw new Error('Nothing is sorted while labels are only removed.')
+    }
+  })
+  if (!ranges) return undefined
+  const old = shift.old.filter((place) => place < count)
+  const boxes = new Float64Array(old.length * RANGE_FIELDS)
+  old.forEach((place, at) => {
+    const from = place * RANGE_FIELDS
+    for (let i = 0; i < RANGE_FIELDS; i++)
+      boxes[at * RANGE_FIELDS + i] = ranges.boxes[from + i]
+  })
+  const next: Known = {
+    ...last,
+    nodes,
+    labels: shifted(last.labels, shift),
+    moved: shifted(last.moved, nodeShift),
+    ranges: {
+      boxes,
+      order: ranges.order.map((place) => placeAfter(shift, place)),
+      zooms: Float64Array.from(old, (place) => ranges.zooms[place])
+    }
+  }
+  known.set(labels, next)
+  return next
+}
+
+function shifted<T>(
+  records: ReadonlyMap<number, T>,
+  shift: PlaceShift | undefined
+): ReadonlyMap<number, T> {
+  if (!shift) return records
+  const result = new Map<number, T>()
+  for (const [from, record] of records) {
+    const place = placeAfter(shift, from)
+    if (place >= 0) result.set(place, record)
+  }
+  return result
 }
 
 /** The same ranges with room for appended labels, which have no box yet. */
@@ -193,17 +258,6 @@ interface Changes {
   readonly weightOf: (at: number) => LabelWeight
 }
 
-function placesByNode(labels: readonly RenderLabel[]) {
-  const places = new Map<string, number[]>()
-  labels.forEach(({ ownerType, ownerKey }, at) => {
-    if (ownerType !== 'node') return
-    const group = places.get(ownerKey)
-    if (group) group.push(at)
-    else places.set(ownerKey, [at])
-  })
-  return places
-}
-
 function compareAll(
   labels: readonly RenderLabel[],
   nodes: readonly RenderNode[],
@@ -225,6 +279,42 @@ function compareAll(
     weigh(labels[at], owners.get(labels[at].ownerKey))
   )
   return { boxes, order, zooms: compareNearby(order, boxes) }
+}
+
+/** Just below 1, so that rounding never hides two boxes that touch. */
+const ALMOST = 1 - 1e-9
+
+/** Quickly tells for most pairs that they do not overlap at this zoom. */
+function canTouch(
+  boxes: Float64Array,
+  a: number,
+  b: number,
+  zoom: number
+): boolean {
+  const from = a * RANGE_FIELDS,
+    to = b * RANGE_FIELDS
+  return (
+    boxes[from + 3] + boxes[to + 3] >=
+    Math.abs(boxes[from] - boxes[to]) * zoom * ALMOST
+  )
+}
+
+/**
+ * These places by weight, as `sortManyByWeight` sorts them, if the ranges of the
+ * same labels were asked for last and only these have a box.
+ */
+export function knownLabelOrder(
+  labels: readonly RenderLabel[],
+  zooms: Float64Array | undefined,
+  places: readonly number[]
+): ArrayLike<number> | null {
+  const ranges = known.get(rootChanges(labels).base)?.ranges
+  return ranges &&
+    ranges.zooms === zooms &&
+    ranges.order.length === places.length &&
+    places.every((at) => !Number.isNaN(ranges.boxes[at * RANGE_FIELDS]))
+    ? ranges.order
+    : null
 }
 
 /** The new ranges, or null if too many labels depend on the changed ones. */
@@ -253,6 +343,7 @@ function compareChanged(
     for (const other of above)
       if (
         before.zooms[other] < own &&
+        canTouch(before.boxes, at, other, own) &&
         touchZoom(before.boxes, at * RANGE_FIELDS, other * RANGE_FIELDS, 0) ===
           own
       )
@@ -297,15 +388,17 @@ function compareChanged(
     const at = own * RANGE_FIELDS
     let zoom = 0
     for (let j = 0; j < i; j++) {
-      const touch = touchZoom(boxes, at, all[j] * RANGE_FIELDS, zoom)
-      if (touch > zooms[all[j]]) zoom = touch
+      const other = all[j]
+      if (!canTouch(boxes, own, other, Math.max(zoom, zooms[other]))) continue
+      const touch = touchZoom(boxes, at, other * RANGE_FIELDS, zoom)
+      if (touch > zooms[other]) zoom = touch
     }
     const old = zooms[own]
     zooms[own] = zoom
     if (zoom === old && !isChanged[own]) continue
     for (let j = i + 1; j < all.length; j++) {
       const other = all[j]
-      if (again[other]) continue
+      if (again[other] || !canTouch(boxes, own, other, zooms[other])) continue
       const touch = touchZoom(boxes, at, other * RANGE_FIELDS, 0)
       if (touch === 0) continue
       // It has to wait for this one now, or no longer has to.

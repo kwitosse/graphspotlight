@@ -144,6 +144,23 @@ function change(random: Random, engine: GraphEngine): void {
         { type: 'remove-edge', id: edge().id }
       ]
       store.applyBatch(operations)
+    },
+    // Neighbors in the list go while new ones arrive. The first nodes have so
+    // many edges that everything is made again without them.
+    () => {
+      const operations: GraphBatchOperation[] = []
+      const from = 40 + random.below(300)
+      for (const { id } of store.getNodes().slice(from, from + 3))
+        operations.push({ type: 'remove-node', id })
+      for (let left = random.below(4); left > 0; left--) {
+        const id = `new${added++}`
+        const target = store.getNodes().at(-1)!.id
+        operations.push(
+          { type: 'add-node', node: newNode(random, id) },
+          { type: 'add-edge', edge: { id, source: id, target } }
+        )
+      }
+      store.applyBatch(operations)
     }
   ]
   for (let left = 1 + random.below(3); left > 0; left--)

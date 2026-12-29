@@ -200,19 +200,22 @@ export function createGraphSourceUpdates<N, E>(
         // Nothing needs a place, so no one has to look at the other nodes.
         const operations = few?.listChanges(live, graph, retained)
         if (operations) return finish(graph, operations)
-        const positions = new Map(
-          live.nodes.map((node) => [node.key, node.position])
-        )
-        const preserved = {
-          ...graph,
-          nodes: graph.nodes.map((node) => {
-            const key = String(node.id)
-            const position = positions.get(key)
-            return position &&
-              (node.position === undefined || retained.has(key))
-              ? { ...node, position }
-              : node
-          })
+        let preserved = few?.keepPlaces(live, graph, retained)
+        if (!preserved) {
+          const positions = new Map(
+            live.nodes.map((node) => [node.key, node.position])
+          )
+          preserved = {
+            ...graph,
+            nodes: graph.nodes.map((node) => {
+              const key = String(node.id)
+              const position = positions.get(key)
+              return position &&
+                (node.position === undefined || retained.has(key))
+                ? { ...node, position }
+                : node
+            })
+          }
         }
         const next =
           options.preparePreservedGraph?.(preserved, live) ?? preserved
