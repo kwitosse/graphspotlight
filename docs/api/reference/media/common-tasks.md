@@ -67,6 +67,10 @@ const styleRules: GraphStyleRules<Service, Call> = {
 Arrowheads grow with the line, up to 24 pixels. Return `arrow: { size: 8 }` with
 the width to keep them all the same size.
 
+For crow's feet, UML relations and arrowheads of your own, return a
+[`startMarker` or `endMarker`](../concepts/styling.md#choose-arrowheads), for example
+`endMarker: { shape: 'crow-zero-or-many' }`.
+
 Nodes and edges can share one `styleRules` object.
 
 ## Open a detail panel on click
@@ -515,7 +519,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](./explore.md).
 
 ## Show how a graph changed over time
