@@ -32,8 +32,12 @@ const MAX_CHANGES = 2_000
 /** With more rectangles, looking at the rows that a line crosses is faster. */
 const MAX_TESTED_RECTANGLES = 12
 
-/** With more of them, a second canvas is faster than clipping. */
-const MAX_CLIPPED_RECTANGLES = 12
+/**
+ * With more of them, a second canvas is faster than clipping. Without a graphics
+ * card that already starts at about 12, but the browser then paints at once
+ * instead of after the script, so it is left to clearly scattered changes.
+ */
+const MAX_CLIPPED_RECTANGLES = 48
 
 /** By page. Not shared, because an image can forbid to read both of them. */
 const copies = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()

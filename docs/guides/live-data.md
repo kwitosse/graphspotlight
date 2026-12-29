@@ -167,8 +167,8 @@ No edge in `added` may end at a node that leaves in the same update.
 
 Removing costs more than adding, because the edges of the old nodes go as well, and
 the picture below them has to be painted again. With 5,000 nodes and no graphics card,
-replacing five nodes keeps the browser busy for about 60 ms if edges are short and
-for about 180 ms if they cross the whole page. In such a graph, replace nodes a few
+replacing five nodes keeps the browser busy for about 65 ms if edges are short and
+for about 190 ms if they cross the whole page. In such a graph, replace nodes a few
 times per second instead of in every frame.
 
 These cost more, because they still paint the whole picture:

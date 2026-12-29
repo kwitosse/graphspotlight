@@ -118,8 +118,8 @@ export function flatten({ area, name, options, result }) {
       push('add 5 nodes, script', result.scriptMs.add, 'ms')
       if (result.scriptMs.addUnplaced !== undefined) {
         push('add 5 without a place', result.scriptMs.addUnplaced, 'ms')
-        push('remove 5 nodes', result.scriptMs.remove, 'ms')
-        push('replace 5 nodes', result.scriptMs.replace, 'ms')
+        push('remove 5 nodes, main thread', result.busyMs.remove, 'ms')
+        push('replace 5 nodes, main thread', result.busyMs.replace, 'ms')
       }
       break
     case 'cards':
