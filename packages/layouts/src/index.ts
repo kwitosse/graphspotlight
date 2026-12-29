@@ -51,6 +51,12 @@ export type {
 } from './auto.js'
 export { createTidyLayout } from './tidy.js'
 export type { TidyLayout, TidyLayoutOptions, TidyLayoutReport } from './tidy.js'
+export { createTidyPartsLayout } from './tidy-parts.js'
+export type {
+  TidyPartsLayout,
+  TidyPartsLayoutOptions,
+  TidyPartsReport
+} from './tidy-parts.js'
 export { createGroupedLayout } from './grouped.js'
 export type { GroupedLayoutOptions } from './grouped.js'
 export { TreeLayout, createTreeLayout } from './tree.js'

@@ -19,6 +19,7 @@ import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphEngine } from './graph-engine.js'
 import type { EngineState } from './engine-state.js'
 import { holdPicture } from './layout-transition.js'
+import { MANY_NODES, nextTask } from './next-task.js'
 
 // The boxes and names of open groups reach past their nodes.
 const GROUP_FIT_PADDING = 80
@@ -90,6 +91,8 @@ export function startInitialLayout<NodeData, EdgeData>(
         input = { ...input, nodes }
       }
       kernel ??= await import('./initial-layout-kernel.js')
+      // What starts the layout, such as opening a group, takes its time already.
+      if (input.nodes.length > MANY_NODES) await nextTask()
       const groups = kernel.groupsWithin(input, engine.viewSnapshot().groups)
       layout.structure = kernel.describeStructure(input, context, groups)
       return kernel

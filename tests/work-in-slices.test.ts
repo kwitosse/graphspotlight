@@ -94,6 +94,35 @@ describe('work in slices', () => {
     engine.destroy()
   })
 
+  it('lets the page react before the result of a large layout is applied', async () => {
+    const nodes = Array.from({ length: 1_200 }, (_, id) => ({ id }))
+    const engine = createGraphEngine({ graph: { nodes } })
+    let isPlacedLater: boolean | undefined
+    const own: GraphLayout = {
+      name: 'own',
+      run({ nodes }) {
+        const { port1, port2 } = new MessageChannel()
+        port1.onmessage = () => {
+          isPlacedLater = engine.snapshot().nodes[0].position === null
+          port1.close()
+        }
+        port2.postMessage(null)
+        return {
+          positions: nodes.map(({ id, key }, x) => ({
+            id,
+            key,
+            position: { x, y: 0 }
+          })),
+          bounds: null
+        }
+      }
+    }
+    await engine.startLayout(own, { fitToView: true }).finished
+    expect(isPlacedLater).toBe(true)
+    expect(engine.snapshot().nodes[7].position).toEqual({ x: 7, y: 0 })
+    engine.destroy()
+  })
+
   it('finds the same overview groups in slices', async () => {
     const graph = createGraph(3_000, 100)
     const options = { maxGroups: 6, maxGroupSize: 40 }

@@ -31,6 +31,9 @@ export interface MinimapLayerRegistrar<N = unknown, E = unknown> {
   addLayer(layer: GraphLayer<N, E>): GraphLayerHandle
 }
 let instructionSequence = 0
+/** With more nodes and edges than this, a new graph is drawn a frame later. */
+const MANY_ITEMS = 2000
+
 const HIDDEN_TEXT =
   'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
 
@@ -440,7 +443,24 @@ function createLayer<N, E>(
         'keyup'
       ])
         listen(panel, name, (event) => event.stopPropagation())
+      let waiting: GraphLayerContext<N, E> | null = null
       draw = (layer) => {
+        const { nodes, edges } = layer.snapshot
+        // The graph and its overview in one go would block the page for longer.
+        const isSlow =
+          nodes.length + edges.length > MANY_ITEMS &&
+          (scene?.nodes !== nodes || scene.edges !== edges)
+        const view = document.defaultView
+        if (waiting === null && !(isSlow && view)) return paint(layer)
+        if (waiting === null)
+          view!.requestAnimationFrame(() => {
+            const last = waiting!
+            waiting = null
+            if (!closed) paint(last)
+          })
+        waiting = layer
+      }
+      const paint = (layer: GraphLayerContext<N, E>): void => {
         const width = Math.max(
           1,
           Math.min(
