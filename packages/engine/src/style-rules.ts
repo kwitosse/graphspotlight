@@ -469,15 +469,20 @@ function evaluate<
 ): RuleResults<A> | undefined {
   if (rules.length === 0) return undefined
   type Rule = GraphStyleRule<Record, A>
-  const failure = (rule: Rule, record: Record, cause: unknown) =>
-    new GraphStyleEvaluationError(
-      `Style rule ${JSON.stringify(rule.id)} failed for ${kind} ${JSON.stringify(record.id)}.`,
-      { ruleId: rule.id, itemType: kind, itemId: record.id },
-      cause
-    )
+  const attempt = <T>(rule: Rule, record: Record, run: () => T): T => {
+    try {
+      return run()
+    } catch (cause) {
+      throw new GraphStyleEvaluationError(
+        `Style rule ${JSON.stringify(rule.id)} failed for ${kind} ${JSON.stringify(record.id)}.`,
+        { ruleId: rule.id, itemType: kind, itemId: record.id },
+        cause
+      )
+    }
+  }
   const tools: RuleTools<Record, Rule, A> = {
-    ask(rule, record) {
-      try {
+    ask: (rule, record) =>
+      attempt(rule, record, () => {
         if (rule.when) {
           const matches = rule.when(record)
           checkCurrent()
@@ -493,18 +498,11 @@ function evaluate<
         )(record)
         checkCurrent()
         return result
-      } catch (cause) {
-        throw failure(rule, record, cause)
-      }
-    },
-    check(rule, record, result) {
-      if (typeof rule.appearance !== 'function') return result as A
-      try {
-        return normalize(result)
-      } catch (cause) {
-        throw failure(rule, record, cause)
-      }
-    },
+      }),
+    check: (rule, record, result) =>
+      typeof rule.appearance === 'function'
+        ? attempt(rule, record, () => normalize(result))
+        : (result as A),
     merge: (values) =>
       share(values.reduce<A | undefined>(mergeAppearance, undefined) as A)
   }

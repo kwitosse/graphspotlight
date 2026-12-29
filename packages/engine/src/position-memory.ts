@@ -38,7 +38,6 @@ import {
 import type { GraphViewSnapshot } from './view.js'
 import {
   createDirectedGrowth,
-  directionOfSteps,
   type DirectedGrowthInput
 } from './reading-direction.js'
 
@@ -137,18 +136,8 @@ export interface PlacingState extends Pick<
   starts(): readonly string[]
 }
 
-let placesModule: typeof import('./known-places.js') | undefined
-let isLoading = false
-
-/** Only large graphs need it, and they do well without until it is there. */
-function loadKnownPlaces(): void {
-  if (isLoading) return
-  isLoading = true
-  import('./known-places.js').then(
-    (loaded) => (placesModule = loaded),
-    () => (isLoading = false)
-  )
-}
+let createKnownPlaces:
+  typeof import('./known-places.js').createKnownPlaces | undefined
 
 const graphsWithRoom = new WeakSet<object>()
 
@@ -229,14 +218,11 @@ export function createGraphPositionMemory(
           pendingNodes.map(({ id }) => normalizedKey(id))
         )
         const rooms = new Map<string, NodeRoom>()
-        if (groups && pendingKeys.size > 0)
-          membershipOf = createGroupMembership(
-            groups,
-            (key) => !hidden.has(key)
-          )
         let sides = 0
         let sized = 0
         if (pendingKeys.size > 0) {
+          membershipOf =
+            groups && createGroupMembership(groups, (key) => !hidden.has(key))
           const known = [...resolved.keys()].flatMap(
             (key) => measured.get(key) ?? []
           )
@@ -271,26 +257,28 @@ export function createGraphPositionMemory(
           starts: () => [...resolved.keys()]
         }
       }
-      const canRemember =
-        graph.nodes.length >= LARGE_GRAPH_ITEMS &&
-        !groups &&
-        !makeRoom &&
-        hidden.size === 0
-      if (canRemember) loadKnownPlaces()
-      else knownPlaces = undefined
-      if (canRemember && placesModule)
-        knownPlaces ??= placesModule.createKnownPlaces({
-          positionOf: (key) => positions.get(key),
-          remember(key, point) {
-            positions.set(key, point)
-            rewritten.add(key)
-          },
-          measuredSize: (key) => measured.get(key),
+      if (
+        graph.nodes.length < LARGE_GRAPH_ITEMS ||
+        groups ||
+        makeRoom ||
+        hidden.size > 0
+      )
+        knownPlaces = undefined
+      else if (createKnownPlaces)
+        knownPlaces ??= createKnownPlaces({
+          positions,
+          rewritten,
+          measured,
           labelRoom,
           roundSide,
-          createOccupied,
-          directionOfSteps
+          createOccupied
         })
+      // Only large graphs need it, and they do well without until it is there.
+      else
+        import('./known-places.js').then(
+          (loaded) => (createKnownPlaces = loaded.createKnownPlaces),
+          () => {}
+        )
       const state = knownPlaces?.read(graph) ?? readAll()
       const { resolved, pendingKeys, pendingNodes, rooms, occupied } = state
       const neighbors = neighborKeys(state.edges, pendingKeys)
@@ -422,13 +410,10 @@ export function createGraphPositionMemory(
         distance === 0 || pendingKeys.size === 0
           ? null
           : createDirectedGrowth({
-              edges: state.edges,
-              direction: state.direction,
-              arrows: state.arrows,
+              ...state,
               neighbors,
               placed: resolved,
               pending: pendingKeys,
-              occupied,
               roomOf,
               isAnchored: (key) => anchored.has(key),
               countCrossed,
@@ -575,8 +560,9 @@ function hiddenNodeKeys(
 ): ReadonlySet<string> {
   if (
     !view ||
+    // Usually nothing is hidden, and then the records are the same.
     (view.nodes.length === known.length &&
-      view.nodes.every((node, place) => node === known[place]))
+      known.every((node, place) => node === view.nodes[place]))
   )
     return new Set()
   const hidden = new Set(known.map(({ key }) => key))

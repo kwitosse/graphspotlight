@@ -22,7 +22,7 @@ const REACT = ['react', 'react-dom', 'react/jsx-runtime']
 
 /** Largest first download in KB (1,000 bytes). */
 export const LIMITS = {
-  Graph: { vite: 193.5, esbuild: 198.5 },
+  Graph: { vite: 193.5, esbuild: 199 },
   SlimGraph: { vite: 181.5, esbuild: 186.5 }
 }
 

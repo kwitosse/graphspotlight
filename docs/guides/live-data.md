@@ -19,8 +19,8 @@ is all you need.
    copy. A new object counts as a change, so the graph reads and draws that node
    again.
 3. **Give new nodes a `position` if you know it.** Otherwise the graph searches a
-   free spot next to a neighbor. With thousands of nodes, that search takes longer
-   than the rest of the update.
+   free spot next to a neighbor. With thousands of nodes, that adds about two
+   thirds to the time of an update.
 
 ## React
 
@@ -120,25 +120,30 @@ wrote into its engine.
 ## How fast it is
 
 Script time per frame with 5,000 nodes and 10,000 edges, on a cloud computer without a
-graphics card. The new nodes have positions:
+graphics card:
 
-| One change per frame | Engine | React |   Vue |
-| -------------------- | -----: | ----: | ----: |
-| Change one node      |   5 ms |  7 ms |  6 ms |
-| Add five nodes       |  14 ms | 16 ms | 14 ms |
+| One change per frame              | Engine | React |   Vue |
+| --------------------------------- | -----: | ----: | ----: |
+| Change one node                   |   4 ms |  7 ms |  4 ms |
+| Add five nodes with a position    |  13 ms | 16 ms | 12 ms |
+| Add five nodes without a position |  21 ms | 27 ms | 17 ms |
+
+The browser counts a part of the work in Vue elsewhere, so in practice it is about as
+fast as React.
+
+With 50 new nodes per second for a minute and a pointer that moves all the time, no
+input gets lost, no known node moves, and memory grows only by 3 to 5 KB for each new
+node.
 
 Only the parts of the picture that change are painted, and all other nodes keep their
 place. Measure on the devices of your users, because painting depends on them.
 
 These cost more, because they still paint the whole picture:
 
-- **Removing items.** Drop old ones rarely and many at once, for example every
-  minute, instead of one for each new one.
+- **Removing items.** This takes 50 ms or more in a graph of this size. Drop old ones
+  rarely and many at once, for example every minute, instead of one for each new one.
 - **Your own canvas drawings and layers, moving edges, and jumps where edges cross.**
 - **Graphs with fewer than 1,000 edges.** They are small enough that it does not
   matter.
-
-The search for a free spot adds about 20 ms per update to a graph of this size, if new
-nodes have no position.
 
 [Large graphs](./large-graphs.md) lists what else helps, such as groups and filters.

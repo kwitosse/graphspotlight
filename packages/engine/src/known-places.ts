@@ -15,24 +15,26 @@ import type {
   Place
 } from './occupied-places.js'
 import type { PlacingState } from './position-memory.js'
-import type {
-  Arrow,
-  directionOfSteps,
-  SortedSteps
-} from './reading-direction.js'
+import type { Arrow, Axis, ReadingDirection } from './reading-direction.js'
 
 /** What this file shares with the search. Importing it would split a chunk. */
 export interface KnownPlacesTools {
-  /** The place that a node had, if any. */
-  positionOf(key: string): Point | undefined
-  /** Remembers the place of a node that is new or moved. */
-  remember(key: string, point: Point): void
-  measuredSize(key: string): NodeSize | undefined
+  /** Known places of the memory. */
+  readonly positions: Map<string, Point>
+  /** Nodes that got a place here since the last capture. */
+  readonly rewritten: Set<string>
+  readonly measured: ReadonlyMap<string, NodeSize>
   labelRoom(text: string): NodeSize
   roundSide(average: number): number
   createOccupied(side: number): OccupiedPlaces
-  directionOfSteps: typeof directionOfSteps
 }
+
+// As in reading-direction.ts. Importing them would split a chunk.
+const MIN_ARROWS = 3
+const MAJORITY = 0.8
+
+/** Rising steps of all arrows along each axis. */
+type SortedSteps = Readonly<Record<Axis, Float64Array>>
 
 interface Slot {
   readonly key: string
@@ -204,7 +206,7 @@ export function createKnownPlaces(tools: KnownPlacesTools): KnownPlaces {
   const read = (graph: RawGraphInput<unknown, unknown>): PlacingState => {
     const found = findSlots(graph.nodes)
     const isLost = ({ key, point }: Slot, place: number) =>
-      point && !graph.nodes[place]!.position && !tools.positionOf(key)
+      point && !graph.nodes[place]!.position && !tools.positions.get(key)
     if (!found || found.next.some(isLost)) {
       forget()
       return read(graph)
@@ -234,8 +236,8 @@ export function createKnownPlaces(tools: KnownPlacesTools): KnownPlaces {
       const { key } = slot
       const { position, label, attributes } = graph.nodes[place]!
       const old = slot.point
-      const point = position ?? tools.positionOf(key)
-      const own = tools.measuredSize(key)
+      const point = position ?? tools.positions.get(key)
+      const own = tools.measured.get(key)
       const size = (attributes && getSourceNodeSize(attributes)) ?? own
       const isNew = !rooms.has(key)
       const hasNewRoom =
@@ -266,8 +268,10 @@ export function createKnownPlaces(tools: KnownPlacesTools): KnownPlaces {
         resolved.set(key, slot.point)
       }
       // The picture can show another place after a drag, but the graph wins.
-      if (hasMoved || (position && tools.positionOf(key) !== slot.point))
-        tools.remember(key, slot.point!)
+      if (hasMoved || (position && tools.positions.get(key) !== slot.point)) {
+        tools.positions.set(key, slot.point!)
+        tools.rewritten.add(key)
+      }
       if (hasMoved || hasNewRoom) changed.push(slot)
     }
     // Most nodes are measured, so a new one will probably look like them.
@@ -314,7 +318,7 @@ export function createKnownPlaces(tools: KnownPlacesTools): KnownPlaces {
     if (pending.length === 0)
       return { ...state, edges: [], starts: () => [], direction: null }
 
-    const direction = tools.directionOfSteps(countArrows())
+    const direction = directionOfSteps(countArrows())
     const edges: RawEdge<unknown>[] = []
     const neighbors = new Set<Slot>()
     update += 1
@@ -386,4 +390,51 @@ function mergeSorted(all: Float64Array, few: Float64Array): Float64Array {
   })
   result.set(all.subarray(from), from + few.length)
   return result
+}
+
+/** The same as `findReadingDirection`, without sorting all steps again. */
+function directionOfSteps(all: SortedSteps): ReadingDirection | null {
+  const { length } = all.x
+  if (length < MIN_ARROWS) return null
+  let best: ReadingDirection | null = null
+  let bestTotal = 0
+  for (const axis of ['x', 'y'] as const) {
+    const steps = all[axis]
+    // The steps back end where those forward start.
+    const middle = countBelow(steps, 0)
+    // Walks from there to both sides, up to the median of the lengths.
+    let left = middle - 1
+    let right = middle
+    let typical = 0
+    for (let rank = 0; rank <= length / 2; rank += 1)
+      typical =
+        right >= length || (left >= 0 && -steps[left]! < steps[right]!)
+          ? -steps[left--]!
+          : steps[right++]!
+    for (const sign of [1, -1] as const) {
+      const isForward = (step: number) => step > 0 && step >= typical / 2
+      const at = (rank: number) =>
+        sign === 1 ? steps[length - 1 - rank]! : -steps[rank]!
+      // From the longest step to the shortest one that counts.
+      let count = 0
+      let total = 0
+      while (count < length && isForward(at(count))) total += at(count++)
+      if (count < length * MAJORITY) continue
+      if (total <= bestTotal || !Number.isFinite(total)) continue
+      bestTotal = total
+      best = { axis, sign, step: at(count - 1 - Math.floor(count / 2)) }
+    }
+  }
+  return best
+}
+
+function countBelow(sorted: Float64Array, limit: number): number {
+  let low = 0
+  let high = sorted.length
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (sorted[middle]! < limit) low = middle + 1
+    else high = middle
+  }
+  return low
 }

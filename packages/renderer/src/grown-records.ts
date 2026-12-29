@@ -92,11 +92,7 @@ export function growIndexes(before: GraphRecords, after: GraphRecords): void {
   if (counts) {
     // Copies only what changed since the counts were made.
     const more = new Map(counts.more)
-    const next = {
-      all: counts.all,
-      more,
-      get: (key: string) => more.get(key) ?? counts.all.get(key)
-    }
+    const next = newerCounts(counts.all, more)
     for (const { sourceKey, targetKey } of added)
       for (const key of new Set([sourceKey, targetKey]))
         more.set(key, (next.get(key) ?? 0) + 1)
@@ -131,4 +127,12 @@ function fromOlder<T>(growth: Growth, own: RecordChanges<T>): RecordChanges<T> {
       own.changed.size > 0 ? new Map([...changed, ...own.changed]) : changed,
     raised: own.raised
   }
+}
+
+/** Apart from the rest, so that its function does not keep older graphs alive. */
+function newerCounts(
+  all: ReadonlyMap<string, number>,
+  more: ReadonlyMap<string, number>
+) {
+  return { all, more, get: (key: string) => more.get(key) ?? all.get(key) }
 }

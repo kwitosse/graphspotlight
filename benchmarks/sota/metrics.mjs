@@ -116,6 +116,10 @@ export function flatten({ area, name, options, result }) {
     case 'updates':
       push('change a node, script', result.scriptMs.change, 'ms')
       push('add 5 nodes, script', result.scriptMs.add, 'ms')
+      if (result.scriptMs.addUnplaced !== undefined) {
+        push('add 5 without a place', result.scriptMs.addUnplaced, 'ms')
+        push('remove 5 nodes', result.scriptMs.remove, 'ms')
+      }
       break
     case 'cards':
       for (const [action, { scriptMs, busyMs }] of Object.entries(

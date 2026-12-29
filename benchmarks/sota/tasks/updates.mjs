@@ -23,7 +23,10 @@ async function work(browser, url, { library, nodes, frames }) {
   const play = (action, times) =>
     page.evaluate(([a, n]) => window.bench.play(a, n), [action, times])
   const scriptMs = {}
-  for (const action of ['change', 'add']) {
+  const actions = library.startsWith('graphspotlight')
+    ? ['change', 'add', 'addUnplaced', 'remove']
+    : ['change', 'add']
+  for (const action of actions) {
     // A first round warms the code up.
     await play(action, 10)
     const before = await script()

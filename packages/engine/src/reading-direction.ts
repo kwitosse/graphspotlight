@@ -1,7 +1,7 @@
 import type { Point, RawEdge } from '@graphspotlight/core'
 import type { NodeRoom, OccupiedPlaces } from './occupied-places.js'
 
-type Axis = 'x' | 'y'
+export type Axis = 'x' | 'y'
 
 /** Where the arrows of a picture point, and how far they usually go. */
 export interface ReadingDirection {
@@ -23,9 +23,6 @@ const MAX_CLEAR_LANES = 6
  */
 const CROSSING_STEPS = 4
 
-/** Rising steps of all arrows along each axis. */
-export type SortedSteps = Readonly<Record<Axis, Float64Array>>
-
 /**
  * Finds the direction that most arrows share. In a layered picture they all go
  * at least one layer further, however wide they fan out. In a force layout the
@@ -34,55 +31,24 @@ export type SortedSteps = Readonly<Record<Axis, Float64Array>>
 export function findReadingDirection(
   arrows: readonly { readonly from: Point; readonly to: Point }[]
 ): ReadingDirection | null {
-  const steps = (axis: Axis) =>
-    Float64Array.from(arrows, ({ from, to }) => to[axis] - from[axis]).sort()
-  return directionOfSteps({ x: steps('x'), y: steps('y') })
-}
-
-export function directionOfSteps(all: SortedSteps): ReadingDirection | null {
-  const { length } = all.x
-  if (length < MIN_ARROWS) return null
+  if (arrows.length < MIN_ARROWS) return null
   let best: ReadingDirection | null = null
   let bestTotal = 0
   for (const axis of ['x', 'y'] as const) {
-    const steps = all[axis]
-    // The steps back end where those forward start.
-    const middle = countBelow(steps, 0)
-    // Walks from there to both sides, up to the median of the lengths.
-    let left = middle - 1
-    let right = middle
-    let typical = 0
-    for (let rank = 0; rank <= length / 2; rank += 1)
-      typical =
-        right >= length || (left >= 0 && -steps[left]! < steps[right]!)
-          ? -steps[left--]!
-          : steps[right++]!
+    const steps = arrows.map(({ from, to }) => to[axis] - from[axis])
+    const typical = median(steps.map(Math.abs))
     for (const sign of [1, -1] as const) {
-      const isForward = (step: number) => step > 0 && step >= typical / 2
-      const at = (rank: number) =>
-        sign === 1 ? steps[length - 1 - rank]! : -steps[rank]!
-      // From the longest step to the shortest one that counts.
-      let count = 0
-      let total = 0
-      while (count < length && isForward(at(count))) total += at(count++)
-      if (count < length * MAJORITY) continue
+      const forward = steps
+        .map((step) => step * sign)
+        .filter((step) => step > 0 && step >= typical / 2)
+      if (forward.length < arrows.length * MAJORITY) continue
+      const total = forward.reduce((sum, step) => sum + step, 0)
       if (total <= bestTotal || !Number.isFinite(total)) continue
       bestTotal = total
-      best = { axis, sign, step: at(count - 1 - Math.floor(count / 2)) }
+      best = { axis, sign, step: median(forward) }
     }
   }
   return best
-}
-
-function countBelow(sorted: Float64Array, limit: number): number {
-  let low = 0
-  let high = sorted.length
-  while (low < high) {
-    const middle = (low + high) >>> 1
-    if (sorted[middle]! < limit) low = middle + 1
-    else high = middle
-  }
-  return low
 }
 
 export interface Arrow {
@@ -378,4 +344,9 @@ function append(
 
 function maximum(values: readonly number[]): number {
   return values.reduce((a, b) => Math.max(a, b), -Infinity)
+}
+
+function median(values: number[]): number {
+  // Sorts numbers several times faster than an array with a callback.
+  return Float64Array.from(values).sort()[Math.floor(values.length / 2)]!
 }

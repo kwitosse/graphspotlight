@@ -60,8 +60,7 @@ export {
   isCheckedGraph,
   LARGE_GRAPH_ITEMS,
   largeGraphTools,
-  loadLargeGraphTools,
-  markCheckedGraph
+  loadLargeGraphTools
 } from './large-graphs.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'

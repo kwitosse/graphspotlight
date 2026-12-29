@@ -1,7 +1,6 @@
 import type { Point } from '@graphspotlight/core'
 
 import type { OpenGroup } from './group-members.js'
-import { boundsNear } from './push-aside.js'
 
 export interface NodeSize {
   readonly width: number
@@ -78,8 +77,6 @@ const LABEL_GAP = 8
 const MAX_CELLS = 64
 /** A longer line is compared with all nodes. */
 const MAX_STEPS = 2048
-/** Leaves room for rounding, so that a quick test never says too much. */
-const ALMOST = 1 - 1e-9
 /** Turns a column and a row into one number. Cells that share it only cost time. */
 const CELL_ROWS = 2 ** 24
 
@@ -218,18 +215,14 @@ export function createOccupiedPlaces(
     )
   }
 
-  const listsOf = (place: Place): Place[][] => {
-    const keys = cellsUnder(place)
-    if (!keys) return [all, large]
-    return [
-      all,
-      ...keys.map((key) => {
-        let cell = cells.get(key)
-        if (!cell) cells.set(key, (cell = []))
-        return cell
-      })
-    ]
-  }
+  const listsOf = (place: Place): Place[][] => [
+    all,
+    ...(cellsUnder(place)?.map((key) => {
+      const cell = cells.get(key) ?? []
+      cells.set(key, cell)
+      return cell
+    }) ?? [large])
+  ]
 
   let revision = 0
   let counts = 0
@@ -248,52 +241,40 @@ export function createOccupiedPlaces(
       boxes.clear()
     },
     countCrossed(from, to, ends) {
-      const line = { from, to }
-      const length = Math.hypot(to.x - from.x, to.y - from.y)
+      const across = to.x - from.x
+      const down = to.y - from.y
+      const length = Math.hypot(across, down)
       const steps = Math.ceil((2 * length) / cellSize)
       if (!Number.isFinite(steps)) return 0
-      const seen = ++counts
-      const width = Math.abs(to.x - from.x) / 2
-      const height = Math.abs(to.y - from.y) / 2
-      const x = (from.x + to.x) / 2
-      const y = (from.y + to.y) / 2
-      const isCrossed = (place: Place) => {
-        if (place.seen === seen) return false
-        place.seen = seen
-        const { room, key } = place
-        const size = room.size ?? DEFAULT_SIZE
-        const halfWidth = size.width / 2
-        const halfHeight = size.height / 2
-        const away = Math.abs(
-          (to.x - from.x) * (place.y - y) - (to.y - from.y) * (place.x - x)
-        )
-        // Most places fail this quick test.
-        if (
-          Math.abs(place.x - x) > halfWidth + width ||
-          Math.abs(place.y - y) > halfHeight + height ||
-          away * ALMOST > 2 * (width * halfHeight + height * halfWidth) ||
-          room.unseen ||
-          (key !== undefined && ends.includes(key))
-        )
-          return false
-        const box = {
-          left: place.x - halfWidth,
-          right: place.x + halfWidth,
-          top: place.y - halfHeight,
-          bottom: place.y + halfHeight
-        }
-        return boundsNear(line, box, 0) !== null
-      }
       let count = 0
+      counts += 1
       const visit = (places: readonly Place[] = []) => {
-        for (const place of places) if (isCrossed(place)) count += 1
+        for (const place of places) {
+          if (place.seen === counts) continue
+          place.seen = counts
+          const { room, key } = place
+          const { width, height } = room.size ?? DEFAULT_SIZE
+          // From the middle of the line to the middle of the node.
+          const x = place.x - (from.x + to.x) / 2
+          const y = place.y - (from.y + to.y) / 2
+          if (
+            2 * Math.abs(x) < width + Math.abs(across) &&
+            2 * Math.abs(y) < height + Math.abs(down) &&
+            (length === 0 ||
+              2 * Math.abs(across * y - down * x) <
+                Math.abs(across) * height + Math.abs(down) * width) &&
+            !room.unseen &&
+            !(key !== undefined && ends.includes(key))
+          )
+            count += 1
+        }
       }
       visit(steps > MAX_STEPS ? all : large)
       let last = NaN
       for (let step = 0; steps <= MAX_STEPS && step <= steps; step += 1) {
         const share = steps === 0 ? 0 : step / steps
-        const column = Math.floor((from.x + (to.x - from.x) * share) / cellSize)
-        const row = Math.floor((from.y + (to.y - from.y) * share) / cellSize)
+        const column = Math.floor((from.x + across * share) / cellSize)
+        const row = Math.floor((from.y + down * share) / cellSize)
         const cell = column * CELL_ROWS + row
         if (cell !== last) visit(cells.get(cell))
         last = cell
