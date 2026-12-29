@@ -224,6 +224,11 @@ export function setEdgeEndPlaces(
   edgeEnds.set(edges, { nodes, ends })
 }
 
+const lastEdges = new WeakMap<
+  Int32Array,
+  { readonly nodes: readonly number[]; readonly edges: readonly number[] }
+>()
+
 /**
  * Adds the places of all edges at some nodes, without an index of the edges.
  *
@@ -236,7 +241,19 @@ export function addEdgesOf(
   result: Set<number>
 ): void {
   if (nodes.length === 0) return
+  // Dragging asks for the same nodes in every frame.
+  const last = lastEdges.get(ends)
+  if (
+    last?.nodes.length === nodes.length &&
+    last.nodes.every((node, index) => node === nodes[index])
+  ) {
+    for (const edge of last.edges) result.add(edge)
+    return
+  }
+  const edges: number[] = []
   const marks = new Uint8Array(nodeCount)
   for (const node of nodes) marks[node] = 1
-  for (let i = 0; i < ends.length; i++) if (marks[ends[i]]) result.add(i >>> 1)
+  for (let i = 0; i < ends.length; i++) if (marks[ends[i]]) edges.push(i >>> 1)
+  for (const edge of edges) result.add(edge)
+  lastEdges.set(ends, { nodes: [...nodes], edges })
 }

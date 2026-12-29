@@ -51,7 +51,9 @@ const MAX_PARTS = 512
  */
 const PART_WORK = 2_000_000
 const MIN_PART_WORK = PART_WORK / 16
-/** Slower frames than this get smaller parts. */
+/** Parts get larger up to this factor while nothing moves. */
+const REST_FACTOR = 3
+/** After two slower frames than this in a row, parts get smaller. */
 const SLOW_FRAME_MS = 22
 /** A longer pause belongs to the application, not to a slow frame. */
 const PAUSE_MS = 250
@@ -78,12 +80,14 @@ export class CameraFrames {
   private next: {
     readonly camera: CameraPlacement
     readonly longest: number
-    readonly parts: number
     done: number
   } | null = null
   /** What one frame has time for. Less on a slower graphics card. */
   partWork = PART_WORK
   private lastFrame = -Infinity
+  private wasSlow = false
+  /** Grows from frame to frame while the camera rests. */
+  private restFactor = 1
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.program = linkProgram(
@@ -143,7 +147,9 @@ export class CameraFrames {
     if (!this.covers(camera, size)) return false
     // An image with all lines takes too long while the camera moves.
     if (plan.longest > 0 && this.next?.longest === 0) this.next = null
-    this.paintNext(camera, now, plan, paintPart)
+    this.pace(now)
+    this.restFactor = 1
+    this.paintNext(camera, plan, paintPart)
     this.present(this.shown!, camera, size, background)
     return true
   }
@@ -161,7 +167,14 @@ export class CameraFrames {
     const { next } = this
     if (next && (next.longest !== 0 || !sameCamera(next.camera, camera)))
       this.next = null
-    this.paintNext(camera, now, { work, longest: 0 }, paintPart)
+    this.pace(now)
+    if (this.wasSlow) this.restFactor = Math.max(1, this.restFactor * 0.7)
+    else this.restFactor = Math.min(REST_FACTOR, this.restFactor * 1.05)
+    this.paintNext(
+      camera,
+      { work: work / this.restFactor, longest: 0 },
+      paintPart
+    )
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null)
     return this.next === null
   }
@@ -250,29 +263,27 @@ export class CameraFrames {
     gl.bindTexture(gl.TEXTURE_2D, null)
   }
 
+  /** One slow frame has many reasons. Two in a row had too much to paint. */
+  private pace(now: number): void {
+    const pause = now - this.lastFrame
+    this.lastFrame = now
+    const isSlow = pause > SLOW_FRAME_MS && pause < PAUSE_MS
+    if (isSlow && this.wasSlow)
+      this.partWork = Math.max(MIN_PART_WORK, this.partWork * 0.8)
+    this.wasSlow = isSlow
+  }
+
   private paintNext(
     camera: CameraPlacement,
-    now: number,
     { work, longest }: ImagePlan,
     paintPart: PaintPart
   ): void {
     const { gl, samples } = this
-    const pause = now - this.lastFrame
-    this.lastFrame = now
-    if (pause > SLOW_FRAME_MS && pause < PAUSE_MS)
-      this.partWork = Math.max(MIN_PART_WORK, this.partWork * 0.8)
-    const next = (this.next ??= {
-      camera,
-      longest,
-      parts: Math.min(
-        MAX_PARTS,
-        Math.max(MIN_PARTS, Math.ceil(work / this.partWork))
-      ),
-      done: 0
-    })
+    const next = (this.next ??= { camera, longest, done: 0 })
+    const parts = Math.min(MAX_PARTS, Math.max(MIN_PARTS, work / this.partWork))
     gl.bindFramebuffer(gl.FRAMEBUFFER, samples!.target)
     const from = next.done
-    next.done = Math.min(1, from + 1 / next.parts)
+    next.done = Math.min(1, from + 1 / parts)
     // Rounding must not leave a last part of nearly nothing.
     if (next.done > 1 - 1e-6) next.done = 1
     paintPart(next.camera, { from, to: next.done }, next.longest)

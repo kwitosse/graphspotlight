@@ -42,6 +42,7 @@ import {
 import { fadeEverything, findClearItems } from './clear-items.js'
 import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
 import { getEvaluatedStyles } from './engine-rendering.js'
+import { changedPlaces } from './group-index.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import {
@@ -901,7 +902,9 @@ function collectReplaced<Item extends { readonly key: string }>(
 ): boolean {
   if (before === after) return true
   if (before.length !== after.length) return false
-  for (let place = 0; place < after.length; place++) {
+  const known = changedPlaces(before, after)
+  for (let at = 0; at < (known ?? after).length; at++) {
+    const place = known?.[at] ?? at
     if (before[place] === after[place]) continue
     if (before[place].key !== after[place].key) return false
     places.add(place)

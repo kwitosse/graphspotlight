@@ -5,6 +5,32 @@ interface ListedItem {
   readonly index: number
 }
 
+/** What `changedPlaces` knows of an array. It keeps no other array alive. */
+interface Edition {
+  readonly id: object
+  /** The array before this one, and the places where they differ. */
+  readonly before?: object | undefined
+  readonly places?: readonly number[]
+}
+
+/** With more changes than this, readers compare the whole list. */
+const MAX_REPLACED = 1_000
+const editions = new WeakMap<object, Edition>()
+
+/**
+ * The places of all items that differ between two arrays of the same list, if
+ * nothing else happened between them than that items were replaced.
+ */
+export function changedPlaces(
+  before: readonly unknown[],
+  after: readonly unknown[]
+): readonly number[] | undefined {
+  const known = editions.get(after)
+  return known?.before && known.before === editions.get(before)?.id
+    ? known.places
+    : undefined
+}
+
 /**
  * The nodes or edges of one graph in order. Changes to single items cost the
  * same in a small and a large graph: they edit a private array, and the array
@@ -15,6 +41,9 @@ export abstract class ItemList<Item extends ListedItem> {
   /** Every item sits at its own `index`. */
   private readonly slots: (Item | undefined)[]
   private published: readonly Item[] | undefined
+  /** The last array that readers got, and what was replaced since. */
+  private last: object | undefined
+  private replaced = new Set<number>()
   private firstHole = Infinity
   private count: number
 
@@ -57,13 +86,25 @@ export abstract class ItemList<Item extends ListedItem> {
   /** All items as a frozen array that later changes leave alone. */
   read(): readonly Item[] {
     this.closeHoles()
-    this.published ??= Object.freeze([...(this.slots as Item[])])
+    if (!this.published) {
+      this.published = Object.freeze([...(this.slots as Item[])])
+      const edition: Edition = {
+        id: {},
+        before: this.last,
+        places: [...this.replaced]
+      }
+      editions.set(this.published, edition)
+      this.last = edition.id
+      this.replaced.clear()
+    }
     return this.published
   }
 
   /** Replaces the item with the same key and `index`. */
   replace(item: Item): void {
     this.slots[item.index] = item
+    if (this.last && this.replaced.add(item.index).size > MAX_REPLACED)
+      this.last = undefined
     this.records?.set(item.key, item)
     this.published = undefined
   }
@@ -72,6 +113,7 @@ export abstract class ItemList<Item extends ListedItem> {
     this.slots.push(item)
     this.records?.set(item.key, item)
     this.count += 1
+    this.last = undefined
     this.published = undefined
   }
 
@@ -80,6 +122,7 @@ export abstract class ItemList<Item extends ListedItem> {
     this.records?.delete(item.key)
     this.firstHole = Math.min(this.firstHole, item.index)
     this.count -= 1
+    this.last = undefined
     this.published = undefined
   }
 

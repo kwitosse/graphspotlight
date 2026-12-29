@@ -1,4 +1,9 @@
-import type { GraphEdge, GraphNode, GraphSnapshot } from '@graphspotlight/core'
+import {
+  GraphStore,
+  type GraphEdge,
+  type GraphNode,
+  type GraphSnapshot
+} from '@graphspotlight/core'
 
 import {
   groupViewNodeId,
@@ -29,15 +34,36 @@ export interface GroupIndex {
   ends: Int32Array
 }
 
+const listChanges = Symbol.for('@graphspotlight/internal/changed-places')
+
+/** Shared with Core only, which knows what was replaced in its lists. */
+export const changedPlaces = (
+  before: readonly unknown[],
+  after: readonly unknown[]
+): readonly number[] | undefined =>
+  (
+    GraphStore as unknown as {
+      [listChanges]?: (
+        ...lists: readonly (readonly unknown[])[]
+      ) => readonly number[] | undefined
+    }
+  )[listChanges]?.(before, after)
+
 /** Whether two lists have the same items, or items that `same` accepts. */
 export const isSameList = <Item>(
   a: readonly Item[],
   b: readonly Item[],
   same?: (a: Item, b: Item) => boolean
-): boolean =>
-  a === b ||
-  (a.length === b.length &&
-    a.every((item, at) => item === b[at] || same?.(item, b[at])))
+): boolean => {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  const places = changedPlaces(a, b)
+  if (places)
+    return places.every((at) => a[at] === b[at] || same?.(a[at], b[at]))
+  for (let at = 0; at < a.length; at++)
+    if (a[at] !== b[at] && !same?.(a[at], b[at])) return false
+  return true
+}
 
 export const haveSameKeys = (
   a: readonly { readonly key: string }[],

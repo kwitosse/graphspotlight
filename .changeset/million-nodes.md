@@ -13,5 +13,6 @@ Very large graphs appear sooner, need less memory and keep moving in WebGL.
   long edges while the camera moves. All edges are painted in small steps once it
   rests, so the page no longer stops for a moment.
 - Zooming no longer uploads all curved and parallel edges again in every frame.
+- Dragging a node or changing a few items no longer compares all items of the graph.
 - Where so many nodes would cover everything with one color, they get smaller.
   Hovered and selected nodes keep their size.
