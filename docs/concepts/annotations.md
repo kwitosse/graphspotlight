@@ -5,7 +5,7 @@ description: Attach notes to a node, an edge or a fixed position without changin
 
 # Graph annotations
 
-Annotations attach your own notes to a node, an edge or a fixed world position. A note can also draw a box or an arrow. They do not create graph items or change labels, layout, selection or camera.
+Annotations attach your own notes to a node, an edge or a fixed world position. A note can also draw a box, an arrow, an area, a line or a distance. They do not create graph items or change labels, layout, selection or camera.
 
 The notes are independent and application-owned; they follow their source node, source edge or world coordinate. The
 [image export example](../../vanilla/image-export/index.html)
@@ -81,6 +81,121 @@ const marks: GraphAnnotation[] = [
 A box marks a fixed area. For a line that follows a set of nodes, use an
 [outline](custom-layers.md#outline-any-set-of-nodes).
 
+## Areas, lines and distances
+
+Four more shapes mark what a box cannot. This one circles two rooms and
+measures how far they are apart:
+
+```ts
+import type { GraphAnnotation } from '@graphspotlight/renderer'
+
+const drawings: GraphAnnotation[] = [
+  {
+    id: 'wet',
+    text: 'Wet floor',
+    anchor: { type: 'world', position: { x: 40, y: 90 } },
+    shape: { type: 'ellipse', size: { width: 180, height: 90 } },
+    color: '#2563eb'
+  },
+  {
+    id: 'loud',
+    text: 'Too loud',
+    anchor: { type: 'node', id: 'stage' },
+    shape: {
+      type: 'polygon',
+      points: [
+        { x: -90, y: -50 },
+        { x: 90, y: -50 },
+        { x: 0, y: 70 }
+      ]
+    },
+    color: '#dc2626'
+  },
+  {
+    id: 'cable',
+    text: '',
+    anchor: { type: 'node', id: 'stage' },
+    shape: { type: 'distance', to: { type: 'node', id: 'bar' } }
+  }
+]
+```
+
+- `ellipse` has its middle at the anchor and a size in graph units, like a box.
+- `polygon` needs at least three points and `freehand` at least two. Points are in
+  graph units and count from the anchor. A drawing on a node therefore moves with
+  the node. A freehand line is drawn as a smooth curve.
+- The text of an area or a line stands on its top border.
+- `distance` runs from the anchor to `to` and shows its length. At a node, the
+  center counts. The number changes when a node moves, not when the graph zooms.
+
+A distance is in graph units until you name your own unit. On a map, calculate it
+from the two places instead of the length:
+
+```ts
+import {
+  createGraphAnnotationLayer,
+  createGraphAnnotations
+} from '@graphspotlight/renderer'
+
+const layer = createGraphAnnotationLayer({
+  id: 'drawings',
+  registry: createGraphAnnotations({ version: 1, annotations: drawings }),
+  sourceContext: () => ({
+    source: engine.snapshot(),
+    view: engine.viewSnapshot()
+  }),
+  // 10 graph units are one meter. `from` and `to` are there as well.
+  formatDistance: ({ length }) => `${Math.round(length / 10)} m`
+})
+```
+
+<a href="../../storybook/?path=/story/festival--mark-and-measure" target="_self">Try it with a festival</a>.
+Drawings are saved with the view and appear in PNG, SVG and PDF like all other
+annotations.
+
+## Draw with a mouse, a pen or a finger
+
+`attachGraphDrawing` lets people draw all shapes themselves. The drawings go into
+your registry, and one history undoes drawings and changes of the graph:
+
+```ts
+import { bindHistoryKeys, createEditHistory } from '@graphspotlight/editing'
+import { attachGraphDrawing } from '@graphspotlight/interactions'
+
+const history = createEditHistory(engine.store)
+const drawing = attachGraphDrawing(container, {
+  engine,
+  annotations: notes,
+  history,
+  tool: 'freehand',
+  color: '#dc2626',
+  onCommit: () => localStorage.setItem('notes', JSON.stringify(notes.capture()))
+})
+bindHistoryKeys(container, history)
+
+// From the buttons of your toolbar:
+drawing.setTool('distance')
+drawing.setTool(null) // The graph gets the pointer back.
+```
+
+- `container` is the element of the graph. In React, take it from
+  `getElement()` of the graph ref. The registry needs its layer, as shown above.
+- `freehand` follows the pointer. `ellipse` and `box` go from corner to corner,
+  with Shift as a circle or a square. `arrow` and `distance` hold on to a node at
+  each end.
+- `polygon` takes one click per corner. A click on the first corner, a double
+  click or Enter finishes it, and Backspace takes back a corner.
+- Escape cancels an unfinished drawing.
+- Once someone has used a pen, fingers move the graph, and a resting hand draws
+  nothing.
+- `drawing.add('ellipse')` puts a shape in the middle of the view, for people who
+  do not use a pointer.
+- The registry changes with every move of the pointer. Use `onCommit` to save. It
+  runs once per finished drawing, and again after undo and redo.
+
+<a href="../../storybook/?path=/story/zoo-walk--draw-and-measure" target="_self">Try it with a walk through the zoo</a>.
+Loading another graph empties the history, but not the registry.
+
 ## Save notes with the view
 
 Pass the registry to both functions:
@@ -119,7 +234,8 @@ animations before relying on exact visual anchoring.
 Default limits are 200 notes, 8192 UTF-16 units per text, 262144 total text units
 and 2000000 input JSON units. Configurable hard ceilings are 2000/65536/1048576/
 8000000 respectively. JSON length rejects before parsing; object configurations
-also reserve worst-case escaping/structural capacity. Annotation world points
+also reserve worst-case escaping/structural capacity. Each point of a drawing
+counts as 64 units, so about 31,000 points fit by default. Annotation world points
 are limited to absolute 100000000 units and CSS offsets to 10000px. These are
 annotation safety limits; the graph keeps its own coordinate model. Unusable
 owner geometry receives an explicit `invalid-geometry` status. Source/view

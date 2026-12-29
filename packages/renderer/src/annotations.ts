@@ -14,15 +14,30 @@ export type GraphAnnotationShape =
     }
   /** An arrow from the anchor to another place. It ends at the edge of a node. */
   | { readonly type: 'arrow'; readonly to: GraphAnnotationAnchor }
+  /** An ellipse around the anchor. Its size is in graph units, so it zooms. */
+  | {
+      readonly type: 'ellipse'
+      readonly size: { readonly width: number; readonly height: number }
+    }
+  /**
+   * A line drawn by hand, or an area with corners. The points are in graph units
+   * and count from the anchor, so a drawing on a node moves with the node.
+   */
+  | {
+      readonly type: 'freehand' | 'polygon'
+      readonly points: readonly WorldPoint[]
+    }
+  /** A line from the anchor to another place that shows how long it is. */
+  | { readonly type: 'distance'; readonly to: GraphAnnotationAnchor }
 
 export interface GraphAnnotation {
   readonly id: string
   readonly text: string
   readonly anchor: GraphAnnotationAnchor
   readonly screenOffset?: ScreenPoint
-  /** Draws a box or an arrow. Its text can be empty. */
+  /** Draws a box, an arrow, an area, a line or a distance. The text can be empty. */
   readonly shape?: GraphAnnotationShape
-  /** Of the box or arrow, or of the paper of a note. A hex color. */
+  /** Of the shape, or of the paper of a note without one. A hex color. */
   readonly color?: string
 }
 export interface GraphAnnotationsDocument {
@@ -169,19 +184,50 @@ function copyAnchor(value: unknown): GraphAnnotationAnchor {
   // Core IDs canonicalize through String(id); an empty string remains valid.
   return Object.freeze({ type: raw.type, id: String(raw.id) })
 }
+/** The most that a point takes in JSON. */
+const POINT_LENGTH = 64
 const anchorLength = (anchor: GraphAnnotationAnchor) =>
   anchor.type === 'world' ? 0 : String(anchor.id).length
 
-function copyShape(value: unknown): GraphAnnotationShape {
+/** What each kind of shape has besides its type. */
+const SHAPE_FIELDS = {
+  box: 'size',
+  ellipse: 'size',
+  arrow: 'to',
+  distance: 'to',
+  freehand: 'points',
+  polygon: 'points'
+} as const
+
+function copyShape(
+  value: unknown,
+  maximumPoints: number
+): GraphAnnotationShape {
   const raw = annotationRecord(
     value,
-    ['type', 'size', 'to'],
+    ['type', 'size', 'to', 'points'],
     'An annotation shape'
   )
-  if (raw.type === 'arrow' && !Object.hasOwn(raw, 'size'))
-    return Object.freeze({ type: 'arrow', to: copyAnchor(raw.to) })
-  if (raw.type !== 'box' || Object.hasOwn(raw, 'to'))
+  const type = raw.type as GraphAnnotationShape['type']
+  const field = Object.hasOwn(SHAPE_FIELDS, String(type))
+    ? SHAPE_FIELDS[type]
+    : undefined
+  if (!field || Object.keys(raw).some((key) => key !== 'type' && key !== field))
     throw new TypeError('Unknown annotation shape.')
+  if (type === 'arrow' || type === 'distance')
+    return Object.freeze({ type, to: copyAnchor(raw.to) })
+  if (type === 'freehand' || type === 'polygon') {
+    const points = dataArray(raw.points, maximumPoints)
+    const least = type === 'polygon' ? 3 : 2
+    if (points.length < least)
+      throw new RangeError(`The shape ${type} needs at least ${least} points.`)
+    return Object.freeze({
+      type,
+      points: Object.freeze(
+        points.map((point) => boundedPoint(point, GRAPH_ANNOTATION_WORLD_LIMIT))
+      )
+    })
+  }
   const { width, height } = annotationRecord(
     raw.size,
     ['width', 'height'],
@@ -192,11 +238,18 @@ function copyShape(value: unknown): GraphAnnotationShape {
       typeof length !== 'number' ||
       !(length > 0 && length <= GRAPH_ANNOTATION_WORLD_LIMIT)
     )
-      throw new RangeError('Annotation box sizes must be positive and finite.')
+      throw new RangeError(
+        `Annotation ${type} sizes must be positive and finite.`
+      )
   return Object.freeze({
-    type: 'box',
+    type,
     size: Object.freeze({ width: width as number, height: height as number })
   })
+}
+const shapeLength = (shape: GraphAnnotationShape | undefined) => {
+  if (!shape) return 0
+  if ('points' in shape) return 256 + POINT_LENGTH * shape.points.length
+  return 256 + ('to' in shape ? 6 * anchorLength(shape.to) : 0)
 }
 
 /** Annotation colors reach the SVG export, so only plain notations pass. */
@@ -277,17 +330,19 @@ function copyAnnotations(
     if (totalText > config.maxTotalTextLength)
       throw new RangeError('Total annotation text limit exceeded.')
     const anchor = copyAnchor(item.anchor)
-    const shape = item.shape === undefined ? undefined : copyShape(item.shape)
+    const shape =
+      item.shape === undefined
+        ? undefined
+        : copyShape(
+            item.shape,
+            Math.floor(config.maxDocumentLength / POINT_LENGTH)
+          )
     const color =
       item.color === undefined ? undefined : annotationColor(item.color)
     documentLength +=
       512 +
-      (shape ? 256 : 0) +
-      6 *
-        (id.length +
-          item.text.length +
-          anchorLength(anchor) +
-          (shape?.type === 'arrow' ? anchorLength(shape.to) : 0))
+      shapeLength(shape) +
+      6 * (id.length + item.text.length + anchorLength(anchor))
     if (documentLength > config.maxDocumentLength)
       throw new RangeError('Annotation document budget exceeded.')
     return Object.freeze({
