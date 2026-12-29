@@ -15,3 +15,8 @@ export { onlyCardContentsChanged } from './card-contents.js'
 export { nextCards } from './card-steps.js'
 export { compareSource } from './source-changes.js'
 export { createViewportRaster } from './viewport-raster.js'
+export {
+  changedDrawings,
+  createSharedSnapshot,
+  keptDrawings
+} from './kept-drawings.js'
