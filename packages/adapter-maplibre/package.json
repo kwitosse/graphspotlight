@@ -15,6 +15,11 @@
       "types": "./dist/maplibre.d.ts",
       "import": "./dist/maplibre.js",
       "default": "./dist/maplibre.js"
+    },
+    "./map": {
+      "types": "./dist/map.d.ts",
+      "import": "./dist/map.js",
+      "default": "./dist/map.js"
     }
   },
   "files": [
@@ -51,7 +56,8 @@
   "typedocOptions": {
     "entryPoints": [
       "src/index.ts",
-      "src/maplibre.ts"
+      "src/maplibre.ts",
+      "src/map.ts"
     ]
   },
   "peerDependencies": {

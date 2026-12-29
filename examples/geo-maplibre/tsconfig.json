@@ -6,10 +6,14 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "types": ["vite/client"],
     "paths": {
       "@graphspotlight/adapter-maplibre": [
         "../../packages/adapter-maplibre/dist/index.d.ts"
+      ],
+      "@graphspotlight/adapter-maplibre/map": [
+        "../../packages/adapter-maplibre/dist/map.d.ts"
       ],
       "@graphspotlight/adapter-maplibre/maplibre": [
         "../../packages/adapter-maplibre/dist/maplibre.d.ts"
@@ -30,11 +34,13 @@
     "noEmit": true
   },
   "include": [
+    "other-maps/**/*.ts",
     "shared/**/*.ts",
     "vanilla/**/*.ts",
     "react/**/*.tsx",
     "tests/**/*.ts",
     "recipes/**/*.ts",
     "recipes/**/*.tsx"
-  ]
+  ],
+  "exclude": ["node_modules", "other-maps/vite.config.ts"]
 }

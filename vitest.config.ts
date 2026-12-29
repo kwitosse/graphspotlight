@@ -43,6 +43,10 @@ export default defineConfig({
         './packages/angular/dist/index.js',
         import.meta.url
       ).pathname,
+      '@graphspotlight/adapter-maplibre/map': new URL(
+        './packages/adapter-maplibre/src/map.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/adapter-maplibre/maplibre': new URL(
         './packages/adapter-maplibre/src/maplibre.ts',
         import.meta.url

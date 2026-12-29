@@ -63,3 +63,5 @@ control-point, phase timing and resource fixture. The Playwright JSON report
 includes `geo-quality-dpr*.json` attachments with every sample. The task guide's
 [Evidence](../../docs/guides/geographic-infrastructure.md#evidence) documents the
 fixed workload, timing boundaries and reference run.
+
+[other-maps](other-maps/README.md) shows the same graph on Mapbox GL JS and deck.gl.
