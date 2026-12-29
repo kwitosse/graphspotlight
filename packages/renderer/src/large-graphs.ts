@@ -21,6 +21,8 @@ export const MIN_VIEWPORT_RASTER_DRAWINGS = 1_000
 export const CARD_LAYER = 'graphspotlight-node-content'
 /** With fewer items beside cards, painting all of them is as fast. */
 export const MIN_CARD_ITEMS = 100
+/** With more edges between cards, the moving picture is made of pixels. */
+export const MAX_VECTOR_EDGES = 5_000
 
 let tools: LargeGraphTools | undefined
 let loading: Promise<void> | undefined

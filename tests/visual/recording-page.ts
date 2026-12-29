@@ -8,6 +8,7 @@ import {
   type GraphVideo
 } from '@graphspotlight/engine'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 import { WebGLGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 export type Color = readonly number[]
@@ -93,11 +94,49 @@ async function look(
   return { type, width, height, durationMs, length, colors }
 }
 
+const COLORS_OF_CAMERA = [
+  [100, 150],
+  [200, 150],
+  [10, 10]
+] as const
+
 const pause = (time: number) =>
   new Promise((resolve) => setTimeout(resolve, time))
 
 const recordings = {
   canRecord: canRecordGraph,
+  /** Where a picture moves with HTML cards, and the camera never rests. */
+  async cards() {
+    await loadLargeGraphTools()
+    const { engine, renderer } = show('canvas')
+    renderer.addLayer({
+      id: 'graphspotlight-node-content',
+      type: 'html',
+      mount: () => {}
+    })
+    // Few cards are painted again in each frame anyway.
+    engine.store.applyBatch(
+      Array.from({ length: 1_000 }, (_, i) => ({
+        type: 'add-node' as const,
+        node: { id: `other${i}`, position: { x: i, y: 5_000 } }
+      }))
+    )
+    engine.render()
+    const recording = recordGraph(engine, { durationMs: 1600 })
+    const start = performance.now()
+    let isDone = false
+    const move = () => {
+      if (isDone) return
+      const time = performance.now() - start
+      const x = time < 800 ? 0 : 100
+      engine.setViewport({ center: { x: x + Math.sin(time / 50), y: 0 } })
+      requestAnimationFrame(move)
+    }
+    move()
+    const video = await recording.finished
+    isDone = true
+    return look(video, [0.1, 0.9], COLORS_OF_CAMERA)
+  },
   /** Moves the camera by 100 after half of the time. */
   async camera(kind: 'canvas' | 'webgl') {
     const { engine, renderer } = show(kind)
@@ -107,11 +146,7 @@ const recordings = {
     const film = await look(
       await recording.finished,
       [0.1, 0.9],
-      [
-        [100, 150],
-        [200, 150],
-        [10, 10]
-      ]
+      COLORS_OF_CAMERA
     )
     return {
       ...film,

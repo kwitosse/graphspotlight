@@ -11,7 +11,11 @@ export { changedArea } from './repaint-area.js'
 export { keepRecords } from './kept-records.js'
 export { createCameraScene } from './camera-scene.js'
 export { printPlain } from './print-plain.js'
-export { onlyCardContentsChanged } from './card-contents.js'
+export {
+  drawsTheSame,
+  isCard,
+  onlyCardContentsChanged
+} from './card-contents.js'
 export { nextCards } from './card-steps.js'
 export { compareSource } from './source-changes.js'
 export { createViewportRaster } from './viewport-raster.js'

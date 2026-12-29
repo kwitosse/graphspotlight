@@ -3,88 +3,107 @@ import type { InteractionRenderState, RenderSnapshot } from './contract.js'
 /** Larger graphs change at once, so that feedback never waits for a fade. */
 export const MAX_FADE_ITEMS = 2000
 
+/** A part of the canvas, in bitmap pixels. */
+export interface FadeRegion {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
 /**
  * Blends the picture before a hover, focus, selection or highlight change, or
- * before a step of a timeline, into the picture after it. It works on finished pixels, so its cost depends on the
- * canvas size and not on how many items change their look.
+ * before a step of a timeline, into the picture after it. It works on finished
+ * pixels, so its cost depends on the size of the part that changes and not on
+ * how many items change their look.
  */
 export class InteractionFade {
   private before: HTMLCanvasElement | null = null
   private after: HTMLCanvasElement | null = null
-  private captured = false
+  private isWanted = false
+  /** What the next fade changes, once its first picture is kept. */
+  private region: FadeRegion | null = null
   private stop: (() => void) | null = null
+  /** A part that a stopped fade left half blended. */
+  private unfinished: FadeRegion | null = null
 
   constructor(private readonly durationMs: number) {}
 
-  /** Keep what the canvas shows now, if the next change may fade. */
-  capture(
+  /** Whether the next change may fade. `keep` has to follow before it paints. */
+  prepare(
     surface: HTMLCanvasElement,
     from: RenderSnapshot | null,
     to: RenderSnapshot
   ): void {
     const view = surface.ownerDocument?.defaultView
-    if (
+    this.region = null
+    this.isWanted =
       this.durationMs > 0 &&
       from !== null &&
       typeof view?.requestAnimationFrame === 'function' &&
       sameFrame(from, to) &&
       (blendsItems(from, to) || onlyInteractionChanged(from, to)) &&
       view.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
-    ) {
-      this.before = copyCanvas(surface, this.before)
-      this.captured = this.before !== null
-    } else this.captured = false
     this.cancel()
+  }
+
+  /**
+   * Keeps what the canvas shows now. `changed` is the part that gets a new
+   * paint, or null for all of it. The rest has its final look afterwards.
+   */
+  keep(
+    surface: HTMLCanvasElement,
+    context: CanvasRenderingContext2D,
+    changed: FadeRegion | null
+  ): void {
+    const { unfinished } = this
+    this.unfinished = null
+    if (this.isWanted) {
+      const region = changed
+        ? union(changed, unfinished)
+        : { x: 0, y: 0, width: surface.width, height: surface.height }
+      this.before = copyCanvas(surface, this.before, region)
+      this.region = this.before && region
+    }
+    if (changed && unfinished && this.after)
+      put(context, unfinished, [[this.after, 1]])
   }
 
   /** Start from the kept picture after the canvas has its final content. */
   start(surface: HTMLCanvasElement, context: CanvasRenderingContext2D): void {
-    if (!this.captured) return
-    this.captured = false
-    const after = (this.after = copyCanvas(surface, this.after))
-    const before = this.before
+    const { region, before } = this
+    this.region = null
+    if (!region || !before) return
+    const after = (this.after = copyCanvas(surface, this.after, region))
     const view = surface.ownerDocument.defaultView
     if (
       !after ||
-      !before ||
       !view ||
       before.width !== after.width ||
       before.height !== after.height
     )
       return
-    const draw = (progress: number) => {
-      context.save()
-      context.setTransform(1, 0, 0, 1, 0, 0)
-      // Adding both parts blends exactly, also on a see-through background.
-      context.globalCompositeOperation = 'copy'
-      context.globalAlpha = 1 - progress
-      context.drawImage(before, 0, 0)
-      context.globalCompositeOperation = 'lighter'
-      context.globalAlpha = progress
-      context.drawImage(after, 0, 0)
-      context.restore()
-    }
     let started: number | undefined
     let handle = 0
     const step = (time: number) => {
       started ??= time
       const elapsed = Math.min(1, (time - started) / this.durationMs)
       if (elapsed >= 1) {
-        this.stop = null
-        context.save()
-        context.setTransform(1, 0, 0, 1, 0, 0)
-        context.globalCompositeOperation = 'copy'
-        context.globalAlpha = 1
-        context.drawImage(after, 0, 0)
-        context.restore()
+        this.stop = this.unfinished = null
+        put(context, region, [[after, 1]])
         return
       }
       // Fast at first, so that the response feels immediate.
-      draw(1 - (1 - elapsed) ** 3)
+      const progress = 1 - (1 - elapsed) ** 3
+      put(context, region, [
+        [before, 1 - progress],
+        [after, progress]
+      ])
       handle = view.requestAnimationFrame(step)
     }
-    draw(0)
+    put(context, region, [[before, 1]])
     handle = view.requestAnimationFrame(step)
+    this.unfinished = region
     this.stop = () => view.cancelAnimationFrame(handle)
   }
 
@@ -95,7 +114,8 @@ export class InteractionFade {
 
   clear(): void {
     this.cancel()
-    this.captured = false
+    this.isWanted = false
+    this.region = this.unfinished = null
     for (const canvas of [this.before, this.after])
       if (canvas) canvas.width = canvas.height = 0
     this.before = this.after = null
@@ -154,18 +174,50 @@ function sameInteraction(
   })
 }
 
+function union(a: FadeRegion, b: FadeRegion | null): FadeRegion {
+  if (!b || b.width === 0) return a
+  if (a.width === 0) return b
+  const x = Math.min(a.x, b.x),
+    y = Math.min(a.y, b.y)
+  return {
+    x,
+    y,
+    width: Math.max(a.x + a.width, b.x + b.width) - x,
+    height: Math.max(a.y + a.height, b.y + b.height) - y
+  }
+}
+
+/** Replaces a part of the canvas by the sum of pictures. */
+function put(
+  context: CanvasRenderingContext2D,
+  { x, y, width, height }: FadeRegion,
+  pictures: readonly (readonly [HTMLCanvasElement, number])[]
+): void {
+  context.save()
+  context.setTransform(1, 0, 0, 1, 0, 0)
+  // Adding all parts blends exactly, also on a see-through background.
+  context.clearRect(x, y, width, height)
+  context.globalCompositeOperation = 'lighter'
+  for (const [picture, share] of pictures) {
+    context.globalAlpha = share
+    context.drawImage(picture, 0, 0, width, height, x, y, width, height)
+  }
+  context.restore()
+}
+
 /** Copy into a reused canvas. Null where the page cannot create one. */
 function copyCanvas(
   source: HTMLCanvasElement,
-  target: HTMLCanvasElement | null
+  target: HTMLCanvasElement | null,
+  { x, y, width, height }: FadeRegion
 ): HTMLCanvasElement | null {
-  if (!source.width || !source.height) return null
+  if (!width || !height) return null
   const canvas = target ?? source.ownerDocument.createElement('canvas')
   const context = canvas.getContext?.('2d')
   if (!context) return null
-  if (canvas.width !== source.width) canvas.width = source.width
-  if (canvas.height !== source.height) canvas.height = source.height
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
   context.globalCompositeOperation = 'copy'
-  context.drawImage(source, 0, 0)
+  context.drawImage(source, x, y, width, height, 0, 0, width, height)
   return canvas
 }

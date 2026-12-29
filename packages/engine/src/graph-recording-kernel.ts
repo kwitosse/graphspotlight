@@ -1,3 +1,5 @@
+import { recordedCanvases } from '@graphspotlight/renderer/internal'
+
 import type { GraphEngine } from './graph-engine.js'
 import type { GraphRecordingOptions, GraphVideo } from './graph-recording.js'
 import type { ViewPart } from './view-parts.js'
@@ -105,6 +107,12 @@ export async function record<NodeData, EdgeData>(
     () => window.cancelAnimationFrame(frame),
     () => stream?.getTracks().forEach((track) => track.stop())
   ]
+  // From here on, the canvases stay complete while the camera moves.
+  const recorded = canvases()
+  for (const canvas of recorded) recordedCanvases.add(canvas)
+  cleanup.push(() => {
+    for (const canvas of recorded) recordedCanvases.delete(canvas)
+  })
   try {
     const run = timeline?.run?.()
     if (timeline && !run)

@@ -327,7 +327,9 @@ cards without overlaps and ends the edges at their border:
   document until there are more than 1,000, so do not count on a component to unmount
   when it leaves the view.
 - While the camera moves, new cards appear a few at a time, and the edges move with
-  the cards as one picture. It is drawn sharp again as soon as the camera rests.
+  the cards. The Canvas shows a picture of them in the meantime: SVG for built-in
+  edges with up to 5,000 of them, or else pixels. It draws them itself again as soon as
+  the camera rests.
 - The Canvas still draws the edges, the boxes of groups and closed groups.
   [Image export](bitmap-export.md) leaves the cards out.
 - It needs the Canvas renderer. For cards without React, or with full control over

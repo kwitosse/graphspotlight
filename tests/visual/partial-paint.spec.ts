@@ -64,6 +64,10 @@ for (const [name, options] of [
     { measured: true }
   ],
   [
+    'changes that fade in leave no trace, even when the next one comes early',
+    { fade: true, labels: true }
+  ],
+  [
     'partial paint works for many names without edges',
     { loose: true, labels: true }
   ],
