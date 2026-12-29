@@ -1872,6 +1872,98 @@ interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop'
     readonly includeLabelPlacementBudget?: boolean;
 }
 
+// GraphTable @experimental
+const GraphTable: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultItems: {
+        type: PropType<"edges" | "nodes">;
+    };
+    defaultSort: {
+        type: PropType<GraphTableSort>;
+    };
+    edgeColumns: {
+        default: undefined;
+        type: PropType<TableOptions["edgeColumns"]>;
+    };
+    fileName: {
+        type: StringConstructor;
+    };
+    labels: {
+        type: PropType<GraphTableTexts>;
+    };
+    nodeColumns: {
+        default: undefined;
+        type: PropType<TableOptions["nodeColumns"]>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+    zoom: {
+        type: NumberConstructor;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultItems: {
+        type: PropType<"edges" | "nodes">;
+    };
+    defaultSort: {
+        type: PropType<GraphTableSort>;
+    };
+    edgeColumns: {
+        default: undefined;
+        type: PropType<TableOptions["edgeColumns"]>;
+    };
+    fileName: {
+        type: StringConstructor;
+    };
+    labels: {
+        type: PropType<GraphTableTexts>;
+    };
+    nodeColumns: {
+        default: undefined;
+        type: PropType<TableOptions["nodeColumns"]>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+    zoom: {
+        type: NumberConstructor;
+    };
+}>> & Readonly<{}>, {
+    edgeColumns: false | readonly import("@graphspotlight/engine").GraphTableEdgeColumn<any, any>[] | undefined;
+    nodeColumns: false | readonly import("@graphspotlight/engine").GraphTableNodeColumn<any>[] | undefined;
+    openGroups: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphTableEdgeColumn
+interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
+    readonly value: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => string;
+}
+
+// GraphTableNodeColumn
+interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase {
+    readonly value: (node: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (node: GraphNode<NodeData>) => string;
+}
+
+// GraphTableSort
+interface GraphTableSort {
+    readonly column: string;
+    readonly direction?: 'ascending' | 'descending';
+}
+
+// GraphTableValue
+type GraphTableValue = SingleValue | readonly SingleValue[] | null | undefined;
+
 // GraphTime
 type GraphTime = Date | number;
 
@@ -2137,6 +2229,13 @@ type GraphSlots = SlotsType<{
     node?: GraphNodeContent<any>;
 }>;
 
+// GraphTableColumnBase
+interface GraphTableColumnBase {
+    readonly label: string;
+    readonly id?: string;
+    readonly width?: number;
+}
+
 // Item
 type Item = GraphItem<any, any>;
 
@@ -2160,6 +2259,12 @@ type Placement = 'static' | GraphPanelPosition;
 
 // SearchOptions
 type SearchOptions = GraphSearchControlOptions<any, any>;
+
+// SingleValue
+type SingleValue = Date | boolean | number | string;
+
+// TableOptions
+type TableOptions = GraphTableOptions<any, any>;
 
 // TimelineOptions
 type TimelineOptions = GraphTimelineOptions<any, any>;

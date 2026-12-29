@@ -22,6 +22,7 @@ import {
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
+  attachGraphTable,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
@@ -63,7 +64,10 @@ import {
   type GraphStylePickerHandle,
   type GraphStylePickerOptions,
   type GraphStylePickerTexts,
-  type GraphSummary
+  type GraphSummary,
+  type GraphTableOptions,
+  type GraphTableSort,
+  type GraphTableTexts
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -81,6 +85,7 @@ type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
+type TableOptions = GraphTableOptions<any, any>
 
 const viewProp = {
   /**
@@ -959,5 +964,63 @@ export const GraphGrid = /* @__PURE__ */ defineComponent({
       (engine, options) => attachGraphGrid(engine, options)
     )
     return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * A table of the nodes and edges, for a place next to `Graph`. It lists what the
+ * graph shows, and both share the selection. People sort by a column, move the
+ * camera with a double click, and copy the rows or save them as CSV. It fills
+ * its parent. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphTable = /* @__PURE__ */ defineComponent({
+  name: 'GraphTable',
+  props: {
+    /** The view from the `ready` event of the graph. */
+    ...viewProp,
+    /**
+     * Columns of the node table. Defaults to the name and the texts, numbers and
+     * dates in `data`. `false` leaves the table out.
+     */
+    nodeColumns: {
+      type: [Array, Boolean] as PropType<TableOptions['nodeColumns']>,
+      default: undefined
+    },
+    /** Columns of the edge table, like `nodeColumns`. */
+    edgeColumns: {
+      type: [Array, Boolean] as PropType<TableOptions['edgeColumns']>,
+      default: undefined
+    },
+    /** The table that shows first. Defaults to `nodes`. */
+    defaultItems: { type: String as PropType<'nodes' | 'edges'> },
+    /** How the first table starts. Defaults to the order of the data. */
+    defaultSort: { type: Object as PropType<GraphTableSort> },
+    /** Zooms in to at least this value on the way to a single row. Defaults to 1. */
+    zoom: { type: Number },
+    /** A double click on a node in a closed group opens the group. */
+    openGroups: { type: Boolean, default: false },
+    /** Name of the saved file. Defaults to `nodes.csv` or `edges.csv`. */
+    fileName: { type: String },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphTableTexts> }
+  },
+  setup(props) {
+    const { host } = useControl<TableOptions, Handle<TableOptions>>(
+      props,
+      () => ({
+        nodeColumns: props.nodeColumns,
+        edgeColumns: props.edgeColumns,
+        defaultItems: props.defaultItems,
+        defaultSort: props.defaultSort,
+        zoom: props.zoom,
+        openGroups: props.openGroups,
+        fileName: props.fileName,
+        labels: props.labels
+      }),
+      (engine, options, element) => attachGraphTable(element, engine, options)
+    )
+    return () => h('div', { style: 'height:100%' }, h('div', { ref: host }))
   }
 })

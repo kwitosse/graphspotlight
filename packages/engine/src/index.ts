@@ -267,6 +267,18 @@ export type {
   GraphSearchHandle,
   GraphSearchTexts
 } from './graph-search.js'
+export { attachGraphTable } from './graph-table.js'
+export type {
+  GraphTableHandle,
+  GraphTableOptions,
+  GraphTableTexts
+} from './graph-table.js'
+export type {
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue
+} from './graph-table-rows.js'
 export { attachGraphTimeline } from './graph-timeline.js'
 export type {
   GraphTimelineHandle,

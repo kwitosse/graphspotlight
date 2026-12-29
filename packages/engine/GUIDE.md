@@ -67,6 +67,9 @@ Sections, to search for when the file is too long to read at once: Before you wr
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
+  from `onReady`, in a parent with a height. It sorts, shares the selection and saves
+  CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put
@@ -807,7 +810,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time
@@ -992,7 +995,8 @@ export function PinnedServices() {
 ```
 
 - People can still drag a pinned node. It then stays at the new place.
-- The force layout and a running simulation arrange the other nodes around the
+- The [hierarchical layout](https://graphspotlight.dev/docs/guides/layouts.html#pinned-nodes-in-the-hierarchical-layout),
+  the force layout and a running simulation arrange the other nodes around the
   pins. Every other layout runs as usual. The picture is then moved to the pins, and
   nodes that would be covered move aside.
 - A pinned member takes the rest of its open group along.
@@ -1639,6 +1643,9 @@ const layout = createOrgChartLayout<{ assistant?: boolean }>({
 Here, edges point from the manager to the person. If they point the other way, name
 the manager with `parentId`. Each team can have
 [its own shape](https://graphspotlight.dev/docs/concepts/structural-layouts.html#organization-charts).
+
+For a family with partners, children and siblings, use
+[`createFamilyTreeLayout`](https://graphspotlight.dev/docs/concepts/structural-layouts.html#family-trees).
 
 A strict tree gives every node at most one parent. If a person has two managers,
 or the graph has a cycle, the layout fails and names the edge. Pass

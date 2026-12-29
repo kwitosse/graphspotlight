@@ -424,6 +424,16 @@ interface DirectLayout<N = unknown, E = unknown> extends GraphLayout<N, E> {
 // EdgeField
 type EdgeField<E, Value> = ((edge: GraphEdge<E>) => Value) | (unknown extends E ? string : keyof E & string);
 
+// FamilyTreeLayoutOptions
+interface FamilyTreeLayoutOptions<N = unknown, E = unknown> extends ArrangementOptions {
+    readonly partner?: EdgeField<E, boolean | null | undefined>;
+    readonly parentIds?: NodeField<N, GraphId | readonly GraphId[] | null | undefined>;
+    readonly born?: NodeField<N, Date | number | string | null | undefined>;
+    readonly direction?: TreeLayoutDirection;
+    readonly levelGap?: number;
+    readonly partnerGap?: number;
+}
+
 // FishboneLayoutOptions
 interface FishboneLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
     readonly boneGap?: number;
@@ -960,6 +970,15 @@ interface LayoutPadding {
     readonly left: number;
 }
 
+// LayoutPins
+interface LayoutPins {
+    readonly pinnedNodeIds: readonly GraphId[];
+    readonly edges: readonly {
+        readonly source: GraphId;
+        readonly target: GraphId;
+    }[];
+}
+
 // LayoutPipeline
 class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "pipeline";
@@ -1062,7 +1081,7 @@ type LayoutRevision = number | string;
 
 // LayoutRuleConflict
 interface LayoutRuleConflict {
-    readonly rule: 'mainPath' | 'nodeOrder';
+    readonly rule: 'mainPath' | 'nodeOrder' | 'pinnedNodes';
     readonly nodeIds: readonly GraphId[];
     readonly message: string;
 }
@@ -1954,6 +1973,9 @@ function createConstrainedDagLayout<N = unknown, E = unknown>(options?: Constrai
 // createDendrogramLayout
 function createDendrogramLayout<N = unknown, E = unknown>(options?: DendrogramLayoutOptions<N>): DirectLayout<N, E>;
 
+// createFamilyTreeLayout
+function createFamilyTreeLayout<N = unknown, E = unknown>(options?: FamilyTreeLayoutOptions<N, E>): DirectLayout<N, E>;
+
 // createFishboneLayout
 function createFishboneLayout<N = unknown, E = unknown>(options?: FishboneLayoutOptions<N>): DirectLayout<N, E>;
 
@@ -2069,7 +2091,7 @@ function createWorkerLayout<NodeData = unknown, EdgeData = unknown>(options: Wor
 function diagnoseLayout(input: LayoutDiagnosticsInput, options?: LayoutDiagnosticsOptions): LayoutDiagnosticsReport;
 
 // findLayoutRuleConflicts
-function findLayoutRuleConflicts(options: Pick<HierarchicalLayoutOptions, 'direction' | 'groupDirections' | 'mainPath' | 'maxLayersPerRow' | 'nodeOrder'>, positions: readonly LayoutNodePosition[]): readonly LayoutRuleConflict[];
+function findLayoutRuleConflicts(options: Pick<HierarchicalLayoutOptions, 'direction' | 'firstLayer' | 'groupDirections' | 'lastLayer' | 'mainPath' | 'maxLayersPerRow' | 'nodeOrder' | 'rankSpacing' | 'sameLayer'>, positions: readonly LayoutNodePosition[], pins?: LayoutPins): readonly LayoutRuleConflict[];
 
 // freezeLayoutGeometryProvenance
 function freezeLayoutGeometryProvenance(provenance: LayoutGeometryProvenance): LayoutGeometryProvenance;

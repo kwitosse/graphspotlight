@@ -344,6 +344,8 @@ script:
   gives `back()`, `forward()`, `goTo()`, `clear()`, `getState()` and `setState()`.
 - `<GraphDescription />` shows the graph in words. Screen readers get the text also
   without it. `:description` of `Graph` changes it.
+- `<GraphTable :view="view" />` shows nodes and edges in a table next to the graph. The
+  view comes from the `ready` event.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.

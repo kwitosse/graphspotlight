@@ -172,7 +172,7 @@ export type {
   ResolvedHierarchicalLayoutOptions
 } from './hierarchical.js'
 export { findLayoutRuleConflicts } from './rule-conflicts.js'
-export type { LayoutRuleConflict } from './rule-conflicts.js'
+export type { LayoutPins, LayoutRuleConflict } from './rule-conflicts.js'
 
 export {
   DEFAULT_MEASURED_NO_OVERLAP_ITERATIONS,
@@ -402,6 +402,8 @@ export type {
   OrganicLayoutOptions,
   OrganicShape
 } from './arrangements/organic.js'
+export { createFamilyTreeLayout } from './arrangements/family-tree.js'
+export type { FamilyTreeLayoutOptions } from './arrangements/family-tree.js'
 export { createOrgChartLayout } from './arrangements/org-chart.js'
 export type {
   OrgChartLayoutOptions,

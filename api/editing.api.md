@@ -90,12 +90,13 @@ interface DiagramToolEvent {
 
 // DiagramToolHandle @experimental
 interface DiagramToolHandle {
-    readonly kind: 'bend' | 'bend-add' | 'resize';
+    readonly kind: 'bend' | 'bend-add' | 'resize' | 'segment';
     readonly itemType: 'edge' | 'node';
     readonly id: GraphId;
     readonly corner?: ResizeCorner;
     readonly resizeHandle?: RectangleResizeHandle;
     readonly index?: number;
+    readonly direction?: 'horizontal' | 'vertical';
     readonly point: ScreenPoint;
 }
 
@@ -474,7 +475,7 @@ interface HandleKeysOptions<N = unknown, E = unknown> {
 
 // KeyHandle @experimental
 interface KeyHandle {
-    readonly kind: 'bend' | 'bend-add' | 'edge-end' | 'resize';
+    readonly kind: 'bend' | 'bend-add' | 'edge-end' | 'resize' | 'segment';
     readonly itemType: 'edge' | 'node';
     readonly id: GraphId;
     readonly name: string;

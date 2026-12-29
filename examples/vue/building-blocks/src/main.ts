@@ -30,6 +30,7 @@ import {
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
+  GraphTable,
   GraphTimeline,
   useGraphView,
   type GraphExpose,
@@ -630,6 +631,7 @@ const PopoverGraph = defineComponent(() => {
 
 const inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
   `${nodeCount} services with ${edgeCount} calls`
+const tableTexts = { nodes: 'Services', edges: 'Calls' }
 const pathTexts = { title: 'How are they connected?' }
 
 const PathGraph = defineComponent(() => {
@@ -675,6 +677,17 @@ const PathGraph = defineComponent(() => {
     ),
     // The description can also stand below the graph.
     h('p', h(GraphDescription, { view: view.value, text: inShort })),
+    h('div', { class: 'graph', style: 'height: 16rem' }, [
+      h(GraphTable, {
+        view: view.value,
+        openGroups: true,
+        defaultItems: 'edges',
+        defaultSort: { column: 'to' },
+        zoom: 1.2,
+        fileName: 'calls.csv',
+        labels: tableTexts
+      })
+    ]),
     h(
       'button',
       {

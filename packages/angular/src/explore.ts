@@ -26,6 +26,7 @@ import {
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
+  attachGraphTable,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
@@ -71,7 +72,10 @@ import {
   type GraphStylePickerHandle,
   type GraphStylePickerOptions,
   type GraphStylePickerTexts,
-  type GraphSummary
+  type GraphSummary,
+  type GraphTableOptions,
+  type GraphTableSort,
+  type GraphTableTexts
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -88,6 +92,7 @@ type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
+type TableOptions = GraphTableOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -1004,6 +1009,65 @@ export class GraphGridComponent {
         thickness: this.thickness()
       }),
       attachGraphGrid
+    )
+  }
+}
+
+/**
+ * A table of the nodes and edges, for a place next to `graphspotlight-graph`. It
+ * lists what the graph shows, and both share the selection. People sort by a
+ * column, move the camera with a double click, and copy the rows or save them as
+ * CSV. It fills its parent. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-table',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [':host { display: block; height: 100%; }']
+})
+export class GraphTableComponent {
+  /** The engine from the `ready` output of the graph. */
+  readonly engine = input<Engine | null>()
+  /**
+   * Columns of the node table. Defaults to the name and the texts, numbers and
+   * dates in `data`. `false` leaves the table out.
+   */
+  readonly nodeColumns = input<TableOptions['nodeColumns']>()
+  /** Columns of the edge table, like `nodeColumns`. */
+  readonly edgeColumns = input<TableOptions['edgeColumns']>()
+  /** The table that shows first. Defaults to `nodes`. */
+  readonly defaultItems = input<'nodes' | 'edges'>()
+  /** How the first table starts. Defaults to the order of the data. */
+  readonly defaultSort = input<GraphTableSort>()
+  /** Zooms in to at least this value on the way to a single row. Defaults to 1. */
+  readonly zoom = input<number>()
+  /** A double click on a node in a closed group opens the group. */
+  readonly openGroups = input(false)
+  /** Name of the saved file. Defaults to `nodes.csv` or `edges.csv`. */
+  readonly fileName = input<string>()
+  /** Translate the texts. */
+  readonly labels = input<GraphTableTexts>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+
+  constructor() {
+    useControl<TableOptions, Handle<TableOptions>>(
+      this.engine,
+      () => ({
+        nodeColumns: this.nodeColumns(),
+        edgeColumns: this.edgeColumns(),
+        defaultItems: this.defaultItems(),
+        defaultSort: this.defaultSort(),
+        zoom: this.zoom(),
+        openGroups: this.openGroups(),
+        fileName: this.fileName(),
+        labels: this.labels()
+      }),
+      (engine, options) =>
+        attachGraphTable(this.element().nativeElement, engine, options)
     )
   }
 }

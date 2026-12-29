@@ -33,6 +33,7 @@ import {
   GraphRowDirective,
   GraphSearchComponent,
   GraphStylePickerComponent,
+  GraphTableComponent,
   GraphTimelineComponent,
   bridgeHiddenNodes,
   type GraphCenterOptions
@@ -582,7 +583,21 @@ class Example {
       ({ nodeCount }: { nodeCount: number }) => `${nodeCount} services in words`
     )
 
+    const table = outlet.createComponent(GraphTableComponent)
+    table.setInput('engine', engine)
+    table.setInput('nodeColumns', [
+      { label: 'Service', value: (node: { label?: string }) => node.label }
+    ])
+    table.setInput('edgeColumns', false)
+    table.setInput('defaultItems', 'nodes')
+    table.setInput('defaultSort', { column: 'Service' })
+    table.setInput('zoom', 1.5)
+    table.setInput('openGroups', false)
+    table.setInput('fileName', 'services.csv')
+    table.setInput('labels', { nodes: 'All services' })
+
     const { instance: way } = finder
+    const { instance: rows } = table
     const { instance: past } = history
     const { instance: text } = words
     const { instance: wait } = loading
@@ -644,6 +659,7 @@ class Example {
           past.engine() === engine &&
           text.engine() === engine &&
           paper.engine() === engine &&
+          rows.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -689,7 +705,11 @@ class Example {
         !past.keys() &&
           `${past.maxSteps()} steps of ${past.parts()?.join(' and ')}, ${past.defaultState()?.steps.length} stored`,
         !past.back() && !past.forward() && 'nothing to go back to',
-        text.text() && `description at ${text.position()}`
+        text.text() && `description at ${text.position()}`,
+        rows.nodeColumns() &&
+          rows.edgeColumns() === false &&
+          !rows.openGroups() &&
+          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -740,6 +760,7 @@ class Example {
       () => new GraphPathFinderComponent(),
       () => new GraphHistoryComponent(),
       () => new GraphDescriptionComponent(),
+      () => new GraphTableComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
     ])
@@ -787,6 +808,8 @@ class Example {
       'ɵfac' in GraphHistoryComponent && GraphHistoryComponent.ɵfac,
       'ɵcmp' in GraphDescriptionComponent && GraphDescriptionComponent.ɵcmp,
       'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac,
+      'ɵcmp' in GraphTableComponent && GraphTableComponent.ɵcmp,
+      'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,

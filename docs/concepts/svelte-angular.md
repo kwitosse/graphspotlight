@@ -412,6 +412,8 @@ In Angular:
 - `<GraphHistory />` and `<graphspotlight-history />` go back and forward through what a
   person did. They have `back()`, `forward()`, `goTo()`, `clear()`, `getState()` and
   `setState()`.
+- `<GraphTable {engine} />` and `<graphspotlight-table [engine]="engine" />` show nodes
+  and edges in a table next to the graph. The engine comes from `onready` and `(ready)`.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own

@@ -62,6 +62,9 @@
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
+  from `onReady`, in a parent with a height. It sorts, shares the selection and saves
+  CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put

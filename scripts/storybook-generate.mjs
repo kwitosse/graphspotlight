@@ -757,6 +757,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'graph-table.tsx',
+    'table',
+    'Show a table next to the graph',
+    'Sort, compare and copy the nodes and edges in a table that shares filters and selection with the graph.',
+    'GraphTable React table grid data grid spreadsheet rows columns sort order compare copy CSV export Excel select virtual scroll keyboard next to graph'
+  ],
+  [
+    'engine-table.ts',
+    'table-without-react',
+    'A table without React',
+    'Attach the table of nodes and edges to an engine.',
+    'attachGraphTable vanilla JavaScript without framework table grid rows columns sort CSV'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-table.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'find-path.tsx',
     'find-path',
     'Find the path between two nodes',
@@ -845,7 +874,7 @@ targets.push({
     description:
       'Keep the places that people choose, and move others aside for new nodes.',
     search:
-      'pinnedNodeIds pinOnDrag onPinnedNodesChange makeRoom React pin unpin lock fix fixed sticky node position drag marker theme pin live data insert room',
+      'pinnedNodeIds pinOnDrag onPinnedNodesChange makeRoom React pin unpin lock fix fixed sticky node position drag marker theme pin live data insert room findLayoutRuleConflicts LayoutPins hierarchical contradiction',
     test: 'graph-pins.spec.ts'
   })
 })

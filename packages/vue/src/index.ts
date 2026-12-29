@@ -86,7 +86,8 @@ export {
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
-  GraphStylePicker
+  GraphStylePicker,
+  GraphTable
 } from './explore.js'
 export type {
   GraphFilterExpose,
@@ -125,7 +126,11 @@ export type {
   GraphPopoverSide,
   GraphStyleChoice,
   GraphStyleField,
-  GraphSummary
+  GraphSummary,
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
