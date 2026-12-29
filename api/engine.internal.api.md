@@ -246,6 +246,15 @@ function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 // clearViewForGraph @internal
 function clearViewForGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>): GraphPresentation<NodeData, EdgeData>;
 
+// clickedPart @internal
+function clickedPart<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: Pick<GraphStructureOptions, 'collapsible' | 'groupBackground'> & {
+    readonly hasGroups: boolean;
+}, { nodeId, groupId, worldPoint: { x, y } }: GraphStructureClick): {
+    readonly groupId: string;
+} | {
+    readonly nodeId: GraphId;
+} | undefined;
+
 // create
 function create<Name extends keyof HTMLElementTagNameMap>(document: Document, name: Name, style?: string, text?: string): HTMLElementTagNameMap[Name];
 

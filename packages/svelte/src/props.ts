@@ -78,8 +78,12 @@ import type {
   GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
+  ExplorationTarget,
+  GraphInputDoubleClickZoomEvent,
   GraphNodeDragEvent,
+  GraphNodeDragLifecycleEvent,
   GraphRegionEvent,
+  GraphResultListState,
   HighlightStateInput,
   HoverTarget,
   SelectionState,
@@ -261,6 +265,17 @@ export interface GraphProps {
    * app has its own. Defaults to true.
    */
   readonly collapseControls?: boolean
+  /**
+   * Also opens and closes on a click on the item itself: the box of an open
+   * group, the node of a closed group, or a node with children when the graph
+   * is `collapsible`. Off by default.
+   */
+  readonly collapseOnClick?: boolean
+  /**
+   * Whether opening or closing a branch runs your layout again. Pass `false` to
+   * leave the other nodes where they are. On by default.
+   */
+  readonly rearrangeOnCollapse?: boolean
   /** `GraphControls`, `GraphMinimap`, `GraphPanel` or your own components. */
   readonly children?: Snippet
   /**
@@ -285,6 +300,12 @@ export interface GraphProps {
   readonly interactive?: boolean | GraphInputPolicy
   /** Show a pointer over nodes and edges. Defaults to true. */
   readonly cursorFeedback?: boolean
+  /**
+   * Focus the graph without scrolling when someone presses on it. Pass `false`
+   * to leave the focus where it is, for example in a search field.
+   * On by default.
+   */
+  readonly focusOnPointerDown?: boolean
   /** Highlight the neighbors of the hovered node and dim everything else. */
   readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors']
   /**
@@ -325,6 +346,22 @@ export interface GraphProps {
   readonly onnodeDragStart?: (event: GraphNodeDragEvent<any>) => void
   readonly onnodeDrag?: (event: GraphNodeDragEvent<any>) => void
   readonly onnodeDragEnd?: (event: GraphNodeDragEvent<any>) => void
+  /**
+   * The start and the end of each drag. It also reports a drag that new data
+   * or the end of the graph stops, unlike `onnodeDragEnd`.
+   */
+  readonly onnodeDragLifecycle?: (
+    event: GraphNodeDragLifecycleEvent<any>
+  ) => void
+  /** Someone was moving the camera, and something interrupted it. Says why. */
+  readonly onpanCancel?: (reason: string) => void
+  /**
+   * The start and the end of a zoom after a double click, which
+   * `interactive.doubleClickZoom` turns on. `phase` says whether it was cancelled.
+   */
+  readonly ondoubleClickZoomLifecycle?: (
+    event: GraphInputDoubleClickZoomEvent
+  ) => void
   /**
    * A right click, a long press or the menu key, with the node or edge under
    * it. Call `nativeEvent.preventDefault()` to suppress the browser menu.
@@ -721,6 +758,21 @@ export interface GraphEdgeLineProps extends GraphEdgeLineOptions<any> {
   readonly children?: Snippet<[GraphEdgeLineItem<any>]>
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
+export interface GraphResultListProps {
+  /** The rows, a message and whether the results are ready. */
+  readonly state: GraphResultListState
+  /** Name of the list for screen readers. */
+  readonly label?: string
+  readonly class?: string
+  readonly style?: string
+  /**
+   * Gets the node or edge of the pressed row. Without it, the buttons are
+   * disabled.
+   */
+  readonly onactivate?: (target: ExplorationTarget) => void
 }
 
 /** @experimental */

@@ -18,6 +18,7 @@ import {
   type GraphInputEventListeners,
   type GraphNodeClickEvent,
   type GraphNodeDragEvent,
+  type GraphNodeDragLifecycleEvent,
   type GraphPointerEventBase
 } from '@graphspotlight/interactions'
 import {
@@ -78,6 +79,17 @@ describe('events of a graph component', () => {
     const edges: GraphEdgeClickEvent<{ calls: number }>[] = []
     const canvas: GraphCanvasClickEvent[] = []
     const drags: GraphNodeDragEvent<Service>[] = []
+    const phases: string[] = []
+    const phaseOf = (event: GraphNodeDragLifecycleEvent<Service>) => {
+      switch (event.phase) {
+        case 'started':
+          return event.phase
+        case 'completed':
+          return event.phase
+        case 'cancelled':
+          return `${event.phase}: ${event.reason}`
+      }
+    }
     const onHoverChange = vi.fn()
     const listeners: GraphInputEventListeners<Service, { calls: number }> = {
       onNodeClick: (event) => nodes.push(event),
@@ -86,7 +98,8 @@ describe('events of a graph component', () => {
       onHoverChange,
       onNodeDragStart: (event) => drags.push(event),
       onNodeDrag: (event) => drags.push(event),
-      onNodeDragEnd: (event) => drags.push(event)
+      onNodeDragEnd: (event) => drags.push(event),
+      onNodeDragLifecycle: (event) => phases.push(phaseOf(event))
     }
     const input = createGraphInputController(engine, renderer, {
       ...createGraphInputEvents(
@@ -135,6 +148,12 @@ describe('events of a graph component', () => {
     input.cancelGesture('escape')
     const cancelled = drags.at(-1)!
     expect(cancelled.cancelReason).toBe('escape')
+    expect(phases).toEqual([
+      'started',
+      'completed',
+      'started',
+      'cancelled: escape'
+    ])
     input.dispose()
     engine.destroy()
   })

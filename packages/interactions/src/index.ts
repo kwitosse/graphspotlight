@@ -207,6 +207,7 @@ export type {
   GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDragEvent,
+  GraphNodeDragLifecycleEvent,
   GraphPointerEventBase
 } from './input-events.js'
 

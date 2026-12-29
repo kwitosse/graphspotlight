@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphEdgeContentItem, GraphEdgeLineItem, GraphEventTimelineExports, GraphItem, GraphMenuTarget, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, around, aroundPayments, backOrForward, bossNote, callButtons, callEvents, callLines, callTable, caption, changedGraph, closeMenu, closePath, closePatterns, comparedTeams, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inSight, inWords, kindLegend, lastYear, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, outsideToolbar, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, ownedToolbar, panel, parts, pathFinder, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, serviceMap, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePatterns, sidePicker, sideQuestions, sideSearch, sideSteps, sinceLastYear, steps, switchView, teamGraph, teamNotes, teamPatterns, teamQuestions, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, twoPeople, waiting, withMail, withoutCalls, writeNote } from './graphs'
+  import { advice, around, aroundPayments, backOrForward, bossNote, callButtons, callEvents, callLines, callTable, caption, changedGraph, clickableTeam, closeMenu, closePath, closePatterns, comparedTeams, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inSight, inWords, kindLegend, lastYear, leaderList, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, outsideToolbar, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, ownedToolbar, panel, parts, pathFinder, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, serviceMap, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePatterns, sidePicker, sideQuestions, sideSearch, sideSteps, sinceLastYear, steps, switchView, teamGraph, teamNotes, teamPatterns, teamQuestions, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, twoPeople, waiting, withMail, withoutCalls, writeNote } from './graphs'
 
-  const { Graph, GraphAnalysis, GraphChanges, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEdgeContent, GraphEdgeLine, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline, GraphToolbar } = parts
+  const { Graph, GraphAnalysis, GraphChanges, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEdgeContent, GraphEdgeLine, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphResultList, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline, GraphToolbar } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -53,6 +53,8 @@
   let notes = $state<ReturnType<typeof GraphNotes>>()
   let noted = $state('2')
   $effect(() => noteCount((text) => (noted = text)))
+  let chosen = $state.raw<GraphProps['selection']>()
+  let gesture = $state('None')
   let focused = $state<GraphId | null>(null)
   let expand = $state<ReturnType<typeof GraphExpand>>()
   let opened = $state('None')
@@ -302,6 +304,14 @@
 <button type="button" onclick={() => (selection = { selectedNodeIds: ['orders'] })}>Select orders</button>
 <button type="button" onclick={() => (viewport = { zoom: 1.5, center: { x: 0, y: 0 } })}>Look closer</button>
 <output aria-label="Last action">{action}</output>
+
+<h2>Results in a list, and a click that hides a team</h2>
+<GraphResultList {...leaderList((id) => (chosen = { selectedNodeIds: [id] }))} />
+<div class="graph">
+  <Graph {...clickableTeam(chosen, (next) => (chosen = next), (text) => (gesture = text))} />
+</div>
+<output aria-label="Chosen people">{chosen?.selectedNodeIds?.join(', ') || 'None'}</output>
+<output aria-label="Last gesture">{gesture}</output>
 
 <h2>Open the neighbors of a node</h2>
 <div class="graph">

@@ -124,7 +124,7 @@ function createGraphInputController<N, E>(host: GraphInputHost<N, E>, renderer: 
 // createGraphInputEvents
 function createGraphInputEvents<N, E>(host: {
     getViewport(): ViewportState;
-}, listeners: GraphInputEventListeners<N, E>): Required<Pick<GraphInputControllerOptions<N, E>, 'onClick' | 'onDrag' | 'onDragEnd' | 'onDragStart' | 'onHoverChange'>>;
+}, listeners: GraphInputEventListeners<N, E>): Required<Pick<GraphInputControllerOptions<N, E>, 'onClick' | 'onDrag' | 'onDragEnd' | 'onDragLifecycle' | 'onDragStart' | 'onHoverChange'>>;
 
 // createGraphSourceUpdates @internal
 function createGraphSourceUpdates<N, E>(host: GraphSourceUpdateHost<N, E>, input: Pick<GraphInputController, 'deferGraphUpdate' | 'pointerCancel'>, options?: GraphSourceUpdateOptions<N, E>): GraphSourceUpdates<N, E>;

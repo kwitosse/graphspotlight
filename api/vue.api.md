@@ -20,6 +20,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: BooleanConstructor;
     };
+    collapseOnClick: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     collapsedGroupIds: {
         type: PropType<readonly string[]>;
     };
@@ -56,6 +60,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     fitToViewOnLayout: {
         default: undefined;
         type: PropType<GraphEngineFitOptions | boolean>;
+    };
+    focusOnPointerDown: {
+        default: boolean;
+        type: BooleanConstructor;
     };
     followNewNodes: {
         default: boolean;
@@ -122,6 +130,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
     pinnedNodeIds: {
         type: PropType<readonly GraphId[]>;
+    };
+    rearrangeOnCollapse: {
+        default: boolean;
+        type: BooleanConstructor;
     };
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
@@ -169,6 +181,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     'update:selection': (_selection: GraphSelectionState) => boolean;
     canvasClick: (_event: GraphCanvasClickEvent) => boolean;
     contextMenu: (_event: GraphContextMenuEvent<any, any>) => boolean;
+    doubleClickZoomLifecycle: (_event: GraphInputDoubleClickZoomEvent) => boolean;
     dragGroupReject: (_reason: string) => boolean;
     edgeClick: (_event: GraphEdgeClickEvent<any>) => boolean;
     edgesSkipped: (_edges: readonly SkippedEdge[]) => boolean;
@@ -180,7 +193,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     nodeDoubleClick: (_event: GraphNodeDoubleClickEvent<any>) => boolean;
     nodeDrag: (_event: GraphNodeDragEvent<any>) => boolean;
     nodeDragEnd: (_event: GraphNodeDragEvent<any>) => boolean;
+    nodeDragLifecycle: (_event: GraphNodeDragLifecycleEvent<any>) => boolean;
     nodeDragStart: (_event: GraphNodeDragEvent<any>) => boolean;
+    panCancel: (_reason: string) => boolean;
     ready: (_api: GraphExpose<any, any>) => boolean;
     regionChange: (_event: GraphRegionEvent) => boolean;
     selectedRowChange: (_row: GraphRowTarget | null, _path: GraphRowPath | null) => boolean;
@@ -192,6 +207,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         type: StringConstructor;
     };
     collapseControls: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    collapseOnClick: {
         default: boolean;
         type: BooleanConstructor;
     };
@@ -231,6 +250,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     fitToViewOnLayout: {
         default: undefined;
         type: PropType<GraphEngineFitOptions | boolean>;
+    };
+    focusOnPointerDown: {
+        default: boolean;
+        type: BooleanConstructor;
     };
     followNewNodes: {
         default: boolean;
@@ -298,6 +321,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     pinnedNodeIds: {
         type: PropType<readonly GraphId[]>;
     };
+    rearrangeOnCollapse: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
     };
@@ -342,6 +369,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     "onUpdate:selection"?: ((_selection: SelectionState) => any) | undefined;
     onCanvasClick?: ((_event: GraphPointerEventBase) => any) | undefined;
     onContextMenu?: ((_event: GraphContextMenuEvent<any, any>) => any) | undefined;
+    onDoubleClickZoomLifecycle?: ((_event: GraphInputDoubleClickZoomEvent) => any) | undefined;
     onDragGroupReject?: ((_reason: string) => any) | undefined;
     onEdgeClick?: ((_event: GraphEdgeClickEvent<any>) => any) | undefined;
     onEdgesSkipped?: ((_edges: readonly SkippedEdge[]) => any) | undefined;
@@ -353,7 +381,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onNodeDoubleClick?: ((_event: GraphNodeDoubleClickEvent<any>) => any) | undefined;
     onNodeDrag?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
     onNodeDragEnd?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
+    onNodeDragLifecycle?: ((_event: GraphNodeDragLifecycleEvent<any>) => any) | undefined;
     onNodeDragStart?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
+    onPanCancel?: ((_reason: string) => any) | undefined;
     onReady?: ((_api: GraphExpose<any, any>) => any) | undefined;
     onRegionChange?: ((_event: GraphRegionEvent) => any) | undefined;
     onSelectedRowChange?: ((_row: GraphRowTarget | null, _path: GraphRowPath | null) => any) | undefined;
@@ -362,10 +392,12 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
 }>, {
     ariaLabel: string;
     collapseControls: boolean;
+    collapseOnClick: boolean;
     collapsible: GraphTreeTraversal | boolean;
     cursorFeedback: boolean;
     description: GraphDescriptionOptions | boolean;
     fitToViewOnLayout: GraphEngineFitOptions | boolean;
+    focusOnPointerDown: boolean;
     followNewNodes: GraphFollowNewNodesOptions | boolean;
     graphUpdatePolicy: GraphUpdatePolicy;
     groupBackground: GraphGroupBackgroundOptions | boolean;
@@ -376,6 +408,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     layout: CustomGraphLayout<any, any> | null;
     makeRoom: boolean;
     pinOnDrag: boolean;
+    rearrangeOnCollapse: boolean;
     rerouteOnDrag: ObstacleRouterOptions | boolean;
     selectedRow: GraphRowTarget | null;
     tooltip: GraphTooltipContent<any, any> | boolean;
@@ -1683,6 +1716,12 @@ interface GraphImageExportOptions {
     readonly maxPixels?: number;
 }
 
+// GraphInputDoubleClickZoomEvent
+interface GraphInputDoubleClickZoomEvent {
+    readonly phase: 'cancelled' | 'completed' | 'started';
+    readonly viewport: ViewportState;
+}
+
 // GraphInstance @experimental
 type GraphInstance = InstanceType<typeof Graph> & GraphExpose;
 
@@ -2035,6 +2074,14 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
 }
+
+// GraphNodeDragLifecycleEvent @experimental
+type GraphNodeDragLifecycleEvent<N = unknown> = GraphNodeDragEvent<N> & ({
+    readonly phase: 'cancelled';
+    readonly reason: string;
+} | {
+    readonly phase: 'completed' | 'started';
+});
 
 // GraphNoteState
 type GraphNoteState = 'done' | 'open';

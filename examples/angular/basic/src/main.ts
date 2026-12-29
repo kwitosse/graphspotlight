@@ -22,6 +22,7 @@ import {
   createGraphAnnotations,
   GraphAnalysisComponent,
   GraphNotesComponent,
+  GraphResultListComponent,
   GraphComponent,
   GraphContextMenuComponent,
   type GraphContextMenuContext,
@@ -281,6 +282,16 @@ class Example {
     graph.nodeDragEnd.subscribe(({ nodeId }) =>
       this.lastInput.set(`drop ${nodeId}`)
     )
+    graph.nodeDragLifecycle.subscribe((event) => {
+      if (event.phase === 'cancelled')
+        this.lastInput.set(`drag cancelled: ${event.reason}`)
+    })
+    graph.panCancel.subscribe((reason) =>
+      this.lastInput.set(`view stopped: ${reason}`)
+    )
+    graph.doubleClickZoomLifecycle.subscribe(({ phase }) =>
+      this.lastInput.set(`zoom ${phase}`)
+    )
     graph.longPress.subscribe(({ target }) =>
       this.lastInput.set(`held ${target?.type ?? 'background'}`)
     )
@@ -460,12 +471,36 @@ class Example {
 
     const { instance: buttons } = controls
     const { instance: overview } = minimap
+    const list = this.below.createComponent(GraphResultListComponent)
+    list.setInput('label', 'Found services')
+    list.setInput('state', {
+      status: 'ready',
+      message: '1 service found',
+      rows: [
+        {
+          key: 'worker',
+          target: { type: 'node', nodeId: 'worker' },
+          label: 'Worker',
+          description: null,
+          available: true,
+          unavailableReason: null
+        }
+      ]
+    })
+    const { instance: found } = list
+    found.activate.subscribe((target) => {
+      if (target.type === 'node') this.selected.set(String(target.nodeId))
+    })
     this.partSummary.set(
       [
         `${graph.groups()?.length} group`,
         graph.groupBackground() && 'group background',
         graph.collapsible() && 'collapsible',
         graph.collapseControls() && 'collapse buttons',
+        graph.collapseOnClick() || 'a click only selects',
+        graph.rearrangeOnCollapse() && 'makes room after closing',
+        graph.focusOnPointerDown() && 'takes the focus',
+        `${found.label()}: ${found.state()?.rows.length} row`,
         `closed by the app: ${
           [
             ...(graph.collapsedGroupIds() ?? []),
@@ -1007,6 +1042,7 @@ class Example {
       () => new GraphAnalysisComponent(),
       () => new GraphPatternFinderComponent(),
       () => new GraphNotesComponent(),
+      () => new GraphResultListComponent(),
       () => new GraphEventTimelineComponent(),
       () => new GraphNodeDirective(),
       () => new GraphEdgeDirective(),
@@ -1077,6 +1113,8 @@ class Example {
       'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
       'ɵcmp' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵcmp,
       'ɵfac' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵfac,
+      'ɵcmp' in GraphResultListComponent && GraphResultListComponent.ɵcmp,
+      'ɵfac' in GraphResultListComponent && GraphResultListComponent.ɵfac,
       'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,
       'ɵfac' in GraphNotesComponent && GraphNotesComponent.ɵfac,
       'ɵcmp' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵcmp,

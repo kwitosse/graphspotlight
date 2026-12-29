@@ -12,6 +12,7 @@ import {
   type GraphLayerRegistrar,
   type GraphMoveTexts,
   type GraphStructure,
+  type GraphStructureClick,
   type GraphStructureHost,
   type GraphStructureOptions
 } from '@graphspotlight/engine'
@@ -172,6 +173,31 @@ describe('graph structure', () => {
     const fitted = engine.setViewport({ zoom: 2 })
     expect(next.restoreAnchor()).toBeNull()
     expect(engine.getViewport()).toEqual(fitted)
+  })
+
+  it('opens and closes what was clicked', () => {
+    const first: GraphStructureOptions = {
+      groups: [{ id: 'g', nodeIds: ['leaf'] }],
+      collapsible: true,
+      collapseOnClick: true,
+      rearrangeOnCollapse: false
+    }
+    const { structure, host, engine, layers } = setup(first)
+    structure.mount(engine, layers)
+    const onNode: GraphStructureClick = {
+      nodeId: 'left',
+      worldPoint: { x: -50, y: 80 }
+    }
+    structure.click(onNode)
+    expect(host.onCollapsedNodesChange).toHaveBeenLastCalledWith(['left'])
+    structure.click({ groupId: 'g', worldPoint: { x: -50, y: 160 } })
+    expect(host.onCollapsedGroupsChange).toHaveBeenLastCalledWith(['g'])
+    // The other nodes stay, so there is nothing to arrange.
+    expect(structure.takeCollapseChange()).toBeUndefined()
+
+    structure.update({ ...first, collapseOnClick: false })
+    structure.click(onNode)
+    expect(host.onCollapsedNodesChange).toHaveBeenCalledOnce()
   })
 })
 

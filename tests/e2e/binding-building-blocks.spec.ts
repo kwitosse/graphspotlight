@@ -688,3 +688,31 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(panel).toContainText('Web · Ana')
     expect(errors).toEqual([])
   })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} result list, and a click that hides a team`, async ({
+    page
+  }) => {
+    await page.goto(`/${framework}/building-blocks/`)
+    const list = page.getByRole('region', { name: 'People with a team' })
+    const graph = page.getByRole('region', {
+      name: 'Team to click',
+      exact: true
+    })
+    const chosen = page.getByLabel('Chosen people')
+    const toggle = graph.getByRole('button', { name: /^Ada/ })
+    const ben = list.getByRole('button', { name: 'Ben' })
+    await expect(list.getByRole('button')).toHaveCount(4)
+    await ben.click()
+    await expect(chosen).toHaveText('Ben')
+
+    // The button hangs below its node, and the click goes on the node.
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await toggle.scrollIntoViewIfNeeded()
+    const box = (await toggle.boundingBox())!
+    await ben.focus()
+    await page.mouse.click(box.x + box.width / 2, box.y - 12)
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(chosen).toHaveText('Ada')
+    await expect(ben).toBeFocused()
+  })

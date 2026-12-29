@@ -176,8 +176,9 @@ disabling a focused row moves focus to the result group. Unrelated focus is neve
 captured. Dispose removes owned DOM/listeners, leaving engine/application state
 alone. Applications own explicit `pending`, `error` and `idle` states.
 
-`GraphResultList` from React binds that same native presenter, and so does the
-one [from Vue](vue.md#result-list):
+`GraphResultList` from React binds that same native presenter, and so do the ones
+[from Vue](vue.md#result-list) and
+[from Svelte and Angular](svelte-angular.md#search-filter-details-and-a-menu):
 
 ```tsx
 <GraphResultList state={display} onActivate={(target) => inspect(target)} />

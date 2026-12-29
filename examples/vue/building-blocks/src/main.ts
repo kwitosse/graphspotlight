@@ -58,6 +58,7 @@ import {
   GraphPathFinder,
   GraphPatternFinder,
   GraphPopover,
+  GraphResultList,
   GraphSearch,
   GraphStylePicker,
   GraphTable,
@@ -69,6 +70,10 @@ import {
   type GraphContextMenuExpose,
   type GraphExpandExpose,
   type GraphExpandTexts,
+  type ExplorationTarget,
+  type GraphNodeDragLifecycleEvent,
+  type GraphResultListRow,
+  type GraphSelectionInput,
   type GraphAnalysisChange,
   createGraphAnnotations,
   type GraphAnalysisExpose,
@@ -148,6 +153,7 @@ const team = {
 }
 
 const layout = createTreeLayout({ nodeGap: 60, levelGap: 80 })
+const clickLayout = createTreeLayout({ nodeGap: 60, levelGap: 80 })
 const fixedLayout = createTreeLayout({ nodeGap: 100, levelGap: 80 })
 const fit = { padding: 32, extent: 'rendered', maxZoom: 1.25 } as const
 const zoomLabels = { group: 'Zoom the org chart' }
@@ -238,6 +244,72 @@ const OrgChart = defineComponent(() => {
       })
     ),
     h('output', { 'aria-label': 'Closed teams' }, closed.value.join(', '))
+  ]
+})
+
+const leaderRows = Object.entries(reports).map(
+  ([id, people]): GraphResultListRow => ({
+    key: id,
+    target: { type: 'node', nodeId: id },
+    label: id,
+    description: `Leads ${people.length} people`,
+    available: true,
+    unavailableReason: null
+  })
+)
+const leaders = {
+  status: 'ready',
+  message: `${leaderRows.length} people lead a team`,
+  rows: leaderRows
+} as const
+
+// A click on a person hides their team, and nobody else moves.
+const ClickableTeam = defineComponent(() => {
+  const chosen = shallowRef<GraphSelectionInput>({})
+  const gesture = shallowRef('None')
+  return () => [
+    h('h2', 'Results in a list, and a click that hides a team'),
+    h(GraphResultList, {
+      state: leaders,
+      label: 'People with a team',
+      onActivate: (target: ExplorationTarget) => {
+        if (target.type === 'node')
+          chosen.value = { selectedNodeIds: [target.nodeId] }
+      }
+    }),
+    h(Graph, {
+      graph: team,
+      layout: clickLayout,
+      collapsible: true,
+      collapseOnClick: true,
+      rearrangeOnCollapse: false,
+      // The focus stays in the list of results.
+      focusOnPointerDown: false,
+      interactive: { doubleClickZoom: 1.5 },
+      selection: chosen.value,
+      'onUpdate:selection': (next: GraphSelectionInput) => {
+        chosen.value = next
+      },
+      onNodeDragLifecycle: (event: GraphNodeDragLifecycleEvent) => {
+        gesture.value = `Drag of ${event.nodeId} ${event.phase}`
+      },
+      onPanCancel: (reason: string) => {
+        gesture.value = `Move of the view stopped: ${reason}`
+      },
+      onDoubleClickZoomLifecycle: ({ phase }) => {
+        gesture.value = `Zoom ${phase}`
+      },
+      fitToViewOnLayout: fit,
+      ariaLabel: 'Team to click',
+      class: 'graph',
+      style: 'height: 26rem'
+    }),
+    h(
+      'output',
+      { 'aria-label': 'Chosen people' },
+      chosen.value.selectedNodeIds?.join(', ') || 'None'
+    ),
+    h('output', { 'aria-label': 'Last gesture' }, gesture.value)
   ]
 })
 
@@ -1444,5 +1516,6 @@ createApp(() => [
   h(QuestionGraph),
   h(PatternGraph),
   h(PinnedGraph),
+  h(ClickableTeam),
   h(NeighborGraph)
 ]).mount('#app')

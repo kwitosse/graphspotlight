@@ -391,6 +391,7 @@ export type {
   GraphGroupBackgroundOptions,
   GraphLayerRegistrar,
   GraphStructure,
+  GraphStructureClick,
   GraphStructureHost,
   GraphStructureOptions
 } from './structure.js'
