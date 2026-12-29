@@ -672,6 +672,16 @@ type EdgeMarkerPrimitive = {
     readonly kind: 'circle';
     readonly radius: number;
 } | {
+    readonly depth: number;
+    readonly direction: ScreenPoint;
+    readonly filled: boolean;
+    readonly kind: 'path';
+    readonly lines: readonly {
+        readonly closed: boolean;
+        readonly points: readonly ScreenPoint[];
+    }[];
+    readonly strokeWidth: number;
+} | {
     readonly kind: 'polygon';
     readonly points: readonly ScreenPoint[];
 } | {
@@ -682,7 +692,7 @@ type EdgeMarkerPrimitive = {
 };
 
 // EdgeMarkerShape
-type EdgeMarkerShape = 'bar' | 'circle' | 'diamond' | 'none' | 'triangle';
+type EdgeMarkerShape = 'bar' | 'circle' | 'crow-many' | 'crow-one' | 'crow-one-or-many' | 'crow-zero-or-many' | 'crow-zero-or-one' | 'custom' | 'diamond' | 'none' | 'open-arrow' | 'triangle';
 
 // EdgeOverlayContent
 interface EdgeOverlayContent<NodeData = unknown, EdgeData = unknown> {
@@ -2118,6 +2128,11 @@ interface ResolvedEdgeCrossingOptions extends Required<Omit<EdgeCrossingOptions,
 interface ResolvedEdgeMarkerStyle {
     readonly shape: EdgeMarkerShape;
     readonly size: number;
+    readonly hollow?: boolean;
+    readonly points?: readonly (readonly [
+        back: number,
+        side: number
+    ])[];
 }
 
 // ResolvedEdgeStyle

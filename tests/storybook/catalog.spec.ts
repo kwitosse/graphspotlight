@@ -910,7 +910,7 @@ test('edge presentation traces crossing arcs and reports marker, SVG and budget 
   ).toEqual(['line', 'quadratic', 'polyline', 'loop'])
   expect(
     report.markerVariants.map(({ kind }: { kind: string }) => kind)
-  ).toEqual(['circle', 'segment'])
+  ).toEqual(['circle', 'segment', 'path', 'path'])
   const selector = page.getByRole('combobox', { name: 'Crossing policy' })
   await selector.selectOption('limited')
   await expect(result).toContainText('"status": "partial"')
@@ -1316,6 +1316,7 @@ test('layout settings changes measured positions and shows a rejected DAG rank b
   await expect(report).toContainText('"columns": 3')
   await arrangement.selectOption('circular')
   await expect(report).toContainText('"preserveExistingPositions": true')
+  await expect(report).toContainText('"circles": "one"')
   await arrangement.selectOption('hierarchical')
   await expect(report).toContainText('"axis": "LR"')
   await arrangement.selectOption('tree')

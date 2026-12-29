@@ -117,6 +117,7 @@ it('publishes declarations that pass the strictest compiler options', () => {
     'renderer',
     'layouts',
     'interactions',
+    'event-timeline',
     'layer-minimap',
     'react',
     'vue'

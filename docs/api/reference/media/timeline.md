@@ -1,12 +1,15 @@
 ---
 title: Show How a Graph Changed Over Time
-description: Add a time slider with a play button to a graph in React, Vue, Svelte, Angular or plain JavaScript, while nodes keep their places.
+description: Add a time slider with a play button or an event timeline to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Show how a graph changed over time
 
 `GraphTimeline` adds a slider with a play button. The graph shows what existed at
 the chosen moment. Nodes keep their places while others come and go.
+
+To see every single event with its time, put an
+[event timeline](#see-every-event-next-to-the-graph) next to the graph.
 
 See it with real data in the
 [npm time machine](../../react/npm-time-machine/index.html), or
@@ -128,6 +131,112 @@ active. It works without `selectSpan` too.
 A ref has `play()`, `pause()`, `isPlaying()`, `getTime()` and `setTime()` for your
 own buttons, and `getSpan()` and `setSpan()` for a time range. To place the timeline outside the graph, pass it the view from
 `onReady` as `view`.
+
+## See every event next to the graph
+
+A slider answers what existed at a moment. `GraphEventTimeline` answers what happened
+when, and in which order: payments, calls, messages or logins. It stands next to
+`Graph` and gets its view:
+
+```tsx
+import { useState } from 'react'
+import { Graph, GraphEventTimeline, type GraphRef } from '@graphspotlight/react'
+
+interface Transfer {
+  sentAt: string
+}
+
+const transfers = {
+  nodes: [
+    { id: 'mila', label: 'Mila' },
+    { id: 'jonas', label: 'Jonas' },
+    { id: 'shop', label: 'Shop' }
+  ],
+  edges: [
+    {
+      id: 't1',
+      source: 'shop',
+      target: 'mila',
+      directed: true,
+      data: { sentAt: '2026-03-14T10:02' }
+    },
+    {
+      id: 't2',
+      source: 'mila',
+      target: 'jonas',
+      directed: true,
+      data: { sentAt: '2026-03-14T10:31' }
+    }
+  ]
+}
+
+export function Transfers() {
+  const [view, setView] = useState<GraphRef<unknown, Transfer> | null>(null)
+  return (
+    <div
+      style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', height: 480 }}
+    >
+      <Graph graph={transfers} onReady={setView} />
+      <GraphEventTimeline view={view} />
+    </div>
+  )
+}
+```
+
+Every node with an event has a row, and every edge with a time is a line between two
+rows. The timeline finds the date in `data` itself. When there are several, or numbers
+that are not dates, pass `edgeTime`. It returns the same values as
+[above](#say-when-items-exist), and a span such as `{ from, to }` becomes a bar.
+
+- Many events close together become one mark with a number. A double click opens it.
+- The mouse wheel with <kbd>Ctrl</kbd> or <kbd>⌘</kbd>, two fingers and the buttons
+  zoom, from years down to seconds. Drag to move through time, or use the handles at
+  the bottom.
+- Both views share colors, filters and the selection. Hover over a row or an event to
+  bring it out in the graph.
+- A double click on a name or a single event moves the graph there.
+- People sort the rows, and pin the ones that they want to keep on top.
+- Open groups of the graph are headings that people can close. `groupBy` groups the
+  rows by something else.
+
+| Option           | What it does                                                            |
+| ---------------- | ----------------------------------------------------------------------- |
+| `edgeTime`       | When an edge happens. Defaults to the date in its `data`.               |
+| `groupBy`        | Text of the heading for a node, or `false` for no headings              |
+| `defaultSort`    | `first` event, `last` event, `name` or most `events`                    |
+| `defaultPinned`  | Ids of nodes whose rows start on top                                    |
+| `defaultRange`   | The time in sight at the start, such as `[new Date('2026-03-01'), now]` |
+| `fadeOutside`    | Fades everything in the graph that does not happen in the time in sight |
+| `formatTime`     | Text for a moment                                                       |
+| `labels`         | Translates the texts                                                    |
+| `onRangeChange`  | Reports the time in sight. For dates, use `new Date(time)`.             |
+| `onPinnedChange` | Reports the ids with a pinned row                                       |
+
+Define functions outside of your component, because new ones read all events again. A
+ref has `getRange()`, `setRange()` and `showAll()`.
+
+With the keyboard, the arrow keys move between events and rows, <kbd>Space</kbd>
+selects, <kbd>Enter</kbd> opens a mark with a number, <kbd>+</kbd> and <kbd>-</kbd>
+zoom, and <kbd>0</kbd> shows everything.
+
+It fills its parent, so give that a height. It stays smooth with 100,000 events.
+<a href="../../storybook/?path=/story/react-building-blocks--event-timeline" target="_self">Try
+it in Storybook</a>.
+
+The code is in a package of its own, `@graphspotlight/event-timeline`, and an app
+that does not use it does not load it. The framework packages bring it along. Without
+a framework, install it and attach it to an empty element:
+
+```ts
+import { attachGraphEventTimeline } from '@graphspotlight/event-timeline'
+
+const events = attachGraphEventTimeline(element, engine, {
+  edgeTime: (edge) => edge.data?.since
+})
+
+events.showAll()
+events() // Removes it.
+```
 
 ## Without a framework
 

@@ -171,10 +171,7 @@ interface CirclePackSpacing {
 // CircularLayout
 class CircularLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "circular";
-    readonly capabilities: Readonly<{
-        measuresNodes: true;
-        nodeGeometry: "optional";
-    }>;
+    readonly capabilities: LayoutCapabilities;
     readonly options: ResolvedCircularLayoutOptions;
     constructor(options?: CircularLayoutOptions);
     get configurationKey(): string;
@@ -191,6 +188,7 @@ interface CircularLayoutOptions {
     readonly startAngle?: number;
     readonly direction?: CircularLayoutDirection;
     readonly preserveExistingPositions?: boolean;
+    readonly circles?: 'one' | 'parts';
 }
 
 // ClusterLayoutOptions
@@ -1600,6 +1598,7 @@ interface ResolvedCircularLayoutOptions {
     readonly startAngle: number;
     readonly direction: CircularLayoutDirection;
     readonly preserveExistingPositions: boolean;
+    readonly circles: 'one' | 'parts';
 }
 
 // ResolvedForceLayoutOptions

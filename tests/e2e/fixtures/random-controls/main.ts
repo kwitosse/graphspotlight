@@ -4,7 +4,12 @@
  */
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createStarSearch,
+  createTriangleSearch,
+  findPatternInSlices
+} from '@graphspotlight/analytics'
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
   createAutoLayout,
@@ -15,12 +20,14 @@ import {
 import {
   Graph,
   GraphChanges,
+  GraphEventTimeline,
   GraphFilter,
   GraphGrid,
   GraphHiddenNote,
   GraphHistory,
   GraphExpand,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphSearch,
   GraphTable,
   type GraphHistoryRef,
@@ -76,6 +83,12 @@ function randomGraph({ int, chance }: Random): RawGraph<Item> {
   }
 }
 
+/** Several edges share a day, and every fifth edge has no time. */
+const timeOf = ({ id }: { id: GraphId }) => {
+  const index = Number(/\d+$/.exec(String(id))![0])
+  return index % 5 === 4 ? undefined : Date.UTC(2026, 0, (index % 7) ** 2)
+}
+
 const facets = [
   { label: 'Team', nodeValue: ({ data }: { data?: Item }) => data?.team },
   {
@@ -84,6 +97,8 @@ const facets = [
     nodeValue: ({ data }: { data?: Item }) => data?.cost
   }
 ]
+
+const shapes = [createTriangleSearch(), createStarSearch()]
 
 // Firefox and WebKit capture only pointers of a real device.
 Element.prototype.setPointerCapture = () => {}
@@ -105,8 +120,10 @@ window.explore = async (seed) => {
   const others = chance(0.5) ? 'hide' : 'fade'
   const [groups, grid, path] = [chance(0.5), chance(0.3), chance(0.8)]
   const expands = seed % 2 === 0
+  const searches = seed % 3 === 0
   const compares = chance(0.5)
   const first = graph
+  const fadeOutside = chance(0.5)
 
   const problems: string[] = []
   const actions: string[] = []
@@ -139,6 +156,13 @@ window.explore = async (seed) => {
         h(GraphFilter as never, { facets, others, defaultOpen: true }),
         path &&
           h(GraphPathFinder, { defaultOpen: true, connect: connectNodes }),
+        searches &&
+          h(GraphPatternFinder, {
+            position: 'bottom-right',
+            find: findPatternInSlices,
+            shapes,
+            defaultOpen: true
+          }),
         expands &&
           h(GraphExpand, {
             load: ({ node }) => ({
@@ -164,7 +188,14 @@ window.explore = async (seed) => {
           ref: (next: GraphHistoryRef | null) => (history = next)
         })
       ),
-      ready && h(GraphTable, { view: ready as never, style: { height: 160 } })
+      ready && h(GraphTable, { view: ready as never, style: { height: 160 } }),
+      ready &&
+        h(GraphEventTimeline, {
+          view: ready as never,
+          edgeTime: timeOf,
+          fadeOutside,
+          style: { height: 200 }
+        })
     )
   }
   const host = document.body.appendChild(document.createElement('div'))

@@ -26,6 +26,9 @@
       "path": "../interactions"
     },
     {
+      "path": "../event-timeline"
+    },
+    {
       "path": "../layer-minimap"
     }
   ],

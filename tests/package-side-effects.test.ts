@@ -74,6 +74,7 @@ async function bundle(code: string) {
             'layouts',
             'interactions',
             'vue',
+            'event-timeline',
             'layer-minimap'
           ].map((folder) => ({
             find: `@graphspotlight/${folder}`,
@@ -214,8 +215,8 @@ describe('PDF export', () => {
 })
 
 describe('building blocks', () => {
-  it('leaves the minimap out of a Vue app that does not use it', async () => {
-    const minimap = async (name: string) => {
+  it('leaves optional packages out of a Vue app that does not use them', async () => {
+    const has = async (name: string, folder: string) => {
       const output = await bundle(
         `import { ${name} } from '@graphspotlight/vue'\nglobalThis.part = ${name}`
       )
@@ -224,11 +225,13 @@ describe('building blocks', () => {
         .flatMap((chunk) => Object.entries(chunk.modules))
         .some(
           ([id, { renderedLength }]) =>
-            id.includes('/layer-minimap/') && renderedLength > 0
+            id.includes(`/${folder}/`) && renderedLength > 0
         )
     }
-    expect(await minimap('Graph')).toBe(false)
-    expect(await minimap('GraphMinimap')).toBe(true)
+    expect(await has('Graph', 'layer-minimap')).toBe(false)
+    expect(await has('GraphMinimap', 'layer-minimap')).toBe(true)
+    expect(await has('Graph', 'event-timeline')).toBe(false)
+    expect(await has('GraphEventTimeline', 'event-timeline')).toBe(true)
   }, 30_000)
 })
 

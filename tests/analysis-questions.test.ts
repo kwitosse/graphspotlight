@@ -184,7 +184,8 @@ describe('ready-made questions', () => {
       edges: Array.from({ length: size * 2 }, (_, id) => ({
         id,
         source: id % size,
-        target: (id * 7919 + 13) % size
+        // One large part, so that the work takes much longer than the two ticks.
+        target: id < size ? (id + 1) % size : (id * 7919 + 13) % size
       }))
     }).snapshot()
     // Every step takes long on this clock, however fast the machine is.

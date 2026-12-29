@@ -32,6 +32,15 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **New**
 
+- `GraphPatternFinder` finds more places like some nodes. People select, for example, two
+  customers who share an address and an account, choose what has to be equal and go
+  through the places. They can also search for triangles, stars, rings and chains. It is
+  available for React, Vue, Svelte and Angular, and as `attachGraphPatternFinder`.
+  `findPattern` gives the same answer in code. See
+  [the guide](docs/guides/explore.md#find-more-places-like-this).
+- `createCircularLayout({ circles: 'parts' })` gives each ring of a network a circle of
+  its own and puts branches on the outside, so rings and weak spots are easy to see. See
+  [the guide](docs/guides/layouts.md#one-circle-per-part).
 - `GraphNotes` lists all notes on a graph. Notes can have a type with a name and a color,
   an author, a time and a state, open or done. People filter and sort them, write new
   ones, go to their place and shrink them to a badge with their number. It is available
@@ -48,6 +57,12 @@ workspace builds. See [project status](docs/project-status.md) and
   You choose from eight questions in `@graphspotlight/analytics` or add your own. It is
   available for React, Vue, Svelte and Angular, and as `attachGraphAnalysis`. See
   [the guide](docs/guides/explore.md#ask-questions-about-the-graph).
+- `GraphEventTimeline` shows when each edge happened, in a timeline next to the graph.
+  Every node has a row, and many events close together become one mark that opens when
+  people zoom in, from years to seconds. Both views share colors, filters and the
+  selection. It is available for React, Vue, Svelte and Angular, and as
+  `attachGraphEventTimeline` in the new package `@graphspotlight/event-timeline`. See
+  [the guide](docs/guides/timeline.md#see-every-event-next-to-the-graph).
 - `GraphTable` shows nodes and edges in a table next to the graph. Both share filters
   and the selection. People sort by a column, move the camera with a double click and
   save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as

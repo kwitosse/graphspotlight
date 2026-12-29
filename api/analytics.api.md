@@ -170,6 +170,11 @@ type BipartiteResult = {
     ];
 });
 
+// ChainSearchOptions
+interface ChainSearchOptions extends PatternSearchTexts {
+    readonly minNodes?: number;
+}
+
 // ClusteringNode
 interface ClusteringNode {
     readonly nodeId: GraphId;
@@ -357,6 +362,19 @@ interface FindPathsResult {
     readonly edgeVisits: number;
 }
 
+// FindPatternOptions
+interface FindPatternOptions {
+    readonly maxMatches?: number;
+    readonly maxSteps?: number;
+}
+
+// FindPatternResult
+interface FindPatternResult {
+    readonly matches: readonly PatternMatch[];
+    readonly status: 'complete' | 'matches' | 'steps';
+    readonly steps: number;
+}
+
 // FlowPath
 interface FlowPath extends TraversalPath {
     readonly flow: number;
@@ -450,6 +468,27 @@ interface GraphInvestigationRow {
     };
     readonly label: string;
     readonly description: string;
+}
+
+// GraphPattern
+interface GraphPattern<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly GraphPatternNode<NodeData>[];
+    readonly edges: readonly GraphPatternEdge<EdgeData>[];
+}
+
+// GraphPatternEdge
+interface GraphPatternEdge<EdgeData = unknown> {
+    readonly source: string;
+    readonly target: string;
+    readonly directed?: boolean;
+    readonly where?: (edge: GraphEdge<EdgeData>) => boolean;
+    readonly absent?: boolean;
+}
+
+// GraphPatternNode
+interface GraphPatternNode<NodeData = unknown> {
+    readonly id: string;
+    readonly where?: (node: GraphNode<NodeData>) => boolean;
 }
 
 // GraphQueryBudget
@@ -709,6 +748,12 @@ interface OverviewGroupsOptions<NodeData = unknown> {
     };
 }
 
+// OwnPatternSearchOptions
+interface OwnPatternSearchOptions extends PatternSearchTexts {
+    readonly id: string;
+    readonly label: string;
+}
+
 // PageRankOptions
 interface PageRankOptions<EdgeData = unknown> extends IterativeAnalysisOptions<EdgeData> {
     readonly direction?: TraversalDirection;
@@ -731,6 +776,35 @@ interface PageRankResult {
 
 // PathSearchStatus
 type PathSearchStatus = 'complete' | 'edges' | 'exhausted';
+
+// PatternMatch
+interface PatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// PatternSearch
+interface PatternSearch<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options?: FindPatternOptions & {
+        readonly signal?: AbortSignal | undefined;
+    }) => Promise<FindPatternResult>;
+}
+
+// PatternSearchTexts
+interface PatternSearchTexts {
+    readonly label?: string;
+    readonly meaning?: string;
+}
+
+// RingSearchOptions
+interface RingSearchOptions extends PatternSearchTexts {
+    readonly minNodes?: number;
+    readonly maxNodes?: number;
+    readonly directed?: boolean;
+}
 
 // SampledQuestionOptions
 interface SampledQuestionOptions extends AnalysisQuestionTexts {
@@ -769,6 +843,11 @@ interface SpanningForestComponent {
     readonly nodeIds: readonly GraphId[];
     readonly edgeIds: readonly GraphId[];
     readonly totalWeight: number;
+}
+
+// StarSearchOptions
+interface StarSearchOptions extends PatternSearchTexts {
+    readonly minLeaves?: number;
 }
 
 // SuggestEdgesOptions
@@ -1001,6 +1080,9 @@ function connectNodes<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, node
 // createAnalysisStyles
 function createAnalysisStyles(options: AnalysisStyleOptions): AnalysisStyles;
 
+// createChainSearch
+function createChainSearch({ minNodes, label, meaning }?: ChainSearchOptions): PatternSearch;
+
 // createConnectionsQuestion
 function createConnectionsQuestion(options?: AnalysisQuestionTexts): AnalysisQuestion;
 
@@ -1036,6 +1118,18 @@ function createOverviewGroupsInSlices<N = unknown, E = unknown>(graph: GraphSnap
 // createPartsQuestion
 function createPartsQuestion(options?: GroupQuestionOptions): AnalysisQuestion;
 
+// createPatternSearch
+function createPatternSearch<N = unknown, E = unknown>(pattern: GraphPattern<N, E>, { id, label, meaning }: OwnPatternSearchOptions): PatternSearch<N, E>;
+
+// createRingSearch
+function createRingSearch({ directed, minNodes, maxNodes, label, meaning }?: RingSearchOptions): PatternSearch;
+
+// createStarSearch
+function createStarSearch({ minLeaves, label, meaning }?: StarSearchOptions): PatternSearch;
+
+// createTriangleSearch
+function createTriangleSearch({ label, meaning }?: PatternSearchTexts): PatternSearch;
+
 // createWeakPointsQuestion
 function createWeakPointsQuestion(options?: AnalysisQuestionTexts): AnalysisQuestion;
 
@@ -1059,6 +1153,14 @@ function findBackbone<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, opti
 
 // findPaths
 function findPaths<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, sourceId: GraphId, targetId: GraphId, options?: FindPathsOptions<E>): FindPathsResult | null;
+
+// findPattern
+function findPattern<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, pattern: GraphPattern<N, E>, options?: FindPatternOptions): FindPatternResult;
+
+// findPatternInSlices
+function findPatternInSlices<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, pattern: GraphPattern<N, E>, options?: FindPatternOptions & {
+    readonly signal?: AbortSignal | undefined;
+}): Promise<FindPatternResult>;
 
 // findSimilarNodes
 function findSimilarNodes(graph: GraphSnapshot, options?: SimilarNodesOptions): SimilarNodesResult;

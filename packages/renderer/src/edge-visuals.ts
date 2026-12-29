@@ -5,6 +5,11 @@ import {
   type CanvasEdgeVisualContext
 } from './custom-visuals.js'
 import {
+  setEdgeDrawer,
+  type EdgeDrawer,
+  type EdgeDrawing
+} from './edge-drawer.js'
+import {
   resolveEdgeMarkerGeometries,
   strokedEdgeGeometry,
   type EdgeMarkerGeometry
@@ -20,6 +25,7 @@ import { HALO_OPACITY } from './item-painter.js'
 import { samplePath } from './label-placement.js'
 import {
   circle,
+  dot,
   measurePath,
   paintMarks,
   polyline,
@@ -67,13 +73,15 @@ interface Kit<N, E> {
 function edgeVisual<N, E>(
   options: EdgeVisualOptions<E>,
   reach: (width: number) => number,
-  draw: (kit: Kit<N, E>) => readonly Mark[],
+  draw: (kit: Kit<N, E>) => readonly PathMark[],
   extra: {
     animated?: boolean
     markers?: false
     /** What an arrowhead has to cover. Default: the width. */
     solid?: (width: number) => number
     markerColor?: (visual: CanvasEdgeVisualContext<N, E>) => string
+    /** Whether it depends on more than the edge. */
+    readsNodes?: boolean
   } = {}
 ): CanvasEdgeVisual<N, E> {
   const { solid = (width) => width } = extra
@@ -106,7 +114,10 @@ function edgeVisual<N, E>(
       snapshot.displayDetail?.arrows ?? true
     )
   }
-  const marks = (visual: CanvasEdgeVisualContext<N, E>, timeMs: number) => {
+  const drawing = (
+    visual: CanvasEdgeVisualContext<N, E>,
+    timeMs: number
+  ): EdgeDrawing => {
     const { edge } = visual
     const color = colorOf(edge),
       width = widthOf(edge)
@@ -115,7 +126,7 @@ function edgeVisual<N, E>(
     const line: PathMark['trace'] = (path) => traceEdgePath(path, geometry)
     const halo = edge.style.haloWidth ?? 0
     let path: MeasuredPath | undefined
-    return [
+    const marks: PathMark[] = [
       ...(halo > 0
         ? [
             {
@@ -135,10 +146,19 @@ function edgeVisual<N, E>(
         line,
         timeMs,
         path: () => (path ??= measurePath(samplePath(geometry)))
-      }),
-      ...markers.map((marker) =>
-        markerMark(marker, extra.markerColor?.(visual) ?? color)
-      )
+      })
+    ]
+    return {
+      marks,
+      markers,
+      markerColor: extra.markerColor?.(visual) ?? color
+    }
+  }
+  const marks = (visual: CanvasEdgeVisualContext<N, E>, timeMs: number) => {
+    const { marks, markers, markerColor } = drawing(visual, timeMs)
+    return [
+      ...marks,
+      ...markers.map((marker) => markerMark(marker, markerColor))
     ]
   }
   const extent = (edge: RenderEdge<E>) =>
@@ -146,7 +166,7 @@ function edgeVisual<N, E>(
       reach(widthOf(edge)),
       widthOf(edge) / 2 + (edge.style.haloWidth ?? 0)
     )
-  return Object.freeze<CanvasEdgeVisual<N, E>>({
+  const result = Object.freeze<CanvasEdgeVisual<N, E>>({
     animated: extra.animated ?? false,
     bounds(visual) {
       const bounds = edgePathBounds(visual.geometry, extent(visual.edge) + 2)
@@ -168,6 +188,12 @@ function edgeVisual<N, E>(
       return distance <= Math.max(6, extent(edge)) ? distance : false
     }
   })
+  setEdgeDrawer(result, {
+    draw: drawing as EdgeDrawer['draw'],
+    animated: extra.animated === true,
+    readsNodes: extra.readsNodes === true
+  })
+  return result
 }
 
 function markerMark(marker: EdgeMarkerGeometry, color: string): Mark {
@@ -175,6 +201,19 @@ function markerMark(marker: EdgeMarkerGeometry, color: string): Mark {
     return {
       trace: circle(marker.center.x, marker.center.y, marker.radius),
       fill: color
+    }
+  if (marker.kind === 'path')
+    return {
+      trace: (path) => {
+        for (const { points, closed } of marker.lines)
+          polyline(
+            points.map(({ x, y }) => [x, y] as const),
+            closed
+          )(path)
+      },
+      ...(marker.filled
+        ? { fill: color }
+        : { stroke: color, width: marker.strokeWidth })
     }
   if (marker.kind === 'segment')
     return {
@@ -198,6 +237,10 @@ function checkedSpeed(speed: number): number {
   if (!Number.isFinite(speed)) throw new RangeError('Speed must be finite.')
   return speed
 }
+
+/** Distance between points that follow the path. */
+const stepOf = (geometry: EdgePathGeometry) =>
+  geometry.kind === 'line' ? Infinity : 6
 
 /** Points beside the path, on its left for positive offsets. */
 function besides(
@@ -267,7 +310,7 @@ export function createGradientEdgeVisual<N = unknown, E = unknown>(
         }
       ]
     },
-    { markerColor: (visual) => ends(visual).end }
+    { markerColor: (visual) => ends(visual).end, readsNodes: true }
   )
 }
 
@@ -325,7 +368,7 @@ export function createCometEdgeVisual<N = unknown, E = unknown>(
       // One lap leads the tail fully out of the line before the next comet.
       const lap = Math.max(spacing, path.length + tail)
       const count = Math.max(1, Math.min(32, Math.round(lap / spacing)))
-      const marks: Mark[] = [
+      const marks: PathMark[] = [
         { trace: line, stroke: color, width, cap: 'round', opacity: 0.28 }
       ]
       for (let i = 0; i < count; i++) {
@@ -352,7 +395,7 @@ export function createCometEdgeVisual<N = unknown, E = unknown>(
         }
         if (way > path.length) continue
         const { x, y } = path.at(at(0))
-        marks.push({ trace: circle(x, y, head), fill: color })
+        marks.push(dot(x, y, head, color))
       }
       return marks
     },
@@ -369,19 +412,29 @@ export function createTaperedEdgeVisual<N = unknown, E = unknown>(
   return edgeVisual(
     options,
     (width) => wide(width) / 2,
-    ({ color, width, path }) => {
+    ({ color, width, geometry, path }) => {
       const half = (share: number) =>
         (wide(width) / 2) * (1 - share) + 0.4 * share
       return [
         {
           trace: polyline(
             [
-              ...besides(path(), half, 16),
-              ...besides(path(), (share) => -half(share), 16).reverse()
+              ...besides(path(), half, stepOf(geometry)),
+              ...besides(
+                path(),
+                (share) => -half(share),
+                stepOf(geometry)
+              ).reverse()
             ],
             true
           ),
-          fill: color
+          fill: color,
+          shape: {
+            kind: 'taper',
+            path: path(),
+            start: half(0) * 2,
+            end: half(1) * 2
+          }
         }
       ]
     },
@@ -404,9 +457,11 @@ export function createDoubleEdgeVisual<N = unknown, E = unknown>(
   return edgeVisual(
     options,
     (width) => gap / 2 + width,
-    ({ color, width, path }) =>
+    ({ color, width, geometry, path }) =>
       [1, -1].map((side) => ({
-        trace: polyline(besides(path(), () => (side * (gap + width)) / 2, 12)),
+        trace: polyline(
+          besides(path(), () => (side * (gap + width)) / 2, stepOf(geometry))
+        ),
         stroke: color,
         width
       })),
@@ -600,7 +655,7 @@ export function createProgressEdgeVisual<N = unknown, E = unknown>(
     (width) => width + 1,
     ({ visual, line, color, width, path: measured }) => {
       const value = options.value(visual.edge)
-      const track: Mark = {
+      const track: PathMark = {
         trace: line,
         stroke: color,
         width,
@@ -619,7 +674,7 @@ export function createProgressEdgeVisual<N = unknown, E = unknown>(
           width,
           cap: 'round'
         },
-        { trace: circle(x, y, width), fill: color }
+        dot(x, y, width, color)
       ]
     },
     { markers: false }

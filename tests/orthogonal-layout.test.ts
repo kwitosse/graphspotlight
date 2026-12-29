@@ -300,17 +300,24 @@ describe('createOrthogonalLayout', () => {
   })
 
   it('makes room where many edges run side by side', async () => {
-    // Twelve nodes that all know the first three.
-    const pairs = Array.from({ length: 12 }, (_, index) => index + 3).flatMap(
-      (node) => [0, 1, 2].map((hub) => [hub, node] as const)
-    )
+    // The gap also decides which of several arrangements is best, so one graph
+    // alone may come out smaller.
     const area = async (edgeGap: number) => {
-      const picture = await arrange(15, pairs, { edgeGap })
-      expectCleanPicture(pairs, picture)
-      const { width, height } = picture.result.bounds!
-      return width * height
+      let sum = 0
+      for (const count of [10, 12, 14, 16]) {
+        // So many nodes that all know the first three.
+        const pairs = Array.from(
+          { length: count },
+          (_, index) => index + 3
+        ).flatMap((node) => [0, 1, 2].map((hub) => [hub, node] as const))
+        const picture = await arrange(count + 3, pairs, { edgeGap })
+        expectCleanPicture(pairs, picture)
+        const { width, height } = picture.result.bounds!
+        sum += width * height
+      }
+      return sum
     }
-    expect(await area(24)).toBeGreaterThan(await area(4))
+    expect(await area(24)).toBeGreaterThan(1.05 * (await area(4)))
   })
 
   it('keeps open groups apart and leads other edges around them', async () => {

@@ -76,6 +76,9 @@ const NO_PICTURES: ScenePictures = {
   accepts: () => true,
   partsOf: () => undefined,
   patternOf: () => undefined,
+  drawingOf: () => undefined,
+  show: () => {},
+  time: 0,
   dashes: true
 }
 

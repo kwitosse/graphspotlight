@@ -12,7 +12,8 @@ import {
 } from 'vue'
 import {
   createConnectionsQuestion,
-  createGroupsQuestion
+  createGroupsQuestion,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import type { GraphItem } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
@@ -31,6 +32,7 @@ import {
   GraphPanel,
   GraphAnalysis,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphPopover,
   GraphSearch,
   GraphTimeline,
@@ -39,6 +41,7 @@ import {
   GraphGroupPicker,
   GraphStylePicker,
   type GraphFilterExpose,
+  type GraphPatternFinderExpose,
   type GraphHistoryExpose,
   type GraphAnalysisExpose,
   type GraphPathFinderExpose,
@@ -769,6 +772,30 @@ describe('search, filter, details and menu', () => {
     expect(onHistoryChange.mock.lastCall![0].current).toBe(0)
     await render({ description: false })
     expect(container.querySelector('[id^="graphspotlight-desc"]')).toBeNull()
+  })
+
+  it('finds more places and closes the search', async () => {
+    const finder = shallowRef<GraphPatternFinderExpose | null>(null)
+    const onMatchChange = vi.fn()
+    await render({}, () => [
+      h(GraphPatternFinder, {
+        ref: finder,
+        find: findPatternInSlices,
+        onMatchChange
+      })
+    ])
+    finder.value!.open({ nodeIds: ['web', 'orders'] })
+    await vi.waitFor(() => expect(onMatchChange).toHaveBeenCalled(), 5000)
+    expect(onMatchChange.mock.lastCall![0]).toMatchObject({
+      nodeIds: ['web', 'orders'],
+      matches: [
+        { nodeIds: ['web', 'orders'], edgeIds: ['a'] },
+        { nodeIds: ['orders', 'stock'], edgeIds: ['b'] }
+      ],
+      status: 'complete'
+    })
+    finder.value!.close()
+    expect(onMatchChange.mock.lastCall![0]).toBeNull()
   })
 
   it('answers questions and reports each answer', async () => {

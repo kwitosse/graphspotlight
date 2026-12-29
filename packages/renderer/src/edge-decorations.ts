@@ -5,6 +5,7 @@ import type {
   ResolvedEdgeStyle
 } from './contract.js'
 import type { EdgePathGeometry } from './edge-geometry.js'
+import { markerDrawing } from './marker-shapes.js'
 import type { ScreenPoint } from './viewport.js'
 
 export const MAX_EDGE_MARKER_SIZE = 4096
@@ -47,6 +48,52 @@ export function normalizeStrokeDash(
   return result
 }
 
+const MARKER_SHAPES: readonly EdgeMarkerShape[] = [
+  'none',
+  'triangle',
+  'circle',
+  'diamond',
+  'bar',
+  'open-arrow',
+  'crow-one',
+  'crow-many',
+  'crow-zero-or-one',
+  'crow-zero-or-many',
+  'crow-one-or-many',
+  'custom'
+]
+const MARKER_FIELDS = ['shape', 'size', 'hollow', 'points']
+const MAX_MARKER_POINTS = 64
+/** Lengths of a marker that a corner can be away from its tip. */
+const MAX_MARKER_REACH = 4
+const validPoints = new WeakSet<object>()
+
+function normalizeMarkerPoints(
+  input: NonNullable<ResolvedEdgeMarkerStyle['points']>
+): NonNullable<ResolvedEdgeMarkerStyle['points']> {
+  if (validPoints.has(input)) return input
+  if (
+    !Array.isArray(input) ||
+    input.length < 3 ||
+    input.length > MAX_MARKER_POINTS ||
+    !input.every(
+      (point: unknown) =>
+        Array.isArray(point) &&
+        point.length === 2 &&
+        point.every((value) => Math.abs(value) <= MAX_MARKER_REACH)
+    )
+  )
+    throw new RangeError(
+      'The points of an edge marker are 3 to 64 pairs of numbers from -4 to 4, for example [[0, 0], [1, 0.4], [0.7, 0], [1, -0.4]].'
+    )
+  const points = input as NonNullable<ResolvedEdgeMarkerStyle['points']>
+  const result = Object.freeze(
+    points.map(([back, side]) => Object.freeze([back, side] as const))
+  )
+  validPoints.add(result)
+  return result
+}
+
 /**
  * Validates a marker and fills missing parts from `base`.
  *
@@ -62,37 +109,48 @@ export function normalizeEdgeMarker(
       value === null ||
       typeof value !== 'object' ||
       Array.isArray(value) ||
-      Object.keys(value).some((key) => key !== 'shape' && key !== 'size')
+      Object.keys(value).some((key) => !MARKER_FIELDS.includes(key))
     )
       throw new TypeError(
-        'Edge marker configuration requires shape/size fields.'
+        'Edge marker configuration requires shape/size fields, and accepts hollow and points.'
       )
     if (
-      (value.shape !== undefined &&
-        !['none', 'triangle', 'circle', 'diamond', 'bar'].includes(
-          value.shape
-        )) ||
+      (value.shape !== undefined && !MARKER_SHAPES.includes(value.shape)) ||
       (value.size !== undefined &&
         (!Number.isFinite(value.size) ||
           value.size < 0 ||
           value.size > MAX_EDGE_MARKER_SIZE))
     )
       throw new RangeError(
-        'Edge markers require a supported shape and size in [0,4096].'
+        `Edge markers require a supported shape and size in [0,4096]. Shapes: ${MARKER_SHAPES.join(', ')}.`
       )
+    if (value.hollow !== undefined && typeof value.hollow !== 'boolean')
+      throw new TypeError('hollow of an edge marker must be true or false.')
   }
-  const shape = input.shape ?? base?.shape ?? 'triangle'
-  const size = input.size ?? base?.size ?? 8
-  if (
-    !['none', 'triangle', 'circle', 'diamond', 'bar'].includes(shape) ||
-    !Number.isFinite(size) ||
-    size < 0 ||
-    size > MAX_EDGE_MARKER_SIZE
-  )
-    throw new RangeError(
-      'Edge markers require a supported shape and size in [0,4096].'
+  const shape =
+    input.shape ?? (input.points ? 'custom' : (base?.shape ?? 'triangle'))
+  const hollow = input.hollow ?? base?.hollow
+  const size =
+    input.size ??
+    base?.size ??
+    (shape.startsWith('crow-')
+      ? 16
+      : hollow
+        ? 12
+        : shape === 'open-arrow'
+          ? 10
+          : 8)
+  const points = shape === 'custom' ? (input.points ?? base?.points) : undefined
+  if (shape === 'custom' && points === undefined)
+    throw new TypeError(
+      'An edge marker with the shape custom needs points, for example [[0, 0], [1, 0.4], [0.7, 0], [1, -0.4]].'
     )
-  return Object.freeze({ shape, size })
+  return Object.freeze({
+    shape,
+    size,
+    ...(hollow && { hollow }),
+    ...(points && { points: normalizeMarkerPoints(points) })
+  })
 }
 
 export function resolveEdgeDash(
@@ -149,6 +207,7 @@ export function translucentTrim(
   marker: EdgeMarkerGeometry
 ): number {
   if (marker.kind === 'segment') return 0
+  if (marker.kind === 'path') return pathTrim(strokeWidth, marker)
   let depth: number
   let width: number
   if (marker.kind === 'circle') depth = width = marker.radius * 2
@@ -168,6 +227,14 @@ export function translucentTrim(
     : 0
 }
 
+/** A line would show inside a hollow marker, whatever its opacity is. */
+function pathTrim(
+  strokeWidth: number,
+  { depth }: EdgeMarkerPrimitive & { readonly kind: 'path' }
+): number {
+  return depth > 0 ? Math.max(0, depth + strokeWidth / 2 - SEAM_OVERLAP) : 0
+}
+
 /**
  * The path to stroke below the markers. A wide line would otherwise blunt the
  * tip of its arrow, and a see-through one would darken it. `strokeWidth` uses
@@ -182,8 +249,11 @@ export function strokedEdgeGeometry(
 ): EdgePathGeometry {
   let result = geometry
   for (const marker of markers) {
-    const trim = opacity < 1 ? translucentTrim(strokeWidth, marker) : 0
-    if (trim > 0) result = trimEdge(result, marker.endpoint, trim / scale)
+    const hollow = marker.kind === 'path'
+    const trim =
+      hollow || opacity < 1 ? translucentTrim(strokeWidth, marker) : 0
+    if (trim > 0)
+      result = trimEdge(result, marker.endpoint, trim / scale, hollow ? 1 : 0.5)
     else if (trimsEdgeStroke(strokeWidth, marker))
       result = trimEdge(
         result,
@@ -197,7 +267,9 @@ export function strokedEdgeGeometry(
 function trimEdge(
   geometry: EdgePathGeometry,
   endpoint: 'start' | 'end',
-  distance: number
+  distance: number,
+  /** The share of a short edge that may go. */
+  most = 0.5
 ): EdgePathGeometry {
   if (geometry.kind === 'loop') {
     const angle =
@@ -218,7 +290,7 @@ function trimEdge(
     const t =
       distance /
       (2 * Math.hypot(geometry.control.x - tip.x, geometry.control.y - tip.y))
-    if (!(t < 0.5)) return geometry
+    if (!(t < most)) return geometry
     const far = end ? geometry.source : geometry.target
     const control = towards(geometry.control, far, t)
     const cut = towards(towards(tip, geometry.control, t), control, t)
@@ -229,7 +301,7 @@ function trimEdge(
   if (geometry.kind === 'line') {
     const far = end ? geometry.source : geometry.target
     const t = distance / Math.hypot(far.x - tip.x, far.y - tip.y)
-    if (!(t < 0.5)) return geometry
+    if (!(t < most)) return geometry
     const cut = towards(tip, far, t)
     return end ? { ...geometry, target: cut } : { ...geometry, source: cut }
   }
@@ -280,6 +352,20 @@ export type EdgeMarkerPrimitive =
       readonly source: ScreenPoint
       readonly target: ScreenPoint
       readonly strokeWidth: number
+    }
+  | {
+      /** Hollow, open and custom shapes: closed areas or lines. */
+      readonly kind: 'path'
+      readonly filled: boolean
+      readonly lines: readonly {
+        readonly points: readonly ScreenPoint[]
+        readonly closed: boolean
+      }[]
+      readonly strokeWidth: number
+      /** A unit vector along the edge, towards the tip. */
+      readonly direction: ScreenPoint
+      /** The line of the edge ends this far behind the tip. */
+      readonly depth: number
     }
 export type EdgeMarkerGeometry = EdgeMarkerBase & EdgeMarkerPrimitive
 const EMPTY_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
@@ -396,7 +482,28 @@ export function resolveEdgeMarkerGeometries(
       shape: marker.shape,
       tip: Object.freeze({ ...tip })
     }
-    if (marker.shape === 'circle') {
+    const drawing = markerDrawing(marker, edge.style.strokeWidth)
+    if (drawing) {
+      const { filled, strokeWidth, depth } = drawing
+      value = {
+        ...common,
+        filled,
+        strokeWidth,
+        depth,
+        kind: 'path',
+        direction: Object.freeze({ ...direction }),
+        lines: Object.freeze(
+          drawing.lines.map(({ points, closed }) =>
+            Object.freeze({
+              closed,
+              points: Object.freeze(
+                points.map(([back, side]) => Object.freeze(behind(back, side)))
+              )
+            })
+          )
+        )
+      }
+    } else if (marker.shape === 'circle') {
       value = {
         ...common,
         kind: 'circle',
@@ -429,7 +536,10 @@ export function resolveEdgeMarkerGeometries(
         )
       }
     }
-    const bounds = markerBounds(value)
+    const bounds = markerBounds(
+      value,
+      drawing?.corners?.map(([back, side]) => behind(back, side))
+    )
     result.push(
       Object.freeze({
         ...value,
@@ -526,7 +636,8 @@ function unitDirection(
 }
 
 function markerBounds(
-  marker: Omit<EdgeMarkerBase, 'bounds'> & EdgeMarkerPrimitive
+  marker: Omit<EdgeMarkerBase, 'bounds'> & EdgeMarkerPrimitive,
+  corners?: readonly ScreenPoint[]
 ): EdgeMarkerBounds {
   let bounds: EdgeMarkerBounds
   if ('center' in marker)
@@ -536,18 +647,26 @@ function markerBounds(
       minY: marker.center.y - marker.radius,
       maxY: marker.center.y + marker.radius
     }
-  else if ('points' in marker) {
+  else if ('points' in marker || 'lines' in marker) {
+    const pad = 'points' in marker || corners ? 0 : marker.strokeWidth
     let minX = Infinity
     let minY = Infinity
     let maxX = -Infinity
     let maxY = -Infinity
-    for (const point of marker.points) {
+    for (const point of 'points' in marker
+      ? marker.points
+      : (corners ?? marker.lines.flatMap(({ points }) => points))) {
       minX = Math.min(minX, point.x)
       minY = Math.min(minY, point.y)
       maxX = Math.max(maxX, point.x)
       maxY = Math.max(maxY, point.y)
     }
-    bounds = { minX, minY, maxX, maxY }
+    bounds = {
+      minX: minX - pad,
+      minY: minY - pad,
+      maxX: maxX + pad,
+      maxY: maxY + pad
+    }
   } else {
     const pad = marker.strokeWidth / 2
     bounds = {
@@ -614,6 +733,11 @@ export function edgeMarkerContains(
       marker.strokeWidth / 2
     )
   }
+  // The inside of a hollow marker and the gaps between toes belong to it.
+  if (marker.kind === 'path')
+    return (
+      !marker.filled || marker.lines.some(({ points }) => inside(points, point))
+    )
   let sign = 0
   const scale = Math.max(
     Math.abs(point.x),
@@ -635,4 +759,17 @@ export function edgeMarkerContains(
     }
   }
   return true
+}
+
+function inside(points: readonly ScreenPoint[], { x, y }: ScreenPoint) {
+  let within = false
+  points.forEach((a, index) => {
+    const b = points[(index + 1) % points.length]
+    if (
+      a.y > y !== b.y > y &&
+      x < a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)
+    )
+      within = !within
+  })
+  return within
 }

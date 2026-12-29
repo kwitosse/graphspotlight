@@ -5,7 +5,7 @@ import type {
   GraphSnapshot
 } from '@graphspotlight/core'
 
-import { findClearItems, visibleSource } from './clear-items.js'
+import { cutGraph, readClearKeys } from './clear-items.js'
 import { keepFitsClearOf } from './covered-areas.js'
 import { foundAnswer, tellListeners } from './found-answer.js'
 import type { GraphEngine } from './graph-engine.js'
@@ -298,25 +298,8 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
 
   /** What the graph shows clearly. The legend of an answer is no filter. */
   function readScope(): Scope<NodeData, EdgeData> {
-    const view = engine.viewSnapshot()
     const snapshot = engine.snapshot()
-    const clear = findClearItems(state, view)
-    let { provenance } = view
-    if (clear) {
-      const clearNodes = new Set(clear.highlightedNodeIds.map(String))
-      const clearEdges = new Set(clear.highlightedEdgeIds.map(String))
-      provenance = {
-        nodes: provenance.nodes.filter((item) =>
-          clearNodes.has(item.visibleKey)
-        ),
-        edges: provenance.edges.filter((item) =>
-          clearEdges.has(item.visibleKey)
-        )
-      }
-    }
-    const { nodes, edges } = visibleSource(engine, { provenance })
-    const nodeKeys = new Set(nodes.map(({ key }) => key))
-    const edgeKeys = new Set(edges.map(({ key }) => key))
+    const { nodes: nodeKeys, edges: edgeKeys } = readClearKeys(engine)
     const { hides } = found
     if (result && hides) {
       const byKey = new Map<string, GraphNode<NodeData>>()
@@ -334,27 +317,7 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
           edgeKeys.add(key)
       }
     }
-    const isAll =
-      nodeKeys.size === snapshot.nodes.length &&
-      edgeKeys.size === snapshot.edges.length
-    // The analyses keep what they read about frozen lists.
-    const graph = isAll
-      ? snapshot
-      : Object.freeze({
-          version: snapshot.version,
-          bounds: snapshot.bounds,
-          nodes: Object.freeze(
-            snapshot.nodes.filter(({ key }) => nodeKeys.has(key))
-          ),
-          edges: Object.freeze(
-            snapshot.edges.filter(
-              ({ key, sourceKey, targetKey }) =>
-                edgeKeys.has(key) &&
-                nodeKeys.has(sourceKey) &&
-                nodeKeys.has(targetKey)
-            )
-          )
-        })
+    const graph = cutGraph(snapshot, { nodes: nodeKeys, edges: edgeKeys })
     return {
       graph,
       nodeKeys,

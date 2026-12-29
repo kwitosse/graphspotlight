@@ -11,6 +11,7 @@ import {
   CanvasDecorations,
   DEFAULT_MIN_NODE_SIZE,
   decorateNode,
+  edgeDrawerOf,
   edgePatternOf,
   hasNodeDecorations,
   resolveEdgeDash,
@@ -33,7 +34,12 @@ import {
   PICTURE_PAGE as PAGE,
   TABLE_WIDTH
 } from './scene.js'
-import type { EdgePattern, NodeParts, ScenePictures } from './world-scene.js'
+import type {
+  EdgePattern,
+  NodeParts,
+  SceneEdgeDrawing,
+  ScenePictures
+} from './world-scene.js'
 
 /** 64 MB. What needs more is painted by Canvas. */
 const MAX_LAYERS = 16
@@ -156,6 +162,9 @@ export class NodePictures implements ScenePictures {
   private readonly styleKeys = new WeakMap<object, string>()
   private scene = 0
   private snapshot!: RenderSnapshot
+  private drawings = new WeakMap<RenderEdge, SceneEdgeDrawing>()
+  /** Milliseconds of motion for styles that move. */
+  time = 0
   private readonly invalidateVisuals = () => this.onInvalidate()
   private theme: RenderSnapshot['theme'] | undefined
   private atlas: WebGLTexture | null = null
@@ -242,6 +251,18 @@ export class NodePictures implements ScenePictures {
     this.hasPatterns = true
     this.need([pattern.content])
     return pattern
+  }
+
+  show(snapshot: RenderSnapshot): void {
+    this.snapshot = snapshot
+  }
+
+  drawingOf(edge: RenderEdge): SceneEdgeDrawing | undefined {
+    if (!this.visuals.edge) return undefined
+    let pattern = this.patterns.get(edge)
+    if (pattern === undefined)
+      this.patterns.set(edge, (pattern = this.createPattern(edge)))
+    return pattern === null ? this.drawings.get(edge) : undefined
   }
 
   private need(pictures: readonly Picture[]): void {
@@ -354,6 +375,7 @@ export class NodePictures implements ScenePictures {
     this.pictures.clear()
     this.parts = new WeakMap()
     this.patterns = new WeakMap()
+    this.drawings = new WeakMap()
   }
 
   private numberOf(object: object): number {
@@ -369,6 +391,24 @@ export class NodePictures implements ScenePictures {
     let width = style.strokeWidth
     let key: unknown[]
     if (visual) {
+      const drawer = edgeDrawerOf(visual)
+      if (drawer) {
+        this.drawings.set(edge, {
+          animated: drawer.animated,
+          readsNodes: drawer.readsNodes,
+          draw: (geometry) =>
+            drawer.draw(
+              {
+                edge,
+                geometry,
+                snapshot: this.snapshot,
+                invalidate: this.invalidateVisuals
+              },
+              this.time
+            )
+        })
+        return null
+      }
       const pattern = edgePatternOf(visual)
       if (!pattern) return false
       const { length } = pattern

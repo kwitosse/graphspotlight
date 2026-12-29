@@ -45,6 +45,8 @@ const MOST_CROSSINGS = 6
 /** Nodes that are too close push until no more room than this is missing. */
 const PUSHED_MISSING = 8
 const PUSH_TICKS = 20
+/** Where many large nodes meet, one push is not enough. */
+const MOST_PUSHES = 8
 /** How many searches to run before the caller may pause the work. */
 const SEARCHES_PER_TURN = 16
 
@@ -95,8 +97,6 @@ class Part {
   covered = 0
   perCrossing = 1
   perCovered = 1
-  /** Whether `crowding` found a node that is too close. */
-  touches = false
   /** What `pull` found. */
   toX = 0
   toY = 0
@@ -414,7 +414,6 @@ class Part {
     const own = radius[node]!
     this.surround(atX, atY, own)
     const round = ++this.round
-    this.touches = false
     let sum = 0
     for (const cell of this.path)
       for (const other of this.nodeCells[cell]!) {
@@ -428,19 +427,10 @@ class Part {
         const missing = room - Math.sqrt(squared)
         sum += missing
         if (missing > MOST_MISSING) {
-          this.touches = true
           sum += OVERLAP + 100 * (missing - MOST_MISSING)
         }
       }
     return (CROWDING_WEIGHT * sum) / this.unit
-  }
-
-  /** Whether any two nodes are too close. */
-  isCrowded(): boolean {
-    return this.x.some((x, node) => {
-      this.crowding(node, x, this.y[node]!)
-      return this.touches
-    })
   }
 
   /**
@@ -567,6 +557,20 @@ class Part {
   }
 }
 
+/** Whether `evenOut` improves such a part, wherever its nodes are. */
+export function canEvenOut(
+  nodes: readonly number[],
+  neighbors: Neighbors
+): boolean {
+  const count = nodes.length
+  if (countLinks(nodes, neighbors) > count * MOST_LINKS) return false
+  const near = findNear(nodes, neighbors)
+  // In a tree, leaves around their parent are clearer than equal distances.
+  const ends = near.reduce((sum, others) => sum + others.length, 0)
+  if (ends / 2 < count) return false
+  return count <= MOST_GROUPED_NODES || shareOfTriangles(near) <= GROUPED
+}
+
 /**
  * Improves a connected part of a picture node by node. Every node tries a few
  * places and takes the best one: where distances match the number of links and
@@ -574,7 +578,8 @@ class Part {
  * where it has room, and away from nodes that belong elsewhere. A step that
  * makes the picture worse by this measure is not taken.
  *
- * Leaves trees, dense parts and larger parts with groups as they are.
+ * For parts that pass `canEvenOut`. Leaves those with very many crossings as
+ * they are and returns false.
  */
 export function* evenOut(
   nodes: readonly number[],
@@ -583,15 +588,10 @@ export function* evenOut(
   sizes: readonly LayoutSize[],
   allX: Float64Array,
   allY: Float64Array
-): Generator<void, void> {
+): Generator<void, boolean> {
   const count = nodes.length
-  if (countLinks(nodes, neighbors) > count * MOST_LINKS) return
   const near = findNear(nodes, neighbors)
-  // In a tree, leaves around their parent are clearer than equal distances.
-  const ends = near.reduce((sum, others) => sum + others.length, 0)
-  if (ends / 2 < count) return
   const hasGroups = shareOfTriangles(near) > GROUPED
-  if (hasGroups && count > MOST_GROUPED_NODES) return
   yield
   const pivots = choosePivots(count)
   const part = new Part(
@@ -608,7 +608,7 @@ export function* evenOut(
   )
   yield
   const { x, y, unit } = part
-  if (!(unit > 0)) return
+  if (!(unit > 0)) return false
   if (hasGroups) part.keepDistances()
   yield
   let strain = 0
@@ -620,7 +620,7 @@ export function* evenOut(
     // Both ends of both lines find a crossing. The third is the node itself.
     crossings += part.crossings / 4
     covered += part.covered / 3
-    if (crossings > MOST_CROSSINGS * part.linkCount) return
+    if (crossings > MOST_CROSSINGS * part.linkCount) return false
     yield
   }
   // One crossing less is worth a lot among few and little among many.
@@ -676,11 +676,34 @@ export function* evenOut(
     }
     yield
   }
-  if (part.isCrowded()) yield* pushApart(x, y, part.radius)
+  for (let push = 0; push < MOST_PUSHES; push++) {
+    if (!isCrowded(x, y, part.radius)) break
+    yield* pushApart(x, y, part.radius)
+  }
   for (const [place, node] of nodes.entries()) {
     allX[node] = x[place]!
     allY[node] = y[place]!
   }
+  return true
+}
+
+/** Whether any two nodes are too close. */
+function isCrowded(
+  x: Float64Array,
+  y: Float64Array,
+  radius: Float64Array
+): boolean {
+  const widest = radius.reduce((a, b) => Math.max(a, b), 0)
+  const order = Uint32Array.from(x.keys()).sort((a, b) => x[a]! - x[b]!)
+  for (const [at, node] of order.entries())
+    for (let next = at + 1; next < order.length; next++) {
+      const other = order[next]!
+      const dx = x[other]! - x[node]!
+      if (dx >= radius[node]! + widest) break
+      const least = radius[node]! + radius[other]! - MOST_MISSING
+      if (Math.hypot(dx, y[other]! - y[node]!) < least) return true
+    }
+  return false
 }
 
 /** Nodes that still lie too close push each other apart. */

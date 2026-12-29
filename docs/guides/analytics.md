@@ -20,6 +20,8 @@ Vanilla/React builder.
 
 - **Let people ask themselves.** [GraphAnalysis](./explore.md#ask-questions-about-the-graph)
   is a ready-made menu of questions in plain words, with a legend and a list of the first ten.
+- **Find a structure again.** [findPattern](#find-a-pattern) finds each place that looks
+  like a small graph, for example two customers with the same address and account.
 - **Check the drawing.** Use <a href="./layouts.html#add-a-no-overlap-pass" target="_self">measured overlap</a>
   for padded node bodies. A `work-limit` result leaves the remaining overlap count unknown.
   Use the <a href="../../storybook/?path=/story/edge-presentation--crossings-and-markers" target="_self">crossing story</a>
@@ -166,6 +168,59 @@ comes first. Without `nodeId`, all pairs of the graph compete.
 The work grows with the square of the number of neighbors, so comparing all pairs
 in a graph with very large hubs takes long. When `status` is `edges`, the budget
 ended the search and better pairs may be missing. With `nodeId`, it stays fast.
+
+## Find a pattern
+
+`findPattern` finds every place in a graph that looks like a small one. This one is two
+customers who share an address and a bank account:
+
+```ts
+import { findPattern, type GraphPattern } from '@graphspotlight/analytics'
+
+interface Party {
+  type: 'customer' | 'address' | 'account'
+}
+const is = (type: Party['type']) => (node: { data?: Party }) =>
+  node.data?.type === type
+const customer = is('customer')
+
+const sharedDetails: GraphPattern<Party> = {
+  nodes: [
+    { id: 'first', where: customer },
+    { id: 'second', where: customer },
+    { id: 'address', where: is('address') },
+    { id: 'account', where: is('account') }
+  ],
+  edges: [
+    { source: 'first', target: 'address' },
+    { source: 'second', target: 'address' },
+    { source: 'first', target: 'account' },
+    { source: 'second', target: 'account' }
+  ]
+}
+
+const { matches, status } = findPattern(snapshot, sharedDetails)
+for (const { nodeIds } of matches) console.log(nodeIds.join(', '))
+```
+
+`nodeIds` has the nodes in the order of the pattern, and `edgeIds` the edges.
+
+- An edge counts only in its direction. `directed: false` takes both.
+- `where` on an edge looks at the edge, for example at its amount.
+- `absent: true` means that there must be no such edge, for example a customer without a
+  contract. All other nodes of the pattern still need a connection.
+- A place can have more edges than the pattern asks for. The same nodes count once.
+- A pattern can have up to 16 nodes. Use the same function for equal conditions, as with
+  `customer` above, because the search is then much faster.
+
+`status` says whether these are all places. `complete` means yes. `matches` means that
+there are more than `maxMatches`, which defaults to 1,000. `steps` means that the search
+gave up after `maxSteps`, so there can be more. In a page, use `findPatternInSlices`: it gives
+the same answer in short slices, and takes a `signal` to stop it.
+
+`createTriangleSearch`, `createStarSearch`, `createRingSearch` and `createChainSearch` know
+common shapes, and `createPatternSearch` gives a name to your own. To let people search
+themselves, see [Find more places like this](./explore.md#find-more-places-like-this).
 
 ## Suggest missing edges
 

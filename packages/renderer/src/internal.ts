@@ -29,8 +29,15 @@ export {
   type DecorationTarget,
   normalizeNodeBadges
 } from './node-decorations.js'
+export { markerTriangles } from './marker-shapes.js'
 export { edgePatternOf } from './edge-pattern.js'
+export {
+  edgeDrawerOf,
+  type EdgeDrawer,
+  type EdgeDrawing
+} from './edge-drawer.js'
 export { resolveEdgeDash } from './edge-decorations.js'
+export { PresentationEnvironment } from './presentation-environment.js'
 export { NODE_IMAGE_LIMITS } from './node-images.js'
 export { readRasterSize } from './raster-size.js'
 export { iconReach } from './node-icons.js'
@@ -46,6 +53,9 @@ export {
   selfLoopExtents
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
+export { flattenEdgePath } from './edge-paths.js'
+export { edgePathBounds } from './edge-geometry.js'
+export { edgePathToSvgPath } from './edge-overlays.js'
 export {
   fontVersion,
   observeFontLoads,
@@ -111,7 +121,7 @@ export { textDirection } from './label-layout.js'
 export { drawLabels } from './label-painter.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export { focusFromPointer } from './pointer-focus.js'
-export { denseEdgeStep } from './styles.js'
+export { denseEdgeStep, OWN_LINE_STROKE } from './styles.js'
 export { rememberLabelTokens } from './styles.js'
 export { fitText } from './visual-marks.js'
 export { fitSceneExtents, type SceneExtentItem } from './viewport.js'

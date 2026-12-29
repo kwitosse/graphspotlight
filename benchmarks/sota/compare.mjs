@@ -14,15 +14,20 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
-  // Map edges follow routes with up to a million points (#760).
-  'size · download · graphspotlight · package adapter-maplibre': 58,
-  // The automatic layout places nodes more evenly (#750), so right-angled edges
-  // find other ways. With fixed nodes every value stays the same, and over all
-  // eight graphs about as many values improve as get worse.
-  'routing · dag-100 · graphspotlight · joinedLength': 0.12,
-  'routing · real-hono-imports · graphspotlight · joinedLength': 1.09,
-  'routing · real-hono-imports · graphspotlight · crossings': 2100,
-  'routing · real-hono-imports · graphspotlight · bendsPerEdge': 2.93
+  // Components that draw edges and stand on them, drawn arrowheads, and
+  // GraphEventTimeline, whose code is in a package of its own (#758).
+  'size · download · graphspotlight · package angular': 46,
+  'size · download · graphspotlight · package vue': 36,
+  'size · download · graphspotlight · package react': 37,
+  'size · download · graphspotlight · package engine': 482,
+  // WebGL draws all ready-made edge styles and arrowheads.
+  'size · download · graphspotlight · package renderer-webgl': 65,
+  // The search for a pattern with four ready-made shapes (#757). An app
+  // downloads only those that it uses.
+  'size · download · graphspotlight · package analytics': 78,
+  // The automatic layout crosses fewer edges in this graph (40 instead of 45,
+  // #775) and leaves some of them closer together.
+  'routing · dag-100 · graphspotlight · angularLoss': 0.64
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {

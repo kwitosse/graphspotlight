@@ -361,3 +361,28 @@ export type {
   WeightedGroupQuestionOptions,
   WeightedQuestionOptions
 } from './questions.js'
+
+export { findPattern, findPatternInSlices } from './find-pattern.js'
+export type {
+  FindPatternOptions,
+  FindPatternResult,
+  GraphPattern,
+  GraphPatternEdge,
+  GraphPatternNode,
+  PatternMatch
+} from './find-pattern.js'
+export {
+  createChainSearch,
+  createPatternSearch,
+  createRingSearch,
+  createStarSearch,
+  createTriangleSearch
+} from './pattern-searches.js'
+export type {
+  ChainSearchOptions,
+  OwnPatternSearchOptions,
+  PatternSearch,
+  PatternSearchTexts,
+  RingSearchOptions,
+  StarSearchOptions
+} from './pattern-searches.js'

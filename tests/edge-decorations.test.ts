@@ -17,8 +17,10 @@ import {
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 import {
+  markerTriangles,
   normalizeStrokeDash,
-  normalizeEdgeMarker
+  normalizeEdgeMarker,
+  strokedEdgeGeometry
 } from '@graphspotlight/renderer/internal'
 import { createSpatialScene } from '../packages/renderer/src/spatial-scene.js'
 
@@ -233,6 +235,158 @@ describe('bounded numeric dashes and marker styling', () => {
       expect(engine.getStyleRules()).toBe(before)
     }
     engine.destroy()
+  })
+})
+
+describe('drawn markers', () => {
+  const drawn = (
+    marker: Parameters<typeof normalizeEdgeMarker>[0],
+    strokeWidth = 1.5
+  ) => {
+    const [result] = resolveEdgeMarkerGeometries(
+      edge({ strokeWidth, endMarker: normalizeEdgeMarker(marker) }),
+      line
+    )
+    if (result.kind !== 'path') throw new Error(`Not drawn: ${result.kind}`)
+    return result
+  }
+
+  it('gives every shape a size that shows it', () => {
+    expect(normalizeEdgeMarker({ shape: 'triangle' }).size).toBe(8)
+    expect(normalizeEdgeMarker({ shape: 'open-arrow' }).size).toBe(10)
+    expect(normalizeEdgeMarker({ hollow: true }).size).toBe(12)
+    expect(normalizeEdgeMarker({ shape: 'crow-many' }).size).toBe(16)
+    expect(normalizeEdgeMarker({ shape: 'crow-many', size: 9 }).size).toBe(9)
+  })
+
+  it('keeps a plain solid shape as it was', () => {
+    expect(normalizeEdgeMarker({ shape: 'diamond', hollow: false })).toEqual({
+      shape: 'diamond',
+      size: 8
+    })
+    const solid = edge({
+      endMarker: normalizeEdgeMarker({ shape: 'diamond' })
+    })
+    expect(resolveEdgeMarkerGeometries(solid, line)[0].kind).toBe('polygon')
+  })
+
+  it('stays inside the size and ends the line at the outline', () => {
+    for (const shape of ['triangle', 'diamond', 'circle'] as const) {
+      const marker = drawn({ shape, hollow: true, size: 20 }, 2)
+      const xs = marker.lines[0].points.map(({ x }) => x)
+      // The outline is one pixel to each side of these points.
+      expect(Math.max(...xs), shape).toBeLessThan(100)
+      expect(Math.min(...xs), shape).toBeGreaterThan(80)
+      const stroke = strokedEdgeGeometry(line, [marker], 2)
+      const end = (stroke as Extract<typeof stroke, { kind: 'line' }>).target.x
+      // With its round end, the line reaches into the outline, not beyond.
+      expect(end + 1, shape).toBeGreaterThan(Math.min(...xs) - 1)
+      expect(end + 1, shape).toBeLessThan(Math.min(...xs) + 1)
+    }
+  })
+
+  it("runs through a crow's foot and stops at its ring", () => {
+    const endOf = (shape: 'crow-many' | 'crow-zero-or-many') => {
+      const stroke = strokedEdgeGeometry(line, [drawn({ shape })], 1.5)
+      return (stroke as Extract<typeof stroke, { kind: 'line' }>).target.x
+    }
+    expect(endOf('crow-many')).toBe(100)
+    expect(endOf('crow-zero-or-many')).toBeCloseTo(83.75)
+    expect(drawn({ shape: 'crow-zero-or-many' }).lines).toHaveLength(3)
+  })
+
+  it('draws corners of its own around the end of the edge', () => {
+    const points = [
+      [0, 0],
+      [1, 0.5],
+      [0.5, 0],
+      [1, -0.5]
+    ] as const
+    const marker = drawn({ points, size: 20 })
+    expect(marker).toMatchObject({ shape: 'custom', filled: true, depth: 10 })
+    expect(marker.lines[0].points).toEqual([
+      { x: 100, y: 0 },
+      { x: 80, y: 10 },
+      { x: 90, y: 0 },
+      { x: 80, y: -10 }
+    ])
+    // The notch is not part of the shape.
+    expect(edgeMarkerContains(marker, { x: 93, y: 1 })).toBe(true)
+    expect(edgeMarkerContains(marker, { x: 82, y: 0 })).toBe(false)
+    expect(
+      edgeMarkerContains(drawn({ points, size: 20, hollow: true }), {
+        x: 82,
+        y: 0
+      })
+    ).toBe(true)
+  })
+
+  it('covers a shape with triangles that do not overlap', () => {
+    const area = (corners: readonly number[]) => {
+      let sum = 0
+      for (let at = 0; at < corners.length; at += 6) {
+        const [ax, ay, bx, by, cx, cy] = corners.slice(at, at + 6)
+        sum += Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2
+      }
+      return sum
+    }
+    const notched = [
+      [0, 0],
+      [1, 0.5],
+      [0.5, 0],
+      [1, -0.5]
+    ] as const
+    expect(
+      area(markerTriangles(drawn({ points: notched, size: 20 })))
+    ).toBeCloseTo(100)
+    // The other way round, and with a corner on a side.
+    const back = [...notched].reverse()
+    expect(
+      area(markerTriangles(drawn({ points: back, size: 20 })))
+    ).toBeCloseTo(100)
+    // A frame of two pixels: 20 x 20 without 16 x 16.
+    const square = [
+      [0, 0.5],
+      [1, 0.5],
+      [1, 0],
+      [1, -0.5],
+      [0, -0.5]
+    ] as const
+    expect(
+      area(
+        markerTriangles(drawn({ points: square, size: 20, hollow: true }, 2))
+      )
+    ).toBeCloseTo(400 - 256)
+  })
+
+  it('says what is wrong with a shape', () => {
+    expect(() => normalizeEdgeMarker({ shape: 'custom' })).toThrow(
+      'needs points'
+    )
+    for (const points of [
+      [
+        [0, 0],
+        [1, 1]
+      ],
+      [
+        [0, 0],
+        [1, 1],
+        [Number.NaN, 0]
+      ],
+      [
+        [0, 0],
+        [1, 1],
+        [0, 9]
+      ],
+      'M0 0'
+    ])
+      expect(() => normalizeEdgeMarker({ points } as never)).toThrow(
+        '3 to 64 pairs of numbers'
+      )
+    expect(() => normalizeEdgeMarker({ shape: 'crow' } as never)).toThrow(
+      'crow-zero-or-many'
+    )
+    expect(() => normalizeEdgeMarker({ hollow: 1 } as never)).toThrow('hollow')
   })
 })
 

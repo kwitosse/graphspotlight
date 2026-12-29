@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:d6fe52131c7b742c810133b1a81231ac38ddb01b630a7e62658374b02267c61f",
+    "revision": "sha256:9b5af0ea46e8293aa6776fa88611dcb7a1737e0c4c88d58d161b46f58a97e404",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -80,7 +80,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional angular package",
       "manifestPath": "packages/angular/package.json",
-      "manifestSha256": "07a6c1b9515d599514a32eb3a04c993d34ba271932bf39f40eb8f701cfbb091e"
+      "manifestSha256": "95d750ceb706142dd16c14eb44e6a44c15a75d60b5e1a9b53abd7c03ac281ae1"
     },
     {
       "name": "@graphspotlight/core",
@@ -105,6 +105,14 @@
       "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
       "manifestPath": "packages/engine/package.json",
       "manifestSha256": "4ac5efd1e40eb36d0ff903e3ddf4593b05af0c227c065a264bed544daf373211"
+    },
+    {
+      "name": "@graphspotlight/event-timeline",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Events of a graph over time, one row per node",
+      "manifestPath": "packages/event-timeline/package.json",
+      "manifestSha256": "d52844fae0ecd5eb0b5da8256d183f6c7b5589e8d24e30bf0107f6173041cc90"
     },
     {
       "name": "@graphspotlight/export-browser",
@@ -168,7 +176,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Thin React bindings for the GraphSpotlight engine",
       "manifestPath": "packages/react/package.json",
-      "manifestSha256": "aa4208aded9955af67afa6b21fa8511fce2ccd4c31b641d48959c19bacd62221"
+      "manifestSha256": "1f51371a662f986e3d3bcc8aa071a2bb7d3888a29d19172f35d869d2ec806ad0"
     },
     {
       "name": "@graphspotlight/renderer-webgl",
@@ -200,7 +208,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional svelte package",
       "manifestPath": "packages/svelte/package.json",
-      "manifestSha256": "0c8cfa35ab5e92369ccae53c4f6caeb88270ebabf1908ed2bbbd949f2e26af52"
+      "manifestSha256": "c527e6e8b248a061f6df7c3fb56f7ce331512946246ef2876ca92347a43baf04"
     },
     {
       "name": "@graphspotlight/vue",
@@ -208,7 +216,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Thin Vue 3 bindings for the GraphSpotlight engine",
       "manifestPath": "packages/vue/package.json",
-      "manifestSha256": "5c8852af6f8df585681e65ad6289b1a7386500a19cccf18c7d560396410d3a45"
+      "manifestSha256": "1b41d1fbf1ed94670e95defe602f22d5e97f0ccde8b5a1e30f8e4868abe30849"
     }
   ],
   "dependencies": [
@@ -305,6 +313,13 @@
     },
     {
       "source": "@graphspotlight/angular",
+      "target": "@graphspotlight/event-timeline",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/angular/package.json"
+    },
+    {
+      "source": "@graphspotlight/angular",
       "target": "@graphspotlight/interactions",
       "section": "dependencies",
       "range": "workspace:*",
@@ -379,6 +394,27 @@
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/engine/package.json"
+    },
+    {
+      "source": "@graphspotlight/event-timeline",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/event-timeline/package.json"
+    },
+    {
+      "source": "@graphspotlight/event-timeline",
+      "target": "@graphspotlight/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/event-timeline/package.json"
+    },
+    {
+      "source": "@graphspotlight/event-timeline",
+      "target": "@graphspotlight/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/event-timeline/package.json"
     },
     {
       "source": "@graphspotlight/export-browser",
@@ -508,6 +544,13 @@
     },
     {
       "source": "@graphspotlight/react",
+      "target": "@graphspotlight/event-timeline",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/react/package.json"
+    },
+    {
+      "source": "@graphspotlight/react",
       "target": "@graphspotlight/interactions",
       "section": "dependencies",
       "range": "workspace:*",
@@ -578,6 +621,13 @@
     },
     {
       "source": "@graphspotlight/svelte",
+      "target": "@graphspotlight/event-timeline",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/svelte/package.json"
+    },
+    {
+      "source": "@graphspotlight/svelte",
       "target": "@graphspotlight/interactions",
       "section": "dependencies",
       "range": "workspace:*",
@@ -614,6 +664,13 @@
     {
       "source": "@graphspotlight/vue",
       "target": "@graphspotlight/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/vue/package.json"
+    },
+    {
+      "source": "@graphspotlight/vue",
+      "target": "@graphspotlight/event-timeline",
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/vue/package.json"

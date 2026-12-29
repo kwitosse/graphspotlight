@@ -428,8 +428,8 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
 
 /**
  * Whether zooming changes the shape itself. Straight lines and routes keep
- * theirs, because node bodies scale too. Curves, loops, anchor stubs and bar
- * markers have sizes in CSS pixels.
+ * theirs, because node bodies scale too. Curves, loops and anchor stubs have
+ * sizes in CSS pixels.
  *
  * @hidden
  */
@@ -441,9 +441,7 @@ export function isZoomDependentEdge(
     kind === 'quadratic' ||
     kind === 'loop' ||
     edge.sourceAnchor !== undefined ||
-    edge.targetAnchor !== undefined ||
-    edge.style.startMarker?.shape === 'bar' ||
-    edge.style.endMarker?.shape === 'bar'
+    edge.targetAnchor !== undefined
   )
 }
 

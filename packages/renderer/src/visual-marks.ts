@@ -96,6 +96,21 @@ export interface PathMark {
     /** The same path as points, for SVG. */
     readonly points: readonly ScreenPoint[]
   }
+  /** What a filled trace shows, for renderers that have only lines. */
+  readonly shape?:
+    | {
+        readonly kind: 'circle'
+        readonly x: number
+        readonly y: number
+        readonly radius: number
+      }
+    | {
+        /** A line that changes its width evenly from one end to the other. */
+        readonly kind: 'taper'
+        readonly path: MeasuredPath
+        readonly start: number
+        readonly end: number
+      }
 }
 export interface TextMark {
   readonly text: string
@@ -278,7 +293,7 @@ function blendedPieces(
   })
 }
 
-function mixColors(from: string, to: string, share: number): string {
+export function mixColors(from: string, to: string, share: number): string {
   const a = parseOpaqueColor(from),
     b = parseOpaqueColor(to)
   if (!a || !b) return share < 0.5 ? from : to
@@ -407,6 +422,20 @@ export function circle(x: number, y: number, r: number): PathMark['trace'] {
   return (path) => {
     path.moveTo(x + r, y)
     path.arc(x, y, r, 0, Math.PI * 2)
+  }
+}
+
+/** A filled circle. */
+export function dot(
+  x: number,
+  y: number,
+  radius: number,
+  fill: string
+): PathMark {
+  return {
+    trace: circle(x, y, radius),
+    fill,
+    shape: { kind: 'circle', x, y, radius }
   }
 }
 

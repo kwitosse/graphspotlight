@@ -68,7 +68,8 @@ describe('@graphspotlight/renderer-webgl', () => {
     const webgl = new WebGLGraphRenderer({ disableWebGL: true })
     expect(typeof webgl.setVisuals).toBe('function')
     expect(webgl).not.toHaveProperty('setStyleTransitions')
-    expect(webgl).not.toHaveProperty('frame')
+    // Only own drawings can move.
+    expect(webgl.frame).toBeUndefined()
     webgl.destroy()
 
     const canvas = new CanvasGraphRenderer()

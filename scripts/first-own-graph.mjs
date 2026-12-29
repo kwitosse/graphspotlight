@@ -134,6 +134,7 @@ async function packPackages(directory) {
       'core',
       'engine',
       'interactions',
+      'event-timeline',
       'layer-minimap',
       'layouts',
       'renderer',

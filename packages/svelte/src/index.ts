@@ -12,11 +12,14 @@ export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDescription } from './GraphDescription.svelte'
 export { default as GraphChanges } from './GraphChanges.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
+export { default as GraphEventTimeline } from './GraphEventTimeline.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
 export { default as GraphHistory } from './GraphHistory.svelte'
 export { default as GraphLoading } from './GraphLoading.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
+export { default as GraphEdgeContent } from './GraphEdgeContent.svelte'
+export { default as GraphEdgeLine } from './GraphEdgeLine.svelte'
 export { default as GraphGrid } from './GraphGrid.svelte'
 export { default as GraphExpand } from './GraphExpand.svelte'
 export { default as GraphGroupPicker } from './GraphGroupPicker.svelte'
@@ -24,6 +27,7 @@ export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphNotes } from './GraphNotes.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
+export { default as GraphPatternFinder } from './GraphPatternFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphRow } from './GraphRow.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
@@ -31,6 +35,14 @@ export { default as GraphStylePicker } from './GraphStylePicker.svelte'
 export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
+export type {
+  GraphEventTimelineExports,
+  GraphEventTimelineProps
+} from './event-timeline-props.js'
+export type {
+  GraphEventTimelineSort,
+  GraphEventTimelineTexts
+} from '@graphspotlight/event-timeline'
 export type {
   GraphContextMenuExports,
   GraphChangesExports,
@@ -50,6 +62,8 @@ export type {
   GraphLegendProps,
   GraphLoadingProps,
   GraphMinimapProps,
+  GraphEdgeContentProps,
+  GraphEdgeLineProps,
   GraphGridProps,
   GraphExpandExports,
   GraphExpandProps,
@@ -62,6 +76,8 @@ export type {
   GraphNotesProps,
   GraphPathFinderExports,
   GraphPathFinderProps,
+  GraphPatternFinderExports,
+  GraphPatternFinderProps,
   GraphPopoverProps,
   GraphProps,
   GraphRowProps,
@@ -74,6 +90,8 @@ export type {
   GraphTimelineProps
 } from './props.js'
 export type {
+  GraphEdgeContentItem,
+  GraphEdgeLineItem,
   GraphNodeContent,
   GraphRowPath,
   GraphRowTarget
@@ -115,6 +133,11 @@ export type {
   GraphNotesSort,
   GraphNotesTexts,
   GraphPathFinderChange,
+  GraphPatternField,
+  GraphPatternFinderChange,
+  GraphPatternFinderTarget,
+  GraphPatternMatch,
+  GraphPatternShape,
   GraphPopoverSide,
   GraphAnalysisAnswer,
   GraphAnalysisChange,

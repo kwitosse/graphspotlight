@@ -63,6 +63,20 @@ interface DecorationTarget {
     text(text: string, x: number, y: number, size: number, maxWidth: number, color: string): void;
 }
 
+// EdgeDrawer
+interface EdgeDrawer {
+    draw(visual: CanvasEdgeVisualContext, timeMs: number): EdgeDrawing;
+    readonly animated: boolean;
+    readonly readsNodes: boolean;
+}
+
+// EdgeDrawing
+interface EdgeDrawing {
+    readonly marks: readonly PathMark[];
+    readonly markers: readonly EdgeMarkerGeometry[];
+    readonly markerColor: string;
+}
+
 // FULL_OUTLINE_SIZE
 const FULL_OUTLINE_SIZE = 6;
 
@@ -126,6 +140,9 @@ class NodeDecorations {
     missingImages(nodes: readonly RenderNode[]): GraphImageAssetFallback[];
 }
 
+// OWN_LINE_STROKE @hidden
+const OWN_LINE_STROKE = "rgb(0 0 1 / 0)";
+
 // OnDemandCanvasGraphRenderer
 class OnDemandCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
     constructor(options?: CanvasGraphRendererOptions<NodeData, EdgeData>);
@@ -155,6 +172,16 @@ interface OutsideLabelFrame {
     readonly border: ScreenPoint;
     readonly offset: ScreenPoint;
     readonly angle: number;
+}
+
+// PresentationEnvironment
+class PresentationEnvironment {
+    hidden: boolean;
+    reduced: boolean;
+    constructor(changed: () => void);
+    mount(document: Document): void;
+    setEnabled(enabled: boolean): void;
+    unmount(): void;
 }
 
 // RecordChanges @hidden
@@ -316,8 +343,22 @@ function drawLabels(context: CanvasRenderingContext2D, labels: Iterable<Position
 // edgeAnchorInView @hidden
 function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): GraphItemAnchor | undefined;
 
+// edgeDrawerOf
+function edgeDrawerOf(visual: object): EdgeDrawer | undefined;
+
 // edgeEndPlaces @hidden
 function edgeEndPlaces(edges: RecordChanges<Pick<RenderEdge, 'sourceKey' | 'targetKey'>>, nodes: RecordChanges<Pick<RenderNode, 'key'>>): Int32Array;
+
+// edgePathBounds
+function edgePathBounds(geometry: EdgePathGeometry, padding: number): {
+    maxX: number;
+    maxY: number;
+    minX: number;
+    minY: number;
+};
+
+// edgePathToSvgPath
+function edgePathToSvgPath(geometry: EdgePathGeometry): string;
 
 // edgePatternOf
 function edgePatternOf(visual: object): CanvasEdgePattern<unknown> | undefined;
@@ -345,6 +386,12 @@ function fitWorldRectangle(viewport: ViewportState, rectangle: WorldRectangle, o
 
 // fittedLabelStyle
 function fittedLabelStyle(style: ResolvedLabelStyle, fit: NodeLabelFit): ResolvedLabelStyle;
+
+// flattenEdgePath
+function flattenEdgePath(geometry: EdgePathGeometry, maximum: number): {
+    parameters: number[];
+    points: ScreenPoint[];
+} | null;
 
 // focusFromPointer @hidden
 function focusFromPointer(element: HTMLElement): void;
@@ -412,6 +459,16 @@ function largeGraphTools(): LargeGraphTools | undefined;
 
 // loadLargeGraphTools
 function loadLargeGraphTools(): Promise<void>;
+
+// markerTriangles @hidden
+function markerTriangles(marker: Readonly<{
+    filled: boolean;
+    lines: readonly Readonly<{
+        closed: boolean;
+        points: readonly Point[];
+    }>[];
+    strokeWidth: number;
+}>): number[];
 
 // mergeInteractionRenderState
 function mergeInteractionRenderState(input?: InteractionRenderStateInput): InteractionRenderState;
@@ -691,6 +748,18 @@ type Item = {
 // LargeGraphTools
 type LargeGraphTools = typeof import('./large-graph-tools.js');
 
+// MeasuredPath
+interface MeasuredPath {
+    readonly length: number;
+    at(distance: number): {
+        readonly tx: number;
+        readonly ty: number;
+        readonly x: number;
+        readonly y: number;
+    };
+    trace(path: PathSink, from: number, to: number): void;
+}
+
 // NodeImages
 class NodeImages {
     constructor(invalidate: () => void, shared?: CanvasImageCache | undefined);
@@ -701,6 +770,45 @@ class NodeImages {
     release(): void;
     destroy(): void;
 }
+
+// PathMark
+interface PathMark {
+    readonly trace: (path: PathSink) => void;
+    readonly fill?: string;
+    readonly stroke?: string;
+    readonly width?: number;
+    readonly cap?: 'round';
+    readonly dash?: readonly number[];
+    readonly dashOffset?: number;
+    readonly opacity?: number;
+    readonly blend?: {
+        readonly end: string;
+        readonly from: ScreenPoint;
+        readonly points: readonly ScreenPoint[];
+        readonly start: string;
+        readonly to: ScreenPoint;
+    };
+    readonly shape?: {
+        readonly end: number;
+        readonly kind: 'taper';
+        readonly path: MeasuredPath;
+        readonly start: number;
+    } | {
+        readonly kind: 'circle';
+        readonly radius: number;
+        readonly x: number;
+        readonly y: number;
+    };
+}
+
+// PathSink
+type PathSink = Pick<CanvasRenderingContext2D, 'arc' | 'closePath' | 'lineTo' | 'moveTo' | 'quadraticCurveTo'>;
+
+// Point
+type Point = Readonly<{
+    x: number;
+    y: number;
+}>;
 
 // PolygonShape
 type PolygonShape = 'hexagon' | 'octagon' | 'pentagon' | 'triangle';

@@ -47,6 +47,7 @@ interface WebGLFrameReport {
 // WebGLGraphRenderer @experimental
 class WebGLGraphRenderer<NodeData = unknown, EdgeData = unknown> implements GraphRenderer<NodeData, EdgeData> {
     constructor(options?: WebGLGraphRendererOptions<NodeData, EdgeData>);
+    get frame(): GraphRendererFrameCapability | undefined;
     get backend(): GraphRendererBackend;
     getFrameReport(): WebGLFrameReport | null;
     setInvalidationHandler(handler: (() => void) | null): void;
@@ -58,7 +59,7 @@ class WebGLGraphRenderer<NodeData = unknown, EdgeData = unknown> implements Grap
     unmount(): void;
     destroy(): void;
     resize(size: ViewportSize): void;
-    render(snapshot: RenderSnapshot<NodeData, EdgeData>): void;
+    render(snapshot: RenderSnapshot<NodeData, EdgeData>, frame?: GraphRenderFrame): void;
     pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined, skip?: GraphPickFilter): PickResult<NodeData, EdgeData> | null;
     pickLabel(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData> | undefined): LabelPickResult<NodeData, EdgeData> | null;
     getItemLabels(item: GraphItemRef): readonly GraphItemLabel[];

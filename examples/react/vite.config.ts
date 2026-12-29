@@ -55,6 +55,7 @@ export default defineConfig({
         'runtime.js'
       ),
       '@graphspotlight/layouts': packageEntry('layouts'),
+      '@graphspotlight/event-timeline': packageEntry('event-timeline'),
       '@graphspotlight/layer-minimap': packageEntry('layer-minimap'),
       '@graphspotlight/react': packageEntry('react'),
       '@graphspotlight/renderer': packageEntry('renderer')

@@ -207,9 +207,13 @@ import {
   did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and
   edges in a table next to the graph, and `GraphChanges` what changed between two
   versions. `GraphAnalysis` offers questions such as which
-  nodes connect the others, and shows the answer in the graph. `GraphNotes` lets people write notes and work through them. `GraphPopover` shows your own content at a node or edge, and
+  nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and work through them. `GraphEventTimeline` shows when each edge
+  [happened](../guides/timeline.md#see-every-event-next-to-the-graph). `GraphPopover` shows your own content at a node or edge, and
   `GraphLoading` a sign while the first layout runs. See
   [search, filter and inspect](../guides/explore.md).
+- `GraphEdgeLine` lets your own component draw an edge as SVG, and `GraphEdgeContent`
+  puts HTML on it, for example a button. See
+  [your own edges](custom-canvas-visuals.md#your-own-edges).
 - `GraphGrid` shows dots or lines behind the graph. See
   [show a grid](../guides/editing.md#show-a-grid-behind-the-graph).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
@@ -523,7 +527,7 @@ See [layout animation](layout-animation.md) for what moves and when nothing does
 
 ## Current limits
 
-- `createReactHtmlNodeLayer` and `createReactEdgeOverlayLayer` render React
-  content over the Canvas. Canvas image and SVG exports leave this content out.
+- `GraphEdgeLine`, `GraphEdgeContent`, `createReactHtmlNodeLayer` and `createReactEdgeOverlayLayer`
+  render React content over the Canvas. Canvas image and SVG exports leave this content out.
 - Context menus and lasso selection come from `@graphspotlight/interactions`.
   Your app connects them and renders its own menu.
