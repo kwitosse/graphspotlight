@@ -10,6 +10,16 @@ const ROUNDS = 7
 const DIRECTIONS = 6
 /** Even pictures grow a little. This makes up for it, so nodes stay large. */
 const SCALE = 0.92
+/**
+ * A picture with groups keeps its distances and so much of the difference
+ * between its links. Groups run into each other without the longer links
+ * between them.
+ */
+const KEPT_DIFFERENCE = 0.5
+/** With groups, more than this share of neighbors are linked to each other. */
+const GROUPED = 0.06
+/** In larger parts with groups, people look at the groups, not at links. */
+const MOST_GROUPED_NODES = 100
 /** How much more the length of a link counts than other distances. */
 const LINK_WEIGHT = 8
 /** Nodes that belong elsewhere should not be closer than this many links. */
@@ -50,9 +60,13 @@ class Part {
   /** Where the ends of every link are, side by side. */
   private readonly lines: Float64Array
 
+  /** How far each node should be from each pivot, node by node. */
+  private readonly wanted: Float32Array
+  /** The same for its links, as a share of the mean length. */
+  private readonly lengths: number[][]
   /** How much a distance counts, by the number of links. */
   private readonly weights: Float64Array
-  /** How long one link should be so that all distances fit well. */
+  /** The length of one link that fits all distances best. */
   readonly unit: number
 
   private readonly cell: number
@@ -99,7 +113,8 @@ class Part {
     readonly radius: Float64Array,
     sizes: readonly LayoutSize[],
     allX: Float64Array,
-    allY: Float64Array
+    allY: Float64Array,
+    hasGroups: boolean
   ) {
     const count = nodes.length
     this.count = count
@@ -131,6 +146,7 @@ class Part {
       nodes,
       (node) => sizes[node]!.height / 2 + LINE_GAP
     )
+    this.wanted = Float32Array.from(hops)
     this.widest = radius.reduce((a, b) => Math.max(a, b), 0)
     let length = 0
     for (let link = 0; link < this.linkCount; link++) {
@@ -138,6 +154,12 @@ class Part {
       const b = ends[2 * link + 1]!
       length += Math.hypot(x[a]! - x[b]!, y[a]! - y[b]!) / this.linkCount
     }
+    this.lengths = near.map((others, node) =>
+      others.map((other) => {
+        const drawn = Math.hypot(x[node]! - x[other]!, y[node]! - y[other]!)
+        return hasGroups ? 1 + KEPT_DIFFERENCE * (drawn / length - 1) : 1
+      })
+    )
     const pad = 2 * length + 2 * this.widest
     this.left = x.reduce((a, b) => Math.min(a, b)) - pad
     this.right = x.reduce((a, b) => Math.max(a, b)) + pad
@@ -180,6 +202,19 @@ class Part {
       }
     }
     return (SCALE * drawn) / wanted
+  }
+
+  /** The picture as it is shows which nodes belong together, so keep it. */
+  keepDistances(): void {
+    const { count, pivots, x, y, wanted, unit } = this
+    const pivotCount = pivots.length
+    for (let node = 0; node < count; node++)
+      for (let pivot = 0; pivot < pivotCount; pivot++) {
+        const dx = x[node]! - x[pivots[pivot]!]!
+        const dy = y[node]! - y[pivots[pivot]!]!
+        wanted[node * pivotCount + pivot] =
+          (SCALE * Math.sqrt(dx * dx + dy * dy)) / unit
+      }
   }
 
   private fillCells(): void {
@@ -312,7 +347,7 @@ class Part {
 
   /** How badly the distances to other nodes fit at a place. */
   strain(node: number, atX: number, atY: number): number {
-    const { x, y, hops, pivots, weights, unit } = this
+    const { x, y, hops, pivots, weights, wanted, unit } = this
     const pivotCount = pivots.length
     const row = node * pivotCount
     let sum = 0
@@ -321,13 +356,15 @@ class Part {
       const other = pivots[pivot]!
       const dx = atX - x[other]!
       const dy = atY - y[other]!
-      const miss = Math.sqrt(dx * dx + dy * dy) / unit - hop
+      const miss = Math.sqrt(dx * dx + dy * dy) / unit - wanted[row + pivot]!
       sum += weights[hop]! * miss * miss
     }
-    for (const other of this.near[node]!) {
+    const lengths = this.lengths[node]!
+    for (const [link, other] of this.near[node]!.entries()) {
       const dx = atX - x[other]!
       const dy = atY - y[other]!
-      const miss = Math.sqrt(dx * dx + dy * dy) / unit - this.link
+      const miss =
+        Math.sqrt(dx * dx + dy * dy) / unit - this.link * lengths[link]!
       sum += LINK_WEIGHT * miss * miss
     }
     return sum
@@ -335,7 +372,7 @@ class Part {
 
   /** Finds the place that the distances to other nodes ask for. */
   pull(node: number): void {
-    const { x, y, hops, pivots, weights, unit } = this
+    const { x, y, hops, pivots, weights, wanted, unit } = this
     const pivotCount = pivots.length
     const row = node * pivotCount
     const atX = x[node]!
@@ -350,16 +387,19 @@ class Part {
       const other = pivots[pivot]!
       const dx = atX - x[other]!
       const dy = atY - y[other]!
-      const stretch = (hop * unit) / (Math.sqrt(dx * dx + dy * dy) || 1e-9)
+      const stretch =
+        (wanted[row + pivot]! * unit) / (Math.sqrt(dx * dx + dy * dy) || 1e-9)
       sumX += weight * (x[other]! + dx * stretch)
       sumY += weight * (y[other]! + dy * stretch)
       sum += weight
     }
-    for (const other of this.near[node]!) {
+    const lengths = this.lengths[node]!
+    for (const [link, other] of this.near[node]!.entries()) {
       const dx = atX - x[other]!
       const dy = atY - y[other]!
       const stretch =
-        (unit * this.link) / (Math.sqrt(dx * dx + dy * dy) || 1e-9)
+        (unit * this.link * lengths[link]!) /
+        (Math.sqrt(dx * dx + dy * dy) || 1e-9)
       sumX += LINK_WEIGHT * (x[other]! + dx * stretch)
       sumY += LINK_WEIGHT * (y[other]! + dy * stretch)
       sum += LINK_WEIGHT
@@ -533,6 +573,8 @@ class Part {
  * links are equally long, where links cross less and run through fewer nodes,
  * where it has room, and away from nodes that belong elsewhere. A step that
  * makes the picture worse by this measure is not taken.
+ *
+ * Leaves trees, dense parts and larger parts with groups as they are.
  */
 export function* evenOut(
   nodes: readonly number[],
@@ -548,6 +590,9 @@ export function* evenOut(
   // In a tree, leaves around their parent are clearer than equal distances.
   const ends = near.reduce((sum, others) => sum + others.length, 0)
   if (ends / 2 < count) return
+  const hasGroups = shareOfTriangles(near) > GROUPED
+  if (hasGroups && count > MOST_GROUPED_NODES) return
+  yield
   const pivots = choosePivots(count)
   const part = new Part(
     nodes,
@@ -558,11 +603,14 @@ export function* evenOut(
     Float64Array.from(nodes, (node) => radii[node]!),
     sizes,
     allX,
-    allY
+    allY,
+    hasGroups
   )
   yield
   const { x, y, unit } = part
   if (!(unit > 0)) return
+  if (hasGroups) part.keepDistances()
+  yield
   let strain = 0
   let crossings = 0
   let covered = 0
@@ -687,6 +735,20 @@ function findNear(
       )
     )
   ])
+}
+
+/** How often two neighbors of a node are linked to each other as well. */
+function shareOfTriangles(near: readonly (readonly number[])[]): number {
+  const seen = new Int32Array(near.length).fill(-1)
+  let pairs = 0
+  let linked = 0
+  for (const [node, others] of near.entries()) {
+    pairs += others.length * (others.length - 1)
+    for (const other of others) seen[other] = node
+    for (const other of others)
+      for (const next of near[other]!) if (seen[next] === node) linked++
+  }
+  return pairs > 0 ? linked / pairs : 0
 }
 
 function take(list: number[], value: number): void {

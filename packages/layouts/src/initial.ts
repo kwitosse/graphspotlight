@@ -54,7 +54,7 @@ const USUAL_NODE_SIZE = { width: 32, height: 32 }
 /** The forces settle linked nodes slightly farther apart than their target. */
 const START_STRETCH = 1.2
 /** After the forces, links in new pictures are about this much longer. */
-const AIRY_STRETCH = 1.4
+const AIRY_STRETCH = 1.5
 /** Separate parts that grew into each other move apart in such steps. */
 const PART_GROWTH = 0.05
 const MOST_PART_GROWTH = 4

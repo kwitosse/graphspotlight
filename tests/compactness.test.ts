@@ -142,7 +142,7 @@ describe('compactness of the automatic layout', () => {
     expect(leastRoom(places())).toBeGreaterThan(11)
     await startInitialLayout(engine, { rearrange: true, compactness: 0 })!
       .finished
-    expect(areaOf(places())).toBeGreaterThan(2.5 * compact)
+    expect(areaOf(places())).toBeGreaterThan(3 * compact)
     engine.destroy()
   })
 })

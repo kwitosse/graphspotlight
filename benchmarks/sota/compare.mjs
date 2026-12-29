@@ -14,13 +14,13 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
-  // More equal links and fewer crossings cost a little room and evenness of
-  // angles (#750).
-  'layout-force · clustered-100 · graphspotlight · angularLoss': 0.63,
-  'layout-force · real-hono-imports · graphspotlight · areaPerNode': 9,
-  // New pictures got better, and those after many changes stayed as good (#750).
-  'stability · automatic clustered-1000 · graphspotlight · stress against fresh': 1.25,
-  'stability · automatic clustered-1000 · graphspotlight · crossings against fresh': 1.3
+  // Eight questions for people who analyze a graph without code (#755).
+  'size · download · graphspotlight · package analytics': 71,
+  // Four controls: open neighbors, group nodes, ask questions and compare two
+  // versions (#753 to #756). Most of their code loads when they are used.
+  'size · download · graphspotlight · package engine': 440,
+  'size · download · graphspotlight · package angular': 40,
+  'size · download · graphspotlight · package vue': 32
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {

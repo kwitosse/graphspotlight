@@ -36,13 +36,17 @@ async function arrange(
 }
 
 /** Groups in a ring. Every member has links to four others of its group. */
-function groups(count: number, members: number): Links {
+function groups(
+  count: number,
+  members: number,
+  steps: readonly number[] = [1, 3]
+): Links {
   const links: [number, number][] = []
   for (let group = 0; group < count; group++) {
     const first = group * members
     links.push([first, ((group + 1) % count) * members + 1])
     for (let member = 0; member < members; member++)
-      for (const step of [1, 3])
+      for (const step of steps)
         links.push([first + member, first + ((member + step) % members)])
   }
   return links
@@ -104,6 +108,25 @@ describe('an even automatic layout', () => {
     )
     expect(strangers.length / (5 * points.length)).toBeLessThan(0.1)
   })
+
+  it.each([60, 240])(
+    'keeps links between groups longer than others with %i nodes',
+    async (count) => {
+      const links = groups(count / 12, 12, [1, 2])
+      const points = await arrange(graphOf(count, links))
+      const lengthOf = (between: boolean): number => {
+        const lengths = links
+          .filter(
+            ([a, b]) => (Math.floor(a / 12) !== Math.floor(b / 12)) === between
+          )
+          .map(([a, b]) =>
+            Math.hypot(points[a]!.x - points[b]!.x, points[a]!.y - points[b]!.y)
+          )
+        return lengths.reduce((sum, length) => sum + length, 0) / lengths.length
+      }
+      expect(lengthOf(true)).toBeGreaterThan(1.7 * lengthOf(false))
+    }
+  )
 
   it.each([
     ['wide', { width: 1200, height: 700 }],
