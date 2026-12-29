@@ -1394,7 +1394,12 @@ interface OrganicLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly topToBottom?: readonly (readonly GraphId[])[];
     readonly together?: NodeField<N, number | string | null | undefined>;
     readonly linkDistance?: number;
+    readonly shapes?: boolean | readonly OrganicShape[];
+    readonly leafOrder?: NodeField<N, number | string | null | undefined>;
 }
+
+// OrganicShape
+type OrganicShape = ShapeName;
 
 // OrthogonalLayoutOptions
 interface OrthogonalLayoutOptions extends ArrangementOptions {
@@ -2127,4 +2132,14 @@ interface RoutingEnds extends LineGroups {
     readonly sourceKey: string;
     readonly targetKey: string;
 }
+
+// SHAPE_NAMES
+const SHAPE_NAMES: readonly [
+    "stars",
+    "chains",
+    "rings"
+];
+
+// ShapeName
+type ShapeName = (typeof SHAPE_NAMES)[number];
 ```

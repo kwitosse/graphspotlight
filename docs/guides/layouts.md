@@ -342,8 +342,10 @@ const layout = createOrganicLayout<{ kind: string }>({
 | `leftToRight` | Each node of a list is left of the next one, at any height      |
 | `topToBottom` | Each node of a list is above the next one, anywhere to the side |
 | `together`    | Nodes with the same value in this field stay close              |
+| `shapes`      | Which [patterns](#stars-chains-and-rings) get a clear shape     |
+| `leafOrder`   | The order of the leaves around their hub                        |
 
-- Every option except `together` takes lists of node IDs. A row has no order of its own. To
+- The first four options take lists of node IDs. A row has no order of its own. To
   sort it, name the same nodes in `leftToRight`. Lists that share a node share its line.
 - Rows, columns and order always hold, and nodes never overlap.
 - `together` is a wish. It draws no box, the other rules win, and nodes without a
@@ -358,6 +360,43 @@ const layout = createOrganicLayout<{ kind: string }>({
 
 <a href="/storybook/?path=/story/organic-rules--line-up-in-a-network" target="_self">Turn the rules on and off in Storybook</a>.
 
+### Stars, chains and rings
+
+Real networks contain hubs with many leaves, long chains and rings.
+`createOrganicLayout` finds them and gives each a clear shape:
+
+- **Stars:** four or more nodes that only link to one hub stand evenly around it,
+  with room for the other links of the hub. More than 24 links take two or more circles.
+- **Chains:** three or more nodes in a row follow an even curve or a straight line.
+  If something is in the way, the chain keeps its course and only loses its kinks.
+- **Rings:** four or more nodes in a circle stand on one, and everything that hangs on
+  them stays outside.
+
+This is on by default and changes nothing in a graph without such patterns. Sort the
+leaves of each hub by type or by a number with `leafOrder`:
+
+```ts
+import { createOrganicLayout } from '@graphspotlight/layouts'
+
+const layout = createOrganicLayout<{ kind: string }>({
+  shapes: ['stars', 'rings'], // Leave out to get chains, too. false turns all off.
+  leafOrder: 'kind'
+})
+```
+
+- Leaves go around their hub clockwise. Without `leafOrder`, `together` sorts them.
+- Nodes that `rows`, `columns`, `leftToRight` or `topToBottom` name are never part of a shape.
+- A hub that has more links into the network than leaves is no star, and a ring needs
+  room outside for what hangs on it. Such parts look as they did without shapes.
+- Up to 1,000 edges, the layout tries up to four pictures and keeps the one with the fewest
+  crossings. Large stars need more space than a dense heap of leaves.
+
+<a href="/storybook/?path=/story/organic-shapes--office-network" target="_self">Turn the shapes on and off in Storybook</a>.
+
+In nine graphs with 64 to 157 nodes, shapes added no crossings, and in one they took one
+away. In a mix of 53 graphs they took 40 to 50 % more time. `node benchmarks/sota/organic-rules.mjs` repeats
+the count.
+
 ### What rules cost
 
 Rules can add crossings. We measured nine graphs with 64 to 157 nodes and gave the
@@ -365,9 +404,9 @@ rules to their busiest nodes, which are the hardest to move:
 
 | Rules                                             | Typical change of crossings |
 | ------------------------------------------------- | --------------------------: |
-| Five nodes on one line                            |                       +23 % |
-| A row of four and a column of four                |                       +23 % |
-| Four from left to right, three from top to bottom |                        +5 % |
+| Five nodes on one line                            |                       +25 % |
+| A row of four and a column of four                |                       +29 % |
+| Four from left to right, three from top to bottom |                        +7 % |
 
 `together` depends on your data. If most edges stay within a type, it adds almost no
 crossings. If most lead from one type to another, it can add several times as many:

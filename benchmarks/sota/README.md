@@ -55,7 +55,7 @@ because the numbers may no longer support them.
 | `size`           | Download                                                     | See `../library-comparison`                                                                                    |
 
 `node benchmarks/sota/organic-rules.mjs` counts how many more edges cross when
-`createOrganicLayout` follows rules. It prints a table and is not part of a run.
+`createOrganicLayout` follows rules, and how shapes change the picture. It prints a table and is not part of a run.
 
 `node benchmarks/sota/orthogonal.mjs` compares `createOrthogonalLayout` with the
 other ways to right-angled edges. It prints tables and is not part of a run.

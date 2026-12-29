@@ -264,6 +264,14 @@
     "search": "organic force layout constraints rules align row column left right above below group by type createOrganicLayout"
   },
   {
+    "id": "organic-shapes--office-network",
+    "file": "OrganicShapes",
+    "task": "layout",
+    "title": "Draw stars, chains and rings clearly",
+    "description": "Give hubs, chains and rings in a network an even shape, and sort the leaves by type.",
+    "search": "organic force layout star hub leaves fan chain ring circle cycle shapes leafOrder substructures createOrganicLayout"
+  },
+  {
     "id": "treemap-layout--phone-storage",
     "file": "PhoneTreemap",
     "task": "layout",
