@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   CanvasGraphRenderer,
   DEFAULT_RENDER_THEME,
@@ -366,6 +366,8 @@ describe('camera changes over an unchanged graph', () => {
   })
 
   it('stays exact over many small steps', () => {
+    // A slow computer would move a picture instead.
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
     const base = scene()
     const moved = mount()
     moved.render(base)
@@ -375,6 +377,7 @@ describe('camera changes over an unchanged graph', () => {
       viewport = camera(1200 + step * 9, 450 - step * 4, 1.04 ** step)
       last = moved.render(at(base, viewport))
     }
+    clock.mockRestore()
     expectSamePaint(last, mount().render(at(base, viewport)))
   })
 

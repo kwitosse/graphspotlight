@@ -9,6 +9,8 @@ const MAX_BACKING_PIXELS = 8_388_608
 const REST_DELAY_MS = 64
 /** Between two turns of a wheel, a slow page can need more than a rest. */
 const PICTURE_REST_DELAY_MS = 160
+/** A longer pause between two frames is a rest, even on a slow computer. */
+const MAX_FRAME_MS = 1_000
 /** Mobile browsers show nothing on a larger canvas. */
 const MAX_PICTURE_PIXELS = 16_777_216
 /** What a picture adds on each side, as a share of the page. */
@@ -115,6 +117,7 @@ export class CanvasViewportRaster {
   /** The camera of the last frame, and what it used of the shown picture. */
   private last: { viewport: ViewportState; used: number } | undefined
   private framesWithoutPicture = 0
+  private lastMove = -Infinity
   /** The picture before, while it fades out over the new one. */
   private fading: { stop(): void } | undefined
   /** The size of the canvas below a vector picture, which is empty meanwhile. */
@@ -217,6 +220,14 @@ export class CanvasViewportRaster {
       surface.height === 0
     )
       return false
+    const now = performance.now()
+    const pause = now - this.lastMove
+    this.lastMove = now
+    // An exact paint between two slow frames would make both even slower.
+    const restDelay =
+      pause < MAX_FRAME_MS
+        ? Math.max(PICTURE_REST_DELAY_MS, 1.5 * pause)
+        : PICTURE_REST_DELAY_MS
     const kept = this.picture
     let place =
       kept &&
@@ -258,7 +269,7 @@ export class CanvasViewportRaster {
         this.settle = false
         picture.content.style.willChange = ''
       } else repaint()
-    }, PICTURE_REST_DELAY_MS)
+    }, restDelay)
     return true
   }
 

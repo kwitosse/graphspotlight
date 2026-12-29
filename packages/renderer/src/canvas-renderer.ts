@@ -143,6 +143,10 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 
+/** A screen shows at least 60 frames per second, so this one missed its turn. */
+const SLOW_FRAME_MS = 22
+/** One slow frame has many reasons. */
+const SLOW_FRAMES = 4
 /** A name takes about as long to draw as this many nodes or edges. */
 const LABEL_WORK = 2
 type LabelLayouts = ReturnType<typeof resolveRenderLabelLayouts>
@@ -254,6 +258,10 @@ export class SlimCanvasGraphRenderer<
   /** Drawings of the app in the last frame. */
   private drawings = 0
   private viewportRaster: CanvasViewportRaster | undefined
+  /** Painting the whole page in each frame of a move takes too long here. */
+  private isSlow = false
+  private slowFrames = 0
+  private lastMove = -Infinity
   private readonly interactionFade: InteractionFade
   /** The last one with nothing under the pointer. */
   private calmSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
@@ -776,6 +784,8 @@ export class SlimCanvasGraphRenderer<
       }
     }
 
+    if (!this.isSlow)
+      this.watchSpeed(drawn?.snapshot.viewport, snapshot.viewport)
     if (this.repaintAll) this.viewportRaster?.clear()
     else this.viewportRaster?.rest()
     const last = this.lastNativePaint
@@ -830,7 +840,7 @@ export class SlimCanvasGraphRenderer<
     const wantsMargin =
       items < MIN_VIEWPORT_RASTER_ITEMS &&
       this.drawings < MIN_VIEWPORT_RASTER_DRAWINGS &&
-      (items >= MIN_PICTURE_ITEMS ||
+      (items >= (this.isSlow ? MIN_REUSED_ITEMS : MIN_PICTURE_ITEMS) ||
         painted.labels.length >= MIN_PICTURE_LABELS)
     this.lastNativePaint = {
       snapshot,
@@ -1250,6 +1260,27 @@ export class SlimCanvasGraphRenderer<
       places
     )
     painter.end()
+  }
+
+  /** Without a graphics card, even a few thousand items can be slow to paint. */
+  private watchSpeed(
+    last: ViewportState | undefined,
+    next: ViewportState
+  ): void {
+    if (
+      !last ||
+      (last.zoom === next.zoom &&
+        last.center.x === next.center.x &&
+        last.center.y === next.center.y)
+    )
+      return
+    const now = performance.now()
+    const pause = now - this.lastMove
+    this.lastMove = now
+    // A longer pause belongs to the person or the application.
+    if (pause > 250) this.slowFrames = 0
+    else if (pause > SLOW_FRAME_MS) this.slowFrames++
+    this.isSlow = this.slowFrames >= SLOW_FRAMES
   }
 
   getLabelPlacements(): LabelPlacementReport | null {
