@@ -33,6 +33,9 @@ workspace builds. See [project status](docs/project-status.md) and
   and the selection. People sort by a column, move the camera with a double click and
   save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as
   `attachGraphTable`. See [the guide](docs/guides/explore.md#table-next-to-the-graph).
+- The hierarchical layout arranges the other nodes around pinned ones. Until now, it
+  ran as usual and nodes in the way moved aside, so edges could run in the wrong
+  direction. `findLayoutRuleConflicts()` names pins that contradict the edges.
 - `createInitialLayout()` has the option `viewSize` for the same result in your own code.
 
 ## 0.1.0-alpha.8

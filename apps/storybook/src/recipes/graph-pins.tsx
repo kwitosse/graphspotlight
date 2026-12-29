@@ -1,6 +1,8 @@
+import type { GraphEngine } from '@graphspotlight/engine'
 import {
   createGridLayout,
-  createHierarchicalLayout
+  createHierarchicalLayout,
+  findLayoutRuleConflicts
 } from '@graphspotlight/layouts'
 import {
   Graph,
@@ -50,6 +52,7 @@ export function Bakery() {
   const [pinned, setPinned] = useState<readonly GraphId[]>(['Sponge'])
   const [added, setAdded] = useState(0)
   const [marker, setMarker] = useState(true)
+  const [conflicts, setConflicts] = useState<readonly string[]>([])
 
   const graph = useMemo(() => {
     const products = extras.slice(0, added)
@@ -72,6 +75,24 @@ export function Bakery() {
     }),
     [marker]
   )
+
+  // Say so when the pins contradict the direction of the lines.
+  const watchPins = (engine: GraphEngine | null) => {
+    const check = () => {
+      const { nodes, edges } = engine!.snapshot()
+      const positions = nodes.flatMap(({ id, key, position }) =>
+        position ? [{ id, key, position }] : []
+      )
+      const pins = { pinnedNodeIds: engine!.getPinnedNodeIds(), edges }
+      setConflicts(
+        findLayoutRuleConflicts(layout.options, positions, pins).map(
+          ({ message }) => message
+        )
+      )
+    }
+    engine?.onLifecycle('layout:completed', check)
+    engine?.onLifecycle('pins:changed', check)
+  }
 
   return (
     <>
@@ -112,6 +133,7 @@ export function Bakery() {
         pinnedNodeIds={pinned}
         pinOnDrag
         onPinnedNodesChange={setPinned}
+        onReady={(view) => watchPins(view.getEngine())}
         theme={theme}
         ariaLabel="From ingredients to products"
         style={{ width: '100%', height: 560 }}
@@ -135,6 +157,9 @@ export function Bakery() {
       </Graph>
       <output aria-label="Pinned">
         {pinned.length === 0 ? 'Nothing is pinned.' : pinned.join(', ')}
+      </output>
+      <output aria-label="Contradictions" style={{ display: 'block' }}>
+        {conflicts.join(' ')}
       </output>
     </>
   )

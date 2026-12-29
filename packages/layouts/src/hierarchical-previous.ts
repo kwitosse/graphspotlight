@@ -109,7 +109,7 @@ export function edgesLeadingBack<E extends Edge>(
 }
 
 /** Gives nodes the same number when each can be reached from the other. */
-function findCycles(
+export function findCycles(
   nodes: readonly { readonly key: string }[],
   edges: readonly Edge[]
 ): ReadonlyMap<string, number> {
@@ -162,16 +162,18 @@ interface PreviousPart extends PackablePart {
 /**
  * Moves each part back to where most of its nodes were. A part that would
  * overlap a larger one goes just as far as it has to. New parts are packed
- * below the others or beside them.
+ * below the others or beside them. The `fixed` parts stay where they are.
  */
 export function placeLikeBefore(
   parts: readonly PreviousPart[],
-  previous: PreviousPicture,
-  gap: number
+  previous: Pick<PreviousPicture, 'positions'>,
+  gap: number,
+  fixed: readonly PreviousPart[] = []
 ): void {
   const known: { part: PreviousPart; size: number }[] = []
   const added: PreviousPart[] = []
   for (const part of parts) {
+    if (fixed.includes(part)) continue
     const x: number[] = []
     const y: number[] = []
     for (const [key, center] of part.centers) {
@@ -188,7 +190,7 @@ export function placeLikeBefore(
     known.push({ part, size: x.length })
   }
   known.sort((a, b) => b.size - a.size)
-  const taken: Box[] = []
+  const taken: Box[] = fixed.map(movedBox)
   for (const { part } of known) {
     const box = movedBox(part)
     const by = shortestWayOut(box, taken, gap)

@@ -700,7 +700,8 @@ export function PinnedServices() {
 ```
 
 - People can still drag a pinned node. It then stays at the new place.
-- The force layout and a running simulation arrange the other nodes around the
+- The [hierarchical layout](./layouts.md#pinned-nodes-in-the-hierarchical-layout),
+  the force layout and a running simulation arrange the other nodes around the
   pins. Every other layout runs as usual. The picture is then moved to the pins, and
   nodes that would be covered move aside.
 - A pinned member takes the rest of its open group along.

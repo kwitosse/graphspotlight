@@ -874,7 +874,7 @@ targets.push({
     description:
       'Keep the places that people choose, and move others aside for new nodes.',
     search:
-      'pinnedNodeIds pinOnDrag onPinnedNodesChange makeRoom React pin unpin lock fix fixed sticky node position drag marker theme pin live data insert room',
+      'pinnedNodeIds pinOnDrag onPinnedNodesChange makeRoom React pin unpin lock fix fixed sticky node position drag marker theme pin live data insert room findLayoutRuleConflicts LayoutPins hierarchical contradiction',
     test: 'graph-pins.spec.ts'
   })
 })

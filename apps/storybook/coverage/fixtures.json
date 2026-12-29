@@ -70,6 +70,7 @@
   "hierarchical-groups": "layout",
   "hierarchical-keep-order": "layout",
   "hierarchical-layout": "layout",
+  "hierarchical-pins": "layout",
   "hierarchical-rules": "layout",
   "interactions-click-focus": "explore",
   "interactions-drag": "edit",

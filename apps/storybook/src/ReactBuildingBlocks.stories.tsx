@@ -628,8 +628,9 @@ export const Pins = {
       <h1>Pin nodes and make room for new ones</h1>
       <p>
         Drag a node to pin it. Right-click it to pin or unpin it. A pinned node
-        keeps its place when you arrange the graph again. The bakery is
-        invented.
+        keeps its place when you arrange the graph again, and the others are
+        arranged around it. Drag Eggs to the right of Sponge, and a line below
+        the graph names the contradiction. The bakery is invented.
       </p>
       <Bakery />
       <h2>Make room</h2>
