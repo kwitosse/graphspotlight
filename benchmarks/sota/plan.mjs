@@ -3,11 +3,28 @@ import { realGraphs, structures } from './graphs.mjs'
 
 const OWN = 'graphspotlight'
 
+/** Everything that draws the plain graph of the area `browser`. */
+const DRAWING = [
+  OWN,
+  `${OWN}-webgl`,
+  'sigma',
+  'cytoscape',
+  'g6',
+  'react-flow',
+  'vis-network',
+  'force-graph',
+  'cosmos'
+]
+
 /** Slow references stop early, because their time grows too fast. */
 const REFERENCE_LIMITS = {
   dagre: 1000,
   elk: 1000,
   graphviz: 1000,
+  'graphviz-sfdp': 1000,
+  // Its stress layout takes 20 seconds for 1,000 nodes.
+  'elk-stress': 300,
+  fcose: 1000,
   cytoscape: 1000,
   g6: 1000,
   'd3-force': 10_000,
@@ -86,7 +103,10 @@ export function createPlan({ quick }) {
         'forceatlas2',
         'd3-force',
         'graphviz',
+        'graphviz-sfdp',
+        'elk-stress',
         'cytoscape',
+        'fcose',
         'g6'
       ]
     ]
@@ -190,17 +210,23 @@ export function createPlan({ quick }) {
 
   const actions = ['pan', 'zoom', 'pan-near', 'hover', 'drag']
   for (const nodes of quick ? [1000] : [100, 1000, 10_000, 100_000])
-    for (const library of quick
-      ? [OWN, `${OWN}-webgl`]
-      : [OWN, `${OWN}-webgl`, 'sigma', 'cytoscape', 'g6']) {
-      if (nodes > 10_000 && !['sigma', `${OWN}-webgl`].includes(library))
+    for (const library of quick ? [OWN, `${OWN}-webgl`] : DRAWING) {
+      if (
+        nodes > 10_000 &&
+        !['sigma', 'cosmos', `${OWN}-webgl`].includes(library)
+      )
         continue
+      const slow = nodes > 1000 && library === 'react-flow'
       add('browser', `${nodes}`, 'browser', {
         library,
         nodes,
-        firstRuns: quick ? 3 : nodes > 10_000 ? 2 : 10,
-        frames: nodes > 10_000 ? 10 : 60,
-        actions,
+        firstRuns: quick ? 3 : nodes > 10_000 || slow ? 2 : 10,
+        frames: nodes > 10_000 || slow ? 10 : 60,
+        // It marks a node under the pointer with CSS, without any script.
+        actions:
+          library === 'react-flow'
+            ? actions.filter((action) => action !== 'hover')
+            : actions,
         idle: library.startsWith(OWN)
       })
     }
@@ -231,13 +257,40 @@ export function createPlan({ quick }) {
       actions: ['pan-little', 'zoom-little']
     })
   for (const nodes of quick ? [5000] : [1000, 5000])
-    for (const library of [OWN, `${OWN}-react`, `${OWN}-vue`])
+    for (const library of [
+      OWN,
+      `${OWN}-react`,
+      `${OWN}-vue`,
+      ...(quick
+        ? []
+        : [
+            'react-flow',
+            'sigma',
+            'cytoscape',
+            'g6',
+            'vis-network',
+            'force-graph'
+          ])
+    ])
       add('updates', `${nodes}`, 'updates', {
         library,
         nodes,
         frames: quick ? 20 : 60
       })
-  add('cards', '1000', 'cards', { library: `${OWN}-react`, nodes: 1000 })
+  for (const library of [
+    `${OWN}-react`,
+    ...(quick ? [] : ['react-flow', 'react-flow-visible'])
+  ])
+    add('cards', '1000', 'cards', { library, nodes: 1000 })
+  if (!quick)
+    for (const nodes of [1000, 5000])
+      for (const library of DRAWING)
+        add('memory', `${nodes}`, 'browser', {
+          library,
+          nodes,
+          firstRuns: 1,
+          actions: []
+        })
   if (!quick)
     for (const library of [OWN, `${OWN}-react`, `${OWN}-vue`])
       add('live-data', '5000, 50 per second', 'live-data', {

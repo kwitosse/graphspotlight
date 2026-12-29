@@ -811,7 +811,7 @@ for (const [file, id, title, description, search] of [
     'loading',
     'Show that a large graph is on its way',
     'Show an indicator while the first layout runs.',
-    'GraphLoading React loading spinner progress indicator busy first layout wait large graph empty blank delayMs'
+    'GraphLoading React loading spinner progress indicator busy first layout wait large graph empty blank delayMs cancelAfterMs cancel stop slow layout button'
   ],
   [
     'engine-popover.ts',

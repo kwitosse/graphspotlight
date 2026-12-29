@@ -91,8 +91,16 @@ async function open(browser, url, options) {
   const heap = async () => {
     await cdp.send('HeapProfiler.collectGarbage')
     await cdp.send('HeapProfiler.collectGarbage')
-    const { usedSize } = await cdp.send('Runtime.getHeapUsage')
-    return usedSize / 1e6
+    const {
+      usedSize,
+      embedderHeapUsedSize = 0,
+      backingStorageSize = 0
+    } = await cdp.send('Runtime.getHeapUsage')
+    return {
+      heapMB: usedSize / 1e6,
+      // With the elements of the page and the arrays for the graphics card.
+      memoryMB: (usedSize + embedderHeapUsedSize + backingStorageSize) / 1e6
+    }
   }
   return { page, errors, busy, heap }
 }
@@ -119,7 +127,9 @@ async function work(browser, url, options) {
       [library, { labels }]
     )
   )
-  const heapMB = (await heap()) - before
+  const after = await heap()
+  const heapMB = after.heapMB - before.heapMB
+  const memoryMB = after.memoryMB - before.memoryMB
   if (mode === 'labels') {
     const overlaps = {}
     for (const zoom of [0.1, 0.25, 0.5, 1, 2])
@@ -159,6 +169,7 @@ async function work(browser, url, options) {
   return {
     firstMs: { median, p95, runs: first.length },
     heapMB,
+    memoryMB,
     actions,
     errors
   }
@@ -173,9 +184,9 @@ async function leak(browser, url, options) {
       [options.library, times]
     )
   await round(10)
-  const before = await heap()
+  const { heapMB: before } = await heap()
   const canvases = await round(100)
-  const after = await heap()
+  const { heapMB: after } = await heap()
   return {
     beforeMB: before,
     afterMB: after,

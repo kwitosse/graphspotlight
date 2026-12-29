@@ -21,6 +21,9 @@ export interface TightenGap {
   readonly distance: number
 }
 
+/** Nodes from which a tree lets the smaller ones go first. */
+const LARGE_TREE = 4_000
+
 /** Differences below this are rounding, in world units. */
 const TINY = 1e-7
 /** Looked at edges per node and edge, after which the result is good enough. */
@@ -96,26 +99,23 @@ export function* tighten(
     )
 
   const treeAt = Array.from({ length: count }, (): number[] => [])
-  const join = (edge: number): void => {
+  const hold = (edge: number): void => {
     if (isLink(edge)) setSide(edge, 0)
     inTree[edge] = 1
+  }
+  const join = (edge: number): void => {
+    hold(edge)
     treeAt[from[edge]].push(edge)
     treeAt[to[edge]].push(edge)
   }
-  const part = (edge: number): void => {
-    inTree[edge] = 0
-    for (const list of [treeAt[from[edge]], treeAt[to[edge]]])
-      list.splice(list.indexOf(edge), 1)
-  }
-
   for (let link = 0; link < linkCount; link += 1)
     setSide(link, x[from[link]] < x[to[link]] ? -1 : 1)
 
   const inside = new Uint8Array(count)
   const branch: number[] = []
   let work = 0
-  /** Collects the nodes on one side of a tree edge, or a whole tree. */
-  const collect = (first: number, without = -1): void => {
+  /** Collects the nodes of a whole tree. */
+  const collect = (first: number): void => {
     for (const node of branch) inside[node] = 0
     branch.length = 0
     branch.push(first)
@@ -123,7 +123,7 @@ export function* tighten(
     for (const node of branch)
       for (const edge of treeAt[node]) {
         const other = otherEnd(edge, node)
-        if (edge === without || inside[other]) continue
+        if (inside[other]) continue
         inside[other] = 1
         branch.push(other)
       }
@@ -206,10 +206,19 @@ export function* tighten(
   const waiting: number[] = []
   for (let node = 0; node < count; node += 1)
     if (find(node) === node) waiting.push(node)
+  const size = new Int32Array(count)
+  for (let node = 0; node < count; node += 1) size[find(node)] += 1
   let trees = waiting.length
+  // A large tree waits until the small ones are done. Most of them join it, so
+  // it does not have to move again and again.
+  const firstRound = trees
   for (let next = 0; trees > 1; next += 1) {
     const root = waiting[next]
     if (find(root) !== root) continue
+    if (next < firstRound && size[root] > LARGE_TREE) {
+      waiting.push(root)
+      continue
+    }
     if (isDue()) yield
     collect(root)
     let slope = 0
@@ -221,15 +230,55 @@ export function* tighten(
     if (edge === -1) return
     const other = find(from[edge]) === root ? to[edge] : from[edge]
     join(edge)
-    group[root] = find(other)
+    const joined = find(other)
+    group[root] = joined
+    size[joined] += size[root]
     trees -= 1
   }
 
   // From here on, all nodes hang on the first one.
   collect(0)
+  // From then on, every node knows the nodes that hang on it.
+  const firstBelow = new Int32Array(count).fill(-1)
+  const next = new Int32Array(count).fill(-1)
+  const previous = new Int32Array(count).fill(-1)
+  const attach = (node: number, above: number): void => {
+    const other = firstBelow[above]
+    previous[node] = -1
+    next[node] = other
+    if (other !== -1) previous[other] = node
+    firstBelow[above] = node
+  }
+  const detach = (node: number, above: number): void => {
+    const before = previous[node]
+    const after = next[node]
+    if (before === -1) firstBelow[above] = after
+    else next[before] = after
+    if (after !== -1) previous[after] = before
+  }
   for (const node of branch)
-    for (const edge of treeAt[node])
-      if (edge !== edgeUp[node]) edgeUp[otherEnd(edge, node)] = edge
+    for (const edge of treeAt[node]) {
+      if (edge === edgeUp[node]) continue
+      const below = otherEnd(edge, node)
+      edgeUp[below] = edge
+      attach(below, node)
+    }
+  /** Collects a node and everything that hangs on it. */
+  const collectBelow = (top: number): void => {
+    for (const node of branch) inside[node] = 0
+    branch.length = 0
+    branch.push(top)
+    inside[top] = 1
+    for (let at = 0; at < branch.length; at += 1)
+      for (
+        let below = firstBelow[branch[at]];
+        below !== -1;
+        below = next[below]
+      ) {
+        inside[below] = 1
+        branch.push(below)
+      }
+  }
   for (let at = count - 1; at > 0; at -= 1)
     sum[otherEnd(edgeUp[branch[at]], branch[at])] += sum[branch[at]]
 
@@ -247,15 +296,16 @@ export function* tighten(
   const move = (top: number, direction: number, slope: number): number => {
     const leaving = edgeUp[top]
     const above = otherEnd(leaving, top)
-    collect(top, leaving)
-    part(leaving)
+    collectBelow(top)
+    inTree[leaving] = 0
+    detach(top, above)
     addUp(above, -sum[top])
     edgeUp[top] = -1
     if (isLink(leaving))
       setSide(leaving, from[leaving] === top ? direction : -direction)
     const entering = slide(direction, slope, false)
     if (entering === -1) return -1
-    join(entering)
+    hold(entering)
     hang(entering)
     return entering
   }
@@ -266,14 +316,16 @@ export function* tighten(
     let edge = entering
     let below = 0
     for (;;) {
-      const next = edgeUp[node]
+      const old = edgeUp[node]
       const own = sum[node]
       sum[node] = own - below
       below = own
+      if (old !== -1) detach(node, otherEnd(old, node))
+      attach(node, otherEnd(edge, node))
       edgeUp[node] = edge
-      if (next === -1) break
-      edge = next
-      node = otherEnd(next, node)
+      if (old === -1) break
+      edge = old
+      node = otherEnd(old, node)
     }
     // Every node on the way carries all nodes behind it, and the new top all.
     for (; edge !== entering;) {
