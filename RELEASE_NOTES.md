@@ -29,6 +29,12 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **New**
 
+- `GraphPatternFinder` finds more places like some nodes. People select, for example, two
+  customers who share an address and an account, choose what has to be equal and go
+  through the places. They can also search for triangles, stars, rings and chains. It is
+  available for React, Vue, Svelte and Angular, and as `attachGraphPatternFinder`.
+  `findPattern` gives the same answer in code. See
+  [the guide](docs/guides/explore.md#find-more-places-like-this).
 - `GraphChanges` shows what changed between two versions of a graph. New, removed and
   changed nodes and edges get a color and a sign, and removed ones appear pale at their
   old place. A list names the old and the new values, and a switch shows either version.

@@ -83,6 +83,11 @@
   `Graph`, with the list outside the component and the questions from
   `@graphspotlight/analytics`. It brings the legend, the first ten and a way to stop. Do not
   build a menu of metrics. Angular has `graphspotlight-analysis`.
+- To let people find more places like some nodes, put
+  `GraphPatternFinder find={findPatternInSlices} shapes={[createTriangleSearch()]}` inside
+  `Graph`, with the list outside the component and the functions from
+  `@graphspotlight/analytics`. For the result alone, use `findPattern(graph, pattern)`. Do
+  not write your own search for subgraphs. Angular has `graphspotlight-pattern-finder`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put

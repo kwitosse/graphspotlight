@@ -4,7 +4,12 @@
  */
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createStarSearch,
+  createTriangleSearch,
+  findPatternInSlices
+} from '@graphspotlight/analytics'
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
   createAutoLayout,
@@ -21,6 +26,7 @@ import {
   GraphHistory,
   GraphExpand,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphSearch,
   GraphTable,
   type GraphHistoryRef,
@@ -85,6 +91,8 @@ const facets = [
   }
 ]
 
+const shapes = [createTriangleSearch(), createStarSearch()]
+
 // Firefox and WebKit capture only pointers of a real device.
 Element.prototype.setPointerCapture = () => {}
 
@@ -105,6 +113,7 @@ window.explore = async (seed) => {
   const others = chance(0.5) ? 'hide' : 'fade'
   const [groups, grid, path] = [chance(0.5), chance(0.3), chance(0.8)]
   const expands = seed % 2 === 0
+  const searches = seed % 3 === 0
   const compares = chance(0.5)
   const first = graph
 
@@ -139,6 +148,13 @@ window.explore = async (seed) => {
         h(GraphFilter as never, { facets, others, defaultOpen: true }),
         path &&
           h(GraphPathFinder, { defaultOpen: true, connect: connectNodes }),
+        searches &&
+          h(GraphPatternFinder, {
+            position: 'bottom-right',
+            find: findPatternInSlices,
+            shapes,
+            defaultOpen: true
+          }),
         expands &&
           h(GraphExpand, {
             load: ({ node }) => ({
