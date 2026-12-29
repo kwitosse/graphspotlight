@@ -146,6 +146,8 @@ export function TeamMap(props: {
   [ordered rules](../guides/styling.md#apply-ordered-rules-without-changing-graph-data).
 - `viewFilters` hides nodes and edges and leaves `graph` as it is. When a filter
   reveals nodes that have no position yet, the layout runs again.
+- `viewProjection={bridgeHiddenNodes()}` connects visible nodes that are linked
+  through hidden ones. See [shared values](../guides/shared-values.md#hide-nodes-and-connect-their-neighbors).
 - `labels` sets when labels are drawn. By default, labels that would cover each
   other are hidden until you zoom in. The mode `all` always draws
   [every label](../guides/common-tasks.md#show-a-label-for-every-node). The options
@@ -182,7 +184,8 @@ import {
 
 - `GraphControls` zooms in and out and shows the whole graph. Pass `labels` to
   translate the names, and children to add your own buttons. `showMove` adds a
-  button that [moves nodes without dragging](./accessibility-and-input.md#move-nodes-without-dragging).
+  button that [moves nodes without dragging](./accessibility-and-input.md#move-nodes-without-dragging),
+  and `showFullScreen` one that shows the graph with its panels in full screen.
 - `GraphMinimap` shows an overview. Drag in it to move the camera. Its colors
   follow the theme. When the graph is fitted, its nodes stay clear of the minimap.
 - `GraphPanel` places any content in a corner: `top-left`, `top-right`,

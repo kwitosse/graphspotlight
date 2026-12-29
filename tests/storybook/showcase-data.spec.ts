@@ -397,3 +397,23 @@ test('the world tour fits one page or continues on the next ones', async ({
     await expect(page.getByRole('status')).toContainText(`pages: ${pages}.`)
   }
 })
+
+test('a watermark lies across an SVG and in the corner of a PNG', async ({
+  page
+}) => {
+  const { surface } = await open(page, 'mark-picture--add-watermark')
+  await expect(surface.locator('canvas').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Create SVG' }).click()
+  const svg = page.getByRole('img', { name: 'SVG picture with a watermark' })
+  await expect(svg).toBeVisible()
+  expect(decodeURIComponent((await svg.getAttribute('src'))!)).toMatch(
+    />DRAFT<\/text><\/g><\/svg>$/
+  )
+  await page.getByRole('radio', { name: 'Small in a corner' }).check()
+  await page.getByRole('button', { name: 'Create PNG' }).click()
+  const png = page.getByRole('img', { name: 'PNG picture with a watermark' })
+  await expect(png).toBeVisible()
+  expect(
+    await png.evaluate((image: HTMLImageElement) => image.naturalWidth)
+  ).toBeGreaterThan(300)
+})

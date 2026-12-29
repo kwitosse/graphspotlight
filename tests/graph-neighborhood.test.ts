@@ -9,6 +9,7 @@ import {
   attachGraphLegend,
   attachGraphNeighborhood,
   attachGraphTimeline,
+  bridgeHiddenNodes,
   createGraphEngine,
   type GraphEngine,
   type GraphNeighborhoodOptions
@@ -126,6 +127,22 @@ describe('attachGraphNeighborhood', () => {
   afterEach(() => engine.destroy())
   const attach = (options: GraphNeighborhoodOptions) =>
     attachGraphNeighborhood(engine, options)
+
+  it('does not bridge over nodes outside the neighborhood', () => {
+    engine.store.addEdge({ id: 'far-1', source: 'source', target: 'disk' })
+    engine.store.addEdge({ id: 'far-2', source: 'disk', target: 'docs' })
+    engine.setViewProjection(bridgeHiddenNodes())
+    const count = engine.viewSnapshot().edges.length
+    attach({ nodeId: 'api' })
+    expect(nodesOf(engine)).toBe('source api orders docs')
+    expect(engine.viewSnapshot().edges).toHaveLength(3)
+    engine.setViewFilters([
+      { id: 'x', kind: 'node-filter', predicate: ({ id }) => id !== 'disk' }
+    ])
+    // Your own filter hides the disk now, so it is a hidden node to bridge.
+    expect(engine.viewSnapshot().edges.length).toBeGreaterThan(3)
+    expect(count).toBe(7)
+  })
 
   it.each([
     [{ nodeId: 'api' }, 'source api orders docs'],

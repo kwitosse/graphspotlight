@@ -668,6 +668,36 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/shared-values.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--shared-values',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Show shared values as nodes',
+    description:
+      'Turn an address or phone number that several nodes share into a node, merge it back, or connect the nodes directly.',
+    search:
+      'connectSharedValues mergeNeighbors bridgeHiddenNodes viewProjection React shared value property attribute node generation link analysis address phone merge neighbors into data bridge hidden nodes',
+    test: 'shared-values.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-shared-values.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--shared-values-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Show shared values without React',
+    description:
+      'Turn ingredients that several dishes need into nodes, size them by use, and merge them back.',
+    search:
+      'connectSharedValues mergeNeighbors sharedValueNodeId getSharedValue bridgeHiddenNodes setViewProjection engine vanilla JavaScript without framework shared value property attribute node generation link analysis address phone merge neighbors into data bridge hidden nodes',
+    test: 'shared-values.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/graph-neighborhood.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -3150,9 +3180,13 @@ const map = {
       story: demos.get(id)
     })
   ),
-  // The catalog searches index-data.json. Without its search texts, this
-  // published file is about 4 MB smaller.
-  stories: stories.map((story) => ({ ...story, search: undefined }))
+  // The catalog searches index-data.json, and each contract names its stories.
+  // Without both, this published file is about 8 MB smaller.
+  stories: stories.map((story) => ({
+    ...story,
+    search: undefined,
+    references: undefined
+  }))
 }
 write('coverage.json', JSON.stringify(map) + '\n')
 write(

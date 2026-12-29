@@ -89,3 +89,7 @@ const wholeGraph = renderer.exportImage({ scope: 'graph', scale: 'fit' })
 ```
 
 [Try the image export example](../../vanilla/image-export/index.html).
+
+## Without a browser
+
+The same picture can come from Node.js, see [pictures on a server](../guides/server-images.md).

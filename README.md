@@ -96,7 +96,7 @@ Continue with the [React guide](docs/getting-started/react.md) or the
   been tested with real screen readers yet.
   [Accessibility and input](docs/concepts/accessibility-and-input.md)
 - **Building blocks.** Minimap, zoom controls, collapsible groups and trees, and PNG
-  and SVG export.
+  and SVG export, also [on a server](docs/guides/server-images.md) without a browser.
 - **Not tied to React.** The engine, Canvas renderer and layouts work without a
   framework. Bindings for Vue, Svelte and Angular are experimental.
 

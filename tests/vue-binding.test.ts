@@ -25,6 +25,7 @@ import type {
 } from '@graphspotlight/renderer'
 import {
   Graph,
+  bridgeHiddenNodes,
   useGraphExtension,
   useGraphSelector,
   type GraphExpose,
@@ -80,6 +81,32 @@ describe('Graph Vue binding', () => {
     expect([...mounted.api().getSelection().selectedNodeIds]).toEqual(['a'])
     for (const app of apps.splice(0)) app.unmount()
     expect(host.children).toHaveLength(0)
+  })
+
+  it('connects through hidden nodes with viewProjection', async () => {
+    const mounted = mountGraph({
+      graph: {
+        nodes: ['a', 'hub', 'b'].map((id) => ({ id })),
+        edges: [
+          { id: 1, source: 'a', target: 'hub' },
+          { id: 2, source: 'hub', target: 'b' }
+        ]
+      },
+      viewFilters: [
+        {
+          id: 'no-hub',
+          kind: 'node-filter',
+          predicate: ({ id }: { readonly id: unknown }) => id !== 'hub'
+        }
+      ],
+      viewProjection: bridgeHiddenNodes()
+    })
+    await flush()
+    const edges = () => mounted.api().getEngine()!.viewSnapshot().edges.length
+    expect(edges()).toBe(1)
+    mounted.props.value = { ...mounted.props.value, viewProjection: undefined }
+    await flush()
+    expect(edges()).toBe(0)
   })
 
   it('keeps running when highlightNeighbors changes while a filter fails', async () => {

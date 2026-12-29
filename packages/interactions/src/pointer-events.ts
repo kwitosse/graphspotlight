@@ -146,40 +146,10 @@ export function clickEventFromPick<NodeData = unknown, EdgeData = unknown>(
   pick: PickResult<NodeData, EdgeData> | null | undefined,
   viewport: ViewportState
 ): GraphClickEvent<NodeData, EdgeData> | null {
-  if (pick === null || pick === undefined || pick.type === 'miss') {
-    return null
-  }
-
-  if (pick.type === 'node') {
-    return Object.freeze({
-      type: 'node:clicked',
-      nodeId: pick.nodeId,
-      node: pick.node,
-      ...(pick.label === undefined ? {} : { label: pick.label }),
-      screenPoint: pick.screenPoint,
-      worldPoint: pick.worldPoint,
-      viewport
-    })
-  }
-
-  if (pick.type === 'edge') {
-    return Object.freeze({
-      type: 'edge:clicked',
-      edgeId: pick.edgeId,
-      edge: pick.edge,
-      ...(pick.label === undefined ? {} : { label: pick.label }),
-      screenPoint: pick.screenPoint,
-      worldPoint: pick.worldPoint,
-      viewport
-    })
-  }
-
-  return Object.freeze({
-    type: 'canvas:clicked',
-    screenPoint: pick.screenPoint,
-    worldPoint: pick.worldPoint,
-    viewport
-  })
+  return eventFromPick(pick, 'clicked', { viewport }) as GraphClickEvent<
+    NodeData,
+    EdgeData
+  > | null
 }
 
 /**
@@ -194,48 +164,12 @@ export function contextMenuEventFromPick<
   viewport: ViewportState,
   options: ContextMenuOptions = {}
 ): GraphContextMenuEvent<NodeData, EdgeData> | null {
-  if (pick === null || pick === undefined || pick.type === 'miss') {
-    return null
-  }
-
-  const trigger = options.trigger ?? 'pointer'
-  const anchor = options.anchor?.type === pick.type ? options.anchor : undefined
-
-  if (pick.type === 'node') {
-    return Object.freeze({
-      type: 'node:context-menu',
-      nodeId: pick.nodeId,
-      node: pick.node,
-      ...(pick.label === undefined ? {} : { label: pick.label }),
-      screenPoint: pick.screenPoint,
-      worldPoint: pick.worldPoint,
-      viewport,
-      ...(anchor ? { anchor } : {}),
-      trigger
-    })
-  }
-
-  if (pick.type === 'edge') {
-    return Object.freeze({
-      type: 'edge:context-menu',
-      edgeId: pick.edgeId,
-      edge: pick.edge,
-      ...(pick.label === undefined ? {} : { label: pick.label }),
-      screenPoint: pick.screenPoint,
-      worldPoint: pick.worldPoint,
-      viewport,
-      ...(anchor ? { anchor } : {}),
-      trigger
-    })
-  }
-
-  return Object.freeze({
-    type: 'canvas:context-menu',
-    screenPoint: pick.screenPoint,
-    worldPoint: pick.worldPoint,
-    viewport,
-    trigger
-  })
+  return eventFromPick(
+    pick,
+    'context-menu',
+    { viewport, trigger: options.trigger ?? 'pointer' },
+    options.anchor
+  ) as GraphContextMenuEvent<NodeData, EdgeData> | null
 }
 
 /**
@@ -247,53 +181,51 @@ export function tooltipEventFromPick<NodeData = unknown, EdgeData = unknown>(
   viewport: ViewportState,
   options: TooltipOptions = {}
 ): GraphTooltipEvent<NodeData, EdgeData> | null {
-  if (pick === null || pick === undefined || pick.type === 'miss') {
+  if (!pick || pick.type === 'miss') {
     return null
   }
 
-  const trigger = options.trigger ?? 'hover'
-  const showDelayMs = resolveTooltipDelay(
-    options.showDelayMs,
-    'Tooltip show delay'
-  )
-  const hideDelayMs = resolveTooltipDelay(
-    options.hideDelayMs,
-    'Tooltip hide delay'
-  )
-  const anchor = options.anchor?.type === pick.type ? options.anchor : undefined
-  const base = {
-    ...(anchor ? { anchor } : {}),
-    screenPoint: pick.screenPoint,
-    worldPoint: pick.worldPoint,
-    viewport,
-    trigger,
-    showDelayMs,
-    hideDelayMs
+  return eventFromPick(
+    pick,
+    'tooltip',
+    {
+      viewport,
+      trigger: options.trigger ?? 'hover',
+      showDelayMs: resolveTooltipDelay(
+        options.showDelayMs,
+        'Tooltip show delay'
+      ),
+      hideDelayMs: resolveTooltipDelay(
+        options.hideDelayMs,
+        'Tooltip hide delay'
+      )
+    },
+    options.anchor
+  ) as GraphTooltipEvent<NodeData, EdgeData> | null
+}
+
+/** The part that click, context menu and tooltip events have in common. */
+function eventFromPick(
+  pick: PickResult | null | undefined,
+  name: string,
+  details: object,
+  anchor?: GraphItemAnchor
+): object | null {
+  if (!pick || pick.type === 'miss') {
+    return null
   }
 
-  if (pick.type === 'node') {
-    return Object.freeze({
-      ...base,
-      type: 'node:tooltip',
-      nodeId: pick.nodeId,
-      node: pick.node,
-      ...(pick.label === undefined ? {} : { label: pick.label })
-    })
-  }
-
-  if (pick.type === 'edge') {
-    return Object.freeze({
-      ...base,
-      type: 'edge:tooltip',
-      edgeId: pick.edgeId,
-      edge: pick.edge,
-      ...(pick.label === undefined ? {} : { label: pick.label })
-    })
-  }
+  const { type, screenPoint, worldPoint } = pick
 
   return Object.freeze({
-    ...base,
-    type: 'canvas:tooltip'
+    type: `${type}:${name}`,
+    ...(type === 'node' ? { nodeId: pick.nodeId, node: pick.node } : {}),
+    ...(type === 'edge' ? { edgeId: pick.edgeId, edge: pick.edge } : {}),
+    ...(type !== 'canvas' && pick.label ? { label: pick.label } : {}),
+    ...(anchor?.type === type ? { anchor } : {}),
+    screenPoint,
+    worldPoint,
+    ...details
   })
 }
 

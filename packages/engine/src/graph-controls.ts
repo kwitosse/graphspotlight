@@ -1,5 +1,10 @@
 import { FIT_MAX_ZOOM } from './engine-camera.js'
 import type { GraphEngineFitOptions } from './engine-options.js'
+import {
+  createFullScreen,
+  FULL_SCREEN_ICON,
+  type FullScreen
+} from './full-screen.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   createNodeMover,
@@ -14,6 +19,8 @@ export interface GraphControlTexts extends GraphMoveTexts {
   readonly zoomIn?: string
   readonly zoomOut?: string
   readonly fitToView?: string
+  /** Name of the button for full screen. Defaults to `Full screen`. */
+  readonly fullScreen?: string
 }
 
 export interface GraphControlsOptions {
@@ -26,6 +33,11 @@ export interface GraphControlsOptions {
    * then click their new place. Off by default.
    */
   readonly showMove?: boolean
+  /**
+   * Adds a button that shows the graph in full screen. Off by default. It is
+   * missing where the browser cannot do that, as on iPhones.
+   */
+  readonly showFullScreen?: boolean
   /** Defaults to the rendered graph with some padding. */
   readonly fitOptions?: GraphEngineFitOptions
   /** Translate the names that screen readers announce. */
@@ -66,8 +78,9 @@ function defaultFit<N, E>(engine: GraphEngine<N, E>): GraphEngineFitOptions {
 
 /**
  * Turns an element into a group of buttons that zoom in, zoom out and show the
- * whole graph, and with `showMove` one that moves the selected nodes, in the colors of the graph theme. Its own children stay below
- * the buttons. Works with every renderer.
+ * whole graph, in the colors of the graph theme. `showMove` and `showFullScreen`
+ * add one that moves the selected nodes and one for full screen. Its own children
+ * stay below the buttons. Works with every renderer.
  */
 export function attachGraphControls<NodeData, EdgeData>(
   element: HTMLElement,
@@ -131,6 +144,11 @@ export function attachGraphControls<NodeData, EdgeData>(
     mover?.toggle()
     return undefined
   })
+  let screen: FullScreen | null = null
+  const fullScreen = create(FULL_SCREEN_ICON, () => {
+    screen?.toggle()
+    return undefined
+  })
 
   let shown: readonly unknown[] = []
   const refresh = () => {
@@ -141,7 +159,17 @@ export function attachGraphControls<NodeData, EdgeData>(
     // This runs after every frame, so an unchanged state must cost nothing.
     const canMove = mover?.canMove() === true
     const isMoving = mover?.isActive() === true
-    const next = [options, theme, atMinimum, atMaximum, canMove, isMoving]
+    const isFull = screen?.isActive() === true
+    const next = [
+      options,
+      theme,
+      atMinimum,
+      atMaximum,
+      canMove,
+      isMoving,
+      isFull,
+      screen
+    ]
     if (next.every((value, i) => value === shown[i])) return []
     shown = next
     const { labels, orientation, showZoom = true } = options
@@ -158,6 +186,12 @@ export function attachGraphControls<NodeData, EdgeData>(
     )
     moveButton.setAttribute('aria-pressed', String(isMoving))
     if (isMoving) moveButton.style.background = PRESSED_BACKGROUND
+    const screenButton = fullScreen(
+      screen?.isAvailable() === true,
+      labels?.fullScreen ?? 'Full screen'
+    )
+    screenButton.setAttribute('aria-pressed', String(isFull))
+    if (isFull) screenButton.style.background = PRESSED_BACKGROUND
     return [
       zoomIn(showZoom, labels?.zoomIn ?? 'Zoom in', atMaximum),
       zoomOut(showZoom, labels?.zoomOut ?? 'Zoom out', atMinimum),
@@ -165,8 +199,16 @@ export function attachGraphControls<NodeData, EdgeData>(
         options.showFitToView !== false,
         labels?.fitToView ?? 'Show whole graph'
       ),
-      moveButton
+      moveButton,
+      screenButton
     ]
+  }
+  const updateScreen = () => {
+    if ((options.showFullScreen === true) === (screen !== null)) return
+    screen?.dispose()
+    screen = options.showFullScreen
+      ? createFullScreen(engine, element, () => void refresh())
+      : null
   }
   const updateMover = () => {
     if ((options.showMove === true) === (mover !== null)) return
@@ -174,7 +216,7 @@ export function attachGraphControls<NodeData, EdgeData>(
     mover = options.showMove
       ? createNodeMover(
           engine,
-          buttons.at(-1)!,
+          buttons.at(-2)!,
           () => options.labels,
           () => void refresh()
         )
@@ -183,6 +225,7 @@ export function attachGraphControls<NodeData, EdgeData>(
   const buttons = refresh()
   element.prepend(...buttons)
   updateMover()
+  updateScreen()
   refresh()
   const stopRender = engine.onLifecycle('render:after', () => void refresh())
   const stopDestroy = engine.onLifecycle('engine:destroyed', () => {
@@ -192,6 +235,7 @@ export function attachGraphControls<NodeData, EdgeData>(
   const dispose = () => {
     active = false
     mover?.dispose()
+    screen?.dispose()
     stopRender()
     stopDestroy()
     for (const button of buttons) button.remove()
@@ -204,6 +248,7 @@ export function attachGraphControls<NodeData, EdgeData>(
       options = next
       if (!active) return
       updateMover()
+      updateScreen()
       refresh()
     }
   })

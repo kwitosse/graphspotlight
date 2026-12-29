@@ -134,5 +134,13 @@
     "title": "Print a wide graph on two pages",
     "description": "Split a wide graph into two sheets with the same scale.",
     "search": "print poster paper tile multiple pages svg export viewport drucken"
+  },
+  {
+    "id": "mark-picture--add-watermark",
+    "file": "MarkPicture",
+    "task": "data",
+    "title": "Mark an exported picture",
+    "description": "Write a word across an exported SVG or PNG, or a small note into its corner.",
+    "search": "watermark export image SVG PNG PDF draft copyright source stamp addWatermark Wasserzeichen"
   }
 ]

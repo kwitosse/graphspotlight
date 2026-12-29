@@ -10,9 +10,12 @@ import {
   type MinimapPlugin
 } from '@graphspotlight/layer-minimap'
 import {
+  createFullScreen,
   createNodeMover,
+  FULL_SCREEN_ICON,
   MOVE_ICON,
   PRESSED_BACKGROUND,
+  type FullScreen,
   type NodeMover
 } from '@graphspotlight/engine/internal'
 import type { Point } from '@graphspotlight/core'
@@ -70,6 +73,8 @@ export interface GraphControlLabels {
   readonly zoomIn?: string
   readonly zoomOut?: string
   readonly fitToView?: string
+  /** Name of the button for full screen. Defaults to `Full screen`. */
+  readonly fullScreen?: string
   /** Name of the button that moves nodes. Defaults to `Move selection`. */
   readonly move?: string
   /** Announced once that button is pressed, with what to do next. */
@@ -98,6 +103,11 @@ export interface GraphControlsProps<
    * then click their new place. Off by default.
    */
   readonly showMove?: boolean
+  /**
+   * Adds a button that shows the graph in full screen. Off by default. It is
+   * missing where the browser cannot do that, as on iPhones.
+   */
+  readonly showFullScreen?: boolean
   /** Defaults to the rendered graph with some padding. */
   readonly fitOptions?: GraphEngineFitOptions
   /** Translate the names that screen readers announce. */
@@ -121,7 +131,8 @@ const ICONS = {
   zoomIn: 'M8 3v10M3 8h10',
   zoomOut: 'M3 8h10',
   fitToView: 'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3',
-  move: MOVE_ICON
+  move: MOVE_ICON,
+  fullScreen: FULL_SCREEN_ICON
 }
 
 /**
@@ -135,6 +146,7 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
   showZoom = true,
   showFitToView = true,
   showMove = false,
+  showFullScreen = false,
   fitOptions,
   labels,
   className,
@@ -192,6 +204,22 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
       setIsMoving(false)
     }
   }, [engine, moveButton])
+  const [group, setGroup] = React.useState<HTMLElement | null>(null)
+  const [screen, setScreen] = React.useState<FullScreen | null>(null)
+  const [isFullScreen, setIsFullScreen] = React.useState(false)
+  React.useEffect(() => {
+    if (!showFullScreen || !engine || !group || isEngineDestroyed(engine))
+      return undefined
+    const created = createFullScreen(engine, group, () =>
+      setIsFullScreen(created.isActive())
+    )
+    setScreen(created)
+    return () => {
+      created.dispose()
+      setScreen(null)
+      setIsFullScreen(false)
+    }
+  }, [showFullScreen, engine, group])
   if (!view || !engine || !theme) return null
 
   /** The ref methods count as moves by the app. These buttons do not. */
@@ -254,6 +282,7 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
     React.createElement(
       'div',
       {
+        ref: setGroup,
         role: 'group',
         'aria-label': labels?.group ?? 'Graph controls',
         style: {
@@ -291,6 +320,14 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
           () => moverRef.current?.toggle(),
           !canMove,
           isMoving
+        ),
+      screen?.isAvailable() &&
+        button(
+          'fullScreen',
+          labels?.fullScreen ?? 'Full screen',
+          () => screen.toggle(),
+          false,
+          isFullScreen
         ),
       children
     )

@@ -101,7 +101,11 @@ export type {
   EdgeAggregationSummary,
   EdgeAggregationReport
 } from './edge-aggregation.js'
-export { GraphViewProjectionError, projectionViewEdgeId } from './projection.js'
+export {
+  bridgeHiddenNodes,
+  GraphViewProjectionError,
+  projectionViewEdgeId
+} from './projection.js'
 export type {
   GraphViewProjection,
   GraphViewProjectionReport,
@@ -355,6 +359,13 @@ export {
   type GraphInitialLayoutHandle
 } from './initial-layout.js'
 export type { GraphCenterOptions } from './center-on-node.js'
+export {
+  attachDisabledItems,
+  type DisabledItems,
+  type DisabledItemsOptions
+} from './disabled-items.js'
+export { attachGraphLens, type GraphLensOptions } from './lens.js'
+export { showOtherEnd, type ShowOtherEndOptions } from './other-end.js'
 export { tidyWhenIdle, type TidyWhenIdleOptions } from './tidy-when-idle.js'
 export {
   createNewNodeFollower,

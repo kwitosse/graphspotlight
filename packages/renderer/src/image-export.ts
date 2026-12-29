@@ -32,12 +32,12 @@ export function resolveImageExportOptions(
     throw new Error('Unknown image export scope or asset policy.')
   if (options.scale !== undefined) {
     if (scope === 'viewport')
-      throw new TypeError('Image scale requires graph or selection scope.')
+      throw new TypeError('Export scale requires graph or selection scope.')
     if (
       options.scale !== 'fit' &&
       (!Number.isFinite(options.scale) || options.scale <= 0)
     )
-      throw new RangeError("Image scale must be 'fit' or finite and positive.")
+      throw new RangeError("Export scale must be 'fit' or finite and positive.")
   }
   if (
     !Number.isFinite(pixelRatio) ||
@@ -95,6 +95,32 @@ export function resolveImageExportOptions(
     maxDimension,
     maxPixels
   })
+}
+
+/** The Canvas layers that this export draws, in paint order. */
+export function exportedLayerIds(
+  info: readonly {
+    readonly id: string
+    readonly type: string
+    readonly enabled: boolean
+    readonly mounted: boolean
+  }[],
+  { layers }: ResolvedImageExportOptions
+): string[] {
+  if (Array.isArray(layers))
+    for (const id of layers)
+      if (!info.some((layer) => layer.id === id && layer.enabled))
+        throw new Error('Requested export layer is unavailable: ' + id)
+  return info
+    .filter(
+      ({ id, type, enabled, mounted }) =>
+        enabled &&
+        mounted &&
+        type === 'canvas' &&
+        layers !== 'none' &&
+        (layers === 'all' || layers.includes(id))
+    )
+    .map(({ id }) => id)
 }
 
 /** Selection is limited to current visible records; explicit hidden IDs reject. */

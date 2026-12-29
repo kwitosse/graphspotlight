@@ -1,3 +1,4 @@
+import { textRuler } from './canvas-tools.js'
 import type {
   NodeLabelFit,
   RenderNode,
@@ -104,11 +105,8 @@ export function fittedLabelStyle(
   return result
 }
 
-let ruler: CanvasRenderingContext2D | null | undefined
-
 function measure(text: string, style: ResolvedLabelStyle): LabelTextMetrics {
-  if (ruler === undefined && typeof document !== 'undefined')
-    ruler = document.createElement('canvas').getContext?.('2d') ?? null
+  const ruler = textRuler()
   if (ruler) {
     ruler.font = `${style.fontWeight} ${style.fontSize}px ${style.fontFamily}`
     ruler.direction = textDirection(text, style.direction)

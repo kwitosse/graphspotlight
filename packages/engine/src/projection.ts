@@ -4,19 +4,55 @@ import type {
   GraphNode,
   GraphSnapshot
 } from '@graphspotlight/core'
-import { unknownKey } from '@graphspotlight/renderer/internal'
 
+import { compareEdgeKeys as compare } from './edge-aggregation.js'
+import { readLimits } from './plain-config.js'
+
+/**
+ * Connects visible nodes that are linked through hidden ones. Name the nodes
+ * and edges that may take part, or leave a list out to allow all of them.
+ */
 export interface GraphViewProjection {
   readonly id: string
-  readonly terminalNodeIds: readonly GraphId[]
-  readonly viaNodeIds: readonly GraphId[]
-  readonly edgeIds: readonly GraphId[]
+  /** The nodes that can be connected. Without it, every visible node. */
+  readonly terminalNodeIds?: readonly GraphId[]
+  /**
+   * The hidden nodes that a connection can go through. Without it, every hidden
+   * node except those outside the time of a timeline or outside a neighborhood.
+   */
+  readonly viaNodeIds?: readonly GraphId[]
+  /**
+   * The edges that a connection can use, also when a filter hides them. Without
+   * it, every edge that no edge filter hides.
+   */
+  readonly edgeIds?: readonly GraphId[]
   readonly maxHops?: number
   readonly maxFanout?: number
   readonly maxVisits?: number
   readonly maxOutputEdges?: number
   readonly maxWitnessItems?: number
 }
+type ListName = 'terminalNodeIds' | 'viaNodeIds' | 'edgeIds'
+export type NormalizedProjection = Readonly<
+  Required<Omit<GraphViewProjection, ListName>> &
+    Pick<GraphViewProjection, ListName>
+>
+/** For `viewProjection`: connects what was linked through hidden nodes. */
+const HIDDEN_NODE_BRIDGES: GraphViewProjection = Object.freeze({
+  id: 'hidden-nodes',
+  maxFanout: 1024,
+  maxOutputEdges: 5000,
+  maxWitnessItems: 100000
+})
+/**
+ * The usual case of `viewProjection`: visible nodes that are connected through
+ * hidden ones get an edge. It follows every change of the filters and the data.
+ * Without options, it is always the same object.
+ */
+export const bridgeHiddenNodes = (
+  options?: Partial<GraphViewProjection>
+): GraphViewProjection =>
+  options ? { ...HIDDEN_NODE_BRIDGES, ...options } : HIDDEN_NODE_BRIDGES
 export interface ProjectionViewEdgeProvenance {
   readonly kind: 'projection'
   readonly visibleKey: string
@@ -59,7 +95,6 @@ const limits = Object.freeze({
   maxOutputEdges: [500, 5000],
   maxWitnessItems: [10000, 100000]
 } as const)
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 function fail(message: string): never {
   throw new GraphViewProjectionError('invalid', message)
 }
@@ -71,19 +106,20 @@ function key(value: unknown): string {
     fail('Projection IDs must be strings or finite numbers.')
   return String(value)
 }
-function ids(value: unknown, cap: number, name: string): readonly string[] {
-  if (!Array.isArray(value))
+function ids(
+  value: unknown,
+  cap: number,
+  name: string
+): readonly string[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || !(value.length <= cap))
     fail(`Projection ${name} must be an array with at most ${cap} IDs.`)
   const length = value.length
-  if (!Number.isSafeInteger(length) || length < 0 || length > cap)
-    fail(`Projection ${name} must be an array with at most ${cap} IDs.`)
   const normalized = new Set<string>()
   for (let i = 0; i < length; i++) {
     const entry = Object.getOwnPropertyDescriptor(value, String(i))
     if (!entry || !('value' in entry))
-      fail(
-        `Projection ${name} requires own data entries, without holes or accessors.`
-      )
+      fail(`Projection ${name} must have no holes or accessors.`)
     normalized.add(key(entry.value))
   }
   return Object.freeze([...normalized].sort(compare))
@@ -91,26 +127,15 @@ function ids(value: unknown, cap: number, name: string): readonly string[] {
 /** Strict JSON-compatible config, copied once; no callbacks or opaque options. */
 export function normalizeProjection(
   value: GraphViewProjection | undefined
-): Readonly<Required<GraphViewProjection>> | undefined {
+): NormalizedProjection | undefined {
   if (value === undefined) return undefined
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    fail('Projection must be an object.')
-  const prototype = Object.getPrototypeOf(value)
-  if (prototype !== Object.prototype && prototype !== null)
-    fail('Projection must be a plain JSON object.')
-  const unknown = unknownKey('viewProjection', value, [
-    'id',
-    'terminalNodeIds',
-    'viaNodeIds',
-    'edgeIds',
-    ...Object.keys(limits)
-  ])
-  if (unknown) fail(unknown)
-  for (const name of Reflect.ownKeys(value)) {
-    const entry = Object.getOwnPropertyDescriptor(value, name)
-    if (!entry || !('value' in entry))
-      fail('Projection options must be data properties, without accessors.')
-  }
+  const budgets = readLimits(
+    'viewProjection',
+    value,
+    ['id', 'terminalNodeIds', 'viaNodeIds', 'edgeIds'],
+    limits,
+    fail
+  )
   if (
     typeof value.id !== 'string' ||
     !value.id.trim() ||
@@ -121,23 +146,15 @@ export function normalizeProjection(
     viaNodeIds = ids(value.viaNodeIds, 20000, 'intermediates'),
     edgeIds = ids(value.edgeIds, 100000, 'edges')
   const terminals = new Set(terminalNodeIds)
-  if (viaNodeIds.some((id) => terminals.has(id)))
+  if (viaNodeIds?.some((id) => terminals.has(id)))
     fail('Projection terminal and via IDs must be disjoint.')
-  const options = {} as Record<keyof typeof limits, number>
-  for (const name of Object.keys(limits) as (keyof typeof limits)[]) {
-    const number = value[name] === undefined ? limits[name][0] : value[name]
-    if (!Number.isSafeInteger(number) || number < 1 || number > limits[name][1])
-      fail(
-        `Projection ${name} exceeds its positive integer hard limit ${limits[name][1]}.`
-      )
-    options[name] = number
-  }
+  // A list that is left out stays out, also in saved views.
   return Object.freeze({
     id: value.id,
-    terminalNodeIds,
-    viaNodeIds,
-    edgeIds,
-    ...options
+    ...(terminalNodeIds && { terminalNodeIds }),
+    ...(viaNodeIds && { viaNodeIds }),
+    ...(edgeIds && { edgeIds }),
+    ...budgets
   })
 }
 export const projectionViewEdgeId = (
@@ -147,67 +164,69 @@ export const projectionViewEdgeId = (
 ): string =>
   JSON.stringify(['graphora', 'projection', projectionId, sourceKey, targetKey])
 
-/** One directed shortest eligible witness per ordered pair, within explicit budgets. */
+/**
+ * One shortest eligible witness per ordered pair, within explicit budgets. A
+ * path of edges without direction counts once for both. Without a
+ * list of its own, it goes through all hidden nodes but the `gone` ones and
+ * uses the `evidence` edges.
+ */
 export function evaluateProjection<N, E>(
   source: GraphSnapshot<N, E>,
   visibleNodes: readonly GraphNode<N>[],
   visibleEdges: readonly GraphEdge<E>[],
-  config: Readonly<Required<GraphViewProjection>>
+  config: NormalizedProjection,
+  gone: ReadonlySet<string>,
+  evidence: readonly GraphEdge<E>[]
 ) {
   if (source.nodes.length > 20000 || source.edges.length > 100000)
     fail(
       'Projection source exceeds hard indexing limits (20k nodes / 100k edges).'
     )
-  const nodeById = new Map(source.nodes.map((n) => [String(n.id), n])),
-    nodeByKey = new Map(source.nodes.map((n) => [n.key, n])),
-    edgeById = new Map(source.edges.map((e) => [String(e.id), e]))
+  const nodeByKey = new Map(source.nodes.map((n) => [n.key, n])),
+    edgeByKey = new Map(source.edges.map((e) => [e.key, e]))
   const visible = new Set(visibleNodes.map((n) => n.key))
-  const resolveNode = (id: GraphId) => {
-    const node = nodeById.get(String(id))
-    if (!node) fail(`Unknown projection source node ${JSON.stringify(id)}.`)
-    return node
-  }
-  const terminals = config.terminalNodeIds
-    .map(resolveNode)
-    .sort((a, b) => compare(a.key, b.key))
-  const viaNodes = config.viaNodeIds.map(resolveNode)
-  const terminalKeys = new Set(
-    terminals.filter((n) => visible.has(n.key)).map((n) => n.key)
-  )
-  const via = new Set(
-    viaNodes.filter((n) => !visible.has(n.key)).map((n) => n.key)
-  )
+  const isVisible = ({ key }: { key: string }) => visible.has(key)
+  const resolve =
+    <Item>(items: ReadonlyMap<string, Item>) =>
+    (id: GraphId): Item =>
+      items.get(String(id)) ??
+      fail(`Unknown projection source item ${JSON.stringify(id)}.`)
+  const keysOf = (items: readonly { key: string }[]) =>
+    Object.freeze(items.map(({ key }) => key))
+  const byKey = (a: { key: string }, b: { key: string }) =>
+    compare(a.key, b.key)
+  const terminals = (
+    config.terminalNodeIds?.map(resolve(nodeByKey)) ?? [...visibleNodes]
+  ).sort(byKey)
+  const viaNodes = config.viaNodeIds?.map(resolve(nodeByKey))
+  const terminalKeys = new Set(keysOf(terminals))
+  // Visible nodes stop the search, so they never count as hidden ones.
+  const via = viaNodes && new Set(keysOf(viaNodes))
   const adjacency = new Map<string, GraphEdge<E>[]>()
-  for (const edgeId of config.edgeIds) {
-    const edge = edgeById.get(String(edgeId))
-    if (!edge)
-      fail(`Unknown projection evidence edge ${JSON.stringify(edgeId)}.`)
-    if (!edge.directed)
-      throw new GraphViewProjectionError(
-        'unsupported',
-        'Projection evidence edges must be directed.'
-      )
-    if (!adjacency.has(edge.sourceKey)) adjacency.set(edge.sourceKey, [])
-    adjacency.get(edge.sourceKey)!.push(edge)
+  const link = (from: string, edge: GraphEdge<E>) => {
+    const arcs = adjacency.get(from)
+    if (arcs) arcs.push(edge)
+    else adjacency.set(from, [edge])
   }
-  for (const edges of adjacency.values())
-    edges.sort((a, b) => compare(a.key, b.key))
-  const sourceKeys = new Set([
-    ...source.nodes.map((n) => n.key),
-    ...source.edges.map((e) => e.key)
-  ])
+  for (const edge of config.edgeIds?.map(resolve(edgeByKey)) ?? evidence) {
+    link(edge.sourceKey, edge)
+    if (!edge.directed) link(edge.targetKey, edge)
+  }
+  for (const edges of adjacency.values()) edges.sort(byKey)
   const output: GraphEdge<E>[] = [],
     provenance: ProjectionViewEdgeProvenance[] = []
   const limited = new Set<GraphViewProjectionReport['limitedBy'][number]>()
+  /** Pairs that a path without direction already connects. */
+  const both = new Set<string>()
   let visits = 0,
     witnessItems = 0,
     stop = false
   for (const origin of terminals) {
-    if (!visible.has(origin.key) || stop) continue
+    if (!isVisible(origin) || stop) continue
     const queue = [{ key: origin.key, depth: 0 }],
       seen = new Set([origin.key]),
       found = new Set<string>()
-    const parents = new Map<string, { key: string; edgeKey: string }>()
+    const parents = new Map<string, { key: string; edge: GraphEdge<E> }>()
     for (let cursor = 0; cursor < queue.length && !stop; cursor++) {
       const item = queue[cursor]
       if (item.depth >= config.maxHops) continue
@@ -221,23 +240,36 @@ export function evaluateProjection<N, E>(
         }
         visits++
         const edge = arcs[i],
-          next = edge.targetKey,
+          next =
+            edge.directed || edge.sourceKey === item.key
+              ? edge.targetKey
+              : edge.sourceKey,
           depth = item.depth + 1
         if (next === origin.key) continue
         if (visible.has(next)) {
           if (!terminalKeys.has(next) || depth < 2 || found.has(next)) continue
           const nodeKeys = [next],
-            edgeKeys = [edge.key]
-          let current = item.key
-          nodeKeys.push(current)
-          while (current !== origin.key) {
-            const parent = parents.get(current)!
-            edgeKeys.push(parent.edgeKey)
-            nodeKeys.push(parent.key)
-            current = parent.key
+            edgeKeys: string[] = []
+          let directed = false
+          for (
+            let step: { key: string; edge: GraphEdge<E> } | undefined = {
+              key: item.key,
+              edge
+            };
+            step;
+            step = parents.get(step.key)
+          ) {
+            nodeKeys.unshift(step.key)
+            edgeKeys.unshift(step.edge.key)
+            directed ||= step.edge.directed
           }
-          nodeKeys.reverse()
-          edgeKeys.reverse()
+          const synthetic = projectionViewEdgeId(config.id, origin.key, next)
+          if (!directed) {
+            found.add(next)
+            if (both.has(projectionViewEdgeId(config.id, next, origin.key)))
+              continue
+            both.add(synthetic)
+          }
           const entries = nodeKeys.length + edgeKeys.length
           if (output.length >= config.maxOutputEdges) {
             limited.add('outputs')
@@ -249,8 +281,7 @@ export function evaluateProjection<N, E>(
             stop = true
             break
           }
-          const synthetic = projectionViewEdgeId(config.id, origin.key, next)
-          if (sourceKeys.has(synthetic))
+          if (nodeByKey.has(synthetic) || edgeByKey.has(synthetic))
             throw new GraphViewProjectionError(
               'collision',
               'Projection synthetic identity collides with a source item.'
@@ -264,34 +295,33 @@ export function evaluateProjection<N, E>(
               target: target.id,
               sourceKey: origin.key,
               targetKey: next,
-              directed: true,
+              directed,
               generatedId: false,
               index: visibleEdges.length + output.length,
               label: `Indirect (${depth} hops)`,
               attributes: Object.freeze({ graphoraProjection: config.id })
             })
           )
-          const frozenNodes = Object.freeze(nodeKeys),
-            frozenEdges = Object.freeze(edgeKeys)
+          const witness = Object.freeze({
+            nodeKeys: Object.freeze(nodeKeys),
+            edgeKeys: Object.freeze(edgeKeys)
+          })
           provenance.push(
             Object.freeze({
               kind: 'projection',
               visibleKey: synthetic,
               projectionId: config.id,
               policy: 'one-shortest-path',
-              sourceNodeKeys: frozenNodes,
-              sourceEdgeKeys: frozenEdges,
-              witness: Object.freeze({
-                nodeKeys: frozenNodes,
-                edgeKeys: frozenEdges
-              })
+              sourceNodeKeys: witness.nodeKeys,
+              sourceEdgeKeys: witness.edgeKeys,
+              witness
             })
           )
           found.add(next)
           witnessItems += entries
-        } else if (via.has(next) && !seen.has(next)) {
+        } else if ((via ? via.has(next) : !gone.has(next)) && !seen.has(next)) {
           seen.add(next)
-          parents.set(next, { key: item.key, edgeKey: edge.key })
+          parents.set(next, { key: item.key, edge })
           queue.push({ key: next, depth })
         }
       }
@@ -306,15 +336,8 @@ export function evaluateProjection<N, E>(
     outputEdges: output.length,
     witnessItems,
     maxHops: config.maxHops,
-    inactiveTerminalKeys: Object.freeze(
-      terminals.filter((n) => !visible.has(n.key)).map((n) => n.key)
-    ),
-    visibleViaKeys: Object.freeze(
-      viaNodes
-        .filter((n) => visible.has(n.key))
-        .map((n) => n.key)
-        .sort(compare)
-    )
+    inactiveTerminalKeys: keysOf(terminals.filter((n) => !isVisible(n))),
+    visibleViaKeys: keysOf(viaNodes?.filter(isVisible).sort(byKey) ?? [])
   })
   return Object.freeze({
     edges: Object.freeze([...visibleEdges, ...output]),

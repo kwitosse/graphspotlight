@@ -132,6 +132,7 @@
   "storybook-layout-contracts": "layout",
   "style-rules": "visuals",
   "style-scales": "visuals",
+  "server-pictures": "integration",
   "svg-export": "integration",
   "theme-presets": "visuals",
   "compactness": "layout",
@@ -148,5 +149,10 @@
   "what-if": "explore",
   "work-in-slices": "layout",
   "workspace-smoke": "data",
-  "handle-keys": "edit"
+  "handle-keys": "edit",
+  "other-end": "explore",
+  "graph-lens": "explore",
+  "watermark": "data",
+  "disabled-items": "explore",
+  "edge-badges": "visuals"
 }

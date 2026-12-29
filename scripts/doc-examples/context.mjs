@@ -169,7 +169,7 @@ export const app = `
   dependents drag elements exploration fetchNeighbors filterCodecIds
   fontRevision from graphMlCompoundSample graphology groups groupsHost
   imageCache inspect inspectEdge inspectPointer labels legendStatus
-  loadNeighbors loadNetwork loadedNeighbors loadedRevision map
+  loadNeighbors loadNetwork loadedNeighbors loadedRevision mailer map
   measureReferenceLabel mode moveCamera myApi nextFilters nextState
   nextVisibleGraph onEdgesChange onNodesChange openMenu otherFilters
   outerKey overlayHost positions previousOverview refreshData

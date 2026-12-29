@@ -118,6 +118,32 @@ The mapper returns new raw node and edge containers, retains values returned by
 completed `RawGraph`. When `edges` is supplied, `edge` mapping is required.
 Omit both to create a node-only graph.
 
+## Turn Shared Values Into Nodes
+
+`connectSharedValues` returns a graph with a node for each value that several nodes
+share, such as an address. `mergeNeighbors` puts nodes of one kind into the data of
+their neighbors. Both leave the given graph as it is:
+
+```ts
+import { connectSharedValues, getSharedValue } from '@graphspotlight/core'
+
+const withTeams = connectSharedValues(
+  {
+    nodes: [
+      { id: 'orders', data: { team: 'Shop' } },
+      { id: 'cart', data: { team: 'Shop' } },
+      { id: 'stock', data: { team: 'Storage' } }
+    ]
+  },
+  { id: 'team', nodeValue: (node) => node.data?.team }
+)
+
+console.log(withTeams.nodes.map(getSharedValue).filter(Boolean))
+// [{ id: 'team', value: 'Shop', count: 2 }]
+```
+
+See [shared values](../../docs/guides/shared-values.md).
+
 ## Read Selectors
 
 The current implementation supports:

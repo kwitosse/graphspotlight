@@ -40,6 +40,22 @@
     "search": "zoom to fit focus nodes animate camera fly animateViewport fitWorldRectangle"
   },
   {
+    "id": "follow-lines--jump-to-other-end",
+    "file": "FollowLines",
+    "task": "explore",
+    "title": "Click a line to jump to its other end",
+    "description": "Follow a line out of the view with one click, and show the graph in full screen.",
+    "search": "edge click navigate follow connection far end off-screen neighbor showOtherEnd fullscreen full screen button showFullScreen Vollbild Kante springen"
+  },
+  {
+    "id": "lens--look-closer",
+    "file": "LensView",
+    "task": "explore",
+    "title": "Look closer without zooming",
+    "description": "Move a magnifying lens over a large graph and read names that have no room in the whole picture.",
+    "search": "magnifier magnify loupe lens zoom detail attachGraphLens fisheye focus context hover enlarge Lupe vergrößern"
+  },
+  {
     "id": "arrow-keys--move-between-nodes",
     "file": "ArrowKeys",
     "task": "edit",
