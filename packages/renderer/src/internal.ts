@@ -75,7 +75,12 @@ export {
 } from './large-graphs.js'
 export { recordedCanvases } from './recorded-canvases.js'
 export { itemLabels } from './label-picking.js'
-export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
+export {
+  prepareEdge,
+  prepareLabel,
+  prepareNode,
+  prepareOwnEdges
+} from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
 export {
   DEFAULT_MIN_NODE_SIZE,

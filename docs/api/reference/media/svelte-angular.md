@@ -420,10 +420,6 @@ In Angular:
   content at the selected node or edge, or at the one in `nodeId` or `edgeId`. The
   content works as in the details. `onclose` and `(closed)` report that a person
   closed it.
-- `<GraphEdgeLine>` in Svelte and `<graphspotlight-edge-line>` in Angular let your own
-  component draw an edge as SVG. `<GraphEdgeContent>` and
-  `<graphspotlight-edge-content>` put HTML on it, for example a button. See
-  [your own edges](custom-canvas-visuals.md#your-own-edges).
 - `<GraphLoading />` and `<graphspotlight-loading />` show a sign while the first
   layout of a large graph runs.
 

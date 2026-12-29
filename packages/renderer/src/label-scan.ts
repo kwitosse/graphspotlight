@@ -182,7 +182,8 @@ export class LabelCollisions {
       if (wanted && !wanted(at)) continue
       let values = known,
         from = at * LABEL_FIELDS
-      if (!values || values[from + 2] === 0) {
+      // Also those of appended labels, which have no place in the list.
+      if (!values?.[from + 2]) {
         const fields = fieldsOf(at)
         if (!fields) return i
         values = fields.values

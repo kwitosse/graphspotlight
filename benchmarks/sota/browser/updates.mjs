@@ -137,7 +137,8 @@ function addNodes(amount, hasPlace = true, old = 0) {
   for (let i = 0; i < amount; i++) {
     const index = count + added++
     const first = removed + old
-    const neighbor = first + ((index * 7) % (count + added - 1 - first))
+    // Spread over the graph. A multiple of `index` would always lead to `first`.
+    const neighbor = first + ((added * 37) % (count + added - 1 - first))
     const { x, y } = places[neighbor]
     const { position, ...node } = nodeAt(index, x + 30, y + 12)
     places.push(position)

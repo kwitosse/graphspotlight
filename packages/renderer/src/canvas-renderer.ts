@@ -68,6 +68,7 @@ import type {
   EdgeCrossingDisplay
 } from './edge-crossings.js'
 import {
+  MAX_UNTRIMMED_STROKE,
   resolveEdgeMarkerGeometries,
   strokedEdgeGeometry,
   edgeMarkerContains,
@@ -143,6 +144,10 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 
+/** A screen shows at least 60 frames per second, so this one missed its turn. */
+const SLOW_FRAME_MS = 22
+/** One slow frame has many reasons. */
+const SLOW_FRAMES = 4
 /** A name takes about as long to draw as this many nodes or edges. */
 const LABEL_WORK = 2
 type LabelLayouts = ReturnType<typeof resolveRenderLabelLayouts>
@@ -254,6 +259,10 @@ export class SlimCanvasGraphRenderer<
   /** Drawings of the app in the last frame. */
   private drawings = 0
   private viewportRaster: CanvasViewportRaster | undefined
+  /** Painting the whole page in each frame of a move takes too long here. */
+  private isSlow = false
+  private slowFrames = 0
+  private lastMove = -Infinity
   private readonly interactionFade: InteractionFade
   /** The last one with nothing under the pointer. */
   private calmSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
@@ -696,12 +705,12 @@ export class SlimCanvasGraphRenderer<
             viewport
           })) as typeof snapshot
         if (part) part.snapshot = wide
-        this.paintSnapshot(target, wide, {
+        return this.paintSnapshot(target, wide, {
           ratio: pixels,
           metrics,
           moveEdges: true,
           part
-        })
+        }).labels
       }
       const isSame = (before: RenderSnapshot, after: RenderSnapshot) =>
         largeGraphTools()!.drawsTheSame(
@@ -776,6 +785,8 @@ export class SlimCanvasGraphRenderer<
       }
     }
 
+    if (!this.isSlow)
+      this.watchSpeed(drawn?.snapshot.viewport, snapshot.viewport)
     if (this.repaintAll) this.viewportRaster?.clear()
     else this.viewportRaster?.rest()
     const last = this.lastNativePaint
@@ -830,7 +841,7 @@ export class SlimCanvasGraphRenderer<
     const wantsMargin =
       items < MIN_VIEWPORT_RASTER_ITEMS &&
       this.drawings < MIN_VIEWPORT_RASTER_DRAWINGS &&
-      (items >= MIN_PICTURE_ITEMS ||
+      (items >= (this.isSlow ? MIN_REUSED_ITEMS : MIN_PICTURE_ITEMS) ||
         painted.labels.length >= MIN_PICTURE_LABELS)
     this.lastNativePaint = {
       snapshot,
@@ -1116,6 +1127,13 @@ export class SlimCanvasGraphRenderer<
         )
       const arrows = snapshot.displayDetail?.arrows ?? true
       const painter = new CanvasItemPainter(context)
+      /** Nothing changes how a single edge is painted. */
+      const isPlain =
+        scene !== null &&
+        scene.crossingDisplays.size === 0 &&
+        !flowDots?.size &&
+        !styles &&
+        !visuals?.edges.size
       if (moved)
         tools!.drawMovedEdges(
           painter,
@@ -1134,15 +1152,41 @@ export class SlimCanvasGraphRenderer<
             scene === null ||
             scene.edgeBounds.shows(index, width, height, flow ? 6 : 0)
           ) {
+            const place = scene?.geometries.placeOf(edge.key)
+            if (isPlain && scene!.geometries.isLine(place!)) {
+              const { style } = edge
+              if (!style.visible || style.opacity <= 0) return
+              const { lines } = scene!.geometries
+              const at = place! * 4
+              const heads = scene!.edgeMarkers.headsWith(place!)
+              if (
+                (heads
+                  ? style.strokeWidth <= MAX_UNTRIMMED_STROKE
+                  : !scene!.edgeMarkers.hasAt(place!)) &&
+                painter.line(
+                  style,
+                  style.strokeWidth,
+                  lines[at],
+                  lines[at + 1],
+                  lines[at + 2],
+                  lines[at + 3]
+                )
+              ) {
+                if (heads) painter.head(heads, place! * 6)
+                return
+              }
+            }
             this.drawEdge(
               painter,
               edge,
-              geometries.get(edge.key),
+              place === undefined
+                ? geometries.get(edge.key)
+                : scene!.geometries.at(place),
               arrows,
               visuals,
-              scene
-                ? (scene.edgeMarkers.get(edge.key) ?? NO_MARKERS)
-                : undefined,
+              place === undefined
+                ? undefined
+                : (scene!.edgeMarkers.at(place) ?? NO_MARKERS),
               scene?.crossingDisplays.get(edge.key),
               flowDots?.get(edge.key),
               styles?.edges.get(edge.key)?.stroke
@@ -1153,7 +1197,8 @@ export class SlimCanvasGraphRenderer<
 
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
       const project = createScreenProjector(snapshot.viewport)
-      native.nodes.forEach((node, index) => {
+      const nodesNear = area && !visuals ? area.nodesNear(snapshot) : null
+      const drawNode = (node: RenderNode<NodeData>, index: number) => {
         if (!isDue(edgeCount + index)) return
         if (
           (scene !== null && !scene.nodeBounds.shows(index, width, height)) ||
@@ -1161,7 +1206,7 @@ export class SlimCanvasGraphRenderer<
         )
           return
         const center = project(node.position)
-        if (moved) {
+        if (moved && !nodesNear) {
           const bounds =
             this.visuals.paintBoundsOf(visuals, node.key) ??
             nodeScreenBounds(node, center, snapshot.viewport.zoom)
@@ -1177,7 +1222,10 @@ export class SlimCanvasGraphRenderer<
           styles?.nodes.get(node.key),
           snapshot
         )
-      })
+      }
+      if (nodesNear)
+        for (const place of nodesNear) drawNode(native.nodes[place], place)
+      else native.nodes.forEach(drawNode)
       painter.end()
 
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
@@ -1250,6 +1298,27 @@ export class SlimCanvasGraphRenderer<
       places
     )
     painter.end()
+  }
+
+  /** Without a graphics card, even a few thousand items can be slow to paint. */
+  private watchSpeed(
+    last: ViewportState | undefined,
+    next: ViewportState
+  ): void {
+    if (
+      !last ||
+      (last.zoom === next.zoom &&
+        last.center.x === next.center.x &&
+        last.center.y === next.center.y)
+    )
+      return
+    const now = performance.now()
+    const pause = now - this.lastMove
+    this.lastMove = now
+    // A longer pause belongs to the person or the application.
+    if (pause > 250) this.slowFrames = 0
+    else if (pause > SLOW_FRAME_MS) this.slowFrames++
+    this.isSlow = this.slowFrames >= SLOW_FRAMES
   }
 
   getLabelPlacements(): LabelPlacementReport | null {
@@ -1562,8 +1631,13 @@ export class SlimCanvasGraphRenderer<
 
   getItemLabels(item: GraphItemRef): readonly GraphItemLabel[] {
     const paint = this.lastNativePaint
-    return paint && paint.snapshot === this.lastSnapshot
-      ? itemLabels(item, paint.labels, paint.snapshot.viewport)
+    const { lastSnapshot } = this
+    if (!paint || !lastSnapshot) return []
+    if (paint.snapshot === lastSnapshot)
+      return itemLabels(item, paint.labels, lastSnapshot.viewport)
+    const moved = this.viewportRaster?.labelsOf(lastSnapshot)
+    return moved
+      ? itemLabels(item, moved.labels, lastSnapshot.viewport, moved)
       : []
   }
 

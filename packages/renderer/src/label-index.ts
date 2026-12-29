@@ -11,7 +11,8 @@ import { isPlainNodeLabel, readLabelFields } from './label-fields.js'
 import { compareLabelWeights, createLabelWeights } from './label-order.js'
 import { LABEL_FIELDS, type LabelView } from './label-scan.js'
 import { sortManyByWeight } from './many-label-order.js'
-import { recordChanges, type RecordChanges } from './record-changes.js'
+import { rootChanges } from './grown-records.js'
+import type { RecordChanges } from './record-changes.js'
 
 const LABELS_PER_CELL = 32
 const CELL_FIELDS = LABEL_FIELDS + 2
@@ -46,8 +47,8 @@ export class LabelIndex {
   // Per cell: the smallest x and y, then maxima of the label fields.
   private readonly cells: Float64Array
   // One bit per label, which sorts and deduplicates a selection.
-  private readonly bits: Uint32Array
-  private readonly found: Uint32Array
+  private bits: Uint32Array
+  private found: Uint32Array
   /** For each place in the label array, its place by weight, and back. */
   private ranking: {
     readonly edges: object
@@ -145,7 +146,7 @@ export class LabelIndex {
       if (owners[i]) order[--starts[cellOf[i]]] = i
   }
 
-  /** Switches to other arrays with the same base records. */
+  /** Switches to other arrays with the same base records, or more after them. */
   update(
     { changed: labels }: RecordChanges<RenderLabel>,
     { changed: nodes }: RecordChanges<RenderNode>
@@ -162,8 +163,17 @@ export class LabelIndex {
     }
     replaced.clear()
     const places = new Set(labels.keys())
+    let count = this.labels.length
+    for (const at of labels.keys()) count = Math.max(count, at + 1)
+    if (count > this.found.length) {
+      // With room for the next frames of a growing graph.
+      this.found = new Uint32Array(count + 256)
+      this.bits = new Uint32Array((this.found.length + 31) >>> 5)
+    }
     for (const place of nodes.keys())
-      for (const at of this.labelsOf(this.nodes[place].key)) places.add(at)
+      // The labels of an appended node are new themselves.
+      if (place < this.nodes.length)
+        for (const at of this.labelsOf(this.nodes[place].key)) places.add(at)
     for (const at of places) {
       this.blocks?.sizes.fill(0, at * 3, at * 3 + 3)
       const owner = owners[at]
@@ -257,11 +267,11 @@ export class LabelIndex {
     nodes: readonly RenderNode[],
     edges: readonly RenderEdge[]
   ): Uint32Array {
-    const { base } = recordChanges(edges)
+    const { base, changed } = rootChanges(edges)
+    const weighBase = createLabelWeights(this.nodes, base)
     if (this.ranking?.edges !== base) {
-      const weigh = createLabelWeights(this.nodes, edges)
       const places = sortManyByWeight(Array.from(this.labels.keys()), (at) =>
-        weigh(this.labels[at], this.owners[at])
+        weighBase(this.labels[at], this.owners[at])
       )
       const ranks = new Uint32Array(places.length)
       places.forEach((at, rank) => (ranks[at] = rank))
@@ -269,10 +279,18 @@ export class LabelIndex {
     }
     const { ranks, places } = this.ranking
     const weigh = createLabelWeights(nodes, edges)
-    const weighBase = createLabelWeights(this.nodes, edges)
+    const touched = new Set(this.touched)
+    // An edge that changes keeps its nodes, one more counts for both of them.
+    for (const [place, { sourceKey, targetKey }] of changed)
+      if (place >= base.length)
+        for (const key of [sourceKey, targetKey])
+          for (const at of this.labelsOf(key)) touched.add(at)
     const moved = new Set<number>()
-    for (const at of this.touched)
-      if (compareLabelWeights(weigh(labels[at]), weighBase(this.labels[at])))
+    for (const at of touched)
+      if (
+        at >= this.labels.length ||
+        compareLabelWeights(weigh(labels[at]), weighBase(this.labels[at]))
+      )
         moved.add(at)
     const { bits } = this
     const late: number[] = []
@@ -349,8 +367,8 @@ export function labelIndexOf(
   nodes: readonly RenderNode[]
 ): LabelIndex | null {
   if (!arePreparedRecords(labels) || !arePreparedRecords(nodes)) return null
-  const labelChanges = recordChanges(labels)
-  const nodeChanges = recordChanges(nodes)
+  const labelChanges = rootChanges(labels)
+  const nodeChanges = rootChanges(nodes)
   const { base } = labelChanges
   let index = indexes.get(base)
   if (!(index instanceof LabelIndex) || index.nodes !== nodeChanges.base) {

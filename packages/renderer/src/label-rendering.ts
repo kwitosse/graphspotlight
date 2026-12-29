@@ -584,6 +584,14 @@ function renderEdgesByKey<EdgeData>(
 
 const edgeLabelPresence = new WeakMap<object, boolean>()
 
+/** Tells what is known about frozen labels, so that nobody looks at them all. */
+export function rememberEdgeLabels(
+  labels: readonly RenderLabel[],
+  present: boolean
+): void {
+  edgeLabelPresence.set(labels, present)
+}
+
 /** Whether laying out these labels reads edge shapes. Node labels never do. */
 export function labelsUseEdges(
   labels: readonly RenderLabel[],
@@ -1091,18 +1099,14 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     for (const at of active) sort(source[at], at)
   } else source.forEach(sort)
   let queue: ArrayLike<number> = plain
-  if (index)
-    queue = index.byWeight(
-      index.select(view, ordinaryNodes, active, plain),
-      source,
-      snapshot.nodes,
-      snapshot.edges
-    )
+  if (index) queue = index.select(view, ordinaryNodes, active, plain)
   const padding = options.collisionPadding ?? 3
   const ranges = queue.length ? nameRanges() : undefined
-  if (!index && plain.length > 1) {
-    const known = manyLabels?.knownLabelOrder(source, ranges, plain)
+  if (queue.length > 1) {
+    const known = manyLabels?.knownLabelOrder(source, ranges, queue)
     if (known) queue = known
+    else if (index)
+      queue = index.byWeight(queue, source, snapshot.nodes, snapshot.edges)
     else {
       const weigh = createLabelWeights(snapshot.nodes, snapshot.edges)
       queue = sortLabels(plain, (at) => weigh(source[at]))
@@ -1389,7 +1393,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const sizeAt = (at: number): number => {
     const from = at * LABEL_FIELDS
     const known = index?.values
-    if (known && known[from + 2] !== 0)
+    if (known?.[from + 2])
       return known[from + SIZE_FIELD] * Math.max(zoom, known[from + 7])
     const label = source[at]
     const owner =
