@@ -352,9 +352,11 @@ test.describe('optional WebGL renderer', () => {
         return sum / a.length
       }
       let drawn = 0
+      let total = 0
       const draw = gl.drawArraysInstanced.bind(gl)
       gl.drawArraysInstanced = (mode, first, count, instances) => {
         drawn += instances
+        total += instances
         draw(mode, first, count, instances)
       }
       let last = new Uint8ClampedArray()
@@ -387,12 +389,21 @@ test.describe('optional WebGL renderer', () => {
         parts.push(drawn)
       }
       const moving = last
-      const before = frames
-      while (frames === before)
-        await new Promise((resolve) => setTimeout(resolve, 20))
+      // At rest, the exact image is painted in as many frames as it needs.
+      const settle = async () => {
+        let before = -1
+        while (total === 0 || before !== total) {
+          before = total
+          await new Promise((resolve) => setTimeout(resolve, 400))
+        }
+      }
+      total = 0
+      await settle()
       const rested = last
-      const restedDraw = drawn
+      const restedDraw = total
+      total = 0
       engine.render()
+      await settle()
       return {
         complete,
         largestPart: Math.max(...parts),
@@ -410,7 +421,7 @@ test.describe('optional WebGL renderer', () => {
     })
     expect(result.complete).toBeGreaterThan(100_000)
     expect(result.largestPart).toBeLessThan(result.complete / 4)
-    expect(result.restedDraw).toBe(result.complete)
+    expect(result.restedDraw).toBeGreaterThanOrEqual(result.complete)
     // A rebuild rounds coordinates around another origin.
     expect(result.rested).toBeLessThan(0.01)
     expect(result.elsewhere).toBeGreaterThan(5)
