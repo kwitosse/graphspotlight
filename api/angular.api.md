@@ -97,6 +97,40 @@ interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
     }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
 }
 
+// GraphAnnotation
+interface GraphAnnotation {
+    readonly id: string;
+    readonly text: string;
+    readonly anchor: GraphAnnotationAnchor;
+    readonly screenOffset?: ScreenPoint;
+    readonly shape?: GraphAnnotationShape;
+    readonly color?: string;
+    readonly type?: string;
+    readonly author?: string;
+    readonly createdAt?: number;
+    readonly state?: GraphNoteState;
+    readonly collapsed?: boolean;
+}
+
+// GraphAnnotationAnchor
+type GraphAnnotationAnchor = {
+    readonly id: GraphId;
+    readonly type: 'edge' | 'node';
+} | {
+    readonly position: WorldPoint;
+    readonly type: 'world';
+};
+
+// GraphAnnotations
+interface GraphAnnotations {
+    getState(): GraphAnnotationsState;
+    replace(annotations: readonly GraphAnnotation[]): GraphAnnotationsState;
+    upsert(annotation: GraphAnnotation): GraphAnnotationsState;
+    remove(id: string): boolean;
+    subscribe(listener: (state: GraphAnnotationsState) => void): () => void;
+    capture(): GraphAnnotationsDocument;
+}
+
 // GraphCanvasClickEvent
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -1562,6 +1596,143 @@ interface GraphNodeTemplateContext {
     readonly $implicit: GraphNodeContent<any>;
 }
 
+// GraphNoteState
+type GraphNoteState = 'done' | 'open';
+
+// GraphNoteType
+interface GraphNoteType {
+    readonly id: string;
+    readonly name: string;
+    readonly color?: string;
+}
+
+// GraphNotesComponent @experimental
+class GraphNotesComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly notes: import("@angular/core").InputSignal<GraphAnnotations>;
+    readonly types: import("@angular/core").InputSignal<readonly import("@graphspotlight/renderer").GraphNoteType[] | undefined>;
+    readonly author: import("@angular/core").InputSignal<string | undefined>;
+    readonly readOnly: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly defaultState: import("@angular/core").InputSignal<import("@graphspotlight/renderer").GraphNoteState | undefined>;
+    readonly defaultSort: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphNotesSort | undefined>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly formatTime: import("@angular/core").InputSignal<((time: number) => string) | undefined>;
+    readonly layer: import("@angular/core").InputSignal<import("@graphspotlight/renderer").GraphAnnotationLayer | undefined>;
+    readonly labels: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphNotesTexts | undefined>;
+    goTo(id: string): void;
+    add(anchor?: GraphAnnotationAnchor): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphNotesComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphNotesComponent, "graphspotlight-notes", never, {
+        "author": {
+            "alias": "author";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultSort": {
+            "alias": "defaultSort";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultState": {
+            "alias": "defaultState";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "formatTime": {
+            "alias": "formatTime";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "layer": {
+            "alias": "layer";
+            "isSignal": true;
+            "required": false;
+        };
+        "notes": {
+            "alias": "notes";
+            "isSignal": true;
+            "required": true;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "readOnly": {
+            "alias": "readOnly";
+            "isSignal": true;
+            "required": false;
+        };
+        "types": {
+            "alias": "types";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
+// GraphNotesSort
+type GraphNotesSort = 'author' | 'newest' | 'number' | 'type';
+
+// GraphNotesTexts
+interface GraphNotesTexts {
+    readonly title?: string;
+    readonly openCount?: (count: number) => string;
+    readonly add?: string;
+    readonly at?: (name: string) => string;
+    readonly atCenter?: string;
+    readonly text?: string;
+    readonly save?: string;
+    readonly cancel?: string;
+    readonly edit?: string;
+    readonly remove?: string;
+    readonly removed?: string;
+    readonly undo?: string;
+    readonly markDone?: string;
+    readonly reopen?: string;
+    readonly shrink?: string;
+    readonly expand?: string;
+    readonly shrinkAll?: string;
+    readonly expandAll?: string;
+    readonly move?: string;
+    readonly type?: string;
+    readonly allTypes?: string;
+    readonly noType?: string;
+    readonly state?: string;
+    readonly allStates?: string;
+    readonly open?: string;
+    readonly done?: string;
+    readonly sort?: string;
+    readonly sorts?: Readonly<Partial<Record<GraphNotesSort, string>>>;
+    readonly empty?: string;
+    readonly noMatch?: string;
+    readonly hidden?: string;
+    readonly missing?: string;
+    readonly more?: string;
+}
+
 // GraphOwnGroup
 interface GraphOwnGroup {
     readonly id: string;
@@ -2340,6 +2511,9 @@ interface SkippedEdge {
 
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
+
+// createGraphAnnotations
+function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
 
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];

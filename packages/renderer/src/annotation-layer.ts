@@ -33,10 +33,14 @@ import {
 import {
   annotationColor,
   annotationRecord,
+  isNote,
+  noteTypes,
+  numberNotes,
   type GraphAnnotation,
   type GraphAnnotationAnchor,
   type GraphAnnotations,
-  type GraphAnnotationsState
+  type GraphAnnotationsState,
+  type GraphNoteType
 } from './annotations.js'
 
 /** Structural public-view provenance, compatible with engine.viewSnapshot(). */
@@ -129,10 +133,14 @@ export interface ResolvedGraphAnnotation {
   readonly annotation: GraphAnnotation
   readonly status: GraphAnnotationStatus
   readonly anchor: ScreenPoint | null
+  /** Half the size of an anchor node in CSS pixels. Null for other anchors. */
+  readonly anchorExtent: ScreenPoint | null
   readonly center: ScreenPoint | null
   readonly textLayout: LabelTextLayout | null
   /** Null without a shape, or when the ends of an arrow touch. */
   readonly shape: ResolvedGraphAnnotationShape | null
+  /** Whether `center` and `textLayout` are those of a badge. */
+  readonly isBadge: boolean
 }
 export interface GraphAnnotationResolution {
   readonly revision: number
@@ -149,6 +157,15 @@ export interface GraphAnnotationLayer extends CanvasGraphLayer {
    * under the pointer. Null before the first picture.
    */
   getResolution(): GraphAnnotationResolution | null
+  /** The size of the paper that a note gets, in CSS pixels. */
+  measure(annotation: GraphAnnotation): {
+    readonly width: number
+    readonly height: number
+  }
+  /** Shows only some annotations, also in exports. Null shows all of them. */
+  setFilter(filter: ((annotation: GraphAnnotation) => boolean) | null): void
+  /** Puts a frame around one annotation. Null removes it. */
+  setCurrent(id: string | null): void
 }
 const paintOf = (value: unknown) =>
   value === undefined ? undefined : annotationColor(value)
@@ -158,6 +175,12 @@ const ARROW_LENGTH = 11
 const ARROW_HALF_WIDTH = 5
 /** Room between an arrow and the node it points at, in CSS pixels. */
 const ARROW_GAP = 4
+/** Badges are large enough for a finger, together with the gap. */
+const BADGE_SIZE = 24
+const BADGE_GAP = 4
+const LEADER_WIDTH = 1.5
+/** Room between an annotation and the frame that marks it. */
+const FRAME_GAP = 3
 /** Half the length of the line across each end of a distance. */
 const DISTANCE_END = 6
 
@@ -245,7 +268,8 @@ function identity(
 /** The part of a line between two nodes, or null when they touch. */
 function betweenNodes(
   start: { readonly point: ScreenPoint; readonly extent?: ScreenPoint },
-  end: { readonly point: ScreenPoint; readonly extent?: ScreenPoint }
+  end: { readonly point: ScreenPoint; readonly extent?: ScreenPoint },
+  gap = ARROW_GAP
 ): { readonly from: ScreenPoint; readonly to: ScreenPoint } | null {
   const dx = end.point.x - start.point.x
   const dy = end.point.y - start.point.y
@@ -255,7 +279,7 @@ function betweenNodes(
   const inset = (extent: ScreenPoint | undefined) =>
     extent === undefined
       ? 0
-      : ARROW_GAP +
+      : gap +
         Math.min(
           (extent.x * length) / Math.abs(dx),
           (extent.y * length) / Math.abs(dy),
@@ -486,7 +510,7 @@ function createTextMeasure(): GraphAnnotationMeasure {
   return (text, style) => {
     const context = textRuler()
     if (!context) return { width: text.length * style.fontSize * 0.56 }
-    context.font = `normal ${style.fontSize}px ${style.fontFamily}`
+    context.font = `${style.fontWeight} ${style.fontSize}px ${style.fontFamily}`
     context.direction = style.direction ?? 'ltr'
     // As it is drawn: the extents to both sides depend on it.
     context.textAlign = 'center'
@@ -494,12 +518,74 @@ function createTextMeasure(): GraphAnnotationMeasure {
   }
 }
 
+/** The bold line above the text. It has no word that would need translating. */
+const headingOf = (
+  { state }: GraphAnnotation,
+  number?: number,
+  name?: string
+) =>
+  [
+    ...(number === undefined ? [] : [String(number)]),
+    ...(name === undefined ? [] : [name]),
+    ...(state === 'done' ? ['✓'] : [])
+  ].join(' · ')
+
+function layoutPaper(
+  text: string,
+  heading: string,
+  style: ResolvedLabelStyle,
+  measure: GraphAnnotationMeasure
+): LabelTextLayout {
+  const body = layoutLabelText(text, style, (line) => measure(line, style))
+  if (!heading) return body
+  const bold = { ...style, fontWeight: 'bold', maxLines: 1 } as const
+  const top = layoutLabelText(heading, bold, (line) => measure(line, bold))
+  if (text === '') return top
+  // Both blocks have their own padding, and the paper has it only once.
+  const height = top.height + body.height - 2 * (style.backgroundPadding ?? 0)
+  const move = (block: LabelTextLayout, by: number) =>
+    block.lines.map((line) =>
+      Object.freeze({ ...line, baseline: line.baseline + by })
+    )
+  return Object.freeze({
+    ...body,
+    lines: Object.freeze([
+      ...move(top, (top.height - height) / 2),
+      ...move(body, (height - body.height) / 2)
+    ]),
+    width: Math.max(top.width, body.width),
+    height
+  })
+}
+
+function layoutBadge(
+  text: string,
+  style: ResolvedLabelStyle,
+  measure: GraphAnnotationMeasure
+): LabelTextLayout {
+  const bold = {
+    ...style,
+    fontWeight: 'bold',
+    maxLines: 1,
+    backgroundPadding: 0
+  } as const
+  const block = layoutLabelText(text, bold, (line) => measure(line, bold))
+  const height = Math.max(BADGE_SIZE, block.height + 4)
+  return Object.freeze({
+    ...block,
+    width: Math.max(height, block.width + 12),
+    height
+  })
+}
+
 function resolve(
   snapshot: RenderSnapshot,
   context: GraphAnnotationContext,
   state: GraphAnnotationsState,
-  layout: (annotation: GraphAnnotation, text: string) => LabelTextLayout,
-  formatDistance: GraphAnnotationDistanceFormat
+  layoutPaper: (annotation: GraphAnnotation, text: string) => LabelTextLayout,
+  layoutBadge: (annotation: GraphAnnotation, text: string) => LabelTextLayout,
+  formatDistance: GraphAnnotationDistanceFormat,
+  filter: ((annotation: GraphAnnotation) => boolean) | null = null
 ): GraphAnnotationResolution {
   const sourceNodes = new Set(context.source.nodes.map((node) => node.key)),
     sourceEdges = new Set(context.source.edges.map((edge) => edge.key))
@@ -582,106 +668,130 @@ function resolve(
         }
       : { status: 'invalid-geometry', point }
   }
-  const annotations = state.annotations.map(
-    (annotation): ResolvedGraphAnnotation => {
-      const unresolved = (status: GraphAnnotationStatus) =>
-        Object.freeze({
-          annotation,
-          status,
-          anchor: null,
-          center: null,
-          textLayout: null,
-          shape: null
-        })
-      const start = locate(annotation.anchor)
-      if (start.status !== 'visible') return unresolved(start.status)
-      const { point } = start
-      if (point === null || !validPoint(point))
-        return unresolved('invalid-geometry')
-      const { zoom } = snapshot.viewport
-      let shape: ResolvedGraphAnnotationShape | null = null
-      let middle = point
-      let { text } = annotation
-      const drawing = annotation.shape
-      if (drawing?.type === 'box' || drawing?.type === 'ellipse') {
-        const width = drawing.size.width * zoom
-        const height = drawing.size.height * zoom
-        middle = { x: point.x, y: point.y - height / 2 }
-        shape = {
-          type: drawing.type,
-          x: point.x - width / 2,
-          y: middle.y,
-          width,
-          height
-        }
-      } else if (drawing && 'points' in drawing) {
-        const points = drawing.points.map(({ x, y }) =>
-          Object.freeze({ x: point.x + x * zoom, y: point.y + y * zoom })
-        )
-        if (!points.every(validPoint)) return unresolved('invalid-geometry')
-        shape = { type: drawing.type, points: Object.freeze(points) }
-        middle = topOf(points, drawing.type === 'polygon')
-      } else if (drawing) {
-        const end = locate(drawing.to)
-        if (end.status !== 'visible') return unresolved(end.status)
-        if (end.point === null || !validPoint(end.point))
-          return unresolved('invalid-geometry')
-        const isDistance = drawing.type === 'distance'
-        // A distance goes from center to center, because that is what it measures.
-        const ends = isDistance
-          ? { from: Object.freeze(point), to: Object.freeze(end.point) }
-          : betweenNodes(
-              { point, extent: start.extent },
-              { point: end.point, extent: end.extent }
-            )
-        if (isDistance) {
-          const [from, to] = [start.place!, end.place!]
-          const length = Math.hypot(to.x - from.x, to.y - from.y)
-          shape = { type: 'distance', ...ends!, length }
-          const measured = formatDistance({ length, from, to, annotation })
-          text = text ? `${text}\n${measured}` : measured
-        } else shape = ends && { type: 'arrow', ...ends }
-        // An arrow comes out of its text, and between two nodes it carries it.
-        if (start.extent || isDistance) {
-          const [from, to] = ends ? [ends.from, ends.to] : [point, end.point]
-          middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
-        }
-      }
-      const center = {
-        x: middle.x + (annotation.screenOffset?.x ?? 0),
-        y: middle.y + (annotation.screenOffset?.y ?? 0)
-      }
-      if (!validPoint(center)) return unresolved('invalid-geometry')
-      const textLayout = layout(annotation, text)
-      if (
-        !Number.isFinite(textLayout.width) ||
-        !Number.isFinite(textLayout.height) ||
-        textLayout.width > 1e6 ||
-        textLayout.height > 1e6
-      )
-        return unresolved('invalid-geometry')
-      const { left, top, right, bottom } = annotationExtent(
-        center,
-        textLayout,
-        shape
-      )
-      const status =
-        right < 0 ||
-        bottom < 0 ||
-        left > snapshot.viewport.width ||
-        top > snapshot.viewport.height
-          ? 'offscreen'
-          : 'visible'
-      return Object.freeze({
+  const numbers = numberNotes(state.annotations)
+  /** Where the next badge at the same place goes. */
+  const nextBadges = new Map<string, number>()
+  const shown = filter ? state.annotations.filter(filter) : state.annotations
+  const annotations = shown.map((annotation): ResolvedGraphAnnotation => {
+    const unresolved = (status: GraphAnnotationStatus) =>
+      Object.freeze({
         annotation,
         status,
-        anchor: Object.freeze({ ...point }),
-        center: Object.freeze(center),
-        textLayout,
-        shape: shape && Object.freeze(shape)
+        anchor: null,
+        anchorExtent: null,
+        center: null,
+        textLayout: null,
+        shape: null,
+        isBadge: false
       })
+    const start = locate(annotation.anchor)
+    if (start.status !== 'visible') return unresolved(start.status)
+    const { point } = start
+    if (point === null || !validPoint(point))
+      return unresolved('invalid-geometry')
+    const { zoom } = snapshot.viewport
+    let shape: ResolvedGraphAnnotationShape | null = null
+    let middle = point
+    let { text } = annotation
+    const drawing = annotation.shape
+    if (drawing?.type === 'box' || drawing?.type === 'ellipse') {
+      const width = drawing.size.width * zoom
+      const height = drawing.size.height * zoom
+      middle = { x: point.x, y: point.y - height / 2 }
+      shape = {
+        type: drawing.type,
+        x: point.x - width / 2,
+        y: middle.y,
+        width,
+        height
+      }
+    } else if (drawing && 'points' in drawing) {
+      const points = drawing.points.map(({ x, y }) =>
+        Object.freeze({ x: point.x + x * zoom, y: point.y + y * zoom })
+      )
+      if (!points.every(validPoint)) return unresolved('invalid-geometry')
+      shape = { type: drawing.type, points: Object.freeze(points) }
+      middle = topOf(points, drawing.type === 'polygon')
+    } else if (drawing) {
+      const end = locate(drawing.to)
+      if (end.status !== 'visible') return unresolved(end.status)
+      if (end.point === null || !validPoint(end.point))
+        return unresolved('invalid-geometry')
+      const isDistance = drawing.type === 'distance'
+      // A distance goes from center to center, because that is what it measures.
+      const ends = isDistance
+        ? { from: Object.freeze(point), to: Object.freeze(end.point) }
+        : betweenNodes(
+            { point, extent: start.extent },
+            { point: end.point, extent: end.extent }
+          )
+      if (isDistance) {
+        const [from, to] = [start.place!, end.place!]
+        const length = Math.hypot(to.x - from.x, to.y - from.y)
+        shape = { type: 'distance', ...ends!, length }
+        const measured = formatDistance({ length, from, to, annotation })
+        text = text ? `${text}\n${measured}` : measured
+      } else shape = ends && { type: 'arrow', ...ends }
+      // An arrow comes out of its text, and between two nodes it carries it.
+      if (start.extent || isDistance) {
+        const [from, to] = ends ? [ends.from, ends.to] : [point, end.point]
+        middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+      }
     }
-  )
+    const isBadge = annotation.collapsed === true && isNote(annotation)
+    const textLayout = isBadge
+      ? layoutBadge(
+          annotation,
+          `${numbers.get(annotation.id)}${annotation.state === 'done' ? ' ✓' : ''}`
+        )
+      : layoutPaper(annotation, text)
+    let center: ScreenPoint
+    if (isBadge && !drawing) {
+      // The badges of a node sit side by side at its corner.
+      const place = JSON.stringify(annotation.anchor)
+      const before = nextBadges.get(place)
+      const left = before ?? -textLayout.width / 2
+      nextBadges.set(place, left + textLayout.width + BADGE_GAP)
+      center = {
+        x: point.x + (start.extent?.x ?? 0) + left + textLayout.width / 2,
+        y: point.y - (start.extent?.y ?? 0)
+      }
+    } else
+      center = {
+        x: middle.x + (isBadge ? 0 : (annotation.screenOffset?.x ?? 0)),
+        y: middle.y + (isBadge ? 0 : (annotation.screenOffset?.y ?? 0))
+      }
+    if (!validPoint(center)) return unresolved('invalid-geometry')
+    if (
+      !Number.isFinite(textLayout.width) ||
+      !Number.isFinite(textLayout.height) ||
+      textLayout.width > 1e6 ||
+      textLayout.height > 1e6
+    )
+      return unresolved('invalid-geometry')
+    const { left, top, right, bottom } = annotationExtent(
+      center,
+      textLayout,
+      shape
+    )
+    const status =
+      right < 0 ||
+      bottom < 0 ||
+      left > snapshot.viewport.width ||
+      top > snapshot.viewport.height
+        ? 'offscreen'
+        : 'visible'
+    return Object.freeze({
+      annotation,
+      status,
+      anchor: Object.freeze({ ...point }),
+      anchorExtent: start.extent ? Object.freeze(start.extent) : null,
+      center: Object.freeze(center),
+      textLayout,
+      shape: shape && Object.freeze(shape),
+      isBadge
+    })
+  })
   return Object.freeze({
     revision: state.revision,
     sourceVersion: context.source.version,
@@ -708,8 +818,9 @@ export function resolveGraphAnnotations(
     snapshot,
     context,
     state,
-    (_, text) =>
-      layoutLabelText(text, style, (line) => measureText(line, style)),
+    (annotation, text) =>
+      layoutPaper(text, headingOf(annotation), style, measureText),
+    (_, text) => layoutBadge(text, style, measureText),
     formatDistance
   )
 }
@@ -735,6 +846,17 @@ export function createGraphAnnotationLayer(options: {
    * map, calculate the distance from both places.
    */
   readonly formatDistance?: GraphAnnotationDistanceFormat
+  /** The types that annotations name in `type`. */
+  readonly types?: readonly GraphNoteType[]
+  /**
+   * Shows the number of each note above its text, as in the list of `GraphNotes`.
+   * Badges always show it. Defaults to false.
+   */
+  readonly numbers?: boolean
+  /**
+   * Draws a line from each note to its node, edge or place. Defaults to false.
+   */
+  readonly leaders?: boolean
 }): GraphAnnotationLayer {
   const style = labelStyle(options.style)
   const shapeColor = options.style?.shapeColor ?? SHAPE_COLOR
@@ -752,11 +874,20 @@ export function createGraphAnnotationLayer(options: {
     )
   const { registry, sourceContext, measureText = createTextMeasure() } = options
   const { formatDistance = formatLength } = options
+  const types = noteTypes(options.types)
+  const colorOf = ({ color, type }: GraphAnnotation) =>
+    color ?? types.get(type ?? '')?.color
+  let filter: ((annotation: GraphAnnotation) => boolean) | null = null
+  let current: string | null = null
   let cache = new Map<string, { text: string; layout: LabelTextLayout }>(),
     measuredFonts = fontVersion(),
     drawn: GraphAnnotationResolution | null = null,
     disposed = false
   const invalidators = new Set<() => void>()
+  const fullHeading = (annotation: GraphAnnotation, number?: number) =>
+    isNote(annotation)
+      ? headingOf(annotation, number, types.get(annotation.type ?? '')?.name)
+      : ''
   const resolution = (snapshot: RenderSnapshot) => {
     if (disposed) throw new Error('Annotation layer is disposed.')
     if (measuredFonts !== fontVersion()) {
@@ -769,34 +900,117 @@ export function createGraphAnnotationLayer(options: {
     const ids = new Set(state.annotations.map((annotation) => annotation.id))
     for (const id of capturedCache.keys())
       if (!ids.has(id)) capturedCache.delete(id)
+    const numbers = options.numbers ? numberNotes(state.annotations) : undefined
+    const keep = (id: string, text: string, layout: () => LabelTextLayout) => {
+      let value = capturedCache.get(id)
+      if (!value || value.text !== text) {
+        value = { text, layout: layout() }
+        capturedCache.set(id, value)
+      }
+      return value.layout
+    }
     return resolve(
       snapshot,
       context,
       state,
       (annotation, text) => {
-        let value = capturedCache.get(annotation.id)
-        if (!value || value.text !== text) {
-          value = {
-            text,
-            layout: layoutLabelText(text, style, (line) =>
-              measureText(line, style)
-            )
-          }
-          capturedCache.set(annotation.id, value)
-        }
-        return value.layout
+        const heading = fullHeading(annotation, numbers?.get(annotation.id))
+        return keep(annotation.id, `${heading}\0${text}`, () =>
+          layoutPaper(text, heading, style, measureText)
+        )
       },
-      formatDistance
+      (annotation, text) =>
+        keep(annotation.id, `badge\0${text}`, () =>
+          layoutBadge(text, style, measureText)
+        ),
+      formatDistance,
+      filter
     )
   }
   /** Shapes keep the paper of the layer below their text. */
-  const paper = ({ shape, color }: GraphAnnotation) => {
-    if (shape || color === undefined)
+  const paper = (annotation: GraphAnnotation, isBadge: boolean) => {
+    const color = colorOf(annotation)
+    if ((annotation.shape && !isBadge) || color === undefined)
       return { fill: style.backgroundFill!, ink: style.fill }
     return { fill: color, ink: readableInk(parseOpaqueColor(color)) }
   }
-  const hasText = ({ shape, text }: GraphAnnotation) =>
-    !shape || shape.type === 'distance' || text !== ''
+  /** From a paper to its owner, or nothing when they touch. */
+  const leader = (item: ResolvedGraphAnnotation, { theme }: RenderSnapshot) => {
+    const { anchor: point, anchorExtent, center, textLayout, annotation } = item
+    if (!options.leaders || item.isBadge || annotation.shape) return null
+    const line = betweenNodes(
+      {
+        point: center!,
+        extent: { x: textLayout!.width / 2, y: textLayout!.height / 2 }
+      },
+      {
+        point: point!,
+        ...(anchorExtent && { extent: anchorExtent })
+      },
+      0
+    )
+    return line && { ...line, color: colorOf(annotation) ?? theme.edge.stroke }
+  }
+  /** Everything of an annotation but its text, for the Canvas and the SVG alike. */
+  const boxes = (item: ResolvedGraphAnnotation, frameColor: string) => {
+    const { x, y } = item.center!
+    const { width, height } = item.textLayout!
+    const { fill, ink } = paper(item.annotation, item.isBadge)
+    const around = (gap: number) => ({
+      type: 'rect' as const,
+      x: x - width / 2 - gap,
+      y: y - height / 2 - gap,
+      width: width + 2 * gap,
+      height: height + 2 * gap,
+      ...(item.isBadge && { rx: height / 2 + gap })
+    })
+    return [
+      { ...around(0), fill },
+      // A badge often lies on a node of the same color.
+      ...(item.isBadge
+        ? [{ ...around(0), fill: 'none', stroke: ink, strokeWidth: 1.5 }]
+        : []),
+      ...(item.annotation.id === current
+        ? [
+            {
+              ...around(FRAME_GAP),
+              fill: 'none',
+              stroke: frameColor,
+              strokeWidth: SHAPE_WIDTH
+            }
+          ]
+        : [])
+    ]
+  }
+  /** The first line is bold when it is the heading. */
+  const isBold = (item: ResolvedGraphAnnotation, index: number) =>
+    item.isBadge || (index === 0 && hasHeading(item.annotation))
+  const hasHeading = (annotation: GraphAnnotation) =>
+    isNote(annotation) &&
+    (options.numbers === true ||
+      annotation.state === 'done' ||
+      types.has(annotation.type ?? ''))
+  /** Nothing covers the current one. */
+  const currentLast = ({ annotations }: GraphAnnotationResolution) => {
+    const own = annotations.filter(
+      ({ annotation }) => annotation.id === current
+    )
+    return own.length === 0
+      ? annotations
+      : [...annotations.filter((item) => !own.includes(item)), ...own]
+  }
+  const hasText = (annotation: GraphAnnotation) =>
+    isNote(annotation) || annotation.shape!.type === 'distance'
+  const invalidateAll = (message: string) => {
+    const errors: unknown[] = []
+    for (const invalidate of [...invalidators])
+      try {
+        invalidate()
+      } catch (error) {
+        errors.push(error)
+      }
+    if (errors.length) throw new AggregateError(errors, message)
+  }
   const roomOf = (layer: GraphLayerContext) =>
     resolution(layer.snapshot).annotations.flatMap((item) => {
       if (item.status !== 'visible' && item.status !== 'offscreen') return []
@@ -859,57 +1073,82 @@ export function createGraphAnnotationLayer(options: {
     },
     draw(context: CanvasRenderingContext2D, layer: GraphLayerContext) {
       const report = (drawn = resolution(layer.snapshot))
-      context.font = `normal ${style.fontSize}px ${style.fontFamily}`
+      const fontOf = (weight: string) =>
+        `${weight} ${style.fontSize}px ${style.fontFamily}`
       context.textAlign = 'center'
       context.textBaseline = 'alphabetic'
       context.direction = style.direction ?? 'ltr'
       context.globalAlpha = 1
-      for (const item of report.annotations) {
+      for (const item of currentLast(report)) {
         if (item.status !== 'visible') continue
         const center = item.center!,
           block = item.textLayout!
         if (item.shape)
-          drawShape(context, item.shape, item.annotation.color ?? shapeColor)
+          drawShape(context, item.shape, colorOf(item.annotation) ?? shapeColor)
         if (!hasText(item.annotation)) continue
-        const { fill, ink } = paper(item.annotation)
-        context.fillStyle = fill
-        context.fillRect(
-          center.x - block.width / 2,
-          center.y - block.height / 2,
-          block.width,
-          block.height
-        )
-        context.fillStyle = ink
-        for (const line of block.lines)
+        const line = leader(item, layer.snapshot)
+        if (line) {
+          context.beginPath()
+          context.moveTo(line.from.x, line.from.y)
+          context.lineTo(line.to.x, line.to.y)
+          context.strokeStyle = line.color
+          context.lineWidth = LEADER_WIDTH
+          context.stroke()
+        }
+        for (const box of boxes(item, layer.snapshot.theme.label.fill)) {
+          context.fillStyle = box.fill
+          if (!('stroke' in box) && !box.rx) {
+            context.fillRect(box.x, box.y, box.width, box.height)
+            continue
+          }
+          context.beginPath()
+          context.roundRect(box.x, box.y, box.width, box.height, box.rx ?? 0)
+          if ('stroke' in box) {
+            context.strokeStyle = box.stroke
+            context.lineWidth = box.strokeWidth
+            context.stroke()
+          } else context.fill()
+        }
+        context.fillStyle = paper(item.annotation, item.isBadge).ink
+        block.lines.forEach((line, index) => {
+          context.font = fontOf(isBold(item, index) ? 'bold' : 'normal')
           context.fillText(
             line.text,
             center.x + line.x,
             center.y + line.baseline
           )
+        })
       }
     },
     svg(context: GraphLayerContext) {
       const report = resolution(context.snapshot),
         primitives: GraphSvgPrimitive[] = []
-      for (const item of report.annotations) {
+      for (const item of currentLast(report)) {
         if (item.status !== 'visible') continue
         const center = item.center!,
           block = item.textLayout!
         if (item.shape)
           primitives.push(
-            ...shapePrimitives(item.shape, item.annotation.color ?? shapeColor)
+            ...shapePrimitives(
+              item.shape,
+              colorOf(item.annotation) ?? shapeColor
+            )
           )
         if (!hasText(item.annotation)) continue
-        const { fill, ink } = paper(item.annotation)
-        primitives.push({
-          type: 'rect',
-          x: center.x - block.width / 2,
-          y: center.y - block.height / 2,
-          width: block.width,
-          height: block.height,
-          fill
-        })
-        for (const line of block.lines)
+        const line = leader(item, context.snapshot)
+        if (line)
+          primitives.push({
+            type: 'line',
+            x1: line.from.x,
+            y1: line.from.y,
+            x2: line.to.x,
+            y2: line.to.y,
+            stroke: line.color,
+            strokeWidth: LEADER_WIDTH
+          })
+        primitives.push(...boxes(item, context.snapshot.theme.label.fill))
+        const { ink } = paper(item.annotation, item.isBadge)
+        block.lines.forEach((line, index) => {
           primitives.push({
             type: 'text',
             x: center.x + line.x,
@@ -918,9 +1157,11 @@ export function createGraphAnnotationLayer(options: {
             fill: ink,
             fontSize: style.fontSize,
             fontFamily: style.fontFamily,
+            ...(isBold(item, index) && { fontWeight: 700 }),
             textAnchor: 'middle',
             direction: block.direction
           })
+        })
       }
       return Object.freeze(
         primitives.map((primitive) => Object.freeze(primitive))
@@ -929,17 +1170,30 @@ export function createGraphAnnotationLayer(options: {
     invalidateMeasurements() {
       if (disposed) throw new Error('Annotation layer is disposed.')
       cache = new Map()
-      const errors: unknown[] = []
-      for (const invalidate of [...invalidators])
-        try {
-          invalidate()
-        } catch (error) {
-          errors.push(error)
-        }
-      if (errors.length)
-        throw new AggregateError(errors, 'Annotation invalidation failed.')
+      invalidateAll('Annotation invalidation failed.')
+    },
+    setFilter(next: ((annotation: GraphAnnotation) => boolean) | null) {
+      if (next === filter) return
+      filter = next
+      invalidateAll('The annotations could not be drawn again.')
+    },
+    setCurrent(id: string | null) {
+      if (id === current) return
+      current = id
+      invalidateAll('The annotations could not be drawn again.')
     },
     getResolution: () => drawn,
+    measure(annotation: GraphAnnotation) {
+      // Its number is not known yet.
+      const number = options.numbers ? 88 : undefined
+      const { width, height } = layoutPaper(
+        annotation.text,
+        fullHeading(annotation, number),
+        style,
+        measureText
+      )
+      return { width, height }
+    },
     dispose() {
       disposed = true
       drawn = null
