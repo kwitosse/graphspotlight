@@ -195,6 +195,19 @@ object loads the data and runs the layout again. If data arrives in steps, set
 [`graphUpdatePolicy="preserve"`](./common-tasks.md#load-more-data-without-moving-the-graph),
 so known nodes stay where they are.
 
+## What moves while the camera moves
+
+The Canvas renderer does not draw a large graph again for every frame of a pan or
+zoom. From 10,000 nodes and edges or 2,000 visible labels on, it moves a picture
+of the graph that reaches a little beyond the page. Text and lines scale with the
+picture and are sharp again as soon as the camera rests for a moment. On a
+computer that is too slow to paint this larger picture, every frame is drawn as
+before. You do not have to turn anything on.
+
+Hovering, selecting and changing a few items repaints only the parts of the page
+that changed. Drawings of your own can
+[take part in this](../concepts/custom-canvas-visuals.md).
+
 ## Try the WebGL renderer
 
 `@graphspotlight/renderer-webgl` draws nodes and edges on the GPU. It is

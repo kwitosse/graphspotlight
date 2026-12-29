@@ -29,19 +29,23 @@ What runs where:
   `CanvasGraphRenderer`. Export renders the snapshot on Canvas rather than
   copying pixels from the WebGL framebuffer.
 - **Canvas fallback:** without WebGL2, after initialization failure or context
-  loss, or for a frame with visible dashed strokes, Canvas paints the whole frame.
+  loss, or for a frame with drawings that WebGL cannot show, Canvas paints the whole frame.
   `renderer.getFrameReport()` and `onBackendChange` say which backend painted
   and why. After successful WebGL context recovery, a frame with an
   unsupported feature still uses Canvas. WebGL resumes on a supported frame.
 
 Icons, images and badges from node styles are drawn on the GPU with their nodes.
-With reduced display detail, very close up, or with more than 4,000 different
+With reduced display detail, very close up, or with more than 16,000 different
 pictures, they are drawn on the label overlay, above all nodes.
 
-Use `CanvasGraphRenderer` for custom Canvas visuals,
-renderer layers, edge flow, style transitions and crossing jumps. The WebGL
-wrapper has no options for these features, even in a Canvas fallback frame. If
-you pass `visuals`, it warns once in the console.
+Dashes, your own node drawings and edges with `createCanvasEdgePatternVisual`
+are drawn on the GPU as well. Pass `visuals` as for `CanvasGraphRenderer`, and
+see [your own drawings with WebGL](../../docs/guides/gpu.md#your-own-drawings-with-webgl)
+for the limits. Other edge drawings and moving ones need Canvas for the whole
+frame.
+
+Use `CanvasGraphRenderer` for renderer layers, edge flow, style transitions and crossing jumps. The WebGL
+wrapper has no options for these features, even in a Canvas fallback frame.
 Neither renderer offers built-in temporal label fading. Static label alpha and
 detail-driven label visibility are supported on both paths.
 

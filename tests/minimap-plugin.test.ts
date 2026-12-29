@@ -479,6 +479,39 @@ describe('scoped minimap plugin', () => {
     engine.destroy()
     expect(externalContainer!.children).toEqual([preserved])
   })
+  it('draws a large new graph in the frame after the graph itself', () => {
+    const { engine, handle, canvas, flushFrame } = setup()
+    const frames: (() => void)[] = []
+    Object.assign(
+      (canvas().ownerDocument as unknown as DocumentMock).defaultView,
+      { requestAnimationFrame: (next: () => void) => frames.push(next) }
+    )
+    const load = (count: number) => {
+      engine.loadGraph({
+        nodes: Array.from({ length: count }, (_, id) => ({
+          id,
+          position: { x: id % 50, y: Math.floor(id / 50) }
+        }))
+      })
+      engine.render()
+    }
+    load(20)
+    expect(canvas().dataset.nodeCount).toBe('20')
+    load(3_000)
+    load(3_001)
+    expect(canvas().dataset.nodeCount).toBe('20')
+    expect(frames).toHaveLength(1)
+    frames.pop()!()
+    expect(canvas().dataset.nodeCount).toBe('3001')
+    // Only the camera moved.
+    engine.setViewport({ center: { x: 5, y: 5 } })
+    flushFrame()
+    expect(frames).toHaveLength(0)
+    load(3_000)
+    handle.dispose()
+    expect(() => frames.pop()!()).not.toThrow()
+    engine.destroy()
+  })
   it('draws visible snapshots and responds to keyboard, pointer navigation and resize', () => {
     const { engine, handle, host, canvas } = setup(),
       surface = canvas()

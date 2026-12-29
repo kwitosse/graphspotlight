@@ -8,9 +8,8 @@ Entry point: @experimental
 
 ```ts
 // CreateGraphRendererOptions @experimental
-interface CreateGraphRendererOptions<NodeData = unknown, EdgeData = unknown> extends WebGLGraphRendererOptions {
+interface CreateGraphRendererOptions<NodeData = unknown, EdgeData = unknown> extends WebGLGraphRendererOptions<NodeData, EdgeData> {
     readonly renderer?: GraphRendererPreference;
-    readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
 }
 
 // GraphRendererBackend @experimental
@@ -47,10 +46,12 @@ interface WebGLFrameReport {
 
 // WebGLGraphRenderer @experimental
 class WebGLGraphRenderer<NodeData = unknown, EdgeData = unknown> implements GraphRenderer<NodeData, EdgeData> {
-    constructor(options?: WebGLGraphRendererOptions);
+    constructor(options?: WebGLGraphRendererOptions<NodeData, EdgeData>);
     get backend(): GraphRendererBackend;
     getFrameReport(): WebGLFrameReport | null;
     setInvalidationHandler(handler: (() => void) | null): void;
+    setVisuals(visuals: CanvasVisualsOptions<NodeData, EdgeData>): void;
+    invalidateVisuals(): void;
     setBackdrop(backdrop: GraphBackdrop | null): void;
     invalidateLabels(): void;
     mount(container: HTMLElement): void;
@@ -67,17 +68,18 @@ class WebGLGraphRenderer<NodeData = unknown, EdgeData = unknown> implements Grap
 }
 
 // WebGLGraphRendererOptions @experimental
-interface WebGLGraphRendererOptions {
+interface WebGLGraphRendererOptions<NodeData = unknown, EdgeData = unknown> {
     readonly pixelRatio?: () => number;
     readonly labels?: AutomaticLabelOptions;
     readonly worldEdgeStroke?: WorldStrokeOptions;
     readonly images?: CanvasImageCache;
+    readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
     readonly onBackendChange?: (report: WebGLFrameReport) => void;
     readonly disableWebGL?: boolean;
 }
 
 // WebGLUnsupportedFeature @experimental
-type WebGLUnsupportedFeature = 'edge-dash';
+type WebGLUnsupportedFeature = 'custom-visual' | 'edge-dash';
 
 // createGraphRenderer @experimental
 function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(options?: CreateGraphRendererOptions<NodeData, EdgeData>): GraphRenderer<NodeData, EdgeData>;
