@@ -848,13 +848,14 @@ export class HierarchicalLayout<
               ranked.node(key).rank = plan.rankOf.get(nodeOf.get(key)!) ?? 0
           else yield* rankInTurns(ranked, rankRules)
         },
-        order: (ranked) =>
+        order: (ranked, tree) =>
           orderRanks(
             ranked,
             inputIndex,
             previousPlace,
             orderRules || undefined,
-            plan && ((key) => pinPlaces.has(nodeOf.get(key)!))
+            plan && ((key) => pinPlaces.has(nodeOf.get(key)!)),
+            tree
           ),
         place:
           wished &&

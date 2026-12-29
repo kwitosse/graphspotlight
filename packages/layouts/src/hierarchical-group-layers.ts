@@ -45,9 +45,10 @@ interface Way<Node> {
 }
 
 export interface GroupLayerOptions {
-  readonly tree: GroupBranch
   /** The key of a node in the tree. */
   readonly nodeKey: (key: string) => string
+  /** Whether `order` already is the best one, for the nodes of all ranks. */
+  readonly isOrdered?: boolean
   readonly nodeGap: number
   readonly edgeGap: number
   /** The sides of a group across the ranks. */
@@ -59,8 +60,15 @@ export interface GroupLayerOptions {
   readonly order?: readonly (readonly string[])[] | undefined
 }
 
+/** Which group every node and every place of an edge belongs to. */
+export interface GroupOwners {
+  /** The space around all groups comes first, and inner groups after outer. */
+  readonly branches: readonly Branch[]
+  readonly owner: readonly Branch[]
+}
+
 /** An open group, or the space around all groups. */
-interface Branch {
+export interface Branch {
   readonly group: GroupBranch
   readonly parent: Branch | undefined
   readonly depth: number
@@ -69,6 +77,9 @@ interface Branch {
   last: number
   units: Unit[]
 }
+
+/** A number to place, with half its width, first with the gap beside it. */
+type Place = readonly [number: number, room: number, half: number]
 
 /**
  * What has one place among its neighbors in all ranks: a node, a whole group,
@@ -85,24 +96,13 @@ interface Unit {
   at: number
 }
 
-/**
- * Orders the nodes of every rank and places them across, so that every open
- * group gets a box of its own.
- *
- * A group, a node and the way of an edge past others count as one unit each.
- * The units of a group have one order for all ranks, so nothing changes sides
- * with a group that it passes, and no edge has to run through a foreign one.
- * Moving one unit after another to its best place removes crossings ("Global
- * sifting" by Bachmaier, Brunner and Gleißner). The places across are then as
- * close as the order allows, with the sides of the groups as items of their own.
- */
-export function* placeGroups<Node extends Item>(
+/** Sorts nodes and places of edges into groups. */
+export function findOwners<Node extends Item>(
   nodes: readonly Node[],
-  links: readonly Link<Node>[],
   ways: readonly Way<Node>[],
-  options: GroupLayerOptions
-): Work {
-  const { tree, nodeKey, previousPlace, guessedPlaces } = options
+  tree: GroupBranch,
+  nodeKey: (key: string) => string
+): GroupOwners {
   const count = nodes.length
   const indexes = new Map(nodes.map((node, index) => [node, index]))
   const rankCount =
@@ -170,14 +170,44 @@ export function* placeGroups<Node extends Item>(
       owner[indexes.get(place)!] = isEntering ? entering : leaving
     }
   }
-  if (isDue()) yield
-
   function common(a: Branch, b: Branch): Branch {
     while (a !== b)
       if (a.depth >= b.depth) a = a.parent!
       else b = b.parent!
     return a
   }
+  return { branches, owner }
+}
+
+/**
+ * Orders the nodes of every rank and places them across, so that every open
+ * group gets a box of its own.
+ *
+ * A group, a node and the way of an edge past others count as one unit each.
+ * The units of a group have one order for all ranks, so nothing changes sides
+ * with a group that it passes, and no edge has to run through a foreign one.
+ * Moving one unit after another to its best place removes crossings ("Global
+ * sifting" by Bachmaier, Brunner and Gleißner). The places across are then as
+ * close as the order allows, with the sides of the groups as items of their own.
+ */
+export function* placeGroups<Node extends Item>(
+  nodes: readonly Node[],
+  links: readonly Link<Node>[],
+  ways: readonly Way<Node>[],
+  owners: GroupOwners,
+  options: GroupLayerOptions
+): Work {
+  const { nodeKey, previousPlace, guessedPlaces } = options
+  const { branches, owner } = owners
+  const root = branches[0]
+  const count = nodes.length
+  const indexes = new Map(nodes.map((node, index) => [node, index]))
+  const rankCount = root.last + 1
+  const byKey = new Map(
+    nodes.flatMap((node, index) =>
+      node.isDummy ? [] : [[nodeKey(node.key), index] as const]
+    )
+  )
 
   /** Neighbors in the rank before and after, with the weight of the edge. */
   const above = nodes.map((): number[] => [])
@@ -192,9 +222,11 @@ export function* placeGroups<Node extends Item>(
   const sizes = new Array<number>(rankCount).fill(0)
   for (const { rank } of nodes) sizes[rank] += 1
   const start = Float64Array.from(nodes, ({ key, rank, order }) =>
-    guessedPlaces
-      ? (guessedPlaces.get(key) ?? Number.MAX_SAFE_INTEGER)
-      : (order + 0.5) / sizes[rank]
+    options.isOrdered
+      ? order
+      : guessedPlaces
+        ? (guessedPlaces.get(key) ?? Number.MAX_SAFE_INTEGER)
+        : (order + 0.5) / sizes[rank]
   )
   const unitOf = new Map<Branch | number, Unit>()
   const createUnit = (of: Branch | number, items: readonly number[]): Unit => {
@@ -216,7 +248,9 @@ export function* placeGroups<Node extends Item>(
     if (typeof of === 'number') {
       for (const item of items)
         unit.cells[nodes[item].rank - unit.first].push(item)
-      unit.at = mean(items.map((item) => start[item]))
+      unit.at = options.isOrdered
+        ? start[items[0]]
+        : mean(items.map((item) => start[item]))
       if (previousPlace) unit.known = previousPlace(nodes[of].key)
     }
     return unit
@@ -244,7 +278,9 @@ export function* placeGroups<Node extends Item>(
     const own = units.filter(
       ({ of }) => typeof of !== 'number' || !nodes[of].isDummy
     )
-    unit.at = unit.known ?? mean(own.map(({ at }) => at))
+    unit.at = options.isOrdered
+      ? units.reduce((least, { at }) => Math.min(least, at), Infinity)
+      : (unit.known ?? mean(own.map(({ at }) => at)))
     branch.parent?.units.push(unit)
   }
   if (isDue()) yield
@@ -412,7 +448,11 @@ export function* placeGroups<Node extends Item>(
     return most
   }
 
-  for (let round = 0; round < MAX_ROUNDS && work < MAX_WORK; round += 1) {
+  for (
+    let round = 0;
+    !options.isOrdered && round < MAX_ROUNDS && work < MAX_WORK;
+    round += 1
+  ) {
     let gain = 0
     for (const { units } of branches)
       for (const unit of [...units].sort((a, b) => a.first - b.first)) {
@@ -427,58 +467,66 @@ export function* placeGroups<Node extends Item>(
   collect(root)
 
   for (const rank of ranks) rank.forEach((item, at) => (nodes[item].order = at))
-  yield* placeAcrossGroups()
+  // First with every long edge as one straight piece, which is quick. From
+  // there, it takes few steps until each of its places is where it is best.
+  /** The sides of the groups after the first time. */
+  let sides = new Float64Array(0)
+  yield* placeAcrossGroups(true)
+  yield* placeAcrossGroups(false)
 
-  function* placeAcrossGroups(): Work {
+  function* placeAcrossGroups(isStiff: boolean): Work {
     const [low, high] = options.sides
-    const gaps: TightenGap[] = []
     const boxes = branches.filter((branch) => branch !== root)
+    // A long edge has the same neighbors on its whole way, so it can stay
+    // straight as one. Each node, place and side of a group gets a number.
+    const numberOf = new Int32Array(count)
+    let total = 0
+    for (const { units } of branches)
+      for (const { of, cells } of units) {
+        if (typeof of !== 'number') continue
+        cells.forEach(([item], at) => {
+          if (at === 0 || !isStiff) total += 1
+          numberOf[item] = total - 1
+        })
+      }
     const sideOf = new Map(
-      boxes.map((branch, index) => [branch, count + 2 * index])
+      boxes.map((branch, index) => [branch, total + 2 * index])
     )
-    const total = count + 2 * boxes.length
+    total += 2 * boxes.length
+    /** The same two are neighbors in many ranks. The widest gap counts. */
+    const widest = new Map<number, number>()
+    const addGap = (left: number, right: number, distance: number): void => {
+      const pair = left * total + right
+      widest.set(pair, Math.max(widest.get(pair) ?? 0, distance))
+    }
     const half = (item: number) => nodes[item].width / 2
     const gapOf = (item: number) =>
       (nodes[item].isDummy ? options.edgeGap : options.nodeGap) / 2
     for (const branch of branches) {
       const box = sideOf.get(branch)
       const { padding } = branch.group
-      const last = new Array<[number, number] | undefined>(rankCount)
+      const last = new Array<Place | undefined>(rankCount)
       for (const unit of branch.units)
         for (let rank = unit.first; rank <= unit.last; rank += 1) {
-          let from: [number, number]
-          let to: [number, number]
+          let from: Place
+          let to: Place
           if (typeof unit.of === 'number') {
             const item = unit.cells[rank - unit.first][0]
-            from = to = [item, half(item) + gapOf(item)]
+            const number = numberOf[item]
+            from = to = [number, half(item) + gapOf(item), half(item)]
           } else {
             const inner = sideOf.get(unit.of)!
-            from = [inner, BOX_GAP / 2]
-            to = [inner + 1, BOX_GAP / 2]
+            from = [inner, BOX_GAP / 2, 0]
+            to = [inner + 1, BOX_GAP / 2, 0]
           }
           const before = last[rank]
-          if (before)
-            gaps.push({
-              left: before[0],
-              right: from[0],
-              distance: before[1] + from[1]
-            })
-          else if (box !== undefined)
-            gaps.push({
-              left: box,
-              right: from[0],
-              distance: typeof unit.of === 'number' ? half(from[0]) : 0
-            })
+          if (before) addGap(before[0], from[0], before[1] + from[1])
+          else if (box !== undefined) addGap(box, from[0], from[2])
           last[rank] = to
         }
       if (box === undefined) continue
       last.forEach((item) => {
-        if (item)
-          gaps.push({
-            left: item[0],
-            right: box + 1,
-            distance: item[0] < count ? half(item[0]) : 0
-          })
+        if (item) addGap(item[0], box + 1, item[2])
       })
       // The box is measured from all nodes in it, not from the boxes inside.
       unitOf.get(branch)!.cells.forEach((cell) => {
@@ -486,28 +534,32 @@ export function* placeGroups<Node extends Item>(
         own.forEach((item, at) => {
           const { room } = nodes[item]
           if (at === 0 || room)
-            gaps.push({
-              left: box,
-              right: item,
-              distance:
-                half(item) + Math.max(0, padding[low] - (room?.[low] ?? 0))
-            })
+            addGap(
+              box,
+              numberOf[item],
+              half(item) + Math.max(0, padding[low] - (room?.[low] ?? 0))
+            )
           if (at === own.length - 1 || room)
-            gaps.push({
-              left: item,
-              right: box + 1,
-              distance:
-                half(item) + Math.max(0, padding[high] - (room?.[high] ?? 0))
-            })
+            addGap(
+              numberOf[item],
+              box + 1,
+              half(item) + Math.max(0, padding[high] - (room?.[high] ?? 0))
+            )
         })
       })
     }
+    const gaps = Array.from(widest, ([pair, distance]): TightenGap => ({
+      left: Math.floor(pair / total),
+      right: pair % total,
+      distance
+    }))
     const pulls = [
-      ...links.map(({ source, target }) => ({
-        a: indexes.get(source)!,
-        b: indexes.get(target)!,
-        weight: STRAIGHTNESS[Number(source.isDummy) + Number(target.isDummy)]
-      })),
+      ...links.flatMap(({ source, target }) => {
+        const a = numberOf[indexes.get(source)!]
+        const b = numberOf[indexes.get(target)!]
+        const bends = Number(source.isDummy) + Number(target.isDummy)
+        return a === b ? [] : { a, b, weight: STRAIGHTNESS[bends] }
+      }),
       ...boxes.map((branch) => {
         const a = sideOf.get(branch)!
         return { a, b: a + 1, weight: GROUP_PULL }
@@ -526,10 +578,15 @@ export function* placeGroups<Node extends Item>(
       pulls.push({ a: 0, b: item, weight: PART_PULL })
     }
     if (isDue()) yield
-    const x = middlePlaces(total, gaps)
+    const x = isStiff ? middlePlaces(total, gaps) : new Float64Array(total)
+    if (!isStiff) {
+      nodes.forEach((node, index) => (x[numberOf[index]] = node.x))
+      sides.forEach((side, at) => (x[total - sides.length + at] = side))
+    }
     if (isDue()) yield
     yield* tighten({ count: total, links: pulls, gaps }, x)
-    nodes.forEach((node, index) => (node.x = x[index]))
+    nodes.forEach((node, index) => (node.x = x[numberOf[index]]))
+    sides = x.slice(total - 2 * boxes.length)
   }
 }
 
