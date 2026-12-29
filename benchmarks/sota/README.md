@@ -138,4 +138,5 @@ node benchmarks/sota/compare.mjs base.json head.json
 
 This fails when a value that is the same on every computer gets more than 5 %
 worse, or a time more than 25 %. Pull requests run it with both versions on the
-same machine. For a time closer than that, use a quiet computer.
+same machine. For a time closer than that, use a quiet computer. If a package
+has to grow by more, `ACCEPTED` in `compare.mjs` names its new size and why.

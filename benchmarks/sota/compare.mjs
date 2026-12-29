@@ -9,6 +9,14 @@ import process from 'node:process'
 import { format } from './report.mjs'
 
 const LIMITS = { exact: 0.05, measured: 0.25 }
+/**
+ * Values that may grow by more than that, up to this number, because the growth
+ * was worth it. Say why, and remove the line once it is part of the base.
+ */
+const ACCEPTED = {
+  // Graphs with a million nodes stay fluent (#645).
+  'size · download · graphspotlight · package renderer-webgl': 53
+}
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
   ms: 1.5,
@@ -44,11 +52,16 @@ const [base, head] = process.argv.slice(2, 4).map((list) => {
 
 const worse = []
 const better = []
+const accepted = []
 for (const [key, { value, unit, exact }] of head) {
   const before = base.get(key)?.value
   if (before === undefined) continue
   const difference = value - before
   if (Math.abs(difference) <= SMALLEST[unit]) continue
+  if (difference > 0 && value <= ACCEPTED[key]) {
+    accepted.push([key, before, value, unit, difference / before])
+    continue
+  }
   const share = before === 0 ? Infinity : difference / before
   if (share > LIMITS[exact ? 'exact' : 'measured'])
     worse.push([key, before, value, unit, share])
@@ -70,6 +83,7 @@ process.stdout.write(
   `## Benchmarks\n\nCompared ${head.size} values.\n\n` +
     `### Worse: ${worse.length}\n\n${worse.length ? HEAD + table(worse) : ''}\n\n` +
     `### Better: ${better.length}\n\n${better.length ? HEAD + table(better) : ''}\n` +
+    (accepted.length ? `\n### Accepted\n\n${HEAD + table(accepted)}\n` : '') +
     (missing.length ? `\n### Missing\n\n${missing.join('\n')}\n` : '')
 )
 if (worse.length > 0 || missing.length > 0) process.exitCode = 1

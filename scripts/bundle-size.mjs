@@ -22,8 +22,8 @@ const REACT = ['react', 'react-dom', 'react/jsx-runtime']
 
 /** Largest first download in KB (1,000 bytes). */
 export const LIMITS = {
-  Graph: { vite: 194.5, esbuild: 199.5 },
-  SlimGraph: { vite: 182.5, esbuild: 187.5 }
+  Graph: { vite: 196, esbuild: 201 },
+  SlimGraph: { vite: 183.5, esbuild: 188.5 }
 }
 
 const gzipKB = (contents) => gzipSync(contents, { level: 9 }).length / 1000

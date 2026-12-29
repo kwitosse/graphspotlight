@@ -67,6 +67,54 @@ describe('raw graph normalization', () => {
     })
   })
 
+  it('copies attributes that several items share', () => {
+    const shared = { team: 'data' }
+    const other = { team: 'web' }
+    const store = createGraphStore({
+      nodes: [
+        { id: 'a', attributes: shared },
+        { id: 'b', attributes: shared },
+        { id: 'c' },
+        { id: 'd', attributes: other }
+      ],
+      edges: [
+        { id: 'ab', source: 'a', target: 'b', attributes: other },
+        { id: 'bc', source: 'b', target: 'c', attributes: shared }
+      ]
+    })
+    shared.team = 'changed'
+    other.team = 'changed'
+
+    expect(store.getNodes().map(({ attributes }) => attributes.team)).toEqual([
+      'data',
+      'data',
+      undefined,
+      'web'
+    ])
+    expect(store.getEdges().map(({ attributes }) => attributes.team)).toEqual([
+      'web',
+      'data'
+    ])
+    expect(
+      store.getNodes().every((node) => Object.isFrozen(node.attributes))
+    ).toBe(true)
+  })
+
+  it('still names every item with the same invalid attributes', () => {
+    const attributes = { when: () => 1 } as never
+    const error = expectGraphError(
+      () =>
+        createGraphStore({
+          nodes: [
+            { id: 'a', attributes },
+            { id: 'b', attributes }
+          ]
+        }),
+      []
+    )
+    expect(error.issues.map(({ itemId }) => itemId)).toEqual(['a', 'b'])
+  })
+
   it('preserves deterministic node and edge order', () => {
     const store = createGraphStore({
       nodes: [{ id: 'b' }, { id: 'a' }, { id: 'c' }],

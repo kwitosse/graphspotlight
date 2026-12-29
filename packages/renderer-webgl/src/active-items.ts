@@ -32,6 +32,14 @@ export class ActiveItems {
     return this.nodes.size + this.edges.size
   }
 
+  nodePlaces(): Iterable<number> {
+    return this.nodes.keys()
+  }
+
+  edgePlaces(): Iterable<number> {
+    return this.edges.keys()
+  }
+
   clear(): void {
     this.nodes.clear()
     this.edges.clear()
