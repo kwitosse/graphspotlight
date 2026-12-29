@@ -212,7 +212,7 @@ export function* untangle({
     if (piece.crossings === 0 || room <= 0 || tries <= 0) break
     if (piece.nodes.some((node) => moved.has(node))) continue
     tries--
-    if (tries % TRIES_PER_TURN === 0) yield
+    if (branches || tries % TRIES_PER_TURN === 0) yield
     const { nodes, anchor, root } = piece
     for (const link of piece.links) grid.remove(link)
     // Otherwise a branch would make way for its own earlier place.

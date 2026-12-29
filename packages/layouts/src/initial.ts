@@ -71,6 +71,8 @@ const MIN_TICKS = 8
 const ITEMS_PER_TURN = 8192
 /** Beyond this size, a faster method with other results takes over. */
 const LARGE_NODE_COUNT = 2000
+/** A graph with fewer links per node than this is close to a tree. */
+const TREE_DENSITY = 1.1
 /** Larger trees start from merged neighbors, which takes less time. */
 const FULL_TREE_NODES = 5000
 /** The neighbors of such a node would start on top of each other. */
@@ -591,8 +593,13 @@ function* arrange(
           : (part, neighbors, x, y) => unfold(part, neighbors, x, y, usual)
       )
 
-  const isNew = !placed && !previous && pins.size === 0
-  if (isNew) yield* turnBranchesOf(start, links, radii, usual, false)
+  // Between many circles, turned branches cross as many lines as before.
+  const turnsBranches =
+    !placed &&
+    !previous &&
+    pins.size === 0 &&
+    links.length < nodes.length * TREE_DENSITY
+  if (turnsBranches) yield* turnBranchesOf(start, links, radii, usual, false)
   const center = pins.size > 0 ? moveToPins(start, pins, placed) : ORIGIN
   // The other nodes have to find their way around the pinned ones.
   const settles = !placed && pins.size === 0
@@ -638,7 +645,7 @@ function* arrange(
     yield
   }
   const points = bodies.map(({ x, y }) => ({ x: x!, y: y! }))
-  if (isNew) yield* turnBranchesOf(points, links, radii, usual, true)
+  if (turnsBranches) yield* turnBranchesOf(points, links, radii, usual, true)
   return { points }
 }
 
