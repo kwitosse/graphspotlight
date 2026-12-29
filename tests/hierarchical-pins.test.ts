@@ -7,7 +7,8 @@ import {
   type HierarchicalLayoutDirection,
   type HierarchicalLayoutOptions,
   type LayoutLabelGeometry,
-  type LayoutPins
+  type LayoutPins,
+  type LayoutResult
 } from '@graphspotlight/layouts'
 
 const directions: HierarchicalLayoutDirection[] = ['TB', 'BT', 'LR', 'RL']
@@ -96,6 +97,12 @@ function setUp(
       })
     )
   return { ids, snapshot, arrange, overlaps }
+}
+
+/** The engine refuses a result whose bounds do not agree with their size. */
+function expectExactBounds({ bounds }: LayoutResult) {
+  expect(bounds!.width).toBe(bounds!.maxX - bounds!.minX)
+  expect(bounds!.height).toBe(bounds!.maxY - bounds!.minY)
 }
 
 function createRandom(seed: number) {
@@ -384,6 +391,15 @@ describe('pinned nodes that contradict the layers', () => {
     expect(find({ sameLayer: [['b', 'c']] }, { b: top, a: low })).toHaveLength(
       1
     )
+  })
+
+  it('keep bounds that agree with their size', () => {
+    const random = createRandom(7)
+    const { arrange } = setUp(shop, { direction: 'LR' })
+    for (let run = 0; run < 40; run++)
+      expectExactBounds(
+        arrange({ orders: { x: random() * 900, y: random() * 900 } }).result
+      )
   })
 
   it('need the pins, so that nothing changes without them', () => {

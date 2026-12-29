@@ -176,4 +176,14 @@ describe('disabled items', () => {
     expect(drawn()).toEqual([])
     engine.destroy()
   })
+
+  it('can be removed after the graph', () => {
+    const { engine } = createHotel()
+    const disabled = attachDisabledItems(engine, { node: ({ id }) => id === 2 })
+    engine.destroy()
+    expect(() => {
+      disabled.update({})
+      disabled()
+    }).not.toThrow()
+  })
 })

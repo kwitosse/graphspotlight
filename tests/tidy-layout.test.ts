@@ -109,6 +109,9 @@ describe('createTidyLayout', () => {
       if (spare < 0) expect(left).toBeCloseTo(right)
       else expect(Math.min(left, right)).toBeGreaterThan(-1e-6)
     }
+    // The engine refuses bounds that do not agree with their size.
+    expect(after.bounds!.width).toBe(after.bounds!.maxX - after.bounds!.minX)
+    expect(after.bounds!.height).toBe(after.bounds!.maxY - after.bounds!.minY)
     const ys = after.positions.map(({ position }) => position.y)
     expect(Math.min(...ys)).toBeGreaterThanOrEqual(after.bounds!.minY)
     expect(Math.max(...ys)).toBeLessThanOrEqual(after.bounds!.maxY)

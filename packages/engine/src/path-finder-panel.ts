@@ -391,7 +391,11 @@ export function createPathPanel<NodeData, EdgeData>(
   }
 
   function markPath(): void {
-    if (!path && !connection) return setClearItems(state, 'path', null)
+    if (!path && !connection) {
+      // React removes the engine of a graph before the controls inside it.
+      if (!state.destroyed) setClearItems(state, 'path', null)
+      return
+    }
     const nodes = new Set(path?.nodeKeys ?? connection!.nodeIds.map(String))
     const edges = new Set(path?.steps.flat() ?? connection!.edgeIds.map(String))
     setClearItems(
