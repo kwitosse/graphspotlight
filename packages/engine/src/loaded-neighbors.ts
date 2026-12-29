@@ -303,7 +303,11 @@ export class LoadedNeighbors<N, E> {
     makeRoom: boolean
   ): ReadonlyMap<string, Point> {
     const { engine } = this
-    const source = engine.snapshot()
+    let source = engine.snapshot()
+    const [first, ...others] = source.nodes
+    // No layout runs for a single node. It is drawn at the origin, so it stays.
+    if (first && others.length === 0 && !first.position)
+      source = { ...source, nodes: [{ ...first, position: { x: 0, y: 0 } }] }
     if (
       newNodes.length === 0 ||
       // The first layout is about to place them all.

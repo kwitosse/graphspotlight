@@ -27,7 +27,7 @@ export function mountNumbers(surface: HTMLElement) {
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({
     graph: {
-      nodes: [{ id: '1', label: '1', position: { x: 0, y: 0 } }],
+      nodes: [{ id: '1', label: '1' }],
       edges: []
     },
     renderer

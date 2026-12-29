@@ -25,6 +25,8 @@ test('opens neighbors in parts, closes them and goes back', async ({
     name: 'Show more neighbors: Ada Moreau'
   })
   await expect(more).toHaveText('+51')
+  // Changes in quick succession are one step, so wait until this one counts.
+  await page.waitForTimeout(1_000)
   // The keyboard reaches the button as well.
   await more.press('Enter')
   await expect(more).toHaveText('+39')

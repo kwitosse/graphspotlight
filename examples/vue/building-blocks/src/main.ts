@@ -854,7 +854,12 @@ const NeighborGraph = defineComponent(() => {
     h('h2', 'Open the neighbors of a node'),
     h(
       Graph,
-      { graph: growingTeam, ariaLabel: 'Growing team', class: 'graph' },
+      {
+        graph: growingTeam,
+        ariaLabel: 'Growing team',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
       () => [
         h(GraphExpand, {
           ref: expand,

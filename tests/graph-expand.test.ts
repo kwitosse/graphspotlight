@@ -129,6 +129,22 @@ describe('opening neighbors', () => {
     expect(onOpenedChange).toHaveBeenLastCalledWith([])
   })
 
+  it('starts from a single node without a position', async () => {
+    const { engine } = show(
+      { load: () => people('ada', 1, 3) },
+      { nodes: [{ id: 'ada', label: 'Ada' }], edges: [] }
+    )
+    button('Show neighbors: Ada').click()
+    await settle()
+    expect(placeOf(engine, 'ada')).toEqual({ x: 0, y: 0 })
+    const places = ['ada', 'ada1', 'ada2', 'ada3'].map((id) =>
+      placeOf(engine, id)
+    )
+    for (const [index, { x, y }] of places.entries())
+      for (const other of places.slice(index + 1))
+        expect(Math.hypot(x - other.x, y - other.y)).toBeGreaterThan(40)
+  })
+
   it('loads once and opens again at the same places', async () => {
     const load = vi.fn(() => people('ada', 1, 3))
     const { engine, expand } = show({ load })

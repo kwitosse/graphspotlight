@@ -43,7 +43,8 @@ export function nodeCorner<N, E>(
   if (
     !node.style.visible ||
     node.style.opacity <= 0 ||
-    node.needsLayout ||
+    // Nodes without a place lie on top of each other, but a single one does not.
+    (node.needsLayout && layer.snapshot.nodes.length > 1) ||
     Math.min(extent.x, extent.y) * zoom < MIN_NODE_PIXELS
   )
     return null
