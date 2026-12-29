@@ -48,14 +48,15 @@ each at 25 MiB, total at 200 MiB, ZIP at 64 MiB and manifest at 4 MiB.
   synthetic fixtures. Replace four Storybook icons with the site icon and
   remove four unconfirmed Nunito files and their declarations.
 - The site uses system fonts, so the export refuses every font file.
-- Retain the pinned 264-file attribution inventory, including module lists. Verify all module records against their
+- Retain the pinned 171-file attribution inventory, including module lists. Verify all module records against their
   notices. No rights are inferred for future inputs from passing this test.
 - Two compiled example chunks display paths without private source links.
   Both onboarding HTML and hydration code explain that this preview has no
   public npm install. Corrections match exact known chunks and occurrence counts.
-- Preserve noindex on all 1,724 pages, disallow crawling and set private,
-  no-store. These are not authentication controls. Use 1,720 canonical links
-  excluding 404 pages and Storybook. Correct 3,190 social image tags.
+- A preview keeps noindex on every page, disallows crawling and sets private,
+  no-store. These are not authentication controls. A launch follows
+  [the search rules](SEO.md). Canonical links exclude 404 pages and Storybook.
+  `SOCIAL_TAGS` in `public_export.py` counts the social image tags.
 - [HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)
   serves folder indexes and redirects individual HTML pages to clean paths.
   The nearest 404 page returns 404. MapLibre worker scripts remain JavaScript

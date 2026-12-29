@@ -95,6 +95,19 @@ class CompactTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compact.checked_html(compact.BENCHMARKS, page([]))
 
+    def test_skill_command_is_reviewed_only_in_the_assistant_guide(self):
+        command = (b'<code><span class="line"><span class="c2">npx</span><span class="c3"> skills</span>'
+                   b'<span class="c3"> add</span><span class="c3"> kwitosse/graphspotlight</span></span></code>')
+        chunk = "docs/assets/getting-started_agent-start.md.CvAwhIwe.js"
+        search = "docs/assets/chunks/@localSearchIndexroot.83stHjTJ.js"
+        term = b'}}],["kwitosse",{"2":{"520":1}}]'
+        for name, data in ((compact.AGENT_START, command), (chunk, command), (search, term)):
+            self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(name, data)))
+            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(name, data + data)))
+            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(compact.GUIDE, data)))
+        self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(
+            compact.AGENT_START, command.replace(b"/graphspotlight", b"/other"))))
+
     def test_mask_covers_only_commands_for_published_packages(self):
         for command in (b"npm install @graphspotlight/react @graphspotlight/renderer-webgl</code>",
                         b"npm install --save-exact @graphspotlight/core\n</code>",
@@ -102,13 +115,15 @@ class CompactTests(unittest.TestCase):
                         b"npm install @graphspotlight/core@0.1.0-alpha.3</code>",
                         b"npm install --save-dev --save-exact @graphspotlight/core \\\n  yaml typescript @types/node@24</code>",
                         b"npm install @graphspotlight/export-browser playwright@1.61.1\n</code>",
-                        b"npm install @graphspotlight/react @graphspotlight/adapter-neo4j neo4j-driver</code>"):
+                        b"npm install @graphspotlight/react @graphspotlight/adapter-neo4j neo4j-driver</code>",
+                        b"npm install @graphspotlight/engine @graphspotlight/adapter-maplibre maplibre-gl@6.19.0</code>"):
             self.assertEqual(compact.mask_reviewed("docs/any.html", command).strip(), b"</code>")
         for command in (b"npm install @graphspotlight/unknown</code>", b"npm install @graphspotlight/reactive</code>",
                         b"npm install @graphspotlight/core@latest</code>",
                         b"npm install @graphspotlight/core@0.1.0-alpha.10</code>",
                         b"npm install @graphspotlight/core other-package</code>",
                         b"npm install @graphspotlight/core neo4j-driver other-package</code>",
+                        b"npm install @graphspotlight/engine maplibre-gl@6.19.0 other-package</code>",
                         b"npm install @graphspotlight/core yaml typescript @types/node@24 other-package</code>",
                         b"npm install @graphspotlight/core\n@graphspotlight/unknown</code>",
                         b"npm install @graphspotlight/core\n@graphspotlight/engine@0.0.1</code>",

@@ -15,13 +15,12 @@ The operator-owned upstream filter must supply these additional inputs.
    `vanilla/THIRD_PARTY_NOTICES.txt` and `vanilla/third-party-modules.json` name
    every package of those pages. `compact.check_shared_notices` pins both files.
    After a dependency change, compare them with the bundles before changing the
-   pins. The profile also pins the number of module entries and notice files.
-   Both still count one notice set per page from before this shared build:
-   review the smaller inventory and renew 292 and 264 with the next release.
+   pins. The profile also requires 270 module entries in all and a reviewed
+   171-file notice inventory.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
    `compact.public_status(original_bytes)`. This checks the reviewed introduction.
-   Keep that route, How it works and the six explicit comparison pages in
+   Keep that route, How it works, the benchmark page and the comparison pages in
    `compact.COMPARE`. Keep all other held pages out. Preserve the reviewed
    citation links in the output, including the Sigma changelog.
 3. Keep the external links listed in `compact.EXTERNAL`. Home links to
@@ -35,16 +34,18 @@ The operator-owned upstream filter must supply these additional inputs.
    links and `compact.mask_reviewed` then exempts only those literal addresses from
    the private-identifier checks. Use both results for scanning
    only. Preserve the actual links in the site. Do not allow an entire GitHub
-   host, account, repository, branch or path prefix. Leave out
-   `docs/getting-started/preview-tarballs.html` and the links to it from the
-   installation guide and the agent quickstart.
+   host, account, repository, branch or path prefix.
+   The guide for coding assistants shows one command with the repository name,
+   `compact.SKILL_COMMAND`.
+   `docs/getting-started/preview-tarballs.html` stays online for its readers, but
+   not in search engines.
 4. Use the source-free Storybook build and its regular
    `scripts/storybook-artifact.mjs` step. The compact profile expects upstream
    fonts already removed. Keep the restricted API index, no raw recipes,
    source panels, source archives, source maps, evidence or coverage files.
    Keep the existing preview stylesheet without rules hiding comparisons or
-   project status. The exporter corrects the Markdown rule for the one approved
-   changelog. Review the synthetic map picture, 13 pinned sample fixtures,
+   project status. The exporter corrects its Markdown rule, so that reviewed links to
+   GitHub stay visible. Review the synthetic map picture, 13 pinned sample fixtures,
    icon replacements and notices as for the original release.
 
 ## npm alpha content

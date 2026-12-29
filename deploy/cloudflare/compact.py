@@ -34,6 +34,7 @@ MIGRATIONS = "docs/migrations/index.html"
 BENCHMARKS = "docs/compare/benchmarks.html"
 FEED = "blog/feed.xml"
 AGENT_GUIDE = "llms-full.txt"
+AGENT_START = "docs/getting-started/agent-start.html"
 HOME = "index.html"
 EXAMPLES = "gallery/index.html"
 STATUS = "docs/project-status.html"
@@ -223,11 +224,11 @@ EXTERNAL = {
             "/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22",
             "/blob/main/CONTRIBUTING.md", "/issues/new/choose", "/security/policy")),
     },
-    ROADMAP: {IDEAS, REPOSITORY + "/issues/384"},
+    ROADMAP: {IDEAS, REPOSITORY + "/issues/384", REPOSITORY + "/issues/647"},
     BENCHMARKS: {REPOSITORY + path for path in (
         "/blob/main/benchmarks/library-comparison/results/2026-12-24-apple-m5.md",
         "/blob/main/benchmarks/sota/README.md",
-        "/blob/main/benchmarks/sota/results/2026-12-28-round-2-cloud.json",
+        "/blob/main/benchmarks/sota/results/2026-12-30-round-5-cloud.json",
         "/blob/main/benchmarks/sota/tasks/layout-libraries.mjs", "/issues")},
     "docs/migrations/gojs.html": {"https://gojs.net/latest/pricing"},
     MIGRATIONS: {REPOSITORY + "/tree/main/examples/migrations"},
@@ -250,10 +251,19 @@ REPOSITORY_LINKS = {
     "docs/getting-started/vue.html": STARTERS,
     "docs/getting-started/svelte.html": STARTERS,
     "docs/getting-started/angular.html": STARTERS,
-    "docs/guides/layouts.html": {REPOSITORY + "/tree/main/examples/performance"},
+    "docs/guides/layouts.html": {REPOSITORY + "/tree/main/examples/performance",
+                                 REPOSITORY + "/blob/main/benchmarks/sota/first-picture/README.md"},
     "docs/guides/layout-guidance.html": {REPOSITORY + "/tree/main/examples/performance"},
     "docs/troubleshooting.html": {REPOSITORY + "/issues"},
+    "docs/guides/other-maps.html": {REPOSITORY + "/blob/main/examples/geo-maplibre/other-maps/" + path
+                                    for path in ("mapbox/mapbox-host.ts", "deckgl/deck-host.ts")},
+    "docs/guides/server-images.html": {REPOSITORY + "/tree/main/examples/server"},
+    "docs/guides/company-questions.html": {REPOSITORY + path for path in (
+        "/blob/main/LICENSE", "/tree/main/release/sbom", "/blob/main/SECURITY.md", "/issues", "/discussions")},
+    "docs/concepts/custom-layers.html": {REPOSITORY + "/tree/main/packages/layer-density#heat-map"},
+    "docs/concepts/wcag.html": {REPOSITORY + "/issues/384"},
     AGENT_GUIDE: STARTERS,
+    AGENT_START: set(),
 }
 # This script repeats the links of the docs footer.
 DOCS_THEME = re.compile(r"docs/assets/chunks/theme\.[\w-]{8}\.js")
@@ -262,6 +272,12 @@ CHUNK_PAGES = {name.removeprefix("docs/").removesuffix(".html").replace("/", "_"
                for name in REPOSITORY_LINKS if name.startswith("docs/")}
 # The repository map opens with a saved map of this repository and names it once per bundle.
 REPO_MAP_SAMPLE = re.compile(r"(?:react/repo-map|blog/demos)/assets/index-[\w-]{8}\.js")
+# The guide for coding assistants shows one command that names the repository. The docs
+# search lists the words of that command, so its index holds the owner's name once.
+SKILL_COMMAND = re.compile(
+    rb'(>npx</span><span class="c\d+"> skills</span><span class="c\d+"> add</span><span class="c\d+"> )'
+    rb"kwitosse/graphspotlight(?=</span></span></code>)")
+DOCS_SEARCH = re.compile(r"docs/assets/chunks/@localSearchIndexroot\.[\w-]{8}\.js")
 PUBLISHED = (
     "adapter-csv", "adapter-diagram", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre",
     "adapter-neo4j", "analytics", "angular", "core", "editing", "engine", "event-timeline", "export-browser", "interactions", "layer-density", "layer-minimap",
@@ -270,11 +286,11 @@ PUBLISHED = (
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"
 SDK_VERSION = rb"(?:@0\.1\.0-alpha\.[1-" + ALPHA_VERSION[-1:] + rb"])?"
 # A complete command that names nothing but published packages and versions. The README
-# diagram tutorial, the headless export guide and the Neo4j guide each add their reviewed packages. A line
+# diagram tutorial, the headless export guide, the Neo4j guide and the MapLibre guide each add their reviewed packages. A line
 # may only wrap after a backslash, and the next line must not look like another package.
 SDK_COMMAND = re.compile(
     rb"npm install(?: --save-(?:exact|dev))*(?:(?:[ \t\\]|(?<=\\)\r?\n|\\n|<br/>)+" + SDK_PACKAGE + SDK_VERSION + rb")+"
-    rb"(?:[ \t\\\r\n]+(?:yaml typescript @types/node@24|playwright@1\.61\.1|neo4j-driver))?"
+    rb"(?:[ \t\\\r\n]+(?:yaml typescript @types/node@24|playwright@1\.61\.1|neo4j-driver|maplibre-gl@6\.19\.0))?"
     rb"(?=\s*</code>|[`\"]|\n(?:```|(?:npm|npx|rm|mkdir) |\s*\n))")
 
 
@@ -287,6 +303,10 @@ def mask_reviewed(name, data, alpha=True):
         data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
     if REPO_MAP_SAMPLE.fullmatch(name):
         data = data.replace(b'"kwitosse/graphspotlight"', b'""', 1)
+    if page == AGENT_START:
+        data = SKILL_COMMAND.sub(rb"\1", data, count=1)
+    if DOCS_SEARCH.fullmatch(name):
+        data = data.replace(b'["kwitosse",{', b'["",{', 1)
     return SDK_COMMAND.sub(b"", data) if alpha else data
 
 
