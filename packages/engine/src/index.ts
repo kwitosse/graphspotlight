@@ -315,6 +315,12 @@ export type {
   GraphPathFinderOptions,
   GraphPathFinderTexts
 } from './graph-path-finder.js'
+export { attachGraphToolbar } from './graph-toolbar.js'
+export type {
+  GraphToolbarHandle,
+  GraphToolbarOptions,
+  GraphToolbarTexts
+} from './graph-toolbar.js'
 export { attachGraphPopover } from './graph-popover.js'
 export type {
   GraphPopoverHandle,

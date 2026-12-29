@@ -64,7 +64,8 @@ export {
   GraphSearch,
   GraphGroupPicker,
   GraphStylePicker,
-  GraphTable
+  GraphTable,
+  GraphToolbar
 } from './explore.js'
 export type {
   GraphChangesProps,
@@ -95,7 +96,8 @@ export type {
   GraphSearchProps,
   GraphGroupPickerProps,
   GraphStylePickerProps,
-  GraphTableProps
+  GraphTableProps,
+  GraphToolbarProps
 } from './explore.js'
 export type { SkippedEdge } from '@graphspotlight/core'
 export {

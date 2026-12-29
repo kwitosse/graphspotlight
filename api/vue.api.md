@@ -2212,11 +2212,11 @@ const GraphPopover: import("vue").DefineComponent<import("vue").ExtractPropTypes
 }>, {
     fields: boolean;
     header: boolean;
-    side: GraphPopoverSide;
+    side: import("packages/engine/src/place-beside.js").GraphSide;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphPopoverSide
-type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
+type GraphPopoverSide = GraphSide;
 
 // GraphRendererFactory @experimental
 type GraphRendererFactory<N = unknown, E = unknown> = () => GraphRenderer<N, E>;
@@ -2790,6 +2790,57 @@ interface GraphTimelineExpose {
     ]): void;
 }
 
+// GraphToolbar
+const GraphToolbar: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    edgeIds: {
+        type: PropType<readonly GraphId[]>;
+    };
+    items: {
+        type: PropType<(items: readonly Item[], engine: Engine) => readonly GraphMenuEntry[]>;
+    };
+    labels: {
+        type: PropType<GraphToolbarTexts>;
+    };
+    nodeIds: {
+        type: PropType<readonly GraphId[]>;
+    };
+    side: {
+        default: string;
+        type: PropType<GraphPopoverSide>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    itemsChange: (_items: readonly Item[]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    edgeIds: {
+        type: PropType<readonly GraphId[]>;
+    };
+    items: {
+        type: PropType<(items: readonly Item[], engine: Engine) => readonly GraphMenuEntry[]>;
+    };
+    labels: {
+        type: PropType<GraphToolbarTexts>;
+    };
+    nodeIds: {
+        type: PropType<readonly GraphId[]>;
+    };
+    side: {
+        default: string;
+        type: PropType<GraphPopoverSide>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onItemsChange?: ((_items: readonly Item[]) => any) | undefined;
+}>, {
+    side: import("packages/engine/src/place-beside.js").GraphSide;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
 // GraphTooltipContent
 type GraphTooltipContent<N = unknown, E = unknown> = (item: GraphTooltipItem<N, E>) => Node | string | null | undefined;
 
@@ -2934,6 +2985,9 @@ type ExpandOptions = GraphExpandOptions<any, any>;
 
 // FilterOptions
 type FilterOptions = GraphFilterOptions<any, any>;
+
+// GraphSide
+type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphSlots
 type GraphSlots = SlotsType<{

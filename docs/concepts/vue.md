@@ -364,6 +364,8 @@ script:
   ref gives `ask()` and `getQuestion()`.
 - `<GraphNotes :notes="notes" />` shows the notes from `createGraphAnnotations()` in the
   graph and in a list. A template ref gives `goTo()` and `add()`.
+- `<GraphToolbar :items="buttons">` shows buttons at everything that is selected, with
+  the same entries as `GraphContextMenu`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.

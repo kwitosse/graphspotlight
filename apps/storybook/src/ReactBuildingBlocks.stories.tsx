@@ -43,6 +43,10 @@ import { mountLakes } from './recipes/engine-narrow-down'
 import engineNarrowDownSource from './recipes/engine-narrow-down?raw'
 import { MoveChecklist } from './recipes/context-menu'
 import contextMenuSource from './recipes/context-menu?raw'
+import { PartyStage, StreetParty } from './recipes/graph-toolbar'
+import toolbarSource from './recipes/graph-toolbar?raw'
+import { mountTram } from './recipes/engine-toolbar'
+import engineToolbarSource from './recipes/engine-toolbar?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
 import { mountNumbers } from './recipes/engine-expand'
@@ -165,6 +169,63 @@ export const ContextMenu = {
       <Source source={contextMenuSource} />
     </Chrome>
   )
+}
+
+export const Toolbar = {
+  name: 'Show a toolbar at the selection',
+  render: () => (
+    <Chrome>
+      <h1>Show a toolbar at the selection</h1>
+      <p>
+        Select a helper or a line between two of them. Shift and a click, or
+        Shift and a drag on the background, add more helpers. The buttons act on
+        all of them. Alt+F10 leads from the graph to the buttons, and Escape
+        leads back. All helpers are invented.
+      </p>
+      <StreetParty />
+      <h2>At items that nobody has selected</h2>
+      <p>
+        In German, with the toolbar below two nodes, until someone presses it.
+      </p>
+      <PartyStage />
+      <Source source={toolbarSource} />
+    </Chrome>
+  )
+}
+
+export const ToolbarWithoutReact = {
+  name: 'Toolbar without React',
+  render: function ToolbarWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const tram = useRef<ReturnType<typeof mountTram>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountTram(surface.current!, setState)
+      tram.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Toolbar without React</h1>
+        <p>
+          Select a tram stop, or several with Shift and a drag, and hide them
+          with the button beside them.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Tram stops"
+          tabIndex={0}
+          style={{ position: 'relative', height: 400 }}
+        />
+        <button type="button" onClick={() => tram.current?.moveBelow()}>
+          Show it below
+        </button>{' '}
+        <output aria-label="Tram state">{state}</output>
+        <Source source={engineToolbarSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const FilterRange = {

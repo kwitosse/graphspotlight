@@ -1762,7 +1762,7 @@ interface GraphPopoverOptions<NodeData = unknown, EdgeData = unknown> extends Pi
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
+type GraphPopoverSide = GraphSide;
 
 // GraphPopoverTexts
 interface GraphPopoverTexts {
@@ -2166,6 +2166,32 @@ interface GraphTimelineTexts {
     readonly time?: string;
     readonly from?: string;
     readonly to?: string;
+}
+
+// GraphToolbarHandle
+interface GraphToolbarHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphToolbarOptions<NodeData, EdgeData>): void;
+}
+
+// GraphToolbarOptions
+interface GraphToolbarOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly items?: (items: readonly GraphItem<NodeData, EdgeData>[], engine: GraphEngine<NodeData, EdgeData>) => readonly GraphMenuEntry[];
+    readonly nodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
+    readonly side?: GraphPopoverSide;
+    readonly labels?: GraphToolbarTexts<NodeData, EdgeData>;
+    readonly onItemsChange?: (items: readonly GraphItem<NodeData, EdgeData>[]) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphToolbarTexts
+interface GraphToolbarTexts<NodeData = unknown, EdgeData = unknown> {
+    readonly toolbar?: (items: readonly GraphItem<NodeData, EdgeData>[]) => string;
+    readonly back?: string;
+    readonly loading?: string;
+    readonly failed?: string;
+    readonly empty?: string;
 }
 
 // GraphTreeBranch
@@ -2948,6 +2974,9 @@ function attachGraphTable<NodeData, EdgeData>(element: HTMLElement, engine: Grap
 // attachGraphTimeline
 function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
 
+// attachGraphToolbar
+function attachGraphToolbar<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphToolbarOptions<NodeData, EdgeData>): GraphToolbarHandle<NodeData, EdgeData>;
+
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
@@ -3141,6 +3170,9 @@ interface GraphMenuRow {
     readonly description?: string;
     readonly disabled?: boolean;
 }
+
+// GraphSide
+type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {

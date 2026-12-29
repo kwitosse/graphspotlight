@@ -25,6 +25,7 @@ you need:
 | `GraphChanges`      | See what is new, gone and different since an older version  |
 | `GraphNotes`        | Write notes, sort them and mark them as done                |
 | `GraphDetails`      | Read the data and the neighbors of the selected node        |
+| `GraphToolbar`      | Act on what is selected with buttons right beside it        |
 | `GraphPopover`      | Read or use your own content right at a node or edge        |
 | `GraphContextMenu`  | Open your entries with a right click or a long press        |
 | `GraphLoading`      | See that a large graph is on its way                        |
@@ -90,7 +91,7 @@ In [Vue](../concepts/vue.md#search-filter-details-and-a-menu) and
 [Svelte](../concepts/svelte-angular.md#search-filter-details-and-a-menu) the
 components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
-`graphspotlight-popover`, `graphspotlight-context-menu`,
+`graphspotlight-popover`, `graphspotlight-toolbar`, `graphspotlight-context-menu`,
 `graphspotlight-neighborhood`, `graphspotlight-expand`, `graphspotlight-style-picker`,
 `graphspotlight-group-picker`, `graphspotlight-hidden-note`, `graphspotlight-path-finder`,
 `graphspotlight-history`, `graphspotlight-description` and `graphspotlight-loading`.
@@ -1322,6 +1323,81 @@ with the next press, and `close()`. `onOpenChange` reports both.
 For an entry that pins a node, see
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">the
 example in Storybook</a>.
+
+## Toolbar at the selection
+
+`GraphToolbar` shows buttons right at a node, an edge or everything that is
+selected. It follows the camera and the nodes, stays inside the graph and keeps off
+the names. `items` gets the selected nodes and edges and returns the same entries as
+for a [context menu](#context-menu):
+
+```tsx
+import {
+  Graph,
+  GraphToolbar,
+  type GraphItem,
+  type GraphMenuEntry
+} from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'plan', label: 'Plan' },
+    { id: 'build', label: 'Build' }
+  ],
+  edges: [{ id: 'next', source: 'plan', target: 'build' }]
+}
+const trash = 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4H5v2h14z'
+
+const buttons = (items: readonly GraphItem[]): GraphMenuEntry[] => [
+  {
+    label: 'State',
+    items: ['Open', 'Done'].map((state) => ({
+      label: state,
+      onSelect: () => console.log(state, items.length)
+    }))
+  },
+  {
+    label: 'Delete',
+    icon: trash,
+    shortcut: 'Delete',
+    danger: true,
+    onSelect: () => console.log('Delete', items)
+  }
+]
+
+export function Tasks() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphToolbar items={buttons} />
+    </Graph>
+  )
+}
+```
+
+<a href="../../storybook/?path=/story/react-building-blocks--toolbar" target="_self">Try
+it in Storybook</a>.
+
+An entry with an icon shows only the icon. Its label, shortcut and `description`
+appear when the mouse rests on it or the keyboard reaches it. An entry with `items`
+opens a menu. `checked` marks a button that is on. Return an empty list when there is
+nothing to do, and the toolbar stays away. To show it for a single node only, return
+`[]` when `items.length` is not 1.
+
+**Keyboard:** Alt+F10 leads from the graph to the buttons, the arrow keys go from one
+to the next, and Escape leads back. Shortcuts also work while the graph has the focus.
+You can give the same entries to a `GraphContextMenu`: a key then runs its entry once.
+
+**Your own content** goes before the buttons:
+`{(items) => <strong>{items.length} selected</strong>}`. In Vue, it is the slot with
+`{ items }`, in Svelte a snippet, and in Angular the content of
+`graphspotlight-toolbar`, with the items from `itemsChange`.
+
+**For items that nobody has selected**, pass `nodeIds`, `edgeIds` or both. An empty list
+closes the toolbar. Shortcuts then only work inside the toolbar.
+
+`side` is the preferred side, `top` by default. A `GraphPopover` for the selected node
+also starts at the top, so give one of them another side. Without a framework, use
+`attachGraphToolbar(element, engine, options)`.
 
 ## Show that a large graph is on its way
 

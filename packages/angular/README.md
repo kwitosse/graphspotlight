@@ -133,7 +133,7 @@ some, and `graphspotlight-style-picker` choose what colors and sizes show.
 `graphspotlight-path-finder` shows how two nodes are connected,
 `graphspotlight-history` goes back and forward through what people did, and
 `graphspotlight-description` shows the graph in words. `graphspotlight-expand` loads the neighbors of a node when someone opens it. `graphspotlight-neighborhood` shows only what is within a few steps of
-a node. `graphspotlight-popover` shows your own content at a node or edge, and
+a node. `graphspotlight-toolbar` shows buttons at everything that is selected. `graphspotlight-popover` shows your own content at a node or edge, and
 `graphspotlight-loading` a sign while the first layout runs. See [search, filter and inspect](../../docs/guides/explore.md).
 
 `ready` supplies the mounted engine. `graphEvent` forwards engine events.

@@ -33,6 +33,7 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  attachGraphToolbar,
   type GraphContextMenuHandle,
   type GraphChangeSet,
   type GraphChangesHandle,
@@ -74,6 +75,7 @@ import {
   type GraphItem,
   type GraphLoadingOptions,
   type GraphLoadingTexts,
+  type GraphMenuEntry as EngineMenuEntry,
   type GraphMenuItem as EngineMenuItem,
   type GraphMenuTarget,
   type GraphNeighborhoodDirection,
@@ -99,7 +101,9 @@ import {
   type GraphSummary,
   type GraphTableOptions,
   type GraphTableSort,
-  type GraphTableTexts
+  type GraphTableTexts,
+  type GraphToolbarOptions,
+  type GraphToolbarTexts
 } from '@graphspotlight/engine'
 import {
   isEmptyElement,
@@ -132,6 +136,7 @@ type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
+type ToolbarOptions = GraphToolbarOptions<any, any>
 type AnalysisOptions = GraphAnalysisOptions<any, any>
 
 const viewProp = {
@@ -1366,6 +1371,84 @@ export const GraphPopover = /* @__PURE__ */ defineComponent({
         // Hidden until it has an item.
         h('div', { ref: host, style: 'display:none' }, [
           h('div', item.value ? slots.default?.({ item: item.value }) : [])
+        ])
+      ])
+  }
+})
+
+/**
+ * A toolbar at everything that is selected, or at the items that `nodeIds` and
+ * `edgeIds` name. It takes the same entries as `GraphContextMenu`, follows its
+ * items, and stays inside the graph. Alt+F10 leads from the graph to it. The slot
+ * gets `items` and comes before the buttons. Put it inside `Graph`. Works with
+ * every renderer.
+ */
+export const GraphToolbar = /* @__PURE__ */ defineComponent({
+  name: 'GraphToolbar',
+  props: {
+    ...viewProp,
+    /**
+     * The buttons for these items, with the same entries as in a context menu. An
+     * entry with an icon shows only the icon and tells its label on hover and
+     * focus. An entry with `items` opens a menu.
+     */
+    items: {
+      type: Function as PropType<
+        (items: readonly Item[], engine: Engine) => readonly GraphMenuEntry[]
+      >
+    },
+    /** An empty list closes the toolbar. Defaults to what is selected. */
+    nodeIds: { type: Array as PropType<readonly GraphId[]> },
+    /** The edges that the toolbar belongs to. */
+    edgeIds: { type: Array as PropType<readonly GraphId[]> },
+    /** The preferred side. Without enough room there, it takes another one. */
+    side: { type: String as PropType<GraphPopoverSide>, default: 'top' },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphToolbarTexts> }
+  },
+  emits: {
+    /** An empty list when the toolbar closes. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    itemsChange: (_items: readonly Item[]) => true
+  },
+  setup(props, { emit, slots }) {
+    const shown = shallowRef<readonly Item[]>([])
+    const { host } = useControl<ToolbarOptions, Handle<ToolbarOptions>>(
+      props,
+      () => {
+        const { items } = props
+        return {
+          items:
+            items &&
+            ((selected, engine) =>
+              mapMenuEntries(items(selected, engine), (item) =>
+                isVNode(item.icon)
+                  ? { ...item, icon: drawVNode(item.icon) }
+                  : item
+              ) as readonly EngineMenuEntry[]),
+          nodeIds: props.nodeIds,
+          edgeIds: props.edgeIds,
+          side: props.side,
+          labels: props.labels,
+          onItemsChange(next) {
+            shown.value = next
+            emit('itemsChange', next)
+          }
+        }
+      },
+      (engine, options, element) => attachGraphToolbar(element, engine, options)
+    )
+    return () =>
+      h('div', [
+        // Hidden until there are items.
+        h('div', { ref: host, style: 'display:none' }, [
+          h(
+            'div',
+            { style: 'display:contents' },
+            shown.value.length > 0
+              ? slots.default?.({ items: shown.value })
+              : []
+          )
         ])
       ])
   }

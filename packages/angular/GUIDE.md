@@ -108,6 +108,10 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
   gets its first layout, add `GraphLoading`. Angular has `graphspotlight-popover`
   and `-loading`.
+- For buttons at the selected nodes or edges, put
+  `GraphToolbar items={(items) => [{ label, icon, onSelect }]}` inside `Graph`. It takes
+  the same entries as `GraphContextMenu`. Do not position buttons yourself. Angular has
+  `graphspotlight-toolbar`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not

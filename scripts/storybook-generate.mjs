@@ -682,6 +682,35 @@ targets.push({
     test: 'context-menu.spec.ts'
   })
 })
+for (const [file, id, title, description, search] of [
+  [
+    'graph-toolbar.tsx',
+    'toolbar',
+    'Show a toolbar at the selection',
+    'Offer buttons right at a node, an edge or everything that is selected.',
+    'GraphToolbar GraphToolbarProps React floating toolbar node toolbar selection toolbar edge toolbar quick actions action bar buttons multi select several nodes nodeIds edgeIds side icon shortcut NodeToolbar React Flow'
+  ],
+  [
+    'engine-toolbar.ts',
+    'toolbar-without-react',
+    'Toolbar without React',
+    'Attach a toolbar to the selection with an icon and text of your own.',
+    'attachGraphToolbar GraphToolbarOptions GraphToolbarHandle vanilla JavaScript floating toolbar at node selection buttons actions'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-toolbar.spec.ts'
+    })
+  })
 targets.push({
   relative: 'apps/storybook/src/recipes/shared-values.tsx',
   verifyTypeEvidence: true,

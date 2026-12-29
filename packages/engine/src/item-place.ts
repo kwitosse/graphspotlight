@@ -82,6 +82,83 @@ export function getItemPlace<NodeData, EdgeData>(
   return bounds && { bounds, labels: renderer?.getItemLabels?.(item) ?? [] }
 }
 
+/** Labels and edges of more items cost more than they help. */
+const MAX_EXACT_ITEMS = 20
+
+/** A rectangle around all of these boxes, or null without any. */
+export function boxAround(
+  boxes: readonly GraphItemBounds[]
+): GraphItemBounds | null {
+  const [first, ...others] = boxes
+  if (!first) return null
+  let { left, top, right, bottom } = first
+  for (const box of others) {
+    left = Math.min(left, box.left)
+    top = Math.min(top, box.top)
+    right = Math.max(right, box.right)
+    bottom = Math.max(bottom, box.bottom)
+  }
+  return { left, top, right, bottom }
+}
+
+/**
+ * Finds where several items are together. Nodes decide, and edges only when no
+ * node is among the items. It remembers the records, because a moving camera
+ * asks for every frame.
+ */
+export function createItemsPlace<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): (items: readonly GraphItemRef[]) => GraphItemPlace | null {
+  let from: unknown
+  let asked: readonly GraphItemRef[] = []
+  let found: readonly RenderNode[] = []
+
+  return (items) => {
+    if (items.length === 1) return getItemPlace(runtime, items[0]!)
+    if (
+      runtime.destroyed ||
+      runtime.concealment !== null ||
+      runtime.viewRuntime.getState().status === 'stale'
+    )
+      return null
+    const { nodes, viewport } = createPresentationSnapshot(runtime)
+    if (nodes !== from || items !== asked) {
+      from = nodes
+      asked = items
+      const keys = new Set(
+        items.flatMap(({ type, id }) => (type === 'node' ? [String(id)] : []))
+      )
+      found = keys.size
+        ? nodes.filter(
+            ({ key, style }) =>
+              keys.has(key) && style.visible && style.opacity > 0
+          )
+        : []
+    }
+    if (found.length === 0) {
+      const places = items
+        .filter(({ type }) => type === 'edge')
+        .slice(0, MAX_EXACT_ITEMS)
+        .flatMap((item) => getItemPlace(runtime, item) ?? [])
+      const bounds = boxAround(places.map((place) => place.bounds))
+      return (
+        bounds && { bounds, labels: places.flatMap(({ labels }) => labels) }
+      )
+    }
+    const bounds = boxAround(
+      found.flatMap((node) => visibleBox(node, viewport) ?? [])
+    )
+    const labels =
+      found.length > MAX_EXACT_ITEMS
+        ? []
+        : found.flatMap(
+            ({ id }) =>
+              runtime.renderer?.getItemLabels?.({ type: 'node', id }) ?? []
+          )
+    return bounds && { bounds, labels }
+  }
+}
+
 /** The part in view of a node whose renderer does not report what it drew. */
 function visibleBox(
   { position, size, needsLayout }: RenderNode,

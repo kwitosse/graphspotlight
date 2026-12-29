@@ -46,6 +46,7 @@ import {
   GraphStylePickerComponent,
   GraphTableComponent,
   GraphTimelineComponent,
+  GraphToolbarComponent,
   bridgeHiddenNodes,
   type GraphCenterOptions
 } from '@graphspotlight/angular'
@@ -576,6 +577,15 @@ class Example {
     popover.setInput('side', 'bottom')
     popover.setInput('labels', { close: 'Close popover' })
 
+    // Closed as well.
+    const toolbar = outlet.createComponent(GraphToolbarComponent)
+    toolbar.setInput('engine', engine)
+    toolbar.setInput('nodeIds', [])
+    toolbar.setInput('edgeIds', [])
+    toolbar.setInput('side', 'bottom')
+    toolbar.setInput('items', () => [{ label: 'Restart', onSelect() {} }])
+    toolbar.setInput('labels', { back: 'Back to the buttons' })
+
     const finder = outlet.createComponent(GraphPathFinderComponent)
     finder.setInput('engine', engine)
     finder.setInput('sourceId', null)
@@ -676,6 +686,7 @@ class Example {
     const { instance: text } = words
     const { instance: wait } = loading
     const { instance: bubble } = popover
+    const { instance: tools } = toolbar
     const { instance: field } = search
     const { instance: list } = filter
     const { instance: panel } = details
@@ -696,6 +707,9 @@ class Example {
     bubble.itemChange.subscribe((item) => {
       if (item) this.explored.set(`Popover at a ${item.type}`)
     })
+    tools.itemsChange.subscribe((items) =>
+      this.explored.set(`Toolbar at ${items.length} items`)
+    )
     list.rangesChange.subscribe((ranges) =>
       this.explored.set(`Ranges: ${JSON.stringify(ranges)}`)
     )
@@ -757,6 +771,7 @@ class Example {
           focus.engine() === engine &&
           wait.engine() === engine &&
           bubble.engine() === engine &&
+          tools.engine() === engine &&
           undo.engine() === engine &&
           look.engine() === engine &&
           sort.engine() === engine &&
@@ -808,6 +823,9 @@ class Example {
           bubble.header() &&
           bubble.fields() &&
           `${bubble.labels()?.close} at the ${bubble.side()}`,
+        tools.nodeIds()?.length === 0 &&
+          tools.edgeIds()?.length === 0 &&
+          `${tools.labels()?.back} at the ${tools.side()}, ${tools.items()?.([], engine).length} button`,
         `${way.labels()?.title} at ${way.position()}`,
         way.sourceId() === null &&
           way.targetId() === null &&
@@ -894,6 +912,7 @@ class Example {
       () => new GraphGridComponent(),
       () => new GraphNeighborhoodComponent(),
       () => new GraphLoadingComponent(),
+      () => new GraphToolbarComponent(),
       () => new GraphPopoverComponent(),
       () => new GraphHiddenNoteComponent(),
       () => new GraphStylePickerComponent(),
@@ -941,6 +960,8 @@ class Example {
       'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac,
       'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,
       'ɵfac' in GraphLoadingComponent && GraphLoadingComponent.ɵfac,
+      'ɵcmp' in GraphToolbarComponent && GraphToolbarComponent.ɵcmp,
+      'ɵfac' in GraphToolbarComponent && GraphToolbarComponent.ɵfac,
       'ɵcmp' in GraphPopoverComponent && GraphPopoverComponent.ɵcmp,
       'ɵfac' in GraphPopoverComponent && GraphPopoverComponent.ɵfac,
       'ɵcmp' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵcmp,

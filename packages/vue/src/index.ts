@@ -92,7 +92,8 @@ export {
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
-  GraphTable
+  GraphTable,
+  GraphToolbar
 } from './explore.js'
 export type {
   GraphContextMenuExpose,
