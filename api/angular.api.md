@@ -16,7 +16,7 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
 }
 
 // GraphComponent @experimental
-class GraphComponent {
+class GraphComponent implements OnDestroy {
     readonly graph: import("@angular/core").InputSignal<RawGraphInput<any, any>>;
     readonly invalidEdges: import("@angular/core").InputSignal<"error" | "skip">;
     readonly graphUpdatePolicy: import("@angular/core").InputSignal<"preserve" | "relayout">;
@@ -90,6 +90,8 @@ class GraphComponent {
     readonly mountedEngine: import("@angular/core").Signal<GraphEngine<unknown, unknown> | null>;
     constructor();
     centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean;
+    // @internal
+    ngOnDestroy(): void;
     exportImage(options?: GraphImageExportOptions): GraphImageExport | null;
     exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null;
     fitToView(options?: GraphEngineFitOptions): ViewportState | null;
