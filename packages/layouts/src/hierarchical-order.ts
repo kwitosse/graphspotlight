@@ -14,6 +14,12 @@ import {
 } from './hierarchical-rules.js'
 import { isDue, type Work } from './slices.js'
 
+/**
+ * Up to so many nodes and bends, open groups take part in the search. In larger
+ * graphs, more edges would run through foreign groups than with groups that are
+ * put in order after their nodes.
+ */
+const MAX_GROUPED = 3_500
 /** Edge visits that the search may take. This bounds its time on any device. */
 const MAX_WORK = 300_000
 /** Different starts, apart from the order of the input. */
@@ -57,7 +63,7 @@ interface Candidate {
  * For all others, `previousPlace` is just where the search starts.
  *
  * With `tree`, open groups take part in the search, unless there are rules or
- * known places. Returns whether they did. `order` then is one order for the
+ * known places, or the graph is large. Returns whether they did. `order` then is one order for the
  * nodes of all ranks.
  */
 export function* orderRanks(
@@ -165,7 +171,7 @@ export function* orderRanks(
     edges,
     wanted
   })
-  if (isFree && tree) {
+  if (isFree && tree && count <= MAX_GROUPED) {
     const found = yield* findGroupOrder(layers(), tree)
     if (isDue()) yield
     const ranks = Array.from({ length: rankCount }, (): number[] => [])

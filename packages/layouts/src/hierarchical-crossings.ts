@@ -115,8 +115,6 @@ const MAX_COPIED = 20_000
 const LONG_LIST = 64
 /** With open groups, the search with whole groups finds more than new starts. */
 const GROUP_STARTS = 4
-/** Above this many nodes and bends, there are as many starts as without. */
-const GROUP_LARGE_SIZE = 2_000
 const GROUP_FIRST_SHAKES = 20
 const GROUP_SHAKES = 100
 const GROUP_SHAKE_WORK = 600_000
@@ -181,7 +179,7 @@ function* search(
   const crossingsAbove = new Float64Array(rankCount)
   const sums = new Float64Array(size + 1)
   const patience = size > LARGE_SIZE ? LARGE_PATIENCE : PATIENCE
-  const maxStarts = tree && size <= GROUP_LARGE_SIZE ? GROUP_STARTS : MAX_STARTS
+  const maxStarts = tree ? GROUP_STARTS : MAX_STARTS
   let work = 0
   let random = 1
 
