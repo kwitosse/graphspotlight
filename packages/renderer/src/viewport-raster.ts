@@ -157,7 +157,7 @@ export class CanvasViewportRaster {
       isSame(kept.snapshot, next) &&
       // After a zoom, its lines are thicker or thinner than what is shown.
       (kept.frame.style.display !== 'none' ||
-        kept.viewport.zoom === previous.viewport.zoom)
+        Math.abs(previous.viewport.zoom / kept.viewport.zoom - 1) < 0.02)
         ? placeOf(kept, viewport)
         : undefined
     if (!place) {

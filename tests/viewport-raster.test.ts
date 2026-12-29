@@ -193,8 +193,8 @@ describe('a picture that moves with the elements of an app', () => {
     ]) {
       const { moved, viewport } = move(x, y, zoom)
       expect(moved).toBe(true)
-      const [scale, , , , left, top] = canvas().style.transform
-        .slice('matrix('.length, -1)
+      const [scale, , , , left, top] = canvas()
+        .style.transform.slice('matrix('.length, -1)
         .split(',')
         .map(Number)
       const picture = paint.mock.lastCall![1]
