@@ -13,8 +13,6 @@ const MAX_DIGITS = 9
 export class NumberedKeys {
   /** The place of each number plus one, so that 0 means there is none. */
   private readonly places: Int32Array
-  /** Whether each number is higher than the one before. */
-  isRising = true
 
   private constructor(
     private readonly prefix: string,
@@ -30,19 +28,16 @@ export class NumberedKeys {
     const [prefix] = /^.*?(?=\d*$)/s.exec(normalizeGraphId(ids[0]))!
     let low = Infinity
     let high = -1
-    let isRising = true
     for (const id of ids) {
       const number = numberAfter(prefix, id)
       if (number < 0) return undefined
       if (number < low) low = number
       if (number > high) high = number
-      else isRising = false
     }
     const size = high - low + 1
     // A map of all keys takes about 20 bytes for each one.
     if (size > ids.length * 4) return undefined
     const result = new NumberedKeys(prefix, low, size)
-    result.isRising = isRising
     for (let place = 0; place < ids.length; place += 1) {
       const at = numberAfter(prefix, ids[place]) - low
       if (result.places[at] !== 0) return undefined

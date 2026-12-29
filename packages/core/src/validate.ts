@@ -304,10 +304,7 @@ export function readRawGraph<
     target: NodeRecord
   ) => EdgeRecord
 ): {
-  /** Undefined if there was a faster way to find them. */
-  readonly nodes: Map<string, NodeRecord> | undefined
-  /** Whether every node has an id that comes after the one before. */
-  readonly areNodesOrdered: boolean
+  readonly nodes: Map<string, NodeRecord> | NumberedKeys
   /** Undefined if every edge has an id that comes after the one before. */
   readonly edges: Map<string, EdgeRecord> | undefined
 } {
@@ -433,8 +430,7 @@ export function readRawGraph<
     throw new GraphError(issues)
   }
   return {
-    nodes: nodesByKey as Map<string, NodeRecord> | undefined,
-    areNodesOrdered: numbered?.isRising ?? false,
+    nodes: numbered ?? (nodesByKey as Map<string, NodeRecord>),
     edges: edgesByKey as Map<string, EdgeRecord> | undefined
   }
 }
