@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a table, a filter for values and number ranges, hidden nodes with undo, colors by data, details, paths, version changes, a history and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a table, a filter for values and ranges, hidden nodes with undo, colors and groups by data, details, paths, version changes, a history, a menu and questions such as who connects the others to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -8,23 +8,25 @@ description: Add search, a table, a filter for values and number ranges, hidden 
 These parts let people explore a graph without code of your own. Take only those
 you need:
 
-| Part                | What people do with it                                     |
-| ------------------- | ---------------------------------------------------------- |
-| `GraphSearch`       | Type a name and jump to the node                           |
-| `GraphNeighborhood` | See only what is within a few steps of a node              |
-| `GraphExpand`       | Load the neighbors of a node and close them again          |
-| `GraphFilter`       | Switch values in your data off, or keep a range of numbers |
-| `GraphStylePicker`  | Choose what colors and sizes show, with a legend           |
-| `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all   |
-| `GraphPathFinder`   | Pick two or more nodes and see how they are connected      |
-| `GraphHistory`      | Go back and forward through everything they did            |
-| `GraphDescription`  | Read the graph in a few sentences                          |
-| `GraphTable`        | Sort, compare and copy nodes and edges next to the graph   |
-| `GraphChanges`      | See what is new, gone and different since an older version |
-| `GraphDetails`      | Read the data and the neighbors of the selected node       |
-| `GraphPopover`      | Read or use your own content right at a node or edge       |
-| `GraphContextMenu`  | Open your entries with a right click or a long press       |
-| `GraphLoading`      | See that a large graph is on its way                       |
+| Part                | What people do with it                                      |
+| ------------------- | ----------------------------------------------------------- |
+| `GraphSearch`       | Type a name and jump to the node                            |
+| `GraphNeighborhood` | See only what is within a few steps of a node               |
+| `GraphExpand`       | Load the neighbors of a node and close them again           |
+| `GraphFilter`       | Switch values in your data off, or keep a range of numbers  |
+| `GraphStylePicker`  | Choose what colors and sizes show, with a legend            |
+| `GraphGroupPicker`  | Put nodes with the same value into groups                   |
+| `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all    |
+| `GraphPathFinder`   | Pick two or more nodes and see how they are connected       |
+| `GraphHistory`      | Go back and forward through everything they did             |
+| `GraphDescription`  | Read the graph in a few sentences                           |
+| `GraphTable`        | Sort, compare and copy nodes and edges next to the graph    |
+| `GraphAnalysis`     | Ask which nodes connect the others, belong together or more |
+| `GraphChanges`      | See what is new, gone and different since an older version  |
+| `GraphDetails`      | Read the data and the neighbors of the selected node        |
+| `GraphPopover`      | Read or use your own content right at a node or edge        |
+| `GraphContextMenu`  | Open your entries with a right click or a long press        |
+| `GraphLoading`      | See that a large graph is on its way                        |
 
 They work with mouse, touch and keyboard, follow the theme and run with every
 renderer. <a href="../../storybook/?path=/story/react-building-blocks--explore" target="_self">Try
@@ -89,7 +91,7 @@ components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
 `graphspotlight-popover`, `graphspotlight-context-menu`,
 `graphspotlight-neighborhood`, `graphspotlight-expand`, `graphspotlight-style-picker`,
-`graphspotlight-hidden-note`, `graphspotlight-path-finder`,
+`graphspotlight-group-picker`, `graphspotlight-hidden-note`, `graphspotlight-path-finder`,
 `graphspotlight-history`, `graphspotlight-description` and `graphspotlight-loading`.
 
 ## Search
@@ -315,6 +317,89 @@ your own look back. A graph can have one picker. On a phone it covers much of th
 graph, so place it next to the graph there.
 <a href="../../storybook/?path=/story/react-building-blocks--style-picker" target="_self">Try
 the menus in Storybook</a>.
+
+## Group by data or by selection
+
+`GraphGroupPicker` shows a menu with the fields that you offer. A choice puts nodes with
+the same value into one group. A second menu then groups by another field inside of the
+first, such as the city within the team. `None` brings the graph back as it was:
+
+```tsx
+import {
+  getGroupMenuItems,
+  Graph,
+  GraphContextMenu,
+  GraphGroupPicker,
+  GraphHistory,
+  type GraphGroupField
+} from '@graphspotlight/react'
+
+interface Person {
+  team: string
+  city: string
+}
+
+const graph = {
+  nodes: [
+    { id: 'ada', label: 'Ada', data: { team: 'Design', city: 'Oslo' } },
+    { id: 'ben', label: 'Ben', data: { team: 'Design', city: 'Rome' } },
+    { id: 'cleo', label: 'Cleo', data: { team: 'Support', city: 'Rome' } }
+  ],
+  edges: [
+    { id: 'ada-ben', source: 'ada', target: 'ben' },
+    { id: 'ben-cleo', source: 'ben', target: 'cleo' }
+  ]
+}
+// Keep the list outside the component.
+const fields: GraphGroupField<Person>[] = [
+  { label: 'Team', nodeValue: (node) => node.data?.team },
+  { label: 'City', nodeValue: (node) => node.data?.city }
+]
+
+export function Company() {
+  return (
+    <Graph
+      graph={graph}
+      interactive={{ regionSelection: {} }}
+      style={{ height: 480 }}
+    >
+      <GraphGroupPicker fields={fields} />
+      <GraphContextMenu
+        items={(target, engine) => getGroupMenuItems(engine, target)}
+      />
+      <GraphHistory />
+    </Graph>
+  )
+}
+```
+
+`getGroupMenuItems` adds entries to the context menu. They group the selected nodes, name
+a group and take it apart. With `regionSelection`, people hold Shift and draw a frame to
+select several nodes. The entries also work without the picker. The third argument
+translates the texts.
+
+The nodes move to their new places, the selection stays, and `GraphHistory` takes every
+step back. A [saved view](../concepts/saved-views.md) keeps the groups.
+
+| Option             | What it does                                                                  |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `fields`           | What people can group by. Those of a `GraphStylePicker` fit as well.          |
+| `defaultGrouping`  | The first choice, such as `{ groupBy: ['Team'] }`, or one that you stored     |
+| `onGroupingChange` | Reports `{ groupBy, ownGroups, ungrouped, names }` as plain JSON, to store it |
+| `labels`           | Translates the texts                                                          |
+
+- A node without a value stays outside of the groups.
+- Every number or date is a group of its own. Return a range such as `0 to 99` from
+  `nodeValue` instead. `formatValue` changes the name of a group.
+- A choice of a field replaces the `groups` of your app until `None`. Groups from a
+  selection come on top of them.
+- A graph can have one picker. The boxes and closed groups need the Canvas renderer.
+
+In Vue, Svelte and Angular, a ref has `getGrouping()` and `setGrouping()`.
+<a href="../../storybook/?path=/story/react-building-blocks--group-picker" target="_self">Try
+it in Storybook</a>, or
+<a href="../../storybook/?path=/story/react-building-blocks--group-picker-without-react" target="_self">without
+React</a>.
 
 ## Focus on a neighborhood
 
@@ -578,7 +663,7 @@ off, say it in the text next to the graph.
 ## Go back and forward
 
 `GraphHistory` adds two arrows and a list of steps. A step is what a person did: opened a
-group, set a filter, focused on a node, found a path, hid something, selected something
+group, grouped nodes, set a filter, focused on a node, found a path, asked a question, hid something, selected something
 or moved the view.
 
 ```tsx
@@ -592,14 +677,14 @@ Small moves of the camera belong to the step before them. After going back, some
 new replaces the later steps. With the focus on the graph, the keys `<` and `>` do the
 same as the arrows.
 
-| Option            | What it does                                                                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `parts`           | What makes a step: `groups`, `neighbors`, `filter`, `focus`, `path`, `hidden`, `selection` and `camera`. All by default. Read once. |
-| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                                 |
-| `keys`            | `false` turns the two keys off                                                                                                      |
-| `defaultState`    | Steps that you stored                                                                                                               |
-| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                                      |
-| `labels`          | Translates the texts. `step` names a step in your words.                                                                            |
+| Option            | What it does                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parts`           | What makes a step: `groups`, `neighbors`, `grouping`, `filter`, `focus`, `path`, `changes`, `analysis`, `hidden`, `selection` and `camera`. All by default. Read once. |
+| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                                                                    |
+| `keys`            | `false` turns the two keys off                                                                                                                                         |
+| `defaultState`    | Steps that you stored                                                                                                                                                  |
+| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                                                                         |
+| `labels`          | Translates the texts. `step` names a step in your words.                                                                                                               |
 
 If your app keeps the closed groups, the selection or the neighborhood in its own state,
 it hears about each step through the event that it already uses, such as
@@ -859,6 +944,119 @@ const fields = (item: GraphItem<Service>) =>
 <a href="../../storybook/?path=/story/react-building-blocks--changes" target="_self">Try
 it in Storybook</a>.
 
+## Ask questions about the graph
+
+`GraphAnalysis` offers questions in plain words, such as which nodes connect the
+others. The answer colors and sizes the graph. A sentence says what the numbers mean,
+and a list leads to the first ten:
+
+```tsx
+import {
+  createConnectorsQuestion,
+  createGroupsQuestion,
+  createWeakPointsQuestion
+} from '@graphspotlight/analytics'
+import { Graph, GraphAnalysis } from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'ledger', label: 'Ledger' }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-ledger', source: 'orders', target: 'ledger' }
+  ]
+}
+// Keep the list outside the component.
+const questions = [
+  createConnectorsQuestion(),
+  createWeakPointsQuestion(),
+  createGroupsQuestion({ question: 'Which services belong together?' })
+]
+
+export function ServiceMap() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphAnalysis questions={questions} />
+    </Graph>
+  )
+}
+```
+
+People download only the questions that you list. `@graphspotlight/analytics` has eight:
+
+| Function                    | Question                               | What the graph shows                               |
+| --------------------------- | -------------------------------------- | -------------------------------------------------- |
+| `createConnectionsQuestion` | Which nodes have the most connections? | Number of neighbors                                |
+| `createConnectorsQuestion`  | Which nodes connect the others?        | Share of the shortest routes through a node        |
+| `createLinksQuestion`       | Which edges link the groups?           | Share of the shortest routes along an edge         |
+| `createInfluenceQuestion`   | Which nodes are the most influential?  | PageRank, which follows the direction of edges     |
+| `createWeakPointsQuestion`  | Which nodes must not fail?             | How many others lose the rest without a node       |
+| `createCoreQuestion`        | Where is the graph most tightly knit?  | Core number, for up to 100,000 nodes               |
+| `createGroupsQuestion`      | Which nodes belong together?           | Groups with many edges inside and few between them |
+| `createPartsQuestion`       | Is everything connected?               | The separate parts                                 |
+
+`label`, `question` and `meaning` put them in your words or language. The questions about
+influence and groups take a `weight` for each edge.
+
+- **Only what shows counts.** The answer leaves out what a filter, a path or a
+  neighborhood hides or fades, and says so: _Exact · 40 visible of 120 nodes_. It comes
+  anew when the filter or the data changes. If the last run took more than a second,
+  people get a button for that instead.
+- **It says how sure it is.** Routes are counted exactly for up to 2,000 nodes. In larger
+  graphs, they are estimated from 256 nodes, and the panel says _Estimate_. `samples`
+  changes that number.
+- **The page stays usable.** The work runs in short slices, and people can stop it.
+- **It works with the other parts.** With a [style picker](#color-and-size-by-data), the
+  answer is one more entry there, and choices of a person come back afterwards. A
+  [table](#table-next-to-the-graph) gets a column with the numbers, which is also in the
+  CSV file. A [history](#go-back-and-forward) goes back to the last question.
+
+| Option            | What it does                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `questions`       | What people can ask                                                                               |
+| `defaultQuestion` | ID of the question that is answered at first, such as `connectors`                                |
+| `openGroups`      | A press on a node in a closed group opens the group. Otherwise, it leads to the group.            |
+| `zoom`            | Zooms in to at least this value on the way to a single item. Defaults to 1.                       |
+| `onAnswerChange`  | Reports `{ questionId, answer }` with each new answer. Both are null when there is none any more. |
+| `labels`          | Translates the texts of the panel                                                                 |
+
+A ref has `ask(questionId)` and `getQuestion()`, for your own buttons. `ask(null)` takes
+the answer away.
+
+Your own question is an object with a function, which can also ask a server:
+
+```tsx
+import type { GraphAnalysisQuestion } from '@graphspotlight/react'
+
+interface Service {
+  errors: number
+}
+
+const mostErrors: GraphAnalysisQuestion<Service> = {
+  id: 'errors',
+  label: 'Errors',
+  question: 'Where do the most errors happen?',
+  run: (graph) => ({
+    nodeValues: graph.nodes.map(({ id, data }) => [id, data?.errors ?? 0]),
+    meaning: 'The number says how many requests failed today.',
+    certainty: 'exact'
+  })
+}
+```
+
+Give one of `nodeValues`, `edgeValues` and `nodeGroups`. The second argument has a
+`signal` that aborts when a person stops or asks something else. For a function that
+takes long, use [a worker](./analytics.md#run-a-long-analysis-in-a-worker). To style the
+graph with a result in code, see [Analyze dependencies](./analytics.md).
+
+A graph can have one panel. The answer has the ID `analysis:` and the ID of the question
+in the choice that a style picker reports.
+<a href="../../storybook/?path=/story/react-building-blocks--analysis" target="_self">Try
+the questions in Storybook</a>.
+
 ## Details
 
 The panel opens when one node or edge is selected and closes with the selection.
@@ -1094,8 +1292,8 @@ React</a>.
 
 ## Place them yourself
 
-`GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphHiddenNote`, `GraphPathFinder`,
-`GraphHistory`, `GraphChanges` and `GraphDescription` take a corner as
+`GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphHiddenNote`, `GraphPathFinder`,
+`GraphHistory`, `GraphChanges`, `GraphDescription` and `GraphAnalysis` take a corner as
 `position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
 the style `{ zIndex: 102 }`, so that an open list covers the details.
@@ -1109,12 +1307,18 @@ an adapted example</a>.
 
 ```ts
 import {
+  createConnectorsQuestion,
+  createGroupsQuestion
+} from '@graphspotlight/analytics'
+import {
+  attachGraphAnalysis,
   attachGraphChanges,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
   attachGraphExpand,
   attachGraphFilter,
+  attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -1132,9 +1336,11 @@ const filterElement = document.querySelector<HTMLElement>('#filter')!
 const detailsElement = document.querySelector<HTMLElement>('#details')!
 const noteElement = document.querySelector<HTMLElement>('#note')!
 const pickerElement = document.querySelector<HTMLElement>('#picker')!
+const groupElement = document.querySelector<HTMLElement>('#groups')!
 const pathElement = document.querySelector<HTMLElement>('#path')!
 const tableElement = document.querySelector<HTMLElement>('#table')!
 const changesElement = document.querySelector<HTMLElement>('#changes')!
+const analysisElement = document.querySelector<HTMLElement>('#analysis')!
 const historyElement = document.querySelector<HTMLElement>('#history')!
 
 const removeSearch = attachGraphSearch(searchElement, engine)
@@ -1146,11 +1352,17 @@ attachGraphHiddenNote(noteElement, engine)
 attachGraphStylePicker(pickerElement, engine, {
   fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
 })
+attachGraphGroupPicker(groupElement, engine, {
+  fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
+})
 attachGraphPathFinder(pathElement, engine)
 attachGraphHistory(historyElement, engine)
 attachGraphTable(tableElement, engine)
 // Everything that changes from now on.
 attachGraphChanges(changesElement, engine, { before: engine.snapshot() })
+attachGraphAnalysis(analysisElement, engine, {
+  questions: [createConnectorsQuestion(), createGroupsQuestion()]
+})
 // Without an element, only screen readers get the text.
 attachGraphDescription(null, engine)
 attachGraphContextMenu(engine, { items: () => [] })

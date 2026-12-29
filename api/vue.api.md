@@ -381,6 +381,110 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     tooltip: GraphTooltipContent<any, any> | boolean;
 }, GraphSlots, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
+// GraphAnalysis @experimental
+const GraphAnalysis: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultQuestion: {
+        type: PropType<string | null>;
+    };
+    labels: {
+        type: PropType<GraphAnalysisTexts>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    questions: {
+        required: true;
+        type: PropType<AnalysisOptions["questions"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+    zoom: {
+        type: NumberConstructor;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    answerChange: (_change: GraphAnalysisChange) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultQuestion: {
+        type: PropType<string | null>;
+    };
+    labels: {
+        type: PropType<GraphAnalysisTexts>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    questions: {
+        required: true;
+        type: PropType<AnalysisOptions["questions"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+    zoom: {
+        type: NumberConstructor;
+    };
+}>> & Readonly<{
+    onAnswerChange?: ((_change: GraphAnalysisChange) => any) | undefined;
+}>, {
+    openGroups: boolean;
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphAnalysisAnswer
+interface GraphAnalysisAnswer {
+    readonly nodeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly edgeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly nodeGroups?: readonly {
+        readonly name: string;
+        readonly nodeIds: readonly GraphId[];
+    }[];
+    readonly meaning: string;
+    readonly certainty: 'estimated' | 'exact' | 'partial';
+    readonly sampled?: number;
+    readonly formatValue?: (value: number) => string;
+}
+
+// GraphAnalysisChange
+interface GraphAnalysisChange {
+    readonly questionId: string | null;
+    readonly answer: GraphAnalysisAnswer | null;
+}
+
+// GraphAnalysisExpose @experimental
+interface GraphAnalysisExpose {
+    ask(questionId: string | null): void;
+    getQuestion(): string | null;
+}
+
+// GraphAnalysisQuestion
+interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly question: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: {
+        readonly signal: AbortSignal;
+    }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
+}
+
 // GraphCanvasClickEvent @experimental
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -388,6 +492,138 @@ type GraphCanvasClickEvent = GraphPointerEventBase;
 interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
+
+// GraphChangeKind
+type GraphChangeKind = 'added' | 'changed' | 'removed';
+
+// GraphChangeSet
+interface GraphChangeSet {
+    readonly addedNodeIds: readonly GraphId[];
+    readonly removedNodeIds: readonly GraphId[];
+    readonly changedNodeIds: readonly GraphId[];
+    readonly addedEdgeIds: readonly GraphId[];
+    readonly removedEdgeIds: readonly GraphId[];
+    readonly changedEdgeIds: readonly GraphId[];
+}
+
+// GraphChanges @experimental
+const GraphChanges: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    before: {
+        default: undefined;
+        type: PropType<ChangesOptions["before"]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultUnchanged: {
+        type: PropType<ChangesOptions["defaultUnchanged"]>;
+    };
+    defaultVersion: {
+        type: PropType<GraphChangesVersion>;
+    };
+    fields: {
+        type: PropType<ChangesOptions["fields"]>;
+    };
+    formatValue: {
+        type: PropType<ChangesOptions["formatValue"]>;
+    };
+    labels: {
+        type: PropType<GraphChangesTexts>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    changesChange: (_changes: GraphChangeSet | null) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    before: {
+        default: undefined;
+        type: PropType<ChangesOptions["before"]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultUnchanged: {
+        type: PropType<ChangesOptions["defaultUnchanged"]>;
+    };
+    defaultVersion: {
+        type: PropType<GraphChangesVersion>;
+    };
+    fields: {
+        type: PropType<ChangesOptions["fields"]>;
+    };
+    formatValue: {
+        type: PropType<ChangesOptions["formatValue"]>;
+    };
+    labels: {
+        type: PropType<GraphChangesTexts>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onChangesChange?: ((_changes: GraphChangeSet | null) => any) | undefined;
+}>, {
+    before: import("@graphspotlight/core").GraphSnapshot<any, any> | import("@graphspotlight/core").RawGraphInput<any, any> | null | undefined;
+    defaultOpen: boolean;
+    openGroups: boolean;
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphChangesExpose @experimental
+interface GraphChangesExpose {
+    next(): void;
+    previous(): void;
+    setVersion(version: GraphChangesVersion): void;
+}
+
+// GraphChangesTexts
+interface GraphChangesTexts {
+    readonly title?: string;
+    readonly version?: string;
+    readonly before?: string;
+    readonly both?: string;
+    readonly after?: string;
+    readonly added?: string;
+    readonly removed?: string;
+    readonly changed?: string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly count?: (count: number) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly noChanges?: string;
+    readonly unchanged?: string;
+    readonly show?: string;
+    readonly fade?: string;
+    readonly hide?: string;
+    readonly more?: string;
+    readonly hidden?: string;
+    readonly none?: string;
+    readonly field?: (name: string) => string;
+}
+
+// GraphChangesVersion
+type GraphChangesVersion = 'after' | 'before' | 'both';
 
 // GraphConnectNodes
 type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
@@ -912,6 +1148,96 @@ const GraphGrid: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
 }>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
+// GraphGroupField
+interface GraphGroupField<NodeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphGroupMenuTexts
+interface GraphGroupMenuTexts {
+    readonly groupSelected?: (count: number) => string;
+    readonly rename?: (name: string) => string;
+    readonly ungroup?: (name: string) => string;
+    readonly newGroup?: (count: number) => string;
+    readonly name?: string;
+}
+
+// GraphGroupPicker @experimental
+const GraphGroupPicker: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultGrouping: {
+        type: PropType<Partial<GraphGroupingChoice>>;
+    };
+    fields: {
+        required: true;
+        type: PropType<GroupOptions["fields"]>;
+    };
+    labels: {
+        type: PropType<GraphGroupPickerTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    groupingChange: (_grouping: GraphGroupingChoice) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultGrouping: {
+        type: PropType<Partial<GraphGroupingChoice>>;
+    };
+    fields: {
+        required: true;
+        type: PropType<GroupOptions["fields"]>;
+    };
+    labels: {
+        type: PropType<GraphGroupPickerTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onGroupingChange?: ((_grouping: GraphGroupingChoice) => any) | undefined;
+}>, {
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphGroupPickerExpose @experimental
+interface GraphGroupPickerExpose {
+    getGrouping(): GraphGroupingChoice;
+    setGrouping(grouping: Partial<GraphGroupingChoice>): void;
+}
+
+// GraphGroupPickerTexts
+interface GraphGroupPickerTexts {
+    readonly group?: string;
+    readonly groupBy?: string;
+    readonly thenBy?: string;
+    readonly none?: string;
+    readonly openAll?: string;
+    readonly closeAll?: string;
+    readonly ownGroups?: (count: number) => string;
+    readonly ungroup?: string;
+}
+
+// GraphGroupingChoice
+interface GraphGroupingChoice {
+    readonly groupBy: readonly string[];
+    readonly ownGroups: readonly GraphOwnGroup[];
+    readonly ungrouped: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
+}
+
 // GraphHiddenItems
 type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
@@ -1036,7 +1362,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1448,6 +1774,13 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
+}
+
+// GraphOwnGroup
+interface GraphOwnGroup {
+    readonly id: string;
+    readonly label: string;
+    readonly nodeIds: readonly GraphId[];
 }
 
 // GraphPanel @experimental
@@ -2358,6 +2691,9 @@ const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewPr
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
+// getGroupMenuItems
+function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphGroupMenuTexts): readonly GraphMenuItem[];
+
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
@@ -2377,6 +2713,12 @@ function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
 ## Used by the exports, but not exported
 
 ```ts
+// AnalysisOptions
+type AnalysisOptions = GraphAnalysisOptions<any, any>;
+
+// ChangesOptions
+type ChangesOptions = GraphChangesOptions<any, any>;
+
 // ExpandOptions
 type ExpandOptions = GraphExpandOptions<any, any>;
 
@@ -2395,6 +2737,9 @@ interface GraphTableColumnBase {
     readonly id?: string;
     readonly width?: number;
 }
+
+// GroupOptions
+type GroupOptions = GraphGroupPickerOptions<any>;
 
 // Item
 type Item = GraphItem<any, any>;
