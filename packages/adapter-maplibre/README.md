@@ -5,10 +5,11 @@ entrypoint resolves explicit WGS84 anchors without importing MapLibre or DOM
 types. The separate `/maplibre` subpath provides a scoped renderer facade and
 explicit geographic controller. Core/Engine/React gain no map dependency.
 
-For Mapbox, deck.gl or another flat web map, import `createMapAdapter` from
-`@graphspotlight/adapter-maplibre/map` and describe the map with a small `MapHost`
-object. The [guide to other maps](../../docs/guides/other-maps.md) has both
-examples.
+For Leaflet, import `createLeafletAdapter` from
+`@graphspotlight/adapter-maplibre/leaflet`. For Mapbox, deck.gl or another flat web
+map, import `createMapAdapter` from `@graphspotlight/adapter-maplibre/map` and
+describe the map with a small `MapHost` object. The
+[guide to other maps](../../docs/guides/other-maps.md) has an example for each.
 
 **Stability:** optional package outside the six core packages. The API can still
 change during the public alpha.

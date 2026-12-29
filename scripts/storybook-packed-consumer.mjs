@@ -478,6 +478,7 @@ await withPackedConsumer(
       { name: 'graphology-types' },
       { name: 'elkjs' },
       { name: 'vue' },
+      { name: '@types/leaflet', from: catalog },
       { name: 'playwright', from: path.join(root, 'packages/export-browser') }
     ]
   }
