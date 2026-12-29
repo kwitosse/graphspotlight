@@ -404,6 +404,8 @@ export type {
   ClusterLayoutOptions,
   TreemapLayoutOptions
 } from './arrangements/groups.js'
+export { createOrthogonalLayout } from './arrangements/orthogonal.js'
+export type { OrthogonalLayoutOptions } from './arrangements/orthogonal.js'
 export { createSankeyLayout } from './arrangements/flows.js'
 export type {
   FlowArc,

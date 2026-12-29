@@ -248,6 +248,14 @@
     "search": "cluster group circles communities teams createClusterLayout createRegionLayer"
   },
   {
+    "id": "orthogonal-layout--shop-tables",
+    "file": "ShopSchema",
+    "task": "layout",
+    "title": "Draw a schema with right angles",
+    "description": "Place linked tables side by side and lead right-angled lines around the others.",
+    "search": "orthogonal layout right angles rectilinear database schema ERD class diagram UML network plan groups createOrthogonalLayout"
+  },
+  {
     "id": "organic-rules--line-up-in-a-network",
     "file": "OrganicRules",
     "task": "layout",
