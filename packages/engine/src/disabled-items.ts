@@ -119,7 +119,12 @@ export function attachDisabledItems<NodeData, EdgeData>(
   apply(options)
   // A dark theme fades names with another color.
   const stopEvents = engine.onAnyLifecycle(({ type }) => {
-    if (type === 'render:after' && state.interactionStyles.dimmed !== dimmed)
+    // React removes the engine of a graph before it cleans up effects.
+    if (type === 'engine:destroyed') skippedItems.delete(engine)
+    else if (
+      type === 'render:after' &&
+      state.interactionStyles.dimmed !== dimmed
+    )
       fadeAgain?.()
   })
   return Object.assign(

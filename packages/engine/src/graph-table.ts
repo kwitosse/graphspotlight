@@ -823,6 +823,8 @@ export function attachGraphTable<NodeData, EdgeData>(
 
   /** Puts the rows in sight into the page, and the one with the Tab stop. */
   function draw(): void {
+    // A table can still be scrolled after its graph is gone.
+    if (!active) return
     const seen = grid.clientHeight || 20 * height
     const first = Math.floor(grid.scrollTop / height) - SPARE_ROWS
     const last = first + Math.ceil(seen / height) + 2 * SPARE_ROWS
@@ -1041,7 +1043,11 @@ export function attachGraphTable<NodeData, EdgeData>(
   })
 
   const Observer = document.defaultView?.ResizeObserver
-  const observer = Observer && new Observer(() => draw())
+  // Rows can change the size of the grid again. Browsers report an error when
+  // that happens inside of the callback.
+  const observer =
+    Observer &&
+    new Observer(() => document.defaultView!.requestAnimationFrame(draw))
   observer?.observe(grid)
   const stopEvents = engine.onAnyLifecycle(({ type }) => {
     if (type === 'engine:destroyed') {

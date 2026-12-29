@@ -184,6 +184,44 @@ describe('attachGraphHistory', () => {
     expect(history.forward()).toBe(false)
   })
 
+  it('keeps what happens beside the graph right after going back', async () => {
+    const beside = document.body.appendChild(document.createElement('button'))
+    beside.addEventListener('click', () => select('orders'))
+    await attach()
+    select('api')
+    await settle(REST)
+    pan(700)
+    await settle(REST)
+    history.back()
+    await settle(20)
+    beside.click()
+    await settle(REST)
+    expect(names()).toEqual(['Start', 'Selected Api', 'Selected Orders'])
+    history.back()
+    expect(selected()).toEqual(['api'])
+    history.forward()
+    beside.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await settle(REST)
+    // A press alone is no step.
+    expect(names()).toHaveLength(3)
+  })
+
+  it('stops when the graph goes away while the camera returns', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    await attach()
+    select('api')
+    await settle(REST)
+    history.back()
+    // Something else moves the camera, so the history brings it back again.
+    pan(700)
+    await settle(REST)
+    engine.destroy()
+    // It throws now, and nobody could catch that.
+    const read = vi.spyOn(engine, 'getInteractionState')
+    await settle(REST)
+    expect(read).not.toHaveBeenCalled()
+  })
+
   it('joins small camera moves and keeps large ones', async () => {
     await attach()
     select('api')
@@ -244,6 +282,28 @@ describe('attachGraphHistory', () => {
       'Orders',
       'Stock'
     ])
+    expect(selected()).toEqual(['api'])
+  })
+
+  it('keeps a selection when the path of the same click goes away', async () => {
+    vi.useRealTimers()
+    const element = host.appendChild(document.createElement('div'))
+    const finder = attachGraphPathFinder(element, engine, {})
+    await attach()
+    select('api')
+    await settle(REST)
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: ['stock']
+    })
+    finder.open({ sourceId: 'web', targetId: 'stock' })
+    engine.render()
+    await settle()
+    finder.close()
+    engine.render()
+    await settle(REST)
+    expect(names()).toEqual(['Start', 'Selected Api', 'Selected Stock'])
+    history.back()
     expect(selected()).toEqual(['api'])
   })
 

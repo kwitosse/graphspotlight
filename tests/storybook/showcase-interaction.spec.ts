@@ -114,7 +114,8 @@ test('a click on a line leads to its other end and back', async ({ page }) => {
   await expect(button).toHaveAttribute('aria-pressed', 'true')
   await expect
     .poll(async () => (await surface.boundingBox())!.height)
-    .toBe(page.viewportSize()!.height)
+    // Firefox has a larger page on the whole screen.
+    .toBe(await page.evaluate(() => innerHeight))
   // Not the black of the browser.
   await expect
     .poll(() =>

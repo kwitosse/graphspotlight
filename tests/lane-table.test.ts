@@ -696,4 +696,47 @@ describe('editing the lanes of a table', () => {
       'Factory'
     ])
   })
+
+  it('takes back the title of a lane that had a size, but none', async () => {
+    const { editing, table, history } = await open({
+      state: { rows: [{ id: 'shop', size: 200 }] }
+    })
+    editing.rename({ axis: 'row', id: 'shop' }, 'Store')
+    expect(history.undo().ok).toBe(true)
+    expect(table.getState().rows).toEqual([{ id: 'shop', size: 200 }])
+    expect(history.redo().ok).toBe(true)
+    expect(table.getState().rows[0]!.title).toBe('Store')
+  })
+
+  it('makes a step of a size that keys still change before the next change', async () => {
+    const { editing, table, history, header } = await open()
+    const before = table.getState()
+    header('Shop').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true })
+    )
+    editing.rename({ axis: 'row', id: 'works' }, 'Factory')
+    header('Shop').dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }))
+    expect(history.getState().undoCount).toBe(2)
+    expect(history.undo().ok).toBe(true)
+    expect(history.undo().ok).toBe(true)
+    expect(table.getState()).toEqual(before)
+  })
+
+  it('stops when its graph is removed first', async () => {
+    const { engine, editing } = await open({
+      editing: { runLayout: undefined }
+    })
+    const errors: unknown[] = []
+    const onError = (error: unknown) => errors.push(error)
+    addEventListener('error', onError)
+    addEventListener('unhandledrejection', onError)
+    editing.add('row')
+    engine.destroy()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    editing.dispose()
+    removeEventListener('error', onError)
+    removeEventListener('unhandledrejection', onError)
+    expect(errors).toEqual([])
+    expect(editing.getState().selected).toBeNull()
+  })
 })
