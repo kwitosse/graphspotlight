@@ -14,6 +14,7 @@ import type {
   PreviousArrangement
 } from './arranged-nodes.js'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
+import { nextTask } from './next-task.js'
 import { separateBoxes, type MovableBox } from './separate-boxes.js'
 
 /** Room for a node that does not have its own size. */
@@ -387,19 +388,12 @@ function createPartFinder<NodeData, EdgeData>(
 /** Lets the page do something else when this work has kept it long enough. */
 function createPauses(): () => Promise<void> | undefined {
   let sliceEnd = performance.now() + WORK_SLICE_MS
-  return () => {
-    if (performance.now() < sliceEnd) return undefined
-    // Browsers slow timers down in background tabs, but not messages.
-    return new Promise((resolve) => {
-      const { port1, port2 } = new MessageChannel()
-      port1.onmessage = () => {
-        port1.close()
-        sliceEnd = performance.now() + WORK_SLICE_MS
-        resolve()
-      }
-      port2.postMessage(null)
-    })
-  }
+  return () =>
+    performance.now() < sliceEnd
+      ? undefined
+      : nextTask().then(() => {
+          sliceEnd = performance.now() + WORK_SLICE_MS
+        })
 }
 
 async function inSlices(work: Generator<void, void>): Promise<void> {

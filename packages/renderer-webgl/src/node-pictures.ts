@@ -1,8 +1,19 @@
-import type { RenderNode, RenderSnapshot } from '@graphspotlight/renderer'
+import type {
+  CanvasEdgePattern,
+  CanvasNodeVisual,
+  CanvasVisualBounds,
+  CanvasVisualsOptions,
+  RenderEdge,
+  RenderNode,
+  RenderSnapshot
+} from '@graphspotlight/renderer'
 import {
   CanvasDecorations,
   DEFAULT_MIN_NODE_SIZE,
   decorateNode,
+  edgePatternOf,
+  hasNodeDecorations,
+  resolveEdgeDash,
   imageBox,
   iconReach,
   nodeBodyExtent,
@@ -14,6 +25,7 @@ import {
 import type { ColorResolver, RgbaColor } from './color.js'
 import { required } from './gl-program.js'
 import {
+  hasDash,
   NODE_INSTANCE_FLOATS,
   NODE_SHAPE_CODES,
   PART_CODE,
@@ -21,14 +33,14 @@ import {
   PICTURE_PAGE as PAGE,
   TABLE_WIDTH
 } from './scene.js'
-import type { NodeParts, ScenePictures } from './world-scene.js'
+import type { EdgePattern, NodeParts, ScenePictures } from './world-scene.js'
 
 /** 64 MB. What needs more is painted by Canvas. */
 const MAX_LAYERS = 16
 /** Transparent pixels between two pictures. */
 const GAP = 2
 /** More different pictures than this are painted by Canvas. */
-const MAX_PICTURES = 4_000
+const MAX_PICTURES = 16_000
 /** From this many on, a moving camera waits longer for sharper pictures. */
 const MANY_PICTURES = 200
 /** More new pictures than this are faster to paint all together. */
@@ -57,15 +69,40 @@ type PictureContent =
       readonly url: null
     }
   | { readonly kind: 'image'; readonly url: string; readonly cover: boolean }
+  | {
+      readonly kind: 'visual'
+      readonly node: RenderNode
+      readonly visual: CanvasNodeVisual
+      readonly bounds: CanvasVisualBounds
+      readonly url: null
+    }
+  | {
+      readonly kind: 'dash'
+      readonly edge: RenderEdge
+      readonly dash: readonly number[]
+      readonly offset: number
+      readonly length: number
+      readonly url: null
+    }
+  | {
+      readonly kind: 'pattern'
+      readonly edge: RenderEdge
+      readonly pattern: CanvasEdgePattern
+      readonly length: number
+      readonly url: null
+    }
 
 interface Picture {
   readonly id: number
-  readonly content: PictureContent
-  /** The longer side in graph units. No node needs it larger. */
-  readonly size: number
+  content: PictureContent
+  /**
+   * The longer side in graph units. No node needs it larger. 0 if the size
+   * does not depend on the zoom.
+   */
+  size: number
   /** Width and height as parts of the longer side. */
-  readonly width: number
-  readonly height: number
+  width: number
+  height: number
   /** Smallest longer side on screen in CSS pixels, for nodes with a minimum. */
   least: number
   /** The last scene that needs it. */
@@ -80,6 +117,9 @@ interface Picture {
 
 interface CachedParts extends NodeParts {
   readonly pictures: readonly Picture[]
+  /** The drawing of an app that no other node shares. */
+  readonly own?: Picture
+  readonly animated: boolean
 }
 
 /**
@@ -88,15 +128,30 @@ interface CachedParts extends NodeParts {
  * different picture once into a texture. Nodes refer to it by number, and a
  * table in a second texture says where it is. So another zoom level needs new
  * pictures, but no new nodes.
+ *
+ * Drawings that an app defines for nodes, dashes and repeated drawings along
+ * edges work the same way.
  */
 export class NodePictures implements ScenePictures {
   /** Changes with everything that the textures show. */
   version = 0
   /** The pictures have the best size for the last camera. */
   exact = true
+  /** Something in the scene cannot be drawn as a picture. */
+  needsCanvas = false
+  /** Whether edges have dashes or repeated drawings. */
+  hasPatterns = false
   private readonly pictures = new Map<string, Picture>()
-  private parts = new WeakMap<RenderNode, CachedParts>()
+  private parts = new WeakMap<RenderNode, CachedParts | null>()
+  /** Null for a plain line, false for a drawing that only Canvas can paint. */
+  private patterns = new WeakMap<RenderEdge, CachedPattern | null | false>()
+  /** Equal numbers for equal objects, as a part of a key. */
+  private readonly numbers = new WeakMap<object, number>()
+  private lastNumber = 0
+  private readonly styleKeys = new WeakMap<object, string>()
   private scene = 0
+  private snapshot!: RenderSnapshot
+  private readonly invalidateVisuals = () => this.onInvalidate()
   private theme: RenderSnapshot['theme'] | undefined
   private atlas: WebGLTexture | null = null
   private layers = 0
@@ -114,12 +169,17 @@ export class NodePictures implements ScenePictures {
   private paintedRatio = 0
   private changed = true
   private fits = false
+  private tableRows = 0
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
     document: Document,
     private readonly images: NodeDecorations['images'],
-    private readonly colors: ColorResolver
+    private readonly colors: ColorResolver,
+    /** False if the width of lines depends on the zoom, but not their dashes. */
+    readonly dashes = true,
+    private readonly visuals: CanvasVisualsOptions = {},
+    private readonly onInvalidate: () => void = () => {}
   ) {
     this.canvas = document.createElement('canvas')
     this.canvas.width = PAGE
@@ -128,8 +188,11 @@ export class NodePictures implements ScenePictures {
   }
 
   /** Starts a new scene, whose nodes then ask for their parts. */
-  begin(theme: RenderSnapshot['theme']): this {
+  begin(snapshot: RenderSnapshot): this {
+    const { theme } = snapshot
     if (!this.accepts(theme) || this.pictures.size > MAX_PICTURES) this.clear()
+    this.snapshot = snapshot
+    this.needsCanvas = this.hasPatterns = false
     this.theme = theme
     this.scene++
     this.changed = true
@@ -143,15 +206,41 @@ export class NodePictures implements ScenePictures {
     )
   }
 
-  partsOf(node: RenderNode): NodeParts {
+  partsOf(node: RenderNode): NodeParts | undefined {
+    if (!this.visuals.node && !hasNodeDecorations(node.style)) return undefined
     let parts = this.parts.get(node)
-    if (!parts) this.parts.set(node, (parts = this.createParts(node)))
-    for (const picture of parts.pictures)
+    if (parts === undefined)
+      this.parts.set(node, (parts = this.createParts(node)))
+    if (!parts) return undefined
+    // An earlier look of the node can come back, for example after a hover.
+    const own = parts.own?.content
+    if (own?.kind === 'visual' && own.node !== node)
+      this.parts.set(node, (parts = this.createParts(node)!))
+    this.needsCanvas ||= parts.animated
+    this.need(parts.pictures)
+    return parts
+  }
+
+  patternOf(edge: RenderEdge): EdgePattern | undefined {
+    if (!this.visuals.edge && !hasDash(edge)) return undefined
+    let pattern = this.patterns.get(edge)
+    if (pattern === undefined)
+      this.patterns.set(edge, (pattern = this.createPattern(edge)))
+    if (!pattern) {
+      this.needsCanvas ||= pattern === false
+      return undefined
+    }
+    this.hasPatterns = true
+    this.need([pattern.content])
+    return pattern
+  }
+
+  private need(pictures: readonly Picture[]): void {
+    for (const picture of pictures)
       if (picture.scene !== this.scene) {
         picture.scene = this.scene
         this.changed = true
       }
-    return parts
   }
 
   /** An image has loaded or failed. */
@@ -169,7 +258,9 @@ export class NodePictures implements ScenePictures {
    * Paints what this camera needs. While it moves, pictures of about the right
    * size are good enough. Returns false if they do not fit into the texture.
    */
-  prepare(zoom: number, ratio: number, resting: boolean): boolean {
+  prepare(snapshot: RenderSnapshot, ratio: number, resting: boolean): boolean {
+    this.snapshot = snapshot
+    const { zoom } = snapshot.viewport
     const sameCamera = this.zoom === zoom && this.ratio === ratio
     if (sameCamera && !this.changed && (this.exact || !resting))
       return this.fits
@@ -197,7 +288,9 @@ export class NodePictures implements ScenePictures {
       const density = painted / this.lengthOf(picture)
       tooDifferent ||= !(density >= 1.2 / slack && density <= 4 * slack)
     }
-    if (!sameCamera) this.exact = this.paintedZoom === zoom
+    if (!sameCamera)
+      this.exact =
+        this.paintedZoom === zoom || pictures.every(({ size }) => size === 0)
     if (
       tooDifferent ||
       missing.length > MAX_SINGLE ||
@@ -215,6 +308,9 @@ export class NodePictures implements ScenePictures {
       this.paintAll(pictures)
     } else if (missing.length > 0) {
       for (const picture of missing) this.paintOne(picture)
+      this.writeTable(missing)
+      this.version++
+      return true
     } else return true
     this.writeTable()
     this.version++
@@ -239,16 +335,75 @@ export class NodePictures implements ScenePictures {
   private clear(): void {
     this.pictures.clear()
     this.parts = new WeakMap()
+    this.patterns = new WeakMap()
   }
 
-  private createParts(node: RenderNode): CachedParts {
+  private numberOf(object: object): number {
+    let number = this.numbers.get(object)
+    if (!number) this.numbers.set(object, (number = ++this.lastNumber))
+    return number
+  }
+
+  private createPattern(edge: RenderEdge): CachedPattern | null | false {
+    const { style } = edge
+    const visual = this.visuals.edge?.(edge, this.snapshot)
+    let content: PictureContent
+    let width = style.strokeWidth
+    let key: unknown[]
+    if (visual) {
+      const pattern = edgePatternOf(visual)
+      if (!pattern) return false
+      const { length } = pattern
+      width = pattern.width
+      key = [this.numberOf(pattern)]
+      content = { kind: 'pattern', edge, pattern, length, url: null }
+    } else {
+      if (!hasDash(edge)) return null
+      const { dash, offset } = resolveEdgeDash(style)
+      const sum = dash.reduce((all, part) => all + part, 0)
+      const length = dash.length % 2 ? sum * 2 : sum
+      // Moving dashes come back to pictures that are there already.
+      const start = Math.round((((offset % length) + length) % length) * 4) / 4
+      key = [dash, start]
+      content = { kind: 'dash', edge, dash, offset: start, length, url: null }
+    }
+    // One pixel on each side for smooth borders.
+    const height = width + 2
+    const longer = Math.max(content.length, height)
+    const picture = this.pictureFor(
+      JSON.stringify([content.kind, key, style.stroke, style.strokeWidth]),
+      content,
+      0,
+      content.length / longer,
+      height / longer
+    )
+    picture.least = longer
+    return {
+      picture: picture.id,
+      width: height,
+      strokeWidth: width,
+      round: content.kind === 'dash',
+      content: picture
+    }
+  }
+
+  /** Null for a node that is only a body. */
+  private createParts(node: RenderNode): CachedParts | null {
     const { style } = node
+    const custom = this.visuals.node?.(node, this.snapshot)
+    if (!custom && !hasNodeDecorations(style)) return null
     const { colors } = this
     const body = nodeBodyExtent(node)
     const largest = Math.max(body.x, body.y)
-    const minSize = style.minSize ?? DEFAULT_MIN_NODE_SIZE
+    const bodyPaint = custom?.body?.({ node, snapshot: this.snapshot })
+    const replacesBody =
+      !!custom &&
+      !bodyPaint &&
+      (node.boundary !== 'rectangle' || custom.measuredBody === 'replace')
+    // The drawing of an app has the size it says at every zoom.
+    const minSize = replacesBody ? 0 : (style.minSize ?? DEFAULT_MIN_NODE_SIZE)
     const opacity = Math.min(1, style.opacity)
-    const url = nodeImageUrl(style)
+    const url = custom ? null : nodeImageUrl(style)
     const floats: number[] = []
     const pictures: Picture[] = []
     /** All sizes are graph units, and places relative to the center. */
@@ -270,11 +425,21 @@ export class NodePictures implements ScenePictures {
       width: number,
       height: number
     ): number => {
-      const found = this.pictureFor(content, width, height)
-      found.least = Math.max(
-        found.least,
-        (Math.max(width, height) / largest / 2) * minSize
+      const longer = Math.max(width, height)
+      // Nodes of about the same size share a picture.
+      const size = 2 ** Math.ceil(Math.log2(longer))
+      const shape = [width / longer, height / longer] as const
+      const found = this.pictureFor(
+        JSON.stringify([
+          content,
+          size,
+          ...shape.map((side) => Math.round(side * 100))
+        ]),
+        content,
+        size,
+        ...shape
       )
+      found.least = Math.max(found.least, (longer / largest / 2) * minSize)
       pictures.push(found)
       return found.id * PICTURE_CODE
     }
@@ -331,6 +496,19 @@ export class NodePictures implements ScenePictures {
         )
       }
     }
+    let own: Picture | undefined
+    if (custom) {
+      const found = this.visualFor(node, custom)
+      pictures.push(found.picture)
+      if (!found.shared) own = found.picture
+      const { minX, minY, maxX, maxY } = found.bounds
+      // No smallest size, and it stays however small the node is.
+      floats.push(
+        ...[0, 0, (maxX - minX) / 2, (maxY - minY) / 2],
+        ...[square + PART_CODE + found.picture.id * PICTURE_CODE, 0],
+        ...[...OPAQUE, (minX + maxX) / 2, (minY + maxY) / 2, 1e6, 0, 0]
+      )
+    }
     let bodyPicture = 0
     if (url !== null) {
       const cover = style.imageFit !== 'contain'
@@ -359,38 +537,91 @@ export class NodePictures implements ScenePictures {
       { x: 0, y: 0 },
       MEASURE_ZOOM,
       this.theme!.backgroundColor,
-      true
+      !custom
     )
     return {
       bodyPicture,
       floats: new Float32Array(floats),
       count: floats.length / NODE_INSTANCE_FLOATS,
-      pictures
+      pictures,
+      replacesBody,
+      ...(bodyPaint && {
+        body: {
+          ...node,
+          style: {
+            ...style,
+            fill: bodyPaint.fill ?? style.fill,
+            stroke: bodyPaint.stroke ?? style.stroke
+          }
+        }
+      }),
+      ...(own && { own }),
+      animated: custom?.animated === true
     }
   }
 
+  private visualFor(node: RenderNode, visual: CanvasNodeVisual) {
+    const bounds = visual.bounds(node)
+    const width = bounds.maxX - bounds.minX,
+      height = bounds.maxY - bounds.minY
+    if (!(width > 0 && height > 0 && width + height < Infinity))
+      throw new RangeError(
+        'Custom visual bounds must be finite with positive width and height.'
+      )
+    const longer = Math.max(width, height)
+    const content = { kind: 'visual', node, visual, bounds, url: null } as const
+    const shared = visual.pictureKey?.(node)
+    const picture = this.pictureFor(
+      JSON.stringify(
+        shared === undefined
+          ? ['node', node.key]
+          : ['visual', shared, bounds, this.styleKey(node.style)]
+      ),
+      content,
+      longer,
+      width / longer,
+      height / longer
+    )
+    if (shared === undefined && picture.content !== content) {
+      const before = picture.content as typeof content
+      // A node that only moved looks the same.
+      if (
+        before.visual.draw !== visual.draw ||
+        !sameLook(before.node, node) ||
+        JSON.stringify(before.bounds) !== JSON.stringify(bounds)
+      )
+        picture.painted = 0
+      picture.content = content
+      picture.size = longer
+      picture.width = width / longer
+      picture.height = height / longer
+      this.changed = true
+    }
+    return { picture, bounds, shared: shared !== undefined }
+  }
+
+  private styleKey(style: object): string {
+    let key = this.styleKeys.get(style)
+    if (key === undefined)
+      this.styleKeys.set(style, (key = JSON.stringify(style)))
+    return key
+  }
+
   private pictureFor(
+    key: string,
     content: PictureContent,
+    size: number,
     width: number,
     height: number
   ): Picture {
-    const longer = Math.max(width, height)
-    // Nodes of about the same size share a picture.
-    const size = 2 ** Math.ceil(Math.log2(longer))
-    const shape = [width / longer, height / longer] as const
-    const key = JSON.stringify([
-      content,
-      size,
-      ...shape.map((side) => Math.round(side * 100))
-    ])
     let picture = this.pictures.get(key)
     if (!picture) {
       picture = {
         id: this.pictures.size + 1,
         content,
         size,
-        width: shape[0],
-        height: shape[1],
+        width,
+        height,
         least: 0,
         scene: 0,
         painted: 0,
@@ -551,9 +782,63 @@ export class NodePictures implements ScenePictures {
         painted * picture.width,
         content.color
       )
+    else if (content.kind !== 'icon') this.paintDrawing(picture, content, x, y)
     else if (content.url === null || status === 'error')
       glyphs.icon(content.icon, x, y, painted / content.reach, content.color)
     context.restore()
+  }
+
+  /** Around a point in the middle. */
+  private paintDrawing(
+    picture: Picture,
+    content: Extract<PictureContent, { kind: 'visual' | 'dash' | 'pattern' }>,
+    x: number,
+    y: number
+  ): void {
+    const { context, snapshot } = this
+    context.translate(x, y)
+    if (content.kind === 'visual') {
+      const { node, visual, bounds } = content
+      const { minX, minY, maxX, maxY } = bounds
+      const scale = picture.painted / Math.max(maxX - minX, maxY - minY)
+      context.scale(scale, scale)
+      context.translate(-(minX + maxX) / 2, -(minY + maxY) / 2)
+      context.globalAlpha = node.style.opacity
+      context.fillStyle = node.style.fill
+      context.strokeStyle = node.style.stroke
+      context.lineWidth = node.style.strokeWidth / this.zoom
+      context.beginPath()
+      visual.draw(
+        context,
+        { node, snapshot, bounds, invalidate: this.invalidateVisuals },
+        { timeMs: 0 }
+      )
+      return
+    }
+    const { edge, length } = content
+    const { stroke, strokeWidth } = edge.style
+    const width = content.kind === 'dash' ? strokeWidth : content.pattern.width
+    // The shader repeats exactly this many pixels.
+    const [columns, rows] = sidesOf(picture)
+    context.scale(columns / length, rows / (width + 2))
+    context.translate(-length / 2, 0)
+    context.strokeStyle = context.fillStyle = stroke
+    context.lineWidth = strokeWidth
+    context.beginPath()
+    if (content.kind === 'dash') {
+      context.lineCap = 'round'
+      context.setLineDash([...content.dash])
+      context.lineDashOffset = content.offset
+      // Round ends of the dashes before and after reach into the picture.
+      context.moveTo(-length, 0)
+      context.lineTo(2 * length, 0)
+      context.stroke()
+    } else {
+      context.rect(0, -width / 2, length, width)
+      context.clip()
+      context.beginPath()
+      content.pattern.draw(context, edge)
+    }
   }
 
   private upload(
@@ -584,27 +869,50 @@ export class NodePictures implements ScenePictures {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null)
   }
 
-  private writeTable(): void {
+  private writeTable(only?: readonly Picture[]): void {
     const { gl } = this
     const rows = Math.ceil((this.pictures.size + 1) / TABLE_WIDTH)
-    const table = new Uint16Array(rows * TABLE_WIDTH * 4)
+    const entry = (picture: Picture) => [
+      picture.x + picture.y * PAGE,
+      ...sidesOf(picture),
+      'length' in picture.content ? picture.content.length : 0
+    ]
+    if (only && rows <= this.tableRows) {
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, this.table)
+      for (const picture of only)
+        gl.texSubImage2D(
+          gl.TEXTURE_2D,
+          0,
+          picture.id % TABLE_WIDTH,
+          Math.floor(picture.id / TABLE_WIDTH),
+          1,
+          1,
+          gl.RGBA,
+          gl.FLOAT,
+          new Float32Array(entry(picture))
+        )
+      gl.bindTexture(gl.TEXTURE_2D, null)
+      return
+    }
+    this.tableRows = rows
+    const table = new Float32Array(rows * TABLE_WIDTH * 4)
     for (const picture of this.pictures.values())
-      if (picture.painted > 0)
-        table.set([picture.x, picture.y, ...sidesOf(picture)], picture.id * 4)
+      if (picture.painted > 0) table.set(entry(picture), picture.id * 4)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, this.table)
     gl.texImage2D(
       gl.TEXTURE_2D,
       0,
-      gl.RGBA16UI,
+      gl.RGBA32F,
       TABLE_WIDTH,
       rows,
       0,
-      gl.RGBA_INTEGER,
-      gl.UNSIGNED_SHORT,
+      gl.RGBA,
+      gl.FLOAT,
       table
     )
-    // Whole numbers cannot be smoothed.
+    // Exact numbers cannot be smoothed.
     for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
       gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST)
     gl.bindTexture(gl.TEXTURE_2D, null)
@@ -613,7 +921,22 @@ export class NodePictures implements ScenePictures {
 
 const OPAQUE: RgbaColor = [0, 0, 0, 1]
 
-function sidesOf({ painted, width, height }: Picture): [number, number] {
+interface CachedPattern extends EdgePattern {
+  readonly content: Picture
+}
+
+/** Whether two records of a node differ only in its place. */
+function sameLook(a: RenderNode, b: RenderNode): boolean {
+  return (Object.keys(b) as (keyof RenderNode)[]).every(
+    (key) => key === 'position' || a[key] === b[key]
+  )
+}
+
+function sidesOf({
+  painted,
+  width,
+  height
+}: Pick<Picture, 'painted' | 'width' | 'height'>): [number, number] {
   return [
     Math.max(1, Math.round(painted * width)),
     Math.max(1, Math.round(painted * height))

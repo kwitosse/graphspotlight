@@ -1,4 +1,4 @@
-import type { TidyLayout } from '@graphspotlight/layouts'
+import type { TidyLayout, TidyPartsLayout } from '@graphspotlight/layouts'
 import { isLayoutAbortError } from '@graphspotlight/layouts/runtime'
 
 import type { GraphAnimationOptions } from './animation.js'
@@ -7,8 +7,12 @@ import type { GraphEngine } from './graph-engine.js'
 import type { GraphEngineRenderReason } from './lifecycle.js'
 
 export interface TidyWhenIdleOptions<NodeData = unknown, EdgeData = unknown> {
-  /** From `createTidyLayout` with the layout that the graph uses. */
-  readonly layout: TidyLayout<NodeData, EdgeData>
+  /**
+   * From `createTidyLayout` or `createTidyPartsLayout`, with the layout that the
+   * graph uses.
+   */
+  readonly layout:
+    TidyLayout<NodeData, EdgeData> | TidyPartsLayout<NodeData, EdgeData>
   /** How long nobody has used the graph before each step. Defaults to 3000. */
   readonly idleMs?: number
   /** Defaults to true. `false` moves the nodes at once. */
@@ -45,7 +49,9 @@ export function tidyWhenIdle<NodeData, EdgeData>(
   }: TidyWhenIdleOptions<NodeData, EdgeData>
 ): () => void {
   if (typeof layout?.run !== 'function' || !('report' in layout))
-    throw new TypeError('tidyWhenIdle needs a layout from createTidyLayout().')
+    throw new TypeError(
+      'tidyWhenIdle needs a layout from createTidyLayout() or createTidyPartsLayout().'
+    )
   if (!Number.isFinite(idleMs) || idleMs < 0)
     throw new RangeError('idleMs must be a nonnegative finite number.')
   const state = engine['state']
@@ -57,7 +63,7 @@ export function tidyWhenIdle<NodeData, EdgeData>(
   /** The picture that no step improves, as far as this can tell. */
   let finished: string | undefined
   let isFinished = false
-  let fewest = Infinity
+  let lowest = Infinity
 
   const describe = (): string => {
     const { sourceVersion, nodes, edges } = engine.viewSnapshot()
@@ -92,15 +98,22 @@ export function tidyWhenIdle<NodeData, EdgeData>(
       finished = picture
     }
     if (picture === finished) return
+    // New data still follows this picture, as if the automatic layout made it.
+    const { arrangedTogether } = state
+    const automatic = arrangedTogether['automatic']
     try {
       search = engine.startLayout(layout, { animate })
       const run = await search.finished
       search = undefined
-      const { crossingsBefore, crossingsAfter } = layout.report!
+      if (automatic) arrangedTogether['automatic'] = automatic
+      const report = layout.report!
+      const [before, after] =
+        'costBefore' in report
+          ? [report.costBefore, report.costAfter]
+          : [report.crossingsBefore, report.crossingsAfter]
       // Pins and other rules of the engine can undo what a step has gained.
-      isFinished =
-        crossingsAfter >= crossingsBefore || crossingsBefore >= fewest
-      fewest = isFinished ? Infinity : crossingsBefore
+      isFinished = after >= before || before >= lowest
+      lowest = isFinished ? Infinity : before
       isMoving = true
       await run.animation?.finished
     } catch (error) {
@@ -118,7 +131,7 @@ export function tidyWhenIdle<NodeData, EdgeData>(
 
   const noticeUse = (): void => {
     if (isMoving || state.publishingLayoutRun !== null) return
-    fewest = Infinity
+    lowest = Infinity
     search?.cancel()
     wait()
   }

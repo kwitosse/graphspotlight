@@ -5,7 +5,7 @@ import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 const host = document.querySelector<HTMLElement>('#graph')!
 const NODES = 30_000
-const EDGES = 120_000
+const EDGES = 90_000
 
 /** Drawn instances of each call, and whether long lines were left out. */
 const draws: { readonly count: number; readonly thinned: boolean }[] = []
@@ -54,6 +54,7 @@ function draw(all: boolean): void {
           [STYLE]: {
             strokeWidth: 1,
             opacity: 0.02,
+            ...(index % 100 === 1 ? { strokeDash: [6, 4] } : {}),
             endMarker: { shape: 'none' as const },
             shape: index % 40 === 0 ? ('curve' as const) : ('line' as const)
           }

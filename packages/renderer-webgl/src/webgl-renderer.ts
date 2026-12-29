@@ -34,7 +34,6 @@ import {
   itemLabels,
   observeFontLoads,
   usesFont,
-  warnOnce,
   type GraphPickFilter
 } from '@graphspotlight/renderer/internal'
 
@@ -90,7 +89,10 @@ export interface WebGLFrameReport {
 }
 
 /** @experimental */
-export interface WebGLGraphRendererOptions {
+export interface WebGLGraphRendererOptions<
+  NodeData = unknown,
+  EdgeData = unknown
+> {
   readonly pixelRatio?: () => number
   /** Same label policy as CanvasGraphRenderer, so both backends place identical labels. */
   readonly labels?: AutomaticLabelOptions
@@ -98,6 +100,13 @@ export interface WebGLGraphRendererOptions {
   readonly worldEdgeStroke?: WorldStrokeOptions
   /** Loads the images of node styles, as in CanvasGraphRenderer. */
   readonly images?: CanvasImageCache
+  /**
+   * Own drawings of nodes and edges, as in CanvasGraphRenderer. WebGL paints
+   * the drawing of a node once and then moves it, see `pictureKey`. Of edges it
+   * draws those of `createCanvasEdgePatternVisual`. Canvas paints the whole
+   * frame if there are others, or if a drawing moves.
+   */
+  readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   /** Called when the painting backend changes (for example after context loss). */
   readonly onBackendChange?: (report: WebGLFrameReport) => void
   /** Test and diagnostics hook: treat WebGL as unavailable. */
@@ -160,7 +169,11 @@ export class WebGLGraphRenderer<
   private readonly canvasRenderer: CanvasGraphRenderer<NodeData, EdgeData>
   private readonly labelOptions: RenderLabelLayoutOptions
   private readonly scaleNativeEdges: ReturnType<typeof createWorldStrokeScaler>
-  private readonly options: WebGLGraphRendererOptions
+  private readonly options: WebGLGraphRendererOptions<NodeData, EdgeData>
+  private visuals: CanvasVisualsOptions<NodeData, EdgeData>
+  /** What Canvas has to paint, down to this zoom. */
+  private canvasOnly:
+    { snapshot: RenderSnapshot<NodeData, EdgeData>; zoom: number } | undefined
   private readonly colors: ColorResolver
   private container: HTMLElement | null = null
   private root: HTMLDivElement | null = null
@@ -233,7 +246,7 @@ export class WebGLGraphRenderer<
     this.invalidate()
   }
 
-  constructor(options: WebGLGraphRendererOptions = {}) {
+  constructor(options: WebGLGraphRendererOptions<NodeData, EdgeData> = {}) {
     this.options = options
     this.labelOptions = resolveLabelOptions(options.labels)
     this.scaleNativeEdges = createWorldStrokeScaler(
@@ -241,11 +254,7 @@ export class WebGLGraphRenderer<
       'worldEdgeStroke'
     )
     this.colors = createColorResolver()
-    if ((options as { visuals?: unknown }).visuals)
-      warnOnce(
-        'does not draw custom `visuals` with WebGL. Use CanvasGraphRenderer ' +
-          'for them, or the icon, image and badges of the node style.'
-      )
+    this.visuals = options.visuals ?? {}
     // Shared with the Canvas renderer, so that an export has the same images.
     this.ownImages = options.images
       ? null
@@ -259,7 +268,8 @@ export class WebGLGraphRenderer<
       pixelRatio: () => this.ratio(),
       images,
       worldEdgeStroke: options.worldEdgeStroke,
-      ...(options.labels ? { labels: options.labels } : {})
+      ...(options.labels ? { labels: options.labels } : {}),
+      ...(options.visuals ? { visuals: options.visuals } : {})
     })
     this.canvasRenderer.setInvalidationHandler(() => {
       if (!this.invalidatingLabels) this.invalidate()
@@ -282,6 +292,30 @@ export class WebGLGraphRenderer<
 
   setInvalidationHandler(handler: (() => void) | null): void {
     this.invalidationHandler = handler
+  }
+
+  /** Replaces the own drawings of nodes and edges. */
+  setVisuals(visuals: CanvasVisualsOptions<NodeData, EdgeData>): void {
+    this.assertActive()
+    this.canvasRenderer.setVisuals(visuals)
+    this.visuals = visuals
+    this.dropPictures()
+    this.invalidate()
+  }
+
+  /** Draws again after something changed that own drawings use. */
+  invalidateVisuals(): void {
+    this.canvasRenderer.invalidateVisuals()
+    this.dropPictures()
+    this.invalidate()
+  }
+
+  private dropPictures(): void {
+    this.canvasOnly = undefined
+    if (!this.pictures) return
+    this.pictures.dispose()
+    this.pictures = undefined
+    this.scene = null
   }
 
   setBackdrop(backdrop: GraphBackdrop | null): void {
@@ -482,7 +516,10 @@ export class WebGLGraphRenderer<
     let report: WebGLFrameReport
     if (reason === null) {
       const painted = this.paintWebGL(snapshot, ratio)
-      report = painted ?? this.paintCanvas(snapshot, 'edge-dash')
+      report =
+        typeof painted === 'string'
+          ? this.paintCanvas(snapshot, painted)
+          : painted
     } else report = this.paintCanvas(snapshot, reason)
     this.report = Object.freeze(report)
     this.retryLabelsWhenIdle()
@@ -571,7 +608,7 @@ export class WebGLGraphRenderer<
   private paintWebGL(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     ratio: number
-  ): WebGLFrameReport | null {
+  ): WebGLFrameReport | WebGLUnsupportedFeature {
     const program = this.program!
     const { viewport } = snapshot
     const { worldEdgeStroke } = this.options
@@ -580,8 +617,9 @@ export class WebGLGraphRenderer<
       : null
     const records = snapshot as RenderSnapshot
     const decorated = this.decoratedNodes(records.nodes)
-    if (decorated.length > 0) this.startPictures(program)
-    const pictures = this.pictures ?? null
+    const ownDrawings = !!(this.visuals.node || this.visuals.edge)
+    if (decorated.length > 0 || ownDrawings) this.startPictures(program)
+    if (ownDrawings && !this.drawsVisuals(snapshot)) return 'custom-visual'
     let scene = this.scene?.accepts(records) ? this.scene : null
     // Small scenes are painted completely anyway.
     const large = program.instances > LARGE_SCENE
@@ -592,12 +630,16 @@ export class WebGLGraphRenderer<
     )
     let reusedBuffers = true
     if (!scene || !update) {
-      if (detectUnsupportedFeatures(records).length > 0) return null
+      if (
+        detectUnsupportedFeatures(records).length > 0 &&
+        (worldEdgeStroke || !this.startPictures(program))
+      )
+        return 'edge-dash'
       scene = this.scene = new WorldScene(
         records,
         this.colors,
         minWorldStroke,
-        pictures?.begin(snapshot.theme)
+        this.pictures?.begin(records)
       )
       // Puts raised items on top.
       scene.update(records)
@@ -607,9 +649,32 @@ export class WebGLGraphRenderer<
       program.setScene(scene, update)
       reusedBuffers = false
     }
+    const { pictures } = this
+    const hasPatterns = pictures?.hasPatterns === true
+    const { displayDetail } = snapshot
+    // With less detail, Canvas paints those of a few active nodes.
+    const allDetail =
+      (displayDetail?.nodeVisuals ?? displayDetail?.nodeLabels ?? 'all') ===
+      'all'
+    let prepared = false
+    if (ownDrawings || hasPatterns || (decorated.length > 0 && allDetail)) {
+      prepared =
+        !pictures?.needsCanvas &&
+        this.preparePictures(records, ratio) &&
+        (!hasPatterns || this.drawPatterns(program))
+      // Only what belongs to the style of a node has a place on the canvas above.
+      if (!prepared && (ownDrawings || hasPatterns)) {
+        this.canvasOnly = {
+          snapshot,
+          zoom: pictures?.needsCanvas ? 0 : viewport.zoom
+        }
+        // A new scene finds out whether it still does.
+        if (pictures?.needsCanvas) this.scene = null
+        return ownDrawings ? 'custom-visual' : 'edge-dash'
+      }
+    }
+    const picturesOnGpu = prepared && allDetail
     this.showBackend('webgl')
-    const picturesOnGpu =
-      decorated.length > 0 && this.preparePictures(records, ratio)
     this.paintScene(
       program,
       {
@@ -625,7 +690,8 @@ export class WebGLGraphRenderer<
         ...this.size,
         ratio,
         minWorldStroke,
-        pictures: picturesOnGpu ? pictures!.version : 0,
+        nodePictures: picturesOnGpu,
+        pictureVersion: prepared ? pictures!.version : 0,
         background: this.backdrop
           ? CLEAR
           : this.colors(snapshot.theme.backgroundColor)
@@ -648,8 +714,42 @@ export class WebGLGraphRenderer<
     }
   }
 
-  private startPictures(program: WebGLSceneProgram): void {
-    if (this.pictures !== undefined || this.loadingPictures) return
+  /** Whether WebGL can draw what an app draws itself in this frame. */
+  private drawsVisuals({
+    nodes,
+    edges,
+    viewport,
+    displayDetail: detail
+  }: RenderSnapshot<NodeData, EdgeData>): boolean {
+    const { canvasOnly } = this
+    return (
+      !!this.pictures &&
+      !(
+        canvasOnly?.snapshot.nodes === nodes &&
+        canvasOnly.snapshot.edges === edges &&
+        viewport.zoom >= canvasOnly.zoom
+      ) &&
+      // The simplified drawings of reduced detail are not worth pictures.
+      [
+        detail?.nodeVisuals ?? detail?.nodeLabels,
+        detail?.edgeVisuals ?? detail?.edgeLabels
+      ].every((level) => (level ?? 'all') === 'all')
+    )
+  }
+
+  private drawPatterns(program: WebGLSceneProgram): boolean {
+    try {
+      program.drawPatterns()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** Returns whether they are there now. */
+  private startPictures(program: WebGLSceneProgram): boolean {
+    if (this.pictures !== undefined || this.loadingPictures)
+      return !!this.pictures
     if (!picturesModule) {
       // Canvas paints them until then.
       this.loadingPictures = true
@@ -664,14 +764,17 @@ export class WebGLGraphRenderer<
           this.loadingPictures = false
         }
       )
-      return
+      return false
     }
     try {
       const pictures = new picturesModule.NodePictures(
         this.gl!,
         this.glCanvas!.ownerDocument,
         this.decorations.images,
-        this.colors
+        this.colors,
+        !this.options.worldEdgeStroke,
+        this.visuals as CanvasVisualsOptions,
+        () => this.invalidateVisuals()
       )
       program.setPictures(pictures)
       this.pictures = pictures
@@ -680,19 +783,13 @@ export class WebGLGraphRenderer<
     } catch {
       this.pictures = null
     }
+    return !!this.pictures
   }
 
   /** Returns false if Canvas has to paint them. */
   private preparePictures(snapshot: RenderSnapshot, ratio: number): boolean {
     clearTimeout(this.pictureTimer)
-    const { displayDetail, viewport } = snapshot
-    // With less detail, Canvas paints those of a few active nodes.
-    if (
-      !this.pictures ||
-      (displayDetail?.nodeVisuals ?? displayDetail?.nodeLabels ?? 'all') !==
-        'all' ||
-      !this.pictures.prepare(viewport.zoom, ratio, this.picturesRest)
-    )
+    if (!this.pictures?.prepare(snapshot, ratio, this.picturesRest))
       return false
     if (!this.pictures.exact)
       this.pictureTimer = setTimeout(() => {
@@ -1095,11 +1192,9 @@ export type GraphRendererPreference = 'canvas' | 'webgl' | 'auto'
 export interface CreateGraphRendererOptions<
   NodeData = unknown,
   EdgeData = unknown
-> extends WebGLGraphRendererOptions {
+> extends WebGLGraphRendererOptions<NodeData, EdgeData> {
   /** `canvas` (default) keeps CanvasGraphRenderer; `webgl` opts in; `auto` uses WebGL2 when available. */
   readonly renderer?: GraphRendererPreference
-  /** Your own node and edge drawings. Only the Canvas renderer draws them. */
-  readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
 }
 
 /**

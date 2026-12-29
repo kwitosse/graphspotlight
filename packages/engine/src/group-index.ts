@@ -60,6 +60,7 @@ export const isSameList = <Item>(
   const places = changedPlaces(a, b)
   if (places)
     return places.every((at) => a[at] === b[at] || same?.(a[at], b[at]))
+  // A plain loop, because these lists can hold everything in a large graph.
   for (let at = 0; at < a.length; at++)
     if (a[at] !== b[at] && !same?.(a[at], b[at])) return false
   return true

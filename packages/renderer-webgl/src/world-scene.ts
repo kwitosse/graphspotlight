@@ -17,7 +17,6 @@ import {
   addEdgesOf,
   createEdgeShaper,
   edgeEndPlaces,
-  hasNodeDecorations,
   isZoomDependentEdge,
   recordChanges,
   sameNodeBody,
@@ -59,7 +58,12 @@ export const EDGE_KIND = Object.freeze({
   triangle: 32,
   diamond: 33,
   /** Circles are fans of quads; the piece index is added to this value. */
-  circle: 64
+  circle: 64,
+  /**
+   * Added to the flags of a stroke that repeats a picture. The color then holds
+   * the number of the picture, the opacity and how far along the path it starts.
+   */
+  pattern: 128
 })
 
 /** Steps per CSS pixel, and per end of a stroke, of the trims in a kind. */
@@ -115,12 +119,32 @@ export interface NodeParts {
   /** Instances without the position of the node. */
   readonly floats: Float32Array
   readonly count: number
+  /** Whether the parts take the place of the body. */
+  readonly replacesBody?: boolean
+  /** Other colors for the body. */
+  readonly body?: RenderNode
+}
+
+/** A picture that repeats along an edge. */
+export interface EdgePattern {
+  readonly picture: number
+  /** Size across the edge in CSS pixels. */
+  readonly width: number
+  /** The line width that arrows shorten. */
+  readonly strokeWidth: number
+  /** Whether the ends of the edge are round, as those of dashes. */
+  readonly round: boolean
 }
 
 /** Icons, images and badges. Without it, they are not part of the scene. */
 export interface ScenePictures {
   accepts(theme: RenderSnapshot['theme']): boolean
-  partsOf(node: RenderNode): NodeParts
+  /** Undefined if a node is only a body. */
+  partsOf(node: RenderNode): NodeParts | undefined
+  /** Undefined for a plain line. */
+  patternOf(edge: RenderEdge): EdgePattern | undefined
+  /** Whether it can draw dashes. */
+  readonly dashes: boolean
 }
 
 const NO_UPDATE: WorldSceneUpdate = Object.freeze({ nodes: [], edges: [] })
@@ -278,7 +302,8 @@ export class WorldScene {
       this.arrows,
       colors,
       this.origin,
-      minWorldStroke
+      minWorldStroke,
+      pictures
     )
     const nodes = recordChanges(snapshot.nodes)
     const edges = recordChanges(snapshot.edges)
@@ -534,7 +559,7 @@ export class WorldScene {
     let zoomDependent = false
     const prepare = (place: number): boolean => {
       const edge = edgeAt(place)
-      if (hasDash(edge)) return false
+      if (hasDash(edge) && !this.pictures?.dashes) return false
       const shape = shapeAt(place)
       zoomDependent ||= isZoomDependentEdge(edge, shape.kind)
       scratch.count = 0
@@ -649,28 +674,29 @@ export class WorldScene {
   }
 
   private partsOf(node: RenderNode): NodeParts | undefined {
-    return this.pictures && hasNodeDecorations(node.style)
-      ? this.pictures.partsOf(node)
-      : undefined
+    return this.pictures?.partsOf(node)
   }
 
   private countInstances(node: RenderNode): number {
     const count = nodeInstanceCount(node)
-    return count && count + (this.partsOf(node)?.count ?? 0)
+    const parts = count > 0 && this.partsOf(node)
+    return parts ? (parts.replacesBody ? 0 : count) + parts.count : count
   }
 
   private writeNode(from: number, node: RenderNode): number {
     const { nodes, origin } = this
-    const count = writeNodeInstance(
-      nodes,
-      from,
-      node,
-      this.colors,
-      1,
-      -origin.x,
-      -origin.y
-    )
-    const parts = count > 0 && this.partsOf(node)
+    const parts = nodeInstanceCount(node) > 0 ? this.partsOf(node) : undefined
+    const count = parts?.replacesBody
+      ? 0
+      : writeNodeInstance(
+          nodes,
+          from,
+          parts?.body ?? node,
+          this.colors,
+          1,
+          -origin.x,
+          -origin.y
+        )
     if (!parts) return count
     const start = (from + count) * NODE_INSTANCE_FLOATS
     if (parts.bodyPicture > 0) {
@@ -801,7 +827,8 @@ function createEdgeWriter(
   arrows: boolean,
   colors: ColorResolver,
   origin: WorldPoint,
-  minWorldStroke: number | null
+  minWorldStroke: number | null,
+  pictures: ScenePictures | null
 ) {
   const flattener = new PathFlattener()
   return (
@@ -894,7 +921,57 @@ function createEdgeWriter(
       const { haloWidth = 0 } = style
       if (haloWidth > 0)
         strokePaths(style.strokeWidth + 2 * haloWidth, HALO_OPACITY)
-      strokePaths(style.strokeWidth, 1)
+      const pattern = pictures?.patternOf(edge)
+      if (pattern) {
+        const opacity = Math.min(1, style.opacity)
+        const { strokeWidth, round } = pattern
+        if (!round) capStart = capEnd = cut = 0
+        if (curved && !round) {
+          flattener.reset()
+          traceEdgePath(
+            flattener,
+            strokedEdgeGeometry(geometry, markers, strokeWidth)
+          )
+          paths = flattener.paths
+        } else if (!curved && cut === 0)
+          for (const marker of markers)
+            if (trimsEdgeStroke(strokeWidth, marker)) {
+              // As far as Canvas, or less for a round end.
+              cut += packTrim(
+                strokeWidth * (round ? 0.7 : 1.2),
+                marker.endpoint
+              )
+              if (marker.endpoint === 'start') capStart = EDGE_KIND.trimStart
+              else capEnd = EDGE_KIND.trimEnd
+            }
+        for (const path of paths) {
+          let along = 0
+          for (let index = 2; index < path.length; index += 2) {
+            const [x0, y0, x1, y1] = path.slice(index - 2, index + 2)
+            // Steps of a 256th graph unit, in two numbers.
+            const steps = Math.round((along / zoom) * 256)
+            along += Math.hypot(x1 - x0, y1 - y0)
+            if (x0 === x1 && y0 === y1) continue
+            const last = index === path.length - 2
+            out.push(
+              x0 / zoom + shiftX,
+              y0 / zoom + shiftY,
+              x1 / zoom + shiftX,
+              y1 / zoom + shiftY,
+              pattern.width,
+              (EDGE_KIND.pattern |
+                EDGE_KIND.fixedWidth |
+                (index === 2 ? capStart : 0) |
+                (last && capEnd === EDGE_KIND.trimEnd ? capEnd : 0)) +
+                cut,
+              pattern.picture / 65_535,
+              opacity,
+              Math.min(65_535, Math.floor(steps / 256)) / 65_535,
+              (steps % 256) / 65_535
+            )
+          }
+        }
+      } else strokePaths(style.strokeWidth, 1)
     }
     for (const marker of markers) {
       if (marker.kind === 'segment') {

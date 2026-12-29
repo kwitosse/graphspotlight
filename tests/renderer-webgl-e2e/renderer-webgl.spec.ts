@@ -621,19 +621,11 @@ test.describe('optional WebGL renderer', () => {
   })
 })
 
-test('uses Canvas when WebGL is unavailable or a frame needs dashed strokes', async ({
-  page
-}) => {
+test('uses Canvas when WebGL is unavailable', async ({ page }) => {
   await open(page, 'renderer=webgl&webgl=off')
   await expect(page.locator('#graph')).toHaveAttribute('data-backend', 'canvas')
   await expect(page.locator('#graph')).toHaveAttribute(
     'data-fallback-reason',
     'webgl-unavailable'
   )
-  await open(page, 'renderer=webgl&dash=1')
-  const reason = await page
-    .locator('#graph')
-    .getAttribute('data-fallback-reason')
-  expect(['edge-dash', 'webgl-unavailable']).toContain(reason)
-  await expect(page.locator('#graph')).toHaveAttribute('data-backend', 'canvas')
 })

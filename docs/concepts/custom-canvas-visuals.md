@@ -177,6 +177,18 @@ const visuals = {
 
 Open the Waterpipe demo with `?width-unit=world` to try the world-width recipe.
 
+## Repeat a drawing along an edge
+
+`createCanvasEdgePatternVisual({ length, width, draw })` repeats a small drawing
+along the edge, for example beads, chevrons or rail ties. `length` and `width`
+are CSS pixels. In `draw`, the edge runs along x from 0 to `length`, and y is 0
+on it. Arrows and the glow of the style stay. SVG exports need the raster policy
+for these edges.
+
+The [WebGL renderer](../guides/gpu.md#your-own-drawings-with-webgl) draws this
+kind of edge on the graphics card, and also your own node drawings. Give a node
+visual a `pictureKey` there, so that equal nodes share a picture.
+
 ## SVG and HTML edge overlays
 
 Register a layer on the Canvas renderer to render live DOM at resolved edges.

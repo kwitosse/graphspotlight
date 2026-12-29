@@ -326,6 +326,10 @@ export { fitCanvasPixelRatio } from './pixel-ratio.js'
 export { warnUndrawableColor } from './color-warning.js'
 export { createCanvasEdgeStrokeVisual } from './custom-visuals.js'
 export {
+  createCanvasEdgePatternVisual,
+  type CanvasEdgePattern
+} from './edge-pattern.js'
+export {
   createWaterpipeEdgeVisual,
   type WaterpipeEdgeOptions
 } from './waterpipe.js'

@@ -66,8 +66,13 @@ export const WEBGL_RENDERER_CAPABILITIES: readonly WebGLCapability[] =
       ],
       [
         'dashed edges',
-        'canvas-fallback',
-        'frames containing dashed strokes are painted by Canvas'
+        'gpu',
+        'one repeat of the dashes per look, painted once into the same texture; Canvas for the whole frame with worldEdgeStroke'
+      ],
+      [
+        'custom visuals',
+        'gpu',
+        'still node drawings and createCanvasEdgePatternVisual, painted once into the same texture; Canvas for the whole frame with other edge drawings, moving drawings, reduced detail, close up, or when they do not fit'
       ],
       [
         'no WebGL2 or context loss',
@@ -75,7 +80,7 @@ export const WEBGL_RENDERER_CAPABILITIES: readonly WebGLCapability[] =
         'Canvas paints until the context is restored'
       ],
       [
-        'custom visuals, layers, edge flow, style transitions, crossings',
+        'layers, edge flow, style transitions, crossings',
         'canvas-fallback',
         'not offered by WebGLGraphRenderer; use CanvasGraphRenderer'
       ]

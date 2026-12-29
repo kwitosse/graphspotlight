@@ -32,7 +32,7 @@ engine.mount(container)
 Use `getFrameReport()` and `onBackendChange` on `WebGLGraphRenderer` to see
 which backend painted a frame and why. Open the
 <a href="../../storybook/?path=/story/webgl-inspection--inspect-surface" target="_self">renderer inspection story</a>
-to compare selection, a dashed frame, and the Canvas-backed export.
+to compare selection, dashes, and the Canvas-backed export.
 
 ### Renderer feature matrix
 
@@ -41,25 +41,80 @@ means a Canvas path with a specific scope, such as a label overlay, an export
 pass, or a whole-frame fallback. **Not offered** means that renderer gives
 the application no option to enable the feature.
 
-| Feature                                             | Canvas renderer | WebGL renderer   | Rendering and export behavior                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------------- | --------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Managed node images and custom Canvas paint         | Native          | Not offered      | Configure visuals on `CanvasGraphRenderer`. PNG includes the ready image or the current asset fallback. SVG uses a declared vector companion if supplied, or the configured raster, omit or error policy. A WebGL fallback frame does not acquire Canvas visual options.                                                                                        |
-| Icon, image and badge node styles                   | Native          | Native           | WebGL paints each different look once into a texture and draws it with its node, so a node in front covers it. If a picture is wider than about 1,000 pixels on screen, there are more than 4,000 different ones, or the display detail is reduced, they are on the Canvas 2D label overlay above all nodes instead. PNG/SVG export draw them with their nodes. |
-| Static labels, including paint alpha and visibility | Native          | Defined fallback | WebGL uses a Canvas 2D label overlay on successful WebGL frames. From 1,000 visible labels on, it draws each label once into a texture and only moves the texture after that. Label layout and visibility are shared. PNG/SVG export use the corresponding Canvas label layout.                                                                                 |
-| Time-based label fading                             | Not offered     | Not offered      | There is no built-in interpolation of label opacity or visibility. Static label paint alpha and detail-driven visibility are available.                                                                                                                                                                                                                         |
-| Resolved selection styles on nodes and edges        | Native          | Native           | Supported fill, stroke and opacity reach the WebGL draw from the resolved snapshot. Selected label paint uses the label overlay. Visible dashed selection strokes use whole-frame fallback. Canvas-backed export uses the selection styles in the snapshot.                                                                                                     |
-| Opt-in native color transitions                     | Native          | Not offered      | Canvas interpolates eligible `node.fill`, `node.stroke` and `edge.stroke` colors. PNG/SVG capture a successful paint sample. WebGL uses canonical snapshot colors, including during whole-frame fallback and in export.                                                                                                                                         |
-| Visible dashed edges                                | Native          | Defined fallback | A visible, positive-opacity edge with a positive stroke width and a nonempty dash array gives `edge-dash`. Canvas paints the entire frame. A later supported frame can return to WebGL.                                                                                                                                                                         |
-| Picking and label picking                           | Native          | Defined fallback | The internal Canvas renderer handles picking using shared geometry and the configured label policy.                                                                                                                                                                                                                                                             |
-| PNG and SVG export                                  | Native          | Defined fallback | WebGL delegates export to its internal Canvas renderer. These outputs are Canvas renderings of the configured snapshot, independently of the displayed WebGL frame.                                                                                                                                                                                             |
+| Feature                                             | Canvas renderer | WebGL renderer   | Rendering and export behavior                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------- | --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Your own node drawings and edge patterns            | Native          | Native           | WebGL paints each different look once into a texture, see [your own drawings](#your-own-drawings-with-webgl). Canvas paints the entire frame (`custom-visual`) if there are other edge drawings or moving ones, close up, with reduced display detail, or if they do not fit. PNG includes the ready image or the current asset fallback. SVG uses a declared vector companion if supplied, or the configured raster, omit or error policy. |
+| Icon, image and badge node styles                   | Native          | Native           | WebGL paints each different look once into a texture and draws it with its node, so a node in front covers it. If a picture is wider than about 1,000 pixels on screen, there are more than 16,000 different ones, or the display detail is reduced, they are on the Canvas 2D label overlay above all nodes instead. PNG/SVG export draw them with their nodes.                                                                            |
+| Static labels, including paint alpha and visibility | Native          | Defined fallback | WebGL uses a Canvas 2D label overlay on successful WebGL frames. From 1,000 visible labels on, it draws each label once into a texture and only moves the texture after that. Label layout and visibility are shared. PNG/SVG export use the corresponding Canvas label layout.                                                                                                                                                             |
+| Time-based label fading                             | Not offered     | Not offered      | There is no built-in interpolation of label opacity or visibility. Static label paint alpha and detail-driven visibility are available.                                                                                                                                                                                                                                                                                                     |
+| Resolved selection styles on nodes and edges        | Native          | Native           | Supported fill, stroke and opacity reach the WebGL draw from the resolved snapshot. Selected label paint uses the label overlay. Canvas-backed export uses the selection styles in the snapshot.                                                                                                                                                                                                                                            |
+| Opt-in native color transitions                     | Native          | Not offered      | Canvas interpolates eligible `node.fill`, `node.stroke` and `edge.stroke` colors. PNG/SVG capture a successful paint sample. WebGL uses canonical snapshot colors, including during whole-frame fallback and in export.                                                                                                                                                                                                                     |
+| Visible dashed edges                                | Native          | Native           | WebGL paints one piece of each different dash pattern into a texture and repeats it along the edge. Canvas paints the entire frame (`edge-dash`) with `worldEdgeStroke`, and until the code for dashes has loaded.                                                                                                                                                                                                                          |
+| Picking and label picking                           | Native          | Defined fallback | The internal Canvas renderer handles picking using shared geometry and the configured label policy.                                                                                                                                                                                                                                                                                                                                         |
+| PNG and SVG export                                  | Native          | Defined fallback | WebGL delegates export to its internal Canvas renderer. These outputs are Canvas renderings of the configured snapshot, independently of the displayed WebGL frame.                                                                                                                                                                                                                                                                         |
 
 The public `WEBGL_RENDERER_CAPABILITIES` values `gpu`, `canvas-pass` and
 `canvas-fallback` remain compatible. Its grouped `canvas-fallback` entry for
-custom visuals, layers, edge flow, style transitions and crossings identifies
+layers, edge flow, style transitions and crossings identifies
 options unavailable on `WebGLGraphRenderer`. To use them, create a
 `CanvasGraphRenderer` directly. See [managed images](../concepts/managed-visual-assets.md)
 and [Canvas color transitions](../concepts/styling.md#optional-native-color-transitions)
 for setup and export details.
+
+### Your own drawings with WebGL
+
+`WebGLGraphRenderer` takes the same `visuals` as `CanvasGraphRenderer`. It
+paints a drawing once and then only moves the picture, so thousands of nodes
+with a shape of your own pan and zoom like built-in shapes:
+
+```ts
+import {
+  createCanvasEdgePatternVisual,
+  type CanvasNodeVisual
+} from '@graphspotlight/renderer'
+import { WebGLGraphRenderer } from '@graphspotlight/renderer-webgl'
+
+const kite: CanvasNodeVisual = {
+  bounds: () => ({ minX: -13, minY: -17, maxX: 13, maxY: 17 }),
+  // Equal text: these nodes share one picture for each style.
+  pictureKey: () => 'kite',
+  draw(context) {
+    context.moveTo(0, -16)
+    context.lineTo(12, -4)
+    context.lineTo(0, 16)
+    context.lineTo(-12, -4)
+    context.closePath()
+    context.fill()
+    context.stroke()
+  },
+  hitTest: ({ x, y }) => Math.abs(x) < 12 && Math.abs(y) < 16
+}
+
+const beads = createCanvasEdgePatternVisual({
+  length: 10,
+  width: 6,
+  draw(context) {
+    context.arc(5, 0, 2.5, 0, 2 * Math.PI)
+    context.fill()
+  }
+})
+
+const renderer = new WebGLGraphRenderer({
+  visuals: { node: () => kite, edge: () => beads }
+})
+```
+
+- Without `pictureKey`, every node gets a picture of its own. There is room for
+  16,000 of them. With more, Canvas paints the frame.
+- A drawing may depend only on its node or edge. If it uses anything else, call
+  `renderer.invalidateVisuals()` after that has changed.
+- Edges need `createCanvasEdgePatternVisual`, which repeats a small drawing
+  along the edge. With any other edge drawing, or with `animated: true`, Canvas
+  paints the whole frame, and `getFrameReport()` gives `custom-visual`.
+- Exported images use the same drawings, painted by Canvas.
+
+The story <a href="../../storybook/?path=/story/own-shapes-on-gpu--draw-own-shapes" target="_self">Draw your own shapes with WebGL</a>
+shows both.
 
 WebGL2 unavailability, shader/program initialization failure and context loss
 use whole-frame Canvas fallback. The corresponding report reasons are

@@ -19,10 +19,6 @@ import {
   type ResolvedLabelStyle
 } from '@graphspotlight/renderer'
 import { NodeDecorations } from '@graphspotlight/renderer/internal'
-import {
-  WebGLGraphRenderer,
-  createGraphRenderer
-} from '@graphspotlight/renderer-webgl'
 import { createGraphEngine } from '@graphspotlight/engine'
 
 function drawing() {
@@ -452,15 +448,4 @@ describe('labels inside nodes', () => {
     const [label] = layout({ fill: '#7f1d1d' }, { fill: '#fef3c7' })
     expect(label.style.fill).toBe('#7f1d1d')
   })
-})
-
-it('says once that WebGL does not draw custom visuals', () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-  const visuals = { node: () => null }
-  createGraphRenderer({ renderer: 'webgl', visuals }).destroy?.()
-  new WebGLGraphRenderer({ visuals } as object).destroy()
-  expect(warn).toHaveBeenCalledTimes(1)
-  expect(warn.mock.lastCall![0]).toContain('visuals')
-  expect(createGraphRenderer({ visuals })).toBeInstanceOf(CanvasGraphRenderer)
-  expect(warn).toHaveBeenCalledTimes(1)
 })

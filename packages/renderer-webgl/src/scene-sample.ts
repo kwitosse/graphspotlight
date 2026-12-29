@@ -60,7 +60,8 @@ export class SceneSample {
       const at =
         Math.floor(((sample + 0.5) * count) / samples) * EDGE_INSTANCE_FLOATS
       // Arrows are small, and their first values mean something else.
-      if (data[at + 5] < EDGE_KIND.triangle)
+      const kind = data[at + 5]
+      if (kind < EDGE_KIND.triangle || kind >= EDGE_KIND.pattern)
         ends.push(data[at], data[at + 1], data[at + 2], data[at + 3])
     }
     this.ends = new Float32Array(ends)
