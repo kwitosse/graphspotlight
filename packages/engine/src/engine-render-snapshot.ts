@@ -532,7 +532,9 @@ function createEdgeRecord<NodeData, EdgeData>(
     if (cached.look !== look) cache.edges.set(edge, { ...cached, look })
     return cached.record
   }
-  const record: RenderEdge<EdgeData> = Object.freeze({
+  const source = cut?.source ?? anchors?.sourceAnchor
+  const target = cut?.target ?? anchors?.targetAnchor
+  const plain = {
     id: edge.id,
     key: edge.key,
     sourceId: edge.source,
@@ -545,28 +547,27 @@ function createEdgeRecord<NodeData, EdgeData>(
     data: edge.data,
     attributes: edge.attributes,
     directed: edge.directed,
-    ...(provenance && { provenance }),
-    ...(cut
-      ? cut.points.length > 2 && { route: cut.points }
-      : anchors?.waypoints
-        ? {
-            route: Object.freeze([
-              sourcePoint,
-              ...anchors.waypoints,
-              targetPoint
-            ])
-          }
-        : route === undefined
-          ? {}
-          : { route }),
-    ...((cut?.source ?? anchors?.sourceAnchor)
-      ? { sourceAnchor: cut?.source ?? anchors?.sourceAnchor }
-      : {}),
-    ...((cut?.target ?? anchors?.targetAnchor)
-      ? { targetAnchor: cut?.target ?? anchors?.targetAnchor }
-      : {}),
     style
-  })
+  }
+  const way = cut
+    ? cut.points.length > 2
+      ? cut.points
+      : undefined
+    : anchors?.waypoints
+      ? Object.freeze([sourcePoint, ...anchors.waypoints, targetPoint])
+      : route
+  // Spreading makes every record larger, and most edges are plain.
+  const record: RenderEdge<EdgeData> = Object.freeze(
+    provenance || way || source || target
+      ? {
+          ...plain,
+          ...(provenance && { provenance }),
+          ...(way && { route: way }),
+          ...(source && { sourceAnchor: source }),
+          ...(target && { targetAnchor: target })
+        }
+      : plain
+  )
   cache.edges.set(edge, { record, look })
   return record
 }

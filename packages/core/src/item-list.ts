@@ -34,13 +34,14 @@ export function changedPlaces(
 
 /**
  * The nodes or edges of one graph in order. Changes to single items cost the
- * same in a small and a large graph: they edit a private array, and the array
- * that readers get is copied on the next read. Removed items leave a hole until
+ * same in a small and a large graph: they edit a private array. A reader gets
+ * that array itself, and the next change copies it. Removed items leave a hole until
  * then, so the items behind it get their new `index` once for all removals.
  */
 export abstract class ItemList<Item extends ListedItem> {
   /** Every item sits at its own `index`. */
-  private readonly slots: (Item | undefined)[]
+  private slots: (Item | undefined)[]
+  /** The same array as `slots` until something changes. */
   private published: readonly Item[] | undefined
   /** The last array that readers got, and what was replaced since. */
   private last: object | undefined
@@ -92,7 +93,7 @@ export abstract class ItemList<Item extends ListedItem> {
   read(): readonly Item[] {
     this.closeHoles()
     if (!this.published) {
-      this.published = Object.freeze([...(this.slots as Item[])])
+      this.published = Object.freeze(this.slots as Item[])
       const edition: Edition = {
         id: {},
         before: this.last,
@@ -107,14 +108,15 @@ export abstract class ItemList<Item extends ListedItem> {
 
   /** Replaces the item with the same key and `index`. */
   replace(item: Item): void {
+    this.edit()
     this.slots[item.index] = item
     if (this.last && this.replaced.add(item.index).size > MAX_REPLACED)
       this.last = undefined
     this.records?.set(item.key, item)
-    this.published = undefined
   }
 
   append(item: Item): void {
+    this.edit()
     if (this.ordered) {
       const last = this.slots[this.slots.length - 1]
       this.ordered = last === undefined || isKeyBefore(last.key, item.key)
@@ -123,17 +125,23 @@ export abstract class ItemList<Item extends ListedItem> {
     this.records?.set(item.key, item)
     this.count += 1
     this.last = undefined
-    this.published = undefined
   }
 
   remove(item: Item): void {
     this.byKey()
+    this.edit()
     this.ordered = false
     this.slots[item.index] = undefined
     this.records?.delete(item.key)
     this.firstHole = Math.min(this.firstHole, item.index)
     this.count -= 1
     this.last = undefined
+  }
+
+  /** Readers keep their array, and changes go to a copy. */
+  private edit(): void {
+    if (!this.published) return
+    this.slots = [...this.published]
     this.published = undefined
   }
 

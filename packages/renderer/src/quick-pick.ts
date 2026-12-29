@@ -240,7 +240,7 @@ function edgeRowWriter(snapshot: RenderSnapshot) {
       fromY = sourcePoint.y,
       toX = targetPoint.x,
       toY = targetPoint.y
-    const count = fans?.count[place] ?? 1
+    const count = fans?.at(place).count ?? 1
     const bent =
       count > 1 ||
       style.curved ||

@@ -237,10 +237,20 @@ class InstanceWriter {
   private reserve(count: number): void {
     const needed = (this.count + count) * FLOATS
     if (needed <= this.floats.length) return
-    const next = new Float32Array(Math.max(needed, this.floats.length * 2))
-    next.set(this.floats)
-    this.floats = next
-    this.shorts = new Uint16Array(next.buffer)
+    this.resize(Math.max(needed, this.floats.length * 2))
+  }
+
+  /** Gives back what a new scene does not need, but leaves room for changes. */
+  trim(): void {
+    const enough = (Math.ceil(this.count * 1.05) + 16) * FLOATS
+    if (enough < this.floats.length) this.resize(enough)
+  }
+
+  private resize(length: number): void {
+    const { floats } = this
+    this.floats = new Float32Array(length)
+    this.floats.set(floats.subarray(0, this.count * FLOATS))
+    this.shorts = new Uint16Array(this.floats.buffer)
   }
 }
 
@@ -337,6 +347,7 @@ export class WorldScene {
       starts[place + 1] = writer.count
       if (isZoomDependentEdge(edge, shape.kind)) zoomPlaces.push(place)
     }
+    writer.trim()
     this.zoomPlaces = zoomPlaces
     this.edgeRuns = paintRuns(starts, [], writer.count)
     this.currentNodes = nodes.base

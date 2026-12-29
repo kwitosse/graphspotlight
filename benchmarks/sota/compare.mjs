@@ -13,10 +13,7 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * Values that may grow by more than that, up to this number, because the growth
  * was worth it. Say why, and remove the line once it is part of the base.
  */
-const ACCEPTED = {
-  // Graphs with a million nodes stay fluent (#645).
-  'size · download · graphspotlight · package renderer-webgl': 53
-}
+const ACCEPTED = {}
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
   ms: 1.5,

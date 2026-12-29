@@ -649,13 +649,8 @@ export class EdgeFlowRuntime {
         omit('custom-visual')
         continue
       }
-      const bounds = scene.edgeBounds[index]
-      if (
-        bounds.maxX < -config.dotRadius ||
-        bounds.maxY < -config.dotRadius ||
-        bounds.minX > snapshot.viewport.width + config.dotRadius ||
-        bounds.minY > snapshot.viewport.height + config.dotRadius
-      ) {
+      const { width, height } = snapshot.viewport
+      if (!scene.edgeBounds.shows(index, width, height, config.dotRadius)) {
         omit('offscreen')
         continue
       }
