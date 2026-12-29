@@ -128,8 +128,8 @@ export function createGraphEdge<EdgeData = unknown>(
 
 type Mutable<Item> = { -readonly [Field in keyof Item]: Item[Field] }
 
-// Both copies write their fields out: spreading a frozen record is about seven
-// times slower. The caller changes the copy and freezes it.
+// Spreading a frozen record is about seven times slower than these copies. The
+// caller changes and freezes them.
 
 export function copyNode<NodeData>(
   node: GraphNode<NodeData>
@@ -262,7 +262,6 @@ export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
   return runAtOnce(normalizeInSteps(graph))
 }
 
-/** The same work with many places to pause at. */
 export function* normalizeInSteps<NodeData = unknown, EdgeData = unknown>(
   graph: RawGraphInput<NodeData, EdgeData>
 ): Generator<void, GraphStoreState<NodeData, EdgeData>> {

@@ -145,6 +145,17 @@ type GraphEventFactory<NodeData, EdgeData> = (
   version: number
 ) => GraphEvent<NodeData, EdgeData>
 
+const edgeRemoved =
+  (edge: GraphEdge<unknown>) =>
+  (version: number): GraphEvent<never, never> => ({
+    type: 'edge:removed',
+    version,
+    edgeId: edge.id,
+    edgeKey: edge.key,
+    sourceId: edge.source,
+    targetId: edge.target
+  })
+
 function throwGraphError(issue: GraphIssue): never {
   throw new GraphError([issue])
 }
@@ -234,55 +245,29 @@ function validateAttributes(
   }
 }
 
-function mergeAttributes(
-  current: Readonly<GraphAttributes>,
+/** Changes and freezes the copy of an item. */
+function withAttributes<Item extends { attributes: GraphAttributes }>(
+  copy: Item,
   itemType: 'node' | 'edge',
   attributes: GraphAttributes,
-  mode: AttributeUpdateMode
-): Readonly<GraphAttributes> {
+  mode: AttributeUpdateMode = 'merge'
+): Readonly<Item> {
   validateAttributes(attributes, itemType)
   validateAttributeUpdateMode(mode, itemType)
-  return Object.freeze(
-    mode === 'merge' ? { ...current, ...attributes } : { ...attributes }
+  copy.attributes = Object.freeze(
+    mode === 'merge' ? { ...copy.attributes, ...attributes } : { ...attributes }
   )
+  return Object.freeze(copy)
 }
 
-function withNodeAttributes<NodeData>(
-  node: GraphNode<NodeData>,
-  attributes: GraphAttributes,
-  mode: AttributeUpdateMode = 'merge'
-): GraphNode<NodeData> {
-  const next = copyNode(node)
-  next.attributes = mergeAttributes(node.attributes, 'node', attributes, mode)
-  return Object.freeze(next)
-}
-
-function withEdgeAttributes<EdgeData>(
-  edge: GraphEdge<EdgeData>,
-  attributes: GraphAttributes,
-  mode: AttributeUpdateMode = 'merge'
-): GraphEdge<EdgeData> {
-  const next = copyEdge(edge)
-  next.attributes = mergeAttributes(edge.attributes, 'edge', attributes, mode)
-  return Object.freeze(next)
-}
-
-function withNodeData<NodeData>(
-  node: GraphNode<NodeData>,
-  data: NodeData
-): GraphNode<NodeData> {
-  const next = copyNode(node)
-  next.data = data
-  return Object.freeze(next)
-}
-
-function withEdgeData<EdgeData>(
-  edge: GraphEdge<EdgeData>,
-  data: EdgeData
-): GraphEdge<EdgeData> {
-  const next = copyEdge(edge)
-  next.data = data
-  return Object.freeze(next)
+/** The copy with one other value. */
+function setField<Item, Field extends keyof Item>(
+  copy: Item,
+  field: Field,
+  value: Item[Field]
+): Readonly<Item> {
+  copy[field] = value
+  return Object.freeze(copy)
 }
 
 function withPosition<NodeData>(
@@ -621,17 +606,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     return this.commit(
       [
-        ...removedEdges.map(
-          (edge): GraphEventFactory<NodeData, EdgeData> =>
-            (version) => ({
-              type: 'edge:removed',
-              version,
-              edgeId: edge.id,
-              edgeKey: edge.key,
-              sourceId: edge.source,
-              targetId: edge.target
-            })
-        ),
+        ...removedEdges.map(edgeRemoved),
         (version) => ({
           type: 'node:removed',
           version,
@@ -649,31 +624,19 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     this.removeEdges([edge])
 
-    return this.commit(
-      [
-        (version) => ({
-          type: 'edge:removed',
-          version,
-          edgeId: edge.id,
-          edgeKey: edge.key,
-          sourceId: edge.source,
-          targetId: edge.target
-        })
-      ],
-      'edge:remove'
-    )
+    return this.commit([edgeRemoved(edge)], 'edge:remove')
   }
 
   updateNodeData(id: GraphId, data: NodeData): GraphMutationResult {
     const node = this.getRequiredNode(id)
-    const nextNode = withNodeData(node, data)
+    const nextNode = setField(copyNode(node), 'data', data)
 
     return this.replaceNode(nextNode, 'data')
   }
 
   updateEdgeData(id: GraphId, data: EdgeData): GraphMutationResult {
     const edge = this.getRequiredEdge(id)
-    const nextEdge = withEdgeData(edge, data)
+    const nextEdge = setField(copyEdge(edge), 'data', data)
 
     return this.replaceEdge(nextEdge, 'data')
   }
@@ -685,7 +648,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   ): GraphMutationResult {
     const node = this.getRequiredNode(id)
     return this.replaceNode(
-      withNodeAttributes(node, attributes, mode),
+      withAttributes(copyNode(node), 'node', attributes, mode),
       'attributes'
     )
   }
@@ -697,7 +660,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   ): GraphMutationResult {
     const edge = this.getRequiredEdge(id)
     return this.replaceEdge(
-      withEdgeAttributes(edge, attributes, mode),
+      withAttributes(copyEdge(edge), 'edge', attributes, mode),
       'attributes'
     )
   }
@@ -981,7 +944,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-node-label': {
           const node = requiredNode(operation.id)
           validateLabel(operation.label, 'node', node.id)
-          draftNodes.replace(Object.freeze({ ...node, label: operation.label }))
+          draftNodes.replace(setField(copyNode(node), 'label', operation.label))
           affectNode(node)
           reasons.add('node:update')
           break
@@ -989,7 +952,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-edge-label': {
           const edge = requiredEdge(operation.id)
           validateLabel(operation.label, 'edge', edge.id)
-          draftEdges.replace(Object.freeze({ ...edge, label: operation.label }))
+          draftEdges.replace(setField(copyEdge(edge), 'label', operation.label))
           affectEdge(edge)
           reasons.add('edge:update')
           break
@@ -1018,14 +981,14 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         }
         case 'update-node-data': {
           const node = requiredNode(operation.id)
-          draftNodes.replace(withNodeData(node, operation.data))
+          draftNodes.replace(setField(copyNode(node), 'data', operation.data))
           affectNode(node)
           reasons.add('node:update')
           break
         }
         case 'update-edge-data': {
           const edge = requiredEdge(operation.id)
-          draftEdges.replace(withEdgeData(edge, operation.data))
+          draftEdges.replace(setField(copyEdge(edge), 'data', operation.data))
           affectEdge(edge)
           reasons.add('edge:update')
           break
@@ -1033,7 +996,12 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-node-attributes': {
           const node = requiredNode(operation.id)
           draftNodes.replace(
-            withNodeAttributes(node, operation.attributes, operation.mode)
+            withAttributes(
+              copyNode(node),
+              'node',
+              operation.attributes,
+              operation.mode
+            )
           )
           affectNode(node)
           reasons.add('node:update')
@@ -1042,7 +1010,12 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-edge-attributes': {
           const edge = requiredEdge(operation.id)
           draftEdges.replace(
-            withEdgeAttributes(edge, operation.attributes, operation.mode)
+            withAttributes(
+              copyEdge(edge),
+              'edge',
+              operation.attributes,
+              operation.mode
+            )
           )
           affectEdge(edge)
           reasons.add('edge:update')
@@ -1196,15 +1169,14 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     const nodeKey = normalizeGraphId(nodeId)
     const { nodes, edgeIndexes } = this.state
     const neighbors: GraphNode<NodeData>[] = []
-    // Most nodes have few neighbors, and then a list is faster than a set.
+    // Most nodes have so few neighbors that a set would take longer.
     let known: Set<GraphNode<NodeData>> | undefined
     const add = (key: InternalGraphId): void => {
       const node = nodes.get(key)!
-      if (known ? known.has(node) : neighbors.includes(node)) return
+      if (known?.has(node) ?? neighbors.includes(node)) return
       if (node.key === nodeKey) return
       neighbors.push(node)
-      if (known) known.add(node)
-      else if (neighbors.length > 16) known = new Set(neighbors)
+      if (neighbors.length > 16) known = (known ?? new Set(neighbors)).add(node)
     }
     if (direction !== 'in') edgeIndexes.forEachOther('outgoing', nodeKey, add)
     if (direction !== 'out') edgeIndexes.forEachOther('incoming', nodeKey, add)
@@ -1373,11 +1345,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     } catch (error) {
       failure = { error }
     }
-    if (
-      failure === undefined &&
-      this.listenersByType.size === 0 &&
-      this.anyListeners.size === 0
-    )
+    if (!failure && !this.listenersByType.size && !this.anyListeners.size)
       return { ok: true, version }
     for (const createEvent of eventFactories) {
       failure = this.emit(createEvent(version), failure)

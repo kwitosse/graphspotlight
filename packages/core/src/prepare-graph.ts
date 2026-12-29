@@ -5,26 +5,21 @@ import {
 } from './normalize.js'
 import type { RawGraphInput } from './types.js'
 
-/** How long the work may keep the page busy before it lets others go first. */
-const WORK_SLICE_MS = 8
-
 const prepared = new WeakMap<object, GraphStoreState>()
 
 /**
- * Checks and reads a large graph in short steps, so that the page stays
- * responsive. Whoever loads the same object next, for example the `Graph`
- * component, takes over the result instead of reading the graph in one go.
+ * Checks and reads a large graph in steps of 8 ms, so that the page stays
+ * responsive. The `Graph` component, engine or store that gets the same object
+ * next takes over the result, once, unless the graph has changed.
  *
- * Resolves with the graph itself and rejects with a `GraphError` if it is
- * invalid. The result is used once. A graph that was changed in the meantime is
- * read again.
+ * Resolves with the graph and rejects with a `GraphError` if it is invalid.
  */
 export async function prepareGraph<Graph extends RawGraphInput>(
   graph: Graph
 ): Promise<Graph> {
   const work = normalizeInSteps(graph)
   for (;;) {
-    const end = performance.now() + WORK_SLICE_MS
+    const end = performance.now() + 8
     do {
       const step = work.next()
       if (step.done) {

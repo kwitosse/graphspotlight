@@ -175,7 +175,7 @@ export abstract class ItemList<Item extends ListedItem> {
     return found?.key === key ? found : undefined
   }
 
-  /** From now on, finding an item takes one step, at the cost of a map. */
+  /** Makes finding items faster, at the cost of a map. */
   prepareLookups(): void {
     this.byKey()
     this.ordered = false
@@ -203,7 +203,6 @@ export class ItemDraft<Item extends ListedItem> {
   constructor(private readonly list: ItemList<Item>) {}
 
   get(key: InternalGraphId): Item | undefined {
-    // Most batches only change items, so do not look a key up in empty maps.
     if (this.added.size > 0 || this.removed.size > 0) {
       const added = this.added.get(key)
       if (added !== undefined || this.removed.has(key)) return added

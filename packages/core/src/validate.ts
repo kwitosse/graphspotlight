@@ -285,10 +285,8 @@ function sameRecord<Item>(item: Item): Item {
   return item
 }
 
-/** How many items are read before the reader may pause. */
 const STEP_ITEMS = 1000
 
-/** Reads without a break. */
 export function runAtOnce<Result>(work: Generator<void, Result>): Result {
   for (;;) {
     const step = work.next()
