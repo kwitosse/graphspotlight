@@ -1,20 +1,36 @@
 import type { GraphId } from '@graphspotlight/core'
 
 import type { GraphEngine } from './graph-engine.js'
+import type { ChangesPart } from './graph-changes.js'
+import type { GraphGroupingChoice } from './graph-grouping.js'
 import type { FilterPart } from './graph-filter.js'
 import { nodeName } from './graph-items.js'
 import type { LegendPart } from './graph-legend.js'
+import type { NeighborsPart } from './graph-expand.js'
 import type { GraphNeighborhoodFocus } from './graph-neighborhood.js'
+import type { AnalysisPart } from './graph-analysis.js'
 import type { PathPart } from './graph-path-finder.js'
 import type { GraphHiddenItems } from './hidden-items.js'
 
 /**
  * What a person can change while exploring. `groups` are closed groups and
- * branches, `filter` also covers a legend and a timeline, and `focus` is a
- * neighborhood.
+ * branches, `neighbors` are opened nodes of a `GraphExpand`, `grouping` is by
+ * what they grouped the nodes, `filter` also covers a legend and a timeline,
+ * `focus` is a neighborhood, `changes` is the choice of a version, and
+ * `analysis` is the question that a `GraphAnalysis` answers.
  */
 export type GraphHistoryPart =
-  'groups' | 'filter' | 'focus' | 'path' | 'hidden' | 'selection' | 'camera'
+  | 'groups'
+  | 'neighbors'
+  | 'grouping'
+  | 'filter'
+  | 'focus'
+  | 'path'
+  | 'changes'
+  | 'analysis'
+  | 'hidden'
+  | 'selection'
+  | 'camera'
 
 /** What a person did in one step. */
 export interface GraphHistoryChange {
@@ -27,7 +43,8 @@ export interface GraphHistoryChange {
   readonly action: 'on' | 'off' | 'change'
   /**
    * Names of the first groups, nodes, edges or values, at most 10. For a path,
-   * its two ends. For the camera, nothing.
+   * its two ends. For `changes`, the version: `before`, `both` or `after`. For
+   * an analysis, the question. For the camera, nothing.
    */
   readonly names: readonly string[]
   /** How many groups, nodes, edges or values changed. */
@@ -122,12 +139,75 @@ export function describeChange<N, E>(
       (id) => labels.get(id) ?? id
     )
   }
+  if (kind === 'grouping') {
+    const [old, now] = [before, after] as [
+      GraphGroupingChoice,
+      GraphGroupingChoice
+    ]
+    const ownIds = ({ ownGroups }: GraphGroupingChoice) =>
+      ownGroups.map(({ id }) => `own ${id}`)
+    const isRenamed =
+      String([old.groupBy, ownIds(old), old.ungrouped]) ===
+      String([now.groupBy, ownIds(now), now.ungrouped])
+    if (isRenamed) {
+      const label = [
+        ...now.ownGroups.map(({ label }) => label),
+        ...Object.values(now.names)
+      ].filter(
+        (label) =>
+          !Object.values(old.names).includes(label) &&
+          !old.ownGroups.some((group) => group.label === label)
+      )
+      return list('change', label.slice(0, 1), String)
+    }
+    // A group that is taken apart is something that was on.
+    const toIds = (own: GraphGroupingChoice, other: GraphGroupingChoice) => [
+      ...own.groupBy.map((id) => `field ${id}`),
+      ...ownIds(own),
+      ...other.ungrouped
+        .filter((id) => !own.ungrouped.includes(id))
+        .map((id) => `group ${id}`)
+    ]
+    return compare(toIds(old, now), toIds(now, old), (entry) => {
+      const [kind] = entry.split(' ', 1)
+      const id = entry.slice(kind!.length + 1)
+      if (kind === 'field') return engine['state'].grouping?.fieldName(id) ?? id
+      if (kind === 'own')
+        return (
+          [...now.ownGroups, ...old.ownGroups].find((group) => group.id === id)
+            ?.label ?? id
+        )
+      return (
+        now.names[id] ??
+        old.names[id] ??
+        engine
+          .getViewConfiguration()
+          .grouping?.groups.find((group) => group.id === id)?.label ??
+        // The value at the end of an ID such as `Team=Shop`.
+        decodeURIComponent(id.slice(id.lastIndexOf('=') + 1))
+      )
+    })
+  }
   if (kind === 'branches')
     return compare(
       (after as readonly GraphId[]).map(String),
       (before as readonly GraphId[]).map(String),
       node
     )
+  if (kind === 'neighbors') {
+    const [old, now] = [before, after].map(
+      (value) => new Map(value as NeighborsPart)
+    )
+    const opened = [...now!].filter(
+      ([id, count]) => count > (old!.get(id) ?? -1)
+    )
+    // Closing a node also closes those that only it brought in.
+    const closed = [...old!].filter(
+      ([id, count]) => count > (now!.get(id) ?? -1)
+    )
+    const ids = (opened.length > 0 ? opened : closed).map(([id]) => id)
+    return list(opened.length > 0 ? 'on' : 'off', ids, node)
+  }
   if (kind === 'filter' || kind === 'legend') {
     const toList = ({ hidden, ranges }: FilterPart | LegendPart) => [
       ...(Array.isArray(hidden)
@@ -168,6 +248,19 @@ export function describeChange<N, E>(
       node
     )
   }
+  if (kind === 'changes') {
+    const [old, now] = [before, after] as [ChangesPart, ChangesPart]
+    return list(
+      'change',
+      old.version === now.version ? [] : [now.version],
+      String
+    )
+  }
+  if (kind === 'analysis') {
+    const now = after as AnalysisPart
+    const { question } = now ?? (before as NonNullable<AnalysisPart>)
+    return list(now ? 'on' : 'off', [question], String)
+  }
   if (kind === 'hidden') {
     const toList = ({ nodeIds, edgeIds }: GraphHiddenItems) => [
       ...nodeIds.map((id) => `n${id}`),
@@ -203,6 +296,16 @@ export function stepName({
       return action === 'change'
         ? 'Changed groups'
         : `${action === 'on' ? 'Opened' : 'Closed'} ${what('groups')}`
+    case 'neighbors':
+      return `${action === 'on' ? 'Opened' : 'Closed'} neighbors of ${what('nodes')}`
+    case 'grouping':
+      return action === 'change'
+        ? names.length === 0
+          ? 'Changed the grouping'
+          : count === 1
+            ? `Named the group ${first}`
+            : `Grouped: ${names.join(', ')}`
+        : `${action === 'on' ? 'Grouped' : 'Ungrouped'}: ${names.join(', ')}`
     case 'filter':
       if (action !== 'change' && first)
         return `Filter: ${what('values')} ${action === 'on' ? 'off' : 'on'}`
@@ -213,6 +316,10 @@ export function stepName({
       return action === 'off'
         ? 'Closed the path'
         : `Path from ${first} to ${second}${count > 2 ? ` and ${count - 2} more` : ''}`
+    case 'changes':
+      return first ? `Version: ${first}` : 'Changed how unchanged items look'
+    case 'analysis':
+      return action === 'off' ? 'Closed the analysis' : first
     case 'hidden':
       return `${action === 'off' ? 'Showed' : 'Hid'} ${what('items')}`
     case 'selection':

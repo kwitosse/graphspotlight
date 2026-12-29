@@ -1,28 +1,11 @@
 import type { GraphSnapshot } from '@graphspotlight/core'
-import type {
-  ViewportPadding,
-  ViewportPaddingInput,
-  ViewportSize,
-  ViewportState
-} from '@graphspotlight/renderer'
-import {
-  fitSceneExtents,
-  type SceneExtentItem
-} from '@graphspotlight/renderer/internal'
+import type { ViewportState } from '@graphspotlight/renderer'
 
 import { defaultAnimationScheduler, prefersReducedMotion } from './animation.js'
-import {
-  aboveInset,
-  sceneExtentItems,
-  visibleNodeKeys
-} from './engine-camera.js'
+import { cameraToShow, type Camera } from './camera-to-show.js'
+import { sceneExtentItems, visibleNodeKeys } from './engine-camera.js'
 import type { GraphFollowNewNodesOptions } from './follow-new-nodes.js'
 import type { GraphEngine } from './graph-engine.js'
-
-interface Camera {
-  readonly center: { readonly x: number; readonly y: number }
-  readonly zoom: number
-}
 
 const samePlace = (a: Camera, b: Camera) =>
   a.zoom === b.zoom && a.center.x === b.center.x && a.center.y === b.center.y
@@ -84,41 +67,21 @@ export function followNewNodes<NodeData, EdgeData>(
 
   /** Decides where the camera has to go. */
   const plan = (viewport: ViewportState) => {
-    const padding = usablePadding(
-      aboveInset(runtime, viewport, { padding: state.options.padding ?? 40 })
-        .padding!,
-      viewport
-    )
     const visible = visibleNodeKeys(runtime, waiting)
     const drawn = sceneExtentItems(runtime, visible)
-    const items = drawn.filter((item) => {
-      const { x, y } = shiftIntoView([item], viewport, viewport, padding)
-      return x !== 0 || y !== 0
+    const { padding = 40, maxZoom = Infinity } = state.options
+    const { items, camera } = cameraToShow(runtime, viewport, drawn, {
+      padding,
+      maxZoom
     })
     // Nodes that a layout has not placed yet stay in the list, too.
     waiting.clear()
     for (const key of visible) waiting.add(key)
     for (const { key } of drawn) waiting.delete(key)
     for (const { key } of items) waiting.add(key)
-    if (items.length === 0) return endMove()
-    const { maxZoom = Infinity } = state.options
-    const zoom = Math.min(viewport.zoom, Math.max(maxZoom, viewport.minZoom))
-    const fit = fitSceneExtents(viewport, items, {
-      padding,
-      maxZoom: zoom,
-      belowMinZoom: 'clamp'
-    })
-    let target: Camera = fit
-    if (fit.zoom >= zoom * 0.999) {
-      const { center } = viewport
-      const { x, y } = shiftIntoView(items, { center, zoom }, viewport, padding)
-      target = {
-        zoom,
-        center: { x: center.x + x / zoom, y: center.y + y / zoom }
-      }
-    }
+    if (!camera) return endMove()
     move ??= createMove(viewport, now())
-    move.target = target
+    move.target = camera
   }
 
   const step = () => {
@@ -190,61 +153,6 @@ export function followNewNodes<NodeData, EdgeData>(
   if (engine.store.getVersion() !== before.version) changed = true
   request()
   return stop
-}
-
-/** Padding that is too large for a small host shrinks. */
-function usablePadding(
-  input: ViewportPaddingInput,
-  { width, height }: ViewportSize
-): ViewportPadding {
-  const {
-    top = 0,
-    right = 0,
-    bottom = 0,
-    left = 0
-  } = typeof input === 'number'
-    ? { top: input, right: input, bottom: input, left: input }
-    : input
-  const x = Math.min(1, (width * 0.75) / (left + right || 1))
-  const y = Math.min(1, (height * 0.75) / (top + bottom || 1))
-  return { top: top * y, right: right * x, bottom: bottom * y, left: left * x }
-}
-
-/** The shortest camera move in pixels that brings the items into view. */
-function shiftIntoView(
-  items: readonly SceneExtentItem[],
-  { center, zoom }: Camera,
-  { width, height }: ViewportSize,
-  padding: ViewportPadding
-): { readonly x: number; readonly y: number } {
-  let left = Infinity
-  let right = -Infinity
-  let top = Infinity
-  let bottom = -Infinity
-  for (const item of items) {
-    const label = item.labelBelow ?? { width: 0, height: 0 }
-    const x = (item.center.x - center.x) * zoom + width / 2
-    const y = (item.center.y - center.y) * zoom + height / 2
-    const halfWidth = Math.max(item.halfWidth * zoom, label.width / 2)
-    const { margin } = item
-    left = Math.min(left, x - halfWidth - (margin?.left ?? 0))
-    right = Math.max(right, x + halfWidth + (margin?.right ?? 0))
-    top = Math.min(top, y - item.halfHeight * zoom - (margin?.top ?? 0))
-    bottom = Math.max(
-      bottom,
-      y + item.halfHeight * zoom + label.height + (margin?.bottom ?? 0)
-    )
-  }
-  const shift = (from: number, to: number, min: number, max: number) => {
-    // Less than half a pixel is not worth a move.
-    if (from >= min - 0.5 && to <= max + 0.5) return 0
-    if (to - from > max - min) return (from + to - min - max) / 2
-    return from < min ? from - min : to - max
-  }
-  return {
-    x: shift(left, right, padding.left, width - padding.right),
-    y: shift(top, bottom, padding.top, height - padding.bottom)
-  }
 }
 
 /**

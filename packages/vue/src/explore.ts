@@ -9,11 +9,15 @@ import {
   type StyleValue
 } from 'vue'
 import {
+  attachGraphChanges,
+  attachGraphAnalysis,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
+  attachGraphExpand,
   attachGraphFilter,
   attachGraphGrid,
+  attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -23,12 +27,24 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphChangeSet,
+  type GraphChangesHandle,
+  type GraphChangesOptions,
+  type GraphChangesTexts,
+  type GraphChangesVersion,
+  type GraphAnalysisChange,
+  type GraphAnalysisHandle,
+  type GraphAnalysisOptions,
+  type GraphAnalysisTexts,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
   type GraphDetailsOptions,
   type GraphDetailsPosition,
   type GraphDetailsTexts,
+  type GraphExpandHandle,
+  type GraphExpandOptions,
+  type GraphExpandTexts,
   type GraphEngine,
   type GraphFilterHandle,
   type GraphFilterHidden,
@@ -36,6 +52,10 @@ import {
   type GraphFilterRanges,
   type GraphFilterTexts,
   type GraphGridOptions,
+  type GraphGroupingChoice,
+  type GraphGroupPickerHandle,
+  type GraphGroupPickerOptions,
+  type GraphGroupPickerTexts,
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
@@ -69,6 +89,7 @@ import {
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
+import { NO_GROUPING } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
 
 import { GraphPanel, type GraphPanelPosition } from './controls.js'
@@ -81,11 +102,15 @@ type Item = GraphItem<any, any>
 type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
 type PickerOptions = GraphStylePickerOptions<any, any>
+type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
+type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
+type AnalysisOptions = GraphAnalysisOptions<any, any>
 
 const viewProp = {
   /**
@@ -397,6 +422,65 @@ export const GraphStylePicker = /* @__PURE__ */ defineComponent({
 })
 
 /**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphGroupPickerExpose {
+  getGrouping(): GraphGroupingChoice
+  setGrouping(grouping: Partial<GraphGroupingChoice>): void
+}
+
+/**
+ * A menu with which people group the nodes by a field of your data, and by a
+ * second one inside of the first. `None` brings the graph back as it was. Add
+ * `getGroupMenuItems` to a `GraphContextMenu` for groups from a selection. Put
+ * it in the slot of `Graph`. Needs the Canvas renderer.
+ *
+ * @experimental
+ */
+export const GraphGroupPicker = /* @__PURE__ */ defineComponent({
+  name: 'GraphGroupPicker',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /** What people can group by. Keep the list outside the template. */
+    fields: {
+      type: Array as unknown as PropType<GroupOptions['fields']>,
+      required: true
+    },
+    /** What is grouped at first, or a choice that you stored. */
+    defaultGrouping: { type: Object as PropType<Partial<GraphGroupingChoice>> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphGroupPickerTexts> }
+  },
+  emits: {
+    /** The groups changed, for example to store them. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    groupingChange: (_grouping: GraphGroupingChoice) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<GroupOptions, GraphGroupPickerHandle>(
+      props,
+      () => ({
+        fields: props.fields,
+        defaultGrouping: props.defaultGrouping,
+        labels: props.labels,
+        onGroupingChange: (grouping) => emit('groupingChange', grouping)
+      }),
+      (engine, options, element) =>
+        attachGraphGroupPicker(element, engine, options)
+    )
+    expose({
+      getGrouping: () => current()?.getGrouping() ?? NO_GROUPING,
+      setGrouping: (grouping) => current()?.setGrouping(grouping)
+    } satisfies GraphGroupPickerExpose)
+    return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
  * Tells how many items `hideItems` and `showOnlyItems` have hidden, with buttons
  * to undo and to show all. Without hidden items, it is not visible. Put it in
  * the slot of `Graph`. Works with every renderer.
@@ -542,6 +626,94 @@ export const GraphContextMenu = /* @__PURE__ */ defineComponent({
       () => ({ items: props.items, labels: props.labels }),
       (engine, options) => attachGraphContextMenu(engine, options)
     )
+    return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphExpandExpose {
+  /** Shows neighbors of a node, or the next part of them. */
+  open(nodeId: GraphId): void
+  /** Hides the neighbors that no other opened node needs. */
+  close(nodeId: GraphId): void
+  getOpened(): readonly GraphId[]
+}
+
+/**
+ * Lets people grow the graph: a button on a node, or a double click, loads its
+ * neighbors, shows them beside it and closes them again. Everything else keeps
+ * its place. Put it in the slot of `Graph`. The buttons need the Canvas or WebGL renderer.
+ *
+ * @experimental
+ */
+export const GraphExpand = /* @__PURE__ */ defineComponent({
+  name: 'GraphExpand',
+  props: {
+    ...viewProp,
+    /**
+     * Returns the neighbors of a node and the edges to them, for example from your
+     * server. All at once or in parts, with `next`.
+     */
+    load: {
+      type: Function as PropType<ExpandOptions['load']>,
+      required: true
+    },
+    /**
+     * How many neighbors a node has in all. The button then shows how many are
+     * missing.
+     */
+    neighborCount: {
+      type: Function as PropType<ExpandOptions['neighborCount']>
+    },
+    /** Most nodes that appear in one step. Defaults to 25. */
+    pageSize: { type: Number },
+    /** `active` stands for the node under the pointer and the selected ones. */
+    buttons: {
+      type: String as PropType<'active' | 'all' | 'none'>,
+      default: 'active'
+    },
+    /** Opens and closes a node on a double click. */
+    doubleClick: { type: Boolean, default: true },
+    /** Moves the camera to new nodes outside of the view, only as far as needed. */
+    fitToView: { type: Boolean, default: true },
+    /** Moves other nodes aside where new ones find no place near their node. */
+    makeRoom: { type: Boolean, default: false },
+    /** Nodes that are open at first. Read once. */
+    defaultOpened: { type: Array as PropType<readonly GraphId[]> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphExpandTexts> }
+  },
+  emits: {
+    /** The opened nodes after each change. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    openedChange: (_nodeIds: readonly GraphId[]) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<ExpandOptions, GraphExpandHandle>(
+      props,
+      () => ({
+        load: props.load,
+        neighborCount: props.neighborCount,
+        pageSize: props.pageSize,
+        buttons: props.buttons,
+        doubleClick: props.doubleClick,
+        fitToView: props.fitToView,
+        makeRoom: props.makeRoom,
+        defaultOpened: props.defaultOpened,
+        labels: props.labels,
+        onOpenedChange: (nodeIds) => emit('openedChange', nodeIds)
+      }),
+      (engine, options) => attachGraphExpand(engine, options)
+    )
+    expose({
+      open: (nodeId) => current()?.open(nodeId),
+      close: (nodeId) => current()?.close(nodeId),
+      getOpened: () => current()?.getOpened() ?? []
+    } satisfies GraphExpandExpose)
     return () => h('div', { ref: host, hidden: true })
   }
 })
@@ -703,6 +875,99 @@ export const GraphPathFinder = /* @__PURE__ */ defineComponent({
       open: (ends) => current()?.open(ends),
       close: () => current()?.close()
     } satisfies GraphPathFinderExpose)
+    return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphChangesExpose {
+  /** Goes to the next change, and from the last one to the first. */
+  next(): void
+  previous(): void
+  setVersion(version: GraphChangesVersion): void
+}
+
+/**
+ * Shows what differs between an earlier version and the graph. New, removed and
+ * changed items get a color and a sign, and removed ones appear pale at their old
+ * place, without entering the data. A list names the old and the new values, and
+ * a switch goes back to either version. Put it in the slot of `Graph`. Works with every
+ * renderer.
+ *
+ * @experimental
+ */
+export const GraphChanges = /* @__PURE__ */ defineComponent({
+  name: 'GraphChanges',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /**
+     * The earlier version, as data or from `engine.snapshot()`. The graph itself
+     * is the later one. Null compares nothing and hides the control. Keep the
+     * same object while it is the same version.
+     */
+    before: {
+      type: [Object, null] as PropType<ChangesOptions['before']>,
+      default: undefined
+    },
+    /** What shows first. Defaults to `both`. */
+    defaultVersion: { type: String as PropType<GraphChangesVersion> },
+    /**
+     * What happens to everything that is the same, while both versions show.
+     * People can choose another one. Defaults to `fade`.
+     */
+    defaultUnchanged: {
+      type: String as PropType<ChangesOptions['defaultUnchanged']>
+    },
+    /**
+     * Going to a node inside of a closed group opens the group. Otherwise it
+     * leads to the closed group.
+     */
+    openGroups: { type: Boolean, default: false },
+    /** Shows the list of all changes from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /**
+     * The values to compare and to show, by their name. Defaults to everything in
+     * `data` and `attributes`. Names, ends and directions always count, places
+     * never.
+     */
+    fields: { type: Function as PropType<ChangesOptions['fields']> },
+    /** Text for a value of the data. Undefined uses the default. */
+    formatValue: { type: Function as PropType<ChangesOptions['formatValue']> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphChangesTexts> }
+  },
+  emits: {
+    /** What differs, and null while there is nothing to compare. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    changesChange: (_changes: GraphChangeSet | null) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<ChangesOptions, GraphChangesHandle>(
+      props,
+      () => ({
+        before: props.before,
+        defaultVersion: props.defaultVersion,
+        defaultUnchanged: props.defaultUnchanged,
+        openGroups: props.openGroups,
+        defaultOpen: props.defaultOpen,
+        fields: props.fields,
+        formatValue: props.formatValue,
+        labels: props.labels,
+        onChangesChange: (changes) => emit('changesChange', changes)
+      }),
+      (engine, options, element) => attachGraphChanges(element, engine, options)
+    )
+    expose({
+      next: () => current()?.next(),
+      previous: () => current()?.previous(),
+      setVersion: (version) => current()?.setVersion(version)
+    } satisfies GraphChangesExpose)
     return () => placed(host, props.position, props.view)
   }
 })
@@ -1029,5 +1294,85 @@ export const GraphTable = /* @__PURE__ */ defineComponent({
       (engine, options, element) => attachGraphTable(element, engine, options)
     )
     return () => h('div', { style: 'height:100%' }, h('div', { ref: host }))
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphAnalysisExpose {
+  /** Asks the question with this ID. Null takes the answer away. */
+  ask(questionId: string | null): void
+  /** The question that has an answer or is being answered. */
+  getQuestion(): string | null
+}
+
+/**
+ * A menu of questions about the graph, such as which nodes connect the others.
+ * The answer colors or sizes the graph, with a legend, one sentence that explains
+ * it, and a list that leads to the first ten. It counts only what filters leave
+ * visible. Put it in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphAnalysis = /* @__PURE__ */ defineComponent({
+  name: 'GraphAnalysis',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /**
+     * What people can ask, for example `createConnectorsQuestion()` of
+     * `@graphspotlight/analytics`. Keep the list outside the template.
+     */
+    questions: {
+      type: Array as unknown as PropType<AnalysisOptions['questions']>,
+      required: true
+    },
+    /** ID of the question that is answered at first. */
+    defaultQuestion: { type: String as PropType<string | null> },
+    /** Zooms in to at least this value on the way to a single item. Defaults to 1. */
+    zoom: { type: Number },
+    /**
+     * A press on a node in a closed group opens the group. Otherwise it leads to
+     * the closed group.
+     */
+    openGroups: { type: Boolean, default: false },
+    /** Translate the texts. The questions have their own. */
+    labels: { type: Object as PropType<GraphAnalysisTexts> }
+  },
+  emits: {
+    /** Each new answer, also when the graph has changed. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    answerChange: (_change: GraphAnalysisChange) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<AnalysisOptions, GraphAnalysisHandle>(
+      props,
+      () => ({
+        questions: props.questions,
+        defaultQuestion: props.defaultQuestion,
+        zoom: props.zoom,
+        openGroups: props.openGroups,
+        labels: props.labels,
+        onAnswerChange: (change) => emit('answerChange', change)
+      }),
+      (engine, options, element) =>
+        attachGraphAnalysis(element, engine, options)
+    )
+    expose({
+      ask: (questionId) => current()?.ask(questionId),
+      getQuestion: () => current()?.getQuestion() ?? null
+    } satisfies GraphAnalysisExpose)
+    // A long answer scrolls. The buttons in the other corners stay free.
+    return () =>
+      placed(
+        host,
+        props.position,
+        props.view,
+        'display:flex;max-height:max(50%, 100% - 160px);max-width:calc(100% - 108px)'
+      )
   }
 })
