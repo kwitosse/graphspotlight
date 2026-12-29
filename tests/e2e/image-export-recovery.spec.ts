@@ -192,7 +192,7 @@ test('a first rejected PNG allocation leaves the preview hidden and can be retri
     'PNG export failed'
   )
   await expect(page.locator('#export-status')).toContainText(
-    'browser may have rejected its dimensions'
+    'The picture may be too large'
   )
   await expect(page.locator('#export-status')).toContainText(
     'Retry with “Export whole graph 3×”'

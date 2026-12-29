@@ -184,8 +184,11 @@ const ICONS = {
 const LISTS = { row: 'rows', column: 'columns' } as const
 const AXES = ['row', 'column'] as const
 const keyOf = ({ axis, id }: LaneRef) => `${axis} ${String(id)}`
-const isSame = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b)
+const isSame = (a: unknown, b: unknown) => {
+  // The list also puts the fields of a lane in one order.
+  const fields = [...Object.values(LISTS), 'id', 'title', 'size']
+  return JSON.stringify(a, fields) === JSON.stringify(b, fields)
+}
 const sizeOf = ({ axis, width, height }: PlacedLane) =>
   axis === 'row' ? height : width
 const startOf = ({ axis, x, y }: PlacedLane) => (axis === 'row' ? y : x)
@@ -399,6 +402,7 @@ export function attachLaneEditing<N = unknown, E = unknown>(
       options.onCommit?.(shown)
     }
     const step = (from: 'before' | 'after', to: 'before' | 'after') => () => {
+      endSizing(false)
       const state = from === 'after' ? after : before
       if (
         isDisposed ||
@@ -561,6 +565,7 @@ export function attachLaneEditing<N = unknown, E = unknown>(
     queueMicrotask(() => {
       if (isDisposed) return
       const inside = all.flatMap(({ id, cell }) => (cell ? [{ id, cell }] : []))
+      endSizing(true)
       commit('assign', undefined, table.getState(), inside)
       // Outside the table there is no place to stay.
       if (inside.length < all.length) arrange()
@@ -1042,6 +1047,31 @@ export function attachLaneEditing<N = unknown, E = unknown>(
     update: () => paint()
   })
   const stopTable = table.subscribe(arrange)
+  const dispose = () => {
+    if (isDisposed) return
+    endSizing(true)
+    endGesture(false)
+    isDisposed = true
+    stopTable()
+    stopClaim()
+    stopMoves()
+    stopDestroy()
+    overlay.dispose()
+    listeners.clear()
+  }
+  // React removes the engine of a graph before it cleans up effects.
+  const stopDestroy = engine.onLifecycle('engine:destroyed', () => {
+    sizing = null
+    gesture = null
+    dispose()
+  })
+  /** A size that keys still change is a step of its own before the next one. */
+  const afterSizing =
+    <Args extends unknown[], Result>(change: (...args: Args) => Result) =>
+    (...args: Args): Result => {
+      endSizing(true)
+      return change(...args)
+    }
 
   return Object.freeze({
     getState,
@@ -1050,24 +1080,14 @@ export function attachLaneEditing<N = unknown, E = unknown>(
       return () => void listeners.delete(listener)
     },
     select,
-    add,
-    remove,
-    move,
-    resize,
-    rename,
+    add: afterSizing(add),
+    remove: afterSizing(remove),
+    move: afterSizing(move),
+    resize: afterSizing(resize),
+    rename: afterSizing(rename),
     editTitle,
-    assign,
+    assign: afterSizing(assign),
     cellAt,
-    dispose() {
-      if (isDisposed) return
-      endSizing(true)
-      endGesture(false)
-      isDisposed = true
-      stopTable()
-      stopClaim()
-      stopMoves()
-      overlay.dispose()
-      listeners.clear()
-    }
+    dispose
   })
 }
