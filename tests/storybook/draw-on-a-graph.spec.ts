@@ -54,6 +54,39 @@ test('draws an area corner by corner', async ({ page }) => {
   await expect(undo).toBeEnabled()
 })
 
+test('moves, reshapes and deletes a drawing', async ({ page }) => {
+  const { at, choose, picture, undo } = await open(page)
+  const remove = page.getByRole('button', { name: 'Delete' })
+  const drag = async (
+    from: readonly [number, number],
+    to: readonly [number, number]
+  ) => {
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await page.mouse.move(...to, { steps: 4 })
+    await page.mouse.up()
+  }
+  const empty = await picture()
+  await choose('Ellipse')
+  await drag(at(5, 5), at(25, 25))
+  const drawn = await picture()
+  await choose('Change')
+  await expect(remove).toBeDisabled()
+  // At the left end of the ellipse, then at its lower right corner.
+  await drag(at(5, 15), at(10, 20))
+  await expect(remove).toBeEnabled()
+  await expect(page.locator('.surface svg rect')).toHaveCount(4)
+  await expect.poll(picture).not.toBe(drawn)
+  const moved = await picture()
+  await drag(at(30, 30), at(35, 35))
+  await expect.poll(picture).not.toBe(moved)
+  await page.keyboard.press('Delete')
+  await expect.poll(picture).toBe(empty)
+  await expect(remove).toBeDisabled()
+  for (let step = 0; step < 3; step += 1) await undo.click()
+  await expect.poll(picture).toBe(drawn)
+})
+
 test('the graph moves again after drawing', async ({ page }) => {
   const { at, choose, picture, undo } = await open(page)
   await choose('Move the graph')

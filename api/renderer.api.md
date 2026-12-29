@@ -861,6 +861,7 @@ type GraphAnnotationDistanceFormat = (distance: GraphAnnotationDistance) => stri
 // GraphAnnotationLayer
 interface GraphAnnotationLayer extends CanvasGraphLayer {
     invalidateMeasurements(): void;
+    getResolution(): GraphAnnotationResolution | null;
 }
 
 // GraphAnnotationLimits

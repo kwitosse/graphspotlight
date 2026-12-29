@@ -31,6 +31,7 @@ let close = () => {}
 /** A graph of 600 by 400 pixels with its middle at 0, 0. */
 function open(
   tool: GraphDrawingTool | null,
+  first: readonly GraphAnnotation[] = [],
   more: Partial<GraphDrawingOptions> = {}
 ) {
   // happy-dom has no Canvas. A browser draws for real.
@@ -66,22 +67,23 @@ function open(
     }
   })
   engine.mount(container)
-  const annotations = createGraphAnnotations({ version: 1, annotations: [] })
-  renderer.addLayer(
-    createGraphAnnotationLayer({
-      id: 'drawings',
-      registry: annotations,
-      sourceContext: () => ({
-        source: engine.snapshot(),
-        view: engine.viewSnapshot()
-      })
+  const annotations = createGraphAnnotations({ version: 1, annotations: first })
+  const layer = createGraphAnnotationLayer({
+    id: 'drawings',
+    registry: annotations,
+    sourceContext: () => ({
+      source: engine.snapshot(),
+      view: engine.viewSnapshot()
     })
-  )
+  })
+  renderer.addLayer(layer)
   const history = createEditHistory(engine.store)
   const commits: GraphDrawingChange[] = []
   const drawing = attachGraphDrawing(container, {
     engine,
+    renderer,
     annotations,
+    layer,
     history,
     tool,
     onCommit: (change) => commits.push(change),
@@ -161,7 +163,7 @@ function open(
 
 describe('drawing on a graph', () => {
   it('draws a freehand line that starts where the pointer went down', () => {
-    const { stroke, all, commits, reached, drawing } = open('freehand', {
+    const { stroke, all, commits, reached, drawing } = open('freehand', [], {
       color: '#dc2626'
     })
     const states: boolean[] = []
@@ -407,6 +409,185 @@ describe('drawing on a graph', () => {
     expect(history.getState().undoLabel).toBe('Draw')
     close()
   })
+})
+
+describe('changing a drawing', () => {
+  const at = (all: readonly GraphAnnotation[]) => {
+    const { anchor } = all[0]!
+    return anchor.type === 'world' ? anchor.position : null
+  }
+
+  it('selects at the line, moves, and undoes', () => {
+    const { stroke, all, drawing, history, container } = open('edit', [circle])
+    stroke([
+      [0, -50],
+      [30, -30]
+    ])
+    expect(drawing.getState().selectedId).toBe('circle')
+    expect(at(all())).toEqual({ x: 30, y: 20 })
+    expect(container.querySelectorAll('svg rect')).toHaveLength(4)
+    history.undo()
+    expect(all()).toEqual([circle])
+    close()
+  })
+
+  it('leaves presses inside an area to the graph', () => {
+    const { stroke, reached, all, drawing } = open('edit', [circle])
+    drawing.select('circle')
+    stroke([
+      [0, 0],
+      [30, 30]
+    ])
+    expect(all()).toEqual([circle])
+    expect(reached).toHaveLength(3)
+    expect(drawing.getState().selectedId).toBeNull()
+    close()
+  })
+
+  it('resizes at a corner while the opposite one stays', () => {
+    const { stroke, all, drawing, engine } = open('edit', [circle])
+    drawing.select('circle')
+    engine.render()
+    stroke([
+      [100, 50],
+      [140, 70]
+    ])
+    expect(all()[0]).toMatchObject({
+      anchor: world(20, 10),
+      shape: { size: { width: 240, height: 120 } }
+    })
+    close()
+  })
+
+  it('moves one corner of an area, and one end of a distance to a node', () => {
+    const area: GraphAnnotation = {
+      ...circle,
+      shape: {
+        type: 'polygon',
+        points: [
+          { x: 0, y: -50 },
+          { x: 50, y: 50 },
+          { x: -50, y: 50 }
+        ]
+      }
+    }
+    const first = open('edit', [area])
+    first.drawing.select('circle')
+    first.engine.render()
+    first.stroke([
+      [50, 50],
+      [70, 60]
+    ])
+    expect(first.all()[0]!.shape).toMatchObject({
+      points: [
+        { x: 0, y: -50 },
+        { x: 70, y: 60 },
+        { x: -50, y: 50 }
+      ]
+    })
+    close()
+    const second = open('edit', [
+      { ...circle, shape: { type: 'distance', to: world(50, 80) } }
+    ])
+    second.drawing.select('circle')
+    second.engine.render()
+    second.stroke([
+      [50, 80],
+      [201, 1]
+    ])
+    expect(second.all()[0]!.shape).toMatchObject({
+      to: { type: 'node', id: 'b' }
+    })
+    close()
+  })
+
+  it('moves and resizes with the arrow keys', () => {
+    const { press, all, drawing, history } = open('edit', [circle])
+    drawing.select('circle')
+    press('ArrowRight')
+    expect(at(all())).toEqual({ x: 10, y: 0 })
+    press('ArrowDown', { shiftKey: true })
+    expect(all()[0]).toMatchObject({
+      anchor: world(10, 5),
+      shape: { size: { width: 200, height: 110 } }
+    })
+    expect(history.getState().undoCount).toBe(2)
+    press('Escape')
+    expect(drawing.getState().selectedId).toBeNull()
+    close()
+  })
+
+  it('deletes, and brings a drawing back to its place in the order', () => {
+    const other = { ...circle, id: 'other', anchor: world(400, 400) }
+    const { press, all, drawing, history } = open('edit', [circle, other])
+    drawing.select('circle')
+    press('Delete')
+    expect(all()).toEqual([other])
+    expect(drawing.getState().selectedId).toBeNull()
+    history.undo()
+    expect(all()).toEqual([circle, other])
+    close()
+  })
+
+  it('names its steps in the language of the app', () => {
+    const { press, drawing, history } = open('edit', [circle], {
+      labels: { change: 'Ändern', remove: 'Löschen' }
+    })
+    drawing.select('circle')
+    press('ArrowRight')
+    expect(history.getState().undoLabel).toBe('Ändern')
+    press('Delete')
+    expect(history.getState().undoLabel).toBe('Löschen')
+    close()
+  })
+
+  it('changes the color of the selected drawing', () => {
+    const { all, drawing, history } = open('edit', [circle])
+    drawing.select('circle')
+    drawing.setColor('#15803d')
+    expect(all()[0]!.color).toBe('#15803d')
+    history.undo()
+    expect(all()[0]).toEqual(circle)
+    close()
+  })
+
+  it('moves a line on a node with its points, and a note with its offset', () => {
+    const anchor = { type: 'node', id: 'a' } as const
+    const line: GraphAnnotation = {
+      ...circle,
+      anchor,
+      shape: {
+        type: 'freehand',
+        points: [
+          { x: 0, y: 40 },
+          { x: 60, y: 40 }
+        ]
+      }
+    }
+    const { stroke, all } = open('edit', [
+      line,
+      { id: 'note', text: 'Hi', anchor: { type: 'node', id: 'b' } }
+    ])
+    stroke([
+      [-170, 40],
+      [-160, 50]
+    ])
+    expect(all()[0]).toMatchObject({
+      anchor,
+      shape: {
+        points: [
+          { x: 10, y: 50 },
+          { x: 70, y: 50 }
+        ]
+      }
+    })
+    stroke([
+      [200, 0],
+      [220, -30]
+    ])
+    expect(all()[1]!.screenOffset).toEqual({ x: 20, y: -30 })
+    close()
+  })
 
   it('works without an engine and with a history of the app', () => {
     const container = document.createElement('div')
@@ -418,9 +599,20 @@ describe('drawing on a graph', () => {
       pick: () => null,
       store: { getNode: () => undefined }
     }
+    const added: { id: string }[] = []
+    const handle = {
+      id: 'marks',
+      enabled: true,
+      disposed: false,
+      enable: () => {},
+      disable: () => {},
+      dispose: () => {}
+    }
     const steps: { label: string; undo(): boolean; redo(): boolean }[] = []
     const drawing = attachGraphDrawing(container, {
       engine: host,
+      renderer: { addLayer: (layer) => (added.push(layer), handle) },
+      layer: { getResolution: () => null },
       annotations,
       history: {
         recordChange: (label, change) =>

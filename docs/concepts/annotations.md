@@ -165,6 +165,8 @@ import { attachGraphDrawing } from '@graphspotlight/interactions'
 const history = createEditHistory(engine.store)
 const drawing = attachGraphDrawing(container, {
   engine,
+  renderer,
+  layer,
   annotations: notes,
   history,
   tool: 'freehand',
@@ -175,11 +177,14 @@ bindHistoryKeys(container, history)
 
 // From the buttons of your toolbar:
 drawing.setTool('distance')
+drawing.setTool('edit') // Select, move and reshape.
+drawing.removeSelected()
 drawing.setTool(null) // The graph gets the pointer back.
 ```
 
 - `container` is the element of the graph. In React, take it from
-  `getElement()` of the graph ref. The registry needs its layer, as shown above.
+  `getElement()` of the graph ref. `layer` shows the registry, as above, and
+  `renderer` is the one that draws the graph.
 - `freehand` follows the pointer. `ellipse` and `box` go from corner to corner,
   with Shift as a circle or a square. `arrow` and `distance` hold on to a node at
   each end.
@@ -189,7 +194,12 @@ drawing.setTool(null) // The graph gets the pointer back.
 - Once someone has used a pen, fingers move the graph, and a resting hand draws
   nothing.
 - `drawing.add('ellipse')` puts a shape in the middle of the view, for people who
-  do not use a pointer.
+  do not use a pointer, and selects it.
+- With `edit`, a click on the line or the text of a drawing selects it. People drag
+  it, or one of its corners or ends. Arrow keys move it, with Shift they change
+  its size, and Delete removes it. Inside an area, the graph still gets the click.
+- What hangs on a node stays on it. A line or an area moves next to the node, and a
+  box or an ellipse around a node changes only its size.
 - The registry changes with every move of the pointer. Use `onCommit` to save. It
   runs once per finished drawing, and again after undo and redo.
 
