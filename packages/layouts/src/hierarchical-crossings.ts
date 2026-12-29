@@ -461,6 +461,15 @@ function createSifting(
   const change = new Float64Array(size + 2)
   /** Weight of the neighbors before a column. */
   const before = new Float64Array(size + 2)
+  /** The ranks where a change can give a block a better place. */
+  const firstRank = Int32Array.from(blocks, (nodes) =>
+    Math.max(0, rank[nodes[0]] - 1)
+  )
+  const lastRank = Int32Array.from(blocks, (nodes) =>
+    Math.min(rankCount - 1, rank[nodes[nodes.length - 1]] + 1)
+  )
+  /** Crossings of the edges of a block. NaN until somebody counted them. */
+  const crossed = new Float64Array(size)
   let clock = 1
   const movedAt = new Int32Array(rankCount)
   const triedAt = new Int32Array(size)
@@ -487,6 +496,7 @@ function createSifting(
       })
 
     clock = 1
+    crossed.fill(NaN)
     movedAt.fill(1)
     triedAt.fill(0)
     yield* settle()
@@ -503,7 +513,8 @@ function createSifting(
       const before = total
       for (let block = 0; block < size; block++) {
         if (work > MAX_SIFT_WORK) return total
-        if (!isOpen(block)) continue
+        // Without crossings, no other place is better.
+        if (crossed[block] === 0 || !isOpen(block)) continue
         if (isDue()) yield
         total += improve(block)
         triedAt[block] = clock
@@ -515,10 +526,9 @@ function createSifting(
 
   /** A block only has to try again after something moved in its ranks. */
   function isOpen(block: number): boolean {
-    const nodes = blocks[block]
-    const last = Math.min(rankCount - 1, rank[nodes[nodes.length - 1]] + 1)
-    for (let at = Math.max(0, rank[nodes[0]] - 1); at <= last; at++)
-      if (movedAt[at] > triedAt[block]) return true
+    const tried = triedAt[block]
+    for (let at = firstRank[block]; at <= lastRank[block]; at++)
+      if (movedAt[at] > tried) return true
     return false
   }
 
@@ -528,7 +538,7 @@ function createSifting(
    */
   function* shake(): Work {
     const limit = work + MAX_SHAKE_WORK
-    const state = [order, column, movedAt, triedAt]
+    const state = [order, column, movedAt, triedAt, crossed]
     const kept = state.map((values) => values.slice())
     let keptClock = clock
     for (let fails = 0; fails < MAX_SHAKES && work < limit;) {
@@ -592,6 +602,7 @@ function createSifting(
       }
     }
     change.fill(0)
+    crossed[block] = atOld
     const fewest = Math.min(fewestLeft, fewestRight)
     if (fewest >= atOld) return 0
     const goesLeft =
@@ -646,6 +657,7 @@ function createSifting(
   }
 
   function moveTo(block: number, to: number): void {
+    recount(block, to)
     const old = column[block]
     const step = to < old ? -1 : 1
     for (let at = old; at !== to; at += step) {
@@ -656,6 +668,75 @@ function createSifting(
     column[block] = to
     clock++
     for (const node of blocks[block]) movedAt[rank[node]] = clock
+  }
+
+  /** Keeps `crossed` right for all blocks before one of them moves. */
+  function recount(block: number, to: number): void {
+    const nodes = blocks[block]
+    const top = nodes[0]
+    const bottom = nodes[nodes.length - 1]
+    recountEnd(up[top], rank[top] - 1, block, to, true)
+    recountEnd(down[bottom], rank[bottom], block, to, false)
+    for (let at = 0; at + 1 < nodes.length; at++)
+      recountInside(rank[nodes[at]], down[nodes[at]].weights[0], block, to)
+  }
+
+  function recountEnd(
+    { others, weights }: Links,
+    gap: number,
+    block: number,
+    to: number,
+    isUp: boolean
+  ): void {
+    if (others.length === 0) return
+    const { from, to: below, weights: gapWeights } = gaps[gap]
+    const far = isUp ? from : below
+    const near = isUp ? below : from
+    const old = column[block]
+    for (let edge = 0; edge < near.length; edge++) {
+      const other = near[edge]
+      const at = column[other]
+      // Only those that the block passes begin or stop to cross its edges.
+      if (to < old ? at < to || at >= old : at <= old || at > to) continue
+      const otherEnd = far[edge]
+      const end = column[otherEnd]
+      for (let link = 0; link < others.length; link++) {
+        const ownEnd = blockOf[others[link]]
+        if (ownEnd === otherEnd) continue
+        const isCrossed = at < old === column[ownEnd] < end
+        const difference =
+          (isCrossed ? -1 : 1) * weights[link] * gapWeights[edge]
+        crossed[block] += difference
+        crossed[ownEnd] += difference
+        crossed[other] += difference
+        if (other !== otherEnd) crossed[otherEnd] += difference
+      }
+    }
+  }
+
+  function recountInside(
+    gap: number,
+    weight: number,
+    block: number,
+    to: number
+  ): void {
+    const { from, to: below, weights } = gaps[gap]
+    const old = column[block]
+    for (let edge = 0; edge < from.length; edge++) {
+      const upper = from[edge]
+      const lower = below[edge]
+      if (upper === lower) continue
+      const a = column[upper]
+      const b = column[lower]
+      if (upper === block || lower === block) continue
+      const wasCrossed = a < old !== b < old
+      const isCrossed = to < old ? a < to !== b < to : a <= to !== b <= to
+      if (wasCrossed === isCrossed) continue
+      const difference = (wasCrossed ? -1 : 1) * weight * weights[edge]
+      crossed[block] += difference
+      crossed[upper] += difference
+      crossed[lower] += difference
+    }
   }
 
   /**

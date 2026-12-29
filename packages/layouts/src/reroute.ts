@@ -115,7 +115,8 @@ export async function rerouteEdges({
   options,
   check
 }: RerouteInput): Promise<RerouteResult> {
-  const keepsRoute = rightAngled || options.lines === 'curved'
+  const keepsRoute =
+    rightAngled || (options.lines ?? 'orthogonal') !== 'orthogonal'
   const near = keepsRoute
     ? options.clearance
     : Math.min(NEAR, options.clearance)

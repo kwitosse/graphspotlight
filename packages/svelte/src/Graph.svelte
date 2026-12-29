@@ -564,7 +564,6 @@
           rearrange = false
         }
         appliedGraph = graph
-        cardHost.keepSizes()
         if (updatePresentation(mounted)) needsLayout = true
         structure.takeCollapseChange()
         collapse = undefined

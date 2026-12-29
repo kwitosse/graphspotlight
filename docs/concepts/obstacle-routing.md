@@ -148,6 +148,22 @@ away from the shared lines. Repeat the option for `rerouteOnDrag`.
 The hierarchical layout has [the same option](../guides/layouts.md#one-line-for-several-edges).
 <a href="/storybook/?path=/story/pipe-routing--join-lines" target="_self">Try both in Storybook</a>.
 
+## Lines at 45 degrees
+
+`lines: 'octilinear'` replaces corners by diagonal lines, as in a metro map:
+
+```ts
+const router = createObstacleRouter({ lines: 'octilinear' })
+```
+
+Each diagonal is as long as the straight parts beside it allow. Lines still leave
+and enter their node straight. A diagonal keeps the `clearance` to nodes and adds no
+crossing. Where there is no room for one, the right angle stays. `ends`,
+`sharedLines`, `portSides` and `fixedBends` work as with right angles. For
+`rerouteOnDrag`, repeat the option there. The hierarchical layout has the same
+lines with [`edgeRouting: 'octilinear'`](../guides/layouts.md#right-angled-edges).
+<a href="/storybook/?path=/story/pipe-routing--join-lines" target="_self">Compare the kinds of lines in Storybook</a>.
+
 ## Soft curves
 
 `lines: 'curved'` draws a straight line where nothing is in the way, and a soft

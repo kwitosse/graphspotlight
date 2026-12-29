@@ -318,9 +318,12 @@ cards without overlaps and ends the edges at their border:
   `layoutOptions` for another one. The camera frames the cards at the start and
   after a layout, unless the app sets a `viewport`, a `defaultViewport` or
   `fitToViewOnLayout={false}`.
-- Up to 200 cards are all in the document. In a larger graph, only those near the
-  visible area are, and the rest counts with the largest size seen first.
-  While the camera moves, new cards appear a few at a time, and the edges move with
+- Up to 200 cards are all in the document. In a larger graph, those near the visible
+  area come first, and the rest counts with the largest size seen first. While nobody
+  moves the camera, up to 500 cards around it follow in small steps. Cards stay in the
+  document until there are more than 1,000, so do not count on a component to unmount
+  when it leaves the view.
+- While the camera moves, new cards appear a few at a time, and the edges move with
   the cards as one picture. It is drawn sharp again as soon as the camera rests.
 - The Canvas still draws the edges, the boxes of groups and closed groups.
   [Image export](bitmap-export.md) leaves the cards out.

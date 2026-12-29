@@ -19,7 +19,7 @@ import {
 } from './contract.js'
 
 import { isBuiltInNodeShape, isBuiltInEdgeShape } from './node-shapes.js'
-import { normalizeLabelInsets } from './label-layout.js'
+import { normalizeLabelInsets, type DrawnLabelParts } from './label-layout.js'
 
 import { warnLater } from './color-warning.js'
 import { parseOpaqueColor } from './opaque-color.js'
@@ -516,7 +516,7 @@ export function resolveNodeStyle(
   input: ResolveNodeStyleInput
 ): ResolvedNodeStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
-  const overlays = nodeInteractionOverlays(input)
+  const overlays = interactionOverlays(input, 'node', input.id, 'node')
   const attribute: NodeStyleInput | undefined = styleAttributeObject(
     input.attributes
   )
@@ -571,7 +571,7 @@ export function resolveEdgeStyle(
   input: ResolveEdgeStyleInput
 ): ResolvedEdgeStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
-  const overlays = edgeInteractionOverlays(input)
+  const overlays = interactionOverlays(input, 'edge', input.id, 'edge')
   const attribute = styleAttributeObject(input.attributes)
   const [dimmed, ...active] = overlays
   let base = theme.edge
@@ -731,9 +731,20 @@ export function resolveLabelStyle(
   style = mergeRenderLabelStyle(style, input.style)
   const visible = style.visible
 
-  for (const overlay of labelInteractionOverlays(input)) {
-    style = mergeRenderLabelStyle(style, overlay)
-  }
+  const overlays = interactionOverlays(
+    input,
+    input.ownerType,
+    input.ownerId,
+    'label'
+  )
+  for (const overlay of overlays) style = mergeRenderLabelStyle(style, overlay)
+  // Colors of their own would stand out in faded items, which come first, and
+  // may be unreadable on another background.
+  if (
+    style.parts &&
+    overlays.some((it, at) => it && (!at || it.backgroundFill))
+  )
+    style = { ...style, parts: (style.parts as DrawnLabelParts).plain }
 
   if (!visible && style.visible)
     return Object.freeze({ ...style, visible: false })
@@ -874,56 +885,52 @@ function mergeEdgeStyle<TBase extends EdgeStyleInput>(
   return result as TBase & EdgeStyleInput
 }
 
+const LABEL_TEXTS = [
+  'fill',
+  'fontFamily',
+  'fontWeight',
+  'ellipsis',
+  'backgroundStroke',
+  'backgroundFill'
+] as const
+const LABEL_NUMBERS = [
+  'fontSize',
+  'priority',
+  'maxWidth',
+  'maxLines',
+  'lineHeight',
+  'backgroundPadding',
+  'backgroundStrokeWidth'
+] as const
+const LABEL_CHOICES: readonly (readonly [
+  keyof LabelStyleInput,
+  readonly unknown[]
+])[] = [
+  ['rotation', ['along-edge', 'none']],
+  ['placement', ['inside', 'below', 'outside']],
+  ['pathLabelOverlap', ['allow', 'avoid']],
+  ['direction', ['ltr', 'rtl']]
+]
+
 function mergeLabelStyle<TBase extends LabelStyleInput>(
   base: TBase,
   input?: LabelStyleInput
 ): TBase & LabelStyleInput {
-  const insets = input?.backgroundInsets
-  return {
-    ...base,
-    ...stringProp(input, 'fill'),
-    ...stringProp(input, 'fontFamily'),
-    ...numberProp(input, 'fontSize'),
-    ...stringProp(input, 'fontWeight'),
-    ...numberProp(input, 'priority'),
-    ...numberProp(input, 'maxWidth'),
-    ...numberProp(input, 'maxLines'),
-    ...numberProp(input, 'lineHeight'),
-    ...numberProp(input, 'backgroundPadding'),
-    ...(insets === undefined
-      ? {}
-      : {
-          backgroundInsets: normalizeLabelInsets({
-            ...base.backgroundInsets,
-            ...normalizeLabelInsets(insets)
-          })
-        }),
-    ...numberProp(input, 'backgroundStrokeWidth'),
-    ...stringProp(input, 'ellipsis'),
-    ...stringProp(input, 'backgroundStroke'),
-    ...stringProp(input, 'backgroundFill'),
-    ...(input?.rotation === 'along-edge' || input?.rotation === 'none'
-      ? { rotation: input.rotation }
-      : {}),
-    ...(input?.placement === 'inside' ||
-    input?.placement === 'below' ||
-    input?.placement === 'outside'
-      ? { placement: input.placement }
-      : {}),
-    ...(input?.pathLabelOverlap === 'allow' ||
-    input?.pathLabelOverlap === 'avoid'
-      ? { pathLabelOverlap: input.pathLabelOverlap }
-      : {}),
-    ...(typeof input?.backgroundStrokeWidth === 'number' &&
-    Number.isFinite(input.backgroundStrokeWidth) &&
-    input.backgroundStrokeWidth >= 0
-      ? { backgroundStrokeWidth: input.backgroundStrokeWidth }
-      : {}),
-    ...(input?.direction === 'ltr' || input?.direction === 'rtl'
-      ? { direction: input.direction }
-      : {}),
-    ...booleanProp(input, 'visible')
-  }
+  if (!input) return { ...base }
+  const result: Mutable<LabelStyleInput> = { ...base }
+  for (const key of LABEL_TEXTS) assignString(result, input, key)
+  for (const key of LABEL_NUMBERS) assignNumber(result, input, key)
+  for (const [key, values] of LABEL_CHOICES)
+    if (values.includes(input[key]!))
+      Object.assign(result, { [key]: input[key] })
+  assignBoolean(result, input, 'visible')
+  if (input.parts) result.parts = input.parts
+  if (input.backgroundInsets !== undefined)
+    result.backgroundInsets = normalizeLabelInsets({
+      ...base.backgroundInsets,
+      ...normalizeLabelInsets(input.backgroundInsets)
+    })
+  return result as TBase & LabelStyleInput
 }
 
 function finiteDashOffset(value: number): number {
@@ -951,75 +958,56 @@ function styleAttributeObject(
   return isRecord(value) ? value : undefined
 }
 
-function nodeInteractionOverlays(
-  input: ResolveNodeStyleInput
-): readonly (NodeStyleInput | undefined)[] {
-  const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
-  const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
-  const hasHighlight = hasProgrammaticHighlight(interaction)
-  const membership = interactionMembership(interaction)
-  const highlighted = includesInteractionId(
-    interaction.highlightedNodeIds,
-    membership?.highlightedNodeIds,
-    input.id
-  )
-  const selected = includesInteractionId(
-    interaction.selectedNodeIds,
-    membership?.selectedNodeIds,
-    input.id
-  )
-
-  return [
-    hasHighlight &&
-    !highlighted &&
-    interaction.hoveredNodeId !== input.id &&
-    interaction.focusedNodeId !== input.id &&
-    !selected &&
-    interaction.draggingNodeId !== input.id
-      ? styles.dimmed.node
-      : undefined,
-    highlighted ? styles.highlight.node : undefined,
-    interaction.hoveredNodeId === input.id ? styles.hover.node : undefined,
-    selected ? styles.selection.node : undefined,
-    interaction.focusedNodeId === input.id
-      ? focusOverlay(styles.focus.node, selected && styles.selection.node)
-      : undefined,
-    interaction.draggingNodeId === input.id ? styles.drag.node : undefined
+const STATE_KEYS = {
+  node: [
+    'highlightedNodeIds',
+    'selectedNodeIds',
+    'hoveredNodeId',
+    'focusedNodeId'
+  ],
+  edge: [
+    'highlightedEdgeIds',
+    'selectedEdgeIds',
+    'hoveredEdgeId',
+    'focusedEdgeId'
   ]
-}
+} as const
 
-function edgeInteractionOverlays(
-  input: ResolveEdgeStyleInput
-): readonly (EdgeStyleInput | undefined)[] {
+/**
+ * The styles of the states that an item has, or its label. This runs for every
+ * item of a graph.
+ */
+function interactionOverlays<Part extends keyof InteractionItemStyleInput>(
+  input: Pick<ResolveLabelStyleInput, 'interaction' | 'interactionStyles'>,
+  type: RenderItemKind,
+  id: GraphId,
+  part: Part
+): readonly (InteractionItemStyleInput[Part] | undefined)[] {
   const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
   const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
-  const hasHighlight = hasProgrammaticHighlight(interaction)
   const membership = interactionMembership(interaction)
-  const highlighted = includesInteractionId(
-    interaction.highlightedEdgeIds,
-    membership?.highlightedEdgeIds,
-    input.id
-  )
-  const selected = includesInteractionId(
-    interaction.selectedEdgeIds,
-    membership?.selectedEdgeIds,
-    input.id
-  )
-
+  const [highlightedKey, selectedKey, hoveredKey, focusedKey] = STATE_KEYS[type]
+  const highlighted =
+    membership?.[highlightedKey].has(id) ??
+    interaction[highlightedKey].includes(id)
+  const selected =
+    membership?.[selectedKey].has(id) ?? interaction[selectedKey].includes(id)
+  const hovered = interaction[hoveredKey] === id
+  const focused = interaction[focusedKey] === id
+  const dragged = type === 'node' && interaction.draggingNodeId === id
+  const selection = selected ? styles.selection[part] : undefined
+  const focus = focused ? styles.focus[part] : undefined
+  const isLabel = part === 'label'
   return [
-    hasHighlight &&
-    !highlighted &&
-    interaction.hoveredEdgeId !== input.id &&
-    interaction.focusedEdgeId !== input.id &&
-    !selected
-      ? styles.dimmed.edge
+    !(highlighted || hovered || focused || selected || dragged) &&
+    hasProgrammaticHighlight(interaction)
+      ? styles.dimmed[part]
       : undefined,
-    highlighted ? styles.highlight.edge : undefined,
-    interaction.hoveredEdgeId === input.id ? styles.hover.edge : undefined,
-    selected ? styles.selection.edge : undefined,
-    interaction.focusedEdgeId === input.id
-      ? focusOverlay(styles.focus.edge, selected && styles.selection.edge)
-      : undefined
+    highlighted ? styles.highlight[part] : undefined,
+    hovered ? styles.hover[part] : undefined,
+    isLabel ? focus : selection,
+    isLabel ? selection : focusOverlay(focus, selection),
+    dragged ? styles.drag[part] : undefined
   ]
 }
 
@@ -1028,91 +1016,18 @@ function edgeInteractionOverlays(
  * stroke of a selected item grows by the selection stroke, so they also see
  * that Space selected it.
  */
-function focusOverlay<Style extends { readonly strokeWidth?: number }>(
-  focus: Style | undefined,
-  selection: Style | false | undefined
-): Style | undefined {
-  if (!selection || !focus?.strokeWidth || !selection.strokeWidth) return focus
-  const both = {
-    ...focus,
-    strokeWidth: focus.strokeWidth + selection.strokeWidth
-  }
+function focusOverlay<Style extends object | undefined>(
+  focus: Style,
+  selection: Style
+): Style {
+  const width = (style: Style) =>
+    (style as { readonly strokeWidth?: number } | undefined)?.strokeWidth
+  const [wide, wider] = [width(focus), width(selection)]
+  if (!focus || !selection || !wide || !wider) return focus
+  const both = { ...focus, strokeWidth: wide + wider }
   return minimumWidthOverlays.has(focus) && minimumWidthOverlays.has(selection)
     ? withMinimumWidth(both)
     : both
-}
-
-function labelInteractionOverlays(
-  input: ResolveLabelStyleInput
-): readonly (LabelStyleInput | undefined)[] {
-  const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
-  const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
-  const hasHighlight = hasProgrammaticHighlight(interaction)
-  const membership = interactionMembership(interaction)
-
-  if (input.ownerType === 'node') {
-    const highlighted = includesInteractionId(
-      interaction.highlightedNodeIds,
-      membership?.highlightedNodeIds,
-      input.ownerId
-    )
-    const selected = includesInteractionId(
-      interaction.selectedNodeIds,
-      membership?.selectedNodeIds,
-      input.ownerId
-    )
-
-    return [
-      hasHighlight &&
-      !highlighted &&
-      interaction.hoveredNodeId !== input.ownerId &&
-      interaction.focusedNodeId !== input.ownerId &&
-      !selected &&
-      interaction.draggingNodeId !== input.ownerId
-        ? styles.dimmed.label
-        : undefined,
-      highlighted ? styles.highlight.label : undefined,
-      interaction.hoveredNodeId === input.ownerId
-        ? styles.hover.label
-        : undefined,
-      interaction.focusedNodeId === input.ownerId
-        ? styles.focus.label
-        : undefined,
-      selected ? styles.selection.label : undefined,
-      interaction.draggingNodeId === input.ownerId
-        ? styles.drag.label
-        : undefined
-    ]
-  }
-
-  const highlighted = includesInteractionId(
-    interaction.highlightedEdgeIds,
-    membership?.highlightedEdgeIds,
-    input.ownerId
-  )
-  const selected = includesInteractionId(
-    interaction.selectedEdgeIds,
-    membership?.selectedEdgeIds,
-    input.ownerId
-  )
-
-  return [
-    hasHighlight &&
-    !highlighted &&
-    interaction.hoveredEdgeId !== input.ownerId &&
-    interaction.focusedEdgeId !== input.ownerId &&
-    !selected
-      ? styles.dimmed.label
-      : undefined,
-    highlighted ? styles.highlight.label : undefined,
-    interaction.hoveredEdgeId === input.ownerId
-      ? styles.hover.label
-      : undefined,
-    interaction.focusedEdgeId === input.ownerId
-      ? styles.focus.label
-      : undefined,
-    selected ? styles.selection.label : undefined
-  ]
 }
 
 export function interactionMembership(
@@ -1186,14 +1101,6 @@ function frozenIdArrayProperty(
   return descriptor.value as readonly GraphId[]
 }
 
-function includesInteractionId(
-  ids: readonly GraphId[],
-  membership: ReadonlySet<GraphId> | undefined,
-  id: GraphId
-): boolean {
-  return membership?.has(id) ?? ids.includes(id)
-}
-
 function hasProgrammaticHighlight(
   interaction: InteractionRenderState
 ): boolean {
@@ -1239,19 +1146,6 @@ function assignBoolean<T extends object, K extends keyof T>(
   if (typeof input[key] === 'boolean') target[key] = input[key]
 }
 
-function stringProp<T extends object, K extends keyof T>(
-  input: T | undefined,
-  key: K
-): Partial<Pick<T, K>> {
-  const result: Partial<Pick<T, K>> = {}
-
-  if (typeof input?.[key] === 'string') {
-    result[key] = input[key]
-  }
-
-  return result
-}
-
 function numberProp<T extends object, K extends keyof T>(
   input: T | undefined,
   key: K
@@ -1259,19 +1153,6 @@ function numberProp<T extends object, K extends keyof T>(
   const result: Partial<Pick<T, K>> = {}
 
   if (typeof input?.[key] === 'number' && Number.isFinite(input[key])) {
-    result[key] = input[key]
-  }
-
-  return result
-}
-
-function booleanProp<T extends object, K extends keyof T>(
-  input: T | undefined,
-  key: K
-): Partial<Pick<T, K>> {
-  const result: Partial<Pick<T, K>> = {}
-
-  if (typeof input?.[key] === 'boolean') {
     result[key] = input[key]
   }
 
