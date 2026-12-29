@@ -1,4 +1,5 @@
 import type { RenderEdge, RenderNode } from './contract.js'
+import { growEdgeFans } from './edge-geometry.js'
 import { arePreparedRecords, prepareRecords } from './immutable-snapshot.js'
 import { edgeCounts, type EdgeCounts } from './label-order.js'
 import {
@@ -86,6 +87,16 @@ export function recordRemoval<T extends object>(
   recordShift(shift)
 }
 
+/** Ends of edges whose nodes are all there. */
+const complete = new WeakSet<Int32Array>()
+
+function hasAllNodes(ends: Int32Array, count: number): boolean {
+  if (complete.has(ends)) return true
+  for (let at = 0; at < ends.length; at++) if (ends[at] >= count) return false
+  complete.add(ends)
+  return true
+}
+
 interface GraphRecords {
   readonly nodes: readonly RenderNode[]
   readonly edges: readonly RenderEdge[]
@@ -120,12 +131,14 @@ export function growIndexes(before: GraphRecords, after: GraphRecords): void {
   if (
     known?.nodes === nodes &&
     !newEnds.includes(-1) &&
-    known.ends.every((end) => end < nodes.length)
+    hasAllNodes(known.ends, nodes.length)
   ) {
     const ends = new Int32Array(after.edges.length * 2)
     ends.set(known.ends)
     ends.set(newEnds, known.ends.length)
+    complete.add(ends)
     edgeEnds.set(after.edges, { nodes: after.nodes, ends })
+    growEdgeFans(before.edges, after.edges, ends, after.nodes.length)
   }
 
   const counts = added.length > 0 && edgeCounts.get(edges)
@@ -185,6 +198,11 @@ function withCounts(
   added: readonly RenderEdge[],
   removed: readonly RenderEdge[]
 ): EdgeCounts {
+  // Copying many newer counts in every frame would cost more than one new list.
+  if (before && !areFewChanges(before.size, all.size)) {
+    all = new Map([...all, ...before])
+    before = undefined
+  }
   const more = new Map(before)
   const next = newerCounts(all, more)
   for (const [edges, step] of [
@@ -254,12 +272,23 @@ function formsOf<T>(records: readonly T[]): readonly RecordChanges<T>[] {
   return growth ? [now, fromOlder(growth, now)] : [now]
 }
 
+/** Several readers ask for the same changes in each frame. */
+const older = new WeakMap<
+  ReadonlyMap<number, unknown>,
+  { readonly growth: Growth; readonly changed: ReadonlyMap<number, unknown> }
+>()
+
 function fromOlder<T>(growth: Growth, own: RecordChanges<T>): RecordChanges<T> {
   const { base, changed } = growth.from as RecordChanges<T>
+  if (own.changed.size === 0) return { base, changed, raised: own.raised }
+  let known = older.get(own.changed)
+  if (known?.growth !== growth) {
+    known = { growth, changed: new Map([...changed, ...own.changed]) }
+    older.set(own.changed, known)
+  }
   return {
     base,
-    changed:
-      own.changed.size > 0 ? new Map([...changed, ...own.changed]) : changed,
+    changed: known!.changed as ReadonlyMap<number, T>,
     raised: own.raised
   }
 }

@@ -6,6 +6,7 @@ import {
   strokedEdgeGeometry,
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
+import type { EdgePathGeometry } from './edge-geometry.js'
 import type { CanvasItemPainter } from './item-painter.js'
 import { placeAfter, placeBefore } from './moved-places.js'
 import { recordChanges } from './record-changes.js'
@@ -26,6 +27,52 @@ export function withStroke(
   return strokeWidth === style.strokeWidth
     ? edge
     : { ...edge, style: { ...style, strokeWidth } }
+}
+
+/** The last markers of an edge with a new shape, which later frames keep. */
+const lastMarkers = new WeakMap<
+  EdgePathGeometry,
+  {
+    readonly from: readonly unknown[]
+    readonly markers: readonly EdgeMarkerGeometry[]
+  }
+>()
+
+function markersOf(
+  edge: RenderEdge,
+  geometry: EdgePathGeometry,
+  arrows: boolean
+): readonly EdgeMarkerGeometry[] {
+  const { style, directed } = edge
+  const from = [
+    style.strokeWidth,
+    style.visible,
+    style.opacity,
+    style.arrow,
+    style.startMarker,
+    style.endMarker,
+    directed,
+    arrows
+  ]
+  const last = lastMarkers.get(geometry)
+  if (last?.from.every((value, i) => value === from[i])) return last.markers
+  const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
+  lastMarkers.set(geometry, { from, markers })
+  return markers
+}
+
+/** How far the stroke, the glow and the markers of a line reach from it. */
+function reachOf({ style }: RenderEdge): number {
+  return (
+    Math.max(
+      style.arrow.size,
+      style.startMarker?.size ?? 0,
+      style.endMarker?.size ?? 0
+    ) +
+    style.strokeWidth +
+    (style.haloWidth ?? 0) +
+    2
+  )
 }
 
 /** Draws edges at their old shapes, moved to where the camera puts them now. */
@@ -62,7 +109,10 @@ export function drawMovedEdges(
     }
     return lastPainted
   }
-  painter.move(moved)
+  // Without a change of the camera, edges with a new shape need no other state.
+  const isStill = scale === 1 && moved.x === 0 && moved.y === 0
+  const start = () => painter.move(isStill ? null : moved)
+  start()
   const draw = (edge: RenderEdge, place: number): void => {
     // Old bounds say nothing about edges that change shape with the zoom.
     const geometry = reshaped.get(place)
@@ -70,10 +120,37 @@ export function drawMovedEdges(
     if (!geometry && !view.shows(moved.bounds, from)) return
     const { style } = edge
     if (!style.visible || style.opacity <= 0) return
+    if (area && !geometry) {
+      // Without building the shape, tells for most lines that nothing of them
+      // needs paint, not even an arrowhead.
+      const { lines } = scene.geometries
+      const at = from * 4
+      if (
+        !Number.isNaN(lines[at]) &&
+        !area.touchesLine(
+          {
+            x: lines[at] * scale + moved.x,
+            y: lines[at + 1] * scale + moved.y
+          },
+          {
+            x: lines[at + 2] * scale + moved.x,
+            y: lines[at + 3] * scale + moved.y
+          },
+          moved.margin + (style.haloWidth ?? 0)
+        )
+      )
+        return
+    }
     if (geometry) {
       const painted = withStroke(edge, strokeWidthOf)
       const { strokeWidth } = painted.style
-      const markers = resolveEdgeMarkerGeometries(painted, geometry, arrows)
+      if (
+        area &&
+        geometry.kind === 'line' &&
+        !area.touchesLine(geometry.source, geometry.target, reachOf(painted))
+      )
+        return
+      const markers = markersOf(painted, geometry, arrows)
       if (
         area &&
         !area.touches(edgeScreenBounds(painted.style, geometry, markers))
@@ -84,9 +161,22 @@ export function drawMovedEdges(
         style,
         strokeWidth,
         strokedEdgeGeometry(geometry, markers, strokeWidth, 1, style.opacity),
-        markers
+        area
+          ? markers.filter(({ bounds }) => {
+              const reach = strokeWidth + 1
+              return area.touches({
+                minX: bounds.minX - reach,
+                minY: bounds.minY - reach,
+                maxX: bounds.maxX + reach,
+                maxY: bounds.maxY + reach
+              })
+            })
+          : markers,
+        1,
+        style.stroke,
+        isStill
       )
-      painter.move(moved)
+      start()
     } else {
       const geometry = scene.geometries.at(from)!
       if (
