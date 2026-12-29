@@ -57,6 +57,10 @@ const result = await build({
         root,
         'packages/renderer/dist/internal.js'
       ),
+      '@graphspotlight/layouts/internal': path.join(
+        root,
+        'packages/layouts/dist/internal.js'
+      ),
       '@graphspotlight/layouts/runtime': path.join(
         root,
         'packages/layouts/dist/runtime.js'

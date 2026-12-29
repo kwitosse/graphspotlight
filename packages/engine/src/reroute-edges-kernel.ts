@@ -1,11 +1,13 @@
 import type { Point } from '@graphspotlight/core'
+import type {
+  LayoutEdgeRoute,
+  LayoutPadding,
+  ObstacleRouterOptions
+} from '@graphspotlight/layouts'
 import {
   isRightAngledPicture,
-  rerouteEdges,
-  type LayoutEdgeRoute,
-  type LayoutPadding,
-  type ObstacleRouterOptions
-} from '@graphspotlight/layouts'
+  rerouteEdges
+} from '@graphspotlight/layouts/internal'
 
 import type { EngineState } from './engine-state.js'
 import { scheduleRenderIfMounted, setHeldRoutes } from './engine-rendering.js'

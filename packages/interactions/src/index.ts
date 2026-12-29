@@ -199,10 +199,6 @@ export type {
   GraphNodeDoubleClickEvent
 } from './pointer-controller.js'
 export type { GraphInputHost } from './dom.js'
-export {
-  createGraphInputEvents,
-  resolveGraphInputPolicy
-} from './input-events.js'
 export type {
   GraphCanvasClickEvent,
   GraphContextMenuRequest,

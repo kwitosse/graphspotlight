@@ -8,7 +8,6 @@ import {
   GRAPHORA_DARK_THEME,
   GRAPHORA_LIGHT_THEME,
   GRAPHORA_STYLE_ATTRIBUTE,
-  HALO_OPACITY,
   mergeInteractionRenderState,
   renderColorScheme,
   resolveEdgeStyle,
@@ -20,6 +19,7 @@ import {
   type RenderSnapshot,
   type ResolvedTheme
 } from '@graphspotlight/renderer'
+import { HALO_OPACITY } from '@graphspotlight/renderer/internal'
 import {
   buildWebGLScene,
   NODE_INSTANCE_FLOATS

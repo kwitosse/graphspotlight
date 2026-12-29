@@ -9,6 +9,8 @@ import {
   createStore,
   layouts,
   positionsOf,
+  rerouteEdges,
+  resolveObstacleRouterOptions,
   routesOf,
   runLayout
 } from './library.mjs'
@@ -172,14 +174,14 @@ async function measureDrag(graph, snapshot, result, routerOptions, limits) {
   })
   const { timing } = await measure(
     () =>
-      layouts.rerouteEdges({
+      rerouteEdges({
         nodes,
         edges: snapshot.edges,
         routes: result.edgeRoutes.items,
         movedKeys: new Set([moved]),
         earlier: new Map(),
         rightAngled: true,
-        options: layouts.resolveObstacleRouterOptions(routerOptions),
+        options: resolveObstacleRouterOptions(routerOptions),
         check: () => undefined
       }),
     { ...limits, warmup: graph.edges.length < 1000 ? WARMUP : 3 }

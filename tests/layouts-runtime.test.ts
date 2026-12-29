@@ -20,13 +20,15 @@ it('exports the same startup helpers as the root entry', () => {
     layouts.freezeLayoutGeometrySnapshot
   )
   expect(isSameLayoutConfiguration).toBe(layouts.isSameLayoutConfiguration)
-  expect(resolveObstacleRouterOptions).toBe(
-    layouts.resolveObstacleRouterOptions
-  )
   expect(validateSimulationFrame).toBe(layouts.validateSimulationFrame)
   expect(LocalInsertionFailure).toBe(layouts.LocalInsertionFailure)
   expect(createLayoutAbortError).toBe(layouts.createLayoutAbortError)
   expect(isLayoutAbortError).toBe(layouts.isLayoutAbortError)
+})
+
+it('fills in the options of the obstacle router', () => {
+  expect(resolveObstacleRouterOptions({ laneSpacing: 3 }).laneSpacing).toBe(3)
+  expect(resolveObstacleRouterOptions().maxVisited).toBeGreaterThan(0)
 })
 
 it('keeps the insertion limits and reports why an insertion failed', () => {

@@ -8,8 +8,8 @@ import { resolveMeasuredNodes } from './no-overlap.js'
 import { BoxIndex, validRoute } from './routing-grid.js'
 import type { SeparableRoute } from './routing-lanes.js'
 import { isClearPath } from './routing-slants.js'
+import { attemptRoute, type RouteJob } from './routing-job.js'
 import {
-  attemptRoute,
   createRouteJob,
   createRoutingBox,
   createRoutingBudget,
@@ -17,8 +17,7 @@ import {
   pairOf,
   readFixedRoute,
   readRoutedEdge,
-  routeJobs,
-  type RouteJob
+  routeJobs
 } from './routing-search.js'
 import { groupEdges, normalizeSharedLines } from './shared-lines.js'
 import type {

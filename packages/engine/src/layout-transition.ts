@@ -13,7 +13,7 @@ import {
 import { awaitsHostSize, constrainCamera } from './engine-camera.js'
 import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
 import type { GraphEngineLayoutOptions } from './engine-options.js'
-import { invalidateRegion } from './engine-position-work.js'
+import { invalidateRegion } from './region-changes.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { EngineState } from './engine-state.js'
 import { groupViewNodeId } from './grouped-view.js'

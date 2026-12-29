@@ -12,7 +12,7 @@ import {
   type RoutingEnds
 } from './routing-grid.js'
 import type { SeparableRoute } from './routing-lanes.js'
-import { attemptRoute, type RouteJob } from './routing-search.js'
+import { attemptRoute, type RouteJob } from './routing-job.js'
 import { isClearPath, isClearSlant, partInBox } from './routing-slants.js'
 
 /** What a way accepts to save a turn, in mean box sides. */

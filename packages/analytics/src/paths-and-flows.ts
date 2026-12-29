@@ -5,6 +5,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { createQueue } from './queue.js'
 import { readTopology } from './topology.js'
 import type { WeightedPath } from './dependencies.js'
 import type { TraversalPath } from './neighborhood.js'
@@ -105,48 +106,6 @@ export function positiveInteger(
   return result
 }
 
-/** Minimal binary heap ordered by cost, then insertion order for determinism. */
-function createHeap() {
-  const heap: { node: number; cost: number; order: number }[] = []
-  let sequence = 0
-  const less = (a: (typeof heap)[number], b: (typeof heap)[number]) =>
-    a.cost < b.cost || (a.cost === b.cost && a.order < b.order)
-  return {
-    get size() {
-      return heap.length
-    },
-    push(node: number, cost: number) {
-      const entry = { node, cost, order: sequence++ }
-      heap.push(entry)
-      let i = heap.length - 1
-      while (i > 0) {
-        const parent = (i - 1) >> 1
-        if (!less(entry, heap[parent])) break
-        heap[i] = heap[parent]
-        i = parent
-      }
-      heap[i] = entry
-    },
-    pop() {
-      const first = heap[0]
-      const last = heap.pop()!
-      if (heap.length) {
-        let i = 0
-        while (i * 2 + 1 < heap.length) {
-          let child = i * 2 + 1
-          if (child + 1 < heap.length && less(heap[child + 1], heap[child]))
-            child++
-          if (!less(heap[child], last)) break
-          heap[i] = heap[child]
-          i = child
-        }
-        heap[i] = last
-      }
-      return first
-    }
-  }
-}
-
 interface InternalPath {
   readonly nodes: readonly number[]
   readonly edges: readonly number[]
@@ -210,10 +169,9 @@ export function kShortestPaths<N = unknown, E = unknown>(
     parentNode.fill(-1)
     parentEdge.fill(-1)
     distance[from] = 0
-    const heap = createHeap()
+    const heap = createQueue()
     heap.push(from, 0)
-    while (heap.size) {
-      const current = heap.pop()
+    for (let current = heap.pop(); current; current = heap.pop()) {
       if (settled[current.node]) continue
       settled[current.node] = 1
       if (current.node === target) {
@@ -389,10 +347,9 @@ export function maximumFlow<N = unknown, E = unknown>(
   // The widest single route bounds the maximum flow from below.
   const width = new Float64Array(graph.nodes.length)
   width[source] = Infinity
-  const widest = createHeap()
+  const widest = createQueue()
   widest.push(source, -Infinity)
-  while (widest.size) {
-    const current = widest.pop()
+  for (let current = widest.pop(); current; current = widest.pop()) {
     if (current.node === sink) break
     if (-current.cost !== width[current.node]) continue
     for (const arc of out[current.node]) {

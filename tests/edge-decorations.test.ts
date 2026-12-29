@@ -12,7 +12,6 @@ import {
   resolveEdgeStyle,
   resolveRenderTheme,
   placeRenderLabels,
-  strokedEdgeGeometry,
   type EdgePathGeometry,
   type RenderEdge,
   type RenderSnapshot
@@ -20,7 +19,8 @@ import {
 import {
   markerTriangles,
   normalizeStrokeDash,
-  normalizeEdgeMarker
+  normalizeEdgeMarker,
+  strokedEdgeGeometry
 } from '@graphspotlight/renderer/internal'
 import { createSpatialScene } from '../packages/renderer/src/spatial-scene.js'
 

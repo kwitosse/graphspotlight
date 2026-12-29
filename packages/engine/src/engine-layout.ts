@@ -35,26 +35,27 @@ import type {
   LayoutCapabilities
 } from '@graphspotlight/layouts'
 import { createLayoutAbortError } from '@graphspotlight/layouts/runtime'
+import { estimateLabelSizes } from './engine-layout-artifacts.js'
 import {
   completeLayoutResult,
-  estimateLabelSizes,
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds
-} from './engine-layout-artifacts.js'
+} from './layout-result.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
 import { hasFittedNodes } from './node-size.js'
 import { holdPicture, loadTurningPaths } from './layout-transition.js'
 import { createPartLayout } from './part-layout.js'
-import { holdPins, pinnedPlaces } from './pins.js'
+import { holdPins, pinnedPlaces } from './held-pins.js'
 import { loadRerouting } from './reroute-edges.js'
-import { invalidateRegion } from './engine-position-work.js'
+import { invalidateRegion } from './region-changes.js'
 import { createRenderSnapshot } from './engine-render-snapshot.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import { MANY_NODES, nextTask } from './next-task.js'
-import type { GraphViewIdentity, GraphViewState } from './view.js'
+import type { GraphViewIdentity } from './view.js'
 import type { GraphEngineLifecycleEvent } from './lifecycle.js'
+import { sameViewIdentity, isCurrentViewIdentity } from './view-identity.js'
 
 export function startLayoutPreview<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -936,37 +937,6 @@ export interface ActiveLayoutRun {
   terminal: boolean
   preview?: LayoutPreviewGate
   abortController?: AbortController
-}
-
-export function sameViewIdentity(
-  first: GraphViewIdentity | undefined,
-  second: GraphViewIdentity | undefined
-): boolean {
-  return (
-    first === second ||
-    (first !== undefined &&
-      second !== undefined &&
-      first.id === second.id &&
-      first.version === second.version)
-  )
-}
-
-export function currentViewIdentity<NodeData, EdgeData>(
-  state: GraphViewState<NodeData, EdgeData>
-): GraphViewIdentity | undefined {
-  return state.status === 'current'
-    ? state.snapshot.view
-    : state.lastCommittedSnapshot.view
-}
-
-export function isCurrentViewIdentity<NodeData, EdgeData>(
-  state: GraphViewState<NodeData, EdgeData>,
-  expected: GraphViewIdentity | undefined
-): boolean {
-  return (
-    state.status === 'current' &&
-    sameViewIdentity(state.snapshot.view, expected)
-  )
 }
 
 function normalizeLayoutOutputRequest(
