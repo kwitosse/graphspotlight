@@ -148,6 +148,10 @@ const ROW_ATTRIBUTE = "data-graphspotlight-row";
 interface ViewPart<Value = unknown> {
     read(): Value;
     write(value: Value): void;
+    run?(): {
+        isPlaying(): boolean;
+        play(): void;
+    } | null;
 }
 
 // attachGraphRow
