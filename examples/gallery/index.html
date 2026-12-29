@@ -240,7 +240,7 @@
           <p id="layout-meaning" class="layout-meaning" role="status">
             Data flows from left to right, from the sources to the reports.
           </p>
-          <a href="../docs/guides/layouts.html">Choose a layout</a>
+          <a href="../gallery/#diagrams">See more kinds of diagrams</a>
         </div>
         <div
           id="layout-graph"
@@ -311,8 +311,10 @@
                 <a href="../docs/guides/layouts.html">arrange itself</a>.
               </li>
               <li>
-                People explore it: they search, filter, select and follow
-                connections.
+                People explore it: they
+                <a href="../docs/guides/explore.html"
+                  >search, filter and follow connections</a
+                >.
               </li>
               <li>
                 New nodes arrive and the
@@ -329,7 +331,7 @@
             <h3>Consider another library when</h3>
             <ul>
               <li>
-                Users draw the graph themselves, or every node is a small form:
+                Users draw workflows themselves, with a form in every node:
                 <a href="../docs/compare/react-flow.html">React Flow</a>.
               </li>
               <li>
@@ -356,8 +358,8 @@
           <li>
             <h3>Layouts</h3>
             <p>
-              Arrange a network as a hierarchy, tree, ring, grid or force
-              layout. Run heavy layouts in a worker.
+              Hierarchies and networks, org charts and family trees, swimlanes
+              and Sankey diagrams. Nodes get a place without your help.
             </p>
             <nav aria-label="Layouts">
               <a href="../docs/guides/layouts.html">Guide</a>
@@ -367,8 +369,8 @@
           <li>
             <h3>Nodes and edges</h3>
             <p>
-              Style shapes, icons, labels, badges and routed edges from your own
-              data.
+              Style shapes, icons, labels and routed edges from your data, or
+              draw nodes with your own components.
             </p>
             <nav aria-label="Nodes and edges">
               <a href="../docs/guides/styling.html">Guide</a>
@@ -378,7 +380,8 @@
           <li>
             <h3>Groups</h3>
             <p>
-              Collapse related nodes, open them in place or step into a group.
+              Group nodes by a field of your data. Close groups, open them in
+              place or step into one.
             </p>
             <nav aria-label="Groups">
               <a href="../docs/concepts/nested-groups.html">Guide</a>
@@ -388,19 +391,19 @@
           <li>
             <h3>Interaction and filtering</h3>
             <p>
-              Pan, zoom, select, search and filter. Save a view and restore it
-              later.
+              Add ready-made search, filters, details, a table and a timeline.
+              People can open neighbors step by step.
             </p>
             <nav aria-label="Interaction and filtering">
-              <a href="../docs/guides/interactions.html">Guide</a>
+              <a href="../docs/guides/explore.html">Guide</a>
               <a href="../gallery/?task=interaction#examples">Examples</a>
             </nav>
           </li>
           <li>
             <h3>Analysis</h3>
             <p>
-              Find paths, cycles and communities, or test what happens when a
-              link fails.
+              Let people ask which nodes matter most, or see what changed
+              between two versions. Find paths, communities and gaps.
             </p>
             <nav aria-label="Analysis">
               <a href="../docs/guides/analytics.html">Guide</a>
@@ -410,7 +413,8 @@
           <li>
             <h3>Editing, import and export</h3>
             <p>
-              Edit with undo. Read CSV, GraphML and GEXF. Export images and SVG.
+              Edit with undo. Open CSV, Mermaid, Neo4j and GraphML. Save images,
+              PDF and video, also on a server.
             </p>
             <nav aria-label="Editing, import and export">
               <a href="../docs/guides/editing.html">Guide</a>
@@ -420,7 +424,8 @@
           <li>
             <h3>Maps and 3D</h3>
             <p>
-              Place a network on a MapLibre map or show it in three dimensions.
+              Place a network on MapLibre, Leaflet or another map, or show it in
+              three dimensions.
             </p>
             <nav aria-label="Maps and 3D">
               <a href="../docs/guides/geographic-infrastructure.html">Guide</a>
@@ -474,6 +479,40 @@
         </section>
 
         <!-- gallery-templates -->
+
+        <section
+          id="diagrams"
+          class="gallery-part unfiltered"
+          aria-labelledby="diagrams-title"
+        >
+          <header class="part-head">
+            <h2 id="diagrams-title">Kinds of diagrams</h2>
+            <p>
+              Your nodes and edges, drawn as the diagram that fits. Find more in
+              <a href="../docs/concepts/diagram-layouts.html"
+                >all diagram layouts</a
+              >.
+            </p>
+          </header>
+          <!-- gallery-diagrams -->
+        </section>
+
+        <section
+          id="tools"
+          class="gallery-part unfiltered"
+          aria-labelledby="tools-title"
+        >
+          <header class="part-head">
+            <h2 id="tools-title">Tools for people who use your graph</h2>
+            <p>
+              Add them to your app instead of building them. See also
+              <a href="../docs/guides/explore.html"
+                >search, filters and details</a
+              >.
+            </p>
+          </header>
+          <!-- gallery-tools -->
+        </section>
 
         <section
           id="featured-examples"
@@ -565,6 +604,18 @@
               </p>
               <!-- gallery-rows -->
             </div>
+            <section
+              id="stories"
+              class="story-list"
+              aria-labelledby="stories-title"
+              hidden
+            >
+              <h2 id="stories-title">More in the Storybook</h2>
+              <p id="stories-count" role="status"></p>
+              <ul>
+                <!-- gallery-stories -->
+              </ul>
+            </section>
           </div>
         </div>
       </section>

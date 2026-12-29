@@ -209,6 +209,96 @@ describe('createOrthogonalLayout', () => {
     expect(new Set(keys.slice(0, 3)).size).toBe(3)
   })
 
+  const star = (hub: number, first: number, count: number) =>
+    Array.from({ length: count }, (_, index) => [hub, first + index] as const)
+  const crossings = (lines: readonly (readonly Point[])[]) => {
+    const pieces = lines.flatMap((line, edge) =>
+      line.slice(1).map((b, index) => ({ edge, a: line[index]!, b }))
+    )
+    const isBetween = (value: number, a: number, b: number) =>
+      value > Math.min(a, b) + 0.01 && value < Math.max(a, b) - 0.01
+    let count = 0
+    for (const flat of pieces)
+      for (const upright of pieces)
+        if (
+          flat.edge !== upright.edge &&
+          Math.abs(flat.a.y - flat.b.y) < 0.01 &&
+          Math.abs(upright.a.x - upright.b.x) < 0.01 &&
+          isBetween(upright.a.x, flat.a.x, flat.b.x) &&
+          isBetween(flat.a.y, upright.a.y, upright.b.y)
+        )
+          count++
+    return count
+  }
+
+  it.each([7, 12, 24, 40])(
+    'puts %i leaves of a node in rows at a shared line',
+    async (count) => {
+      const pairs = star(0, 1, count)
+      const picture = await arrange(count + 1, pairs)
+      expectCleanPicture(pairs, picture)
+      expect(crossings(picture.lines)).toBe(0)
+      for (const line of picture.lines) expect(line.length).toBeLessThan(4)
+      const { width, height } = picture.result.bounds!
+      expect(width / height).toBeLessThan(4)
+      expect(height / width).toBeLessThan(2)
+    }
+  )
+
+  it.each([3, 5, 8])(
+    'draws %i ways between two nodes side by side without a crossing',
+    async (count) => {
+      // Every second way has two nodes. The two ends are linked as well.
+      const pairs: [number, number][] = [[0, 1]]
+      let next = 2
+      for (let way = 0; way < count; way++) {
+        pairs.push([0, next])
+        if (way % 2) pairs.push([next, ++next])
+        pairs.push([next++, 1])
+      }
+      const picture = await arrange(next, pairs)
+      expectCleanPicture(pairs, picture)
+      expect(crossings(picture.lines)).toBe(0)
+      for (const line of picture.lines) expect(line.length).toBeLessThan(4)
+    }
+  )
+
+  it('leads other edges around leaves and ways, also in open groups', async () => {
+    const hubs = 6
+    const pairs: (readonly [number, number])[] = [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [0, 3]
+    ]
+    let next = hubs
+    const members: number[][] = []
+    for (let hub = 0; hub < hubs - 2; hub++) {
+      const count = 5 + hub * 4
+      pairs.push(...star(hub, next, count))
+      members.push([hub, ...star(hub, next, count).map(([, leaf]) => leaf)])
+      next += count
+    }
+    for (let way = 0; way < 4; way++) {
+      pairs.push([next, 4], [5, next])
+      next++
+    }
+    const sizeOf = (node: number) => ({
+      width: 60 + (node % 5) * 30,
+      height: 30 + (node % 3) * 25
+    })
+    for (const groups of [
+      undefined,
+      { a: { nodes: members[1]! }, b: { nodes: members[3]!.slice(0, 12) } }
+    ])
+      expectCleanPicture(
+        pairs,
+        await arrange(next, pairs, { sizeOf, ...(groups ? { groups } : {}) })
+      )
+  })
+
   it('makes room where many edges run side by side', async () => {
     // Twelve nodes that all know the first three.
     const pairs = Array.from({ length: 12 }, (_, index) => index + 3).flatMap(

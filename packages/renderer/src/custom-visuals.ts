@@ -389,6 +389,14 @@ export class CanvasVisualRuntime<N, E> {
       seen !== snapshot && this.cached && isPreparedRenderSnapshot(snapshot)
         ? tools?.keptDrawings(this.cached, snapshot)
         : undefined
+    if (
+      kept &&
+      !this.options.edge &&
+      this.cached!.snapshot.nodes === snapshot.nodes
+    ) {
+      this.cached = { snapshot, visuals: this.cached!.visuals }
+      return this.cached.visuals
+    }
     for (const node of this.options.node ? snapshot.nodes : []) {
       const known = kept?.get(node.key)
       if (known?.context.node === node) {

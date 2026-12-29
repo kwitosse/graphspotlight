@@ -1,7 +1,7 @@
 /* The colors and type of the editor, on top of the look of the repository map. */
 :root {
   --page: var(--vscode-editor-background);
-  --stage: var(--vscode-editor-background);
+  --canvas: var(--vscode-editor-background);
   --raised: var(--vscode-editorWidget-background);
   --subtle: var(--vscode-toolbar-hoverBackground);
   --line: var(--vscode-panel-border, var(--vscode-widget-border));
@@ -64,6 +64,7 @@ body,
   height: 28px;
   padding: 0 12px;
   border-color: transparent;
+  border-radius: var(--radius);
   font-weight: 400;
   color: var(--vscode-button-secondaryForeground);
   background: var(--vscode-button-secondaryBackground);

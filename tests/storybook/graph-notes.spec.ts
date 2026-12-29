@@ -82,10 +82,12 @@ test('opens, drags and shrinks a note in the graph', async ({ page }) => {
             y += Math.floor(index / 4 / width)
           }
         const scale = canvas.getBoundingClientRect().width / width
-        return { count, x: (x / count) * scale, y: (y / count) * scale }
+        // Some browsers have several pixels per unit of the page.
+        const area = count * scale ** 2
+        return { area, x: (x / count) * scale, y: (y / count) * scale }
       })
   const paper = await findPaper()
-  expect(paper.count).toBeGreaterThan(5000)
+  expect(paper.area).toBeGreaterThan(5000)
   const box = (await graph.locator('canvas').first().boundingBox())!
   await page.mouse.move(box.x + paper.x, box.y + paper.y)
   await page.mouse.down()
@@ -100,7 +102,7 @@ test('opens, drags and shrinks a note in the graph', async ({ page }) => {
   const moved = await findPaper()
   await page.mouse.click(box.x + moved.x, box.y + moved.y)
   await expect(panel.getByRole('button', { name: 'Show text' })).toBeVisible()
-  await expect.poll(async () => (await findPaper()).count).toBeLessThan(3000)
+  await expect.poll(async () => (await findPaper()).area).toBeLessThan(3000)
   expect(errors).toEqual([])
 })
 

@@ -183,15 +183,26 @@ interface GraphConnection {
 }
 
 // GraphContextMenu @experimental
-const GraphContextMenu: Component<GraphContextMenuProps>;
+const GraphContextMenu: Component<GraphContextMenuProps, GraphContextMenuExports>;
 
 // GraphContextMenuEvent
 type GraphContextMenuRequest<N = unknown, E = unknown> = GraphContextMenuEvent<N, E> & {
     readonly nativeEvent: KeyboardEvent | MouseEvent;
 };
 
+// GraphContextMenuExports @experimental
+interface GraphContextMenuExports {
+    open(item: GraphItemRef | null, anchor?: Element): boolean;
+    close(): void;
+}
+
 // GraphContextMenuProps @experimental
-interface GraphContextMenuProps extends GraphContextMenuOptions<any, any> {
+interface GraphContextMenuProps extends Omit<GraphContextMenuOptions<any, any>, 'content' | 'onError' | 'onOpenChange'> {
+    readonly children?: Snippet<[
+        GraphMenuTarget<any, any>,
+        () => void
+    ]>;
+    readonly onopenChange?: (target: GraphMenuTarget<any, any> | null) => void;
     readonly engine?: GraphEngine<any, any> | null;
 }
 
@@ -320,6 +331,7 @@ interface GraphExpandTexts {
     readonly retry?: string;
     readonly added?: (name: string, count: number, left: number | undefined) => string;
     readonly none?: (name: string) => string;
+    readonly hidden?: (name: string, count: number) => string;
 }
 
 // GraphFilter @experimental
@@ -414,6 +426,7 @@ interface GraphGroupPickerTexts {
     readonly closeAll?: string;
     readonly ownGroups?: (count: number) => string;
     readonly ungroup?: string;
+    readonly result?: (count: number, closed: number) => string;
 }
 
 // GraphGroupingChoice
@@ -631,13 +644,14 @@ interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEven
 }
 
 // GraphMenuEntry
-type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
+type GraphMenuEntry = 'separator' | GraphMenuItem | GraphSubmenu | false | null | undefined;
 
 // GraphMenuItem
-interface GraphMenuItem {
-    readonly label: string;
+interface GraphMenuItem extends GraphMenuRow {
     readonly onSelect: () => void;
-    readonly disabled?: boolean;
+    readonly shortcut?: string;
+    readonly checked?: boolean;
+    readonly danger?: boolean;
 }
 
 // GraphMenuTarget
@@ -1041,6 +1055,11 @@ interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
 }
 
+// GraphSubmenu
+interface GraphSubmenu extends GraphMenuRow {
+    readonly items: (() => Promise<readonly GraphMenuEntry[]> | readonly GraphMenuEntry[]) | readonly GraphMenuEntry[];
+}
+
 // GraphSummary
 interface GraphSummary {
     readonly nodeCount: number;
@@ -1301,6 +1320,14 @@ function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edge
 ```ts
 // Exports
 type Exports = GraphTimelineExports & Record<string, unknown>;
+
+// GraphMenuRow
+interface GraphMenuRow {
+    readonly label: string;
+    readonly icon?: GraphMenuRender | string;
+    readonly description?: string;
+    readonly disabled?: boolean;
+}
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {

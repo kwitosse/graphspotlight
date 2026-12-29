@@ -1,9 +1,11 @@
 import { NODE_SHAPE_OUTLINES } from '@graphspotlight/renderer'
 import { FULL_OUTLINE_SIZE } from '@graphspotlight/renderer/internal'
 
-import type { CameraPlacement } from './camera-frames.js'
+import type { SceneRuns } from './active-items.js'
+import type { CameraPlacement, PixelArea } from './camera-frames.js'
 import { linkProgram, required, type GlProgram } from './gl-program.js'
 import type { NodePictures } from './node-pictures.js'
+import { instancesIn, type PageArea } from './page-areas.js'
 import {
   NODE_INSTANCE_FLOATS,
   NODE_SHAPE_CODES,
@@ -673,6 +675,34 @@ export class WebGLSceneProgram {
       share(nodes, first - edgeInstances, end - edgeInstances)
     )
     gl.bindVertexArray(null)
+  }
+
+  /**
+   * Paints these instances in one area of the page again. Returns the area in
+   * device pixels, or null if it is outside.
+   */
+  drawArea(
+    options: DrawOptions,
+    runs: SceneRuns,
+    area: PageArea
+  ): PixelArea | null {
+    const { gl, scene } = this
+    const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight]
+    const scaleX = width / options.width,
+      scaleY = height / options.height
+    const left = Math.max(0, Math.floor(area.left * scaleX)),
+      right = Math.min(width, Math.ceil(area.right * scaleX)),
+      bottom = Math.max(0, Math.floor(height - area.bottom * scaleY)),
+      top = Math.min(height, Math.ceil(height - area.top * scaleY))
+    if (!scene || right <= left || top <= bottom) return null
+    const pixels = [left, bottom, right - left, top - bottom] as const
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(...pixels)
+    this.clear(options)
+    const { nodes, edges } = instancesIn(scene, runs, area, options)
+    this.drawOver(options, nodes, edges)
+    gl.disable(gl.SCISSOR_TEST)
+    return pixels
   }
 
   /** Paints a few instances over what the bound framebuffer shows. */

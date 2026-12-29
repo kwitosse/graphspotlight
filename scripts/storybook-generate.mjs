@@ -668,6 +668,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/context-menu.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--context-menu',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Build a rich context menu',
+    description:
+      'Add icons, submenus, shortcuts, check marks, entries that load later and your own content to the menu of a node.',
+    search:
+      'GraphContextMenu GraphMenuItem GraphSubmenu GraphContextMenuRef right click context menu icon submenu nested shortcut hotkey keyboard checked checkbox danger delete async loading custom content color swatches more button long press',
+    test: 'context-menu.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/shared-values.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -2580,6 +2595,21 @@ targets.push({
     search:
       'createMapAdapter MapHost other map engine Mapbox deck.gl Google Maps OpenLayers own map geographic overlay',
     test: 'own-map.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/shipping-routes.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'map-routes--follow-a-route',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Draw edges along their real route',
+    description:
+      'Let edges on a map follow cables, rail tracks, pipelines or shipping lanes, and mark events with a ring.',
+    search:
+      'edgeRoute route path GeoJSON LineString coordinates cable rail pipeline shipping lane attachEventRings pulse ping ring event incident map Karte Strecke Seekabel',
+    test: 'map-routes.spec.ts'
   })
 })
 targets.push({

@@ -95,16 +95,20 @@ export {
   GraphTable
 } from './explore.js'
 export type {
+  GraphContextMenuExpose,
   GraphFilterExpose,
   GraphGroupPickerExpose,
   GraphHistoryExpose,
+  GraphMenuEntry,
+  GraphMenuItem,
   GraphExpandExpose,
   GraphChangesExpose,
   GraphAnalysisExpose,
   GraphNotesExpose,
   GraphPathFinderExpose,
   GraphSearchExpose,
-  GraphStylePickerExpose
+  GraphStylePickerExpose,
+  GraphSubmenu
 } from './explore.js'
 export { GraphResultList } from './result-list.js'
 export type {
@@ -131,8 +135,6 @@ export type {
   GraphHistoryStep,
   GraphItem,
   GraphItemIds,
-  GraphMenuEntry,
-  GraphMenuItem,
   GraphMenuTarget,
   GraphNeighborRequest,
   GraphNeighborhoodDirection,

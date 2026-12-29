@@ -87,7 +87,8 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
 - `updates` changes a graph in every frame. `graphspotlight` calls the engine,
   `graphspotlight-react` and `graphspotlight-vue` pass a new graph as a prop, in
   which all other items are the same objects. "add 5 without a place" leaves the
-  search for a free spot to the graph. A change that costs more than twice
+  search for a free spot to the graph. "main thread" also counts painting: without
+  a graphics card it can happen inside the script or after it. A change that costs more than twice
   as much through a prop is a fault.
 - `memory` counts JavaScript objects, elements of the page and arrays. "heap" is
   only the first of them.

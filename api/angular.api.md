@@ -609,9 +609,12 @@ interface GraphConnection {
 // GraphContextMenuComponent @experimental
 class GraphContextMenuComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
-    readonly items: import("@angular/core").InputSignal<(target: import("@graphspotlight/engine").GraphMenuTarget<any, any>, engine: GraphEngine<any, any>) => readonly import("@graphspotlight/engine").GraphMenuEntry[]>;
+    readonly items: import("@angular/core").InputSignal<((target: GraphMenuTarget<any, any>, engine: GraphEngine<any, any>) => import("@graphspotlight/engine").GraphMenuEntries) | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphContextMenuTexts | undefined>;
+    readonly openChange: import("@angular/core").OutputEmitterRef<MenuTarget | null>;
     constructor();
+    open(item: GraphItemRef | null, anchor?: Element): boolean;
+    close(): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphContextMenuComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphContextMenuComponent, "graphspotlight-context-menu", never, {
         "engine": {
@@ -622,14 +625,24 @@ class GraphContextMenuComponent {
         "items": {
             "alias": "items";
             "isSignal": true;
-            "required": true;
+            "required": false;
         };
         "labels": {
             "alias": "labels";
             "isSignal": true;
             "required": false;
         };
-    }, {}, never, never, true, never>;
+    }, {
+        "openChange": "openChange";
+    }, [
+        "template"
+    ], never, true, never>;
+}
+
+// GraphContextMenuContext
+interface GraphContextMenuContext {
+    readonly $implicit: MenuTarget;
+    readonly close: () => void;
 }
 
 // GraphContextMenuEvent
@@ -999,6 +1012,7 @@ interface GraphExpandTexts {
     readonly retry?: string;
     readonly added?: (name: string, count: number, left: number | undefined) => string;
     readonly none?: (name: string) => string;
+    readonly hidden?: (name: string, count: number) => string;
 }
 
 // GraphFilterComponent @experimental
@@ -1206,6 +1220,7 @@ interface GraphGroupPickerTexts {
     readonly closeAll?: string;
     readonly ownGroups?: (count: number) => string;
     readonly ungroup?: string;
+    readonly result?: (count: number, closed: number) => string;
 }
 
 // GraphGroupingChoice
@@ -1530,13 +1545,14 @@ interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEven
 }
 
 // GraphMenuEntry
-type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
+type GraphMenuEntry = 'separator' | GraphMenuItem | GraphSubmenu | false | null | undefined;
 
 // GraphMenuItem
-interface GraphMenuItem {
-    readonly label: string;
+interface GraphMenuItem extends GraphMenuRow {
     readonly onSelect: () => void;
-    readonly disabled?: boolean;
+    readonly shortcut?: string;
+    readonly checked?: boolean;
+    readonly danger?: boolean;
 }
 
 // GraphMenuTarget
@@ -2258,6 +2274,11 @@ interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
 }
 
+// GraphSubmenu
+interface GraphSubmenu extends GraphMenuRow {
+    readonly items: (() => Promise<readonly GraphMenuEntry[]> | readonly GraphMenuEntry[]) | readonly GraphMenuEntry[];
+}
+
 // GraphSummary
 interface GraphSummary {
     readonly nodeCount: number;
@@ -2653,6 +2674,14 @@ function injectGraphEngine(): Signal<GraphEngine | null>;
 // Engine
 type Engine = GraphEngine<any, any>;
 
+// GraphMenuRow
+interface GraphMenuRow {
+    readonly label: string;
+    readonly icon?: GraphMenuRender | string;
+    readonly description?: string;
+    readonly disabled?: boolean;
+}
+
 // GraphTableColumnBase
 interface GraphTableColumnBase {
     readonly label: string;
@@ -2662,6 +2691,9 @@ interface GraphTableColumnBase {
 
 // Item
 type Item = GraphItem<any, any>;
+
+// MenuTarget
+type MenuTarget = GraphMenuTarget<any, any>;
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;

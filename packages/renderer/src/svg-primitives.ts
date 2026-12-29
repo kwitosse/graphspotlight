@@ -1,4 +1,5 @@
 import { resolveEdgeDash } from './edge-decorations.js'
+import { readRasterSize } from './raster-size.js'
 
 /** Safe declarative SVG: fixed attributes only, no XML, links, CSS or events. */
 export type GraphSvgPathCommand =
@@ -434,81 +435,20 @@ function svgRasterDimensions(
   href: string,
   binary: string
 ): { width: number; height: number } {
-  const at = (i: number) => binary.charCodeAt(i)
-  const big = (i: number) =>
-    at(i) * 16777216 + at(i + 1) * 65536 + at(i + 2) * 256 + at(i + 3)
-  const little = (i: number) => at(i) + at(i + 1) * 256 + at(i + 2) * 65536
-  let width = 0,
-    height = 0
+  const size = readRasterSize((index) => binary.charCodeAt(index))
   if (
-    href.startsWith('data:image/png;') &&
-    binary.slice(1, 4) === 'PNG' &&
-    binary.slice(12, 16) === 'IHDR'
-  ) {
-    width = big(16)
-    height = big(20)
-  } else if (href.startsWith('data:image/gif;') && /^GIF8[79]a/.test(binary)) {
-    width = at(6) + at(7) * 256
-    height = at(8) + at(9) * 256
-  } else if (
-    href.startsWith('data:image/jpeg;') &&
-    at(0) === 255 &&
-    at(1) === 216
-  ) {
-    let offset = 2
-    while (offset + 8 < binary.length) {
-      if (at(offset++) !== 255) break
-      while (at(offset) === 255) offset++
-      const marker = at(offset++)
-      if (marker === 217 || marker === 218) break
-      const length = at(offset) * 256 + at(offset + 1)
-      if (length < 2) break
-      if (
-        [
-          192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207
-        ].includes(marker)
-      ) {
-        height = at(offset + 3) * 256 + at(offset + 4)
-        width = at(offset + 5) * 256 + at(offset + 6)
-        break
-      }
-      offset += length
-    }
-  } else if (
-    href.startsWith('data:image/webp;') &&
-    binary.slice(0, 4) === 'RIFF' &&
-    binary.slice(8, 12) === 'WEBP'
-  ) {
-    const kind = binary.slice(12, 16)
-    if (kind === 'VP8X') {
-      width = little(24) + 1
-      height = little(27) + 1
-    } else if (
-      kind === 'VP8 ' &&
-      at(23) === 157 &&
-      at(24) === 1 &&
-      at(25) === 42
-    ) {
-      width = (at(26) + at(27) * 256) & 16383
-      height = (at(28) + at(29) * 256) & 16383
-    } else if (kind === 'VP8L' && at(20) === 47) {
-      width = 1 + at(21) + ((at(22) & 63) << 8)
-      height = 1 + (at(22) >> 6) + (at(23) << 2) + ((at(24) & 15) << 10)
-    }
-  }
-  if (
-    !Number.isSafeInteger(width) ||
-    !Number.isSafeInteger(height) ||
-    width < 1 ||
-    height < 1 ||
-    width > 8192 ||
-    height > 8192 ||
-    width * height > 16_000_000
+    !size ||
+    !href.toLowerCase().startsWith(`data:image/${size.type};`) ||
+    size.width < 1 ||
+    size.height < 1 ||
+    size.width > 8192 ||
+    size.height > 8192 ||
+    size.width * size.height > 16_000_000
   )
     throw new RangeError(
       'SVG embedded image dimensions are invalid or exceed hard raster limits.'
     )
-  return { width, height }
+  return size
 }
 
 export function svgPath(commands: readonly GraphSvgPathCommand[]): string {

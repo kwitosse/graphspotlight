@@ -5,10 +5,10 @@ description: 'Settings and patterns for graphs with thousands of nodes: filter a
 
 # Show large graphs
 
-Our own performance tests go up to 10,000 nodes and 30,000 edges. That is the
-largest size we test, not a promise. Labels, custom drawing, HTML nodes and the
-device all change the result, so measure with your data on the devices your
-users have.
+Our [benchmarks](../compare/benchmarks.md) draw graphs with up to 10,000 nodes,
+arrange up to 100,000 and load up to 1,000,000. These are the sizes we test, not a
+promise. Labels, custom drawing, HTML nodes and the device all change the result, so
+measure with your data on the devices your users have.
 
 Up to a few hundred nodes you need none of the settings on this page.
 
@@ -203,7 +203,10 @@ of the graph that reaches a little beyond the page. Where drawing turns out to b
 slow, for example without a graphics card, it does so from 1,000 nodes and edges
 on. Text and lines scale with the picture and are sharp again as soon as the
 camera rests for a moment. While you keep moving, the next picture is painted in
-small parts ahead of the camera. You do not have to turn anything on.
+small parts ahead of the camera. The first picture is painted while the camera
+rests, so a move starts without a pause. It takes a few dozen megabytes on a large
+screen and is dropped after a minute without a move. You do not have to turn
+anything on.
 
 Hovering, selecting and changing a few items repaints only the parts of the page
 that changed. Drawings of your own can
@@ -212,9 +215,11 @@ that changed. Drawings of your own can
 ## Try the WebGL renderer
 
 `@graphspotlight/renderer-webgl` draws nodes and edges on the GPU. It is
-experimental and does not support every feature of the Canvas renderer. Read the
-[feature table](./gpu.md#renderer-feature-matrix) and measure both before you
-switch.
+experimental and does not support every feature of the Canvas renderer. While the
+camera moves over more than 100,000 shapes, it [thins out long
+edges](./gpu.md#very-large-graphs) and completes the picture when the camera rests.
+Read the [feature table](./gpu.md#renderer-feature-matrix) and measure both before
+you switch.
 
 ## Know the built-in limits
 

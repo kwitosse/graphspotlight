@@ -12,20 +12,20 @@ the next section first.
 ## Stay with yFiles if
 
 - **Layout quality is your product.** yFiles has more layout styles, among them
-  series-parallel, and more options for each. Its hierarchical layout can keep the existing
-  arrangement when data changes, and it takes layer and order rules, ports and
-  edge labels into account. In GraphSpotlight, these abilities are spread over
-  separate layouts and cannot be combined freely.
+  series-parallel, and more options for each. The hierarchical layout of GraphSpotlight
+  [keeps the known order](../guides/layouts.md#keep-the-order-when-data-changes), pinned
+  nodes and [rules for layers](../guides/layouts.md#rules-for-layers-and-order), but some
+  of these do not work together with open groups or wrapped rows.
 - **Edges must follow strict routing rules.** Our
   [router](../concepts/obstacle-routing.md) leads edges around nodes, with right
-  angles or in curves, and joins edges at a common node. It has no 45-degree routes
-  and no shared line for edges without a common node. An edge that it cannot route
+  angles, at 45 degrees or in curves, and joins edges at a common node. It has no
+  shared line for edges without a common node. An edge that it cannot route
   becomes a normal line, which can cross a node.
 - **You build a diagram editor.** Creating, resizing and connecting items, undo
   and the clipboard are built into yFiles. Our
   [editing package](../guides/editing.md) covers these tasks, but it is
-  experimental, and your app builds the controls. There is no orthogonal edge
-  editing.
+  experimental, and your app builds the controls. People can also move the straight
+  parts of [right-angled edges](../guides/editing.md#right-angled-edges).
 - **Your tables have nested lanes.** People can move, resize, add and remove
   [rows and columns](../guides/lane-tables.md) here too, but a lane cannot contain
   other lanes.

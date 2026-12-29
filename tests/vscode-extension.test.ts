@@ -9,9 +9,11 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { build } from 'esbuild'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createGit, listFiles, readChanges } from '../apps/vscode/src/git'
 import { createReader, folderFor } from '../apps/vscode/src/project'
+import { ProjectReader } from '../apps/vscode/src/reader'
 import { drawnMap, reachOf, sameOr } from '../apps/vscode/src/view/model'
 import { findImports } from '../examples/react/repo-map/src/imports'
 import {
@@ -97,6 +99,8 @@ describe('project graph: reading a folder', () => {
     )
     const { map } = (await createReader(root)({ ...all, maxFiles: 8 }))!
     expect(map.folder).toBe('two')
+    // The panel only offers a smaller part when this many files are shown.
+    expect(map.limit).toBe(8)
     expect(folderFor(map, 'one/3.ts', 8)).toBe('one')
   })
 
@@ -301,5 +305,37 @@ describe('project graph: view', () => {
     const old = { impact: new Map([['a', 0]]) }
     expect(sameOr(old, { impact: new Map([['a', 0]]) })).toBe(old)
     expect(sameOr(old, { impact: new Map([['a', 1]]) })).not.toBe(old)
+  })
+})
+
+describe('project graph: the worker', () => {
+  it('gives up on a file that keeps it busy, and then reads again', async () => {
+    write({
+      'project/a.ts': "import './b'\n",
+      // Without a limit, this takes many minutes.
+      'project/b.ts': `import${' '.repeat(390_000)}x`
+    })
+    const file = path.join(root, 'worker.js')
+    await build({
+      entryPoints: ['apps/vscode/src/worker.ts'],
+      outfile: file,
+      bundle: true,
+      platform: 'node',
+      format: 'cjs'
+    })
+    const reader = new ProjectReader(file, path.join(root, 'project'), 300)
+    const read = () => reader.read(all, () => {})
+    try {
+      // The second request waits behind the first one.
+      const answers = await Promise.allSettled([read(), read()])
+      for (const answer of answers)
+        expect(String((answer as PromiseRejectedResult).reason)).toContain(
+          'takes too long'
+        )
+      write({ 'project/b.ts': '' })
+      expect((await read())!.map.imports).toHaveLength(1)
+    } finally {
+      reader.close()
+    }
   })
 })

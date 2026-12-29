@@ -1,42 +1,52 @@
-import type { PickResult, WorldPoint } from '@graphspotlight/renderer'
+import type { Point } from '@graphspotlight/core'
+import type {
+  GraphItemRef,
+  PickResult,
+  WorldPoint
+} from '@graphspotlight/renderer'
 import {
   screenToWorld,
   graphScreenPoint,
   isCardTarget
 } from '@graphspotlight/renderer/internal'
 
+import {
+  cleanEntries,
+  findShortcut,
+  isLater,
+  type GraphMenuEntries
+} from './context-menu-entries.js'
+import {
+  openMenuPanel,
+  type MenuPanel,
+  type MenuPlace
+} from './context-menu-panel.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
-  create,
   findItem,
   graphSurface,
   itemName,
-  markRow,
-  paintPanel,
-  PANEL_STYLE,
-  ROW_STYLE,
-  rowHeight,
+  recordOf,
   type GraphItem
 } from './graph-items.js'
+import { isApple, matchesShortcut } from './menu-shortcut.js'
 
 /** What a menu is for: a node, an edge, or a point on the background. */
 export type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> =
   | GraphItem<NodeData, EdgeData>
   | { readonly type: 'canvas'; readonly position: WorldPoint }
 
-export interface GraphMenuItem {
-  readonly label: string
-  readonly onSelect: () => void
-  readonly disabled?: boolean
-}
-
-/** `separator` draws a line. Empty entries are left out. */
-export type GraphMenuEntry =
-  GraphMenuItem | 'separator' | false | null | undefined
-
 export interface GraphContextMenuTexts {
   /** Name of the menu on the background. Defaults to `Graph`. */
   readonly canvas?: string
+  /** Leaves a submenu on small screens. Defaults to `Back`. */
+  readonly back?: string
+  /** Shows while entries load. Defaults to `Loading…`. */
+  readonly loading?: string
+  /** Shows when entries cannot load. Defaults to `Could not load`. */
+  readonly failed?: string
+  /** Shows in a submenu without entries. Defaults to `Nothing to choose`. */
+  readonly empty?: string
 }
 
 export interface GraphContextMenuOptions<
@@ -45,14 +55,29 @@ export interface GraphContextMenuOptions<
 > {
   /**
    * The entries for a node, an edge or the background. Without entries, the
-   * browser shows its own menu. Pass the engine on to `getHideMenuItems`.
+   * browser shows its own menu. Pass the engine on to `getHideMenuItems`. A
+   * promise shows a sign until the entries are there. A key press in the graph
+   * also calls it, to find the `shortcut` of an entry.
    */
-  readonly items: (
+  readonly items?: (
     target: GraphMenuTarget<NodeData, EdgeData>,
     engine: GraphEngine<NodeData, EdgeData>
-  ) => readonly GraphMenuEntry[]
-  /** Translate the names that screen readers announce. */
+  ) => GraphMenuEntries
+  /**
+   * An element of your own above the entries, or null for none. The menu takes it
+   * in when it opens and removes it when it closes.
+   */
+  readonly content?: (
+    target: GraphMenuTarget<NodeData, EdgeData>
+  ) => HTMLElement | null
+  /** Translate the texts. */
   readonly labels?: GraphContextMenuTexts
+  /** Reports what the menu has opened for, and null when it closes. */
+  readonly onOpenChange?: (
+    target: GraphMenuTarget<NodeData, EdgeData> | null
+  ) => void
+  /** Gets the error when entries cannot load. */
+  readonly onError?: (error: unknown) => void
 }
 
 export interface GraphContextMenuHandle<
@@ -62,12 +87,24 @@ export interface GraphContextMenuHandle<
   /** Closes the menu and stops listening. */
   (): void
   update(options: GraphContextMenuOptions<NodeData, EdgeData>): void
+  /**
+   * Opens the menu for a node or an edge, or for the background with `null`. With
+   * `anchor`, such as a button, the menu opens at this element, and a second call
+   * closes it. Returns false when no menu is open afterwards.
+   */
+  open(item: GraphItemRef | null, anchor?: Element): boolean
   close(): void
 }
 
 const LONG_PRESS_MS = 500
 const LONG_PRESS_MOVE = 10
 
+const pointPlace = (x: number, y: number): MenuPlace => ({
+  left: x,
+  top: y,
+  right: x,
+  bottom: y
+})
 /** The surface, its drawing or a node card, but not a panel above it. */
 export function isGraphDrawing(
   surface: HTMLElement,
@@ -102,7 +139,11 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
   const listeners = new window.AbortController()
   const { signal } = listeners
   let options = initialOptions
-  let menu: HTMLElement | null = null
+  let menu: MenuPanel | null = null
+  let menuTarget: GraphMenuTarget<NodeData, EdgeData> | null = null
+  let menuAnchor: Element | undefined
+  let checkedView: unknown
+  let itemsLoadLater = false
   let focusedBefore: HTMLElement | null = null
   let openedAt = engine.getViewport()
   let press: { id: number; x: number; y: number; timer: number } | null = null
@@ -128,148 +169,87 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
     return item ?? { type: 'canvas', position }
   }
 
+  const report = (error: unknown) => {
+    if (options.onError) options.onError(error)
+    else window.reportError(error)
+  }
+
   /** Returns false when there is nothing to show. */
   function open(
     target: GraphMenuTarget<NodeData, EdgeData>,
-    x: number,
-    y: number
+    at: MenuPlace,
+    anchor?: Element
   ): boolean {
-    const entries = options.items(target, engine).filter((entry) => !!entry)
-    if (!entries.some((entry) => typeof entry === 'object')) return false
+    const entries = options.items?.(target, engine) ?? []
+    itemsLoadLater = isLater(entries)
+    const hasEntries = isLater(entries) || cleanEntries(entries).length > 0
     close(false)
+    const content = options.content?.(target) ?? null
+    if (!hasEntries && !content) return false
     focusedBefore = (surface.getRootNode() as Document | ShadowRoot)
       .activeElement as HTMLElement | null
-    const element = create(
-      document,
-      'div',
-      `${PANEL_STYLE}position:fixed;inset:auto;z-index:1000;min-width:160px;max-width:min(280px,calc(100vw - 16px));max-height:calc(100vh - 16px);margin:0;padding:4px;overflow:auto;box-shadow:0 4px 16px #0000004d;`
-    )
-    paintPanel(element, engine.getTheme())
-    element.setAttribute('role', 'menu')
-    const name =
-      target.type === 'canvas'
-        ? (options.labels?.canvas ?? 'Graph')
-        : itemName(target)
-    element.setAttribute('aria-label', name)
-    if (target.type !== 'canvas') {
-      const title = create(
-        document,
-        'div',
-        'padding:4px 10px;opacity:0.75;overflow-wrap:anywhere;',
-        name
-      )
-      title.setAttribute('aria-hidden', 'true')
-      element.append(title)
-    }
-    for (const entry of entries) {
-      if (entry === 'separator') {
-        const line = create(
-          document,
-          'div',
-          'margin:4px 0;border-top:1px solid;'
-        )
-        line.style.borderColor = engine.getTheme().edge.stroke
-        line.setAttribute('role', 'separator')
-        element.append(line)
-        continue
-      }
-      const row = create(document, 'button', ROW_STYLE, entry.label)
-      row.type = 'button'
-      row.tabIndex = -1
-      row.style.minHeight = `${rowHeight()}px`
-      row.setAttribute('role', 'menuitem')
-      if (entry.disabled) {
-        row.setAttribute('aria-disabled', 'true')
-        row.style.opacity = '0.6'
-        row.style.cursor = 'default'
-      }
-      row.addEventListener('pointermove', () => row.focus())
-      row.addEventListener('focus', () => markRow(row, true))
-      row.addEventListener('blur', () => markRow(row, false))
-      row.addEventListener('click', () => {
-        if (entry.disabled) return
-        close()
-        entry.onSelect()
-      })
-      element.append(row)
-    }
-    element.addEventListener('keydown', onMenuKey)
-    // The menu key also requests a menu from the browser, now for this one.
-    element.addEventListener('contextmenu', (event) => event.preventDefault())
-    surface.append(element)
-    menu = element
     openedAt = engine.getViewport()
-    // The top layer keeps it whole when the graph or a parent clips.
-    if ('showPopover' in element) {
-      element.popover = 'manual'
-      element.showPopover()
-    }
-    const { offsetWidth: width, offsetHeight: height } = element
-    const fits = (at: number, size: number, room: number) =>
-      Math.max(8, at + size + 8 <= room ? at : Math.min(at, room - 8) - size)
-    element.style.left = `${fits(x, width, window.innerWidth)}px`
-    element.style.top = `${fits(y, height, window.innerHeight)}px`
-    rowsOf(element)[0]?.focus({ preventScroll: true })
+    checkedView = readView()
+    menuTarget = target
+    menuAnchor = anchor
+    const isCanvas = target.type === 'canvas'
+    menu = openMenuPanel({
+      parent: surface,
+      theme: engine.getTheme(),
+      name: isCanvas ? (options.labels?.canvas ?? 'Graph') : itemName(target),
+      titled: !isCanvas,
+      entries,
+      content,
+      at,
+      texts: () => options.labels ?? {},
+      close: () => close(),
+      onError: report
+    })
+    options.onOpenChange?.(target)
     return true
   }
 
-  const rowsOf = (element: HTMLElement) =>
-    Array.from(element.querySelectorAll<HTMLElement>('[role="menuitem"]'))
-
   function close(returnFocus = true): void {
-    const element = menu
-    if (!element) return
+    const panel = menu
+    if (!panel) return
     menu = null
-    const hadFocus = element.contains(
+    menuTarget = null
+    menuAnchor = undefined
+    const hadFocus = panel.element.contains(
       (surface.getRootNode() as Document | ShadowRoot).activeElement
     )
-    element.remove()
-    if (!returnFocus || !hadFocus) return
-    const before = focusedBefore?.isConnected ? focusedBefore : surface
-    before.focus({ preventScroll: true })
+    panel.remove()
+    if (returnFocus && hadFocus) {
+      const before = focusedBefore?.isConnected ? focusedBefore : surface
+      before.focus({ preventScroll: true })
+    }
+    options.onOpenChange?.(null)
   }
 
-  function onMenuKey(event: KeyboardEvent): void {
-    if (!menu || event.altKey || event.ctrlKey || event.metaKey) return
-    const rows = rowsOf(menu)
-    const current = rows.indexOf(event.target as HTMLElement)
-    const last = rows.length - 1
-    const { key } = event
-    let next: number
-    if (key === 'ArrowDown') next = current === last ? 0 : current + 1
-    else if (key === 'ArrowUp') next = current <= 0 ? last : current - 1
-    else if (key === 'Home') next = 0
-    else if (key === 'End') next = last
-    else if (key === 'Escape' || key === 'Tab') {
-      event.preventDefault()
-      event.stopPropagation()
-      close()
-      return
-    } else if (key.length === 1 && key !== ' ') {
-      // A letter leads to the next entry that starts with it.
-      const order = [...rows.slice(current + 1), ...rows.slice(0, current + 1)]
-      next = rows.indexOf(
-        order.find((row) =>
-          row.textContent!.toLowerCase().startsWith(key.toLowerCase())
-        )!
-      )
-      if (next < 0) return
-    } else return
-    event.preventDefault()
-    event.stopPropagation()
-    rows[next]?.focus()
+  /** Null while the view waits for a repair. */
+  const readView = () => {
+    const view = engine.getViewState()
+    return view.status === 'current' ? view.snapshot : null
+  }
+  /** Data that arrives while the menu is open can remove its item. */
+  function isTargetGone(): boolean {
+    const view = readView()
+    if (!menuTarget || menuTarget.type === 'canvas' || !view) return false
+    if (view === checkedView) return false
+    checkedView = view
+    return !findItem(view, menuTarget.type, recordOf(menuTarget).id)
   }
 
   function openAt(event: MouseEvent): boolean {
     const point = graphScreenPoint(surface, event)
     return open(
       targetOf(engine.pick(point), screenToWorld(engine.getViewport(), point)),
-      event.clientX,
-      event.clientY
+      pointPlace(event.clientX, event.clientY)
     )
   }
 
-  function openForKeyboard(): boolean {
+  /** What the keyboard acts on, and where it is in the graph. */
+  function keyboardTarget() {
     const { selectedNodeIds, selectedEdgeIds } = engine.getInteractionState()
     const pick = engine.pickFocused(
       selectedNodeIds.length > 0
@@ -284,12 +264,71 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
       pick && 'screenPoint' in pick
         ? pick.screenPoint
         : { x: viewport.width / 2, y: viewport.height / 2 }
+    return {
+      target: targetOf(pick, screenToWorld(viewport, { x, y })),
+      point: { x, y }
+    }
+  }
+
+  /** From the graph to the page, on which the graph can be scaled. */
+  function inPage({ x, y }: Point): MenuPlace {
+    const { width, height } = engine.getViewport()
     const box = surface.getBoundingClientRect()
+    return pointPlace(
+      box.left + (x / width) * box.width,
+      box.top + (y / height) * box.height
+    )
+  }
+
+  function openForKeyboard(): boolean {
+    const { target, point } = keyboardTarget()
+    return open(target, inPage(point))
+  }
+
+  /** Runs the entry with this shortcut, as if a person had opened the menu. */
+  function runShortcut(event: KeyboardEvent): void {
+    if (!options.items || itemsLoadLater) return
+    // Keys that only move, and modifiers on their own.
+    if (/^(Arrow|Control|Shift|Alt|Meta|Tab|Unidentified|Dead)/.test(event.key))
+      return
+    const entries = options.items(keyboardTarget().target, engine)
+    if (isLater(entries)) {
+      // Do not ask a server again with every key.
+      itemsLoadLater = true
+      entries.catch(report)
+      return
+    }
+    const apple = isApple(window)
+    const entry = findShortcut(entries, (shortcut) =>
+      matchesShortcut(event, shortcut, apple)
+    )
+    if (!entry) return
+    event.preventDefault()
+    entry.onSelect()
+  }
+
+  function openFor(item: GraphItemRef | null, anchor?: Element): boolean {
+    if (menu && anchor && menuAnchor === anchor) {
+      close()
+      return false
+    }
+    const found = item && findItem(engine.viewSnapshot(), item.type, item.id)
+    if (item && !found) return false
+    const bounds = item && engine.getItemPlace(item)?.bounds
+    const { width, height, ...viewport } = engine.getViewport()
+    const point = bounds
+      ? {
+          x: (bounds.left + bounds.right) / 2,
+          y: (bounds.top + bounds.bottom) / 2
+        }
+      : { x: width / 2, y: height / 2 }
     return open(
-      targetOf(pick, screenToWorld(viewport, { x, y })),
-      // The graph can be scaled on the page.
-      box.left + (x / viewport.width) * box.width,
-      box.top + (y / viewport.height) * box.height
+      found ?? {
+        type: 'canvas',
+        position: screenToWorld({ ...viewport, width, height }, point)
+      },
+      anchor ? anchor.getBoundingClientRect() : inPage(point),
+      anchor
     )
   }
 
@@ -318,17 +357,15 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
       if (
         event.defaultPrevented ||
         event.repeat ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        !(
-          event.key === 'ContextMenu' ||
-          (event.shiftKey && event.key === 'F10')
-        ) ||
+        event.isComposing ||
         !isGraphKey(event.target)
       )
         return
-      if (openForKeyboard()) event.preventDefault()
+      const isMenuKey =
+        event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')
+      if (!isMenuKey || event.altKey || event.ctrlKey || event.metaKey)
+        runShortcut(event)
+      else if (openForKeyboard()) event.preventDefault()
     },
     { signal }
   )
@@ -381,19 +418,25 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
   document.addEventListener(
     'pointerdown',
     (event) => {
-      if (menu && !event.composedPath().includes(menu)) close(false)
+      if (!menu) return
+      const path = event.composedPath()
+      // The button that opened the menu closes it with its own click.
+      if (path.includes(menu.element)) return
+      if (!menuAnchor || !path.includes(menuAnchor)) close(false)
     },
     { signal, capture: true }
   )
   window.addEventListener('blur', () => close(false), { signal })
 
   const stopRender = engine.onLifecycle('render:after', () => {
+    if (!menu) return
     const { center, zoom } = engine.getViewport()
     // The item is no longer next to the menu.
     if (
       zoom !== openedAt.zoom ||
       center.x !== openedAt.center.x ||
-      center.y !== openedAt.center.y
+      center.y !== openedAt.center.y ||
+      isTargetGone()
     )
       close()
   })
@@ -410,6 +453,7 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
     update(next: GraphContextMenuOptions<NodeData, EdgeData>) {
       options = next
     },
+    open: openFor,
     close: () => close()
   })
 }

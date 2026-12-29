@@ -985,10 +985,24 @@ export class WebGLGraphRenderer<
       if (changes.nodes.size + changes.edges.size > 0) frames.restart()
       if (this.resting && !frames.shows(camera))
         paintNow(this.active.leaveOut(scene))
-      const over = this.active.instances(scene)
+      let over = this.active.instances(scene)
+      let isShown = false
+      if (over?.uncovered && !large && frames.isComplete(camera)) {
+        const areas = this.active.areas(scene, options)
+        if (areas) {
+          frames.show(camera, look, look.background)
+          const runs = this.active.repair(scene)
+          for (const area of areas) {
+            const pixels = program.drawArea(options, runs, area)
+            if (pixels) frames.patch(pixels)
+          }
+          isShown = true
+          over = this.active.instances(scene)
+        }
+      }
       if (over) {
         if (over.uncovered) paintNow(this.active.leaveOut(scene))
-        else frames.show(camera, look, look.background)
+        else if (!isShown) frames.show(camera, look, look.background)
         const { nodes, edges } = over.uncovered
           ? this.active.instances(scene)!
           : over

@@ -43,6 +43,12 @@ import {
 const NAME_GAP = 12
 /** One very long name must not stretch the whole tree. */
 const MAX_NAME_WIDTH = 320
+/** A tree this many times as wide as high stacks its leaves on its own. */
+const WIDE = 10
+/** It takes them apart again below this, so that it does not jump to and fro. */
+const NOT_WIDE = 5
+/** Stacks have to make a tree narrower by at least this share. */
+const WORTH_STACKING = 2 / 3
 
 export type TreeLayoutDirection = 'TB' | 'BT' | 'LR' | 'RL'
 export type { TreeTraversal }
@@ -61,11 +67,13 @@ export interface TreeLayoutOptions extends StructuralLayoutOptions {
   readonly subtreePacking?: 'interval' | 'compact'
   /**
    * Where the childless nodes of a parent go when there are at least two of
-   * them. `'row'` (default) places them next to each other. `'stacked'` places
-   * them below each other, as in an organization chart, and draws right-angled
-   * edges. Cannot be combined with compact subtree packing.
+   * them. `'row'` places them next to each other. `'stacked'` places them below
+   * each other, as in an organization chart, and draws right-angled edges.
+   * `'auto'` (default) stacks them in a tree that runs down or up and would be
+   * more than ten times as wide as high. Without edge routes or with compact
+   * subtree packing, `'auto'` means `'row'`.
    */
-  readonly leafPlacement?: 'row' | 'stacked'
+  readonly leafPlacement?: 'auto' | 'row' | 'stacked'
   /** A longer stack continues in the next column. Default 10. */
   readonly maxLeavesPerColumn?: number
 }
@@ -120,9 +128,11 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       throw new TypeError('Compact subtree packing requires strict tree mode.')
     if (!['TB', 'BT', 'LR', 'RL'].includes(this.direction))
       throw new TypeError('Invalid tree mode, traversal or direction.')
-    this.leafPlacement = options.leafPlacement ?? 'row'
-    if (this.leafPlacement !== 'row' && this.leafPlacement !== 'stacked')
-      throw new TypeError('Tree leafPlacement must be "row" or "stacked".')
+    this.leafPlacement = options.leafPlacement ?? 'auto'
+    if (!['auto', 'row', 'stacked'].includes(this.leafPlacement))
+      throw new TypeError(
+        'Tree leafPlacement must be "auto", "row" or "stacked".'
+      )
     if (this.leafPlacement === 'stacked' && this.subtreePacking === 'compact')
       throw new TypeError(
         'Stacked leaves cannot be combined with compact subtree packing.'
@@ -141,7 +151,8 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       edgeRoutes: true,
       edgeRoutesByDefault: true,
       labelRoom: true,
-      labelPlacements: false
+      labelPlacements: false,
+      previousPositions: true
     })
   }
   get configurationKey(): string {
@@ -184,7 +195,6 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
   run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext): LayoutResult {
     this.diagnostics = null
     const compact = this.subtreePacking === 'compact'
-    const stacked = this.leafPlacement === 'stacked'
     const routeRequest = context?.output?.edgeRoutes ?? 'ignore'
     const graph = prepareStructuralGraph(
       snapshot,
@@ -228,49 +238,55 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
         ? widthOf(g)
         : g.size.height + g.padding.top + g.padding.bottom
     }
-    // What stands side by side below a parent: subtrees, and one leaf stack.
-    const rows = new Map<string, readonly (string | LeafStack)[]>(children)
-    const belowFirst = new Set<string>()
-    if (stacked)
-      for (const [key, descendants] of children) {
-        const leaves = descendants.filter(
-          (child) => children.get(child)!.length === 0
-        )
-        if (leaves.length < 2) continue
-        const stack = stackLeaves(leaves, {
-          crossSpan,
-          gap,
-          maxRows: this.maxLeavesPerColumn
-        })
-        for (const column of stack.columns)
-          for (const leaf of column.keys.slice(1)) belowFirst.add(leaf)
-        const grouped = new Set(leaves.slice(1))
-        rows.set(
-          key,
-          descendants
-            .filter((child) => !grouped.has(child))
-            .map((child) => (child === leaves[0] ? stack : child))
-        )
-      }
-    const widths = new Map<string, number>(),
-      childWidths = new Map<string, number>(),
-      rowWidth = (item: string | LeafStack) =>
-        typeof item === 'string' ? widths.get(item)! : item.width
+    const names = new Map<string, number>()
+    if (!horizontal)
+      for (const { ownerType, ownerKey, size } of context?.labelSizes ?? [])
+        if (ownerType === 'node')
+          names.set(ownerKey, size.height + 2 * NAME_GAP)
     const compactCenters = compact
       ? compactTreeCenters(queue, roots, children, crossSpan, gap)
       : null
-    if (!compactCenters) {
-      for (let index = queue.length - 1; index >= 0; index--) {
-        const key = queue[index],
-          descendants = rows.get(key)!
-        let total = 0
-        for (const child of descendants) total = span(total + rowWidth(child))
-        if (descendants.length > 1)
-          total = span(total + (descendants.length - 1) * gap)
-        childWidths.set(key, total)
-        widths.set(key, span(Math.max(crossSpan(key), total)))
+    const measure = (stacked: boolean) =>
+      measureRows(queue, children, {
+        crossSpan,
+        gap,
+        ...(stacked && { maxRows: this.maxLeavesPerColumn })
+      })
+    let stacked = this.leafPlacement === 'stacked'
+    let measured = measure(stacked)
+    // Straight edges would pass behind the nodes of a stack.
+    if (
+      this.leafPlacement === 'auto' &&
+      !compact &&
+      !horizontal &&
+      routeRequest !== 'ignore'
+    ) {
+      const widest = ({ widths }: TreeRows) =>
+        roots.reduce((most, root) => Math.max(most, widths.get(root)!), 0)
+      const ranks: number[] = []
+      for (const key of queue) {
+        const d = depth.get(key)!
+        ranks[d] = Math.max(ranks[d] ?? 0, primarySpan(key))
+      }
+      const height = ranks.reduce(
+        (sum, rank) => sum + rank + this.levelGap,
+        -this.levelGap
+      )
+      const isWide =
+        widest(measured) >
+        height * (hadStacks(children, context) ? NOT_WIDE : WIDE)
+      const alternative = isWide ? measure(true) : undefined
+      if (
+        alternative &&
+        widest(alternative) < widest(measured) * WORTH_STACKING
+      ) {
+        stacked = true
+        measured = alternative
       }
     }
+    const { rows, belowFirst, widths, childWidths } = measured
+    const rowWidth = (item: string | LeafStack) =>
+      typeof item === 'string' ? widths.get(item)! : item.width
     const rootsByComponent = new Map<number, string[]>()
     for (const root of roots) {
       const index = componentOf.get(root)!,
@@ -377,6 +393,7 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
               placeStack(child, childLeft, rank.get(d + 1)!, {
                 crossSpan,
                 primarySpan,
+                nameSpan: (key) => names.get(key),
                 gap,
                 place
               })
@@ -460,6 +477,87 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
   }
 }
 
+interface TreeRows {
+  /** What stands side by side below a parent: subtrees, and one leaf stack. */
+  readonly rows: ReadonlyMap<string, readonly (string | LeafStack)[]>
+  /** Leaves of a stack that are not on the rank of their siblings. */
+  readonly belowFirst: ReadonlySet<string>
+  /** The width of a node with everything below it, and only of what is below. */
+  readonly widths: ReadonlyMap<string, number>
+  readonly childWidths: ReadonlyMap<string, number>
+}
+
+/** Measures all subtrees, with stacks of at most `maxRows` leaves if given. */
+function measureRows(
+  queue: readonly string[],
+  children: ReadonlyMap<string, readonly string[]>,
+  {
+    crossSpan,
+    gap,
+    maxRows
+  }: {
+    readonly crossSpan: (key: string) => number
+    readonly gap: number
+    readonly maxRows?: number
+  }
+): TreeRows {
+  const rows = new Map<string, readonly (string | LeafStack)[]>(children)
+  const belowFirst = new Set<string>()
+  if (maxRows !== undefined)
+    for (const [key, descendants] of children) {
+      const leaves = descendants.filter(
+        (child) => children.get(child)!.length === 0
+      )
+      if (leaves.length < 2) continue
+      const stack = stackLeaves(leaves, { crossSpan, gap, maxRows })
+      for (const column of stack.columns)
+        for (const leaf of column.keys.slice(1)) belowFirst.add(leaf)
+      const grouped = new Set(leaves.slice(1))
+      rows.set(
+        key,
+        descendants
+          .filter((child) => !grouped.has(child))
+          .map((child) => (child === leaves[0] ? stack : child))
+      )
+    }
+  const widths = new Map<string, number>()
+  const childWidths = new Map<string, number>()
+  for (let index = queue.length - 1; index >= 0; index--) {
+    const key = queue[index]
+    const items = rows.get(key)!
+    let total = 0
+    for (const item of items)
+      total = span(
+        total + (typeof item === 'string' ? widths.get(item)! : item.width)
+      )
+    if (items.length > 1) total = span(total + (items.length - 1) * gap)
+    childWidths.set(key, total)
+    widths.set(key, span(Math.max(crossSpan(key), total)))
+  }
+  return { rows, belowFirst, widths, childWidths }
+}
+
+/** Whether most groups of leaves stood below each other in the last picture. */
+function hadStacks(
+  children: ReadonlyMap<string, readonly string[]>,
+  context: LayoutRunContext | undefined
+): boolean {
+  if (!context?.previousPositions?.length) return false
+  const before = new Map(
+    context.previousPositions.map(({ key, position }) => [key, position])
+  )
+  let votes = 0
+  for (const descendants of children.values()) {
+    const places = descendants.flatMap((child) =>
+      children.get(child)!.length === 0 ? (before.get(child) ?? []) : []
+    )
+    if (places.length < 2) continue
+    const xs = new Set(places.map(({ x }) => x))
+    votes += xs.size < places.length ? 1 : -1
+  }
+  return votes > 0
+}
+
 function withTreeRoutes(
   result: LayoutResult,
   items: readonly LayoutEdgeRoute[]
@@ -472,9 +570,9 @@ function withTreeRoutes(
 
 /**
  * Creates a layout for trees and forests. `mode: 'strict'` rejects graphs that
- * are not trees, `'spanning'` arranges them along a spanning tree. For wide
- * trees such as organization charts, `leafPlacement: 'stacked'` places the
- * childless nodes of a parent below each other.
+ * are not trees, `'spanning'` arranges them along a spanning tree. In very wide
+ * trees, the childless nodes of a parent stand below each other.
+ * `leafPlacement` changes that.
  */
 export function createTreeLayout<N = unknown, E = unknown>(
   options: TreeLayoutOptions = {}

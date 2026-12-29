@@ -22,6 +22,7 @@ import {
   GraphNotesComponent,
   GraphComponent,
   GraphContextMenuComponent,
+  type GraphContextMenuContext,
   GraphControlsComponent,
   GraphLegendComponent,
   GraphDescriptionComponent,
@@ -751,6 +752,18 @@ class Example {
     asked.ask(null)
     // Closed again at once, because this page shows only that it is there.
     way.open({ sourceId: null, targetId: null, moreIds: [] })
+    // What the template of a menu would get.
+    let shown: GraphContextMenuContext | null = null
+    actions.openChange.subscribe((target) => {
+      shown = target && {
+        $implicit: target,
+        close: () => actions.close()
+      }
+    })
+    if (actions.open(null) && shown) {
+      const { $implicit, close }: GraphContextMenuContext = shown
+      if ($implicit.type === 'canvas') close()
+    }
     way.close()
     this.search = field
     this.filter = list
@@ -800,8 +813,12 @@ class Example {
         panel.fields() && panel.connections() && 'fields and neighbors',
         field.openGroups() && panel.openGroups() && 'opens groups',
         `menu for ${actions.labels()?.canvas}: ${
-          actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }, engine)
-            .length
+          [
+            actions.items()?.(
+              { type: 'canvas', position: { x: 0, y: 0 } },
+              engine
+            )
+          ].flat().length
         } entry`,
         `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
         focus.nodeId() === null && !focus.fitToView() && 'no focus yet',

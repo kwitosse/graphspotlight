@@ -14,14 +14,11 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
-  // Eight questions for people who analyze a graph without code (#755).
-  'size · download · graphspotlight · package analytics': 71,
-  // Four controls: open neighbors, group nodes, ask questions and compare two
-  // versions (#753 to #756). Most of their code loads when they are used.
-  // Angular and Vue also grow by components that draw edges and stand on them.
-  'size · download · graphspotlight · package engine': 440,
-  'size · download · graphspotlight · package angular': 43,
-  'size · download · graphspotlight · package vue': 33
+  // Components that draw edges and stand on them, in each framework.
+  'size · download · graphspotlight · package angular': 45,
+  'size · download · graphspotlight · package vue': 35,
+  // Map edges follow routes with up to a million points (#760).
+  'size · download · graphspotlight · package adapter-maplibre': 58
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {

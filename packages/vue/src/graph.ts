@@ -66,7 +66,7 @@ import {
   cardVisuals,
   createNodeCardHost,
   missingLayersError,
-  type NodeCard,
+  type NodeCardGroup,
   hasNoPlaces,
   createGraphPins,
   createSkippedEdgeReport,
@@ -779,9 +779,9 @@ export const Graph = /* @__PURE__ */ defineComponent({
     onBeforeUpdate(() => {
       hasCards.value = slots.node !== undefined
     })
-    const nodeCards = shallowRef<readonly NodeCard[]>([])
-    const cardHost = createNodeCardHost<unknown>((cards) => {
-      nodeCards.value = cards
+    const nodeCards = shallowRef<readonly NodeCardGroup[]>([])
+    const cardHost = createNodeCardHost<unknown>((groups) => {
+      nodeCards.value = groups
     })
     const styleRules = computed(() =>
       hasCards.value ? cardRules(props.styleRules) : props.styleRules
@@ -1948,7 +1948,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
               h(NodeCards, {
                 key: 'graphspotlight-node-cards',
                 host: cardHost,
-                cards: nodeCards.value,
+                groups: nodeCards.value,
                 content
               }),
               children

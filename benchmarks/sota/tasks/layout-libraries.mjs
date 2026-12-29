@@ -12,8 +12,8 @@ import {
 const own = (create) => async (graph) => {
   const snapshot = createStore(graph).snapshot()
   const layout = create()
-  return async () => {
-    const result = await runLayout(layout, graph, snapshot)
+  return async (context) => {
+    const result = await runLayout(layout, graph, snapshot, context)
     return { positions: positionsOf(result), routes: routesOf(result) }
   }
 }

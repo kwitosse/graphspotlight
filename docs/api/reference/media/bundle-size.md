@@ -27,7 +27,7 @@ export function ServiceMap({ graph }: Pick<GraphProps, 'graph'>) {
 | [Edge flow](edge-flow.md)                                 | Yes     | No          |
 | Style transitions                                         | Yes     | No          |
 | Edge crossing jumps                                       | Yes     | No          |
-| First download with Vite, minified and gzipped            | 203 KB  | 191 KB      |
+| First download with Vite, minified and gzipped            | 204 KB  | 192 KB      |
 
 Sizes are without React and were measured with one component in an otherwise
 empty app. Import only one of the two components. An app that uses both ships

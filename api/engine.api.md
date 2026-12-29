@@ -374,18 +374,26 @@ interface GraphConnection {
 interface GraphContextMenuHandle<NodeData = unknown, EdgeData = unknown> {
     (): void;
     update(options: GraphContextMenuOptions<NodeData, EdgeData>): void;
+    open(item: GraphItemRef | null, anchor?: Element): boolean;
     close(): void;
 }
 
 // GraphContextMenuOptions
 interface GraphContextMenuOptions<NodeData = unknown, EdgeData = unknown> {
-    readonly items: (target: GraphMenuTarget<NodeData, EdgeData>, engine: GraphEngine<NodeData, EdgeData>) => readonly GraphMenuEntry[];
+    readonly items?: (target: GraphMenuTarget<NodeData, EdgeData>, engine: GraphEngine<NodeData, EdgeData>) => GraphMenuEntries;
+    readonly content?: (target: GraphMenuTarget<NodeData, EdgeData>) => HTMLElement | null;
     readonly labels?: GraphContextMenuTexts;
+    readonly onOpenChange?: (target: GraphMenuTarget<NodeData, EdgeData> | null) => void;
+    readonly onError?: (error: unknown) => void;
 }
 
 // GraphContextMenuTexts
 interface GraphContextMenuTexts {
     readonly canvas?: string;
+    readonly back?: string;
+    readonly loading?: string;
+    readonly failed?: string;
+    readonly empty?: string;
 }
 
 // GraphControlTexts
@@ -1013,6 +1021,7 @@ interface GraphExpandTexts {
     readonly retry?: string;
     readonly added?: (name: string, count: number, left: number | undefined) => string;
     readonly none?: (name: string) => string;
+    readonly hidden?: (name: string, count: number) => string;
 }
 
 // GraphExtension
@@ -1184,6 +1193,7 @@ interface GraphGroupPickerTexts {
     readonly closeAll?: string;
     readonly ownGroups?: (count: number) => string;
     readonly ungroup?: string;
+    readonly result?: (count: number, closed: number) => string;
 }
 
 // GraphGroupStyle
@@ -1468,15 +1478,22 @@ interface GraphLoadingTexts {
     readonly cancel?: string;
 }
 
+// GraphMenuEntries
+type GraphMenuEntries = Promise<readonly GraphMenuEntry[]> | readonly GraphMenuEntry[];
+
 // GraphMenuEntry
-type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
+type GraphMenuEntry = 'separator' | GraphMenuItem | GraphSubmenu | false | null | undefined;
 
 // GraphMenuItem
-interface GraphMenuItem {
-    readonly label: string;
+interface GraphMenuItem extends GraphMenuRow {
     readonly onSelect: () => void;
-    readonly disabled?: boolean;
+    readonly shortcut?: string;
+    readonly checked?: boolean;
+    readonly danger?: boolean;
 }
+
+// GraphMenuRender
+type GraphMenuRender = (element: HTMLElement) => (() => void) | void;
 
 // GraphMenuTarget
 type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeData, EdgeData> | {
@@ -2040,6 +2057,11 @@ interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
 
 // GraphStyleValue
 type GraphStyleValue = Date | boolean | number | string | null | undefined;
+
+// GraphSubmenu
+interface GraphSubmenu extends GraphMenuRow {
+    readonly items: (() => Promise<readonly GraphMenuEntry[]> | readonly GraphMenuEntry[]) | readonly GraphMenuEntry[];
+}
 
 // GraphSummary
 interface GraphSummary {
@@ -3166,6 +3188,14 @@ interface GraphEngineRenderEventBase {
     readonly mode: GraphEngineRenderMode;
     readonly reasons: readonly GraphEngineRenderReason[];
     readonly snapshotVersion: number;
+}
+
+// GraphMenuRow
+interface GraphMenuRow {
+    readonly label: string;
+    readonly icon?: GraphMenuRender | string;
+    readonly description?: string;
+    readonly disabled?: boolean;
 }
 
 // GraphTableColumnBase

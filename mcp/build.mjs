@@ -15,8 +15,8 @@ const onwarn = (warning, warn) => {
 const resolve = {
   alias: [
     {
-      find: /^@graphspotlight\/layouts\/(runtime|browser|force-worker)(\?.*)?$/,
-      replacement: packages('layouts/dist/$1.js$2')
+      find: /^@graphspotlight\/layouts\/runtime$/,
+      replacement: packages('layouts/dist/runtime.js')
     },
     {
       find: /^@graphspotlight\/([a-z-]+)$/,
@@ -27,14 +27,13 @@ const resolve = {
 
 await rm(outDir, { recursive: true, force: true })
 
-// Assistants show one page without access to the network, so the scripts, the
-// layout worker and the styles are part of it.
+// Assistants show one page without access to the network, so the scripts
+// and the styles are part of it.
 await build({
   configFile: false,
   root: here('view'),
   logLevel: 'warn',
   plugins: [bundleNotices()],
-  worker: { format: 'iife' },
   resolve,
   build: {
     outDir: viewDir,

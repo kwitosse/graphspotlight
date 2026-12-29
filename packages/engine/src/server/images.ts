@@ -4,6 +4,7 @@ import {
 } from '@graphspotlight/renderer'
 import { NODE_IMAGE_LIMITS } from '@graphspotlight/renderer/internal'
 
+import { pixelsOf } from './image-size.js'
 import type { GraphServerCanvas } from './surface.js'
 
 /** Loads the file behind an image URL of a node. */
@@ -38,17 +39,24 @@ export function createServerImages(
 ): ServerImages {
   const missing = new Set<string>()
   const pending = new Set<Promise<unknown>>()
+  let room: number = NODE_IMAGE_LIMITS.maxTotalPixels
   const read = async (url: string, signal: AbortSignal) => {
     if (!canvas)
       throw new Error('Images in an SVG from a server need the canvas option.')
     const isInline = /^data:/i.test(url)
     if (!isInline && !load)
       throw new Error('Pass loadImage to load images on a server.')
-    const bytes = isInline ? readDataUrl(url) : await load!(url, signal)
+    const file = isInline ? readDataUrl(url) : await load!(url, signal)
     // Only bytes. A text would be read as a path or an address.
-    const image = await canvas.loadImage(
-      bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
-    )
+    const bytes = file instanceof Uint8Array ? file : new Uint8Array(file)
+    // Checked before decoding, because a small file can unpack to gigabytes.
+    const pixels = pixelsOf(bytes)
+    if (pixels === undefined)
+      throw new Error('This image format is not supported on a server.')
+    if (pixels > Math.min(room, NODE_IMAGE_LIMITS.maxImagePixels))
+      throw new RangeError('The image has too many pixels.')
+    room -= pixels
+    const image = await canvas.loadImage(bytes)
     return {
       source: image as unknown as CanvasImageSource,
       width: image.width,

@@ -223,6 +223,17 @@ interface SkippedItems {
     leaveOut<Graph extends object>(graph: Graph): Graph;
 }
 
+// SleepingCards
+interface SleepingCards {
+    has(key: string): boolean;
+    readonly size: number;
+    sleep(cards: Iterable<readonly [
+        string,
+        HTMLElement | undefined
+    ]>): boolean;
+    wake(key: string): boolean;
+}
+
 // SlimCanvasGraphRenderer
 class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements GraphRenderer<NodeData, EdgeData> {
     get frame(): GraphRendererFrameCapability | undefined;
@@ -525,6 +536,9 @@ function raiseFontVersion(): void;
 // raiseRecords @hidden
 function raiseRecords<T extends object>(records: readonly T[], places: readonly number[]): readonly T[];
 
+// readRasterSize
+function readRasterSize(at: (index: number) => number): RasterSize | undefined;
+
 // readableInk
 function readableInk(background: OpaqueRgb | null): string;
 
@@ -777,6 +791,13 @@ type Point = Readonly<{
 
 // PolygonShape
 type PolygonShape = 'hexagon' | 'octagon' | 'pentagon' | 'triangle';
+
+// RasterSize
+interface RasterSize {
+    readonly type: 'gif' | 'jpeg' | 'png' | 'webp';
+    readonly width: number;
+    readonly height: number;
+}
 
 // RuleMemory
 interface RuleMemory<A> {

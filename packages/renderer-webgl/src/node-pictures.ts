@@ -115,6 +115,8 @@ interface Picture {
   scene: number
   /** Longer side of the painted picture in pixels, or 0 if there is none. */
   painted: number
+  /** Grows when a node of an app gets a new drawing in the same place. */
+  revision: number
   /** Whether its image was there when it was painted. */
   status: string | undefined
   x: number
@@ -139,7 +141,10 @@ interface CachedParts extends NodeParts {
  * edges work the same way.
  */
 export class NodePictures implements ScenePictures {
-  /** Changes with everything that the textures show. */
+  /**
+   * Changes when nodes that did not change look different. New drawings of
+   * changed nodes do not count, see `revision`.
+   */
   version = 0
   /** The pictures have the best size for the last camera. */
   exact = true
@@ -277,6 +282,7 @@ export class NodePictures implements ScenePictures {
   repaint(): void {
     for (const picture of this.pictures.values()) picture.painted = 0
     this.changed = true
+    this.version++
   }
 
   /**
@@ -296,7 +302,10 @@ export class NodePictures implements ScenePictures {
       ({ scene }) => scene === this.scene
     )
     this.fits = pictures.length <= MAX_PICTURES && this.requestImages(pictures)
-    if (!this.fits) return false
+    if (!this.fits) {
+      this.version++
+      return false
+    }
     const missing: Picture[] = []
     const slack =
       ratio !== this.paintedRatio
@@ -305,10 +314,14 @@ export class NodePictures implements ScenePictures {
           ? 1
           : 2.5
     let tooDifferent = resting && !this.exact
+    let replaced = false
     for (const picture of pictures) {
       const { content, painted } = picture
       if (painted === 0 || picture.status !== this.statusOf(content))
         missing.push(picture)
+      // Changed edges would be drawn above nodes, see `drawOver`.
+      replaced ||=
+        missing.at(-1) === picture && (painted > 0 || 'length' in content)
       if (painted === 0) continue
       const density = painted / this.lengthOf(picture)
       tooDifferent ||= !(density >= 1.2 / slack && density <= 4 * slack)
@@ -325,6 +338,7 @@ export class NodePictures implements ScenePictures {
       if (!this.fits) {
         for (const picture of pictures) picture.painted = 0
         this.exact = true
+        this.version++
         return false
       }
       this.paintedZoom = zoom
@@ -334,7 +348,7 @@ export class NodePictures implements ScenePictures {
     } else if (missing.length > 0) {
       for (const picture of missing) this.paintOne(picture)
       this.writeTable(missing)
-      this.version++
+      if (replaced) this.version++
       return true
     } else return true
     this.writeTable()
@@ -550,7 +564,9 @@ export class NodePictures implements ScenePictures {
       floats.push(
         ...[0, 0, (maxX - minX) / 2, (maxY - minY) / 2],
         ...[square + PART_CODE + found.picture.id * PICTURE_CODE, 0],
-        ...[...OPAQUE, (minX + maxX) / 2, (minY + maxY) / 2, 1e6, 0, 0]
+        ...[...OPAQUE, (minX + maxX) / 2, (minY + maxY) / 2, 1e6],
+        // The shader ignores the revision. It tells an old drawing from a new.
+        ...[found.picture.revision, 0]
       )
     }
     let bodyPicture = 0
@@ -633,8 +649,10 @@ export class NodePictures implements ScenePictures {
         before.visual.draw !== visual.draw ||
         !sameLook(before.node, node) ||
         JSON.stringify(before.bounds) !== JSON.stringify(bounds)
-      )
+      ) {
         picture.painted = 0
+        picture.revision++
+      }
       picture.content = content
       picture.size = longer
       picture.width = width / longer
@@ -669,6 +687,7 @@ export class NodePictures implements ScenePictures {
         least: 0,
         scene: 0,
         painted: 0,
+        revision: 0,
         status: undefined,
         x: 0,
         y: 0

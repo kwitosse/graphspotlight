@@ -333,6 +333,8 @@ for (const sourcePath of [
   'examples/react/repo-map/src/github.ts',
   'examples/react/repo-map/src/choose-files.ts',
   'examples/react/repo-map/src/imports.ts',
+  'examples/react/repo-map/src/build-map.ts',
+  'examples/react/repo-map/src/map-worker.ts',
   'examples/react/repo-map/src/insights.ts',
   'examples/react/repo-map/src/pack.ts',
   'examples/react/repo-map/src/folders-layer.ts',

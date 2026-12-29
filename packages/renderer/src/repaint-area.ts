@@ -25,6 +25,9 @@ const COARSE = 4
 /** With a larger share of the page, a complete paint is simpler and as fast. */
 const MAX_SHARE = 0.5
 
+/** Length of the pieces in which `partsOf` looks at a line, in CSS pixels. */
+const PART = 48
+
 /** A curve that needs more straight pieces counts with its bounds. */
 const MAX_PIECES = 256
 
@@ -110,7 +113,7 @@ export class RepaintArea {
   }
 
   add(bounds: ScreenBounds): void {
-    this.sums = this.rectangles = this.coarseSums = null
+    this.sums = this.rectangles = this.coarseSums = this.corners = null
     this.visitBox(bounds, (row, from, to) => {
       this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
       return false
@@ -119,7 +122,7 @@ export class RepaintArea {
 
   /** A straight line that reaches this far to each side. */
   addLine(a: ScreenPoint, b: ScreenPoint, reach: number): void {
-    this.sums = this.rectangles = this.coarseSums = null
+    this.sums = this.rectangles = this.coarseSums = this.corners = null
     this.visitLine(a, b, reach, (row, from, to) => {
       this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
       return false
@@ -195,6 +198,74 @@ export class RepaintArea {
         return true
     }
     return false
+  }
+
+  private corners: Uint32Array | null = null
+  private readonly parts: number[] = []
+
+  /**
+   * The parts of a line that can show in the marked tiles, as shares of its
+   * length: start, end, start, end and so on. The next call changes the list.
+   */
+  partsOf(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    reach: number
+  ): readonly number[] {
+    const { columns, rows, side, parts } = this
+    const corners = (this.corners ??= this.sumCorners())
+    parts.length = 0
+    const steps = Math.max(
+      1,
+      Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / PART)
+    )
+    const stepX = (x2 - x1) / steps,
+      stepY = (y2 - y1) / steps
+    const left = Math.min(0, stepX) - reach,
+      right = Math.max(0, stepX) + reach,
+      top = Math.min(0, stepY) - reach,
+      bottom = Math.max(0, stepY) + reach
+    let isOpen = false
+    for (let step = 0; step < steps; step++) {
+      const x = x1 + stepX * step,
+        y = y1 + stepY * step
+      const from = Math.max(0, Math.floor((x + left) / side)),
+        to = Math.min(columns, Math.floor((x + right) / side) + 1),
+        first = Math.max(0, Math.floor((y + top) / side)) * (columns + 1),
+        last =
+          Math.min(rows, Math.floor((y + bottom) / side) + 1) * (columns + 1)
+      const isNear =
+        from < to &&
+        first < last &&
+        corners[last + to] -
+          corners[last + from] -
+          corners[first + to] +
+          corners[first + from] >
+          0
+      if (isNear !== isOpen) {
+        parts.push(step / steps)
+        isOpen = isNear
+      }
+    }
+    if (isOpen) parts.push(1)
+    return parts
+  }
+
+  /** The number of marked tiles above and to the left of each corner. */
+  private sumCorners(): Uint32Array {
+    const { columns, rows, marks } = this
+    const sums = new Uint32Array((columns + 1) * (rows + 1))
+    for (let row = 0, at = 0; row < rows; row++) {
+      let sum = 0
+      for (let column = 1; column <= columns; column++) {
+        sum += marks[at++]
+        sums[(row + 1) * (columns + 1) + column] =
+          sums[row * (columns + 1) + column] + sum
+      }
+    }
+    return sums
   }
 
   private sumCoarseRows(): Uint32Array {
