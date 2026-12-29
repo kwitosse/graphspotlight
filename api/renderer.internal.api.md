@@ -10,6 +10,14 @@ Entry point: @hidden
 // CARD_ATTRIBUTE
 const CARD_ATTRIBUTE = "data-graphspotlight-card";
 
+// CanvasDecorations
+class CanvasDecorations implements DecorationTarget {
+    constructor(context: CanvasRenderingContext2D, fontFamily: string);
+    icon(icon: string, x: number, y: number, size: number, color: string): void;
+    badge({ x, y, width, height }: Parameters<DecorationTarget['badge']>[0], color: string, ring: string, ringWidth: number): void;
+    text(text: string, x: number, y: number, size: number, maxWidth: number, color: string): void;
+}
+
 // CanvasTools
 interface CanvasTools {
     readonly ruler: CanvasRenderingContext2D;
@@ -39,6 +47,18 @@ const DEFAULT_MIN_NODE_SIZE = 4;
 
 // DEFAULT_RENDER_THEME
 const DEFAULT_RENDER_THEME: ResolvedTheme;
+
+// DecorationTarget
+interface DecorationTarget {
+    icon(icon: string, x: number, y: number, size: number, color: string): void;
+    badge(box: {
+        height: number;
+        width: number;
+        x: number;
+        y: number;
+    }, color: string, ring: string, ringWidth: number): void;
+    text(text: string, x: number, y: number, size: number, maxWidth: number, color: string): void;
+}
 
 // FULL_OUTLINE_SIZE
 const FULL_OUTLINE_SIZE = 6;
@@ -248,6 +268,9 @@ function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, option
     };
 }>(marks: readonly Mark[], zoom: number, keepCssPixels?: (mark: Mark) => boolean) => readonly Mark[]) | undefined;
 
+// decorateNode
+function decorateNode(target: DecorationTarget, node: RenderNode, center: ScreenPoint, zoom: number, ring: string, withIcon: boolean): void;
+
 // denseEdgeStep
 function denseEdgeStep(edgeCount: number): number;
 
@@ -302,6 +325,15 @@ function graphScreenPoint(surface: HTMLElement, event: {
 // hasNodeDecorations
 function hasNodeDecorations(style: ResolvedNodeStyle): boolean;
 
+// iconReach
+function iconReach(icon: string): number;
+
+// imageBox
+function iconBox(node: RenderNode): {
+    size: number;
+    y: number;
+};
+
 // interpolateOpaqueColor
 function interpolateOpaqueColor(from: OpaqueRgb, to: OpaqueRgb, progress: number): OpaqueRgb;
 
@@ -340,6 +372,9 @@ function nodeExtent(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'sty
     x: number;
     y: number;
 };
+
+// nodeImageUrl
+function nodeImageUrl({ image }: ResolvedNodeStyle): string | null;
 
 // normalizeDisplayDetailOptions @hidden
 function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly<Required<DisplayDetailOptions>>;

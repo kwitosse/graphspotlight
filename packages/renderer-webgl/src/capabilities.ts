@@ -29,6 +29,11 @@ export const WEBGL_RENDERER_CAPABILITIES: readonly WebGLCapability[] =
         'all built-in shapes and measured rectangles as SDF instances with fill, stroke and opacity'
       ],
       [
+        'icons, images and badges',
+        'gpu',
+        'painted once per look into a texture and drawn with their nodes; Canvas 2D above all nodes with reduced detail, close up, or when they do not fit'
+      ],
+      [
         'edge paths',
         'gpu',
         'line, curve, parallel, self-loop and routed polyline paths from the shared edge geometry'

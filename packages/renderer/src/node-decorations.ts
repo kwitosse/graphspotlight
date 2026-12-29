@@ -233,7 +233,7 @@ export function reachBelow(node: RenderNode): number {
 }
 
 /** Where a square icon fits: triangles are wider at the bottom. */
-function iconBox(node: RenderNode): { y: number; size: number } {
+export function iconBox(node: RenderNode): { y: number; size: number } {
   const { x, y } = nodeExtent(node)
   const side = Math.min(x, y)
   return node.style.shape === 'triangle'

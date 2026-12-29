@@ -48,6 +48,7 @@ import {
 } from './scene.js'
 import { CameraFrames, type CameraPlacement } from './camera-frames.js'
 import { ActiveItems } from './active-items.js'
+import type { NodePictures } from './node-pictures.js'
 import { WorldScene, type SceneChanges } from './world-scene.js'
 
 /** Lets the page behind the graph show through. */
@@ -108,6 +109,11 @@ const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
  * moves. Smaller ones are always painted completely.
  */
 const LARGE_SCENE = 100_000
+/** Most graphs have no icons, so their code loads with the first one. */
+let picturesModule: typeof import('./node-pictures.js') | undefined
+/** How long the zoom rests before pictures get their best size. */
+const PICTURE_REST_MS = 120
+
 /** With more active items than this, a new image is painted while resting. */
 const MAX_ACTIVE = 500
 /** How long everything rests before a large scene is painted completely. */
@@ -177,7 +183,12 @@ export class WebGLGraphRenderer<
   private resting = false
   private restTimer: ReturnType<typeof setTimeout> | undefined
   private report: WebGLFrameReport | null = null
-  /** Images, icons and badges, painted under the labels. */
+  /** The same on the GPU. Null if this GPU cannot do it. */
+  private pictures: NodePictures | null | undefined
+  private loadingPictures = false
+  private picturesRest = false
+  private pictureTimer: ReturnType<typeof setTimeout> | undefined
+  /** Paints images, icons and badges on the canvas under the labels. */
   private readonly decorations: NodeDecorations
   private readonly ownImages: CanvasImageCache | null
   private decoratedNodes = createDecoratedNodeFilter()
@@ -190,6 +201,7 @@ export class WebGLGraphRenderer<
     this.program = null
     this.labelSprites?.clear()
     this.labelSprites = undefined
+    this.pictures = undefined
     this.cameraFrames = null
     this.clearCameraFrames()
     this.scene = null
@@ -219,7 +231,10 @@ export class WebGLGraphRenderer<
       ? null
       : createCanvasImageCache(NODE_IMAGE_LIMITS)
     const images = options.images ?? this.ownImages!
-    this.decorations = new NodeDecorations(() => this.invalidate(), images)
+    this.decorations = new NodeDecorations(() => {
+      this.pictures?.refresh()
+      this.invalidate()
+    }, images)
     this.canvasRenderer = new CanvasGraphRenderer<NodeData, EdgeData>({
       pixelRatio: () => this.ratio(),
       images,
@@ -271,6 +286,7 @@ export class WebGLGraphRenderer<
     this.assertActive()
     this.labelPainter?.clear()
     this.labelSprites?.clear()
+    this.pictures?.repaint()
     // Its own request for a frame would only repeat the one below.
     this.invalidatingLabels = true
     try {
@@ -370,9 +386,12 @@ export class WebGLGraphRenderer<
       if (this.gl && !this.gl.isContextLost()) {
         this.cameraFrames?.dispose()
         this.labelSprites?.dispose()
+        this.pictures?.dispose()
       }
     } finally {
+      clearTimeout(this.pictureTimer)
       this.labelSprites = undefined
+      this.pictures = undefined
       this.cameraFrames = null
       this.program = null
       if (this.gl && !this.gl.isContextLost())
@@ -540,13 +559,21 @@ export class WebGLGraphRenderer<
       ? (worldEdgeStroke.minPixels ?? 0)
       : null
     const records = snapshot as RenderSnapshot
+    const decorated = this.decoratedNodes(records.nodes)
+    if (decorated.length > 0) this.startPictures(program)
+    const pictures = this.pictures ?? null
     let scene = this.scene?.accepts(records) ? this.scene : null
     // Small scenes are painted completely anyway.
     const update = scene?.update(records, program.instances > LARGE_SCENE)
     let reusedBuffers = true
     if (!scene || !update) {
       if (detectUnsupportedFeatures(records).length > 0) return null
-      scene = this.scene = new WorldScene(records, this.colors, minWorldStroke)
+      scene = this.scene = new WorldScene(
+        records,
+        this.colors,
+        minWorldStroke,
+        pictures?.begin(snapshot.theme)
+      )
       // Puts raised items on top.
       scene.update(records)
       program.setScene(scene)
@@ -556,6 +583,8 @@ export class WebGLGraphRenderer<
       reusedBuffers = false
     }
     this.showBackend('webgl')
+    const picturesOnGpu =
+      decorated.length > 0 && this.preparePictures(records, ratio)
     this.paintScene(
       program,
       {
@@ -571,6 +600,7 @@ export class WebGLGraphRenderer<
         ...this.size,
         ratio,
         minWorldStroke,
+        pictures: picturesOnGpu ? pictures!.version : 0,
         background: this.backdrop
           ? CLEAR
           : this.colors(snapshot.theme.backgroundColor)
@@ -579,7 +609,11 @@ export class WebGLGraphRenderer<
       scene,
       reusedBuffers ? NO_CHANGES : update?.changes
     )
-    const labels = this.paintLabels(snapshot, ratio)
+    const labels = this.paintLabels(
+      snapshot,
+      ratio,
+      picturesOnGpu ? [] : decorated
+    )
     return {
       backend: 'webgl',
       nodeInstances: scene.nodeCount,
@@ -587,6 +621,65 @@ export class WebGLGraphRenderer<
       labels,
       reusedBuffers
     }
+  }
+
+  private startPictures(program: WebGLSceneProgram): void {
+    if (this.pictures !== undefined || this.loadingPictures) return
+    if (!picturesModule) {
+      // Canvas paints them until then.
+      this.loadingPictures = true
+      import('./node-pictures.js').then(
+        (loaded) => {
+          picturesModule = loaded
+          this.loadingPictures = false
+          if (!this.destroyed) this.invalidate()
+        },
+        () => {
+          this.pictures = null
+          this.loadingPictures = false
+        }
+      )
+      return
+    }
+    try {
+      const pictures = new picturesModule.NodePictures(
+        this.gl!,
+        this.glCanvas!.ownerDocument,
+        this.decorations.images,
+        this.colors
+      )
+      program.setPictures(pictures)
+      this.pictures = pictures
+      // Its nodes know nothing about pictures.
+      this.scene = null
+    } catch {
+      this.pictures = null
+    }
+  }
+
+  /** Returns false if Canvas has to paint them. */
+  private preparePictures(snapshot: RenderSnapshot, ratio: number): boolean {
+    clearTimeout(this.pictureTimer)
+    const { displayDetail, viewport } = snapshot
+    // With less detail, Canvas paints those of a few active nodes.
+    if (
+      !this.pictures ||
+      (displayDetail?.nodeVisuals ?? displayDetail?.nodeLabels ?? 'all') !==
+        'all' ||
+      !this.pictures.prepare(viewport.zoom, ratio, this.picturesRest)
+    )
+      return false
+    if (!this.pictures.exact)
+      this.pictureTimer = setTimeout(() => {
+        if (!this.lastSnapshot) return
+        this.picturesRest = true
+        try {
+          this.render(this.lastSnapshot)
+        } finally {
+          this.picturesRest = false
+        }
+      }, PICTURE_REST_MS)
+    return true
   }
 
   private paintScene(
@@ -689,11 +782,12 @@ export class WebGLGraphRenderer<
 
   private paintLabels(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    ratio: number
+    ratio: number,
+    /** Nodes whose icons, images and badges the GPU did not paint. */
+    decorated: readonly RenderNode[]
   ): number {
     const painter = this.labelPainter!
     const context = this.labelCanvas!.getContext('2d')!
-    const decorated = this.decoratedNodes(snapshot.nodes as RenderNode[])
     const noLabels =
       snapshot.labels.length === 0 && this.labelOptions.mode !== 'placement'
     if (decorated.length > 0) {
