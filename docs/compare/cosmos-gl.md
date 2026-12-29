@@ -18,7 +18,7 @@ follow single connections.
 | Layouts                     | [Force, hierarchical, tree, radial and more](../guides/layouts.md)                                 | Force on the graphics card, or your own positions           |
 | Data                        | Objects with `id`, `label` and your fields                                                         | Number arrays, points by index                              |
 | Names of nodes              | [Drawn. A dense view shows fewer](../concepts/display-detail.md)                                   | You draw them. It tells you where sampled points are        |
-| Ready-made controls         | [Search, filter, details, path finder, menu](../guides/explore.md), minimap, timeline              | None. Methods find points in an area and neighbors          |
+| Ready-made controls         | [Search, filter, details, table, notes, menus and more](../guides/explore.md), minimap, timelines  | None. Methods find points in an area and neighbors          |
 | Keyboard and screen readers | [A list of all nodes and edges](../concepts/accessibility-and-input.md#built-in-item-list)         | We found no access to points                                |
 | Frameworks                  | React. [Vue](../concepts/vue.md), [Svelte and Angular](../concepts/svelte-angular.md) experimental | None of its own                                             |
 | License                     | MIT                                                                                                | MIT                                                         |

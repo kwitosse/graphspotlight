@@ -13,8 +13,8 @@ areas:
   Nodes and edges: Style shapes, icons, labels, HTML cards and routed edges.
   Layouts: Choose hierarchies, networks, org charts, family trees, lanes, Sankey and more.
   Groups: Nest, expand and collapse groups or open one as its own view.
-  Interaction and filtering: Add ready-made search, filters, a path finder, a table, a minimap and a timeline.
-  Analysis: Find paths, cycles, communities and missing edges. Compare two versions.
+  Interaction and filtering: Add ready-made search, filters, a table, notes, menus and timelines.
+  Analysis: Find paths, communities, patterns and missing edges. Compare two versions.
   Editing, import and export: Edit with undo. Open CSV, Mermaid, Neo4j and GraphML. Save PNG, SVG, PDF and video.
   Maps and 3D: Draw on MapLibre, Leaflet or another map, or show heights in 3D.
   Frameworks and performance: Use React, Vue, Svelte or Angular. Run layouts in workers.

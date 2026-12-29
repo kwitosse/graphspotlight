@@ -1,0 +1,58 @@
+.graphspotlight-views {
+  display: flex;
+}
+.graphspotlight-views button {
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.graphspotlight-views button:hover {
+  background: var(--gs-hover);
+}
+.graphspotlight-views button:focus-visible,
+.graphspotlight-search input:focus-visible {
+  outline: 2px solid var(--gs-accent);
+  outline-offset: 1px;
+}
+.graphspotlight-search input {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--gs-line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.graphspotlight-search input[aria-invalid='true'] {
+  border-color: #d5383a;
+}
+.graphspotlight-legend {
+  gap: 4px 14px;
+  padding: 7px 10px !important;
+}
+.graphspotlight-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.graphspotlight-key i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.graphspotlight-key i[data-range] {
+  width: 90px;
+  border-radius: 6px;
+}
+.graphspotlight-key i[data-edge] {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+}

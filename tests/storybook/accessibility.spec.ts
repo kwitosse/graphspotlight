@@ -24,8 +24,18 @@ const stories = {
 const open = async (page: Page, story: string) => {
   await page.goto(`/storybook/iframe.html?id=${story}&viewMode=story`)
   await expect(page.locator('canvas').first()).toBeVisible()
-  await firstPaint(page)
 }
+/** Tries again, because panels appear after the graph, and WebKit then reads old colors. */
+const expectNoProblems = (page: Page) =>
+  expect(async () => {
+    await firstPaint(page)
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(tags)
+      .analyze()
+    expect(
+      violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])
+    ).toEqual([])
+  }).toPass({ timeout: 15_000 })
 
 test('reaches and leaves every control with the keyboard', async ({ page }) => {
   await open(page, stories['controls and minimap'])
@@ -53,12 +63,7 @@ for (const [name, story] of Object.entries(stories))
     }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
       await open(page, story)
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(tags)
-        .analyze()
-      expect(
-        violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])
-      ).toEqual([])
+      await expectNoProblems(page)
     })
 
 for (const colorScheme of ['light', 'dark'] as const)
@@ -67,12 +72,7 @@ for (const colorScheme of ['light', 'dark'] as const)
   }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     await open(page, stories['search and filter'])
-    const check = async () => {
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(tags)
-        .analyze()
-      expect(violations.map(({ id }) => id)).toEqual([])
-    }
+    const check = () => expectNoProblems(page)
     const search = page.locator('input[role=combobox]')
     await search.fill('a')
     await expect(
