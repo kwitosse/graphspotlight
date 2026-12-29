@@ -2346,6 +2346,21 @@ interface SourceViewNodeProvenance {
     ];
 }
 
+// SuggestedEdgeEnds
+interface SuggestedEdgeEnds {
+    readonly nodeIds: readonly [
+        GraphId,
+        GraphId
+    ];
+}
+
+// SuggestedEdgeLayerOptions
+interface SuggestedEdgeLayerOptions {
+    readonly id?: string;
+    readonly suggestions: (() => readonly SuggestedEdgeEnds[]) | readonly SuggestedEdgeEnds[];
+    readonly color?: string;
+}
+
 // TidyWhenIdleOptions
 interface TidyWhenIdleOptions<NodeData = unknown, EdgeData = unknown> {
     readonly layout: TidyLayout<NodeData, EdgeData>;
@@ -2506,6 +2521,9 @@ function createSavedViewHistory<N, E>(engine: GraphEngine<N, E>, options?: Saved
 
 // createSemanticZoomController
 function createSemanticZoomController<N, E>(engine: GraphEngine<N, E>, options: SemanticZoomOptions): SemanticZoomController;
+
+// createSuggestedEdgeLayer
+function createSuggestedEdgeLayer<N = unknown, E = unknown>(options: SuggestedEdgeLayerOptions): CanvasGraphLayer<N, E>;
 
 // createTreeCollapseFilter
 function createTreeCollapseFilter<NodeData = unknown, EdgeData = unknown>(collapsedNodeIds: Iterable<GraphId>, { traversal, id }?: {

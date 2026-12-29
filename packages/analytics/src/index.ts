@@ -304,6 +304,12 @@ export type {
   SimilarNodesOptions,
   SimilarNodesResult
 } from './similar-nodes.js'
+export { suggestEdges } from './suggested-edges.js'
+export type {
+  SuggestedEdge,
+  SuggestEdgesOptions,
+  SuggestEdgesResult
+} from './suggested-edges.js'
 export { createAnalysisStyles } from './analysis-styles.js'
 export type {
   AnalysisGroup,

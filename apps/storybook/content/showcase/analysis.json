@@ -32,6 +32,14 @@
     "search": "jaccard similarity similar nodes common neighbors recommendation bipartite two sides customers products findSimilarNodes analyzeBipartite"
   },
   {
+    "id": "missing-borders--find-missing-edges",
+    "file": "MissingBorders",
+    "task": "explore",
+    "title": "Find connections that are missing",
+    "description": "See dashed lines where the data may lack a connection, with the reason, and add or reject each one.",
+    "search": "missing edges link prediction suggest suggestion recommend common neighbors adamic adar dashed fraud knowledge graph completion suggestEdges createSuggestedEdgeLayer"
+  },
+  {
     "id": "team-links--find-team-links",
     "file": "TeamLinks",
     "task": "explore",

@@ -45,7 +45,7 @@ All tools stay off until an app attaches them.
 | Candidate                      | Decision | Reason                                                                                                                                         |
 | ------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clusters                       | Built    | `detectCommunities`, `optimizeModularity`, `analyzeKCore` and components, see the [analysis guide](../guides/analytics.md).                    |
-| Similarity and more centrality | Built    | `findSimilarNodes`, `eigenvectorCentrality`, `analyzeClustering`, `estimateEdgeBetweenness` and `analyzeBipartite`.                            |
+| Similarity and more centrality | Built    | `findSimilarNodes`, `suggestEdges`, `eigenvectorCentrality`, `analyzeClustering`, `estimateEdgeBetweenness` and `analyzeBipartite`.            |
 | k-means, hierarchical clusters | Deferred | They group by numbers in the data and not by edges. A statistics library does this, and `createAnalysisStyles` can show its result.            |
 | Paths and searches             | Built    | Breadth-first, neighborhood, shortest, k shortest, weighted and paths in time order, each with limits.                                         |
 | Depth-first, random walk       | Deferred | No question from users needs them. `createGraphAnalysisIndex` gives the neighbors for a loop of your own.                                      |

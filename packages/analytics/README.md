@@ -41,6 +41,8 @@ Included helpers:
   readable when it opens. `createOverviewGroupsInSlices` does the same without
   stopping the page
 - `estimateBetweenness`: seeded, sampled node betweenness for large graphs
+- `suggestEdges`: pairs of nodes that probably lack an edge, with the shared
+  neighbors as the reason
 - `createAnalysisStyles`: style rules and a legend from groups and node values
 - weighted PageRank with convergence diagnostics and dangling-node handling
 - bounded, normalized unweighted node betweenness and harmonic reachability
@@ -109,6 +111,20 @@ analyzeBipartite(snapshot, { projection: 'undirected' }).bipartite // two sides
 
 See [the guide](../../docs/guides/analytics.md#find-nodes-with-similar-neighbors)
 for definitions and limits.
+
+## Missing edges
+
+```ts
+import { suggestEdges } from '@graphspotlight/analytics'
+
+const { suggestions } = suggestEdges(snapshot, { maxSuggestions: 5 })
+suggestions[0]?.nodeIds // two nodes without an edge
+suggestions[0]?.sharedNodeIds // the reason
+```
+
+`createSuggestedEdgeLayer` of `@graphspotlight/engine` draws them as dashed lines
+that are not part of the data. See
+[the guide](../../docs/guides/analytics.md#suggest-missing-edges).
 
 ## Route alternatives and bottlenecks
 
