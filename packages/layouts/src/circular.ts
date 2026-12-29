@@ -2,11 +2,13 @@ import type { Point } from '@graphspotlight/core'
 
 import type {
   GraphLayout,
+  LayoutCapabilities,
   LayoutInput,
   LayoutNodePosition,
   LayoutResult,
   LayoutRunContext
 } from './types.js'
+import { createCircleTreeLayout } from './arrangements/circles.js'
 import {
   MEASURED_NODE_GAP,
   placeMeasuredNodes,
@@ -36,6 +38,13 @@ export interface CircularLayoutOptions {
   readonly startAngle?: number
   readonly direction?: CircularLayoutDirection
   readonly preserveExistingPositions?: boolean
+  /**
+   * `'one'` places all nodes on one circle. `'parts'` gives each part that stays
+   * connected when any one node is removed a circle of its own, with trees on
+   * the outside. The circles are then as small as their nodes allow, so
+   * `radius` and `preserveExistingPositions` cannot be set. Default `'one'`.
+   */
+  readonly circles?: 'one' | 'parts'
 }
 
 export interface ResolvedCircularLayoutOptions {
@@ -44,6 +53,7 @@ export interface ResolvedCircularLayoutOptions {
   readonly startAngle: number
   readonly direction: CircularLayoutDirection
   readonly preserveExistingPositions: boolean
+  readonly circles: 'one' | 'parts'
 }
 
 export class CircularLayout<
@@ -51,25 +61,41 @@ export class CircularLayout<
   EdgeData = unknown
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'circular'
-  readonly capabilities = Object.freeze({
-    nodeGeometry: 'optional' as const,
-    measuresNodes: true
-  })
+  readonly capabilities: LayoutCapabilities
 
   readonly options: ResolvedCircularLayoutOptions
+  readonly #parts: GraphLayout<NodeData, EdgeData> | undefined
+  /** Without a start angle, the picture turns until it fits. */
+  readonly #turns: boolean
 
   constructor(options: CircularLayoutOptions = {}) {
     this.options = normalizeCircularLayoutOptions(options)
+    const { circles, center, direction } = this.options
+    this.capabilities = Object.freeze({
+      nodeGeometry: 'optional',
+      measuresNodes: true,
+      ...(circles === 'parts' && { labelRoom: true })
+    })
+    this.#turns = circles === 'parts' && options.startAngle === undefined
+    if (circles === 'parts')
+      this.#parts = createCircleTreeLayout<NodeData, EdgeData>({
+        center,
+        startAngle: options.startAngle,
+        clockwise: direction === 'clockwise'
+      })
   }
 
   get configurationKey(): string {
-    return JSON.stringify(this.options)
+    return JSON.stringify(
+      this.#turns ? { ...this.options, startAngle: 'fit' } : this.options
+    )
   }
 
   run(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
   ): LayoutResult {
+    if (this.#parts) return this.#parts.run(snapshot, context) as LayoutResult
     return withOutward(this.place(snapshot, context), () => this.options.center)
   }
 
@@ -177,10 +203,23 @@ function normalizeCircularLayoutOptions(
   const startAngle = options.startAngle ?? 0
   const direction = options.direction ?? 'counterclockwise'
   const preserveExistingPositions = options.preserveExistingPositions ?? false
+  const circles = options.circles ?? 'one'
 
   validateFiniteNumber(radius, 'Circular layout radius')
   validatePoint(center, 'Circular layout center')
   validateFiniteNumber(startAngle, 'Circular layout start angle')
+
+  if (circles !== 'one' && circles !== 'parts')
+    throw new TypeError(
+      `Circular layout circles must be 'one' or 'parts', not ${String(circles)}.`
+    )
+  if (
+    circles === 'parts' &&
+    (options.radius !== undefined || preserveExistingPositions)
+  )
+    throw new TypeError(
+      "With circles: 'parts', the circular layout finds its own radii and moves all nodes. Leave out radius and preserveExistingPositions."
+    )
 
   if (radius < 0) {
     throw new RangeError(
@@ -193,7 +232,8 @@ function normalizeCircularLayoutOptions(
     center: freezePoint(center),
     startAngle,
     direction,
-    preserveExistingPositions
+    preserveExistingPositions,
+    circles
   })
 }
 

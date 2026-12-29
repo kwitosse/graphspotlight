@@ -75,7 +75,35 @@ export {
   type NodeCardHost
 } from './node-card-host.js'
 export {
+  createEdgeContentHost,
+  createEdgeLineHost,
+  LINE_AREA_STYLE,
+  LINE_LAYER_STYLE,
+  type EdgeContentEntry,
+  type EdgeContentHost,
+  type EdgeLineEntry
+} from './edge-content.js'
+export {
   attachGraphRow,
   type AttachedGraphRow,
   type GraphRowOptions
 } from './graph-row.js'
+// For the packages with controls of their own.
+export {
+  create,
+  keepAttributes,
+  matches,
+  moveCamera,
+  nodeName,
+  paintPanel,
+  PANEL_STYLE,
+  rowHeight,
+  showItem
+} from './graph-items.js'
+export {
+  createClearItems,
+  findClearItems,
+  setClearItems
+} from './clear-items.js'
+export { createSpanSlider } from './timeline-span.js'
+export { readItemColors } from './item-colors.js'

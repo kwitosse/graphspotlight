@@ -437,7 +437,7 @@ a -> b [style=invis]`)
     expect(style(0)).toMatchObject({
       stroke: 'red',
       strokeDash: [7, 5],
-      endMarker: { shape: 'circle' }
+      endMarker: { shape: 'circle', hollow: true }
     })
     expect(style(1)).toMatchObject({ startMarker: { shape: 'bar' } })
     expect(style(2)).toMatchObject({ endMarker: { shape: 'none' } })
@@ -446,8 +446,32 @@ a -> b [style=invis]`)
       'The color "lightblue2" is drawn as "lightblue".',
       'The attribute "fillcolor" of nodes is not applied.',
       'Only the first color of a list is used.',
-      'The arrow "odot" is drawn as circle.',
       'Invisible edges only move nodes in Graphviz and are left out.'
+    ])
+  })
+
+  it('reads the arrowheads of data models and class diagrams', () => {
+    const { style, messages } = dot(`a -> b [arrowhead=crow]
+a -> b [arrowhead=empty]
+a -> b [arrowhead=ediamond]
+a -> b [arrowhead=vee]
+a -> b [arrowhead=open]
+a -> b [arrowhead=obox]
+a -> b [arrowhead=olnormal]
+a -> b [arrowhead=teetee]`)
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((edge) => style(edge))).toMatchObject([
+      { endMarker: { shape: 'crow-many' } },
+      { endMarker: { shape: 'triangle', hollow: true } },
+      { endMarker: { shape: 'diamond', hollow: true } },
+      { endMarker: { shape: 'custom', points: { length: 4 } } },
+      { endMarker: { shape: 'open-arrow' } },
+      { endMarker: { shape: 'custom', hollow: true } },
+      { endMarker: { shape: 'triangle', hollow: true } },
+      { endMarker: { shape: 'triangle' } }
+    ])
+    expect(messages).toEqual([
+      'The arrow "olnormal" is drawn as hollow triangle.',
+      'The arrow "teetee" is drawn as triangle.'
     ])
   })
 

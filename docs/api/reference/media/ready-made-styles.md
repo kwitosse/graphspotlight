@@ -161,7 +161,11 @@ motion that runs for longer than five seconds.
 
 ## Limits
 
-- The styles are for the Canvas renderer, not for the WebGL renderer.
+- The [WebGL renderer](../guides/gpu.md#your-own-drawings-with-webgl) draws all
+  edge styles, and node styles that stand still. For nodes that move, Canvas
+  paints the whole frame.
+- A moving line is drawn again for every frame. Thousands of them in view at once
+  cost time on both renderers, so let only the important lines move.
 - With reduced detail, for example far away in a large graph, nodes and edges
   get their normal look.
 - After a change to values outside the graph data, call

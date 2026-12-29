@@ -795,6 +795,125 @@ interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly data: E | undefined;
 }
 
+// GraphEdgeContentComponent @experimental
+class GraphEdgeContentComponent {
+    readonly engine: import("@angular/core").InputSignal<GraphEngine<any, any> | null | undefined>;
+    readonly when: import("@angular/core").InputSignal<((edge: GraphEdgeContentItem<any>) => boolean) | undefined>;
+    readonly at: import("@angular/core").InputSignal<number | undefined>;
+    readonly fixedSize: import("@angular/core").InputSignal<boolean>;
+    readonly keepLabel: import("@angular/core").InputSignal<boolean>;
+    readonly minZoom: import("@angular/core").InputSignal<number | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEdgeContentComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphEdgeContentComponent, "graphspotlight-edge-content", never, {
+        "at": {
+            "alias": "at";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fixedSize": {
+            "alias": "fixedSize";
+            "isSignal": true;
+            "required": false;
+        };
+        "keepLabel": {
+            "alias": "keepLabel";
+            "isSignal": true;
+            "required": false;
+        };
+        "minZoom": {
+            "alias": "minZoom";
+            "isSignal": true;
+            "required": false;
+        };
+        "when": {
+            "alias": "when";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, [
+        "content"
+    ], never, true, never>;
+}
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeDirective @experimental
+class GraphEdgeDirective {
+    readonly template: TemplateRef<GraphEdgeTemplateContext>;
+    static ngTemplateContextGuard(_directive: GraphEdgeDirective, context: unknown): context is GraphEdgeTemplateContext;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEdgeDirective, never>;
+    static ɵdir: i0.ɵɵDirectiveDeclaration<GraphEdgeDirective, "ng-template[graphspotlightEdge]", never, {}, {}, never, never, true, never>;
+}
+
+// GraphEdgeLineComponent @experimental
+class GraphEdgeLineComponent {
+    readonly engine: import("@angular/core").InputSignal<GraphEngine<any, any> | null | undefined>;
+    readonly when: import("@angular/core").InputSignal<((edge: GraphEdgeContentItem<any>) => boolean) | undefined>;
+    readonly minZoom: import("@angular/core").InputSignal<number | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEdgeLineComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphEdgeLineComponent, "graphspotlight-edge-line", never, {
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "minZoom": {
+            "alias": "minZoom";
+            "isSignal": true;
+            "required": false;
+        };
+        "when": {
+            "alias": "when";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, [
+        "content"
+    ], never, true, never>;
+}
+
+// GraphEdgeLineDirective @experimental
+class GraphEdgeLineDirective {
+    readonly template: TemplateRef<GraphEdgeLineTemplateContext>;
+    static ngTemplateContextGuard(_directive: GraphEdgeLineDirective, context: unknown): context is GraphEdgeLineTemplateContext;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEdgeLineDirective, never>;
+    static ɵdir: i0.ɵɵDirectiveDeclaration<GraphEdgeLineDirective, "ng-template[graphspotlightEdgeLine]", never, {}, {}, never, never, true, never>;
+}
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
+// GraphEdgeLineTemplateContext @experimental
+interface GraphEdgeLineTemplateContext {
+    readonly $implicit: GraphEdgeLineItem<any>;
+}
+
+// GraphEdgeTemplateContext @experimental
+interface GraphEdgeTemplateContext {
+    readonly $implicit: GraphEdgeContentItem<any>;
+}
+
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';
@@ -809,6 +928,110 @@ interface GraphEngineLayoutOptions {
     readonly compactness?: number;
     readonly nodeIds?: readonly GraphId[];
     readonly animate?: GraphAnimationOptions | boolean;
+}
+
+// GraphEventTimelineComponent @experimental
+class GraphEventTimelineComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly edgeTime: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => import("@graphspotlight/engine").GraphItemTime) | undefined>;
+    readonly groupBy: import("@angular/core").InputSignal<((node: import("@graphspotlight/core").GraphNode<any>) => string | null | undefined) | false | undefined>;
+    readonly defaultSort: import("@angular/core").InputSignal<GraphEventTimelineSort | undefined>;
+    readonly defaultPinned: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly defaultRange: import("@angular/core").InputSignal<readonly [
+        GraphTime,
+        GraphTime
+    ] | undefined>;
+    readonly fadeOutside: import("@angular/core").InputSignal<boolean>;
+    readonly formatTime: import("@angular/core").InputSignal<((time: number) => string) | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphEventTimelineTexts | undefined>;
+    readonly rangeChange: import("@angular/core").OutputEmitterRef<readonly [
+        number,
+        number
+    ]>;
+    readonly pinnedChange: import("@angular/core").OutputEmitterRef<readonly GraphId[]>;
+    getRange(): readonly [
+        number,
+        number
+    ] | null;
+    setRange(range: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
+    showAll(): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEventTimelineComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphEventTimelineComponent, "graphspotlight-event-timeline", never, {
+        "defaultPinned": {
+            "alias": "defaultPinned";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultRange": {
+            "alias": "defaultRange";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultSort": {
+            "alias": "defaultSort";
+            "isSignal": true;
+            "required": false;
+        };
+        "edgeTime": {
+            "alias": "edgeTime";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fadeOutside": {
+            "alias": "fadeOutside";
+            "isSignal": true;
+            "required": false;
+        };
+        "formatTime": {
+            "alias": "formatTime";
+            "isSignal": true;
+            "required": false;
+        };
+        "groupBy": {
+            "alias": "groupBy";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "pinnedChange": "pinnedChange";
+        "rangeChange": "rangeChange";
+    }, never, never, true, never>;
+}
+
+// GraphEventTimelineSort
+type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
+
+// GraphEventTimelineTexts
+interface GraphEventTimelineTexts {
+    readonly timeline?: string;
+    readonly rows?: string;
+    readonly events?: string;
+    readonly count?: (events: number) => string;
+    readonly sort?: string;
+    readonly sortFirst?: string;
+    readonly sortLast?: string;
+    readonly sortName?: string;
+    readonly sortEvents?: string;
+    readonly zoomIn?: string;
+    readonly zoomOut?: string;
+    readonly showAll?: string;
+    readonly pin?: (name: string) => string;
+    readonly start?: string;
+    readonly end?: string;
+    readonly empty?: string;
 }
 
 // GraphExpandComponent @experimental
@@ -1217,7 +1440,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1896,6 +2119,124 @@ class GraphPathFinderComponent {
     }, never, never, true, never>;
 }
 
+// GraphPatternField
+interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphPatternFinderChange
+interface GraphPatternFinderChange {
+    readonly nodeIds: readonly GraphId[] | null;
+    readonly shapeId: string | null;
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: GraphFoundPattern['status'];
+    readonly index: number | null;
+}
+
+// GraphPatternFinderComponent @experimental
+class GraphPatternFinderComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly find: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphFindPattern<any, any>>;
+    readonly shapes: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphPatternShape<any, any>[] | undefined>;
+    readonly fields: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphPatternField<any, any>[] | undefined>;
+    readonly defaultFields: import("@angular/core").InputSignal<readonly string[] | undefined>;
+    readonly maxMatches: import("@angular/core").InputSignal<number | undefined>;
+    readonly fitToView: import("@angular/core").InputSignal<boolean>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly labels: import("@angular/core").InputSignal<GraphPatternFinderTexts | undefined>;
+    readonly matchChange: import("@angular/core").OutputEmitterRef<GraphPatternFinderChange | null>;
+    open(target?: GraphPatternFinderTarget): void;
+    close(): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphPatternFinderComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphPatternFinderComponent, "graphspotlight-pattern-finder", never, {
+        "defaultFields": {
+            "alias": "defaultFields";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fields": {
+            "alias": "fields";
+            "isSignal": true;
+            "required": false;
+        };
+        "find": {
+            "alias": "find";
+            "isSignal": true;
+            "required": true;
+        };
+        "fitToView": {
+            "alias": "fitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "maxMatches": {
+            "alias": "maxMatches";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "shapes": {
+            "alias": "shapes";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "matchChange": "matchChange";
+    }, never, never, true, never>;
+}
+
+// GraphPatternFinderTarget
+type GraphPatternFinderTarget = {
+    readonly edgeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+} | {
+    readonly shapeId: string;
+};
+
+// GraphPatternMatch
+interface GraphPatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphPatternShape
+interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning?: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
+}
+
 // GraphPopoverComponent @experimental
 class GraphPopoverComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
@@ -2555,6 +2896,9 @@ function injectGraphEngine(): Signal<GraphEngine | null>;
 // Engine
 type Engine = GraphEngine<any, any>;
 
+// Engine
+type Engine = GraphEngine<any, any>;
+
 // GraphMenuRow
 interface GraphMenuRow {
     readonly label: string;
@@ -2575,6 +2919,12 @@ type Item = GraphItem<any, any>;
 
 // MenuTarget
 type MenuTarget = GraphMenuTarget<any, any>;
+
+// SearchOptions
+interface SearchOptions {
+    readonly maxMatches: number;
+    readonly signal: AbortSignal;
+}
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;

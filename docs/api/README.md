@@ -42,6 +42,7 @@ adopting a preview.
 | [`@graphspotlight/adapter-maplibre/maplibre`](./reference/modules/_graphspotlight_adapter-maplibre.maplibre.html) | Optional     | Scoped integration with an app-owned MapLibre map                 |
 | [`@graphspotlight/analytics`](./reference/modules/_graphspotlight_analytics.html)                                 | Optional     | Paths, traversal, flows and analysis                              |
 | [`@graphspotlight/export-browser`](./reference/modules/_graphspotlight_export-browser.html)                       | Optional     | Explicit Node/Chromium PNG, SVG and PDF jobs                      |
+| [`@graphspotlight/event-timeline`](./reference/modules/_graphspotlight_event-timeline.html) | Optional | Timeline of events next to the graph |
 | [`@graphspotlight/layer-minimap`](./reference/modules/_graphspotlight_layer-minimap.html)                         | Optional     | Interactive minimap layer                                         |
 | [`@graphspotlight/layout-elk`](./reference/modules/_graphspotlight_layout-elk.html)                               | Optional     | ELK Layered adapter with consumer-provided elkjs                  |
 

@@ -14,6 +14,7 @@
     "@graphspotlight/core": "0.0.0",
     "@graphspotlight/editing": "0.0.0",
     "@graphspotlight/engine": "0.0.0",
+    "@graphspotlight/event-timeline": "0.0.0",
     "@graphspotlight/export-browser": "0.0.0",
     "@graphspotlight/interactions": "0.0.0",
     "@graphspotlight/layer-density": "0.0.0",

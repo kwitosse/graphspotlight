@@ -392,6 +392,27 @@ export function paintSvgSnapshot<N, E>(input: {
             fill: stroke
           }
         ])
+      else if (marker.kind === 'path')
+        writer.primitives([
+          {
+            type: 'path',
+            commands: marker.lines.flatMap(({ points, closed }) => [
+              ...points.map(
+                ({ x, y }, index) => [index === 0 ? 'M' : 'L', x, y] as const
+              ),
+              ...(closed ? [['Z'] as const] : [])
+            ]),
+            ...(marker.filled
+              ? { fill: stroke }
+              : {
+                  fill: 'none',
+                  stroke,
+                  strokeWidth: marker.strokeWidth,
+                  strokeLineCap: 'butt',
+                  strokeLineJoin: 'miter'
+                })
+          }
+        ])
       else
         writer.primitives([
           {

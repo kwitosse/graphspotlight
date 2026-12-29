@@ -18,8 +18,9 @@ export function covered({ kind, stories, typeValues, evidence }) {
 }
 
 /**
- * The published file names the stories and source files of a contract by their
- * place in a list. The long names, repeated for every contract, took about 8 MB.
+ * The published file names the entry point, the stories and the source files of a
+ * contract by their place in a list. The long names, repeated for every contract,
+ * took about 9 MB.
  */
 export function packCoverage(map) {
   const places = new Map(map.stories.map(({ id }, place) => [id, place]))
@@ -32,8 +33,13 @@ export function packCoverage(map) {
     if (!sources.has(source)) sources.set(source, sources.size)
     return sources.get(source)
   }
-  const contracts = map.contracts.map((row) => ({
+  const entries = new Map(map.entries?.map(({ id }, place) => [id, place]))
+  const contracts = map.contracts.map(({ entry, ...row }) => ({
     ...row,
+    // `4#createGraph` stands for `@graphspotlight/react#createGraph`.
+    ...(entry !== undefined && {
+      id: entries.get(entry) + row.id.slice(entry.length)
+    }),
     stories: row.stories.map(storyPlace),
     ...(row.evidence && {
       evidence: {
@@ -46,6 +52,14 @@ export function packCoverage(map) {
   return { ...map, contracts, sources: [...sources.keys()] }
 }
 
+function entryOf(id, entries) {
+  const [, place, name] = /^(\d+)(#.*)$/s.exec(id) ?? []
+  if (place === undefined) return {}
+  const entry = entries[place]?.id
+  if (!entry) throw new Error('Unknown entry point ' + place + ' for ' + id)
+  return { id: entry + name, entry }
+}
+
 export function unpackCoverage({ sources, ...map }) {
   const storyAt = (place, row) => {
     const story = map.stories[place]
@@ -56,6 +70,7 @@ export function unpackCoverage({ sources, ...map }) {
     ...map,
     contracts: map.contracts.map((row) => ({
       ...row,
+      ...entryOf(row.id, map.entries),
       stories: row.stories.map((place) => storyAt(place, row)),
       ...(row.evidence && {
         evidence: {

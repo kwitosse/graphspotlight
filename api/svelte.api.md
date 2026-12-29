@@ -244,6 +244,47 @@ interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly data: E | undefined;
 }
 
+// GraphEdgeContent @experimental
+const GraphEdgeContent: Component<GraphEdgeContentProps>;
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeContentProps @experimental
+interface GraphEdgeContentProps extends GraphEdgeContentOptions<any> {
+    readonly children?: Snippet<[
+        GraphEdgeContentItem<any>
+    ]>;
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
+// GraphEdgeLine @experimental
+const GraphEdgeLine: Component<GraphEdgeLineProps>;
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
+// GraphEdgeLineProps @experimental
+interface GraphEdgeLineProps extends GraphEdgeLineOptions<any> {
+    readonly children?: Snippet<[
+        GraphEdgeLineItem<any>
+    ]>;
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
 // GraphEngineContext @experimental
 interface GraphEngineContext {
     readonly current: GraphEngine | null;
@@ -263,6 +304,57 @@ interface GraphEngineLayoutOptions {
     readonly compactness?: number;
     readonly nodeIds?: readonly GraphId[];
     readonly animate?: GraphAnimationOptions | boolean;
+}
+
+// GraphEventTimeline @experimental
+const GraphEventTimeline: Component<GraphEventTimelineProps, GraphEventTimelineExports>;
+
+// GraphEventTimelineExports @experimental
+interface GraphEventTimelineExports {
+    getRange(): readonly [
+        number,
+        number
+    ] | null;
+    setRange(range: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
+    showAll(): void;
+}
+
+// GraphEventTimelineProps @experimental
+interface GraphEventTimelineProps extends Omit<GraphEventTimelineOptions<any, any>, 'onError' | 'onPinnedChange' | 'onRangeChange' | keyof GraphItemControlOptions> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly class?: string;
+    readonly style?: string;
+    readonly onrangeChange?: (range: readonly [
+        number,
+        number
+    ]) => void;
+    readonly onpinnedChange?: (nodeIds: readonly GraphId[]) => void;
+}
+
+// GraphEventTimelineSort
+type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
+
+// GraphEventTimelineTexts
+interface GraphEventTimelineTexts {
+    readonly timeline?: string;
+    readonly rows?: string;
+    readonly events?: string;
+    readonly count?: (events: number) => string;
+    readonly sort?: string;
+    readonly sortFirst?: string;
+    readonly sortLast?: string;
+    readonly sortName?: string;
+    readonly sortEvents?: string;
+    readonly zoomIn?: string;
+    readonly zoomOut?: string;
+    readonly showAll?: string;
+    readonly pin?: (name: string) => string;
+    readonly start?: string;
+    readonly end?: string;
+    readonly empty?: string;
 }
 
 // GraphExpand @experimental
@@ -440,7 +532,7 @@ interface GraphHistoryExports {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryProps @experimental
 interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
@@ -827,6 +919,62 @@ interface GraphPathFinderProps extends Omit<GraphPanelProps, 'children' | 'posit
     readonly position?: 'static' | GraphPanelPosition;
     readonly engine?: GraphEngine<any, any> | null;
     readonly onpathChange?: (change: GraphPathFinderChange) => void;
+}
+
+// GraphPatternField
+interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphPatternFinder @experimental
+const GraphPatternFinder: Component<GraphPatternFinderProps, GraphPatternFinderExports>;
+
+// GraphPatternFinderChange
+interface GraphPatternFinderChange {
+    readonly nodeIds: readonly GraphId[] | null;
+    readonly shapeId: string | null;
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: GraphFoundPattern['status'];
+    readonly index: number | null;
+}
+
+// GraphPatternFinderExports @experimental
+interface GraphPatternFinderExports {
+    open(target?: GraphPatternFinderTarget): void;
+    close(): void;
+}
+
+// GraphPatternFinderProps @experimental
+interface GraphPatternFinderProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphPatternFinderOptions<any, any>, 'onError' | 'onMatchChange' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onmatchChange?: (change: GraphPatternFinderChange | null) => void;
+}
+
+// GraphPatternFinderTarget
+type GraphPatternFinderTarget = {
+    readonly edgeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+} | {
+    readonly shapeId: string;
+};
+
+// GraphPatternMatch
+interface GraphPatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphPatternShape
+interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning?: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
 }
 
 // GraphPopover @experimental
@@ -1293,6 +1441,12 @@ interface GraphTableColumnBase {
     readonly label: string;
     readonly id?: string;
     readonly width?: number;
+}
+
+// SearchOptions
+interface SearchOptions {
+    readonly maxMatches: number;
+    readonly signal: AbortSignal;
 }
 
 // SingleValue

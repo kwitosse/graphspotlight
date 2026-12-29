@@ -5,6 +5,7 @@ import {
   ConcentricLayout,
   ConstrainedDagLayout,
   DagConstraintError,
+  DEFAULT_CIRCULAR_LAYOUT_RADIUS,
   freezeLayoutGeometrySnapshot,
   GridLayout,
   HierarchicalLayout,
@@ -144,7 +145,7 @@ export function configureLayout(
       }
       case 'circular': {
         const layout = new CircularLayout({
-          radius: expanded ? 180 : 120,
+          radius: expanded ? 180 : DEFAULT_CIRCULAR_LAYOUT_RADIUS,
           center,
           startAngle: angle,
           direction: rotation,
@@ -155,7 +156,8 @@ export function configureLayout(
           center: circleCenter,
           startAngle,
           direction,
-          preserveExistingPositions
+          preserveExistingPositions,
+          circles
         } = layout.options
         report = {
           name: layout.name,
@@ -163,7 +165,8 @@ export function configureLayout(
           center: circleCenter,
           startAngle,
           direction,
-          preserveExistingPositions
+          preserveExistingPositions,
+          circles
         }
         result = layout.run(snapshot)
         break

@@ -21,6 +21,7 @@ import {
   EDGE_KIND,
   TRIM_RANGE,
   TRIM_STEPS,
+  TURN_STEPS,
   mergeRanges,
   type InstanceRange,
   type WorldScene,
@@ -97,8 +98,10 @@ vec2 circlePoint(float index, float sides) {
 void main() {
   int kind = int(aShape.y);
   vec2 p = aFrom * uScale;
-  bool pattern = (kind & ${EDGE_KIND.pattern}) != 0;
-  bool line = kind < ${EDGE_KIND.triangle} || pattern;
+  // Negative kinds are triangles of a marker with any shape.
+  bool pattern = kind >= 0 && (kind & ${EDGE_KIND.pattern}) != 0;
+  bool joined = kind >= ${EDGE_KIND.joined};
+  bool line = kind >= 0 && kind < ${EDGE_KIND.triangle} || pattern || joined;
   float distance = 0.0;
   float kept = 1.0;
   if (uLongest > 0.0 && line) {
@@ -124,19 +127,34 @@ void main() {
     float trims = fract(aShape.y) * ${TRIM_RANGE}.0;
     float trim = aCorner.x < 0.0
       ? floor(trims) : floor(fract(trims) * ${TRIM_RANGE}.0 + 0.5);
-    if (trim > 0.0 && abs(cap) > 1.0 && halfWidth > 0.0)
+    if (trim > 0.0 && !joined && abs(cap) > 1.0 && halfWidth > 0.0)
       cap = sign(cap) * min(trim / ${TRIM_STEPS}.0, length(delta) * uScale)
         / halfWidth;
     if (aCorner.x > 0.0) {
       p = aTo * uScale;
       distance = length(delta) * uScale;
     }
+    if (joined && cap == 0.0) {
+      float turns = fract(aShape.y) * 128.0;
+      float turn = aCorner.x < 0.0 ? floor(turns) : fract(turns) * 128.0;
+      cap = (turn - ${TURN_STEPS + 1}.0) / ${TURN_STEPS}.0 * aCorner.y * -aCorner.x;
+    }
     distance += cap * halfWidth;
     p += (along * cap + vec2(-along.y, along.x) * aCorner.y) * halfWidth;
   } else {
     // Local marker frame: x runs backwards from the tip, y to its side.
     vec2 local;
-    if (kind == ${EDGE_KIND.triangle}) {
+    vec2 back = aTo;
+    if (kind < 0) {
+      int first = int(aTo.y);
+      int second = -1 - kind;
+      int corner = aCorner.x < 0.0 ? 0 : aCorner.y < 0.0 ? 1 : 2;
+      ivec2 at = corner == 0 ? ivec2(first >> 16, first >> 8)
+        : corner == 1 ? ivec2(first, second >> 16)
+        : ivec2(second >> 8, second);
+      local = (vec2(at & 255) - 128.0) / 127.0;
+      back = vec2(cos(aTo.x), sin(aTo.x));
+    } else if (kind == ${EDGE_KIND.triangle}) {
       local = aCorner.x < 0.0
         ? vec2(0.0)
         : vec2(0.9009688679024191, 0.4338837391175581 * aCorner.y);
@@ -152,7 +170,7 @@ void main() {
         : circlePoint(aCorner.y < 0.0 ? first + 1.0 : first + 2.0, sides);
       local = vec2(0.5) * rim + vec2(0.5, 0.0);
     }
-    p += (-aTo * local.x + vec2(-aTo.y, aTo.x) * local.y) * aShape.x;
+    p += (-back * local.x + vec2(-back.y, back.x) * local.y) * aShape.x;
   }
   p = (p + uOffset) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);

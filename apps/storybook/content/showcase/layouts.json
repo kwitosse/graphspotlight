@@ -16,6 +16,14 @@
     "search": "automatic auto layout createAutoLayout choose pick best layered hierarchical organic force direction cycles undirected report reason first picture"
   },
   {
+    "id": "network-rings--circle-per-ring",
+    "file": "NetworkRings",
+    "task": "layout",
+    "title": "Show the rings of a network",
+    "description": "Each ring of a network gets a circle of its own, and branches stand on the outside.",
+    "search": "circular ring circle rings createCircularLayout circles parts one biconnected redundant network plan cable chords branches"
+  },
+  {
     "id": "arrange-part--arrange-selected-nodes-only",
     "file": "ArrangePart",
     "task": "layout",

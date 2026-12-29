@@ -362,11 +362,20 @@ script:
 - `<GraphAnalysis :questions="questions" />` offers questions such as which nodes connect
   the others, and shows the answer in the graph. `@answer-change` reports it. A template
   ref gives `ask()` and `getQuestion()`.
+- `<GraphPatternFinder :find="findPatternInSlices" />` finds more places like the selected
+  nodes, or shapes such as triangles. `@match-change` reports them. A template ref gives
+  `open()` and `close()`.
 - `<GraphNotes :notes="notes" />` shows the notes from `createGraphAnnotations()` in the
   graph and in a list. A template ref gives `goTo()` and `add()`.
+- `<GraphEventTimeline :view="view" />` shows
+  [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).
+  It emits `rangeChange` and `pinnedChange`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.
+- `<GraphEdgeLine v-slot="{ edge }">` lets your own component draw an edge as SVG, and
+  `<GraphEdgeContent v-slot="{ edge }">` puts HTML on it, for example a button. See
+  [your own edges](custom-canvas-visuals.md#your-own-edges).
 - `<GraphLoading />` shows a sign while the first layout of a large graph runs.
 
 All options are in [search, filter and inspect](../guides/explore.md).

@@ -52,6 +52,7 @@ import {
   skippedItems,
   type GraphPickFilter
 } from '@graphspotlight/renderer/internal'
+import { edgeContentPicks } from './edge-content-picks.js'
 import { GraphStyleEvaluationError } from './style-rules.js'
 import {
   createPresentationSnapshot,
@@ -323,11 +324,11 @@ export function pick<NodeData, EdgeData>(
     ? (type, key) => decoration.isExtra(type, key) || !!skip?.(type, key)
     : skip
   try {
-    const picked = runtime.renderer.pick(
-      point,
-      createPresentationSnapshot(runtime, snapshot),
-      skippedItems.get(runtime.engine)?.and(passes) ?? passes
-    )
+    const presented = createPresentationSnapshot(runtime, snapshot)
+    const skips = skippedItems.get(runtime.engine)?.and(passes) ?? passes
+    const picked =
+      edgeContentPicks.get(runtime.engine)?.(point, presented, skips) ??
+      runtime.renderer.pick(point, presented, skips)
     return addPickProvenance(picked, snapshot)
   } catch (error) {
     if (error instanceof GraphStyleEvaluationError && !runtime.evaluatingStyles)

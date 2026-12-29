@@ -194,6 +194,9 @@ angle `0`, and counterclockwise ordering. Multi-node graphs are positioned in
 snapshot order. Empty graphs return no positions and `bounds: null`; a
 single-node graph is placed at the configured center.
 
+`createCircularLayout({ circles: 'parts' })` gives each ring of a network a circle of
+its own and puts branches on the outside.
+
 Layout instances expose normalized `options` for inspection. The corresponding
 resolved option types are exported as `ResolvedCircularLayoutOptions`,
 `ResolvedForceLayoutOptions`, and `ResolvedGridLayoutOptions`.

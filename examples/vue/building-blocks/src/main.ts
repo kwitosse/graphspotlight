@@ -1,7 +1,9 @@
 import {
   connectNodes,
   createConnectionsQuestion,
-  createConnectorsQuestion
+  createConnectorsQuestion,
+  createStarSearch,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import {
   computed,
@@ -11,7 +13,12 @@ import {
   onUnmounted,
   shallowRef
 } from 'vue'
-import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
+import type {
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  RawGraph
+} from '@graphspotlight/core'
 import type {
   GraphEngine,
   GraphFilterFacet,
@@ -34,24 +41,30 @@ import {
   GraphDescription,
   GraphDetails,
   GraphExpand,
+  GraphEventTimeline,
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
   GraphGroupPicker,
   GraphLoading,
   GraphNeighborhood,
+  GraphEdgeContent,
+  GraphEdgeLine,
   GraphNotes,
   GraphGrid,
   GraphMinimap,
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
   GraphTable,
   GraphTimeline,
   useGraphView,
+  type GraphEdgeContentItem,
+  type GraphEdgeLineItem,
   type GraphContextMenuExpose,
   type GraphExpandExpose,
   type GraphExpandTexts,
@@ -59,8 +72,11 @@ import {
   createGraphAnnotations,
   type GraphAnalysisExpose,
   type GraphNotesExpose,
+  type GraphEventTimelineExpose,
   type GraphExpose,
   type GraphFilterExpose,
+  type GraphPatternFinderChange,
+  type GraphPatternFinderExpose,
   type GraphFilterRanges,
   type GraphGroupField,
   type GraphGroupingChoice,
@@ -767,6 +783,50 @@ const PopoverGraph = defineComponent(() => {
   ]
 })
 
+const EdgeGraph = defineComponent(() => {
+  const removed = shallowRef<GraphId[]>([])
+  return () => [
+    h('h2', 'Draw own edges with buttons on them'),
+    h(
+      Graph,
+      {
+        graph: {
+          nodes: owned.nodes,
+          edges: owned.edges.filter(({ id }) => !removed.value.includes(id))
+        },
+        ariaLabel: 'Services with buttons on calls',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphEdgeLine, null, {
+          default: ({ edge }: { edge: GraphEdgeLineItem }) =>
+            h('path', {
+              d: edge.path,
+              fill: 'none',
+              stroke: edge.hovered ? '#b91c1c' : '#0f766e',
+              'stroke-width': 5,
+              'stroke-dasharray': '10 5'
+            })
+        }),
+        h(GraphEdgeContent, null, {
+          default: ({ edge }: { edge: GraphEdgeContentItem }) =>
+            h(
+              'button',
+              {
+                type: 'button',
+                'aria-label': `Remove ${edge.sourceId} to ${edge.targetId}`,
+                onClick: () => (removed.value = [...removed.value, edge.id])
+              },
+              '×'
+            )
+        })
+      ]
+    ),
+    h('output', { 'aria-label': 'Removed calls' }, removed.value.join(', '))
+  ]
+})
+
 /** How the services were, before Mail went and the payments got their data. */
 const earlier = {
   nodes: [
@@ -908,7 +968,20 @@ const ChangesGraph = defineComponent(() => {
 
 const inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
   `${nodeCount} services with ${edgeCount} calls`
+// Two calls right after each other, and one a day later.
+const calledAt = (edge: GraphEdge) =>
+  ({
+    'web-orders': Date.UTC(2026, 2, 2, 9),
+    'orders-payments': Date.UTC(2026, 2, 2, 9, 1),
+    'orders-data': Date.UTC(2026, 2, 3, 9)
+  })[String(edge.id)]
+const eventTexts = {
+  timeline: 'When it was called',
+  events: 'Moments',
+  showAll: 'Every call'
+}
 const tableTexts = { nodes: 'Services', edges: 'Calls' }
+const day = (time: number) => new Date(time).toISOString().slice(0, 10)
 const pathTexts = { title: 'How are they connected?' }
 
 const PathGraph = defineComponent(() => {
@@ -918,6 +991,15 @@ const PathGraph = defineComponent(() => {
   const view = shallowRef<GraphExpose | null>(null)
   const finder = shallowRef<GraphPathFinderExpose | null>(null)
   const history = shallowRef<GraphHistoryExpose | null>(null)
+  const events = shallowRef<GraphEventTimelineExpose | null>(null)
+  const seen = shallowRef<readonly number[]>([])
+  const pinned = shallowRef<readonly GraphId[]>([])
+  const switchView = () => {
+    const [, end] = events.value?.getRange() ?? [0, 0]
+    const last = Date.UTC(2026, 2, 2, 9, 30)
+    if (end > last) events.value?.setRange([Date.UTC(2026, 2, 2, 8, 45), last])
+    else events.value?.showAll()
+  }
   return () => [
     h('h2', 'Find the way and go back'),
     h(
@@ -966,6 +1048,32 @@ const PathGraph = defineComponent(() => {
         labels: tableTexts
       })
     ]),
+    h('div', { class: 'graph', style: 'height: 16rem' }, [
+      h(GraphEventTimeline, {
+        ref: events,
+        view: view.value,
+        edgeTime: calledAt,
+        groupBy: false,
+        defaultSort: 'name',
+        defaultPinned: ['payments'],
+        labels: eventTexts,
+        onRangeChange: (range) => (seen.value = range),
+        onPinnedChange: (ids) => (pinned.value = ids)
+      })
+    ]),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: switchView
+      },
+      'Whole time or first morning'
+    ),
+    h(
+      'output',
+      { 'aria-label': 'Time in sight' },
+      `${seen.value.map(day).join(' to ')}, pinned: ${pinned.value.join()}`
+    ),
     h(
       'button',
       {
@@ -1072,6 +1180,54 @@ const QuestionGraph = defineComponent(() => {
       'Most people, or no question'
     ),
     h('output', { 'aria-label': 'Answer' }, answer.value)
+  ]
+})
+
+const shapes = [createStarSearch({ minLeaves: 2, label: 'Teams' })]
+const patternTexts = { title: 'Find teams' }
+
+const PatternGraph = defineComponent(() => {
+  const finder = shallowRef<GraphPatternFinderExpose | null>(null)
+  const found = shallowRef('None')
+  return () => [
+    h('h2', 'Find more places like this'),
+    h(
+      Graph,
+      {
+        graph: team,
+        ariaLabel: 'Teams to compare',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphPatternFinder, {
+          ref: finder,
+          find: findPatternInSlices,
+          shapes,
+          labels: patternTexts,
+          onMatchChange: (change: GraphPatternFinderChange | null) => {
+            found.value = change ? `${change.matches.length} places` : 'None'
+          }
+        })
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          finder.value?.open({
+            nodeIds: ['Cleo', 'Gus', 'Hana'],
+            edgeIds: ['Gus', 'Hana']
+          })
+      },
+      'Who also leads two people?'
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => finder.value?.close() },
+      'Close the search'
+    ),
+    h('output', { 'aria-label': 'Places' }, found.value)
   ]
 })
 
@@ -1222,10 +1378,12 @@ createApp(() => [
   h(MachineGraph),
   h(HallGraph),
   h(PopoverGraph),
+  h(EdgeGraph),
   h(PathGraph),
   h(ChangesGraph),
   h(NotesGraph),
   h(QuestionGraph),
+  h(PatternGraph),
   h(PinnedGraph),
   h(NeighborGraph)
 ]).mount('#app')

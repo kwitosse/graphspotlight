@@ -282,7 +282,7 @@ can invalidate its capture.
 
 Endpoint markers have their own defaults. When an interaction overlay supplies
 `startMarker` or `endMarker`, omitted marker fields use the standard shape
-`triangle` and size `8` CSS pixels. This also applies in `'replace'` mode.
+`triangle` and the standard size of the shape, `8` CSS pixels for a triangle. This also applies in `'replace'` mode.
 For example, on an edge with a theme marker of `{ shape: 'diamond', size: 23 }`,
 `endMarker: { size: 17 }` produces a triangle of size 17 and
 `endMarker: { shape: 'bar' }` produces a bar of size 8. Omit the entire
@@ -451,6 +451,52 @@ Data-driven rules, palettes, collision/placement and display detail are availabl
 through their corresponding APIs. Arbitrary rich HTML, rotation and label
 editing remain separate work.
 
+## Choose arrowheads
+
+`startMarker` and `endMarker` of an edge style say what stands at each end:
+
+```ts
+const inherits = { endMarker: { shape: 'triangle', hollow: true } } as const
+const placesOrders = {
+  startMarker: { shape: 'crow-one' },
+  endMarker: { shape: 'crow-zero-or-many' }
+} as const
+```
+
+| Shape                                                                                | Usual meaning                                     |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `triangle`                                                                           | A direction                                       |
+| `triangle` with `hollow`                                                             | Inheritance in UML                                |
+| `diamond`, `diamond` with `hollow`                                                   | Composition and aggregation in UML                |
+| `open-arrow`                                                                         | A dependency in UML, or a light arrow             |
+| `crow-one`, `crow-zero-or-one`, `crow-one-or-many`, `crow-zero-or-many`, `crow-many` | How many rows of a table belong to one of another |
+| `circle`, `bar`                                                                      | Ports, inhibition in biology                      |
+| `custom`                                                                             | Your own corners in `points`                      |
+
+`hollow` works with triangle, circle, diamond and custom shapes. The line ends at
+the outline, so the background shows inside. Without a `size`, each shape gets one
+that fits it. The size is in CSS pixels and does not change with the zoom.
+
+For a shape of your own, list 3 to 64 corners. Each one is a distance behind the
+end of the edge and a distance to the side, in lengths of `size`:
+
+```ts
+const swallowtail = {
+  endMarker: {
+    points: [
+      [0, 0],
+      [1, 0.4],
+      [0.7, 0],
+      [1, -0.4]
+    ],
+    size: 16
+  }
+} as const
+```
+
+Canvas, WebGL, image, SVG and PDF export draw all of them. To draw a whole edge
+yourself, see [your own edges](./custom-canvas-visuals.md#your-own-edges).
+
 ## Dashed relationships and endpoint markers
 
 Edge themes, item attributes and style rules accept bounded CSS-pixel dashes and
@@ -465,9 +511,8 @@ const edge = {
 }
 ```
 
-Marker shapes are `none`, `triangle`, `circle`, `diamond` and `bar`. Configured
-markers default to triangle/8px and accept sizes 0..4096; zero suppresses the
-marker. They use the edge stroke paint. Explicit markers work on directed and
+Configured markers default to a triangle of 8px and accept sizes 0..4096; zero
+suppresses the marker. They use the edge stroke paint. Explicit markers work on directed and
 undirected edges without changing graph direction. An absent end marker keeps
 the existing directed `arrow.end`/`arrow.size` fallback; explicit `none` overrides
 it. The display-detail `arrows` flag suppresses all endpoint decorations. Legacy
@@ -491,8 +536,7 @@ those same styles/geometries, including selection export.
 
 New nested style values are defensively copied/frozen and invalid configuration
 rejects. Custom edge visual hooks own their drawing/picking/export, with the style
-tokens available in their context. Hollow/custom marker paths and crossing jumps
-are separate features. Try the opt-in marker/dash control in the
+tokens available in their context. Crossing jumps are a separate feature. Try the opt-in marker/dash control in the
 [export example](../../vanilla/image-export/index.html).
 
 ## Independent labels on one owner

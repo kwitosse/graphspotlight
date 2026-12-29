@@ -7,6 +7,7 @@ import type {
 
 import type { GraphEngine } from './graph-engine.js'
 import { create, graphSurface } from './graph-items.js'
+import { setGrid } from './underlay.js'
 
 export interface GraphGridOptions {
   /** Defaults to `dots`. */
@@ -284,7 +285,7 @@ export function attachGraphGrid<NodeData, EdgeData>(
   const show = () => {
     shown = ''
     draw()
-    renderer.setBackdrop!(backdrop)
+    setGrid(renderer, { canvas, backdrop })
   }
   show()
   const stopRender = engine.onLifecycle('render:after', draw)
@@ -299,7 +300,7 @@ export function attachGraphGrid<NodeData, EdgeData>(
     canvas.remove()
     if (placed) drawing!.style.position = ''
     if (isStatic) surface.style.position = before
-    renderer.setBackdrop!(null)
+    setGrid(renderer, null)
   }
   return Object.assign(dispose, {
     update(next: GraphGridOptions) {
