@@ -33,6 +33,7 @@ import {
   screenToWorld,
   worldToScreen,
   type GraphLayerContext,
+  type RenderEdge,
   type RenderSnapshot,
   type ScreenPoint,
   type WorldPoint
@@ -46,6 +47,13 @@ import {
   type EditTransaction
 } from './history.js'
 import { offerHandleMoves } from './handle-moves.js'
+import {
+  axisOf,
+  hasRightAngles,
+  moveSegment,
+  visibleMiddle,
+  type SquareEdge
+} from './right-angles.js'
 import { createPortModel, nodeHalfExtent, type PortModel } from './ports.js'
 import {
   registerHandleDistance,
@@ -66,14 +74,17 @@ export interface DiagramToolEvent {
 
 /** @experimental */
 export interface DiagramToolHandle {
-  readonly kind: 'resize' | 'bend' | 'bend-add'
+  /** `segment` is a straight part of a right-angled edge. */
+  readonly kind: 'resize' | 'bend' | 'bend-add' | 'segment'
   readonly itemType: 'node' | 'edge'
   readonly id: GraphId
   readonly corner?: ResizeCorner
   /** Named side or corner when using the Alpha.2 opt-in. */
   readonly resizeHandle?: RectangleResizeHandle
-  /** Bend index, or insertion index for `bend-add`. */
+  /** Index of a bend or segment, or insertion index for `bend-add`. */
   readonly index?: number
+  /** The way a segment runs. It moves across. */
+  readonly direction?: 'horizontal' | 'vertical'
   readonly point: ScreenPoint
 }
 
@@ -179,11 +190,20 @@ interface ToolGesture {
   readonly id: GraphId
   readonly index: number
   readonly transaction: EditTransaction
-  /** Set until a press on an add handle moves. */
+  /** Set until a press on an add handle or a segment moves. */
   pendingBend?: ScreenPoint
+  readonly segment?: MovingSegment
+}
+
+interface MovingSegment extends SquareEdge {
+  readonly handle: DiagramToolHandle
+  /** The middle of the segment. */
+  at: WorldPoint
 }
 
 const addBendThreshold = 4
+/** A shorter part of a line has no room for a handle. */
+const MIN_SEGMENT = 24
 /** Stands for the keyboard, which has no pointer. */
 const KEYBOARD = -1
 
@@ -246,6 +266,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
   let history: EditHistory<N, E> | null = null
   let handles: readonly DiagramToolHandle[] = []
   let gesture: ToolGesture | null = null
+  let squareEdges = new Map<GraphId, SquareEdge>()
   let lastPointerType = ''
   if (
     options.rectangles !== undefined &&
@@ -385,12 +406,17 @@ export function createDiagramTools<N = unknown, E = unknown>(
         })
       }
     if (tools.bends && selectedEdges.size > 0) {
+      squareEdges = new Map()
       const geometries = resolveEdgeGeometries(snapshot)
       for (const edge of snapshot.edges) {
         if (!selectedEdges.has(edge.id) || edge.provenance !== undefined)
           continue
         const geometry = geometries.get(edge.key)
         if (geometry === undefined || geometry.kind === 'loop') continue
+        if (model.hasRightAngles?.(edge)) {
+          next.push(...collectSegments(edge, snapshot, layer))
+          continue
+        }
         const bends = model.getEdgeBends(edge)
         const screenBends = bends.map((bend) => layer.worldToScreen(bend))
         screenBends.forEach((bendPoint, index) =>
@@ -418,6 +444,56 @@ export function createDiagramTools<N = unknown, E = unknown>(
       }
     }
     handles = Object.freeze(next)
+  }
+  const collectSegments = (
+    edge: RenderEdge<E>,
+    snapshot: RenderSnapshot<N, E>,
+    layer: GraphLayerContext<N, E>
+  ): DiagramToolHandle[] => {
+    const moving = gesture?.id === edge.id ? gesture.segment : undefined
+    // The others would change their places and numbers under the pointer.
+    if (moving)
+      return [{ ...moving.handle, point: layer.worldToScreen(moving.at) }]
+    const reachOf = (key: string, anchor: WorldPoint | undefined) => {
+      const node = anchor
+        ? undefined
+        : snapshot.nodes.find((item) => item.key === key)
+      return node ? nodeHalfExtent(node) : { x: 0, y: 0 }
+    }
+    const line = [
+      edge.sourceAnchor ?? edge.sourcePoint,
+      ...(edge.route?.slice(1, -1) ?? []),
+      edge.targetAnchor ?? edge.targetPoint
+    ]
+    if (!hasRightAngles(line)) return []
+    const square: SquareEdge = {
+      line,
+      reach: [
+        reachOf(edge.sourceKey, edge.sourceAnchor),
+        reachOf(edge.targetKey, edge.targetAnchor)
+      ]
+    }
+    squareEdges.set(edge.id, square)
+    return line.slice(1).flatMap((end, index): DiagramToolHandle[] => {
+      const middle = visibleMiddle(
+        square,
+        index,
+        MIN_SEGMENT / snapshot.viewport.zoom
+      )
+      return middle
+        ? [
+            {
+              kind: 'segment',
+              itemType: 'edge',
+              id: edge.id,
+              index,
+              direction:
+                axisOf(line[index], end) === 'x' ? 'horizontal' : 'vertical',
+              point: layer.worldToScreen(middle)
+            }
+          ]
+        : []
+    })
   }
 
   const draw = (
@@ -449,6 +525,17 @@ export function createDiagramTools<N = unknown, E = unknown>(
         context.strokeStyle = '#7c3aed'
       } else if (handle.kind === 'bend') {
         context.rect(handle.point.x - 4.5, handle.point.y - 4.5, 9, 9)
+        context.fillStyle = '#7c3aed'
+        context.strokeStyle = '#ffffff'
+      } else if (handle.kind === 'segment') {
+        const [width, height] =
+          handle.direction === 'horizontal' ? [16, 7] : [7, 16]
+        context.rect(
+          handle.point.x - width / 2,
+          handle.point.y - height / 2,
+          width,
+          height
+        )
         context.fillStyle = '#7c3aed'
         context.strokeStyle = '#ffffff'
       } else {
@@ -598,15 +685,18 @@ export function createDiagramTools<N = unknown, E = unknown>(
     const kind =
       handle.kind === 'resize'
         ? 'resize'
-        : handle.kind === 'bend'
+        : handle.kind === 'bend' || handle.kind === 'segment'
           ? 'bend-move'
           : 'bend-add'
+    const square = handle.kind === 'segment' && squareEdges.get(handle.id)
     const transaction = history!.begin(
       kind === 'resize'
         ? 'Resize node'
         : kind === 'bend-add'
           ? 'Add bend'
-          : 'Move bend',
+          : square
+            ? 'Move line'
+            : 'Move bend',
       handle.itemType === 'node'
         ? { nodeIds: [handle.id] }
         : { edgeIds: [handle.id] }
@@ -620,7 +710,14 @@ export function createDiagramTools<N = unknown, E = unknown>(
       index,
       transaction,
       // A click or double click must not change the edge.
-      ...(kind === 'bend-add' ? { pendingBend: at } : {})
+      ...(kind === 'bend-add' || square ? { pendingBend: at } : {}),
+      ...(square && {
+        segment: {
+          ...square,
+          handle,
+          at: screenToWorld(engine!.getViewport(), handle.point)
+        }
+      })
     }
   }
 
@@ -749,14 +846,34 @@ export function createDiagramTools<N = unknown, E = unknown>(
       if (current.pendingBend) {
         if (distance(current.pendingBend, at) <= addBendThreshold) return
         current.pendingBend = undefined
-        insertBend(current.id, current.index, at)
+        if (!current.segment) insertBend(current.id, current.index, at)
       }
       const world = screenToWorld(viewport, at)
+      if (current.segment) {
+        moveLine(current.id, current.index, current.segment, world)
+        return
+      }
       const bends = bendsOf(current.id)
       if (current.index >= bends.length) return
       bends[current.index] = { x: snap(world.x), y: snap(world.y) }
       writeBends(current.id, bends)
     }
+  }
+
+  const moveLine = (
+    edgeId: GraphId,
+    index: number,
+    segment: MovingSegment,
+    world: WorldPoint
+  ) => {
+    const { at, handle } = segment
+    const next =
+      handle.direction === 'horizontal'
+        ? { x: at.x, y: snap(world.y) }
+        : { x: snap(world.x), y: at.y }
+    if (next.x === at.x && next.y === at.y) return
+    segment.at = next
+    writeBends(edgeId, moveSegment(segment, index, next))
   }
 
   const onPointerUp = (event: PointerEvent) => {
@@ -881,8 +998,15 @@ export function createDiagramTools<N = unknown, E = unknown>(
   const removeBend = (edgeId: GraphId, index: number): boolean => {
     const edge = engine?.store.getEdge(edgeId)
     const bends = bendsOf(edgeId)
-    if (!edge || index >= bends.length) return false
-    bends.splice(index, 1)
+    if (
+      !edge ||
+      !bends.length ||
+      (!model.hasRightAngles?.(edge) && index >= bends.length)
+    )
+      return false
+    // A right-angled line goes back to the way that it finds by itself.
+    if (model.hasRightAngles?.(edge)) bends.length = 0
+    else bends.splice(index, 1)
     const attributes: GraphAttributes = { ...edge.attributes }
     if (bends.length)
       attributes[model.bendsAttribute] = bends.map((b) => ({
@@ -908,7 +1032,10 @@ export function createDiagramTools<N = unknown, E = unknown>(
     const at = point(event)
     const handle =
       hit(at) ?? (lastPointerType === 'touch' ? hitTouch(at) : null)
-    if (handle?.kind === 'bend' && tools.bends) {
+    if (
+      (handle?.kind === 'bend' || handle?.kind === 'segment') &&
+      tools.bends
+    ) {
       event.preventDefault()
       event.stopImmediatePropagation()
       removeBend(handle.id, handle.index!)
@@ -1128,7 +1255,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
           // A small step is meant, unlike a finger that trembles.
           if (gesture!.pendingBend) {
             gesture!.pendingBend = undefined
-            insertBend(gesture!.id, gesture!.index, to)
+            if (!gesture!.segment) insertBend(gesture!.id, gesture!.index, to)
           }
           moveGesture(gesture!, to)
         }

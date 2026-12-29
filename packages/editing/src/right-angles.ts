@@ -1,12 +1,20 @@
 import type { Point } from '@graphspotlight/core'
 
 type Axis = 'x' | 'y'
+/** The line, and how far each node covers its end of it. */
+export interface SquareEdge {
+  readonly line: readonly Point[]
+  readonly reach: readonly [source: Point, target: Point]
+}
+
+/** Straight part between a node and the first corner of a moved segment. */
+const STUB = 16
 
 const isSame = (a: Point, b: Point, axis: Axis) =>
   Math.abs(a[axis] - b[axis]) < 0.01
 const across = (axis: Axis): Axis => (axis === 'x' ? 'y' : 'x')
 /** The axis along which a straight part runs. */
-const axisOf = (a: Point, b: Point): Axis | undefined =>
+export const axisOf = (a: Point, b: Point): Axis | undefined =>
   isSame(a, b, 'y') ? 'x' : isSame(a, b, 'x') ? 'y' : undefined
 const corner = (along: Axis, from: Point, to: Point): Point =>
   along === 'x' ? { x: to.x, y: from.y } : { x: from.x, y: to.y }
@@ -87,4 +95,53 @@ export function squareLine(
 function follow(bend: Point, next: Point, end: Point): Point {
   const axis = axisOf(next, bend)
   return axis ? corner(axis, bend, end) : bend
+}
+
+/**
+ * Moves one straight part sideways to `to`. Its neighbors get longer or
+ * shorter. A part that ends at a node keeps a short piece there. Returns the
+ * bends without both ends.
+ */
+export function moveSegment(
+  { line, reach }: SquareEdge,
+  index: number,
+  to: Point
+): Point[] {
+  const axis = axisOf(line[index], line[index + 1])!
+  const ends = [line[index], line[index + 1]]
+  const moved = ends.map((end, side) => {
+    if (index + side > 0 && index + side < line.length - 1)
+      return [corner(axis, to, end)]
+    const length = ends[1 - side][axis] - end[axis]
+    const covered = Math.min(reach[side][axis], Math.abs(length))
+    const free = Math.abs(length) - covered
+    const far = Math.sign(length) * (covered + Math.min(STUB, free / 3))
+    const stub = { ...end, [axis]: end[axis] + far }
+    return [end, stub, corner(axis, to, stub)]
+  })
+  return simplify([
+    ...line.slice(0, index),
+    ...moved[0],
+    ...moved[1].reverse(),
+    ...line.slice(index + 2)
+  ]).slice(1, -1)
+}
+
+/**
+ * The middle of what the nodes leave free of a part. Undefined when that is
+ * shorter than `shortest`.
+ */
+export function visibleMiddle(
+  { line, reach }: SquareEdge,
+  index: number,
+  shortest: number
+): Point | undefined {
+  const start = line[index]
+  const axis = axisOf(start, line[index + 1])!
+  const length = line[index + 1][axis] - start[axis]
+  const before = index === 0 ? reach[0][axis] : 0
+  const after = index === line.length - 2 ? reach[1][axis] : 0
+  if (Math.abs(length) - before - after < shortest) return undefined
+  const far = (length + Math.sign(length) * (before - after)) / 2
+  return { ...start, [axis]: start[axis] + far }
 }

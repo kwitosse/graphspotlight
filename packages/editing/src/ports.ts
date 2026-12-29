@@ -93,9 +93,10 @@ export interface PortModelOptions<NodeData = unknown> {
   /** Edge attribute holding user bend points `{x,y}[]`. Default `bends`. */
   readonly bendsAttribute?: string
   /**
-   * Draws edges with right angles only, also after a node has moved. A way that
-   * a layout or router found stays. Pass a function to choose the edges.
-   * Default false.
+   * Draws edges with right angles only, also after a node has moved. Diagram
+   * tools then offer the straight parts of a line instead of its bends. A way
+   * that a layout or router found stays until someone moves a part of it. Pass a
+   * function to choose the edges. Default false.
    */
   readonly rightAngles?: boolean | ((edge: RuledEdge) => boolean)
   /** Replace attribute reading, for example to derive ports from data. */

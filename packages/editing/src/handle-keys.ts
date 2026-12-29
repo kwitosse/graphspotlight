@@ -30,14 +30,14 @@ import type {
  * @experimental
  */
 export interface KeyHandle {
-  readonly kind: 'resize' | 'bend' | 'bend-add' | 'edge-end'
+  readonly kind: 'resize' | 'bend' | 'bend-add' | 'segment' | 'edge-end'
   readonly itemType: 'node' | 'edge'
   readonly id: GraphId
   /** The label of the node, or both ends of the edge. */
   readonly name: string
   /** The side or corner of a rectangle. A circle has only one handle. */
   readonly side?: ResizeCorner | RectangleResizeHandle
-  /** The place of a bend, or of the part of an edge for a new bend, from 1. */
+  /** The place of a bend or of a part of an edge, from 1. */
   readonly position?: number
   readonly count?: number
   readonly end?: EdgeEnd
@@ -127,7 +127,7 @@ const DEFAULT_LARGE_STEP = 5
 const HIDDEN =
   'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
 const INSTRUCTIONS =
-  'Arrow keys move a handle, with Shift in larger steps. Enter confirms, Escape cancels. Delete removes a bend.'
+  'Arrow keys move a handle, with Shift in larger steps. Enter confirms, Escape cancels. Delete removes a bend, or your changes of a right-angled line.'
 const SVG = 'http://www.w3.org/2000/svg'
 
 const SIDES: Record<ResizeCorner | RectangleResizeHandle, string> = {
@@ -168,6 +168,8 @@ function describeHandle(handle: KeyHandle): string {
       return count === 1
         ? `New bend, ${name}`
         : `New bend in part ${String(position)} of ${String(count)}, ${name}`
+    case 'segment':
+      return `Part ${String(position)} of ${String(count)}, ${name}`
     case 'edge-end':
       return `${handle.end === 'source' ? 'Start' : 'End'} of ${name}`
   }
@@ -205,7 +207,7 @@ function describeEvent(event: KeyHandleEvent): string {
     case 'cancelled':
       return 'Cancelled'
     case 'removed':
-      return 'Bend removed'
+      return event.handle.kind === 'segment' ? 'Automatic line' : 'Bend removed'
     case 'rejected':
       return event.message ?? 'Not possible'
   }
@@ -277,6 +279,14 @@ export function createHandleKeys<N = unknown, E = unknown>(
     let entries: readonly Entry[] = []
     let change: Change | null = null
     let isUpdating = false
+    /** Where a moved segment is. Its number can be another one now. */
+    let settled: ScreenPoint | null = null
+
+    const closestSegment = (point: ScreenPoint) =>
+      entries
+        .filter(({ handle }) => handle.kind === 'segment')
+        .sort((a, b) => distance(a.point, point) - distance(b.point, point))[0]
+        ?.key
 
     const announce = (
       type: KeyHandleEvent['type'],
@@ -356,8 +366,8 @@ export function createHandleKeys<N = unknown, E = unknown>(
             a.index! - b.index! ||
             Number(a.kind === 'bend') - Number(b.kind === 'bend')
         )
-        .map((tool): Entry => {
-          const kind = tool.kind as 'bend' | 'bend-add'
+        .map((tool, place): Entry => {
+          const kind = tool.kind as 'bend' | 'bend-add' | 'segment'
           return {
             key: `${kind} ${String(tool.index)}`,
             point: tool.point,
@@ -365,8 +375,14 @@ export function createHandleKeys<N = unknown, E = unknown>(
             handle: {
               ...base,
               kind,
-              position: tool.index! + 1,
-              count: kind === 'bend' ? bends : bends + 1
+              // A part that a node covers has no handle.
+              position: (kind === 'segment' ? place : tool.index!) + 1,
+              count:
+                kind === 'segment'
+                  ? parts.length
+                  : kind === 'bend'
+                    ? bends
+                    : bends + 1
             }
           }
         })
@@ -411,6 +427,8 @@ export function createHandleKeys<N = unknown, E = unknown>(
       try {
         entries = collect()
         const focused = document.activeElement
+        const moved = settled
+        settled = null
         const keys = new Set(entries.map(({ key }) => key))
         const lost = [...buttons].find(
           ([key, button]) => button === focused && !keys.has(key)
@@ -439,6 +457,7 @@ export function createHandleKeys<N = unknown, E = unknown>(
         const besideLost = lost?.replace('bend ', 'bend-add ')
         const wanted =
           change?.key ??
+          (moved && closestSegment(moved)) ??
           (lost &&
             (entries.find(({ key }) => key === besideLost) ?? entries[0])?.key)
         if (wanted && buttons.get(wanted) !== document.activeElement)
@@ -629,7 +648,11 @@ export function createHandleKeys<N = unknown, E = unknown>(
       const { handle, move, session } = current
       if (move) {
         const result = detail(current)
+        const entry = entries.find(({ key }) => key === current.key)
+        const hasFocus = root.contains(document.activeElement)
         change = null
+        if (handle.kind === 'segment' && hasFocus && entry)
+          settled = entry.point
         const isChanged = move.end(commit)
         announce(
           commit ? (isChanged ? 'confirmed' : 'unchanged') : 'cancelled',
@@ -737,7 +760,8 @@ export function createHandleKeys<N = unknown, E = unknown>(
 
     const removeBend = (key: string) => {
       const entry = entries.find((item) => item.key === key)
-      if (change || entry?.handle.kind !== 'bend') return
+      const kind = entry?.handle.kind
+      if (change || !entry || (kind !== 'bend' && kind !== 'segment')) return
       if (moves!.removeBend(entry.handle.id, entry.tool!.index!))
         announce('removed', entry.handle)
     }

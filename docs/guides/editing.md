@@ -102,7 +102,7 @@ Select one node or edge, for example with the
 | A letter               | goes to the next possible end of the edge whose name starts with it |
 | Enter or Space         | confirms. The whole change is one undo step                         |
 | Escape                 | cancels                                                             |
-| Delete or Backspace    | removes the bend                                                    |
+| Delete or Backspace    | removes the bend, or your changes of a right-angled line            |
 
 Only ends that your connection rules allow come up, the closest ones first.
 Going on with Tab keeps the change. A screen reader hears the name of each handle,
@@ -442,11 +442,15 @@ through DOM measurement remains ineligible.
 
 ## Right-angled edges
 
-With `rightAngles`, edges have only right angles:
+<a href="../../storybook/?path=/story/move-lines--right-angled-lines" target="_self">Try it and copy the code</a>.
+
+With `rightAngles`, edges have only right angles. Select one, and each straight part
+has a bar. Drag it sideways, and the parts beside it get longer or shorter:
 
 ```ts
 import { createObstacleRouter } from '@graphspotlight/layouts'
 import {
+  createDiagramTools,
   createPortAnchorResolver,
   createPortModel
 } from '@graphspotlight/editing'
@@ -457,19 +461,31 @@ const engine = createGraphEngine({
   graph,
   edgeAnchors: createPortAnchorResolver(ports)
 })
+const tools = createDiagramTools({ renderer, container: host, ports, history })
 ```
 
 - **When a node moves**, only the parts at its end change. All others stay in their
   place.
+- **At a node**, the line keeps its place. If you move the part that ends there, a
+  short piece stays between the node and the new corner.
 - **With ports**, the line leaves a node on the side of its port.
+- **Without a mouse**, `createHandleKeys` puts each part in the Tab order. The arrow
+  keys move it.
 - `rightAngles` can also be a function that chooses the edges. All others keep their
   free bends. Bends that were set freely before are drawn with corners.
 
-A line without bends of its own follows the layout or the
+The bends are in the `bends` attribute of the edge, so undo and saved graphs contain
+them.
+
+### Who decides: the person or the router
+
+A line that nobody has touched follows the layout or the
 [router](../concepts/obstacle-routing.md). Without a route, it gets one or two
-corners and does not look for nodes in its way. Bends in the `bends` attribute of an
-edge win over every route. Tell the router about them, so that it leads the other
-lines beside them:
+corners and does not look for nodes in its way. As soon as someone moves a part, the
+line belongs to that person, and no later route replaces it. A double-click on a bar,
+or Delete with the keyboard, gives it back.
+
+Tell the router about these lines, so that it leads the others beside them:
 
 ```ts
 const router = createObstacleRouter({
