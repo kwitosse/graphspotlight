@@ -387,7 +387,10 @@ describe('pinned nodes that contradict the layers', () => {
   })
 
   it('need the pins, so that nothing changes without them', () => {
-    const pins: LayoutPins = { pinnedNodeIds: [], edges: [] }
+    const pins: LayoutPins = {
+      pinnedNodeIds: [],
+      edges: [{ source: 'gateway', target: 'web' }]
+    }
     const { result } = setUp(shop).arrange()
     expect(findLayoutRuleConflicts({}, result.positions, pins)).toEqual([])
     expect(findLayoutRuleConflicts({}, result.positions)).toEqual([])
