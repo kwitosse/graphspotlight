@@ -320,6 +320,11 @@ export class WorldScene {
     this.dirtyEdges = new Set(edges.changed.keys())
   }
 
+  /** By how much edges with an old shape are too large or too small now. */
+  zoomDrift({ zoom }: ViewportState): number {
+    return Math.max(zoom / this.zoom, this.zoom / zoom)
+  }
+
   get edgeCount(): number {
     return this.writer.count
   }
@@ -393,19 +398,28 @@ export class WorldScene {
 
   /**
    * Rewrites what changed. Returns null if the scene must be built again. With
-   * `track` it also tells what the changed items looked like before.
+   * `track` it also tells what the changed items looked like before. Without
+   * `reshape`, curves and loops that depend on the zoom keep their old shape.
    */
-  update(snapshot: RenderSnapshot, track = false): WorldSceneUpdate | null {
+  update(
+    snapshot: RenderSnapshot,
+    track = false,
+    reshape = true
+  ): WorldSceneUpdate | null {
     const zoomed = this.zoom !== snapshot.viewport.zoom
     const changed =
       this.currentNodes !== snapshot.nodes ||
       this.currentEdges !== snapshot.edges
-    this.zoom = snapshot.viewport.zoom
-    const reshaped = zoomed && this.zoomPlaces.length > 0
-    if (!changed && !reshaped && !(zoomed && this.activeZoomDependent))
+    if (reshape) this.zoom = snapshot.viewport.zoom
+    const reshaped = reshape && zoomed && this.zoomPlaces.length > 0
+    if (
+      !changed &&
+      !reshaped &&
+      !(reshape && zoomed && this.activeZoomDependent)
+    )
       return NO_UPDATE
     const changes: SceneChanges | undefined =
-      track && !zoomed
+      track && !(reshape && zoomed)
         ? { complete: true, nodes: new Map(), edges: new Map() }
         : undefined
     const nodes = changed ? this.updateNodes(snapshot, changes) : []

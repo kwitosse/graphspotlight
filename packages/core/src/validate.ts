@@ -45,6 +45,13 @@ export function missingEdgeEndMessage(
   return `Edge ${end} ${JSON.stringify(edge[end])} does not reference an existing node. Check ${name} from ${JSON.stringify(source)} to ${JSON.stringify(target)}.`
 }
 
+/** What one pass over a graph remembers from item to item. */
+interface ValidationPass {
+  readonly ancestors: Set<object>
+  /** Items often share their attributes, so the last valid ones are known. */
+  valid?: object
+}
+
 function isGraphAttributeValue(
   value: unknown,
   depth: number,
@@ -111,10 +118,14 @@ function validateOptionalAttributes(
   itemType: 'node' | 'edge',
   itemId: GraphId | undefined,
   index: number,
-  ancestors: Set<object>
+  pass: ValidationPass
 ): void {
-  if (attributes === undefined) return
-  if (isRecord(attributes) && isGraphAttributeValue(attributes, 0, ancestors)) {
+  if (attributes === undefined || attributes === pass.valid) return
+  if (
+    isRecord(attributes) &&
+    isGraphAttributeValue(attributes, 0, pass.ancestors)
+  ) {
+    pass.valid = attributes
     return
   }
   issues.push({
@@ -155,7 +166,7 @@ function validateNode(
   rawNode: unknown,
   index: number,
   issues: GraphIssue[],
-  ancestors: Set<object>
+  pass: ValidationPass
 ): rawNode is RawNode {
   if (!isRecord(rawNode)) {
     issues.push({
@@ -185,7 +196,7 @@ function validateNode(
     'node',
     itemId,
     index,
-    ancestors
+    pass
   )
 
   return true
@@ -195,7 +206,7 @@ function validateEdge(
   rawEdge: unknown,
   index: number,
   issues: GraphIssue[],
-  ancestors: Set<object>
+  pass: ValidationPass
 ): rawEdge is RawEdge {
   if (!isRecord(rawEdge)) {
     issues.push({
@@ -253,7 +264,7 @@ function validateEdge(
     'edge',
     itemId,
     index,
-    ancestors
+    pass
   )
 
   return true
@@ -283,7 +294,13 @@ export function readRawGraph<
 >(
   graph: unknown,
   readNode: (node: RawNode, index: number) => NodeRecord,
-  readEdge: (edge: RawEdge, index: number) => EdgeRecord
+  /** Also gets what `readNode` made of both ends, if all items are valid. */
+  readEdge: (
+    edge: RawEdge,
+    index: number,
+    source: NodeRecord,
+    target: NodeRecord
+  ) => EdgeRecord
 ): {
   readonly nodes: Map<string, NodeRecord>
   readonly edges: Map<string, EdgeRecord>
@@ -322,13 +339,13 @@ export function readRawGraph<
   const rawEdges = Array.isArray(graph.edges) ? graph.edges : []
   // An item read as invalid is never returned, so its raw form is enough here.
   const nodesByKey = new Map<string, Identified>()
-  const ancestors = new Set<object>()
+  const pass: ValidationPass = { ancestors: new Set() }
   const edgesByKey = new Map<string, Identified>()
 
   for (let index = 0; index < rawNodes.length; index += 1) {
     const rawNode: unknown = rawNodes[index]
     if (
-      !validateNode(rawNode, index, issues, ancestors) ||
+      !validateNode(rawNode, index, issues, pass) ||
       !isValidGraphId(rawNode.id)
     ) {
       continue
@@ -356,10 +373,10 @@ export function readRawGraph<
 
   collectEdgeIssues(
     rawEdges,
-    (key) => nodesByKey.has(key),
+    (key) => nodesByKey.get(key),
     edgesByKey,
     issues,
-    readEdge
+    readEdge as EdgeReader
   )
 
   // Only an explicit id can collide with a generated one.
@@ -401,19 +418,27 @@ export function readRawGraph<
   }
 }
 
+type EdgeReader = (
+  edge: RawEdge,
+  index: number,
+  source: unknown,
+  target: unknown
+) => Identified
+
 function collectEdgeIssues(
   rawEdges: readonly unknown[],
-  hasNode: (key: string) => boolean,
+  /** Returns nothing if there is no such node. */
+  findNode: (key: string) => unknown,
   edgesByKey: Map<string, Identified>,
   issues: GraphIssue[],
-  readEdge: (edge: RawEdge, index: number) => Identified,
+  readEdge: EdgeReader,
   edgeIndex: (index: number) => number = (index) => index
 ): void {
-  const ancestors = new Set<object>()
+  const pass: ValidationPass = { ancestors: new Set() }
   for (let inputIndex = 0; inputIndex < rawEdges.length; inputIndex += 1) {
     const rawEdge = rawEdges[inputIndex]
     const index = edgeIndex(inputIndex)
-    if (!validateEdge(rawEdge, index, issues, ancestors)) {
+    if (!validateEdge(rawEdge, index, issues, pass)) {
       continue
     }
 
@@ -435,10 +460,11 @@ function collectEdgeIssues(
       }
     }
 
+    let source: unknown
     if (isValidGraphId(rawEdge.source)) {
-      const sourceKey = normalizeGraphId(rawEdge.source)
+      source = findNode(normalizeGraphId(rawEdge.source))
 
-      if (!hasNode(sourceKey)) {
+      if (!source) {
         issues.push({
           code: 'MISSING_EDGE_SOURCE',
           message: missingEdgeEndMessage('source', rawEdge),
@@ -449,10 +475,11 @@ function collectEdgeIssues(
       }
     }
 
+    let target: unknown
     if (isValidGraphId(rawEdge.target)) {
-      const targetKey = normalizeGraphId(rawEdge.target)
+      target = findNode(normalizeGraphId(rawEdge.target))
 
-      if (!hasNode(targetKey)) {
+      if (!target) {
         issues.push({
           code: 'MISSING_EDGE_TARGET',
           message: missingEdgeEndMessage('target', rawEdge),
@@ -463,7 +490,8 @@ function collectEdgeIssues(
       }
     }
 
-    const record = issues.length === 0 ? readEdge(rawEdge, index) : rawEdge
+    const record =
+      issues.length === 0 ? readEdge(rawEdge, index, source, target) : rawEdge
     if (newKey !== undefined) edgesByKey.set(newKey, record)
   }
 }

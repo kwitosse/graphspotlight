@@ -46,7 +46,12 @@ import {
   detectUnsupportedFeatures,
   type WebGLUnsupportedFeature
 } from './scene.js'
-import { CameraFrames, type CameraPlacement } from './camera-frames.js'
+import {
+  CameraFrames,
+  type CameraPlacement,
+  type PaintPart
+} from './camera-frames.js'
+import { EdgeSample } from './edge-sample.js'
 import { ActiveItems } from './active-items.js'
 import type { NodePictures } from './node-pictures.js'
 import { WorldScene, type SceneChanges } from './world-scene.js'
@@ -118,6 +123,15 @@ const PICTURE_REST_MS = 120
 const MAX_ACTIVE = 500
 /** How long everything rests before a large scene is painted completely. */
 const REST_MS = 120
+/** Work of one node or line besides its length, see `ImagePlan`. */
+const INSTANCE_WORK = 3
+/** A large scene with less work than this many parts is painted in one go. */
+const WHOLE_IMAGE_PARTS = 6
+/** Work of an image that has to be there at once, and of one while moving. */
+const FAST_IMAGE_PARTS = 4
+const MOVING_IMAGE_PARTS = 12
+/** Shapes that depend on the zoom wait for its end, up to this difference. */
+const MAX_ZOOM_DRIFT = 2
 
 const NO_CHANGES: SceneChanges = {
   complete: true,
@@ -182,6 +196,12 @@ export class WebGLGraphRenderer<
   /** The camera and the active items rest, so the exact image is due. */
   private resting = false
   private restTimer: ReturnType<typeof setTimeout> | undefined
+  /** Frame that paints the next part of the image with all lines. */
+  private refining: number | undefined
+  private edgeSample: {
+    readonly scene: WorldScene
+    readonly lines: EdgeSample
+  } | null = null
   private report: WebGLFrameReport | null = null
   /** The same on the GPU. Null if this GPU cannot do it. */
   private pictures: NodePictures | null | undefined
@@ -564,7 +584,12 @@ export class WebGLGraphRenderer<
     const pictures = this.pictures ?? null
     let scene = this.scene?.accepts(records) ? this.scene : null
     // Small scenes are painted completely anyway.
-    const update = scene?.update(records, program.instances > LARGE_SCENE)
+    const large = program.instances > LARGE_SCENE
+    const update = scene?.update(
+      records,
+      large,
+      !large || this.resting || scene.zoomDrift(viewport) > MAX_ZOOM_DRIFT
+    )
     let reusedBuffers = true
     if (!scene || !update) {
       if (detectUnsupportedFeatures(records).length > 0) return null
@@ -701,39 +726,86 @@ export class WebGLGraphRenderer<
     const unmoved = this.lastView === view
     const followed = this.lastView?.startsWith(lookKey) === true
     this.lastView = view
-    clearTimeout(this.restTimer)
-    this.restTimer = undefined
+    this.stopRefining()
     const gl = this.gl!
     const frames = (this.cameraFrames ??= new CameraFrames(gl))
     const options = { ...camera, ...look }
+    if (this.edgeSample?.scene !== scene || !(reusedBuffers || changes))
+      this.edgeSample = { scene, lines: new EdgeSample(scene) }
+    const lines = this.edgeSample.lines.measure(camera, look)
+    const { partWork } = frames
+    const density = look.ratio / 2
+    const work = lines.total * density + program.instances * INSTANCE_WORK
+    const longest = (parts: number) =>
+      lines.longest((parts * partWork) / density)
+    const inOneFrame = work <= WHOLE_IMAGE_PARTS * partWork
+    /** Paints all at once, without most long lines if they take too long. */
+    const paintNow = (runs?: ReturnType<ActiveItems['leaveOut']>) => {
+      const detail = inOneFrame ? 0 : longest(FAST_IMAGE_PARTS)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      program.draw({ ...options, longest: detail }, undefined, runs)
+      frames.capture(camera, detail === 0)
+      // Without an image to improve, this one has to be the final one.
+      if (detail > 0 && !frames.shows(camera))
+        program.draw(options, undefined, runs)
+    }
+    const isFinal = () =>
+      frames.isComplete(camera) &&
+      scene.zoomDrift(this.lastSnapshot!.viewport) === 1
+    const paintPart: PaintPart = (at, part, longest) =>
+      program.draw({ ...at, ...look, longest }, part)
 
     if (changes) this.active.add(changes)
     if (
       unmoved &&
       changes &&
-      frames.shows(camera) &&
-      !(this.resting && this.active.count > MAX_ACTIVE)
+      frames.covers(camera, look) &&
+      !(this.resting && inOneFrame && !frames.shows(camera)) &&
+      !(this.resting && inOneFrame && this.active.count > MAX_ACTIVE)
     ) {
-      if (this.resting && this.active.count > 0) {
+      if (this.resting && inOneFrame && this.active.count > 0) {
         // The image stays, because it can show the next active items sooner.
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
         program.draw(options)
         return
       }
+      if (changes.nodes.size + changes.edges.size > 0) frames.restart()
+      if (this.resting && !frames.shows(camera))
+        paintNow(this.active.leaveOut(scene))
       const over = this.active.instances(scene)
       if (over) {
-        if (over.uncovered) {
-          const runs = this.active.leaveOut(scene)
-          gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-          program.draw(options, undefined, runs)
-          frames.capture(camera)
-        } else frames.show(camera, look, look.background)
+        if (over.uncovered) paintNow(this.active.leaveOut(scene))
+        else frames.show(camera, look, look.background)
         const { nodes, edges } = over.uncovered
           ? this.active.instances(scene)!
           : over
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
         program.drawOver(options, nodes, edges)
-        if (nodes.length + edges.length > 0) this.paintWhenResting()
+        if (this.resting && !inOneFrame && !frames.isComplete(camera)) {
+          const { active } = this
+          const runs =
+            active.count > 0
+              ? {
+                  nodes: scene.runsWithout('nodes', active.nodePlaces()),
+                  edges: scene.runsWithout('edges', active.edgePlaces())
+                }
+              : undefined
+          this.refine(() => {
+            const done = frames.refine(
+              camera,
+              performance.now(),
+              work,
+              (at, part) => program.draw({ ...at, ...look }, part, runs)
+            )
+            // The new image shows none of them.
+            if (done) active.leaveOut(scene)
+            return done
+          })
+        } else if (
+          !isFinal() ||
+          (inOneFrame && nodes.length + edges.length > 0)
+        )
+          this.paintWhenResting()
         return
       }
     } else if (
@@ -746,16 +818,16 @@ export class WebGLGraphRenderer<
         look,
         look.background,
         performance.now(),
-        (at, part) => program.draw({ ...at, ...look }, part)
+        { work, longest: longest(MOVING_IMAGE_PARTS) },
+        paintPart
       )
     ) {
       this.paintWhenResting()
       return
     }
     this.active.clear()
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    program.draw(options)
-    frames.capture(camera)
+    paintNow()
+    if (frames.shows(camera) && !isFinal()) this.paintWhenResting()
   }
 
   private paintWhenResting(): void {
@@ -772,9 +844,32 @@ export class WebGLGraphRenderer<
     }, REST_MS)
   }
 
-  private clearCameraFrames(): void {
+  /** Paints a part of an image in each frame, and shows the image at the end. */
+  private refine(paintPart: () => boolean): void {
+    const window = this.container?.ownerDocument.defaultView
+    if (!window) return
+    const next = () => {
+      this.refining = undefined
+      if (!this.lastSnapshot || !this.program) return
+      if (paintPart()) this.render(this.lastSnapshot)
+      else this.refining = window.requestAnimationFrame(next)
+    }
+    this.refining = window.requestAnimationFrame(next)
+  }
+
+  private stopRefining(): void {
     clearTimeout(this.restTimer)
     this.restTimer = undefined
+    if (this.refining !== undefined)
+      this.container?.ownerDocument.defaultView?.cancelAnimationFrame(
+        this.refining
+      )
+    this.refining = undefined
+  }
+
+  private clearCameraFrames(): void {
+    this.stopRefining()
+    this.edgeSample = null
     this.lastView = null
     this.active.clear()
     this.cameraFrames?.reset()

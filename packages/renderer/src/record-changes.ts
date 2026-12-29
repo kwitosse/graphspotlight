@@ -159,10 +159,9 @@ export const placeMaps = new WeakMap<object, Map<GraphId, number>>()
  */
 export function recordPlaces({
   base
-}: RecordChanges<RenderNode | RenderEdge | RenderLabel>): ReadonlyMap<
-  GraphId,
-  number
-> {
+}: RecordChanges<
+  Pick<RenderNode, 'key'> | Pick<RenderLabel, 'id'>
+>): ReadonlyMap<GraphId, number> {
   let places = placeMaps.get(base)
   if (!places) {
     const found = (places = new Map<GraphId, number>())
@@ -188,8 +187,8 @@ export const edgeEnds = new WeakMap<
  * @hidden
  */
 export function edgeEndPlaces(
-  edges: RecordChanges<RenderEdge>,
-  nodes: RecordChanges<RenderNode>
+  edges: RecordChanges<Pick<RenderEdge, 'sourceKey' | 'targetKey'>>,
+  nodes: RecordChanges<Pick<RenderNode, 'key'>>
 ): Int32Array {
   const cached = edgeEnds.get(edges.base)
   if (cached?.nodes === nodes.base) return cached.ends
@@ -210,6 +209,19 @@ export function edgeEndPlaces(
   if (arePreparedRecords(edges.base) && arePreparedRecords(nodes.base))
     edgeEnds.set(edges.base, { nodes: nodes.base, ends })
   return ends
+}
+
+/**
+ * Tells the ends that the caller knows already, so that nobody looks them up.
+ *
+ * @hidden
+ */
+export function setEdgeEndPlaces(
+  edges: readonly RenderEdge[],
+  nodes: readonly RenderNode[],
+  ends: Int32Array
+): void {
+  edgeEnds.set(edges, { nodes, ends })
 }
 
 /**

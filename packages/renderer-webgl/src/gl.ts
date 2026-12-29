@@ -38,7 +38,25 @@ uniform vec2 uOffset;
 uniform float uScale;
 uniform float uWorldStroke;
 uniform float uMinStroke;
+uniform float uLongest;
+uniform int uFirst;
 out vec4 vColor;
+/** The length of the part of a line that is in view. */
+float visibleLength(vec2 from, vec2 to) {
+  vec2 delta = to - from;
+  delta += vec2(equal(delta, vec2(0.0))) * 1e-6;
+  vec2 low = -from / delta, high = (uSize - from) / delta;
+  vec2 enter = min(low, high), leave = max(low, high);
+  return length(delta) * max(0.0,
+    min(1.0, min(leave.x, leave.y)) - max(0.0, max(enter.x, enter.y)));
+}
+/** The same number from 0 to 1 for a line in every frame. */
+float chance() {
+  uint seed = uint(gl_InstanceID + uFirst) * 2654435769u;
+  seed = (seed ^ (seed >> 15)) * 2246822519u;
+  seed = (seed ^ (seed >> 13)) * 3266489917u;
+  return float((seed ^ (seed >> 16)) >> 8) / 16777216.0;
+}
 vec2 circlePoint(float index, float sides) {
   float angle = 6.283185307179586 * min(index, sides - 1.0) / sides;
   return vec2(cos(angle), sin(angle));
@@ -46,6 +64,17 @@ vec2 circlePoint(float index, float sides) {
 void main() {
   int kind = int(aShape.y);
   vec2 p = aFrom * uScale;
+  float alpha = aColor.a;
+  if (uLongest > 0.0 && kind < ${EDGE_KIND.triangle}) {
+    float kept = min(1.0, uLongest / max(1e-6,
+      visibleLength(p + uOffset, aTo * uScale + uOffset)));
+    if (chance() >= kept) {
+      gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+      return;
+    }
+    // See-through lines cover as much as the ones they stand for.
+    alpha = 1.0 - pow(1.0 - alpha, 1.0 / kept);
+  }
   if (kind < ${EDGE_KIND.triangle}) {
     vec2 delta = aTo - aFrom;
     float extent = max(abs(delta.x), abs(delta.y));
@@ -89,7 +118,7 @@ void main() {
   }
   p = (p + uOffset) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
-  vColor = vec4(aColor.rgb * aColor.a, aColor.a);
+  vColor = vec4(aColor.rgb * alpha, alpha);
 }`
 
 const EDGE_FRAGMENT = `#version 300 es
@@ -291,6 +320,11 @@ export interface DrawOptions extends CameraPlacement {
   /** Version of the pictures on nodes, or 0 to leave them out. */
   readonly pictures: number
   readonly background: readonly [number, number, number, number]
+  /**
+   * Leaves out some of the lines that are longer than this many CSS pixels, see
+   * `EdgeLengths`. Without it, or with 0, all lines are drawn.
+   */
+  readonly longest?: number
 }
 
 /** Texture units behind those of labels and of the last image. */
@@ -329,7 +363,15 @@ export class WebGLSceneProgram {
       gl,
       EDGE_VERTEX,
       EDGE_FRAGMENT,
-      ['uSize', 'uOffset', 'uScale', 'uWorldStroke', 'uMinStroke'],
+      [
+        'uSize',
+        'uOffset',
+        'uScale',
+        'uWorldStroke',
+        'uMinStroke',
+        'uLongest',
+        'uFirst'
+      ],
       ['aCorner', 'aFrom', 'aTo', 'aShape', 'aColor']
     )
     this.nodeProgram = linkNodes(gl, false)
@@ -545,12 +587,15 @@ export class WebGLSceneProgram {
     if (total(ranges) === 0) return
     const { gl } = this
     this.use(this.edgeProgram, options)
-    const { uWorldStroke, uMinStroke } = this.edgeProgram.uniforms
+    const { uWorldStroke, uMinStroke, uLongest, uFirst } =
+      this.edgeProgram.uniforms
     gl.uniform1f(uWorldStroke, options.minWorldStroke === null ? 0 : 1)
     gl.uniform1f(uMinStroke, options.minWorldStroke ?? 0)
+    gl.uniform1f(uLongest, options.longest ?? 0)
     gl.bindVertexArray(this.edgeVao)
     for (const [from, to] of ranges) {
       this.pointEdges(from, buffer)
+      gl.uniform1i(uFirst, from)
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, to - from)
     }
   }

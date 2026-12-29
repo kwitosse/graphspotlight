@@ -18,6 +18,7 @@ import {
   createGraphEdge,
   createGraphNode,
   createGraphStoreState,
+  edgeEndsOf,
   matchesRawGraph,
   normalizeRawGraph,
   type GraphStoreState
@@ -68,6 +69,7 @@ const subscribeStoreCommit = Symbol.for(
 
 const loadAsBatch = Symbol.for('@graphspotlight/internal/load-as-batch')
 const prepareLoad = Symbol.for('@graphspotlight/internal/prepare-load')
+const edgeEnds = Symbol.for('@graphspotlight/internal/edge-ends')
 
 let preparedLoad:
   | {
@@ -446,6 +448,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       }
     })
     Object.defineProperty(this, prepareLoad, { value: prepareGraphLoad })
+    Object.defineProperty(this.prototype, edgeEnds, { value: edgeEndsOf })
   }
 
   constructor(graph?: RawGraphInput<NodeData, EdgeData>) {

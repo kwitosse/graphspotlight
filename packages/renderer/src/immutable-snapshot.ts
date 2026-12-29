@@ -10,8 +10,6 @@ import { mergeInteractionRenderState } from './styles.js'
 import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
 
 const prepared = new WeakSet<object>()
-const preparedNodes = new WeakSet<RenderNode>()
-const preparedEdges = new WeakSet<RenderEdge>()
 
 /** Copy/freeze resolved rendering fields without freezing application data or attributes. */
 export function freezeRenderSnapshot<NodeData, EdgeData>(
@@ -90,33 +88,27 @@ export function prepareRecords(records: readonly unknown[]): void {
 
 /** @hidden */
 export function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
-  if (preparedNodes.has(node)) return node
-  const result =
-    Object.isFrozen(node) &&
+  return Object.isFrozen(node) &&
     Object.isFrozen(node.position) &&
     Object.isFrozen(node.size) &&
     Object.isFrozen(node.style)
-      ? node
-      : Object.freeze({
-          ...node,
-          position: point(node.position),
-          size: Object.freeze({ ...node.size }),
-          style: Object.isFrozen(node.style)
-            ? node.style
-            : Object.freeze({ ...node.style })
-        })
-  preparedNodes.add(result)
-  return result
+    ? node
+    : Object.freeze({
+        ...node,
+        position: point(node.position),
+        size: Object.freeze({ ...node.size }),
+        style: Object.isFrozen(node.style)
+          ? node.style
+          : Object.freeze({ ...node.style })
+      })
 }
 
 /** @hidden */
 export function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
-  if (preparedEdges.has(edge)) return edge
-  const result =
-    (edge.provenance === undefined ||
-      (Object.isFrozen(edge.provenance) &&
-        Object.isFrozen(edge.provenance.sourceEdges) &&
-        edge.provenance.sourceEdges.every(Object.isFrozen))) &&
+  return (edge.provenance === undefined ||
+    (Object.isFrozen(edge.provenance) &&
+      Object.isFrozen(edge.provenance.sourceEdges) &&
+      edge.provenance.sourceEdges.every(Object.isFrozen))) &&
     Object.isFrozen(edge) &&
     Object.isFrozen(edge.sourcePoint) &&
     Object.isFrozen(edge.targetPoint) &&
@@ -125,35 +117,33 @@ export function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
       (Object.isFrozen(edge.route) && edge.route.every(Object.isFrozen))) &&
     (edge.sourceAnchor === undefined || Object.isFrozen(edge.sourceAnchor)) &&
     (edge.targetAnchor === undefined || Object.isFrozen(edge.targetAnchor))
-      ? edge
-      : Object.freeze({
-          ...edge,
-          ...(edge.provenance
-            ? {
-                provenance: Object.freeze({
-                  sourceEdges: Object.freeze(
-                    edge.provenance.sourceEdges.map((source) =>
-                      Object.freeze({ ...source })
-                    )
+    ? edge
+    : Object.freeze({
+        ...edge,
+        ...(edge.provenance
+          ? {
+              provenance: Object.freeze({
+                sourceEdges: Object.freeze(
+                  edge.provenance.sourceEdges.map((source) =>
+                    Object.freeze({ ...source })
                   )
-                })
-              }
-            : {}),
-          sourcePoint: point(edge.sourcePoint),
-          targetPoint: point(edge.targetPoint),
-          ...(edge.route === undefined
-            ? {}
-            : { route: Object.freeze(edge.route.map(point)) }),
-          ...(edge.sourceAnchor === undefined
-            ? {}
-            : { sourceAnchor: point(edge.sourceAnchor) }),
-          ...(edge.targetAnchor === undefined
-            ? {}
-            : { targetAnchor: point(edge.targetAnchor) }),
-          style: edgeStyle(edge.style)
-        })
-  preparedEdges.add(result)
-  return result
+                )
+              })
+            }
+          : {}),
+        sourcePoint: point(edge.sourcePoint),
+        targetPoint: point(edge.targetPoint),
+        ...(edge.route === undefined
+          ? {}
+          : { route: Object.freeze(edge.route.map(point)) }),
+        ...(edge.sourceAnchor === undefined
+          ? {}
+          : { sourceAnchor: point(edge.sourceAnchor) }),
+        ...(edge.targetAnchor === undefined
+          ? {}
+          : { targetAnchor: point(edge.targetAnchor) }),
+        style: edgeStyle(edge.style)
+      })
 }
 
 /** @hidden */

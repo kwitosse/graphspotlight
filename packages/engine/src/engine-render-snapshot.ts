@@ -5,6 +5,7 @@ import type {
   RenderSnapshot,
   RenderNode,
   NodeBadge,
+  ResolvedEdgeStyle,
   ResolvedNodeStyle,
   RenderEdge,
   ViewportState,
@@ -35,7 +36,8 @@ import {
   recordChanges,
   type RecordChanges,
   recordPlaces,
-  replaceRecords
+  replaceRecords,
+  setEdgeEndPlaces
 } from '@graphspotlight/renderer/internal'
 import { fadeEverything, findClearItems } from './clear-items.js'
 import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
@@ -47,6 +49,7 @@ import {
   GraphStyleEvaluationError,
   type EvaluatedStyles
 } from './style-rules.js'
+import { sameLook } from './render-record-cache.js'
 import { resolveEdgeAnchors } from './edge-anchors.js'
 import {
   createEdgeBoxes,
@@ -175,12 +178,20 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   if (patched) return cacheRenderSnapshot(runtime, snapshot, patched)
   const styles = getEvaluatedStyles(runtime, snapshot)
   const cache = runtime.renderRecords
-  const renderNodes = new Map<string, RenderNode<NodeData>>()
-  const nodes = snapshot.nodes.map((node) => {
-    const record = createNodeRecord(runtime, node, interaction, styles)
-    renderNodes.set(node.key, record)
-    return record
-  })
+  const isSource = isSourceOnlyView(snapshot)
+  cache.nodes.begin(snapshot.nodes.length, isSource)
+  cache.edges.begin(snapshot.edges.length, isSource)
+  // Only the pointer or a selection makes the style depend on the item itself.
+  const shared = Object.values(interaction)
+    .flat()
+    .every((id) => id === null)
+  const nodeStyles: SharedStyles<ResolvedNodeStyle> | undefined = shared
+    ? new Map()
+    : undefined
+  const nodes = snapshot.nodes.map((node) =>
+    createNodeRecord(runtime, node, interaction, styles, nodeStyles)
+  )
+  const ends = findEdgeEnds(runtime, snapshot)
   const routes = new Map(
     runtime.previewPositions === null &&
       runtime.animationPositions === null &&
@@ -202,22 +213,26 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       : []
   )
   const edgeProvenance = cache.edgeProvenance(
-    isSourceOnlyView(snapshot) ? NO_PROVENANCE : snapshot.provenance.edges,
+    isSource ? NO_PROVENANCE : snapshot.provenance.edges,
     () => runtime.engine.store.snapshot().edges
   )
   const boxes = createEdgeBoxes(runtime, snapshot, nodes)
-  const edges = snapshot.edges.map((edge) =>
+  const edgeStyles: SharedStyles<ResolvedEdgeStyle> | undefined = shared
+    ? new Map()
+    : undefined
+  const edges = snapshot.edges.map((edge, place) =>
     createEdgeRecord(
       runtime,
       boxes,
       edge,
-      renderNodes.get(edge.sourceKey),
-      renderNodes.get(edge.targetKey),
+      nodes[ends[place * 2]],
+      nodes[ends[place * 2 + 1]],
       edgeProvenance.get(edge.key),
       runtime.animationRoutes?.get(edge.key) ?? routes.get(edge.key)?.points,
       interaction,
       styles,
-      snapshot.edges.length
+      snapshot.edges.length,
+      edgeStyles
     )
   )
 
@@ -247,7 +262,50 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     ...(snapshot.view && { view: snapshot.view }),
     ...(runtime.blendedView === snapshot && { blend: true })
   })
+  setEdgeEndPlaces(renderSnapshot.edges, renderSnapshot.nodes, ends)
   return cacheRenderSnapshot(runtime, snapshot, renderSnapshot)
+}
+
+/** Shared with Core only, which looks up both ends of an edge as it loads. */
+const loadedEdgeEnds = Symbol.for('@graphspotlight/internal/edge-ends')
+
+function findEdgeEnds<NodeData, EdgeData>(
+  { engine }: EngineState<NodeData, EdgeData>,
+  { nodes, edges }: GraphViewSnapshot<NodeData, EdgeData>
+): Int32Array {
+  const store = engine.store as unknown as {
+    [loadedEdgeEnds]?: (
+      ...items: readonly (readonly object[])[]
+    ) => Int32Array | undefined
+  }
+  return (
+    store[loadedEdgeEnds]?.(nodes, edges) ??
+    edgeEndPlaces(recordChanges(edges), recordChanges(nodes))
+  )
+}
+
+/** The styles of items with the same input in one snapshot. */
+type SharedStyles<Style> = Map<unknown, Style>
+
+/**
+ * A large graph then needs a few styles instead of one for every item. The
+ * input can change later, so do not keep them for another snapshot.
+ */
+function shareStyle<Style>(
+  shared: SharedStyles<Style> | undefined,
+  own: unknown,
+  base: object | undefined,
+  resolve: () => Style
+): Style {
+  if (!shared || (own && base)) return resolve()
+  const input = own ?? base
+  let style = shared.get(input)
+  if (!style) {
+    style = resolve()
+    // Data with more different styles gains nothing.
+    if (shared.size < 256) shared.set(input, style)
+  }
+  return style
 }
 
 /** Only labels that ask for it, so that others stay as they are. */
@@ -290,7 +348,8 @@ function createNodeRecord<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   node: GraphNode<NodeData>,
   interaction: InteractionRenderState,
-  styles: EvaluatedStyles
+  styles: EvaluatedStyles,
+  shared?: SharedStyles<ResolvedNodeStyle>
 ): RenderNode<NodeData> {
   const { interactionStyles, theme } = runtime
   const cache = runtime.renderRecords
@@ -304,24 +363,25 @@ function createNodeRecord<NodeData, EdgeData>(
   const cached = cache.nodes.get(node)
   const baseStyle = styles.nodes.get(node.key)?.node
   const pinned = runtime.pins.has(node.key)
+  const look = cache.lookOf(baseStyle, interaction, interactionStyles, theme, 0)
+  const own = node.attributes[GRAPHORA_STYLE_ATTRIBUTE]
+  const resolve = () =>
+    resolveNodeStyle({
+      id: node.id,
+      theme,
+      baseStyle,
+      attributes: node.attributes,
+      interaction,
+      interactionStyles
+    })
   const style =
     cached &&
-    cached.pinned === pinned &&
-    cached.baseStyle === baseStyle &&
-    cached.interaction === interaction &&
-    cached.interactionStyles === interactionStyles &&
-    cached.theme === theme &&
-    !(GRAPHORA_STYLE_ATTRIBUTE in node.attributes)
+    (cached.pinned ?? false) === pinned &&
+    sameLook(cached.look, look) &&
+    own === undefined
       ? cached.record.style
       : markPinned(
-          resolveNodeStyle({
-            id: node.id,
-            theme,
-            baseStyle,
-            attributes: node.attributes,
-            interaction,
-            interactionStyles
-          }),
+          shareStyle(shared, own, baseStyle, resolve),
           pinned && theme.pin ? theme.pin : undefined
         )
 
@@ -334,10 +394,7 @@ function createNodeRecord<NodeData, EdgeData>(
     cached.measurement === measurement &&
     cached.record.style === style
   ) {
-    cached.baseStyle = baseStyle
-    cached.interaction = interaction
-    cached.interactionStyles = interactionStyles
-    cached.theme = theme
+    if (cached.look !== look) cache.nodes.set(node, { ...cached, look })
     return cached.record
   }
 
@@ -350,7 +407,7 @@ function createNodeRecord<NodeData, EdgeData>(
       : style.radius,
     ...(measurement ? { boundary: 'rectangle' as const } : {}),
     size: !measurement
-      ? Object.freeze({ width: style.radius * 2, height: style.radius * 2 })
+      ? cache.sizeOf(style.radius)
       : isFittedSize(measurement)
         ? measurement
         : Object.freeze({
@@ -365,10 +422,7 @@ function createNodeRecord<NodeData, EdgeData>(
   })
   cache.nodes.set(node, {
     record: renderNode,
-    baseStyle,
-    interaction,
-    interactionStyles,
-    theme,
+    look,
     measurement,
     pinned
   })
@@ -399,31 +453,36 @@ function createEdgeRecord<NodeData, EdgeData>(
   route: RenderEdge['route'],
   interaction: InteractionRenderState,
   styles: EvaluatedStyles,
-  edgeCount: number
+  edgeCount: number,
+  shared?: SharedStyles<ResolvedEdgeStyle>
 ): RenderEdge<EdgeData> {
   const { interactionStyles, theme } = runtime
   const cache = runtime.renderRecords
   const denseStep = denseEdgeStep(edgeCount)
   const cached = cache.edges.get(edge)
   const baseStyle = styles.edges.get(edge.key)?.edge
+  const look = cache.lookOf(
+    baseStyle,
+    interaction,
+    interactionStyles,
+    theme,
+    denseStep
+  )
+  const own = edge.attributes[GRAPHORA_STYLE_ATTRIBUTE]
+  const resolve = () =>
+    resolveEdgeStyle({
+      id: edge.id,
+      theme,
+      baseStyle,
+      attributes: edge.attributes,
+      interaction,
+      interactionStyles,
+      edgeCount
+    })
   const style =
-    cached &&
-    cached.baseStyle === baseStyle &&
-    cached.interaction === interaction &&
-    cached.interactionStyles === interactionStyles &&
-    cached.theme === theme &&
-    cached.denseStep === denseStep &&
-    !(GRAPHORA_STYLE_ATTRIBUTE in edge.attributes)
+    cached && sameLook(cached.look, look) && own === undefined
       ? cached.record.style
-      : resolveEdgeStyle({
-          id: edge.id,
-          theme,
-          baseStyle,
-          attributes: edge.attributes,
-          interaction,
-          interactionStyles,
-          edgeCount
-        })
+      : shareStyle(shared, own, baseStyle, resolve)
 
   const sourceCenter = anchorSource?.position ?? origin
   const targetCenter = anchorTarget?.position ?? origin
@@ -462,11 +521,7 @@ function createEdgeRecord<NodeData, EdgeData>(
     anchors?.waypoints === undefined &&
     cached.record.route === route
   ) {
-    cached.baseStyle = baseStyle
-    cached.interaction = interaction
-    cached.interactionStyles = interactionStyles
-    cached.theme = theme
-    cached.denseStep = denseStep
+    if (cached.look !== look) cache.edges.set(edge, { ...cached, look })
     return cached.record
   }
   const record: RenderEdge<EdgeData> = Object.freeze({
@@ -504,14 +559,7 @@ function createEdgeRecord<NodeData, EdgeData>(
       : {}),
     style
   })
-  cache.edges.set(edge, {
-    record,
-    baseStyle,
-    interaction,
-    interactionStyles,
-    theme,
-    denseStep
-  })
+  cache.edges.set(edge, { record, look })
   return record
 }
 
