@@ -79,7 +79,7 @@ function randomGraph({ int, chance }: Random): RawGraph<Item> {
 
 /** Several edges share a day, and every fifth edge has no time. */
 const timeOf = ({ id }: { id: GraphId }) => {
-  const index = Number(String(id).slice(1))
+  const index = Number(/\d+$/.exec(String(id))![0])
   return index % 5 === 4 ? undefined : Date.UTC(2026, 0, (index % 7) ** 2)
 }
 
