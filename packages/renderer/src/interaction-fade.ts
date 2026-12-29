@@ -27,7 +27,24 @@ export class InteractionFade {
   /** A part that a stopped fade left half blended. */
   private unfinished: FadeRegion | null = null
 
-  constructor(private readonly durationMs: number) {}
+  constructor(readonly durationMs: number) {}
+
+  /** Whether a change is one that fades in on this page. */
+  fades(
+    surface: HTMLCanvasElement,
+    from: RenderSnapshot | null,
+    to: RenderSnapshot
+  ): boolean {
+    const view = surface.ownerDocument?.defaultView
+    return (
+      this.durationMs > 0 &&
+      from !== null &&
+      typeof view?.requestAnimationFrame === 'function' &&
+      sameFrame(from, to) &&
+      (blendsItems(from, to) || onlyInteractionChanged(from, to)) &&
+      view.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
+    )
+  }
 
   /** Whether the next change may fade. `keep` has to follow before it paints. */
   prepare(
@@ -35,15 +52,8 @@ export class InteractionFade {
     from: RenderSnapshot | null,
     to: RenderSnapshot
   ): void {
-    const view = surface.ownerDocument?.defaultView
     this.region = null
-    this.isWanted =
-      this.durationMs > 0 &&
-      from !== null &&
-      typeof view?.requestAnimationFrame === 'function' &&
-      sameFrame(from, to) &&
-      (blendsItems(from, to) || onlyInteractionChanged(from, to)) &&
-      view.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
+    this.isWanted = this.fades(surface, from, to)
     this.cancel()
   }
 

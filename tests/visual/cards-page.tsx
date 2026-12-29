@@ -17,6 +17,10 @@ declare global {
       /** The rest that comes when the camera stands still. */
       rest(): Promise<void>
       isMoving(): boolean
+      /** Paints the canvas again, whatever shows the edges now. */
+      paint(): Promise<void>
+      hover(edge: string | null): Promise<void>
+      camera(): { x: number; y: number; zoom: number }
       /** What moves instead of the canvas. */
       picture(): 'vectors' | 'pixels' | null
       /** Pixels that one picture has and the other one does not. */
@@ -131,6 +135,23 @@ void loadLargeGraphTools().then(() => {
             await new Promise((resolve) => wait(resolve, 600))
           },
           isMoving: () => resting !== undefined,
+          async paint() {
+            const renderer: unknown = ref.current!.getRenderer()
+            ;(renderer as { invalidateLayers(): void }).invalidateLayers()
+            await frames()
+          },
+          async hover(edge) {
+            const engine = ref.current!.getEngine()!
+            engine.setInteractionState({ hoveredEdgeId: edge })
+            engine.render()
+            await frames()
+            // A new look fades in.
+            await new Promise((resolve) => wait(resolve, 250))
+          },
+          camera() {
+            const { center, zoom } = ref.current!.getEngine()!.getViewport()
+            return { ...center, zoom }
+          },
           picture() {
             const frame = [
               ...document.querySelectorAll<HTMLElement>('[aria-hidden]')

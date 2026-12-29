@@ -26,16 +26,31 @@ const FRAMES_WITHOUT_PICTURE = 30
 export type PaintPicture = (
   context: CanvasRenderingContext2D,
   viewport: ViewportState,
-  ratio: number
+  ratio: number,
+  /** Another snapshot than the one to show. */
+  calm?: RenderSnapshot
 ) => void
+
+export interface TopEdges {
+  /** The last snapshot with nothing under the pointer. */
+  readonly calm: RenderSnapshot | null
+  /** Draws what covers the old look. Throws if something else changed. */
+  readonly paint: (
+    context: CanvasRenderingContext2D,
+    before: RenderSnapshot,
+    viewport: ViewportState
+  ) => void
+}
 
 export interface PictureOptions {
   /** Whether painting only the page can be better on a slow computer. */
   readonly optional?: boolean
   /** Whether two snapshots differ in nothing but the camera. */
-  readonly isSame?: (a: RenderSnapshot, b: RenderSnapshot) => boolean
+  readonly isSame?: IsSame
   /** Whether SVG can show all of it, which moves without any painting. */
   readonly vectors?: () => boolean
+  /** Whether vectors can also stay at rest, see `hold`. */
+  readonly canHold?: () => boolean
 }
 
 interface Picture {
@@ -45,10 +60,15 @@ interface Picture {
   /** A canvas, or an element around vectors. */
   readonly content: HTMLElement
   readonly viewport: ViewportState
-  readonly snapshot: RenderSnapshot
+  snapshot: RenderSnapshot
   frames: number
   /** The last one, to tell a pan from a zoom. */
   scale?: number
+  transform?: string
+  /** Edges that lie over it with another look, such as under the pointer. */
+  top?: { readonly element: SVGElement; snapshot: RenderSnapshot }
+  /** What the page shows of it, or null while it waits below the canvas. */
+  shown: RenderSnapshot | null
 }
 
 /** One bounded copy of the last exact paint, reused across camera-only frames. */
@@ -58,9 +78,13 @@ export class CanvasViewportRaster {
   private settle = false
   private picture: Picture | undefined
   private framesWithoutPicture = 0
+  /** The picture before, while it fades out over the new one. */
+  private fading: { stop(): void } | undefined
   /** The size of the canvas below a vector picture, which is empty meanwhile. */
   private emptied:
     { surface: HTMLCanvasElement; width: number; height: number } | undefined
+  /** How to draw changed edges over vectors that stay. */
+  top: TopEdges | null = null
   /** Something behind the canvas shows through, so no color may cover it. */
   backdrop: GraphBackdrop | null = null
 
@@ -139,7 +163,12 @@ export class CanvasViewportRaster {
     ratio: number,
     paint: PaintPicture,
     repaint: () => void,
-    { optional = false, vectors, isSame = sameContent }: PictureOptions = {}
+    {
+      optional = false,
+      vectors,
+      canHold,
+      isSame = sameContent
+    }: PictureOptions = {}
   ): boolean {
     const { viewport } = next
     if (
@@ -154,7 +183,7 @@ export class CanvasViewportRaster {
     const kept = this.picture
     let place =
       kept &&
-      isSame(kept.snapshot, next) &&
+      fits(kept, next, isSame) &&
       // After a zoom, its lines are thicker or thinner than what is shown.
       (kept.frame.style.display !== 'none' ||
         Math.abs(previous.viewport.zoom / kept.viewport.zoom - 1) < 0.02)
@@ -177,25 +206,146 @@ export class CanvasViewportRaster {
     }
     const picture = this.picture!
     picture.frames++
-    const { x, y, scale } = place
+    this.fading?.stop()
+    this.put(picture, next, place, true)
+    this.repaintAtRest(() => {
+      // As sharp as it gets. Asking for a frame would only take time.
+      if (this.shown && picture.scale === 1 && canHold?.()) {
+        this.settle = false
+        picture.content.style.willChange = ''
+      } else repaint()
+    }, PICTURE_REST_DELAY_MS)
+    return true
+  }
+
+  /** What vectors on the page show, also at rest. */
+  get shown(): RenderSnapshot | null {
+    const { picture } = this
+    return picture && !isCanvas(picture.content) ? picture.shown : null
+  }
+
+  /**
+   * Lets vectors stay on the page while the camera rests. They are as sharp as
+   * the canvas then, which would need a complete paint. False if the canvas has
+   * to show the next snapshot.
+   */
+  hold(
+    next: RenderSnapshot,
+    paint: PaintPicture,
+    isSame: IsSame,
+    /** 0 if the change should be there at once. */
+    fadeMs: number
+  ): boolean {
+    const { picture, shown } = this
+    if (!picture || !shown || recordedCanvases.has(picture.surface))
+      return false
+    const { settle } = this
+    const isStill = sameCamera(shown.viewport, next.viewport)
+    const canChange = onlyInteraction(shown, next)
+    const isKept =
+      fits(picture, next, isSame, fadeMs) ||
+      (canChange && this.drawTop(picture, next, fadeMs))
+    if (!isStill && !settle) {
+      // The next frame of a move.
+      if (isKept) picture.shown = { ...next, viewport: shown.viewport }
+      return false
+    }
+    if (!isKept && !canChange) return false
+    let place = isKept ? placeOf(picture, next.viewport) : undefined
+    // Lines and dashes have the width of the page only without a zoom.
+    if (place?.scale !== 1) {
+      const canFade = fadeMs > 0 && place === undefined
+      const drawn = this.drawPicture(picture.surface, next, paint, canFade)
+      if (!drawn) return false
+      this.picture = drawn
+      place = placeOf(drawn, next.viewport)
+      if (!place) return false
+      if (canFade) this.fadeOut(picture, fadeMs)
+    }
+    if (this.timer !== undefined && this.settle) clearTimeout(this.timer)
+    this.settle = false
+    this.put(this.picture!, next, place, false)
+    return true
+  }
+
+  private drawTop(
+    picture: Picture,
+    next: RenderSnapshot,
+    fadeMs: number
+  ): boolean {
+    const { surface, viewport, snapshot } = picture
+    const element = this.topOf(surface, snapshot, viewport)
+    if (!element) return false
+    dropTop(picture, fadeMs)
+    addTop(picture, element, next)
+    if (fadeMs > 0) fade(element, [0, 1], fadeMs)
+    return true
+  }
+
+  /** The edges that cover those of an earlier snapshot, if that is enough. */
+  private topOf(
+    surface: HTMLCanvasElement,
+    before: RenderSnapshot,
+    viewport: ViewportState
+  ): SVGElement | undefined {
+    const measure = surface.getContext('2d')
+    const { top } = this
+    if (!top || !measure) return undefined
+    const element = drawVectors(surface.ownerDocument, measure, (context) =>
+      top.paint(context, before, viewport)
+    )
+    if (element) sizeOf(element, viewport)
+    return element
+  }
+
+  private fadeOut({ frame, content }: Picture, duration: number): void {
+    this.fading?.stop()
+    content.style.willChange = ''
+    // It lies over the new one, which comes after the canvas.
+    this.picture!.frame.after(frame)
+    fade(frame, [1, 0], duration)
+    const timer = setTimeout(() => this.fading?.stop(), duration)
+    this.fading = {
+      stop: () => {
+        clearTimeout(timer)
+        frame.remove()
+        this.fading = undefined
+      }
+    }
+  }
+
+  private put(
+    picture: Picture,
+    next: RenderSnapshot,
+    { x, y, scale }: { x: number; y: number; scale: number },
+    isMoving: boolean
+  ): void {
     const { style } = picture.content
-    style.transform = `matrix(${scale},0,0,${scale},${x},${y})`
+    const transform = `matrix(${scale},0,0,${scale},${x},${y})`
+    // Even the same value would cost the browser a look at the whole page.
+    if (picture.transform !== transform)
+      style.transform = picture.transform = transform
     // Then the browser only moves its layer. It would not sharpen one in a zoom.
-    const layer = picture.scale === scale ? 'transform' : ''
+    const layer = isMoving && picture.scale === scale ? 'transform' : ''
     if (style.willChange !== layer) style.willChange = layer
     picture.scale = scale
+    picture.shown = next
     this.show(picture)
-    this.repaintAtRest(repaint, PICTURE_REST_DELAY_MS)
-    return true
   }
 
   /** The browser copies a canvas for each frame, even one that nobody sees. */
   private show({ surface, frame, content }: Picture): void {
     if (frame.style.display === 'none') frame.style.display = ''
     if (!frame.parentNode) surface.after(frame)
-    // Still there for the pointer.
-    surface.style.opacity = '0'
-    if (this.emptied || isCanvas(content)) return
+    if (isCanvas(content)) {
+      // Still there for the pointer.
+      surface.style.opacity = '0'
+      return
+    }
+    if (this.emptied) return
+    // The page below gets the pointer then. A canvas that is there without being
+    // seen would keep the browser from drawing cards and edges in one go.
+    surface.style.visibility = 'hidden'
     const { width, height } = surface
     this.emptied = { surface, width, height }
     surface.width = surface.height = 1
@@ -206,13 +356,16 @@ export class CanvasViewportRaster {
     const { surface, width, height } = this.emptied
     surface.width = width
     surface.height = height
+    surface.style.visibility = ''
     this.emptied = undefined
   }
 
   private drawPicture(
     surface: HTMLCanvasElement,
     next: RenderSnapshot,
-    paint: PaintPicture
+    paint: PaintPicture,
+    /** The old one stays on the page. */
+    keepOld = false
   ): Picture | undefined {
     const { ownerDocument } = surface
     const measure = surface.getContext('2d')
@@ -227,37 +380,48 @@ export class CanvasViewportRaster {
       width: Math.ceil(viewport.width * (1 + 2 * margin)),
       height: Math.ceil(viewport.height * (1 + 2 * margin))
     }
+    // Without the edge under the pointer, which soon looks like others again.
+    const calm = this.top?.calm
+    const top = calm && calm !== next && this.topOf(surface, calm, wide)
     const vectors = drawVectors(ownerDocument, measure, (context) =>
-      paint(context, wide, 1)
+      paint(context, wide, 1, top ? calm : undefined)
     )
     if (!vectors) return undefined
-    vectors.setAttribute('width', `${wide.width}`)
-    vectors.setAttribute('height', `${wide.height}`)
-    // Nothing of what the page sets for its own drawings.
-    vectors.style.all = 'initial'
-    vectors.style.display = 'block'
+    sizeOf(vectors, wide)
     // The browser moves a box without looking at the styles of the shapes.
     const content = ownerDocument.createElement('div')
     Object.assign(content.style, PLACE, { background: this.colorBehind(next) })
     content.append(vectors)
-    return this.framed(surface, content, next, wide)
+    const base = top ? calm : next
+    const picture = this.framed(surface, content, base, wide, keepOld)
+    if (top) addTop(picture, top, next)
+    return picture
   }
 
   private framed(
     surface: HTMLCanvasElement,
     content: Picture['content'],
     snapshot: RenderSnapshot,
-    viewport: ViewportState
+    viewport: ViewportState,
+    keepOld = false
   ): Picture {
     const old = this.picture
     if (old?.content === content)
       return { ...old, snapshot, viewport, frames: 0 }
-    old?.frame.remove()
+    if (!keepOld) old?.frame.remove()
     const frame = createFrame(surface.ownerDocument)
     // Style sheets of the page do not reach the shapes there.
     const isVector = !isCanvas(content)
     ;(isVector ? frame.attachShadow({ mode: 'open' }) : frame).append(content)
-    return { surface, frame, content, viewport, snapshot, frames: 0 }
+    return {
+      surface,
+      frame,
+      content,
+      viewport,
+      snapshot,
+      frames: 0,
+      shown: null
+    }
   }
 
   private paintPicture(
@@ -317,6 +481,7 @@ export class CanvasViewportRaster {
     const { picture } = this
     if (!picture || isCanvas(picture.content)) return this.clear()
     this.stop()
+    picture.shown = null
     picture.frame.style.display = 'none'
     picture.surface.style.opacity = ''
   }
@@ -325,6 +490,7 @@ export class CanvasViewportRaster {
     if (this.timer !== undefined) clearTimeout(this.timer)
     this.timer = undefined
     this.settle = false
+    this.fading?.stop()
     this.fillSurface()
     if (this.bitmap) this.bitmap.width = this.bitmap.height = 0
     this.bitmap = undefined
@@ -362,6 +528,71 @@ function sameCamera(a: ViewportState, b: ViewportState): boolean {
   return (
     a.zoom === b.zoom && a.center.x === b.center.x && a.center.y === b.center.y
   )
+}
+
+/** Moved, new and removed items need the canvas, which is faster at them. */
+const onlyInteraction = (a: RenderSnapshot, b: RenderSnapshot): boolean =>
+  a.interaction !== b.interaction &&
+  a.nodes.length === b.nodes.length &&
+  a.edges.length === b.edges.length &&
+  // The engine makes a new one for each frame.
+  JSON.stringify(a.theme) === JSON.stringify(b.theme)
+
+type IsSame = (a: RenderSnapshot, b: RenderSnapshot) => boolean
+
+/** Whether vectors on the page or below the canvas show a snapshot. */
+function fits(
+  picture: Picture,
+  next: RenderSnapshot,
+  isSame: IsSame,
+  fadeMs = 0
+): boolean {
+  if (picture.top && isSame(picture.top.snapshot, next)) {
+    picture.top.snapshot = next
+    return true
+  }
+  if (!isSame(picture.snapshot, next)) return false
+  // Later ones are compared faster with a recent one.
+  picture.snapshot = next
+  dropTop(picture, fadeMs)
+  return true
+}
+
+function addTop(
+  picture: Picture,
+  element: SVGElement,
+  snapshot: RenderSnapshot
+): void {
+  Object.assign(element.style, { position: 'absolute', left: '0', top: '0' })
+  picture.top = { element, snapshot }
+  picture.content.append(element)
+}
+
+function dropTop(picture: Picture, fadeMs: number): void {
+  const element = picture.top?.element
+  picture.top = undefined
+  if (!element) return
+  if (fadeMs === 0) return element.remove()
+  fade(element, [1, 0], fadeMs)
+  setTimeout(() => element.remove(), fadeMs)
+}
+
+/** The browser does this without the main thread. */
+function fade(element: Element, opacity: number[], duration: number): void {
+  element.animate?.({ opacity }, { duration, easing: 'ease-out', fill: 'both' })
+}
+
+function sizeOf(
+  vectors: SVGElement,
+  { width, height }: { width: number; height: number }
+): void {
+  vectors.setAttribute('width', `${width}`)
+  vectors.setAttribute('height', `${height}`)
+  // Nothing of what the page sets for its own drawings.
+  vectors.style.all = 'initial'
+  vectors.style.display = 'block'
+  // Otherwise, the graph would miss the wheel and the pointer.
+  vectors.style.pointerEvents = 'none'
 }
 
 const isCanvas = (content: HTMLElement): content is HTMLCanvasElement =>

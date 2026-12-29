@@ -1,9 +1,12 @@
+import { differentEdges, differentPlaces } from './changed-places.js'
 import type { RenderNode, RenderSnapshot } from './contract.js'
 import type {
   CanvasNodeVisual,
   ResolvedCanvasVisuals
 } from './custom-visuals.js'
 import { hasNodeDecorations } from './node-decorations.js'
+import { parseOpaqueColor } from './opaque-color.js'
+import { recordChanges } from './record-changes.js'
 
 /** The drawing of a node with a card: nothing. */
 export interface CardVisual<N, E> extends CanvasNodeVisual<N, E> {
@@ -15,7 +18,7 @@ const NOT_DRAWN = new Set(['version', 'sourceVersion', 'nodes'])
 /** What a moving picture of the canvas takes from any camera. */
 const OF_THE_CAMERA = new Set(['viewport', 'displayDetail'])
 /** What a card shows itself. The canvas draws neither body nor label below it. */
-const IN_THE_CARD = new Set(['data', 'attributes', 'label'])
+const CONTENTS = new Set(['data', 'attributes', 'label'])
 /** Edges end at the box of a card, whatever its border looks like. */
 const LOOK_OF_THE_BODY = new Set([
   'fill',
@@ -23,6 +26,14 @@ const LOOK_OF_THE_BODY = new Set([
   'strokeWidth',
   'haloWidth',
   'opacity'
+])
+/** What a line can change without another shape. */
+const LOOK_OF_A_LINE = new Set([
+  'stroke',
+  'strokeWidth',
+  'opacity',
+  'haloWidth',
+  'arrow'
 ])
 
 /**
@@ -65,10 +76,48 @@ export function drawsTheSame<N, E>(
   )
 }
 
+/**
+ * Edges whose new look covers the old one, by their place, such as the one under
+ * the pointer. Drawing them on top is enough then. Null if anything else changes.
+ */
+export function coveringEdges<N, E>(
+  before: RenderSnapshot<N, E>,
+  after: RenderSnapshot<N, E>,
+  visuals: ResolvedCanvasVisuals<N, E> | null
+): readonly number[] | null {
+  if (!drawsTheSame({ ...before, edges: after.edges }, after, visuals, true))
+    return null
+  const nodes = differentPlaces(before.nodes, after.nodes)
+  const places = nodes && differentEdges(before, after, nodes)
+  if (!places) return null
+  const old = recordChanges(before.edges),
+    now = recordChanges(after.edges)
+  const covering: number[] = []
+  for (const place of places) {
+    const a = old.changed.get(place) ?? old.base[place],
+      b = now.changed.get(place) ?? now.base[place]
+    if (isSame(a, b, CONTENTS, 3)) continue
+    if (
+      !isSame({ ...a, style: null }, { ...b, style: null }, CONTENTS, 2) ||
+      !isSame(a.style, b.style, LOOK_OF_A_LINE, 2) ||
+      b.style.opacity !== 1 ||
+      !parseOpaqueColor(b.style.stroke) ||
+      b.style.strokeWidth < a.style.strokeWidth ||
+      (b.style.haloWidth ?? 0) < (a.style.haloWidth ?? 0) ||
+      (b.style.arrow?.size ?? 0) < (a.style.arrow?.size ?? 0)
+    )
+      return null
+    covering.push(place)
+  }
+  const { raised } = now
+  // Raised ones in their order, above all others.
+  return covering.sort((a, b) => raised.indexOf(a) - raised.indexOf(b))
+}
+
 const known = new WeakMap<object, boolean>()
 
 /** Asked in each frame of a move, for a list that stays the same then. */
-function hasNames(labels: RenderSnapshot['labels']): boolean {
+export function hasNames(labels: RenderSnapshot['labels']): boolean {
   let result = known.get(labels)
   if (result === undefined) {
     result = labels.some(({ style }) => style.visible)
@@ -90,12 +139,7 @@ const isSameCard = <N, E>(
   visuals: ResolvedCanvasVisuals<N, E> | null
 ): boolean =>
   isCard(visuals, before.key) &&
-  isSame(
-    { ...before, style: null },
-    { ...after, style: null },
-    IN_THE_CARD,
-    2
-  ) &&
+  isSame({ ...before, style: null }, { ...after, style: null }, CONTENTS, 2) &&
   isSame(
     before.style,
     after.style,

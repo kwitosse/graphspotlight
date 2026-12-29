@@ -11,7 +11,9 @@ export { changedArea } from './repaint-area.js'
 export { keepRecords } from './kept-records.js'
 export { createCameraScene } from './camera-scene.js'
 export {
+  coveringEdges,
   drawsTheSame,
+  hasNames,
   isCard,
   onlyCardContentsChanged
 } from './card-contents.js'

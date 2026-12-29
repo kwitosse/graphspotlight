@@ -66,12 +66,22 @@ for (const [deviceScaleFactor, edges] of [
         const moving = await screenshot(page)
         await page.evaluate(() => window.cards.rest())
         expect(await page.evaluate(() => window.cards.isMoving())).toBe(false)
+        // The canvas itself chooses where names have room.
+        expect(await page.evaluate(() => window.cards.picture())).toBe(
+          edges === 'rich' ? null : 'vectors'
+        )
+        const resting = await screenshot(page)
+        await page.evaluate(() => window.cards.paint())
         expect(await page.evaluate(() => window.cards.picture())).toBe(null)
         const still = await screenshot(page)
-        const wrong = await page.evaluate(
-          ([a, b]) => window.cards.compare(a, b),
-          [moving, still]
+        const [wrong, wrongAtRest] = await page.evaluate(
+          async ([a, b, c]) => [
+            await window.cards.compare(a, c),
+            await window.cards.compare(b, c)
+          ],
+          [moving, resting, still]
         )
+        expect(wrongAtRest).toBeLessThanOrEqual(60)
         // A gap of one missing edge has several hundred. Thick lines and names
         // are smoothed a little differently in vectors.
         expect(wrong).toBeLessThanOrEqual(
@@ -81,3 +91,58 @@ for (const [deviceScaleFactor, edges] of [
     })
   })
 }
+
+test.describe('edges that stay vectors after a move', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setContent(
+      '<style>body{margin:0}#root{width:640px;height:480px;overflow:hidden}</style><div id="root"></div>'
+    )
+    await page.addScriptTag({ content: script })
+    await page.waitForFunction(() => window.cards)
+    await page.evaluate(() => window.cards.look(3, 2, 1))
+    await page.evaluate(() => window.cards.look(20, 10, 1))
+    await page.evaluate(() => window.cards.rest())
+  })
+
+  test('show the edge under the pointer like the canvas', async ({ page }) => {
+    for (const edge of ['e250', 'e251', null, 'e230']) {
+      await page.evaluate((edge) => window.cards.hover(edge), edge)
+      expect(await page.evaluate(() => window.cards.picture())).toBe('vectors')
+      const vectors = await screenshot(page)
+      await page.evaluate(() => window.cards.paint())
+      expect(await page.evaluate(() => window.cards.picture())).toBe(null)
+      expect(
+        await page.evaluate(([a, b]) => window.cards.compare(a, b), [
+          vectors,
+          await screenshot(page)
+        ] as const)
+      ).toBeLessThanOrEqual(60)
+      // The next move starts with an edge under the pointer.
+      await page.evaluate(() => window.cards.look(25, 10, 1))
+      await page.evaluate(() => window.cards.look(20, 10, 1))
+      await page.evaluate(() => window.cards.rest())
+    }
+  })
+
+  test('let the wheel and the pointer through', async ({ page }) => {
+    // Between two cards, during and after a move.
+    await page.mouse.move(320, 3)
+    let { zoom } = await page.evaluate(() => window.cards.camera())
+    for (let turn = 0; turn < 4; turn++) {
+      await page.mouse.wheel(0, 30)
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(resolve))
+      )
+      await page.waitForTimeout(50)
+      const next = await page.evaluate(() => window.cards.camera())
+      expect(next.zoom).toBeLessThan(zoom)
+      zoom = next.zoom
+    }
+    const before = await page.evaluate(() => window.cards.camera())
+    await page.mouse.down()
+    await page.mouse.move(380, 23, { steps: 4 })
+    await page.mouse.up()
+    const after = await page.evaluate(() => window.cards.camera())
+    expect((before.x - after.x) * zoom).toBeCloseTo(60, 0)
+  })
+})

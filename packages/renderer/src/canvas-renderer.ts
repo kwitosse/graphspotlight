@@ -81,7 +81,7 @@ import {
   freezeRenderSnapshot,
   isPreparedRenderSnapshot
 } from './immutable-snapshot.js'
-import type { CanvasViewportRaster } from './viewport-raster.js'
+import type { CanvasViewportRaster, PaintPicture } from './viewport-raster.js'
 import {
   createSpatialScene,
   MIN_NODE_HIT_SIZE,
@@ -246,6 +246,8 @@ export class SlimCanvasGraphRenderer<
   private drawings = 0
   private viewportRaster: CanvasViewportRaster | undefined
   private readonly interactionFade: InteractionFade
+  /** The last one with nothing under the pointer. */
+  private calmSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   /** What the canvas shows, or fades to, until the next paint or resize. */
   private shownSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   /** Something besides the snapshot changed, such as a loaded image. */
@@ -498,7 +500,7 @@ export class SlimCanvasGraphRenderer<
   unmount(): void {
     this.cancelLabelRetry()
     this.interactionFade.clear()
-    this.shownSnapshot = null
+    this.shownSnapshot = this.calmSnapshot = null
     this.retryingLabels = false
     this.viewportRaster?.clear()
     this.invalidationVersion++
@@ -607,6 +609,9 @@ export class SlimCanvasGraphRenderer<
     this.assertActive()
     const capability = this.frame
     this.lastSnapshot = snapshot
+    const { hoveredNodeId, hoveredEdgeId } = snapshot.interaction
+    if (hoveredNodeId === null && hoveredEdgeId === null)
+      this.calmSnapshot = snapshot
     const kept = this.lastNativePaint
     if (
       kept?.visuals &&
@@ -669,37 +674,77 @@ export class SlimCanvasGraphRenderer<
         // Nothing changed, so the picture can wait for the next move.
         this.repaintAll = repaintAll
       }
+      const paintPicture: PaintPicture = (
+        target,
+        viewport,
+        pixels,
+        shown = snapshot
+      ) =>
+        void this.paintSnapshot(
+          target,
+          freezeRenderSnapshot({
+            ...(shown as typeof snapshot),
+            viewport
+          }),
+          { ratio: pixels, metrics, moveEdges: true }
+        )
+      const isSame = (before: RenderSnapshot, after: RenderSnapshot) =>
+        largeGraphTools()!.drawsTheSame(
+          before as typeof snapshot,
+          after as typeof snapshot,
+          drawn.visuals,
+          true
+        )
+      const vectors = () =>
+        hasCards &&
+        !this.backdrop &&
+        snapshot.edges.length <= MAX_VECTOR_EDGES &&
+        !this.visuals.drawsEdges() &&
+        onlyCards(drawn.visuals)
+      // The canvas chooses the names for the page alone.
+      if (raster)
+        raster.top = {
+          calm: this.calmSnapshot,
+          paint: (target, before, viewport) =>
+            this.paintCoveringEdges(
+              target,
+              before as typeof snapshot,
+              freezeRenderSnapshot({ ...snapshot, viewport }),
+              drawn.visuals
+            )
+        }
+      const canHold = () => !largeGraphTools()!.hasNames(snapshot.labels)
+      const held = this.repaintAll ? null : (raster?.shown ?? null)
+      if (
+        held &&
+        vectors() &&
+        canHold() &&
+        raster!.hold(
+          snapshot,
+          paintPicture,
+          isSame,
+          this.interactionFade.fades(surface, held, snapshot)
+            ? this.interactionFade.durationMs
+            : 0
+        )
+      ) {
+        this.layers.drawHtml(snapshot)
+        return
+      }
       if (
         hasCards || drawn.wantsMargin
           ? raster?.move(
               surface,
-              drawn.snapshot,
+              raster.shown ?? drawn.snapshot,
               snapshot,
               ratio,
-              (target, viewport, pixels) =>
-                this.paintSnapshot(
-                  target,
-                  freezeRenderSnapshot({ ...snapshot, viewport }),
-                  { ratio: pixels, metrics, moveEdges: true }
-                ),
+              paintPicture,
               repaint,
               {
                 optional: drawn.wantsMargin,
-                ...(hasCards && {
-                  isSame: (before, after) =>
-                    largeGraphTools()!.drawsTheSame(
-                      before as typeof snapshot,
-                      after as typeof snapshot,
-                      drawn.visuals,
-                      true
-                    )
-                }),
-                vectors: () =>
-                  hasCards &&
-                  !this.backdrop &&
-                  snapshot.edges.length <= MAX_VECTOR_EDGES &&
-                  !this.visuals.drawsEdges() &&
-                  onlyCards(drawn.visuals)
+                ...(hasCards && { isSame }),
+                vectors,
+                canHold
               }
             )
           : raster?.preview(
@@ -1154,6 +1199,31 @@ export class SlimCanvasGraphRenderer<
     } finally {
       page.restore()
     }
+  }
+
+  private paintCoveringEdges(
+    context: CanvasRenderingContext2D,
+    before: RenderSnapshot<NodeData, EdgeData>,
+    after: RenderSnapshot<NodeData, EdgeData>,
+    visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
+  ): void {
+    const tools = largeGraphTools()!
+    const strokeWidthOf = (width: number) =>
+      this.nativeStrokeWidth(width, after.viewport.zoom)
+    const places = tools.coveringEdges(before, after, visuals)
+    const moved = places && this.cameraScene?.move(after, strokeWidthOf)
+    if (!moved) throw new Error('This change needs a new picture.')
+    const painter = new CanvasItemPainter(context)
+    tools.drawMovedEdges(
+      painter,
+      after,
+      moved,
+      after.displayDetail?.arrows ?? true,
+      strokeWidthOf,
+      null,
+      places
+    )
+    painter.end()
   }
 
   getLabelPlacements(): LabelPlacementReport | null {
