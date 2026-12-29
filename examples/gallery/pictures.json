@@ -33,9 +33,34 @@
   ],
   "tools": [
     {
+      "story": "react-building-blocks--open-neighbors",
+      "title": "Open the neighbors of a node",
+      "text": "Load more from a node. Everything else stays in its place.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--group-picker",
+      "title": "Group by a field",
+      "text": "Choose what belongs together, such as a team or a place.",
+      "chapter": "groups"
+    },
+    {
+      "story": "react-building-blocks--analysis",
+      "title": "Ask the graph a question",
+      "text": "Find who connects the others or what must not fail.",
+      "chapter": "analysis"
+    },
+    {
+      "story": "react-building-blocks--changes",
+      "title": "What changed since last time",
+      "text": "New, removed and changed parts, one after the other.",
+      "chapter": "analysis"
+    },
+    {
       "story": "react-building-blocks--table",
       "title": "A table next to the graph",
-      "text": "Sort and select rows. The graph follows, and the other way round."
+      "text": "Sort and select rows. The graph follows, and the other way round.",
+      "chapter": "interaction"
     },
     {
       "story": "connect-villages--connect-all-villages",
@@ -51,11 +76,6 @@
       "story": "festival--mark-and-measure",
       "title": "Areas and distances",
       "text": "Mark a part of the graph and measure how far apart two nodes are."
-    },
-    {
-      "story": "lane-editing--plan-a-cafe",
-      "title": "Rows and columns to edit",
-      "text": "Move, resize and rename lanes, and drag nodes between them."
     },
     {
       "story": "video--save-a-video",

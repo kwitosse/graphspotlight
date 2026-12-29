@@ -50,11 +50,27 @@ const css = `
 // Window widths. A smaller window shows larger nodes and names.
 const widths = {
   'chord-diagram--who-moves-where': 560,
-  'lane-editing--plan-a-cafe': 760,
   'orthogonal-layout--shop-tables': 760,
+  'react-building-blocks--analysis': 860,
+  'react-building-blocks--changes': 900,
+  'react-building-blocks--group-picker': 900,
+  'react-building-blocks--open-neighbors': 760,
   'react-building-blocks--table': 960,
   'sankey-diagram--follow-the-money': 860,
   'treemap-layout--phone-storage': 900
+}
+
+// What people do first in a story, before its graph fills the window.
+const steps = {
+  'react-building-blocks--analysis': async () => {},
+  'react-building-blocks--changes': async () => {},
+  'react-building-blocks--group-picker': (page) =>
+    page
+      .locator('select', { hasText: 'Team' })
+      .first()
+      .selectOption({ label: 'Team' }),
+  'react-building-blocks--open-neighbors': (page) =>
+    page.getByRole('button', { name: 'What did Ben write?' }).click()
 }
 
 const browser = await chromium.launch({
@@ -85,6 +101,30 @@ for (const story of ids.length ? ids : stories)
       await page.locator('canvas').first().waitFor()
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(2500)
+      if (steps[story]) {
+        await steps[story](page)
+        await page.waitForTimeout(1500)
+        await page
+          .locator('canvas')
+          .first()
+          .evaluate((canvas) => {
+            let graph = canvas.parentElement
+            while (
+              !graph.style.height.endsWith('00px') &&
+              !/[24]0px$/.test(graph.style.height)
+            )
+              graph = graph.parentElement
+            graph.style.cssText +=
+              ';position:fixed;inset:0;z-index:9;height:100vh;background:Canvas'
+          })
+        await page.waitForTimeout(500)
+        await page
+          .getByRole('button', { name: 'Show whole graph' })
+          .first()
+          .click()
+        await page.mouse.move(0, 0)
+        await page.waitForTimeout(1000)
+      }
       // This story has text around its table: scroll its first view into the
       // middle and hide the rest.
       if (story === 'react-building-blocks--table')

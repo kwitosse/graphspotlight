@@ -569,6 +569,10 @@ test('the search also finds examples that are only in the Storybook', async ({
   await expect(page.locator('.empty-state')).toBeHidden()
   await search.fill('')
   await expect(stories).toBeHidden()
+  await search.fill('changed last time')
+  await expect(
+    stories.getByRole('link', { name: 'What changed since last time' })
+  ).toBeVisible()
   await search.fill('sankey')
   await link.click()
   await expect(
@@ -581,9 +585,12 @@ test('pictures of diagrams and tools fit their mode and step aside for a search'
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/gallery/')
-  for (const id of ['diagrams', 'tools']) {
+  for (const [id, pictures] of [
+    ['diagrams', 6],
+    ['tools', 9]
+  ] as const) {
     const section = page.locator('#' + id)
-    await expect(section.getByRole('article')).toHaveCount(6)
+    await expect(section.getByRole('article')).toHaveCount(pictures)
     const picture = section.locator('.shot img:visible').first()
     await picture.scrollIntoViewIfNeeded()
     await expect(picture).toHaveAttribute('src', /-dark/)

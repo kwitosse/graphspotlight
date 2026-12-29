@@ -101,7 +101,9 @@ Continue with the [React guide](docs/getting-started/react.md) or the
   framework. Bindings for Vue, Svelte and Angular are experimental.
 
 In this repository and not on npm yet: Sankey and chord diagrams, org charts and
-family trees, a [table next to the graph](docs/guides/explore.md#table-next-to-the-graph), video export
+family trees, a [table next to the graph](docs/guides/explore.md#table-next-to-the-graph),
+[controls](docs/guides/explore.md) to open neighbors, group by a field, ask questions
+about the graph and compare two versions, video export
 and [pictures on a server](docs/guides/server-images.md) without a browser. They come
 with the next version.
 

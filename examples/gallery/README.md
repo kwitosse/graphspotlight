@@ -53,7 +53,8 @@ They end up in `pictures/<story>-light.webp` and `pictures/<story>-dark.webp`
 small.
 
 The search on the page also finds every example in
-`apps/storybook/content/showcase/`. Nothing has to be added for that.
+`apps/storybook/content/showcase/`. Nothing has to be added for that. For a story
+that is not listed there, set its `chapter` in `pictures.json`.
 
 ## Add an example
 

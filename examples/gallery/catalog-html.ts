@@ -220,8 +220,14 @@ function pictureGrid(
 }
 
 // The search shows these below the examples. Without a search they stay hidden.
+// A picture names its chapter when its story is not in the content folder.
 function storyList(): string {
-  return readStories()
+  const tools = pictures.tools.flatMap(({ story, title, text, chapter }) =>
+    chapter
+      ? [{ id: story, title, description: text, search: '', chapter }]
+      : []
+  )
+  return [...tools, ...readStories()]
     .map(
       ({ id, title, description, search, chapter }) =>
         `<li data-story="${escapeHtml(id)}" data-task="${chapter}" data-keywords="${escapeHtml(search ?? '')}"><a href="${storyHref(id)}">${escapeHtml(title)}</a><span>${escapeHtml(description)}</span></li>`
