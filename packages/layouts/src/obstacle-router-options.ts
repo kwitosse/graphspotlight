@@ -32,9 +32,10 @@ export interface ObstacleRouterOptions {
   readonly sharedLines?: SharedLines
   /**
    * `orthogonal` draws right angles. `curved` draws straight lines where nothing
-   * is in the way, and soft curves around nodes. Default: `orthogonal`.
+   * is in the way, and soft curves around nodes. `octilinear` replaces corners
+   * by lines at 45 degrees where there is room. Default: `orthogonal`.
    */
-  readonly lines?: 'orthogonal' | 'curved'
+  readonly lines?: 'orthogonal' | 'curved' | 'octilinear'
   readonly clearance?: number
   readonly laneSpacing?: number
   readonly maxGridPoints?: number

@@ -22,6 +22,9 @@ interface Entry {
   readonly owner?: object
 }
 
+/** Engines whose nodes keep their sizes in a new graph. */
+export const keptMeasurements = new WeakSet<object>()
+
 /** Internal atomic runtime measurements; never touches source graph records. */
 export class NodeMeasurementRegistry {
   private entries = new Map<string, Entry>()

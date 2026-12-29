@@ -649,6 +649,8 @@ const layout = createHierarchicalLayout({ edgeRouting: 'orthogonal' })
 All edges then run with right angles, and edges from or to the same node share a
 line until they branch off. Edges without a direction and edges in a cycle work
 too. The default `'direct'` draws a straight line where no node is in the way.
+`'octilinear'` does the same as `'orthogonal'`, with lines at 45 degrees instead of
+corners.
 
 If your graph has no main direction, see
 [right angles without a direction](#right-angles-without-a-direction).

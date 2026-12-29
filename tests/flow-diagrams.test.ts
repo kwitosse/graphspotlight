@@ -647,7 +647,10 @@ describe('flow visuals', () => {
     const marksWith = (options: Partial<FlowVisualOptions<Amount>>) =>
       edgeOf(createFlowVisuals<Amount>({ layout, ...options }), scene, 'a>b')
         .marks
-    const { stroke } = scene.edges[0]!.style
+    // The selected band is painted last.
+    const [line, band] = scene.edges
+    expect([line!.id, band!.id]).toEqual(['b>c', 'a>b'])
+    const { stroke } = band!.style
     expect(
       marksWith({ color: 'edge' }).some(({ fill }) => fill === stroke)
     ).toBe(true)
@@ -662,7 +665,7 @@ describe('flow visuals', () => {
     })
     // An edge without an amount stays a line.
     const visuals: FlowVisuals<Amount> = createFlowVisuals({ layout })
-    expect(visuals.edge(scene.edges[1]!, scene)).toBeNull()
+    expect(visuals.edge(line!, scene)).toBeNull()
     expect(visuals.node(scene.nodes[0]!)).toBeNull()
     expect(() => createFlowVisuals({ layout, opacity: 2 })).toThrow('opacity')
     engine.destroy()

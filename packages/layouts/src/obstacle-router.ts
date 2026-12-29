@@ -79,8 +79,8 @@ export class ObstacleRouter<
 
   constructor(options: ObstacleRouterOptions = {}) {
     const { lines, sharedLines } = options
-    if (![undefined, 'orthogonal', 'curved'].includes(lines))
-      throw new TypeError('lines must be orthogonal or curved.')
+    if (![undefined, 'orthogonal', 'curved', 'octilinear'].includes(lines))
+      throw new TypeError('lines must be orthogonal, curved or octilinear.')
     this.given = {
       ...options,
       ...(sharedLines && {
@@ -239,7 +239,9 @@ export class ObstacleRouter<
         await attemptRoute(job, budget, () => {
           const { points } = cached.route
           const fits =
-            this.options.lines === 'curved' ? isClearPath : validRoute
+            (this.options.lines ?? 'orthogonal') === 'orthogonal'
+              ? validRoute
+              : isClearPath
           if (!fits(points, source, target, index, budget)) return
           job.route = cached.route
           job.status = 'reused'

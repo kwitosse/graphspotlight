@@ -563,7 +563,7 @@ export class SvgPainter {
         text,
         Number(line.attributes.x ?? a.x ?? 0),
         Number(line.attributes.y ?? a.y ?? 0),
-        style,
+        inherit(style, line.attributes),
         alpha
       )
     }

@@ -1,6 +1,7 @@
 /** Apart from the scenes, because the test runner cannot load the packages. */
 export const EXPORT_SCENE_NAMES = [
   'labels',
+  'label-parts',
   'decorations',
   'lines',
   'overview',

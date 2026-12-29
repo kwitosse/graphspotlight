@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GraphLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 import {
   Graph,
   GraphContextMenu,
@@ -140,51 +141,175 @@ describe('renderNode', () => {
     expect(card('Orders').style.visibility).toBe('visible')
   })
 
-  it('adds the cards of a large graph in small steps while the camera moves', async () => {
+  describe('in a large graph', () => {
     // 40 columns that are 100 apart, so that a view of 800 shows a part of them.
-    const nodes = Array.from({ length: 400 }, (_, i) => ({
-      id: `n${i}`,
-      label: `n${i}`,
-      position: { x: (i % 40) * 100, y: Math.floor(i / 40) * 100 }
-    }))
-    await render({
-      graph: { nodes, edges: [] },
-      layout: null,
-      defaultViewport: { center: { x: 400, y: 450 }, zoom: 1 },
-      renderNode: ({ label }) => label
-    })
+    const gridOf = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: `n${i}`,
+        label: `n${i}`,
+        position: { x: (i % 40) * 100, y: Math.floor(i / 40) * 100 }
+      }))
+    const show = (nodes: ReturnType<typeof gridOf>) =>
+      render({
+        graph: { nodes, edges: [] },
+        layout: null,
+        graphUpdatePolicy: 'preserve',
+        defaultViewport: { center: { x: 400, y: 450 }, zoom: 1 },
+        renderNode: ({ label }) => label
+      })
     const shown = () => new Set(cards().map(({ textContent }) => textContent))
-    const before = shown()
-    expect(before.size).toBeGreaterThan(50)
-    expect(before.size).toBeLessThan(200)
-    // The steps at rest wait until the test asks for them.
-    const waiting: (() => void)[] = []
+    const visible = () =>
+      new Set(
+        cards()
+          .filter(({ style }) => style.visibility === 'visible')
+          .map(({ textContent }) => textContent)
+      )
     const { setTimeout: wait } = globalThis
-    vi.stubGlobal('setTimeout', (callback: () => void, delay?: number) =>
-      delay === 32 ? waiting.push(callback) : wait(callback, delay)
-    )
+    let waiting: (() => void)[]
     const pan = (x: number) =>
       act(async () => {
         ref.current!.setViewport({ center: { x, y: 450 } })
         await new Promise((resolve) => wait(resolve, 60))
       })
-    await pan(700)
-    const moving = shown()
-    const added = [...moving].filter((id) => !before.has(id))
-    expect(added.length).toBeGreaterThan(0)
-    // At most two frames.
-    expect(added.length).toBeLessThanOrEqual(8)
-    // The others go at rest, when nobody waits for a frame.
-    expect([...before].filter((id) => !moving.has(id))).toEqual([])
-    for (let steps = 0; waiting.length > 0 && steps < 20; steps++)
-      await act(async () => waiting.splice(0).at(-1)!())
-    expect(waiting).toEqual([])
-    expect(shown().has('n173')).toBe(true)
-    expect(shown().has('n160')).toBe(false)
-    // A jump shows everything at once.
-    await pan(3500)
-    expect(shown().has('n195')).toBe(true)
-    expect(shown().has('n170')).toBe(false)
+    const rest = async (most: number) => {
+      let steps = 0
+      for (; waiting.length > 0 && steps < most; steps++)
+        await act(async () => waiting.splice(0).at(-1)!())
+      return steps
+    }
+
+    beforeEach(async () => {
+      await loadLargeGraphTools()
+      // The steps at rest wait until the test asks for them.
+      waiting = []
+      vi.stubGlobal('setTimeout', (callback: () => void, delay?: number) =>
+        delay === 32 ? waiting.push(callback) : wait(callback, delay)
+      )
+    })
+
+    it('adds cards in small steps while the camera moves and keeps them', async () => {
+      await show(gridOf(400))
+      const before = shown()
+      expect(before.size).toBeGreaterThan(50)
+      expect(before.size).toBeLessThan(200)
+      await pan(700)
+      const moving = shown()
+      const added = [...moving].filter((id) => !before.has(id))
+      expect(added.length).toBeGreaterThan(0)
+      // At most two frames.
+      expect(added.length).toBeLessThanOrEqual(8)
+      await rest(1)
+      expect(shown().size).toBeGreaterThan(moving.size)
+      await rest(40)
+      expect(waiting).toEqual([])
+      // Way back, no card has to be built again.
+      expect([...before].filter((id) => !shown().has(id))).toEqual([])
+      // Cards come before the camera gets there, but not from far away.
+      expect(shown().has('n178')).toBe(true)
+      expect(shown().has('n195')).toBe(false)
+      // A jump shows everything at once.
+      await pan(3500)
+      expect(shown().has('n195')).toBe(true)
+      expect(shown().has('n173')).toBe(true)
+    })
+
+    it('lets cards go once there are too many', async () => {
+      const nodes = Array.from({ length: 8_000 }, (_, i) => ({
+        id: `n${i}`,
+        label: `n${i}`,
+        position: { x: (i % 200) * 35, y: Math.floor(i / 200) * 45 }
+      }))
+      await show(nodes)
+      const first = [...shown()]
+      expect(first.length).toBeGreaterThan(500)
+      await pan(5_250)
+      const all = shown().size
+      expect(all).toBeGreaterThan(1_000)
+      expect(await rest(100)).toBeGreaterThan(5)
+      expect(waiting).toEqual([])
+      expect(shown().size).toBe(1_000)
+      expect(first.some((id) => !shown().has(id))).toBe(true)
+      expect(shown().has('n2150')).toBe(true)
+    })
+
+    it('hides cards out of view when their nodes move, until they are needed', async () => {
+      const nodes = gridOf(400)
+      await show(nodes)
+      await rest(40)
+      expect(visible().has('n175')).toBe(true)
+      await show(
+        nodes.map((node) =>
+          node.id === 'n175'
+            ? { ...node, position: { x: 1_510, y: 400 } }
+            : node
+        )
+      )
+      expect(shown().has('n175')).toBe(true)
+      expect(visible().has('n175')).toBe(false)
+      expect(visible().has('n174')).toBe(true)
+      await pan(1_200)
+      expect(card('n175').style.transform).toContain('translate(1510px')
+      expect(visible().has('n175')).toBe(true)
+    })
+  })
+
+  it('paints the canvas only when it shows something else', async () => {
+    await loadLargeGraphTools()
+    let fills = 0
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(
+      () =>
+        new Proxy(
+          {},
+          {
+            get: (_, key) =>
+              key === 'measureText'
+                ? (text: string) => ({ width: text.length * 6 })
+                : key === 'fillRect'
+                  ? () => fills++
+                  : () => undefined,
+            set: () => true
+          }
+        ) as never
+    )
+    // Small graphs are read again as a whole.
+    const others = Array.from({ length: 300 }, (_, i) => ({
+      id: `other${i}`,
+      position: { x: i * 200, y: 5_000 }
+    }))
+    const show = (change: object, edgeLabel?: string) =>
+      render({
+        layout: null,
+        graphUpdatePolicy: 'preserve',
+        renderNode: ({ label, data }) =>
+          `${label} ${(data as { load?: number } | undefined)?.load}`,
+        graph: {
+          nodes: [
+            ...graph.nodes.map((node, i) => ({
+              ...node,
+              position: { x: i * 300, y: 0 },
+              ...(i === 1 && change)
+            })),
+            ...others
+          ],
+          edges: graph.edges.map((edge) => ({ ...edge, label: edgeLabel }))
+        }
+      })
+    await show({ data: { load: 1 } })
+    const count = async (change: object, edgeLabel?: string) => {
+      fills = 0
+      await show(change, edgeLabel)
+      return fills
+    }
+    expect(await count({ data: { load: 2 } })).toBe(0)
+    expect(card('Orders').textContent).toBe('Orders 2')
+    // The sizes stay known, although nothing measures an unchanged card.
+    expect(ref.current!.getEngine()!.getNodeMeasurements()).toHaveLength(303)
+    expect(
+      await count({ data: { load: 2 }, position: { x: 300, y: 90 } })
+    ).toBeGreaterThan(0)
+    expect(
+      await count({ data: { load: 3 }, position: { x: 300, y: 90 } }, 'calls')
+    ).toBeGreaterThan(0)
   })
 
   it('updates content from the state of the app without a layout', async () => {

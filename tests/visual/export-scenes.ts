@@ -21,6 +21,7 @@ import {
   createGraphAnnotations,
   createGradientEdgeVisual,
   createHeatTilesVisual,
+  createLabelParts,
   createMetricCardVisual,
   createNeonEdgeVisual,
   createPieVisual,
@@ -183,6 +184,60 @@ export const exportScenes: Record<ExportSceneName, ExportScene> = {
           edge('b', 'c', { label: { rotation: 'along-edge' } }, 'depends on'),
           edge('a', 'e', { label: { rotation: 'along-edge' } }, 'tilted'),
           edge('c', 'd', { curved: true }, 'curved')
+        ]
+      }
+    }
+  },
+  'label-parts': {
+    options: {
+      graph: {
+        nodes: [
+          node('shop', -170, -110, { radius: 34 }, 'shop'),
+          node('bank', 170, -110, { radius: 34 }, 'bank'),
+          node('box', 0, 40, { fitLabel: true, fill: '#dbeafe' }, 'box')
+        ],
+        edges: [
+          edge('shop', 'bank', {}, 'way'),
+          edge('bank', 'box', { label: { rotation: 'along-edge' } }, 'way')
+        ]
+      },
+      styleRules: {
+        nodes: [
+          {
+            id: 'parts',
+            appearance: ({ id }) => ({
+              label: {
+                ...(id === 'box'
+                  ? { fill: '#0f172a', maxWidth: 130 }
+                  : { maxWidth: 160 }),
+                ...(id === 'bank'
+                  ? { backgroundFill: '#fde68a', backgroundPadding: 4 }
+                  : {}),
+                parts: createLabelParts([
+                  { text: 'Größe ', fontWeight: '700', size: 1.4 },
+                  { text: '42 pieces', color: '#b91c1c' },
+                  {
+                    text: '\nchanged two days ago',
+                    color: '#475569',
+                    size: 0.8
+                  }
+                ])
+              }
+            })
+          }
+        ],
+        edges: [
+          {
+            id: 'parts',
+            appearance: () => ({
+              label: {
+                parts: createLabelParts([
+                  { text: '12 ', fontWeight: '700' },
+                  { text: 'orders', color: '#0369a1' }
+                ])
+              }
+            })
+          }
         ]
       }
     }

@@ -209,7 +209,8 @@ graph with open groups</li>
 <li><code>rankSpacing</code>: distance between ranks, default <code>80</code></li>
 <li><code>nodeSpacing</code>: distance between nodes within a rank, default <code>50</code></li>
 <li><code>edgeSpacing</code>: distance between edges that pass a layer, default <code>20</code></li>
-<li><code>edgeRouting</code>: <code>'direct'</code> (default) or <code>'orthogonal'</code></li>
+<li><code>edgeRouting</code>: <code>'direct'</code> (default), <code>'orthogonal'</code>, or <code>'octilinear'</code> for lines
+at 45 degrees instead of corners</li>
 <li><code>sharedLines</code>: leads edges with the same <code>'source'</code>, the same <code>'target'</code>,
 <code>'both'</code>, or lists of edges along one line. Turns on right angles</li>
 <li><code>packComponents</code>: arranges unconnected parts in rows, default <code>true</code>. Has no
@@ -256,7 +257,8 @@ per-edge success/reuse/fallback and bounded work. <code>cancel()</code> aborts a
 AbortSignal. See <a href="../media/obstacle-routing.md">the concept and example</a>
 for defaults, selective rerouting after drag, parallel lanes, loops and limits.
 With <code>sharedLines</code>, edges to or from the same node run along one line.
-<code>lines: 'curved'</code> leads them in soft curves around the nodes.</p>
+<code>lines: 'curved'</code> leads them in soft curves around the nodes, and
+<code>lines: 'octilinear'</code> replaces corners by lines at 45 degrees.</p>
 <h2 id="author-application-owned-layouts" class="tsd-anchor-link">Author application-owned layouts<a href="#author-application-owned-layouts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Implement the existing <code>GraphLayout.run(snapshot, context?)</code> with plain sync or
 async results. No registry, extra store, Engine/React dependency or private

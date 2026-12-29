@@ -169,6 +169,7 @@ import { pickGroupBox } from './group-layer.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
+import { keptMeasurements } from './node-measurements.js'
 import type {
   GraphNodeMeasurement,
   GraphNodeMeasurementOptions,
@@ -396,7 +397,11 @@ export class GraphEngine<
               ? event.reason === 'load' || event.reason === 'clear'
               : replacementVersion !== lastReplacementVersion
           lastReplacementVersion = replacementVersion
-          if (replaced && this.state.nodeMeasurements.clear())
+          if (
+            replaced &&
+            !keptMeasurements.has(this) &&
+            this.state.nodeMeasurements.clear()
+          )
             invalidateNodeMeasurementGeometry(this.state)
 
           invalidateActiveLayoutsForGraphChange(this.state)
