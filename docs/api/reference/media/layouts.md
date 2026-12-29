@@ -44,9 +44,10 @@ to check the copied recipe against installed SDK archives.
 | Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                                                                                                 | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
 | Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                                                                                                        | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
 | Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                                                                                                            | Parents need the computed radius in their style. Edges do not influence positions.                           |
-| Draw a well-known diagram                    | Swimlanes, timeline, mind map, fishbone, treemap, clusters, Sankey, chord, arc diagram and thirteen more, see [diagram layouts](../concepts/diagram-layouts.md)                                                | Lanes and areas do not follow a dragged node.                                                                |
+| Draw a well-known diagram                    | Swimlanes, timeline, mind map, fishbone, treemap, clusters, Sankey, chord, arc diagram and fourteen more, see [diagram layouts](../concepts/diagram-layouts.md)                                                | Lanes and areas do not follow a dragged node.                                                                |
 | Compare a stable inventory                   | Grid for rows and columns, Circular for a ring                                                                                                                                                                 | Both follow input order. Neither optimizes crossings.                                                        |
 | Inspect relationship clusters                | Seeded Force or the optional Force Worker                                                                                                                                                                      | Force distances are approximate. Measure crowding separately.                                                |
+| Line up some nodes of a network              | [Organic with rules](#rules-for-a-network): rows, columns, left of, above, types together                                                                                                                      | Rules can add crossings. Pinned nodes and open groups are not considered.                                    |
 | Keep a reader's mental map through edits     | Hierarchical with `keepOrder` for a full new arrangement in the known order, Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
 | Route between existing cards                 | Obstacle Router after placement                                                                                                                                                                                | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
 | Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                                                                                                   | Requires separate elkjs and Worker assets. Ports, compound groups and exact pins reject on preflight.        |
@@ -273,6 +274,60 @@ The work is split into short slices on the main thread, so the page keeps
 responding. It needs no worker file. Above 2,000 nodes it merges neighbors into
 a smaller graph, arranges that, and undoes the merges step by step. At that
 size, existing positions only count when at least a tenth of the nodes have one.
+
+## Rules for a network
+
+`createOrganicLayout` arranges a network much like the automatic layout, and
+follows rules for the nodes that you name:
+
+```ts
+import { createOrganicLayout } from '@graphspotlight/layouts'
+
+const layout = createOrganicLayout<{ kind: string }>({
+  rows: [['orders-db', 'users-db', 'archive']],
+  leftToRight: [['website', 'gateway', 'orders-db']],
+  together: 'kind'
+})
+```
+
+| Option        | Meaning                                                         |
+| ------------- | --------------------------------------------------------------- |
+| `rows`        | The nodes of a list stand on one horizontal line                |
+| `columns`     | The nodes of a list stand on one vertical line                  |
+| `leftToRight` | Each node of a list is left of the next one, at any height      |
+| `topToBottom` | Each node of a list is above the next one, anywhere to the side |
+| `together`    | Nodes with the same value in this field stay close              |
+
+- Every option except `together` takes lists of node IDs. A row has no order of its own. To
+  sort it, name the same nodes in `leftToRight`. Lists that share a node share its line.
+- Rows, columns and order always hold, and nodes never overlap.
+- `together` is a wish. It draws no box, the other rules win, and nodes without a
+  value are free. For a circle around each group, use the
+  [cluster layout](../concepts/diagram-layouts.md#groups-and-networks).
+- IDs that are not in the graph have no effect. Rules that contradict each other
+  throw an error when you create the layout, and the message names the nodes.
+- `nodeGap` and `linkDistance` set the space between nodes and the length of an edge.
+- An edge between two nodes of a row runs behind the nodes that stand between them.
+- The layout does not read pinned nodes, open groups or earlier positions, so
+  changed data can lead to a new picture.
+
+<a href="/storybook/?path=/story/organic-rules--line-up-in-a-network" target="_self">Turn the rules on and off in Storybook</a>.
+
+### What rules cost
+
+Rules can add crossings. We measured nine graphs with 64 to 157 nodes and gave the
+rules to their busiest nodes, which are the hardest to move:
+
+| Rules                                             | Typical change of crossings |
+| ------------------------------------------------- | --------------------------: |
+| Five nodes on one line                            |                       +23 % |
+| A row of four and a column of four                |                       +23 % |
+| Four from left to right, three from top to bottom |                        +5 % |
+
+`together` depends on your data. If most edges stay within a type, it adds almost no
+crossings. If most lead from one type to another, it can add several times as many:
+in a grid without any crossing, there were 216. `node benchmarks/sota/organic-rules.mjs`
+repeats the measurement.
 
 ## Frame what is drawn, not only node centers
 

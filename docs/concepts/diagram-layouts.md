@@ -1,6 +1,6 @@
 ---
 title: 'Diagram Layouts: Swimlanes, Timeline, Sankey'
-description: 22 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
+description: 23 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
 ---
 
 # Diagram layouts
@@ -69,12 +69,13 @@ with similar numbers can overlap, because moving them would change their meaning
 
 ## Groups and networks
 
-| Layout                   | Use it for                                          | Main options                  | Example                                                                                                              |
-| ------------------------ | --------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `createForceAtlasLayout` | Groups and hubs in a large network                  | `weight`, `linLog`, `gravity` | <a href="/storybook/?path=/story/force-atlas-layout--forum-topics" target="_self">Find topics in a large network</a> |
-| `createClusterLayout`    | One circle per group, related groups close together | `group`, `groupGap`           | <a href="/storybook/?path=/story/cluster-layout--teams-and-mails" target="_self">Keep groups in separate circles</a> |
-| `createTreemapLayout`    | Rectangles as large as their values                 | `value`, `parentId`           | <a href="/storybook/?path=/story/treemap-layout--phone-storage" target="_self">See what takes up the most space</a>  |
-| `createHiveLayout`       | One axis per group                                  | `axis`, `order`               | <a href="/storybook/?path=/story/hive-layout--who-eats-whom" target="_self">Compare groups on axes</a>               |
+| Layout                   | Use it for                                                                   | Main options                      | Example                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `createForceAtlasLayout` | Groups and hubs in a large network                                           | `weight`, `linLog`, `gravity`     | <a href="/storybook/?path=/story/force-atlas-layout--forum-topics" target="_self">Find topics in a large network</a> |
+| `createOrganicLayout`    | A network with rules: nodes on one line, some left of others, types together | `rows`, `leftToRight`, `together` | <a href="/storybook/?path=/story/organic-rules--line-up-in-a-network" target="_self">Set rules for a network</a>     |
+| `createClusterLayout`    | One circle per group, related groups close together                          | `group`, `groupGap`               | <a href="/storybook/?path=/story/cluster-layout--teams-and-mails" target="_self">Keep groups in separate circles</a> |
+| `createTreemapLayout`    | Rectangles as large as their values                                          | `value`, `parentId`               | <a href="/storybook/?path=/story/treemap-layout--phone-storage" target="_self">See what takes up the most space</a>  |
+| `createHiveLayout`       | One axis per group                                                           | `axis`, `order`                   | <a href="/storybook/?path=/story/hive-layout--who-eats-whom" target="_self">Compare groups on axes</a>               |
 
 ## Lines and grids
 
@@ -204,7 +205,7 @@ the layout runs again.
 
 ## Large graphs
 
-Most of these layouts place 10,000 nodes in less than half a second. Stress and
-force atlas take longer. They work in short steps, so the page keeps responding,
-and stop when a newer layout starts. Both return the same picture for the same
+Most of these layouts place 10,000 nodes in less than half a second. Stress,
+force atlas and organic take longer. They work in short steps, so the page keeps responding,
+and stop when a newer layout starts. All three return the same picture for the same
 graph.

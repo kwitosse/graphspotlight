@@ -256,6 +256,14 @@
     "search": "cluster group circles communities teams createClusterLayout createRegionLayer"
   },
   {
+    "id": "organic-rules--line-up-in-a-network",
+    "file": "OrganicRules",
+    "task": "layout",
+    "title": "Set rules for a network",
+    "description": "Put nodes on one line, some above others, and keep each kind together.",
+    "search": "organic force layout constraints rules align row column left right above below group by type createOrganicLayout"
+  },
+  {
     "id": "treemap-layout--phone-storage",
     "file": "PhoneTreemap",
     "task": "layout",
