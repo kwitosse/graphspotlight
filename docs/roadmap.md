@@ -10,10 +10,10 @@ what we are still deciding. It is a plan, not a promise, and it has no dates.
 
 ## Next
 
-- The rest of what our second comparison with other libraries found, such as videos of
-  a graph ([the plan](https://github.com/kwitosse/graphspotlight/issues/647))
-- A smaller first download
-  ([proposal](https://github.com/kwitosse/graphspotlight/issues/636))
+- More ready-made controls: open the neighbors of a node, group by a field, run an
+  analysis and compare two versions
+  ([the plan](https://github.com/kwitosse/graphspotlight/issues/647))
+- Faster first pictures and changes in large graphs
 - Fixes for problems we find while testing
 
 The [project status](./project-status.html) lists what is already available.
@@ -22,7 +22,7 @@ The [project status](./project-status.html) lists what is already available.
 
 - Checks with real screen readers and touch devices
   ([you can help](https://github.com/kwitosse/graphspotlight/issues/384))
-- Performance measurements on more graphics hardware, and more nodes at once
+- Performance measurements on more graphics hardware
 - The six main packages in beta, then a stable API for version 1.0
 
 ## Your vote counts

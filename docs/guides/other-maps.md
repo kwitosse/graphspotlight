@@ -145,6 +145,83 @@ Every adapter on this page does the rest like on MapLibre: selection, hover, gro
 places with `clustering`, `fitGeoBounds`, `focusGeo`, and lines that take the
 short way across the date line.
 
+## Edges along their real route
+
+Give an edge the route of its cable, pipe, ship or train, and it follows that
+route at every zoom. Names, arrows, clicks, hover, highlights, moving dots and
+exports follow it too. This works with every adapter, also on MapLibre.
+
+```ts
+import { createLeafletAdapter } from '@graphspotlight/adapter-maplibre/leaflet'
+
+interface Port {
+  longitude: number
+  latitude: number
+}
+interface Lane {
+  /** `[longitude, latitude]` pairs, like the coordinates of a GeoJSON line. */
+  way?: [number, number][]
+}
+
+const adapter = createLeafletAdapter<Port, Lane>({
+  binding: { id: 'ports', read: (node) => node.data },
+  edgeRoute: (edge) => edge.data?.way
+})
+```
+
+- Leave the two nodes out of the list or keep them in, both work. The points may
+  run from the target to the source.
+- An edge without a route is drawn as before.
+- Routes can have many thousands of points. Each zoom draws only the points that
+  make a difference on screen, so moving the map stays smooth. All routes
+  together may have 1,000,000 points. `presentationLimits: { maxRoutePoints }`
+  raises that to at most 5,000,000. Past the limit the graph is hidden and
+  `getState().reason` is `'route-point-budget'`.
+- A route with a mistake is drawn as a straight line. `getState().routeIssues`
+  names the edge and what is wrong.
+- A route is read once per edge. If you change the list in place, call
+  `adapter.refresh()`.
+- Several edges with the same route lie on top of each other.
+
+The [Storybook example](https://graphspotlight.dev/storybook/?path=/story/map-routes--follow-a-route)
+shows shipping lanes, one of them across the date line.
+
+## Mark an event on the map
+
+`attachEventRings` draws a ring around a node or a place, and a second ring
+spreads from it. For people who prefer less motion only the first ring is there.
+
+```ts
+import { createLeafletAdapter } from '@graphspotlight/adapter-maplibre/leaflet'
+import { attachEventRings } from '@graphspotlight/renderer'
+
+interface Port {
+  longitude: number
+  latitude: number
+}
+
+const adapter = createLeafletAdapter<Port>({
+  binding: { id: 'ports', read: (node) => node.data }
+})
+
+const rings = attachEventRings<Port>(adapter.renderer, {
+  marks: [
+    { nodeId: 'singapore' },
+    { at: { longitude: -45, latitude: 43.4 }, color: '#b45309', spread: 36 }
+  ],
+  project: adapter.projectGeo
+})
+
+// Later:
+rings.update({ marks: [] })
+rings.dispose()
+```
+
+Offer a pause button when the rings move for longer than five seconds:
+`rings.update({ motion: 'static' })`. The rings say nothing to a screen reader, so
+name the events in your page too. Without `project` they work in a graph that is
+not on a map, and `at` is then a position in the graph.
+
 ## Write the connection for your own map
 
 Implement `MapHost`. All points are CSS pixels from the top left corner of
@@ -177,6 +254,9 @@ connects a small map that has no library behind it.
 - The graph is above the whole map. It cannot go between two layers of the map.
 - By default each place is drawn once, in the copy of the world nearest to the
   center. Set `worldPolicy: 'single'` for a map that shows the world only once.
+- Moving dots skip an edge that the edge of the world cuts in two.
+- A ring around a node disappears while the node is inside a group of near places.
+  Mark its place instead to keep the ring.
 - The Leaflet map needs its normal projection, `EPSG:3857`.
 - The browser tests run with Leaflet 1.9, with Mapbox GL JS 1.13, the last free
   version, and with deck.gl 10. Leaflet 2 is still in beta. We tried

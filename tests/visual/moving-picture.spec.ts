@@ -150,3 +150,66 @@ for (const [action, zoom, tolerance] of [
     }
     await Promise.all([page.close(), still.close()])
   })
+
+test.describe('a picture that waits for the next move', () => {
+  /** What the first frames of a move paint. */
+  const start = (page: Page) => drag(page, 0, 24, 1, 4)
+
+  test('is painted at rest, and nobody sees it', async ({ browser }) => {
+    const page = await open(browser, 0, 1)
+    const before = await picture(page)
+    await page.waitForTimeout(1500)
+    expect(await difference(page, before, await picture(page))).toBe(0)
+    expect(await start(page)).toBe(0)
+    // Again after the camera came to rest.
+    await page.waitForTimeout(1500)
+    expect(await drag(page, 24, 40, 1, 4)).toBe(0)
+    await page.close()
+  })
+
+  test('is good enough after the pointer was over a node', async ({
+    browser
+  }) => {
+    const [page, still] = await Promise.all([
+      open(browser, 0, 1),
+      open(browser, 24, 1)
+    ])
+    await page.waitForTimeout(1500)
+    await page.evaluate(() => window.moving.hover('n5050'))
+    await page.waitForTimeout(400)
+    await page.evaluate(() => window.moving.hover(null))
+    await page.waitForTimeout(100)
+    expect(await start(page)).toBe(0)
+    expect(
+      await difference(page, await picture(page), await picture(still))
+    ).toBeLessThan(0.01)
+    await Promise.all([page.close(), still.close()])
+  })
+
+  for (const [when, wait] of [
+    ['soon', 0],
+    ['after a while', 1500]
+  ] as const)
+    test(`does not show old data, ${when} after a change`, async ({
+      browser
+    }) => {
+      const [page, still] = await Promise.all([
+        open(browser, 0, 1),
+        open(browser, 24, 1)
+      ])
+      await page.waitForTimeout(1500)
+      for (const each of [page, still])
+        await each.evaluate(() => {
+          for (let index = 5030; index < 5070; index++)
+            window.moving.put(`n${index}`, (index - 5050) * 60 + 20, 95)
+        })
+      await page.waitForTimeout(wait)
+      await start(page)
+      const moving = await picture(page)
+      await still.waitForTimeout(400)
+      expect(await difference(page, moving, await picture(still))).toBeLessThan(
+        0.01
+      )
+      await Promise.all([page.close(), still.close()])
+    })
+})

@@ -38,6 +38,15 @@ const STATE_FIELDS = [
   ...ENVIRONMENT_FIELDS
 ] as const
 
+/** Chrome tells the same default as '' or as '0px', which changes by itself. */
+const settingOf = (
+  context: CanvasRenderingContext2D & { lang?: string },
+  field: (typeof STATE_FIELDS)[number]
+) =>
+  (field === 'letterSpacing' || field === 'wordSpacing') && !context[field]
+    ? '0px'
+    : context[field]
+
 function inheritedLanguage(canvas: HTMLCanvasElement): string {
   let element: Element | null = canvas
   while (element) {
@@ -81,7 +90,7 @@ export class CanvasLabelMetricsCache {
     const documentLanguage =
       this.canvas.ownerDocument?.documentElement?.lang ?? ''
     const environment = JSON.stringify([
-      ...ENVIRONMENT_FIELDS.map((field) => context[field]),
+      ...ENVIRONMENT_FIELDS.map((field) => settingOf(context, field)),
       canvasLanguage,
       documentLanguage
     ])
@@ -98,7 +107,7 @@ export class CanvasLabelMetricsCache {
       context.direction = textDirection(label.text, label.style.direction)
       // Oversize strings are measured exactly, without constructing an oversized key.
       if (text.length > MAX_SINGLE_KEY_UNITS) return this.readMetrics(text)
-      const state = STATE_FIELDS.map((field) => context[field])
+      const state = STATE_FIELDS.map((field) => settingOf(context, field))
       if (
         previous.length === 0 ||
         state.some((value, index) => value !== previous[index])

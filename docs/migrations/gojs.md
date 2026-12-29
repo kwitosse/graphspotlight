@@ -55,7 +55,7 @@ both as well, with a keyboard mode that you turn on.
 | `nodeTemplate` with bindings                   | `label` and a [style rule](../guides/styling.md) that reads `node.data`                                                                                        |
 | `category` with a template map                 | A style rule with `when: (node) => node.data?.category === 'database'`                                                                                         |
 | `toArrow`                                      | Drawn by default. Set `directed: false` on an edge without an arrow.                                                                                           |
-| `Routing.Orthogonal`, `Routing.AvoidsNodes`    | [`createObstacleRouter()`](../concepts/obstacle-routing.md) after the layout. It does not reroute while you drag.                                              |
+| `Routing.Orthogonal`, `Routing.AvoidsNodes`    | [`createObstacleRouter()`](../concepts/obstacle-routing.md) after the layout. With `rerouteOnDrag`, edges get new routes when a drag ends.                     |
 | `Curve.Bezier`                                 | Edge `shape: 'curve'`                                                                                                                                          |
 | `Curve.JumpOver`                               | [`crossings: { enabled: true }`](../concepts/styling.md#crossing-jumps) on the renderer                                                                        |
 | `LayeredDigraphLayout`                         | `createHierarchicalLayout()`. `direction: 0` is `'LR'`, `90` is `'TB'`, `180` is `'RL'`, `270` is `'BT'`.                                                      |

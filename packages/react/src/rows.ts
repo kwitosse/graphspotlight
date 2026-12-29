@@ -40,7 +40,6 @@ export function GraphRow({
   selectable = true,
   children,
   onKeyDown,
-  onFocus,
   ...props
 }: GraphRowProps): React.ReactElement {
   const card = React.useContext(CardContext)
@@ -76,11 +75,6 @@ export function GraphRow({
         // Hundreds of rows would be too many stops for the Tab key.
         tabIndex: card!.nodeSelected || isSelected ? 0 : -1
       }),
-      onFocus: (event: React.FocusEvent<HTMLDivElement>) => {
-        onFocus?.(event)
-        if (isButton && event.target === event.currentTarget)
-          rows!.reveal(event.currentTarget)
-      },
       onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
         onKeyDown?.(event)
         if (

@@ -107,23 +107,27 @@ describe('repo map: imports', () => {
             import '~lib/y'
             import '@acme/ui'
             import '@acme/ui/button'
-            import '#own/z'`,
+            import '#own/z'
+            import '#same/w'`,
           'app/src/x.ts': '',
           'app/lib/y.ts': '',
           'app/own/z.ts': '',
+          'app/own/w/w.ts': '',
           'ui/src/index.ts': '',
           'ui/src/button.tsx': ''
         },
         {
           'app/tsconfig.json':
             '{ // comment\n "compilerOptions": { "paths": { "~lib/*": ["./lib/*"], }, } }',
-          'app/package.json': '{"imports":{"#own/*":{"default":"./own/*.ts"}}}',
+          'app/package.json':
+            '{"imports":{"#own/*":{"default":"./own/*.ts"},"#same/*":"./own/*/*.ts"}}',
           'ui/package.json': '{"name":"@acme/ui","main":"dist/index.js"}',
           'broken/package.json': '{'
         }
       )
     ).toEqual([
       'app/src/main.ts > app/lib/y.ts',
+      'app/src/main.ts > app/own/w/w.ts',
       'app/src/main.ts > app/own/z.ts',
       'app/src/main.ts > app/src/x.ts',
       'app/src/main.ts > ui/src/button.tsx',
@@ -199,6 +203,12 @@ func main() { fmt.Println(st.Open(), st.Limit) }`,
       'src/net/mod.rs > src/net/http.rs',
       'src/net/mod.rs > src/util.rs'
     ])
+  })
+
+  it('skips a file whose ending is the name of a built-in method', () => {
+    expect(
+      read({ 'a.constructor': 'x', 'b.toString': 'y', 'c.ts': "import './d'" })
+    ).toEqual([])
   })
 
   it('reads Java, PHP, Ruby and C', () => {

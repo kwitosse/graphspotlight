@@ -32,6 +32,7 @@ export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
+  GraphContextMenuExports,
   GraphChangesExports,
   GraphChangesProps,
   GraphAnalysisExports,
@@ -125,6 +126,7 @@ export type {
   GraphGroupPickerTexts,
   GraphOwnGroup,
   GraphStyleField,
+  GraphSubmenu,
   GraphSummary,
   GraphTableEdgeColumn,
   GraphTableNodeColumn,

@@ -10,21 +10,21 @@ find a dependency, read its direction and keep their bearings after a data updat
 
 ## At a glance
 
-| Library                                     | Made for                                | Drawing               | Layouts                        | License           |
-| ------------------------------------------- | --------------------------------------- | --------------------- | ------------------------------ | ----------------- |
-| GraphSpotlight                              | Exploring graphs that come from data    | Canvas                | Included                       | MIT, alpha        |
-| [React Flow](./react-flow.md)               | Editing flows with React nodes          | HTML and SVG          | Through other libraries        | MIT               |
-| [Cytoscape.js](./cytoscape.md)              | Graph analysis with many extensions     | Canvas                | Included, more as extensions   | MIT               |
-| [Sigma.js](./sigma.md)                      | Drawing Graphology networks             | WebGL                 | Through Graphology or your app | MIT               |
-| [G6](./g6.md)                               | Graphs from data with many plugins      | Canvas, SVG and WebGL | Included                       | MIT               |
-| [vis-network](./vis-network.md)             | Small networks that move                | Canvas                | Physics and hierarchical       | Apache 2.0 or MIT |
-| [react-force-graph](./react-force-graph.md) | Force graphs in 2D, 3D, VR and AR       | Canvas and WebGL      | Force                          | MIT               |
-| [reagraph](./react-force-graph.md)          | Networks in React, also in 3D           | WebGL                 | Included                       | Apache 2.0        |
-| [cosmos.gl](./cosmos-gl.md)                 | Hundreds of thousands of points         | WebGL                 | Force on the graphics card     | MIT               |
-| [yFiles for HTML](./yfiles.md)              | Diagram editors with specialist layouts | SVG, Canvas and WebGL | Included                       | Commercial        |
-| [Ogma](./ogma.md)                           | Exploration with built-in grouping      | WebGL, Canvas and SVG | Included                       | Commercial        |
-| [GoJS](./gojs.md)                           | Diagram editors                         | Canvas and SVG        | Included                       | Commercial        |
-| [KeyLines and ReGraph](./keylines.md)       | Investigations                          | WebGL and Canvas      | Included                       | Commercial        |
+| Library                                     | Made for                                | Drawing                | Layouts                        | License           |
+| ------------------------------------------- | --------------------------------------- | ---------------------- | ------------------------------ | ----------------- |
+| GraphSpotlight                              | Exploring graphs that come from data    | Canvas, WebGL optional | Included                       | MIT, alpha        |
+| [React Flow](./react-flow.md)               | Editing flows with React nodes          | HTML and SVG           | Through other libraries        | MIT               |
+| [Cytoscape.js](./cytoscape.md)              | Graph analysis with many extensions     | Canvas                 | Included, more as extensions   | MIT               |
+| [Sigma.js](./sigma.md)                      | Drawing Graphology networks             | WebGL                  | Through Graphology or your app | MIT               |
+| [G6](./g6.md)                               | Graphs from data with many plugins      | Canvas, SVG and WebGL  | Included                       | MIT               |
+| [vis-network](./vis-network.md)             | Small networks that move                | Canvas                 | Physics and hierarchical       | Apache 2.0 or MIT |
+| [react-force-graph](./react-force-graph.md) | Force graphs in 2D, 3D, VR and AR       | Canvas and WebGL       | Force                          | MIT               |
+| [reagraph](./react-force-graph.md)          | Networks in React, also in 3D           | WebGL                  | Included                       | Apache 2.0        |
+| [cosmos.gl](./cosmos-gl.md)                 | Hundreds of thousands of points         | WebGL                  | Force on the graphics card     | MIT               |
+| [yFiles for HTML](./yfiles.md)              | Diagram editors with specialist layouts | SVG, Canvas and WebGL  | Included                       | Commercial        |
+| [Ogma](./ogma.md)                           | Exploration with built-in grouping      | WebGL, Canvas and SVG  | Included                       | Commercial        |
+| [GoJS](./gojs.md)                           | Diagram editors                         | Canvas and SVG         | Included                       | Commercial        |
+| [KeyLines and ReGraph](./keylines.md)       | Investigations                          | WebGL and Canvas       | Included                       | Commercial        |
 
 ## Open-source libraries
 
@@ -124,6 +124,7 @@ accessibility, application UI and SDK upgrades.
 The same service graph is available in the
 [Vanilla and React starters](../getting-started/). The
 [migration guides](../migrations/) show how to move an existing graph from React
-Flow, Cytoscape.js, vis-network, react-force-graph, yFiles, GoJS or Graphology. The vendor capabilities are based on public documentation.
+Flow, Cytoscape.js, Sigma.js, vis-network, react-force-graph, yFiles, GoJS or
+Graphology. The vendor capabilities are based on public documentation.
 The [benchmarks](benchmarks.md) measure open source libraries, and say where they are
 faster than GraphSpotlight.

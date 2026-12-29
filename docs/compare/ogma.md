@@ -61,7 +61,8 @@ embedded SDK. Linkurious Enterprise is a separate product.
 GraphSpotlight’s [composable views](../concepts/composable-views.md) can apply
 ordered source filters before a [nested grouping view](../concepts/nested-groups.md).
 Visible items retain references to their source records. The application defines
-grouping rules, search and the inspector, with the same
+grouping rules and can use the ready-made [search, filter, details panel and path
+finder](../guides/explore.md), with the same
 [framework-independent engine and React binding](../concepts/sdk-boundaries.md).
 The SDK’s current view contract supports one nested group forest after source
 filters. Filters that run after grouping and asynchronous transformations are

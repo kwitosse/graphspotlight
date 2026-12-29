@@ -41,7 +41,7 @@ export function readerNavigation(api = false, root = '/') {
     <div class="reader-mode" title="Appearance"><span aria-hidden="true">Appearance</span><select aria-label="Appearance" class="reader-appearance" hidden>
       <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
     </select></div>
-  </div>`
+  </div>`.replace(/\n\s+/g, '\n')
 }
 
 const intro = `<p class="api-intro">Look up a symbol, check its parameters or follow a return type. Start with

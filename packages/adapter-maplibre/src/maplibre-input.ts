@@ -266,18 +266,21 @@ export function attachGeoInput<N, E>(
     return result
   }
   const ensureVisible = () => {
-    if (geo.getState().revision) return true
-    const pending = pendingPaint
+    const { revision: shown, reason } = geo.getState(),
+      pending = pendingPaint
+    // A map that repaints on its own, as with moving dots, can show a frame
+    // from before the last interaction change. A pick needs that change.
+    if (shown && shown.input !== pending?.revision.input) return true
     if (
       !pending ||
       flushing ||
       engine.getDiagnostics().runtime.rendering ||
-      !['engine-input', 'resize'].includes(geo.getState().reason) ||
+      (!shown && !['engine-input', 'resize'].includes(reason)) ||
       pending.epoch !== visibilityEpoch ||
       !current(pending.token, pending.interaction) ||
       !sameInputs(pending.inputs, visualInputs())
     )
-      return false
+      return Boolean(shown)
     pendingPaint = null
     flushing = true
     try {

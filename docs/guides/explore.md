@@ -1220,16 +1220,108 @@ For a short text under the pointer, use the
 ## Context menu
 
 `items` gets the node or edge under the pointer, or `{ type: 'canvas', position }`
-for the background, and the engine. It returns the entries. Empty entries are left out, so you
-can write conditions inline. `'separator'` draws a line, and `disabled` greys an
-entry out. Without entries, the browser shows its own menu.
+for the background, and the engine. It returns the entries:
+
+```tsx
+import {
+  Graph,
+  GraphContextMenu,
+  type GraphMenuEntry,
+  type GraphMenuTarget
+} from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'plan', label: 'Plan' },
+    { id: 'build', label: 'Build' }
+  ],
+  edges: [{ id: 'next', source: 'plan', target: 'build' }]
+}
+
+const items = (target: GraphMenuTarget): GraphMenuEntry[] =>
+  target.type === 'node'
+    ? [
+        {
+          label: 'State',
+          items: ['Open', 'Done'].map((state) => ({
+            label: state,
+            checked: state === 'Open',
+            onSelect: () => console.log(target.node.id, state)
+          }))
+        },
+        'separator',
+        {
+          label: 'Delete',
+          shortcut: 'Delete',
+          danger: true,
+          onSelect: () => console.log('Delete', target.node.id)
+        }
+      ]
+    : []
+
+export function Tasks() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphContextMenu items={items} />
+    </Graph>
+  )
+}
+```
+
+The menu opens on a right click, a long press, the menu key and Shift+F10. Without
+entries, the browser shows its own menu. Use either this or `onContextMenu`.
+<a href="../../storybook/?path=/story/react-building-blocks--context-menu" target="_self">Try
+a rich menu in Storybook</a>.
+
+| Entry         | What it does                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `label`       | The text                                                                                                            |
+| `onSelect`    | Runs when a person chooses the entry. The menu has closed by then.                                                  |
+| `items`       | Opens a submenu instead: a list, or a function that returns one or loads it. On a small screen, it gets a way back. |
+| `icon`        | SVG path data on a 24 x 24 grid, such as an icon of `@mdi/js`, or your own element, see below                       |
+| `shortcut`    | Keys such as `Delete`, `Mod+D` or `Shift+E`. `Mod` is ⌘ on Apple devices and Ctrl elsewhere.                        |
+| `checked`     | Shows a check mark. `false` keeps its place free.                                                                   |
+| `danger`      | Marks an action that destroys something                                                                             |
+| `disabled`    | Greys the entry out                                                                                                 |
+| `description` | A second line, for example why the entry is disabled                                                                |
+
+`'separator'` draws a line. Empty entries are left out, so you can write conditions
+inline, and so are lines that separate nothing.
+
+**Shortcuts** also work while the menu is closed and the graph has the focus. They
+then run the entry for the node that the menu would open for. Keys that the graph
+uses itself, such as the arrow keys, stay with it. `items` therefore also runs when
+a person presses a key, so it should only return entries.
+
+**Entries from a server:** return a promise from `items`, of the menu or of a
+submenu. A sign shows until they are there. Shortcuts of such entries only work in
+the open menu.
+
+**Your own icons:** in React, `icon` takes an element such as `<Trash />`, and in Vue
+`h(Trash)`. Everywhere else, pass a function. It gets an element to draw into and can
+return a function that cleans up.
+
+**Your own content** goes above the entries, for example a row of colors:
+
+```tsx
+<GraphContextMenu items={items}>
+  {(target, close) =>
+    target.type === 'node' && <button onClick={close}>Paint it green</button>
+  }
+</GraphContextMenu>
+```
+
+In Vue, it is the slot with `{ target, close }`, in Svelte a snippet with both, and in
+Angular an `<ng-template let-target let-close="close">`. Without a framework, `content`
+returns an element. Return nothing for no content.
+
+**Your own button:** not everybody finds a right click. A ref has
+`open({ type: 'node', id }, button)`, which opens the menu at the button and closes it
+with the next press, and `close()`. `onOpenChange` reports both.
 
 For an entry that pins a node, see
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">the
 example in Storybook</a>.
-
-The menu opens on a right click, a long press, the menu key and Shift+F10. Use
-either this or `onContextMenu`.
 
 ## Show that a large graph is on its way
 

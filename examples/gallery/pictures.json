@@ -1,0 +1,86 @@
+{
+  "diagrams": [
+    {
+      "story": "sankey-diagram--follow-the-money",
+      "title": "Sankey diagram",
+      "text": "Bands as thick as the amounts they carry."
+    },
+    {
+      "story": "chord-diagram--who-moves-where",
+      "title": "Chord diagram",
+      "text": "Amounts in both directions between a few places."
+    },
+    {
+      "story": "orthogonal-layout--shop-tables",
+      "title": "Right-angled plan",
+      "text": "Linked tables side by side, with lines around the others."
+    },
+    {
+      "story": "mind-map-layout--plan-a-trip",
+      "title": "Mind map",
+      "text": "Ideas on both sides of a topic, with room for new ones."
+    },
+    {
+      "story": "treemap-layout--phone-storage",
+      "title": "Treemap",
+      "text": "The larger the area, the more space it takes."
+    },
+    {
+      "story": "organic-shapes--office-network",
+      "title": "Network with clear shapes",
+      "text": "Hubs, chains and rings that you recognize at once."
+    }
+  ],
+  "tools": [
+    {
+      "story": "react-building-blocks--open-neighbors",
+      "title": "Open the neighbors of a node",
+      "text": "Load more from a node. Everything else stays in its place.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--group-picker",
+      "title": "Group by a field",
+      "text": "Choose what belongs together, such as a team or a place.",
+      "chapter": "groups"
+    },
+    {
+      "story": "react-building-blocks--analysis",
+      "title": "Ask the graph a question",
+      "text": "Find who connects the others or what must not fail.",
+      "chapter": "analysis"
+    },
+    {
+      "story": "react-building-blocks--changes",
+      "title": "What changed since last time",
+      "text": "New, removed and changed parts, one after the other.",
+      "chapter": "analysis"
+    },
+    {
+      "story": "react-building-blocks--table",
+      "title": "A table next to the graph",
+      "text": "Sort and select rows. The graph follows, and the other way round.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "connect-villages--connect-all-villages",
+      "title": "Paths between several nodes",
+      "text": "Choose some nodes and see the shortest way to connect them."
+    },
+    {
+      "story": "missing-borders--find-missing-edges",
+      "title": "Suggestions for missing edges",
+      "text": "Dashed lines show where the data may have a gap."
+    },
+    {
+      "story": "festival--mark-and-measure",
+      "title": "Areas and distances",
+      "text": "Mark a part of the graph and measure how far apart two nodes are."
+    },
+    {
+      "story": "video--save-a-video",
+      "title": "A timeline and a video of it",
+      "text": "Play how a graph grew and save it as an MP4 or WebM file."
+    }
+  ]
+}

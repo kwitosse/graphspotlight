@@ -41,6 +41,8 @@ import { mountGarden } from './recipes/engine-group-picker'
 import engineGroupPickerSource from './recipes/engine-group-picker?raw'
 import { mountLakes } from './recipes/engine-narrow-down'
 import engineNarrowDownSource from './recipes/engine-narrow-down?raw'
+import { MoveChecklist } from './recipes/context-menu'
+import contextMenuSource from './recipes/context-menu?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
 import { mountNumbers } from './recipes/engine-expand'
@@ -144,6 +146,23 @@ export const Explore = {
       </p>
       <ExploreServices />
       <Source source={exploreSource} />
+    </Chrome>
+  )
+}
+
+export const ContextMenu = {
+  name: 'Build a rich context menu',
+  render: () => (
+    <Chrome>
+      <h1>Build a rich context menu</h1>
+      <p>
+        Right-click a task, press it for a while, or select it and use the
+        button. The colors are content of the app. The names under “Assign to”
+        load when the submenu opens. While the graph has the focus, the
+        shortcuts also work without the menu. The move is invented.
+      </p>
+      <MoveChecklist />
+      <Source source={contextMenuSource} />
     </Chrome>
   )
 }
@@ -1200,6 +1219,13 @@ export const ExploreWithoutReact = {
         </button>{' '}
         <button type="button" onClick={() => trams.current?.toggleNear()}>
           Only near the airport
+        </button>{' '}
+        <button
+          type="button"
+          aria-haspopup="menu"
+          onClick={(event) => trams.current?.showMenu(event.currentTarget)}
+        >
+          Menu of the market
         </button>{' '}
         <button type="button" onClick={() => trams.current?.translate()}>
           Translate

@@ -31,7 +31,9 @@ const CLEARANCE = 8
  * their own.
  *
  * `nodeGap` is 40 by default. Where many edges run between two nodes, the space
- * grows.
+ * grows. With seven or more leaves at one node, the leaves stand in rows and
+ * their edges share a line. Three or more ways between two nodes stand side by
+ * side.
  */
 export function createOrthogonalLayout<N = unknown, E = unknown>(
   options: OrthogonalLayoutOptions = {}
@@ -47,7 +49,7 @@ export function createOrthogonalLayout<N = unknown, E = unknown>(
   return steppedArrangement(
     { name: 'orthogonal', options, routes: true, groups: true },
     async function* (draft: Draft<N, E>, signal) {
-      const levels = createLevels(draft)
+      const levels = createLevels(draft, nodeGap)
       for (const level of levels)
         yield* placeLevel(level, nodeGap, (part) =>
           ratePart(part, routing, signal)

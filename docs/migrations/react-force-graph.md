@@ -16,7 +16,7 @@ and they need names, a calm picture and controls. It covers
 - The movement is the point of your view. GraphSpotlight computes a layout once.
   Its [live simulation](../concepts/continuous-simulation.md) has to be started by
   your app.
-- You show tens of thousands of nodes without names. Our own tests end at
+- You show tens of thousands of nodes without names. Our drawing tests end at
   [10,000 nodes](../guides/large-graphs.md).
 - You need a stable release. GraphSpotlight is a public alpha.
 

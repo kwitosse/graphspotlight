@@ -245,10 +245,15 @@ export type {
   GraphContextMenuHandle,
   GraphContextMenuOptions,
   GraphContextMenuTexts,
-  GraphMenuEntry,
-  GraphMenuItem,
   GraphMenuTarget
 } from './graph-context-menu.js'
+export type {
+  GraphMenuEntries,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuRender,
+  GraphSubmenu
+} from './context-menu-entries.js'
 export { attachGraphDescription } from './graph-description.js'
 export type {
   GraphDescriptionHandle,

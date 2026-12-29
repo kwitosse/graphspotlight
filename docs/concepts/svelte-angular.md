@@ -255,8 +255,10 @@ inside the graph. `restart` and `restarts` belong to your component:
 - Closed groups stay drawn nodes, and [image export](bitmap-export.md) leaves the cards
   out. The cards need the Canvas renderer, which is the default.
 - Up to 200 cards are all in the document. In a larger graph, those near the visible
-  area come first, and up to 500 around it follow while the camera rests. Cards stay in
-  the document until there are more than 1,000.
+  area come first, and those around it follow while the camera rests. Cards stay in the
+  document until there are more than 1,000. Once the camera has rested for a second,
+  the browser skips those far outside of the view. They keep their state, but the Tab
+  key and the search of the browser do not find them until the camera comes closer.
 
 To lead edges to the rows of a card, for example from column to column of a database
 schema, name the rows in the `attributes` of the edge, such as
@@ -388,7 +390,8 @@ In Angular:
 - `facets` is a list such as
   `[{ label: 'Team', nodeValue: (node) => node.data?.team }]`.
 - `menu` is a function that gets the node, the edge or the background and returns
-  entries such as `{ label: 'Open', onSelect: () => {} }`.
+  entries such as `{ label: 'Open', onSelect: () => {} }`. Entries can also have icons,
+  submenus and shortcuts, see [context menu](../guides/explore.md#context-menu).
 - The details list the texts and numbers in `data`. For your own content, pass a
   `children` snippet in Svelte, which gets the item. In Angular, put the content
   inside the element, set `[fields]="false"` and read the item from `(itemChange)`.

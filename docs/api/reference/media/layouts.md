@@ -51,7 +51,7 @@ to check the copied recipe against installed SDK archives.
 | Keep a reader's mental map through edits     | Hierarchical with `keepOrder` for a full new arrangement in the known order, Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
 | Draw a schema or a plan with right angles    | [Orthogonal](#right-angles-without-a-direction)                                                                                                                                                                | Nodes do not follow the direction of edges. Changed data can give a new picture.                             |
 | Route between existing cards                 | Obstacle Router after placement                                                                                                                                                                                | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
-| Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                                                                                                   | Requires separate elkjs and Worker assets. Ports, compound groups and exact pins reject on preflight.        |
+| Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                                                                                                   | Requires separate elkjs and Worker assets. Exact pins reject on preflight.                                   |
 
 With open [groups](../concepts/nested-groups.md#layouts-and-open-groups), use the
 hierarchical layout, the automatic one, the orthogonal one or the ELK adapter. All four keep the
@@ -333,6 +333,9 @@ const layout = createOrthogonalLayout({ nodeGap: 40, edgeGap: 12 })
 - All edges are horizontal and vertical. None runs through another node.
 - Each edge has a line of its own. Where many edges run between two nodes, the
   space between the nodes grows.
+- Seven or more leaves of one node stand in rows, and their edges share the line
+  between the rows. Three or more ways between the same two nodes stand side by side.
+  This needs a `nodeGap` of 8 or more.
 - Cards can have any size. The engine measures them first.
 - Open [groups](../concepts/nested-groups.md) keep apart, and edges go around the
   groups that they have no end in.
@@ -1043,8 +1046,8 @@ const layout = createElkLayout({
 
 The [ELK adapter API](../api/reference/modules/_graphspotlight_layout-elk.html)
 describes all of them.
-Exact pins are reported by `preflightElkLayout()` as unsupported before ELK runs. Use the built-in hierarchical layout when you do
-not need orthogonal routes; it ships without the roughly 1.5 MB ELK Worker. Compare both in
+Exact pins are reported by `preflightElkLayout()` as unsupported before ELK runs. The built-in hierarchical layout also draws [right-angled edges](#right-angled-edges)
+and ships without the roughly 1.5 MB ELK Worker. Compare both in
 the [ELK Layered example](../../vanilla/elk-layout/index.html).
 
 ## Preview before applying

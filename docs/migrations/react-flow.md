@@ -13,36 +13,38 @@ data. GraphSpotlight then takes over layout, drawing and selection.
 - People build the graph: they drag connections between handles and edit nodes.
   This is what React Flow is made for. Editing in GraphSpotlight is
   [experimental](../guides/editing.md).
-- Your nodes contain forms, buttons or charts. React Flow nodes are React
-  components. GraphSpotlight draws nodes on a Canvas and can place
-  [HTML cards](../concepts/measured-html-nodes.md) on top of them.
-- You depend on its ready-made parts, such as `Background`, `NodeResizer` or
-  `NodeToolbar`, or style everything with CSS.
+- Every node is a small form or a chart, and exported images must show it. In
+  GraphSpotlight, nodes can be
+  [your own React components](../concepts/react.md#draw-nodes-with-your-own-components),
+  too, but an exported image leaves them out.
+- You depend on its ready-made parts, such as `NodeResizer` or `NodeToolbar`, or
+  style everything with CSS.
 - You need a stable release. GraphSpotlight is a public alpha.
 
 ## What maps to what
 
-| React Flow                                | GraphSpotlight                                                                                                                                                    |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<ReactFlow nodes edges>`                 | `<Graph graph={graph}>`, where `graph` is `{ nodes, edges }`                                                                                                      |
-| `node.data.label`                         | `node.label`                                                                                                                                                      |
-| `node.data`                               | `node.data`                                                                                                                                                       |
-| `node.position`, top left corner          | `node.position`, center. Optional, because a layout can set it.                                                                                                   |
-| Dagre or ELK with your own glue code      | [`layout`](../guides/layouts.md), for example `createHierarchicalLayout()`                                                                                        |
-| `nodeTypes`                               | [`styleRules`](../guides/styling.md), [Canvas visuals](../concepts/custom-canvas-visuals.md) or HTML cards                                                        |
-| `edgeTypes`, for example `smoothstep`     | Edge `shape` in the style: `line`, `curve`, `curve-horizontal` or `curve-vertical`                                                                                |
-| `markerEnd`                               | Drawn by default. Set `directed: false` on an edge without an arrow.                                                                                              |
-| `Handle`                                  | [`GraphRow`](../concepts/react.md#connect-edges-to-rows-inside-a-card) for a row of a card, `edgeAnchors` for other fixed points, or ports in the editing package |
-| `parentId` with `type: 'group'`           | [`groups`](../concepts/react.md#group-nodes) on `Graph`                                                                                                           |
-| `onNodesChange`, `applyNodeChanges`       | Not needed to show, drag or select. Use `onSelectionChange` and `onNodeDragEnd` if your app needs the result.                                                     |
-| `onNodeClick`, `onNodeDoubleClick`        | Same names, with one event object that contains `nodeId` and `data`                                                                                               |
-| `fitView`                                 | `fitToViewOnLayout`, and `fitToView()` on the ref. Pass `nodeIds` for some nodes                                                                                  |
-| `panOnScroll`, `preventScrolling={false}` | `wheelAction: 'pan'` or `'page'` in `interactive`. See [mouse wheel](../concepts/interactions.md#mouse-wheel-and-trackpad).                                       |
-| Your own tooltip or hover highlight       | [`tooltip` and `highlightNeighbors`](../concepts/react.md#hover-and-mouse-wheel)                                                                                  |
-| `useReactFlow()`                          | `useGraphView()` inside `Graph`, or a ref: `useRef<GraphRef>(null)`                                                                                               |
-| `<MiniMap>`                               | `<GraphMinimap />` inside `Graph`                                                                                                                                 |
-| `<Controls>`, `<Panel>`                   | [`<GraphControls />`, `<GraphPanel>`](../concepts/react.md#zoom-buttons-minimap-and-your-own-content)                                                             |
-| Tab moves between nodes, arrows move them | [Built-in item list](../concepts/accessibility-and-input.md#built-in-item-list): Tab once, then arrows move between items                                         |
+| React Flow                                | GraphSpotlight                                                                                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<ReactFlow nodes edges>`                 | `<Graph graph={graph}>`, where `graph` is `{ nodes, edges }`                                                                                                                                      |
+| `node.data.label`                         | `node.label`                                                                                                                                                                                      |
+| `node.data`                               | `node.data`                                                                                                                                                                                       |
+| `node.position`, top left corner          | `node.position`, center. Optional, because a layout can set it.                                                                                                                                   |
+| Dagre or ELK with your own glue code      | [`layout`](../guides/layouts.md), for example `createHierarchicalLayout()`                                                                                                                        |
+| `nodeTypes`                               | [`styleRules`](../guides/styling.md), [Canvas visuals](../concepts/custom-canvas-visuals.md), or [`renderNode`](../concepts/react.md#draw-nodes-with-your-own-components) for your own components |
+| `edgeTypes`, for example `smoothstep`     | Edge `shape` in the style: `line`, `curve`, `curve-horizontal` or `curve-vertical`                                                                                                                |
+| `markerEnd`                               | Drawn by default. Set `directed: false` on an edge without an arrow.                                                                                                                              |
+| `Handle`                                  | [`GraphRow`](../concepts/react.md#connect-edges-to-rows-inside-a-card) for a row of a card, `edgeAnchors` for other fixed points, or ports in the editing package                                 |
+| `parentId` with `type: 'group'`           | [`groups`](../concepts/react.md#group-nodes) on `Graph`                                                                                                                                           |
+| `onNodesChange`, `applyNodeChanges`       | Not needed to show, drag or select. Use `onSelectionChange` and `onNodeDragEnd` if your app needs the result.                                                                                     |
+| `onNodeClick`, `onNodeDoubleClick`        | Same names, with one event object that contains `nodeId` and `data`                                                                                                                               |
+| `fitView`                                 | `fitToViewOnLayout`, and `fitToView()` on the ref. Pass `nodeIds` for some nodes                                                                                                                  |
+| `panOnScroll`, `preventScrolling={false}` | `wheelAction: 'pan'` or `'page'` in `interactive`. See [mouse wheel](../concepts/interactions.md#mouse-wheel-and-trackpad).                                                                       |
+| Your own tooltip or hover highlight       | [`tooltip` and `highlightNeighbors`](../concepts/react.md#hover-and-mouse-wheel)                                                                                                                  |
+| `useReactFlow()`                          | `useGraphView()` inside `Graph`, or a ref: `useRef<GraphRef>(null)`                                                                                                                               |
+| `<Background>`                            | [`<GraphGrid />`](../guides/editing.md#show-a-grid-behind-the-graph) inside `Graph`                                                                                                               |
+| `<MiniMap>`                               | `<GraphMinimap />` inside `Graph`                                                                                                                                                                 |
+| `<Controls>`, `<Panel>`                   | [`<GraphControls />`, `<GraphPanel>`](../concepts/react.md#zoom-buttons-minimap-and-your-own-content)                                                                                             |
+| Tab moves between nodes, arrows move them | [Built-in item list](../concepts/accessibility-and-input.md#built-in-item-list): Tab once, then arrows move between items                                                                         |
 
 Open details from `onSelectionChange`. It also reports selection by keyboard,
 while `onNodeClick` reports pointer input only.

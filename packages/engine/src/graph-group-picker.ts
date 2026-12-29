@@ -1,4 +1,5 @@
-import type { GraphMenuItem, GraphMenuTarget } from './graph-context-menu.js'
+import type { GraphMenuItem } from './context-menu-entries.js'
+import type { GraphMenuTarget } from './graph-context-menu.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   groupingOf,
@@ -12,7 +13,8 @@ import {
   paintPanel,
   PANEL_STYLE,
   ROW_STYLE,
-  rowHeight
+  rowHeight,
+  UNSEEN_STYLE
 } from './graph-items.js'
 import { editGroupName } from './group-name-field.js'
 import { pickGroupBox } from './group-layer.js'
@@ -138,6 +140,11 @@ export interface GraphGroupPickerTexts {
   readonly ownGroups?: (count: number) => string
   /** Takes the groups from selections apart. Defaults to `Ungroup`. */
   readonly ungroup?: string
+  /**
+   * Tells people who cannot see the graph what a choice did. Defaults to
+   * `4 groups, 1 closed`.
+   */
+  readonly result?: (count: number, closed: number) => string
 }
 
 export interface GraphGroupPickerOptions<NodeData = unknown> {
@@ -197,10 +204,17 @@ export function attachGraphGroupPicker<NodeData, EdgeData>(
 
   const outer = createMenuRow(document, (id) => chooseField(0, id))
   const inner = createMenuRow(document, (id) => chooseField(1, id))
+  /** A person chose something and waits to hear what it did. */
+  let isAsked = false
+  const status = create(document, 'div', UNSEEN_STYLE)
+  status.setAttribute('role', 'status')
   const createButton = (action: () => void) => {
     const button = create(document, 'button')
     button.type = 'button'
-    button.addEventListener('click', action)
+    button.addEventListener('click', () => {
+      isAsked = true
+      action()
+    })
     return button
   }
   const openAll = createButton(() => grouping.setAllClosed(false))
@@ -215,10 +229,11 @@ export function attachGraphGroupPicker<NodeData, EdgeData>(
   })
   const own = create(document, 'div')
   own.append(ownText, ungroup)
-  element.append(outer.row, inner.row, buttons, own)
+  element.append(outer.row, inner.row, buttons, own, status)
 
   function chooseField(level: number, id: string | null): void {
     const { groupBy } = grouping.choice
+    isAsked = true
     grouping.set({
       groupBy:
         id === null
@@ -280,14 +295,27 @@ export function attachGraphGroupPicker<NodeData, EdgeData>(
     own.style.cssText = `display:${count > 0 ? 'flex' : 'none'};align-items:center;`
   }
 
+  function announce(): void {
+    isAsked = false
+    const { groups = [] } = engine.viewSnapshot()
+    const closed = groups.filter(({ collapsed }) => collapsed).length
+    const count = groups.length
+    status.textContent =
+      options.labels?.result?.(count, closed) ??
+      (count === 0
+        ? 'No groups'
+        : `${count} ${count === 1 ? 'group' : 'groups'}, ${closed === 0 ? 'all open' : closed === count ? 'all closed' : `${closed} closed`}`)
+  }
+
   const stopEvents = engine.onAnyLifecycle(({ type }) => {
     if (type === 'engine:destroyed') active = false
-    else if (
-      type === 'render:after' &&
-      (engine.getTheme() !== drawn[0] ||
-        engine.viewSnapshot().groups !== drawn[1])
+    if (type !== 'render:after') return
+    if (
+      engine.getTheme() !== drawn[0] ||
+      engine.viewSnapshot().groups !== drawn[1]
     )
       draw()
+    if (isAsked) announce()
   })
   const stopChanges = grouping.onChange(() => {
     draw()
@@ -299,7 +327,8 @@ export function attachGraphGroupPicker<NodeData, EdgeData>(
     pickers.delete(state)
     stopEvents()
     stopChanges()
-    for (const part of [outer.row, inner.row, buttons, own]) part.remove()
+    for (const part of [outer.row, inner.row, buttons, own, status])
+      part.remove()
     restore()
     if (!active) return
     active = false

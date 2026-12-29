@@ -147,6 +147,10 @@ const withLogos = await renderGraphToImage({
 If graph data comes from other people, never fetch every URL in it. Such a request
 runs inside your network and can reach services that are closed to the outside.
 
+PNG, JPEG, WebP, GIF, AVIF, BMP and SVG work. A small file can unpack to gigabytes, so
+the size is read first: an image with more than 16 million pixels, or all images of a
+picture with more than 64 million, are left out and listed in `missingImages`.
+
 ## What the picture cannot show
 
 The result says what is missing, so check it before you send the picture:

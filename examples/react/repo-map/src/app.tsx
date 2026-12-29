@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { buildMap, SlowMapError } from './build-map'
 import { chooseFiles, MAX_FILES, type Entry } from './choose-files'
 import { palettes } from './colors'
 import { createGitHub, GitHubError } from './github'
@@ -8,7 +9,7 @@ import { Icon } from './icon'
 import { impactOf, linksOf } from './insights'
 import { readPlace, writePlace, type Place } from './link'
 import { canWalk, pickFolder, readFileList, type LocalFolder } from './local'
-import { createMap, type RepoMap } from './map'
+import type { RepoMap } from './map'
 import { MapGraph, type StageHandle } from './map-graph'
 import { Details, Overview, type Focus } from './panel'
 import { folderOf } from './paths'
@@ -105,7 +106,7 @@ export function App() {
       // wrong and the map would mislead.
       const got = choice.code.filter(({ path }) => known.has(path)).length
       if (got < choice.code.length / 2) throw new GitHubError('busy')
-      return createMap(about, choice, known)
+      return buildMap([about, choice, known], signal)
     },
     []
   )
@@ -462,5 +463,7 @@ function explain(error: unknown, name: string): string {
   }
   if (error instanceof Error && error.message === 'empty')
     return `${name} has no code in a language this map can read.`
+  if (error instanceof SlowMapError)
+    return `Finding the imports of ${name} takes too long. One of its files may be generated or damaged.`
   return `${name} could not be read.`
 }

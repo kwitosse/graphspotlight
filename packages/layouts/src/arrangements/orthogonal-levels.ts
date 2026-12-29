@@ -5,6 +5,7 @@ import { packParts } from '../hierarchical-packing.js'
 import type { LayoutPadding } from '../types.js'
 import type { Draft } from './arrange.js'
 import { placeInCells, type CellLink } from './cells.js'
+import { findShapes, placeShape, type Shape } from './orthogonal-shapes.js'
 
 /** Length of a link at the start, in cells. Every second attempt is tighter. */
 const START_LENGTH = 2.5
@@ -15,6 +16,8 @@ const MAX_ATTEMPTS = 8
 const ATTEMPTED_LINKS = 1000
 /** A box may be larger than its cells by this share of a cell. */
 const TOLERANCE = 0.25
+/** Space between nodes that the lines of a shape need. */
+const LEAST_GAP = 8
 export const NO_PADDING: LayoutPadding = {
   top: 0,
   right: 0,
@@ -44,6 +47,8 @@ export interface Part {
   readonly links: readonly CellLink[]
   readonly x: Lines
   readonly y: Lines
+  /** Set for a shape: the direction of its shared lines. Its boxes stay. */
+  readonly trunk?: 'x' | 'y'
 }
 
 /** A node or an open group. */
@@ -56,9 +61,11 @@ export interface Item {
   /** The middle of the box. */
   x: number
   y: number
+  /** From there to the middle of the node, where its edges end. */
+  readonly offset: Point
 }
 
-/** The whole graph or one open group. */
+/** The whole graph, one open group, or nodes that form a shape. */
 export interface Level {
   readonly parent: Level | undefined
   readonly depth: number
@@ -69,6 +76,7 @@ export interface Level {
   /** The box of this group in the level around it. */
   item: Item | undefined
   parts: Part[]
+  readonly shape: Shape | undefined
 }
 
 /** The levels that a node is in, from the inside to the outside. */
@@ -77,14 +85,23 @@ export function* levelsOf(level: Level): Generator<Level> {
 }
 
 /** One level per open group and one for the rest, inner ones first. */
-export function createLevels({
-  nodes,
-  links,
-  groups,
-  width,
-  height
-}: Draft<unknown, unknown>): Level[] {
-  const create = (parent: Level | undefined, padding: LayoutPadding): Level => {
+export function createLevels(
+  {
+    nodes,
+    links,
+    groups,
+    width,
+    height,
+    boxes,
+    wantsRoutes
+  }: Draft<unknown, unknown>,
+  nodeGap: number
+): Level[] {
+  const create = (
+    parent: Level | undefined,
+    padding: LayoutPadding,
+    shape?: Shape
+  ): Level => {
     const level: Level = {
       parent,
       depth: parent ? parent.depth + 1 : 0,
@@ -92,10 +109,19 @@ export function createLevels({
       items: [],
       links: [],
       item: undefined,
-      parts: []
+      parts: [],
+      shape
     }
     if (parent) {
-      level.item = { node: -1, level, width: 0, height: 0, x: 0, y: 0 }
+      level.item = {
+        node: -1,
+        level,
+        width: 0,
+        height: 0,
+        x: 0,
+        y: 0,
+        offset: { x: 0, y: 0 }
+      }
       parent.items.push(level.item)
     }
     return level
@@ -127,19 +153,34 @@ export function createLevels({
   }
   const homes: Level[] = []
   const items = nodes.map(({ key }, node): Item => {
-    const home = levelOfKey.get(key) ?? root
-    const item = {
+    homes.push(levelOfKey.get(key) ?? root)
+    const { padding } = boxes[node]!
+    return {
       node,
       level: undefined,
       width: width[node]!,
       height: height[node]!,
       x: 0,
-      y: 0
+      y: 0,
+      offset: {
+        x: (padding.left - padding.right) / 2,
+        y: (padding.top - padding.bottom) / 2
+      }
     }
-    homes.push(home)
-    home.items.push(item)
-    return item
   })
+  // Without bends or space, edges in a shape would run through its nodes.
+  if (wantsRoutes && nodeGap >= LEAST_GAP)
+    for (const shape of findShapes(
+      nodes.length,
+      links,
+      (node) => homes[node]
+    )) {
+      const level = create(homes[shape.ends[0]!], NO_PADDING, shape)
+      levels.push(level)
+      for (const node of [...shape.ends, ...shape.ways.flat()])
+        homes[node] = level
+    }
+  items.forEach((item, node) => homes[node]!.items.push(item))
   for (const { source, target } of links) {
     let [a, b] = [homes[source]!, homes[target]!]
     let [from, to] = [items[source]!, items[target]!]
@@ -162,7 +203,12 @@ export async function* placeLevel(
   nodeGap: number,
   rate: (part: Part) => Promise<number>
 ): AsyncGenerator<void, void> {
-  const { items } = level
+  const { items, shape } = level
+  if (shape) {
+    level.parts.push(createShapePart(level, shape, nodeGap))
+    measureInside(level, nodeGap)
+    return
+  }
   const unitX = medianOf(items.map(({ width }) => width)) + nodeGap
   const unitY = medianOf(items.map(({ height }) => height)) + nodeGap
   const spanOf = (size: number, unit: number) =>
@@ -230,6 +276,60 @@ export async function* placeLevel(
   measureInside(level, nodeGap)
 }
 
+function createShapePart(
+  { items, links }: Level,
+  shape: Shape,
+  nodeGap: number
+): Part {
+  const byNode = new Map(items.map((item) => [item.node, item]))
+  const [first, last] = shape.ends
+  // As large on both sides of the edges as on the larger one.
+  const sizeOf = ({ width, height, offset }: Item) => ({
+    width: width + 2 * Math.abs(offset.x),
+    height: height + 2 * Math.abs(offset.y)
+  })
+  const { places, trunk } = placeShape(
+    shape,
+    (node) => sizeOf(byNode.get(node)!),
+    nodeGap,
+    links.some((pair) =>
+      pair.every(({ node }) => node === first || node === last)
+    )
+  )
+  const linesOf = (axis: 'x' | 'y', side: 'width' | 'height'): Lines => {
+    const sizes = items.map((item) => sizeOf(item)[side])
+    const low = items.map(
+      ({ node }, index) => places.get(node)![axis] - sizes[index]! / 2
+    )
+    const start = Math.min(...low)
+    const lines = createLines(
+      items.map((_, index) => index),
+      items.map(() => 1)
+    )
+    items.forEach((_, index) => {
+      lines.after[index] = low[index]! - start
+      lines.before[index + 1] = low[index]! - start + sizes[index]!
+    })
+    return lines
+  }
+  const x = linesOf('x', 'width')
+  const y = linesOf('y', 'height')
+  return {
+    items,
+    links: [],
+    x,
+    y,
+    trunk,
+    box: {
+      x: 0,
+      y: 0,
+      width: Math.max(...x.before),
+      height: Math.max(...y.before)
+    },
+    moved: { x: 0, y: 0 }
+  }
+}
+
 function createLines(first: number[], span: readonly number[]): Lines {
   const count = Math.max(...first.map((line, index) => line + span[index]!))
   return {
@@ -292,8 +392,11 @@ export function measureLevels(
     for (const part of parts) {
       part.moved = { x: part.moved.x + left, y: part.moved.y + top }
       part.items.forEach((inner, index) => {
-        inner.x = middleOf(part.x, index) + part.moved.x
-        inner.y = middleOf(part.y, index) + part.moved.y
+        const { offset } = inner
+        // In a shape, the lines count the middle of the node itself.
+        const [offX, offY] = part.trunk ? [offset.x, offset.y] : [0, 0]
+        inner.x = middleOf(part.x, index) + part.moved.x - offX
+        inner.y = middleOf(part.y, index) + part.moved.y - offY
         if (inner.node < 0) return
         x[inner.node] = inner.x
         y[inner.node] = inner.y
@@ -325,6 +428,7 @@ function measureInside(level: Level, nodeGap: number): void {
 }
 
 function measurePart(part: Part, nodeGap: number): void {
+  if (part.trunk) return
   setLines(
     part.x,
     part.items.map(({ width }) => width),
@@ -401,9 +505,17 @@ export function turnLevels(
                 Math.abs(places[node]! + move - places[other]!)
         if (gain <= 1e-6) continue
         turned = true
-        lines.first = lines.first.map(
-          (line, box) => lines.count - line - lines.span[box]!
-        )
+        if (part.trunk) {
+          const size = part.box[side]
+          for (let box = 0; box < lines.count; box++) {
+            const end = size - lines.after[box]!
+            lines.after[box] = size - lines.before[box + 1]!
+            lines.before[box + 1] = end
+          }
+        } else
+          lines.first = lines.first.map(
+            (line, box) => lines.count - line - lines.span[box]!
+          )
         const shift = (item: Item, move: number) => {
           item[axis] += move
           if (item.node >= 0) places[item.node]! += move
@@ -442,6 +554,7 @@ export function addRoom(
     segments.sort((a, b) => a.at - b.at)
     for (const { parts, parent } of levels)
       for (const part of parts) {
+        if (part.trunk) continue
         const { before, after, count, extra } = part[across]
         const start = part.moved[along]
         const end = start + part.box[across === 'x' ? 'height' : 'width']

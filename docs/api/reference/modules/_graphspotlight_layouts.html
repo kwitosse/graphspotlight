@@ -71,9 +71,10 @@ runnable example (<code>examples/vanilla/structural-layouts/</code>).</p>
 topology validation or an explicit spanning-forest policy. It preserves all
 source edges and reports exact non-tree edge keys. Directed roots, undirected
 rerooting, loops, parallel links, pin translations and limits are described in
-the same structural-layout guide. It returns positions only, except with
-<code>leafPlacement: 'stacked'</code>: childless siblings then stand below each other, as in
-an organization chart, and tree edges get right-angled routes. <code>createRadialLayout</code>
+the same structural-layout guide. In a tree more than ten times as wide as high,
+childless siblings stand below each other, as in an organization chart, and tree
+edges get right-angled routes. <code>leafPlacement: 'row'</code> or <code>'stacked'</code> always does
+the same. <code>createRadialLayout</code>
 draws trees without edge crossings, and <code>placement</code> changes how it fills the rings.
 Circular, radial, concentric and dendrogram layouts report the direction away from the
 middle as <code>outward</code>, which labels with <code>placement: 'outside'</code> follow.</p>

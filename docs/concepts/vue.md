@@ -176,8 +176,10 @@ const restarts = ref<Record<string, number>>({})
 - Closed groups stay drawn nodes, and [image export](bitmap-export.md) leaves the cards
   out. The cards need the Canvas renderer, which is the default.
 - Up to 200 cards are all in the document. In a larger graph, those near the visible
-  area come first, and up to 500 around it follow while the camera rests. Cards stay in
-  the document until there are more than 1,000.
+  area come first, and those around it follow while the camera rests. Cards stay in the
+  document until there are more than 1,000. Once the camera has rested for a second,
+  the browser skips those far outside of the view. They keep their state, but the Tab
+  key and the search of the browser do not find them until the camera comes closer.
 
 To lead edges to the rows of a card, for example from column to column of a database
 schema, wrap each row in `GraphRow` and name the rows in the edge:
@@ -325,7 +327,8 @@ script:
 - `facets` is a list such as
   `[{ label: 'Team', nodeValue: (node) => node.data?.team }]`.
 - `menu` is a function that gets the node, the edge or the background and returns
-  entries such as `{ label: 'Open', onSelect: () => {} }`.
+  entries such as `{ label: 'Open', onSelect: () => {} }`. Entries can also have icons,
+  submenus and shortcuts, see [context menu](../guides/explore.md#context-menu).
 - Without a slot, `GraphDetails` lists the texts and numbers in `data`.
 - `@result`, `@hidden-change`, `@ranges-change` and `@item-change` report what people
   do. A template ref gives `focus()` for the search, and `getHidden()`, `setHidden()`,

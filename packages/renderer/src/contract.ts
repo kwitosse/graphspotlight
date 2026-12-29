@@ -318,6 +318,11 @@ export interface InteractionRenderState {
 
 export interface ResolvedTheme {
   readonly backgroundColor: string
+  /**
+   * Color around labels when the background is transparent, as on a map.
+   * Omitted: `backgroundColor`.
+   */
+  readonly labelHaloColor?: string
   readonly parallelEdges?: 'offset' | 'symmetric'
   readonly node: ResolvedNodeStyle
   readonly edge: ResolvedEdgeStyle
