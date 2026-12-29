@@ -76,9 +76,12 @@ export function askRules<I extends Item, R, A>(
   const answers = new Array<Answers<A>>(items.length)
   // Items up to here have the same key and the same answers as before.
   let same = 0
+  // Items before that are gone since then.
+  let gone = 0
   for (let place = 0; place < items.length; place++) {
     const item = items[place]
-    const old = before?.answers[place]
+    if (before) gone += countGone(before.items, place + gone, item.key)
+    const old = before?.answers[place + gone]
     let found = old
     let byRule: (Answer<A> | undefined)[] | undefined
     for (let index = 0; index < rules.length; index++) {
@@ -132,6 +135,7 @@ export function askRules<I extends Item, R, A>(
     if (found !== answers[place - 1]) used.add(found)
     if (
       same === place &&
+      gone === 0 &&
       found === old &&
       before!.items[place].key === item.key
     )
@@ -166,6 +170,16 @@ export function askRules<I extends Item, R, A>(
             )
     }
   }
+}
+
+/** A longer gap only costs time. */
+const MAX_GAP = 32
+
+/** How many items to skip until this key comes. None if it is not close. */
+function countGone(items: readonly Item[], from: number, key: string): number {
+  for (let gap = 0; gap <= MAX_GAP && from + gap < items.length; gap++)
+    if (items[from + gap].key === key) return gap
+  return 0
 }
 
 function printAnswers(

@@ -7,6 +7,7 @@ import {
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
 import type { CanvasItemPainter } from './item-painter.js'
+import { placeAfter, placeBefore } from './moved-places.js'
 import { recordChanges } from './record-changes.js'
 import type { RepaintArea } from './repaint-area.js'
 import { edgeScreenBounds, type ScreenBounds } from './spatial-scene.js'
@@ -62,7 +63,8 @@ export function drawMovedEdges(
   const draw = (edge: RenderEdge, place: number): void => {
     // Old bounds say nothing about edges that change shape with the zoom.
     const geometry = reshaped.get(place)
-    if (!geometry && !view.shows(moved.bounds[place])) return
+    const from = placeBefore(moved.shift, place)
+    if (!geometry && !view.shows(moved.bounds[from])) return
     const { style } = edge
     if (!style.visible || style.opacity <= 0) return
     if (geometry) {
@@ -84,7 +86,7 @@ export function drawMovedEdges(
       painter.move(moved)
     } else {
       const geometry = packed
-        ? packed.geometries[place]!
+        ? packed.geometries[from]!
         : scene.geometries.get(edge.key)!
       if (
         geometry.kind === 'line' &&
@@ -92,7 +94,7 @@ export function drawMovedEdges(
       )
         return
       const markers =
-        (packed ? packed.markers[place] : scene.edgeMarkers.get(edge.key)) ??
+        (packed ? packed.markers[from] : scene.edgeMarkers.get(edge.key)) ??
         NO_MARKERS
       const strokeWidth = paintedWidth(style.strokeWidth)
       // Heads far from the marked part need no paint either.
@@ -119,7 +121,7 @@ export function drawMovedEdges(
               toPage(geometry.target),
               strokeWidth / 2 + (style.haloWidth ?? 0) + 1
             )
-          : area.touches(movedBounds(moved, place)))
+          : area.touches(movedBounds(moved, from)))
       )
         return
       painter.edge(
@@ -179,10 +181,11 @@ function placesNear(
           lines[at + 2] * scale + x,
           lines[at + 3] * scale + y,
           reach
-        )) &&
-      !reshaped.has(at / 4)
-    )
-      places.push(at / 4)
+        ))
+    ) {
+      const place = placeAfter(moved.shift, at / 4)
+      if (place >= 0 && !reshaped.has(place)) places.push(place)
+    }
   return places.sort((a, b) => a - b)
 }
 

@@ -1,7 +1,13 @@
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 import { expect, it } from 'vitest'
-import type { RenderEdge, RenderNode } from '@graphspotlight/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import type {
+  RenderEdge,
+  RenderNode,
+  RenderSnapshot
+} from '@graphspotlight/renderer'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 import { growIndexes } from '../packages/renderer/src/grown-records.js'
 import { prepareRecords } from '../packages/renderer/src/immutable-snapshot.js'
 import {
@@ -45,4 +51,51 @@ it('counts edges of new nodes without keeping the graphs before', async () => {
   expect(edgeCounts.get(graph.edges)!.get('n329')).toBe(1)
   collectGarbage()
   expect(old.filter((part) => part.deref()).length).toBeLessThan(8)
+})
+
+it('forgets old frames while the oldest nodes leave the graph', async () => {
+  await loadLargeGraphTools()
+  let latest: RenderSnapshot | undefined
+  const nodeOf = (index: number) => ({
+    id: `n${index}`,
+    label: `Node ${index}`,
+    position: { x: (index % 40) * 20, y: Math.floor(index / 40) * 20 }
+  })
+  const engine = createGraphEngine({
+    graph: {
+      nodes: Array.from({ length: 400 }, (_, index) => nodeOf(index)),
+      edges: Array.from({ length: 390 }, (_, index) => ({
+        id: `e${index}`,
+        source: `n${index}`,
+        target: `n${index + 10}`
+      }))
+    },
+    renderer: {
+      mount() {},
+      unmount() {},
+      resize() {},
+      render: (snapshot) => void (latest = snapshot),
+      pick: () => null
+    }
+  })
+  engine.mount({} as HTMLElement)
+  engine.render()
+  const old: WeakRef<object>[] = []
+  for (let index = 400; index < 440; index++) {
+    engine.store.applyBatch([
+      { type: 'remove-node', id: `n${index - 400}` },
+      { type: 'add-node', node: nodeOf(index) },
+      {
+        type: 'add-edge',
+        edge: { id: `e${index}`, source: `n${index}`, target: `n${index - 9}` }
+      }
+    ])
+    engine.render()
+    old.push(new WeakRef(latest!.nodes), new WeakRef(latest!.edges))
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+  expect(latest!.nodes).toHaveLength(400)
+  collectGarbage()
+  expect(old.filter((part) => part.deref()).length).toBeLessThan(16)
+  engine.destroy()
 })

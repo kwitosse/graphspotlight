@@ -32,11 +32,22 @@ interface Options {
   readonly measured?: boolean
   /** Add nodes and edges in most steps. */
   readonly grow?: boolean
+  /** Remove nodes with their edges, and single edges, in most steps. */
+  readonly shrink?: boolean
 }
 
 async function run(options: Options) {
-  const { seed, shape, raise, labels, pixelRatio, own, measured, grow } =
-    options
+  const {
+    seed,
+    shape,
+    raise,
+    labels,
+    pixelRatio,
+    own,
+    measured,
+    grow,
+    shrink
+  } = options
   await loadLargeGraphTools()
   let state = seed
   const next = () =>
@@ -59,11 +70,13 @@ async function run(options: Options) {
       }
     }
   })
-  const nodes = Array.from({ length: 900 }, (_, index) => newNode(index))
+  const nodes = Array.from({ length: shrink ? 1600 : 900 }, (_, index) =>
+    newNode(index)
+  )
   const newEdge = (index: number) => ({
     id: `e${index}`,
-    source: `n${below(nodes.length)}`,
-    target: `n${below(shape === 'line' ? 900 : 300)}`,
+    source: pick(nodes).id,
+    target: nodes[below(shape === 'line' ? nodes.length : 300)].id,
     attributes: {
       [STYLE]: {
         strokeWidth: 0.5 + below(4),
@@ -78,11 +91,29 @@ async function run(options: Options) {
     }
   })
   const edges = Array.from({ length: 1500 }, (_, index) => newEdge(index))
+  let nextNode = nodes.length
+  let nextEdge = edges.length
+  /** The oldest nodes, as in a graph of the last minutes, or any others. */
+  const remove = (count: number) => {
+    const operations: GraphBatchOperation[] = []
+    const from = next() < 0.5 ? 0 : below(nodes.length - count)
+    const gone = new Set(nodes.splice(from, count).map(({ id }) => id))
+    for (const id of gone) operations.push({ type: 'remove-node', id })
+    const kept = edges.filter(
+      ({ source, target }) => !gone.has(source) && !gone.has(target)
+    )
+    if (next() < 0.5) {
+      const [edge] = kept.splice(below(kept.length), 1)
+      operations.push({ type: 'remove-edge', id: edge.id })
+    }
+    edges.splice(0, edges.length, ...kept)
+    engine.store.applyBatch(operations)
+  }
   /** Some edges end at a new node, some lie beside another edge. */
   const add = (count: number) => {
     const operations: GraphBatchOperation[] = []
     for (let i = 0; i < count; i++) {
-      const node = newNode(nodes.length)
+      const node = newNode(nextNode++)
       nodes.push(node)
       operations.push({ type: 'add-node', node })
       const { source, target } = pick(edges)
@@ -90,7 +121,7 @@ async function run(options: Options) {
         { source: node.id },
         ...(next() < 0.4 ? [{ source, target }] : [])
       ]) {
-        const edge = { ...newEdge(edges.length), ...ends }
+        const edge = { ...newEdge(nextEdge++), ...ends }
         edges.push(edge)
         operations.push({ type: 'add-edge', edge })
       }
@@ -172,21 +203,31 @@ async function run(options: Options) {
   const context = canvas.getContext('2d')!
   const read = () => context.getImageData(0, 0, canvas.width, canvas.height)
 
-  // Only a partial paint clips to several tiles.
+  // Only a partial paint clips to several tiles or copies them.
   let clips = 0
   const rect = context.rect.bind(context)
   context.rect = (...box) => {
     clips++
     rect(...box)
   }
+  const drawImage = context.drawImage.bind(context) as (
+    ...values: unknown[]
+  ) => void
+  context.drawImage = (...values: unknown[]) => {
+    // Position and size in both canvases.
+    if (values.length === 9) clips++
+    drawImage(...values)
+  }
 
   const result = { steps: 50, partial: 0, wrong: 0 }
   for (let step = 0; step < result.steps; step++) {
-    const node = pick(nodes)
+    let node = pick(nodes)
     const action = next()
     if (action < 0.35) engine.updateNodePosition(node.id, place())
     // Once so many that the next steps start from a new base.
     if (grow && next() < 0.8) add(step === 20 ? 220 : 1 + below(3))
+    if (shrink && next() < 0.8) remove(step === 30 ? 130 : 1 + below(3))
+    if (!nodes.includes(node)) node = pick(nodes)
     if (measured && action < 0.6)
       engine.updateNodeMeasurements([
         { id: node.id, width: 20 + below(90), height: 10 + below(60) }

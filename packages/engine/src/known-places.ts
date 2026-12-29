@@ -47,6 +47,8 @@ interface Slot {
   /** Where it stands in the grid. */
   place?: Place | undefined
   isGone?: boolean
+  /** Its label and size are known. */
+  isRead?: boolean
   /** The last update with a new node next to this one. */
   near?: number
 }
@@ -237,11 +239,10 @@ export function createKnownPlaces(tools: KnownPlacesTools): KnownPlaces {
       const { position, label, attributes } = graph.nodes[place]!
       const old = slot.point
       const point = position ?? tools.positions.get(key)
-      const own = tools.measured.get(key)
+      const own = tools.measured.size > 0 ? tools.measured.get(key) : undefined
       const size = (attributes && getSourceNodeSize(attributes)) ?? own
-      const isNew = !rooms.has(key)
       const hasNewRoom =
-        isNew ||
+        !slot.isRead ||
         slot.label !== label ||
         slot.room.size?.width !== size?.width ||
         slot.room.size?.height !== size?.height
@@ -250,6 +251,7 @@ export function createKnownPlaces(tools: KnownPlacesTools): KnownPlaces {
         slot.room = { size, label: label ? tools.labelRoom(label) : undefined }
         rooms.set(key, slot.room)
         slots.set(key, slot)
+        slot.isRead = true
       }
       if (!point) {
         pending.push(slot)

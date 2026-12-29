@@ -138,10 +138,41 @@ node.
 Only the parts of the picture that change are painted, and all other nodes keep their
 place. Measure on the devices of your users, because painting depends on them.
 
+## Show only the last minutes
+
+A graph that only grows gets slow and hard to read at some point. Remove the oldest
+nodes in the same update that adds new ones, so that memory stays the same. All
+others keep their place:
+
+```ts
+import type { GraphEngine } from '@graphspotlight/engine'
+
+type Batch = Parameters<GraphEngine['store']['applyBatch']>[0]
+
+/** Adds what is new and removes the oldest nodes together with their edges. */
+export function addAndForget(engine: GraphEngine, added: Batch, limit = 2000) {
+  const { nodes } = engine.store.snapshot()
+  const arrivals = added.filter(({ type }) => type === 'add-node').length
+  const tooMany = Math.max(0, nodes.length + arrivals - limit)
+  engine.store.applyBatch([
+    ...nodes
+      .slice(0, tooMany)
+      .map(({ id }) => ({ type: 'remove-node' as const, id })),
+    ...added
+  ])
+}
+```
+
+No edge in `added` may end at a node that leaves in the same update.
+
+Removing costs more than adding, because the edges of the old nodes go as well, and
+the picture below them has to be painted again. With 5,000 nodes and no graphics card,
+replacing five nodes keeps the browser busy for about 60 ms if edges are short and
+for about 180 ms if they cross the whole page. In such a graph, replace nodes a few
+times per second instead of in every frame.
+
 These cost more, because they still paint the whole picture:
 
-- **Removing items.** This takes 50 ms or more in a graph of this size. Drop old ones
-  rarely and many at once, for example every minute, instead of one for each new one.
 - **Your own canvas drawings and layers, moving edges, and jumps where edges cross.**
 - **Graphs with fewer than 1,000 edges.** They are small enough that it does not
   matter.

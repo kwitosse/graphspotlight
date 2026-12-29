@@ -15,7 +15,7 @@ export interface LabelWeight {
   readonly edges: number
 }
 
-interface EdgeCounts {
+export interface EdgeCounts {
   readonly all: ReadonlyMap<string, number>
   /** Newer counts of nodes with appended edges. */
   readonly more?: ReadonlyMap<string, number>

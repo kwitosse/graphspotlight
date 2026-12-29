@@ -11,7 +11,7 @@ const box = (minX: number, minY: number, maxX: number, maxY: number) => ({
 
 function clipOf(area: RepaintArea): number[][] {
   const rects: number[][] = []
-  area.clip({
+  area.open({
     setTransform() {},
     beginPath() {},
     clip() {},
