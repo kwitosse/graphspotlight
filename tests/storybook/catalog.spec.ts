@@ -205,7 +205,10 @@ for (let shard = 0; shard < shardCount; shard++) {
       page.on('pageerror', (error) => {
         // Firefox and WebKit report modules that are still loading when the
         // next story opens. A module that is missing is in `broken`.
-        if (!interruptedImport.test(error.message)) errors.push(error.message)
+        if (!interruptedImport.test(error.message))
+          errors.push(
+            `${new URL(page.url()).searchParams.get('id')}: ${error.message}`
+          )
       })
       page.on('response', (response) => {
         if (response.status() >= 400)
