@@ -30,6 +30,7 @@ import { arrangeByMerging } from './multilevel-positions.js'
 import { alignWithPrevious } from './previous-positions.js'
 import { runInSlices } from './slices.js'
 import { evenOut } from './even-out.js'
+import { fanLeaves } from './fan-leaves.js'
 import { fitShapeToView } from './view-shape.js'
 import {
   createForceLayout,
@@ -644,6 +645,7 @@ function* arrange(
     yield* evenOutParts(x, y, links, radii, nodeBodies(nodes, context))
     const points = start.map((_, node) => ({ x: x[node]!, y: y[node]! }))
     if (turnsBranches) yield* turnBranchesOf(points, links, radii, usual, true)
+    yield* fanLeavesOf(points, links, radii)
     return { points }
   }
   const bodies: Body[] = start.map(({ x, y }, index) => {
@@ -678,6 +680,19 @@ function* arrange(
     yield
   }
   return { points: bodies.map(({ x, y }) => ({ x: x!, y: y! })) }
+}
+
+function* fanLeavesOf(
+  points: Point[],
+  links: readonly (readonly [number, number])[],
+  radii: readonly number[]
+): Generator<void, void> {
+  const x = Float64Array.from(points, (point) => point.x)
+  const y = Float64Array.from(points, (point) => point.y)
+  const neighbors = buildNeighbors(points.length, links)
+  yield* fanLeaves(neighbors, links, radii, NODE_GAP, LINK_GAP, x, y)
+  for (const index of points.keys())
+    points[index] = { x: x[index]!, y: y[index]! }
 }
 
 /** Improves every connected part and keeps the parts apart. */

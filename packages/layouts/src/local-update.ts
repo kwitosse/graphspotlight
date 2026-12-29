@@ -33,6 +33,12 @@ const FORCES = {
 }
 /** How much of its length a link keeps that was there before. */
 const KEPT_LENGTH = 0.5
+/**
+ * Many leaves stand in rows around their neighbor. Pulled closer together, they
+ * would cover each other's lines.
+ */
+const KEPT_LEAF_LENGTH = 0.9
+const MANY_LEAVES = 15
 /** Only pushes nodes apart that touch. */
 const SEPARATION = {
   startAlpha: 1,
@@ -186,7 +192,12 @@ export function* updateLocally(
     const to = places[ends[1]]
     if (!from || !to) continue
     const drawn = Math.hypot(from.x - to.x, from.y - to.y)
-    wanted[link]! += KEPT_LENGTH * (drawn - lengths[link]!)
+    const [few, many] = ends
+      .map((node) => neighbors.offsets[node + 1]! - neighbors.offsets[node]!)
+      .sort((a, b) => a - b)
+    const isLeaf = few === 1 && many! > MANY_LEAVES
+    wanted[link]! +=
+      (isLeaf ? KEPT_LEAF_LENGTH : KEPT_LENGTH) * (drawn - lengths[link]!)
   }
   yield* applyFlatForces(
     bodies,
