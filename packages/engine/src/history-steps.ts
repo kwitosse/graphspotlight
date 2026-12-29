@@ -212,7 +212,7 @@ export function stepName({
     case 'path':
       return action === 'off'
         ? 'Closed the path'
-        : `Path from ${first} to ${second}`
+        : `Path from ${first} to ${second}${count > 2 ? ` and ${count - 2} more` : ''}`
     case 'hidden':
       return `${action === 'off' ? 'Showed' : 'Hid'} ${what('items')}`
     case 'selection':

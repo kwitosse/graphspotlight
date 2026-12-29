@@ -207,6 +207,26 @@ interface GraphCollapseChange {
     restoreAnchor(): ViewportState | null;
 }
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenuHandle
 interface GraphContextMenuHandle<NodeData = unknown, EdgeData = unknown> {
     (): void;
@@ -1330,6 +1350,8 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderHandle
@@ -1337,6 +1359,7 @@ interface GraphPathFinderHandle<EdgeData = unknown> {
     (): void;
     update(options: GraphPathFinderOptions<EdgeData>): void;
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;
@@ -1347,6 +1370,8 @@ interface GraphPathFinderHandle<EdgeData = unknown> {
 interface GraphPathFinderOptions<EdgeData = unknown> extends GraphItemControlOptions {
     readonly sourceId?: GraphId | null;
     readonly targetId?: GraphId | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connect?: GraphConnectNodes<EdgeData>;
     readonly direction?: GraphNeighborhoodDirection;
     readonly weight?: (edge: GraphEdge<EdgeData>) => number;
     readonly formatWeight?: (weight: number) => string;
@@ -1367,6 +1392,10 @@ interface GraphPathFinderTexts {
     readonly to?: string;
     readonly choose?: string;
     readonly swap?: string;
+    readonly add?: string;
+    readonly remove?: string;
+    readonly between?: string;
+    readonly apart?: (first: string, others: readonly string[]) => string;
     readonly close?: string;
     readonly previous?: string;
     readonly next?: string;
@@ -2001,6 +2030,17 @@ class GraphViewUnavailableError extends Error {
 // GraphViewportChangeSource
 type GraphViewportChangeSource = 'app' | 'layout' | 'user';
 
+// LaneTableLayerOptions
+interface LaneTableLayerOptions {
+    readonly id?: string;
+    readonly layout: Pick<LaneTableLayout, 'getGeometry'>;
+    readonly fill?: LaneStyle<string>;
+    readonly headerFill?: LaneStyle<string>;
+    readonly stroke?: string;
+    readonly color?: string;
+    readonly fontSize?: number;
+}
+
 // LayoutAbortError
 interface LayoutAbortError extends Error {
     readonly name: 'AbortError';
@@ -2595,6 +2635,9 @@ function createGroupControlLayer<N = unknown, E = unknown>(options: {
     readonly snapshot: () => GraphViewSnapshot<N, E>;
 }): HtmlGraphLayer<N, E>;
 
+// createLaneTableLayer
+function createLaneTableLayer<N = unknown, E = unknown>(options: LaneTableLayerOptions): CanvasGraphLayer<N, E>;
+
 // createLayoutUpdateController
 function createLayoutUpdateController<N = unknown, E = unknown>(engine: GraphEngine<N, E>, options?: LayoutUpdateOptions): LayoutUpdateController;
 
@@ -2717,6 +2760,9 @@ interface GraphTableColumnBase {
     readonly id?: string;
     readonly width?: number;
 }
+
+// LaneStyle
+type LaneStyle<Value> = ((lane: PlacedLane) => Value) | Value;
 
 // RegionStyle
 type RegionStyle<Value> = ((region: LayoutRegion) => Value) | Value;

@@ -1,9 +1,12 @@
+import { connectNodes } from '@graphspotlight/analytics'
 import {
   attachGraphDescription,
   attachGraphHistory,
   attachGraphPathFinder,
   createGraphEngine,
   startInitialLayout,
+  type GraphConnection,
+  type GraphConnectNodes,
   type GraphDescriptionHandle,
   type GraphDescriptionOptions,
   type GraphHistoryHandle,
@@ -43,6 +46,11 @@ const german: {
     to: 'Nach',
     choose: 'Klick auf einen Ort oder tippe seinen Namen.',
     swap: 'Tauschen',
+    add: 'Ort hinzufügen',
+    remove: 'Entfernen',
+    between: 'Dazwischen',
+    apart: (first, others) =>
+      `Von ${first} führt kein Weg nach ${others.join(', ')}.`,
     close: 'Schließen',
     previous: 'Voriger Weg',
     next: 'Nächster Weg',
@@ -88,6 +96,22 @@ const german: {
       .join(' ')
 }
 
+/** Your own method can go here. It only has to give an answer of this shape. */
+const connect: GraphConnectNodes<Trail> = (
+  graph,
+  nodeIds,
+  { direction, weight, maxSteps }
+) => {
+  const found = connectNodes(graph, nodeIds, { direction, weight, maxSteps })
+  if (!found) return null
+  const { edgeIds, totalWeight, parts } = found
+  return { nodeIds: found.nodeIds, edgeIds, totalWeight, parts }
+}
+const describe = ({ nodeIds, edgeIds, weight, parts }: GraphConnection) =>
+  parts.length > 1
+    ? 'Some places have no trail'
+    : `${weight} minutes and ${edgeIds.length} trails through ${nodeIds.length} places`
+
 /** The controls behind the React components, for an app without React. */
 export function mountTrails(
   surface: HTMLElement,
@@ -126,11 +150,21 @@ export function mountTrails(
     defaultOpen: false,
     weight: ({ data }) => data?.minutes ?? 0,
     formatWeight: (minutes) => `${minutes} min`,
-    onPathChange: ({ sourceId, targetId, path }: GraphPathFinderChange) =>
+    connect,
+    moreIds: [],
+    onPathChange: ({
+      sourceId,
+      targetId,
+      moreIds,
+      path,
+      connection
+    }: GraphPathFinderChange) =>
       report(
-        path
-          ? `${path.weight} minutes and ${path.edgeIds.length} trails from ${sourceId} to ${targetId}`
-          : 'No path'
+        connection
+          ? `${describe(connection)}, with ${moreIds?.join(', ')}`
+          : path
+            ? `${path.weight} minutes and ${path.edgeIds.length} trails from ${sourceId} to ${targetId}`
+            : 'No path'
       ),
     onError: (error) => report(String(error))
   }
@@ -162,6 +196,12 @@ export function mountTrails(
 
   return {
     toSummit: () => finder.open({ sourceId: 'Valley', targetId: 'Summit' }),
+    toThreeHuts: () =>
+      finder.open({
+        sourceId: 'Valley',
+        targetId: 'Lower hut',
+        moreIds: ['Forest hut']
+      }),
     close: () => finder.close(),
     back: () => history.back(),
     forward: () => history.forward(),

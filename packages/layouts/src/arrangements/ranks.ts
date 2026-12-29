@@ -277,6 +277,55 @@ export function placeInRanks(
 }
 
 /**
+ * Places nodes in ranks that run through bands, such as the lanes of a process.
+ * A band is as deep as its fullest rank.
+ */
+export function placeInBands<E>(
+  members: readonly (readonly number[])[],
+  links: readonly Link<E>[],
+  size: Float64Array,
+  space: number,
+  bandOf: ArrayLike<number>,
+  bandCount: number
+): {
+  readonly depth: Float64Array
+  readonly passages: ReadonlyMap<Link<E>, readonly number[]>
+  /** Where every node and passage is, given the middle of each band. */
+  spread(middles: readonly number[]): Float64Array
+} {
+  const wide = addPassages(members, links, size, bandOf)
+  const band = wide.band!
+  const order = placeInRanks(wide.members, wide.links, wide.size, space, band)
+  const depth = new Float64Array(bandCount)
+  const cells = wide.members.flatMap((row) => {
+    const inside = Array.from({ length: bandCount }, (): number[] => [])
+    for (const node of [...row].sort((a, b) => order[a]! - order[b]!))
+      inside[band[node]!]!.push(node)
+    return inside.map((nodes, index) => {
+      let length = -space
+      for (const node of nodes) length += wide.size[node]! + space
+      depth[index] = Math.max(depth[index]!, length)
+      return { nodes, index, length }
+    })
+  })
+  return {
+    depth,
+    passages: wide.passages,
+    spread(middles) {
+      const across = new Float64Array(wide.size.length)
+      for (const { nodes, index, length } of cells) {
+        let at = middles[index]! - length / 2
+        for (const node of nodes) {
+          across[node] = at + wide.size[node]! / 2
+          at += wide.size[node]! + space
+        }
+      }
+      return across
+    }
+  }
+}
+
+/**
  * Moves nodes as close to their goals as their order and sizes allow. Nodes
  * that would overlap form a block that moves to its common middle.
  */

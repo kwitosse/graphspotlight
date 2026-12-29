@@ -71,6 +71,17 @@ export type {
   KeyHandle,
   KeyHandleEvent
 } from './handle-keys.js'
+export { attachLaneEditing } from './lane-editing.js'
+export type {
+  LaneChange,
+  LaneChangeType,
+  LaneCell,
+  LaneEditing,
+  LaneEditingLabels,
+  LaneEditingOptions,
+  LaneEditingState,
+  LaneRef
+} from './lane-editing.js'
 export { bindHistoryKeys, createEditHistory } from './history.js'
 export type {
   EditHistory,
