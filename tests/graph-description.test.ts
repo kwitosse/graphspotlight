@@ -102,6 +102,20 @@ describe('attachGraphDescription', () => {
   }
   afterEach(() => engine.destroy())
 
+  it('does not start when the graph goes away before', async () => {
+    engine = createGraphEngine({
+      graph: services,
+      renderer: new CanvasGraphRenderer()
+    })
+    engine.mount(host)
+    attachGraphDescription(null, engine)
+    engine.destroy()
+    // It throws now, and nobody could catch that.
+    const listen = vi.spyOn(engine, 'onAnyLifecycle')
+    await settle(350)
+    expect(listen).not.toHaveBeenCalled()
+  })
+
   it('describes the graph and follows it', async () => {
     const remove = await start(services)
     expect(described()).toBe(

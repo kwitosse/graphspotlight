@@ -9,6 +9,7 @@ import {
   type LayoutResult,
   type LayoutRunContext
 } from './types.js'
+import { moveBounds } from './utils.js'
 
 /** How many nodes find a new place together. Small groups move the least. */
 const SIZES = [6, 12, 24]
@@ -208,13 +209,7 @@ function stayInside(before: LayoutResult, after: LayoutResult): LayoutResult {
   const shift = ({ x, y }: Point) => Object.freeze({ x: x + dx, y: y + dy })
   return Object.freeze({
     ...after,
-    bounds: Object.freeze({
-      ...bounds,
-      minX: bounds.minX + dx,
-      minY: bounds.minY + dy,
-      maxX: bounds.maxX + dx,
-      maxY: bounds.maxY + dy
-    }),
+    bounds: moveBounds(bounds, { x: dx, y: dy }),
     positions: Object.freeze(
       after.positions.map((item) =>
         Object.freeze({ ...item, position: shift(item.position) })

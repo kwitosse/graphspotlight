@@ -113,6 +113,8 @@ const SMALL_MOVE = 0.25
 const SMALL_ZOOM = 1.25
 /** What a person does to take the camera over. */
 const BY_HAND = ['pointerdown', 'wheel'] as const
+/** Controls can also lie outside the graph. The keyboard sends a click too. */
+const ANYWHERE = ['pointerdown', 'click'] as const
 const CLOSED: PathPart = { isOpen: false, ends: [null, null], index: 0 }
 
 /**
@@ -263,14 +265,13 @@ export function attachGraphHistory<NodeData, EdgeData>(
     }
     // A control that appears or goes away is no step of a person.
     const name = Object.keys(now).find(
-      (name) => name in known && !isSameValue(known[name], now[name])
+      (name) =>
+        name in known &&
+        !isSameValue(known[name], now[name]) &&
+        // An app that keeps the value itself can answer a step late.
+        !isSameValue(now[name], steps[current]!.view[name])
     )
-    if (
-      returning ||
-      !name ||
-      // An app that keeps the value itself can answer a step late.
-      isSameValue(now[name], steps[current]!.view[name])
-    ) {
+    if (returning || !name) {
       known = now
       return
     }
@@ -288,7 +289,9 @@ export function attachGraphHistory<NodeData, EdgeData>(
       current--
       growing = null
       changed()
-      return
+      // The same click can have selected something, which stays.
+      known = base
+      return look()
     }
     add(describeChange(engine, name, base[name], now[name]), joins)
   }
@@ -307,7 +310,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
       if (!isSameValue(readCamera(), target)) {
         returning = target
         void moveCamera(engine, target, options).finally(() => {
-          if (returning !== target) return
+          if (!active || returning !== target) return
           returning = null
           known = readValues()
           camera = engine.getViewport()
@@ -546,23 +549,38 @@ export function attachGraphHistory<NodeData, EdgeData>(
     // The buttons of the history lie above the graph as well.
     if (element.contains(event.target as Node)) return
     if (isOpen) setOpen(false)
+    endReturn()
+  }
+  /** What comes next is a new step, even right after going back. */
+  function endReturn(): void {
     if (!returning) return
+    anchor = returning
     returning = null
     known = readValues()
+  }
+  const onAnywhere = ({ target }: Event) => {
+    if (!element.contains(target as Node)) endReturn()
   }
   const surface = graphSurface(engine)
   surface?.addEventListener('keydown', onKeyDown)
   for (const type of BY_HAND) surface?.addEventListener(type, takeOver, true)
+  for (const type of ANYWHERE) document.addEventListener(type, onAnywhere, true)
   element.addEventListener('keydown', onPanelKey)
   element.addEventListener('focusout', onLeave)
   element.setAttribute('role', 'group')
   element.setAttribute('data-graphspotlight-bar', '')
   element.append(back, forward, toggle, list, status)
 
+  function end(): void {
+    active = false
+    returning = null
+    clearTimeout(timer)
+    for (const type of ANYWHERE)
+      document.removeEventListener(type, onAnywhere, true)
+  }
   const stopEvents = engine.onAnyLifecycle(({ type }) => {
     if (type === 'engine:destroyed') {
-      active = false
-      clearTimeout(timer)
+      end()
     } else if (type === 'layout:started') {
       // Where a layout moves the camera belongs to what started it.
       if (current >= 0 && !returning) settling = true
@@ -590,8 +608,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
 
   return Object.assign(
     () => {
-      active = false
-      clearTimeout(timer)
+      end()
       stopEvents()
       surface?.removeEventListener('keydown', onKeyDown)
       for (const type of BY_HAND)

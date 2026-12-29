@@ -333,4 +333,27 @@ describe('GraphPathFinder', () => {
     expect(onPathChange.mock.lastCall![0].path).toBeNull()
     await run(() => root.unmount())
   })
+
+  it('leaves together with a graph that shows a path', async () => {
+    const root = createRoot(host)
+    const run = async (work: () => void) => {
+      await act(async () => work())
+      await act(() => settle())
+    }
+    await run(() =>
+      root.render(
+        React.createElement(
+          Graph,
+          { graph: services } as never,
+          React.createElement(GraphPathFinder, {
+            sourceId: 'web',
+            targetId: 'db'
+          })
+        )
+      )
+    )
+    expect(rows()).toEqual(['web', 'api', 'db'])
+    await run(() => root.unmount())
+    expect(host.childNodes).toHaveLength(0)
+  })
 })
