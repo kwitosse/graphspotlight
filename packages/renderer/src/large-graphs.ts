@@ -3,10 +3,17 @@ type LargeGraphTools = typeof import('./large-graph-tools.js')
 /** With fewer items, looking at every one of them is as fast. */
 export const LARGE_GRAPH_ITEMS = 256
 
-/** Below this many edges, resolving them again costs less than a millisecond. */
-export const MIN_REUSED_EDGES = 1_000
+/** Below this many items, resolving them again costs less than a millisecond. */
+export const MIN_REUSED_ITEMS = 1_000
 
 export const MIN_VIEWPORT_RASTER_ITEMS = 50_000
+/**
+ * From here on, a moving camera shows a picture with a margin around the page.
+ * Painting that picture takes long in graphs that also reach the limit above.
+ */
+export const MIN_PICTURE_ITEMS = 10_000
+/** Names cost more than nodes. */
+export const MIN_PICTURE_LABELS = 2_000
 /** One drawing of an app costs as much as many built-in items. */
 export const MIN_VIEWPORT_RASTER_DRAWINGS = 1_000
 
