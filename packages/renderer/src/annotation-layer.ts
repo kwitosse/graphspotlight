@@ -144,6 +144,11 @@ export interface GraphAnnotationResolution {
 export interface GraphAnnotationLayer extends CanvasGraphLayer {
   /** Call after application-owned fonts are ready or their metrics change. */
   invalidateMeasurements(): void
+  /**
+   * Where everything was in the last picture, for example to find the drawing
+   * under the pointer. Null before the first picture.
+   */
+  getResolution(): GraphAnnotationResolution | null
 }
 const paintOf = (value: unknown) =>
   value === undefined ? undefined : annotationColor(value)
@@ -749,6 +754,7 @@ export function createGraphAnnotationLayer(options: {
   const { formatDistance = formatLength } = options
   let cache = new Map<string, { text: string; layout: LabelTextLayout }>(),
     measuredFonts = fontVersion(),
+    drawn: GraphAnnotationResolution | null = null,
     disposed = false
   const invalidators = new Set<() => void>()
   const resolution = (snapshot: RenderSnapshot) => {
@@ -852,7 +858,7 @@ export function createGraphAnnotationLayer(options: {
       context.onCleanup(registry.subscribe(invalidate))
     },
     draw(context: CanvasRenderingContext2D, layer: GraphLayerContext) {
-      const report = resolution(layer.snapshot)
+      const report = (drawn = resolution(layer.snapshot))
       context.font = `normal ${style.fontSize}px ${style.fontFamily}`
       context.textAlign = 'center'
       context.textBaseline = 'alphabetic'
@@ -933,8 +939,10 @@ export function createGraphAnnotationLayer(options: {
       if (errors.length)
         throw new AggregateError(errors, 'Annotation invalidation failed.')
     },
+    getResolution: () => drawn,
     dispose() {
       disposed = true
+      drawn = null
       cache = new Map()
       invalidators.clear()
     }
