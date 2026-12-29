@@ -4,7 +4,9 @@ import { CARD_ATTRIBUTE } from '@graphspotlight/renderer/internal'
 import type { RowProps } from './card-rows.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
+  CARD_STYLE,
   createNodeContentStore,
+  isSameContent,
   type Card,
   type GraphNodeContent,
   type NodeContentStore
@@ -18,9 +20,16 @@ export interface NodeCard<NodeData = unknown> {
   readonly node: GraphNodeContent<NodeData>
 }
 
+/** Cards that share one element with the style `CARD_GROUP`. */
+export interface NodeCardGroup<NodeData = unknown> {
+  readonly key: string
+  /** The same list until something in it changes. */
+  readonly cards: readonly NodeCard<NodeData>[]
+}
+
 /** The cards of one graph for frameworks that write their own elements. */
 export interface NodeCardHost<NodeData = unknown> {
-  readonly cards: () => readonly NodeCard<NodeData>[]
+  readonly groups: () => readonly NodeCardGroup<NodeData>[]
   /** The element around all cards. Give it to `attachLayer` once it exists. */
   attachLayer(layer: HTMLElement): () => void
   /** Places and measures the element of a card until the returned function runs. */
@@ -38,17 +47,14 @@ export interface NodeCardHost<NodeData = unknown> {
   ): () => void
 }
 
-/** The styles of the two elements around the cards. */
+/** The styles of the elements around the cards. */
 export const CARD_AREA_STYLE =
   // Above the drawing, below the buttons and panels.
   'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1'
 export const CARD_LAYER_STYLE =
   'position:absolute;left:0;top:0;transform-origin:0 0'
-
-const CARD_STYLE =
-  'position:absolute;left:0;top:0;width:max-content;pointer-events:auto;' +
-  // A drag moves the card instead of selecting its text.
-  '-webkit-user-select:none;user-select:none;outline-offset:2px'
+export const CARD_GROUP =
+  'position:absolute;left:0;top:0;width:0;height:0;contain:size layout style'
 
 interface CardOfElement {
   readonly key: string
@@ -68,30 +74,30 @@ export function cardAround(element: Element): CardOfElement | undefined {
  * the content of a card changes. `onChange` tells about that.
  */
 export function createNodeCardHost<NodeData = unknown>(
-  onChange: (cards: readonly NodeCard<NodeData>[]) => void
+  onChange: (groups: readonly NodeCardGroup<NodeData>[]) => void
 ): NodeCardHost<NodeData> {
   const store = createNodeContentStore<NodeData>()
   const elements = new Map<string, HTMLElement>()
-  let contents: readonly NodeCard<NodeData>[] = []
+  let groups: readonly NodeCardGroup<NodeData>[] = []
   let observer: ResizeObserver | undefined
   let isMeasuring = false
 
   store.subscribe(() => {
-    const known = new Map(contents.map((card) => [card.key, card]))
-    const next = store.get().map((card) => {
-      const element = elements.get(card.key)
-      if (element) placeCard(element, card)
-      const old = known.get(card.key)
-      return old && isSameContent(old.node, card)
-        ? old
-        : { key: card.key, node: contentOf(card) }
+    const known = new Map(groups.map((group) => [group.key, group]))
+    const next = store.groups().map(({ key, keys }) => {
+      const old = known.get(key)
+      const contents = new Map(old?.cards.map((card) => [card.key, card]))
+      const cards = keys.map((key) => {
+        const card = store.card(key)!
+        const before = contents.get(key)
+        return before && isSameContent(before.node, card)
+          ? before
+          : { key, node: contentOf(card) }
+      })
+      return old && isSameList(old.cards, cards) ? old : { key, cards }
     })
-    if (
-      next.length === contents.length &&
-      next.every((card, i) => card === contents[i])
-    )
-      return
-    contents = next
+    if (isSameList(groups, next)) return
+    groups = next
     onChange(next)
   })
 
@@ -106,7 +112,7 @@ export function createNodeCardHost<NodeData = unknown>(
   }
 
   return {
-    cards: () => contents,
+    groups: () => groups,
     updateRows: store.updateRows,
     click: store.click,
     nodesSelected: (ids) => store.currentRows()?.nodesSelected(ids),
@@ -125,17 +131,16 @@ export function createNodeCardHost<NodeData = unknown>(
       }
     },
     attachCard(key, element) {
-      const card = store.get().find((card) => card.key === key)
+      const card = store.card(key)
       element.setAttribute(CARD_ATTRIBUTE, '')
-      element.style.cssText = CARD_STYLE
-      if (card) {
-        placeCard(element, card)
+      Object.assign(element.style, CARD_STYLE)
+      store.attachCard(key, element)
+      if (card)
         attached.set(element, {
           key,
           id: card.id,
           store: store as unknown as NodeContentStore<unknown>
         })
-      }
       elements.set(key, element)
       if (typeof ResizeObserver !== 'undefined')
         observer ??= new ResizeObserver((entries) =>
@@ -146,7 +151,9 @@ export function createNodeCardHost<NodeData = unknown>(
       return () => {
         observer?.unobserve(element)
         attached.delete(element)
-        if (elements.get(key) === element) elements.delete(key)
+        if (elements.get(key) !== element) return
+        elements.delete(key)
+        store.attachCard(key, null)
       }
     },
     connect(engine, layers, surface, onNewSizes) {
@@ -171,6 +178,9 @@ export function createNodeCardHost<NodeData = unknown>(
   }
 }
 
+const isSameList = (old: readonly unknown[], next: readonly unknown[]) =>
+  old.length === next.length && next.every((item, i) => item === old[i])
+
 const contentOf = <NodeData>({
   id,
   label,
@@ -186,23 +196,3 @@ const contentOf = <NodeData>({
   hovered,
   pinned
 })
-
-function isSameContent<NodeData>(
-  old: GraphNodeContent<NodeData>,
-  card: Card<NodeData>
-): boolean {
-  return (Object.keys(old) as (keyof typeof old)[]).every(
-    (name) => old[name] === card[name]
-  )
-}
-
-function placeCard(element: HTMLElement, card: Card<unknown>): void {
-  const { style } = element
-  const { selected } = card
-  element.toggleAttribute('data-selected', selected)
-  style.transform = `translate(${card.x}px,${card.y}px) translate(-50%,-50%)`
-  style.opacity = String(card.opacity)
-  style.visibility = card.placed ? 'visible' : 'hidden'
-  style.outline = selected || card.focused ? `2px solid ${card.ring}` : ''
-  style.zIndex = selected || card.hovered ? '1' : ''
-}

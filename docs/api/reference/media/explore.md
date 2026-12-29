@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a table, a filter for values and ranges, hidden nodes with undo, colors and groups by data, details, paths, version changes, a history, a menu, a pattern search and questions such as who connects the others to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a table, a filter for values and ranges, hidden nodes with undo, colors and groups by data, details, paths, version changes, a history, a menu, notes and questions such as who connects the others to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -8,26 +8,26 @@ description: Add search, a table, a filter for values and ranges, hidden nodes w
 These parts let people explore a graph without code of your own. Take only those
 you need:
 
-| Part                 | What people do with it                                        |
-| -------------------- | ------------------------------------------------------------- |
-| `GraphSearch`        | Type a name and jump to the node                              |
-| `GraphNeighborhood`  | See only what is within a few steps of a node                 |
-| `GraphExpand`        | Load the neighbors of a node and close them again             |
-| `GraphFilter`        | Switch values in your data off, or keep a range of numbers    |
-| `GraphStylePicker`   | Choose what colors and sizes show, with a legend              |
-| `GraphGroupPicker`   | Put nodes with the same value into groups                     |
-| `GraphHiddenNote`    | See how many nodes they have hidden, undo it or show all      |
-| `GraphPathFinder`    | Pick two or more nodes and see how they are connected         |
-| `GraphHistory`       | Go back and forward through everything they did               |
-| `GraphDescription`   | Read the graph in a few sentences                             |
-| `GraphTable`         | Sort, compare and copy nodes and edges next to the graph      |
-| `GraphAnalysis`      | Ask which nodes connect the others, belong together or more   |
-| `GraphPatternFinder` | Find more places like some nodes, or shapes such as triangles |
-| `GraphChanges`       | See what is new, gone and different since an older version    |
-| `GraphDetails`       | Read the data and the neighbors of the selected node          |
-| `GraphPopover`       | Read or use your own content right at a node or edge          |
-| `GraphContextMenu`   | Open your entries with a right click or a long press          |
-| `GraphLoading`       | See that a large graph is on its way                          |
+| Part                | What people do with it                                      |
+| ------------------- | ----------------------------------------------------------- |
+| `GraphSearch`       | Type a name and jump to the node                            |
+| `GraphNeighborhood` | See only what is within a few steps of a node               |
+| `GraphExpand`       | Load the neighbors of a node and close them again           |
+| `GraphFilter`       | Switch values in your data off, or keep a range of numbers  |
+| `GraphStylePicker`  | Choose what colors and sizes show, with a legend            |
+| `GraphGroupPicker`  | Put nodes with the same value into groups                   |
+| `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all    |
+| `GraphPathFinder`   | Pick two or more nodes and see how they are connected       |
+| `GraphHistory`      | Go back and forward through everything they did             |
+| `GraphDescription`  | Read the graph in a few sentences                           |
+| `GraphTable`        | Sort, compare and copy nodes and edges next to the graph    |
+| `GraphAnalysis`     | Ask which nodes connect the others, belong together or more |
+| `GraphChanges`      | See what is new, gone and different since an older version  |
+| `GraphNotes`        | Write notes, sort them and mark them as done                |
+| `GraphDetails`      | Read the data and the neighbors of the selected node        |
+| `GraphPopover`      | Read or use your own content right at a node or edge        |
+| `GraphContextMenu`  | Open your entries with a right click or a long press        |
+| `GraphLoading`      | See that a large graph is on its way                        |
 
 They work with mouse, touch and keyboard, follow the theme and run with every
 renderer. <a href="../../storybook/?path=/story/react-building-blocks--explore" target="_self">Try
@@ -664,7 +664,7 @@ off, say it in the text next to the graph.
 ## Go back and forward
 
 `GraphHistory` adds two arrows and a list of steps. A step is what a person did: opened a
-group, grouped nodes, set a filter, focused on a node, found a path, asked a question, searched for a pattern, hid something, selected something
+group, grouped nodes, set a filter, focused on a node, found a path, asked a question, hid something, selected something
 or moved the view.
 
 ```tsx
@@ -678,14 +678,14 @@ Small moves of the camera belong to the step before them. After going back, some
 new replaces the later steps. With the focus on the graph, the keys `<` and `>` do the
 same as the arrows.
 
-| Option            | What it does                                                                                                                                                                      |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `parts`           | What makes a step: `groups`, `neighbors`, `grouping`, `filter`, `focus`, `path`, `changes`, `analysis`, `pattern`, `hidden`, `selection` and `camera`. All by default. Read once. |
-| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                                                                               |
-| `keys`            | `false` turns the two keys off                                                                                                                                                    |
-| `defaultState`    | Steps that you stored                                                                                                                                                             |
-| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                                                                                    |
-| `labels`          | Translates the texts. `step` names a step in your words.                                                                                                                          |
+| Option            | What it does                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parts`           | What makes a step: `groups`, `neighbors`, `grouping`, `filter`, `focus`, `path`, `changes`, `analysis`, `hidden`, `selection` and `camera`. All by default. Read once. |
+| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                                                                    |
+| `keys`            | `false` turns the two keys off                                                                                                                                         |
+| `defaultState`    | Steps that you stored                                                                                                                                                  |
+| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                                                                         |
+| `labels`          | Translates the texts. `step` names a step in your words.                                                                                                               |
 
 If your app keeps the closed groups, the selection or the neighborhood in its own state,
 it hears about each step through the event that it already uses, such as
@@ -1058,94 +1058,74 @@ in the choice that a style picker reports.
 <a href="../../storybook/?path=/story/react-building-blocks--analysis" target="_self">Try
 the questions in Storybook</a>.
 
-## Find more places like this
+## Notes
 
-Two customers share an address and an account. Where else does that happen? People select
-the nodes, open `GraphPatternFinder` and press **Find more like this**. The graph fades
-everything but the places with the same structure, and two arrows go from one to the next:
+`GraphNotes` shows notes in the graph and lists all of them. People write notes at a node,
+an edge or a place, filter them by type and state, sort them, and mark them as done:
 
 ```tsx
 import {
-  createRingSearch,
-  createTriangleSearch,
-  findPatternInSlices
-} from '@graphspotlight/analytics'
-import { Graph, GraphPatternFinder } from '@graphspotlight/react'
+  createGraphAnnotations,
+  Graph,
+  GraphNotes,
+  type GraphNoteType
+} from '@graphspotlight/react'
+import { useState } from 'react'
 
-const graph = {
+const plan = {
   nodes: [
-    { id: 'Ada', label: 'Ada', data: { type: 'customer' } },
-    { id: 'Ben', label: 'Ben', data: { type: 'customer' } },
-    { id: 'Cleo', label: 'Cleo', data: { type: 'customer' } },
-    { id: 'Dan', label: 'Dan', data: { type: 'customer' } },
-    { id: 'Elm Street', label: 'Elm Street', data: { type: 'address' } },
-    { id: 'Mill Lane', label: 'Mill Lane', data: { type: 'address' } }
+    { id: 'stage', label: 'Stage' },
+    { id: 'power', label: 'Power' }
   ],
-  edges: [
-    { id: 'a', source: 'Ada', target: 'Elm Street' },
-    { id: 'b', source: 'Ben', target: 'Elm Street' },
-    { id: 'c', source: 'Cleo', target: 'Mill Lane' },
-    { id: 'd', source: 'Dan', target: 'Mill Lane' }
-  ]
+  edges: [{ id: 'cable', source: 'power', target: 'stage' }]
 }
-// Keep the list outside the component.
-const shapes = [createTriangleSearch(), createRingSearch()]
+const types: GraphNoteType[] = [
+  { id: 'risk', name: 'Risk', color: '#b91c1c' },
+  { id: 'question', name: 'Question', color: '#1d4ed8' }
+]
 
-export function Customers() {
+export function Plan() {
+  const [notes] = useState(() => createGraphAnnotations())
   return (
-    <Graph graph={graph} style={{ height: 480 }}>
-      <GraphPatternFinder find={findPatternInSlices} shapes={shapes} />
+    <Graph graph={plan} style={{ height: 480 }}>
+      <GraphNotes notes={notes} types={types} author="Mira" />
     </Graph>
   )
 }
 ```
 
-The panel lists the fields in the data. A person chooses which of them must be equal in
-every place, and whether the direction of the edges counts. At first, it is the field that
-says what kind of node or edge something is, such as `type` or `category`. A node without
-a value fits everywhere. When someone selects edges, only those count.
+- **Add note** writes to the selected node or edge, or to the middle of the view.
+- Every note has a number, in the list and in the graph. A press on a note in the graph
+  shrinks it to a badge with this number, and another press opens it. People drag a note
+  to move it, or press **Move** in the list.
+- A press on a row leads to the place of the note. The list says when its node is hidden
+  or no longer in the graph.
+- A note that is done gets a check mark and shrinks.
+- The choices of type and state apply to the graph as well, also to exported pictures. A
+  picture shows a small badge as a badge, so open the notes that should be readable.
+- A deleted note comes back with **Undo**, until the next one is deleted.
 
-`shapes` need no selection. People download only those that you list:
+The notes belong to your app. `notes.subscribe` tells about every change, and
+`notes.capture()` gives them as JSON. To store them together with the view, see
+[save notes with the view](../concepts/annotations.md#save-notes-with-the-view). Accounts and
+sharing are up to your app: pass the name of the person as `author`.
 
-| Function               | What it finds                                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `createTriangleSearch` | Three nodes that are all connected with each other                                                             |
-| `createStarSearch`     | A node with neighbors that have no other edge. `minLeaves` is 3.                                               |
-| `createRingSearch`     | A way back to the first node, over 4 to 6 nodes. With `directed`, it follows the edges, and starts at 3 nodes. |
-| `createChainSearch`    | A row of nodes without a branch. `minNodes` is 4.                                                              |
-| `createPatternSearch`  | [A pattern of your own](./analytics.md#find-a-pattern)                                                         |
+| Option         | What it does                                                             |
+| -------------- | ------------------------------------------------------------------------ |
+| `types`        | Kinds of notes with an `id`, a `name` and a `color`                      |
+| `author`       | Name that new notes get                                                  |
+| `readOnly`     | People can read and shrink notes, but not change them                    |
+| `defaultState` | Starts with `open` or `done` notes instead of all                        |
+| `defaultSort`  | `number`, `newest`, `type` or `author`                                   |
+| `defaultOpen`  | Shows the list from the start                                            |
+| `openGroups`   | Going to a note opens the closed groups around its node                  |
+| `formatTime`   | Your own text for the time of a note                                     |
+| `layer`        | Your own layer, when the same notes are also used with the drawing tools |
+| `labels`       | Translates the texts                                                     |
 
-`label` and `meaning` put them in your words.
-
-- **Only what shows counts.** Places with hidden or faded nodes are left out. The search
-  runs again when a filter or the data changes. It also looks into closed groups.
-- **It says when something is missing.** _The first 1,000 places. There are more._ means
-  that `maxMatches` is reached. In a very large graph, the search can end early, and says so.
-- **The page stays usable.** The work runs in short slices. The code loads when the
-  panel first opens.
-- **A [history](#go-back-and-forward) knows it.** One step back ends the search.
-
-| Option          | What it does                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| `find`          | Does the search. `findPatternInSlices`, or your own function, which can ask a server.                  |
-| `shapes`        | Shapes that people can search for                                                                      |
-| `fields`        | What can have to be equal: `{ id, label, nodeValue, edgeValue }`. Defaults to the fields in your data. |
-| `defaultFields` | IDs of the fields that must be equal at first. For edges, a field in the data is `edge:type`.          |
-| `maxMatches`    | Most places to find. Defaults to 1,000.                                                                |
-| `fitToView`     | `false` keeps the camera where it is                                                                   |
-| `openGroups`    | A press on a node in a closed group opens the group. Otherwise, it leads to the group.                 |
-| `defaultOpen`   | Shows the panel from the start                                                                         |
-| `onMatchChange` | Reports `{ nodeIds, shapeId, matches, status, index }`, or null without a search                       |
-| `labels`        | Translates the texts of the panel                                                                      |
-
-A ref has `open(target)` and `close()`, for your own buttons and
-[menu entries](#context-menu). `open({ nodeIds })` finds more places like these nodes, and
-`open({ shapeId: 'rings' })` searches for a shape.
-
-A graph can have one of these panels. For the places alone, use
-[`findPattern`](./analytics.md#find-a-pattern).
-<a href="../../storybook/?path=/story/react-building-blocks--find-pattern" target="_self">Try
-it in Storybook</a>.
+A ref has `goTo(id)` and `add(anchor)`, for example for an entry in a context menu.
+<a href="../../storybook/?path=/story/react-building-blocks--notes" target="_self">Try
+the notes in Storybook</a>.
 
 ## Details
 
@@ -1240,16 +1220,108 @@ For a short text under the pointer, use the
 ## Context menu
 
 `items` gets the node or edge under the pointer, or `{ type: 'canvas', position }`
-for the background, and the engine. It returns the entries. Empty entries are left out, so you
-can write conditions inline. `'separator'` draws a line, and `disabled` greys an
-entry out. Without entries, the browser shows its own menu.
+for the background, and the engine. It returns the entries:
+
+```tsx
+import {
+  Graph,
+  GraphContextMenu,
+  type GraphMenuEntry,
+  type GraphMenuTarget
+} from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'plan', label: 'Plan' },
+    { id: 'build', label: 'Build' }
+  ],
+  edges: [{ id: 'next', source: 'plan', target: 'build' }]
+}
+
+const items = (target: GraphMenuTarget): GraphMenuEntry[] =>
+  target.type === 'node'
+    ? [
+        {
+          label: 'State',
+          items: ['Open', 'Done'].map((state) => ({
+            label: state,
+            checked: state === 'Open',
+            onSelect: () => console.log(target.node.id, state)
+          }))
+        },
+        'separator',
+        {
+          label: 'Delete',
+          shortcut: 'Delete',
+          danger: true,
+          onSelect: () => console.log('Delete', target.node.id)
+        }
+      ]
+    : []
+
+export function Tasks() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphContextMenu items={items} />
+    </Graph>
+  )
+}
+```
+
+The menu opens on a right click, a long press, the menu key and Shift+F10. Without
+entries, the browser shows its own menu. Use either this or `onContextMenu`.
+<a href="../../storybook/?path=/story/react-building-blocks--context-menu" target="_self">Try
+a rich menu in Storybook</a>.
+
+| Entry         | What it does                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `label`       | The text                                                                                                            |
+| `onSelect`    | Runs when a person chooses the entry. The menu has closed by then.                                                  |
+| `items`       | Opens a submenu instead: a list, or a function that returns one or loads it. On a small screen, it gets a way back. |
+| `icon`        | SVG path data on a 24 x 24 grid, such as an icon of `@mdi/js`, or your own element, see below                       |
+| `shortcut`    | Keys such as `Delete`, `Mod+D` or `Shift+E`. `Mod` is ⌘ on Apple devices and Ctrl elsewhere.                        |
+| `checked`     | Shows a check mark. `false` keeps its place free.                                                                   |
+| `danger`      | Marks an action that destroys something                                                                             |
+| `disabled`    | Greys the entry out                                                                                                 |
+| `description` | A second line, for example why the entry is disabled                                                                |
+
+`'separator'` draws a line. Empty entries are left out, so you can write conditions
+inline, and so are lines that separate nothing.
+
+**Shortcuts** also work while the menu is closed and the graph has the focus. They
+then run the entry for the node that the menu would open for. Keys that the graph
+uses itself, such as the arrow keys, stay with it. `items` therefore also runs when
+a person presses a key, so it should only return entries.
+
+**Entries from a server:** return a promise from `items`, of the menu or of a
+submenu. A sign shows until they are there. Shortcuts of such entries only work in
+the open menu.
+
+**Your own icons:** in React, `icon` takes an element such as `<Trash />`, and in Vue
+`h(Trash)`. Everywhere else, pass a function. It gets an element to draw into and can
+return a function that cleans up.
+
+**Your own content** goes above the entries, for example a row of colors:
+
+```tsx
+<GraphContextMenu items={items}>
+  {(target, close) =>
+    target.type === 'node' && <button onClick={close}>Paint it green</button>
+  }
+</GraphContextMenu>
+```
+
+In Vue, it is the slot with `{ target, close }`, in Svelte a snippet with both, and in
+Angular an `<ng-template let-target let-close="close">`. Without a framework, `content`
+returns an element. Return nothing for no content.
+
+**Your own button:** not everybody finds a right click. A ref has
+`open({ type: 'node', id }, button)`, which opens the menu at the button and closes it
+with the next press, and `close()`. `onOpenChange` reports both.
 
 For an entry that pins a node, see
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">the
 example in Storybook</a>.
-
-The menu opens on a right click, a long press, the menu key and Shift+F10. Use
-either this or `onContextMenu`.
 
 ## Show that a large graph is on its way
 
@@ -1383,7 +1455,7 @@ React</a>.
 ## Place them yourself
 
 `GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphHiddenNote`, `GraphPathFinder`,
-`GraphHistory`, `GraphChanges`, `GraphDescription`, `GraphAnalysis` and `GraphPatternFinder` take a corner as
+`GraphHistory`, `GraphChanges`, `GraphNotes`, `GraphDescription` and `GraphAnalysis` take a corner as
 `position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
 the style `{ zIndex: 102 }`, so that an open list covers the details.
@@ -1398,8 +1470,7 @@ an adapted example</a>.
 ```ts
 import {
   createConnectorsQuestion,
-  createGroupsQuestion,
-  findPatternInSlices
+  createGroupsQuestion
 } from '@graphspotlight/analytics'
 import {
   attachGraphAnalysis,
@@ -1414,13 +1485,14 @@ import {
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
-  attachGraphPatternFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable
 } from '@graphspotlight/engine'
+import { createGraphAnnotations } from '@graphspotlight/renderer'
 
 // Empty elements of your page, for example <div id="search"></div>.
 const searchElement = document.querySelector<HTMLElement>('#search')!
@@ -1433,7 +1505,7 @@ const pathElement = document.querySelector<HTMLElement>('#path')!
 const tableElement = document.querySelector<HTMLElement>('#table')!
 const changesElement = document.querySelector<HTMLElement>('#changes')!
 const analysisElement = document.querySelector<HTMLElement>('#analysis')!
-const patternElement = document.querySelector<HTMLElement>('#pattern')!
+const notesElement = document.querySelector<HTMLElement>('#notes')!
 const historyElement = document.querySelector<HTMLElement>('#history')!
 
 const removeSearch = attachGraphSearch(searchElement, engine)
@@ -1456,7 +1528,7 @@ attachGraphChanges(changesElement, engine, { before: engine.snapshot() })
 attachGraphAnalysis(analysisElement, engine, {
   questions: [createConnectorsQuestion(), createGroupsQuestion()]
 })
-attachGraphPatternFinder(patternElement, engine, { find: findPatternInSlices })
+attachGraphNotes(notesElement, engine, { notes: createGraphAnnotations() })
 // Without an element, only screen readers get the text.
 attachGraphDescription(null, engine)
 attachGraphContextMenu(engine, { items: () => [] })

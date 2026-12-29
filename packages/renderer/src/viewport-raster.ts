@@ -26,7 +26,7 @@ const MAX_PICTURE_SCALE = 1.5
 /** A picture that the page leaves sooner than this was not worth its margin. */
 const MIN_PICTURE_FRAMES = 3
 /** Paints without a margin after that, until the next try. */
-const FRAMES_WITHOUT_PICTURE = 30
+const FRAMES_WITHOUT_PICTURE = 5
 
 /** The next picture is painted in this many frames, or fewer if it is urgent. */
 const PICTURE_PARTS = 12
@@ -34,6 +34,13 @@ const PICTURE_PARTS = 12
 const MAX_USED = 0.35
 /** What the next picture may use of its margin to look ahead of the camera. */
 const MAX_LEAD = 0.6
+
+/** A camera at rest for this long gets a picture for its next move. */
+const PREPARE_DELAY_MS = 250
+/** Leaves room for other work between two parts. */
+const PREPARE_STEP_MS = 16
+/** Such a picture takes memory, so it goes if nobody moves the camera. */
+const KEEP_MS = 60_000
 
 /** One of several steps that paint a picture, as shares of its work. */
 export interface PicturePart {
@@ -124,6 +131,13 @@ export class CanvasViewportRaster {
   /** The camera of the last frame, and what it used of the shown picture. */
   private last: { viewport: ViewportState; used: number } | undefined
   private framesWithoutPicture = 0
+  /** The work on a picture for the next move, while the camera rests. */
+  private preparing:
+    | { timer: ReturnType<typeof setTimeout>; content?: PendingPicture }
+    | undefined
+  /** How many prepared pictures in a row nobody needed. */
+  private unused = 0
+  private release: ReturnType<typeof setTimeout> | undefined
   private lastMove = -Infinity
   /** The picture before, while it fades out over the new one. */
   private fading: { stop(): void } | undefined
@@ -220,11 +234,17 @@ export class CanvasViewportRaster {
     const { viewport } = next
     if (
       this.settle ||
-      !isSame(previous, next) ||
       sameCamera(previous.viewport, viewport) ||
       recordedCanvases.has(surface) ||
       surface.width === 0 ||
       surface.height === 0
+    )
+      return false
+    this.finishPreparing(next, isSame)
+    if (
+      !isSame(previous, next) &&
+      // A picture from before can show it although the page does not yet.
+      !(this.picture?.shown === null && fits(this.picture, next, isSame))
     )
       return false
     const now = performance.now()
@@ -235,13 +255,13 @@ export class CanvasViewportRaster {
       pause < MAX_FRAME_MS
         ? Math.max(PICTURE_REST_DELAY_MS, 1.5 * pause)
         : PICTURE_REST_DELAY_MS
+    // A fast move before says nothing about this one.
+    if (pause > PICTURE_REST_DELAY_MS) this.framesWithoutPicture = 0
     const kept = this.picture
     let place =
       kept &&
       fits(kept, next, isSame) &&
-      // After a zoom, its lines are thicker or thinner than what is shown.
-      (kept.frame.style.display !== 'none' ||
-        Math.abs(previous.viewport.zoom / kept.viewport.zoom - 1) < 0.02)
+      (kept.shown || isSameZoom(kept.viewport, previous.viewport))
         ? placeOf(kept, viewport)
         : undefined
     if (
@@ -267,6 +287,7 @@ export class CanvasViewportRaster {
     }
     const picture = this.picture!
     picture.frames++
+    this.unused = 0
     this.last = { viewport, used: place.used }
     this.fading?.stop()
     this.put(picture, next, place, true)
@@ -577,6 +598,99 @@ export class CanvasViewportRaster {
     return this.framed(surface, content, next, viewport, labels)
   }
 
+  /**
+   * Paints a picture for the next move in short steps while the camera rests,
+   * so that the first frame of the move does not have to wait for it.
+   */
+  prepare(
+    surface: HTMLCanvasElement,
+    next: RenderSnapshot,
+    ratio: number,
+    paint: PaintPicture,
+    isSame: IsSame
+  ): void {
+    this.stopPreparing()
+    if (recordedCanvases.has(surface)) return
+    const step = () => {
+      const job = this.preparing!
+      try {
+        if (!job.content) {
+          const { picture } = this
+          const place = picture && placeOf(picture, next.viewport)
+          if (
+            place &&
+            place.used <= MAX_USED &&
+            isSameZoom(picture.viewport, next.viewport) &&
+            fits(picture, next, isSame)
+          ) {
+            this.preparing = undefined
+            return
+          }
+          this.clear()
+          this.preparing = job
+          job.content = this.startPicture(surface, next, ratio, paint)
+          if (!job.content) return void (this.preparing = undefined)
+          this.unused++
+          const { content, viewport } = job.content
+          this.picture = this.framed(surface, content, next, viewport, [])
+          // The browser only draws what is part of the page.
+          surface.after(this.picture.frame)
+        }
+        job.content.paint(1)
+      } catch {
+        // The move paints again and tells the application.
+        return this.clear()
+      }
+      if (job.content.done < PICTURE_PARTS)
+        job.timer = setTimeout(step, PREPARE_STEP_MS)
+      else this.completePrepared()
+    }
+    this.preparing = {
+      timer: setTimeout(step, PREPARE_DELAY_MS * 2 ** Math.min(8, this.unused))
+    }
+  }
+
+  private completePrepared(): void {
+    const { content } = this.preparing!
+    this.stopPreparing()
+    const { picture } = this
+    if (!content || !picture) return
+    // The page draws it once more like this, below what it shows.
+    content.content.style.opacity = ''
+    picture.frame.style.display = 'none'
+    this.picture = {
+      ...picture,
+      labels: content.labels,
+      // Not a picture that the page left too soon.
+      frames: MIN_PICTURE_FRAMES
+    }
+    this.releaseLater()
+  }
+
+  /** The move starts before the picture is complete. */
+  private finishPreparing(next: RenderSnapshot, isSame: IsSame): void {
+    const { preparing, picture } = this
+    if (!preparing) return
+    const { content } = preparing
+    if (!content || !picture) return this.stopPreparing()
+    if (placeOf(picture, next.viewport) && fits(picture, next, isSame)) {
+      content.paint(PICTURE_PARTS)
+      this.completePrepared()
+    } else this.clear()
+  }
+
+  private stopPreparing(): void {
+    clearTimeout(this.preparing?.timer)
+    this.preparing = undefined
+  }
+
+  private releaseLater(): void {
+    clearTimeout(this.release)
+    this.release = setTimeout(() => {
+      if (this.picture?.shown === null) this.clear()
+    }, KEEP_MS)
+  }
+
   /** An empty picture that nobody sees yet. */
   private startPicture(
     surface: HTMLCanvasElement,
@@ -647,14 +761,23 @@ export class CanvasViewportRaster {
   }
 
   /**
-   * The canvas shows the graph itself again. Vectors wait for the next move,
-   * because drawing them costs more than keeping them.
+   * The canvas shows the graph itself again. The picture waits for the next
+   * move, because painting it costs more than keeping it.
    */
   rest(): void {
     const { picture } = this
-    if (!picture || isCanvas(picture.content)) return this.clear()
+    // It is not complete, and what comes next may look different.
+    if (!picture || this.preparing?.content) return this.clear()
+    this.stopPreparing()
     this.stop()
+    this.dropCanvases()
+    this.last = undefined
     picture.shown = null
+    if (isCanvas(picture.content)) {
+      picture.content.style.willChange = ''
+      picture.frames = MIN_PICTURE_FRAMES
+      this.releaseLater()
+    }
     picture.frame.style.display = 'none'
     picture.surface.style.opacity = ''
   }
@@ -671,6 +794,8 @@ export class CanvasViewportRaster {
 
   clear(): void {
     this.stop()
+    this.stopPreparing()
+    clearTimeout(this.release)
     this.dropCanvases()
     this.last = undefined
     const { picture } = this
@@ -689,7 +814,7 @@ export function createViewportRaster(): CanvasViewportRaster {
   return new CanvasViewportRaster()
 }
 
-function sameContent(a: RenderSnapshot, b: RenderSnapshot): boolean {
+export function sameContent(a: RenderSnapshot, b: RenderSnapshot): boolean {
   return (
     a.nodes === b.nodes &&
     a.edges === b.edges &&
@@ -698,6 +823,10 @@ function sameContent(a: RenderSnapshot, b: RenderSnapshot): boolean {
     a.theme.backgroundColor === b.theme.backgroundColor
   )
 }
+
+/** Otherwise its lines are thicker or thinner than what the page shows. */
+const isSameZoom = (a: ViewportState, b: ViewportState): boolean =>
+  Math.abs(b.zoom / a.zoom - 1) < 0.02
 
 function sameCamera(a: ViewportState, b: ViewportState): boolean {
   return (

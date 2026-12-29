@@ -1,15 +1,25 @@
+import { nodeArea, type NodeLook, type PageArea } from './page-areas.js'
 import { NODE_INSTANCE_FLOATS, PART_CODE } from './scene.js'
 import {
   EDGE_INSTANCE_FLOATS,
   EDGE_KIND,
   sameBits,
+  type InstanceRange,
   type SceneChanges,
   type WorldScene
 } from './world-scene.js'
 
 /** With more instances than this, a complete paint is about as fast. */
 const MAX_INSTANCES = 20_000
+/** For each area, all instances of the scene are looked through. */
+const MAX_AREAS = 8
 const NOTHING = new Float32Array(0)
+
+/** The instances of a scene without some items. */
+export interface SceneRuns {
+  readonly nodes: readonly InstanceRange[]
+  readonly edges: readonly InstanceRange[]
+}
 
 /** Instances to paint over an image of the scene. */
 export interface ActiveInstances {
@@ -52,16 +62,39 @@ export class ActiveItems {
   }
 
   /** Call this before the image is painted again without these items. */
-  leaveOut(scene: WorldScene): {
-    readonly nodes: ReturnType<WorldScene['runsWithout']>
-    readonly edges: ReturnType<WorldScene['runsWithout']>
-  } {
+  leaveOut(scene: WorldScene): SceneRuns {
     for (const looks of [this.nodes, this.edges])
       for (const place of looks.keys()) looks.set(place, NOTHING)
     return {
       nodes: scene.runsWithout('nodes', this.nodes.keys()),
       edges: scene.runsWithout('edges', this.edges.keys())
     }
+  }
+
+  /**
+   * The parts of the page where the image shows an old look. Returns null if
+   * these are not just a few nodes in their old places. Items that the image
+   * left out do not count.
+   */
+  areas(scene: WorldScene, look: NodeLook): PageArea[] | null {
+    for (const shown of this.edges.values()) if (shown.length > 0) return null
+    const areas: PageArea[] = []
+    for (const [place, shown] of this.nodes) {
+      if (shown.length === 0) continue
+      if (areas.length === MAX_AREAS) return null
+      const now = scene.look('nodes', place)
+      if (now.length > 0 && (now[0] !== shown[0] || now[1] !== shown[1]))
+        return null
+      areas.push(nodeArea([now, shown], look))
+    }
+    return areas
+  }
+
+  /** Call this before those areas of the image are painted again. */
+  repair(scene: WorldScene): SceneRuns {
+    for (const [place, shown] of this.nodes)
+      if (shown.length > 0) this.nodes.delete(place)
+    return this.leaveOut(scene)
   }
 
   /** Returns null if there are too many. */

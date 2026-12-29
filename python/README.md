@@ -136,9 +136,9 @@ Tab to reach the graph and the arrow keys to move between nodes and edges.
   not show interactive widgets.
 - An exported page contains all labels and tooltips. Limit them with `node_tooltip` and
   `edge_tooltip` before you share it.
-- Above 250 nodes, the view leaves out arrowheads and arranges the graph in the
-  background. In our cloud test, 3,000 nodes with 6,000 edges appeared after 4 seconds
-  and 10,000 nodes with 10,000 edges after 9 seconds.
+- Above 250 nodes, the view leaves out arrowheads. In our cloud test, 3,000 nodes with
+  6,000 edges appeared after 2 seconds and 10,000 nodes with 10,000 edges after 3
+  seconds.
 - Tested with JupyterLab 4 and marimo in Chromium. VS Code, Google Colab and other
   notebooks that support [anywidget](https://anywidget.dev) should work, but are not
   tested yet.

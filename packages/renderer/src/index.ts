@@ -448,6 +448,8 @@ export type {
   GraphAnnotationsDocument,
   GraphAnnotationsState,
   GraphAnnotationLimits,
+  GraphNoteState,
+  GraphNoteType,
   GraphAnnotations
 } from './annotations.js'
 export {
@@ -492,6 +494,14 @@ export {
   type EdgeBadge,
   type EdgeBadgesOptions
 } from './edge-badges.js'
+export {
+  attachEventRings,
+  type EventMark,
+  type EventMarkLook,
+  type EventRings,
+  type EventRingsOptions,
+  type EventRingsRenderer
+} from './event-rings.js'
 export {
   addWatermark,
   type WatermarkOptions,

@@ -32,6 +32,7 @@ export {
 export { edgePatternOf } from './edge-pattern.js'
 export { resolveEdgeDash } from './edge-decorations.js'
 export { NODE_IMAGE_LIMITS } from './node-images.js'
+export { readRasterSize } from './raster-size.js'
 export { iconReach } from './node-icons.js'
 export {
   normalizeEdgeMarker,
@@ -63,6 +64,7 @@ export {
   type OutsideLabelFrame
 } from './outside-labels.js'
 export type { CardVisual } from './card-contents.js'
+export type { SleepingCards } from './sleeping-cards.js'
 export type { RuleResults, RuleTools } from './rule-memory.js'
 export {
   isCheckedGraph,
@@ -171,6 +173,12 @@ export { createEdgeOverlayLayer } from './edge-overlays.js'
 export { placeRenderLabels } from './label-placement.js'
 export { MAX_STROKE_DASH_ENTRIES } from './edge-decorations.js'
 export { resolveDisplayDetail } from './display-detail.js'
-export { parseGraphAnnotations } from './annotations.js'
+export {
+  createGraphAnnotations,
+  isNote,
+  numberNotes,
+  parseGraphAnnotations
+} from './annotations.js'
 export type { GraphPickFilter } from './contract.js'
+export { readableInk } from './opaque-color.js'
 export { skippedItems, type SkippedItems } from './skipped-items.js'

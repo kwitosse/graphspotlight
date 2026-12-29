@@ -90,6 +90,19 @@ describe('context-owned bounded label metrics', () => {
     }
   )
 
+  it('knows that Chrome tells the default spacing in two ways', () => {
+    const { cache, context } = fixture()
+    const layouts = []
+    for (const spacing of ['', '0px', '']) {
+      Object.assign(context, { letterSpacing: spacing, wordSpacing: spacing })
+      const measure = cache.createPass()
+      measure('same', label)
+      layouts.push(measure.layouts)
+    }
+    expect(context.measureText).toHaveBeenCalledTimes(1)
+    expect(new Set(layouts).size).toBe(1)
+  })
+
   it('separates fonts, RTL shaping and exact fragment text', () => {
     const { cache, context } = fixture(),
       measure = cache.createPass()

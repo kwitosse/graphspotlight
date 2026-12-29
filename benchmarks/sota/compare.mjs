@@ -14,15 +14,11 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
-  // Eight questions for people who analyze a graph without code (#755), and the
-  // search for a pattern with four ready-made shapes (#757). An app downloads
-  // only those that it uses.
-  'size · download · graphspotlight · package analytics': 78,
-  // Five controls: open neighbors, group nodes, ask questions, compare two
-  // versions and find patterns (#753 to #757). Most of their code loads when they are used.
-  'size · download · graphspotlight · package engine': 446,
-  'size · download · graphspotlight · package angular': 40,
-  'size · download · graphspotlight · package vue': 32
+  // Map edges follow routes with up to a million points (#760).
+  'size · download · graphspotlight · package adapter-maplibre': 58,
+  // The search for a pattern with four ready-made shapes (#757). An app
+  // downloads only those that it uses.
+  'size · download · graphspotlight · package analytics': 78
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {

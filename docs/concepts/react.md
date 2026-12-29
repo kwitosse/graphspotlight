@@ -207,8 +207,7 @@ import {
   did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and
   edges in a table next to the graph, and `GraphChanges` what changed between two
   versions. `GraphAnalysis` offers questions such as which
-  nodes connect the others, and shows the answer in the graph.
-  `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphPopover` shows your own content at a node or edge, and
+  nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and work through them. `GraphPopover` shows your own content at a node or edge, and
   `GraphLoading` a sign while the first layout runs. See
   [search, filter and inspect](../guides/explore.md).
 - `GraphGrid` shows dots or lines behind the graph. See
@@ -327,9 +326,18 @@ cards without overlaps and ends the edges at their border:
   `fitToViewOnLayout={false}`.
 - Up to 200 cards are all in the document. In a larger graph, those near the visible
   area come first, and the rest counts with the largest size seen first. While nobody
-  moves the camera, up to 500 cards around it follow in small steps. Cards stay in the
+  moves the camera, the cards around it follow in small steps. Cards stay in the
   document until there are more than 1,000, so do not count on a component to unmount
   when it leaves the view.
+- In a graph with more than 200 cards, the browser skips those far outside of the view
+  once the camera has rested for a second. They keep their state and come back before
+  the camera gets there. Until then, the Tab key and the search of the browser do not
+  find them. A card with the focus is never skipped.
+- When the Tab key reaches a button outside of the view, the camera moves just far
+  enough to show its card, and `onViewportChange` runs.
+- Cards share elements in groups of up to 32, so that a change in one card leaves the
+  rest of the page alone. Do not build on the elements around a card, for example with
+  a CSS selector.
 - While the camera moves, new cards appear a few at a time, and the edges move with
   the cards. The Canvas shows a picture of them in the meantime: SVG for built-in
   edges with up to 5,000 of them, or else pixels. SVG also stays when the camera rests,

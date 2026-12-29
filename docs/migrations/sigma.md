@@ -12,7 +12,7 @@ can keep your Graphology graph and its algorithms.
 ## Stay with Sigma.js if
 
 - You show tens of thousands of nodes. Sigma.js draws on the graphics card.
-  GraphSpotlight draws on a Canvas, and our own tests end at
+  GraphSpotlight draws on a Canvas by default, and our drawing tests end at
   [10,000 nodes](../guides/large-graphs.md). Its
   [WebGL renderer](../guides/gpu.md) is experimental.
 - You wrote your own shaders for nodes, edges or layers. They do not carry over.

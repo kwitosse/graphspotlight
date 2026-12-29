@@ -112,7 +112,9 @@ export function renderTheme(mode: Mode, large: boolean): RenderThemeInput {
     node: {
       fill: PALETTE[mode][0]!,
       stroke: SURFACE[mode],
-      strokeWidth: large ? 0.5 : 2
+      strokeWidth: large ? 0.5 : 2,
+      // Larger dots would cover the edges, and all nodes would look the same.
+      ...(large && { minSize: 2 })
     },
     edge: {
       stroke: dark ? '#64738f' : '#a3aec3',

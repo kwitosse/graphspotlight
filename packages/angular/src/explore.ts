@@ -1,6 +1,9 @@
 import {
+  ApplicationRef,
   Component,
   computed,
+  contentChild,
+  DestroyRef,
   effect,
   ElementRef,
   input,
@@ -8,8 +11,10 @@ import {
   inject,
   output,
   signal,
+  TemplateRef,
   untracked,
   viewChild,
+  type EmbeddedViewRef,
   type Signal
 } from '@angular/core'
 import {
@@ -26,12 +31,14 @@ import {
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphContextMenuHandle,
   type GraphChangeSet,
   type GraphChangesHandle,
   type GraphChangesOptions,
@@ -75,12 +82,15 @@ import {
   type GraphLoadingHandle,
   type GraphLoadingOptions,
   type GraphLoadingTexts,
+  type GraphMenuTarget,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodFocus,
   type GraphNeighborhoodHandle,
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNotesHandle,
+  type GraphNotesOptions,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPatternFinderChange,
@@ -103,8 +113,17 @@ import {
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
-import { NO_GROUPING } from '@graphspotlight/engine/internal'
+import {
+  isEmptyElement,
+  mapMenuEntries,
+  NO_GROUPING
+} from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
+import type {
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphItemRef
+} from '@graphspotlight/renderer'
 
 import { graphHosts, injectGraphEngine } from './host.js'
 import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
@@ -118,13 +137,14 @@ type PickerOptions = GraphStylePickerOptions<any, any>
 type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type MenuTarget = GraphMenuTarget<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
+type PatternOptions = GraphPatternFinderOptions<any, any>
 type TableOptions = GraphTableOptions<any, any>
 type AnalysisOptions = GraphAnalysisOptions<any, any>
-type PatternOptions = GraphPatternFinderOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -618,10 +638,20 @@ export class GraphDetailsComponent {
   }
 }
 
+/** What the template in a context menu gets. */
+export interface GraphContextMenuContext {
+  /** What the menu is for: `let-target`. */
+  readonly $implicit: MenuTarget
+  /** Closes the menu: `let-close="close"`. */
+  readonly close: () => void
+}
+
 /**
  * Opens your entries on a right click, a long press, the menu key or Shift+F10.
- * Put it inside `graphspotlight-graph`. Use either this or the `contextMenu`
- * output.
+ * Entries can have an icon, a shortcut, a check mark and a submenu. An
+ * `<ng-template let-target let-close="close">` in it shows your own content above
+ * them. Put it inside `graphspotlight-graph`. Use either this or the
+ * `contextMenu` output.
  *
  * @experimental
  */
@@ -636,31 +666,87 @@ export class GraphContextMenuComponent {
   readonly engine = input<Engine | null>()
   /**
    * The entries for a node, an edge or the background. Without entries, the
-   * browser shows its own menu.
+   * browser shows its own menu. A promise shows a sign until they are there. A key
+   * press in the graph also calls it, to find the `shortcut` of an entry.
    */
-  readonly items = input.required<MenuOptions['items']>()
-  /** Translate the names that screen readers announce. */
+  readonly items = input<MenuOptions['items']>()
+  /** Translate the texts. */
   readonly labels = input<GraphContextMenuTexts>()
+  /** What the menu has opened for, and null when it closes. */
+  readonly openChange = output<MenuTarget | null>()
 
+  private readonly template =
+    contentChild<TemplateRef<GraphContextMenuContext>>(TemplateRef)
+  private readonly application = inject(ApplicationRef)
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
   private readonly run = inZone()
+  private view: EmbeddedViewRef<GraphContextMenuContext> | null = null
+  private readonly handle = useControl<MenuOptions, GraphContextMenuHandle>(
+    this.engine,
+    () => {
+      const items = this.items()
+      const template = this.template()
+      return {
+        labels: this.labels(),
+        items:
+          items &&
+          ((target, engine) =>
+            mapMenuEntries(items(target, engine), (item) => {
+              const onSelect = 'onSelect' in item && item.onSelect
+              return onSelect
+                ? { ...item, onSelect: () => this.run(onSelect) }
+                : item
+            })),
+        content: template && ((target) => this.draw(template, target)),
+        onOpenChange: (target) => {
+          if (target === null) this.clear()
+          this.run(() => this.openChange.emit(target))
+        }
+      }
+    },
+    attachGraphContextMenu
+  )
 
   constructor() {
-    useControl<MenuOptions, Handle<MenuOptions>>(
-      this.engine,
-      () => {
-        const items = this.items()
-        return {
-          labels: this.labels(),
-          items: (target, engine) =>
-            items(target, engine).map((entry) =>
-              typeof entry === 'object' && entry !== null
-                ? { ...entry, onSelect: () => this.run(entry.onSelect) }
-                : entry
-            )
-        }
-      },
-      attachGraphContextMenu
-    )
+    inject(DestroyRef).onDestroy(() => this.clear())
+  }
+
+  /**
+   * Opens the menu for a node or an edge, or for the background with `null`. With
+   * `anchor`, such as a button, the menu opens at this element, and a second call
+   * closes it. Returns false when no menu is open afterwards.
+   */
+  open(item: GraphItemRef | null, anchor?: Element): boolean {
+    return this.handle()?.open(item, anchor) ?? false
+  }
+
+  close(): void {
+    this.handle()?.close()
+  }
+
+  private draw(
+    template: TemplateRef<GraphContextMenuContext>,
+    target: MenuTarget
+  ): HTMLElement | null {
+    const element = this.host.nativeElement.ownerDocument.createElement('div')
+    this.run(() => {
+      const view = template.createEmbeddedView({
+        $implicit: target,
+        close: () => this.close()
+      })
+      this.view = view
+      this.application.attachView(view)
+      view.detectChanges()
+      element.append(...(view.rootNodes as Node[]))
+    })
+    if (!isEmptyElement(element)) return element
+    this.clear()
+    return null
+  }
+
+  private clear(): void {
+    this.view?.destroy()
+    this.view = null
   }
 }
 
@@ -994,15 +1080,15 @@ export class GraphChangesComponent {
 }
 
 /**
- * A button that finds all places with the same structure. People select a few
- * nodes, choose what has to be equal, and go through the places. They can also
- * search for shapes such as triangles. Put it inside `graphspotlight-graph`. Works
- * with every renderer.
+ * Notes on the graph, and a list of all of them. People filter the notes by type
+ * and state, sort them, go to their place, write new ones and mark them as done.
+ * A press on a note in the graph shrinks it to a badge with its number. Put it
+ * inside `graphspotlight-graph`. Works with every renderer.
  *
  * @experimental
  */
 @Component({
-  selector: 'graphspotlight-pattern-finder',
+  selector: 'graphspotlight-notes',
   standalone: true,
   template: '<div #element></div>',
   styles: [LIST_STYLES],
@@ -1010,72 +1096,69 @@ export class GraphChangesComponent {
     '[attr.data-position]': 'engine() === undefined ? position() : "static"'
   }
 })
-export class GraphPatternFinderComponent {
+export class GraphNotesComponent {
   /** `static` leaves it where you put it, for example in a panel. */
   readonly position = input<GraphPanelPosition | 'static'>('top-left')
   /** Only needed outside the graph: the engine from its `ready` output. */
   readonly engine = input<Engine | null>()
-  /** `findPatternInSlices` of `@graphspotlight/analytics`. */
-  readonly find = input.required<PatternOptions['find']>()
   /**
-   * Shapes that people can search for, for example `createTriangleSearch()` of
-   * `@graphspotlight/analytics`.
+   * The notes, from `createGraphAnnotations`. Your app keeps them: `subscribe`
+   * tells about changes, and `capture` gives them as JSON. Keep the same object.
    */
-  readonly shapes = input<PatternOptions['shapes']>()
-  /** What can have to be equal. Defaults to the fields in your data. */
-  readonly fields = input<PatternOptions['fields']>()
-  /**
-   * IDs of the fields that have to be equal at first. Defaults to the kind of the
-   * nodes and edges.
-   */
-  readonly defaultFields = input<readonly string[]>()
-  /** Most places to find. Defaults to 1000. */
-  readonly maxMatches = input<number>()
-  /** Moves the camera to places outside of the view. */
-  readonly fitToView = input(true)
-  /**
-   * A press on a node of a place opens the closed groups around it. Otherwise it
-   * leads to the closed group.
-   */
-  readonly openGroups = input(false)
-  /** Shows the panel from the start. */
+  readonly notes = input.required<GraphAnnotations>()
+  /** What kinds of notes there are. Without any, nobody has to choose one. */
+  readonly types = input<GraphNotesOptions['types']>()
+  /** Name of the person at the screen. New notes get it as their author. */
+  readonly author = input<GraphNotesOptions['author']>()
+  /** People can read and shrink notes, but not change them. */
+  readonly readOnly = input(false)
+  /** Shows the list from the start. */
   readonly defaultOpen = input(false)
+  /** Which notes show first. Defaults to all of them. */
+  readonly defaultState = input<GraphNotesOptions['defaultState']>()
+  /** Defaults to `number`, the order of the registry. */
+  readonly defaultSort = input<GraphNotesOptions['defaultSort']>()
+  /** Going to a node inside of a closed group opens the group. */
+  readonly openGroups = input(false)
+  /** Text for the time of a note. Defaults to the date in the browser language. */
+  readonly formatTime = input<GraphNotesOptions['formatTime']>()
+  /** Only for an app that already shows the same notes with its own layer. */
+  readonly layer = input<GraphNotesOptions['layer']>()
   /** Translate the texts. */
-  readonly labels = input<GraphPatternFinderTexts>()
-  /** What the panel shows after each change, or null without a search. */
-  readonly matchChange = output<GraphPatternFinderChange | null>()
+  readonly labels = input<GraphNotesOptions['labels']>()
 
   private readonly element =
     viewChild.required<ElementRef<HTMLElement>>('element')
-  private readonly run = inZone()
-  private readonly handle = useControl<
-    PatternOptions,
-    GraphPatternFinderHandle
-  >(
+  private readonly handle = useControl<GraphNotesOptions, GraphNotesHandle>(
     this.engine,
     () => ({
-      find: this.find(),
-      shapes: this.shapes(),
-      fields: this.fields(),
-      defaultFields: this.defaultFields(),
-      maxMatches: this.maxMatches(),
-      fitToView: this.fitToView(),
-      openGroups: this.openGroups(),
+      notes: this.notes(),
+      types: this.types(),
+      author: this.author(),
+      readOnly: this.readOnly(),
       defaultOpen: this.defaultOpen(),
-      labels: this.labels(),
-      onMatchChange: (change) => this.run(() => this.matchChange.emit(change))
+      defaultState: this.defaultState(),
+      defaultSort: this.defaultSort(),
+      openGroups: this.openGroups(),
+      formatTime: this.formatTime(),
+      layer: this.layer(),
+      labels: this.labels()
     }),
     (engine, options) =>
-      attachGraphPatternFinder(this.element().nativeElement, engine, options)
+      attachGraphNotes(this.element().nativeElement, engine, options)
   )
 
-  /** Opens the panel, and searches when there is something to search for. */
-  open(target?: GraphPatternFinderTarget): void {
-    this.handle()?.open(target)
+  /** Selects a note and moves the camera to its place. */
+  goTo(id: string): void {
+    this.handle()?.goTo(id)
   }
 
-  close(): void {
-    this.handle()?.close()
+  /**
+   * Opens the form for a new note. Without an anchor, the note goes to the
+   * selected node or edge.
+   */
+  add(anchor?: GraphAnnotationAnchor): void {
+    this.handle()?.add(anchor)
   }
 }
 
@@ -1520,5 +1603,91 @@ export class GraphAnalysisComponent {
   /** The question that has an answer or is being answered. */
   getQuestion(): string | null {
     return this.handle()?.getQuestion() ?? null
+  }
+}
+
+/**
+ * A button that finds all places with the same structure. People select a few
+ * nodes, choose what has to be equal, and go through the places. They can also
+ * search for shapes such as triangles. Put it inside `graphspotlight-graph`. Works
+ * with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-pattern-finder',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphPatternFinderComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** `findPatternInSlices` of `@graphspotlight/analytics`. */
+  readonly find = input.required<PatternOptions['find']>()
+  /**
+   * Shapes that people can search for, for example `createTriangleSearch()` of
+   * `@graphspotlight/analytics`.
+   */
+  readonly shapes = input<PatternOptions['shapes']>()
+  /** What can have to be equal. Defaults to the fields in your data. */
+  readonly fields = input<PatternOptions['fields']>()
+  /**
+   * IDs of the fields that have to be equal at first. Defaults to the kind of the
+   * nodes and edges.
+   */
+  readonly defaultFields = input<readonly string[]>()
+  /** Most places to find. Defaults to 1000. */
+  readonly maxMatches = input<number>()
+  /** Moves the camera to places outside of the view. */
+  readonly fitToView = input(true)
+  /**
+   * A press on a node of a place opens the closed groups around it. Otherwise it
+   * leads to the closed group.
+   */
+  readonly openGroups = input(false)
+  /** Shows the panel from the start. */
+  readonly defaultOpen = input(false)
+  /** Translate the texts. */
+  readonly labels = input<GraphPatternFinderTexts>()
+  /** What the panel shows after each change, or null without a search. */
+  readonly matchChange = output<GraphPatternFinderChange | null>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<
+    PatternOptions,
+    GraphPatternFinderHandle
+  >(
+    this.engine,
+    () => ({
+      find: this.find(),
+      shapes: this.shapes(),
+      fields: this.fields(),
+      defaultFields: this.defaultFields(),
+      maxMatches: this.maxMatches(),
+      fitToView: this.fitToView(),
+      openGroups: this.openGroups(),
+      defaultOpen: this.defaultOpen(),
+      labels: this.labels(),
+      onMatchChange: (change) => this.run(() => this.matchChange.emit(change))
+    }),
+    (engine, options) =>
+      attachGraphPatternFinder(this.element().nativeElement, engine, options)
+  )
+
+  /** Opens the panel, and searches when there is something to search for. */
+  open(target?: GraphPatternFinderTarget): void {
+    this.handle()?.open(target)
+  }
+
+  close(): void {
+    this.handle()?.close()
   }
 }

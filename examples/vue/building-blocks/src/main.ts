@@ -5,7 +5,14 @@ import {
   createStarSearch,
   findPatternInSlices
 } from '@graphspotlight/analytics'
-import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
+import {
+  computed,
+  createApp,
+  defineComponent,
+  h,
+  onUnmounted,
+  shallowRef
+} from 'vue'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
   GraphEngine,
@@ -35,6 +42,7 @@ import {
   GraphGroupPicker,
   GraphLoading,
   GraphNeighborhood,
+  GraphNotes,
   GraphGrid,
   GraphMinimap,
   GraphPanel,
@@ -47,10 +55,13 @@ import {
   GraphTable,
   GraphTimeline,
   useGraphView,
+  type GraphContextMenuExpose,
   type GraphExpandExpose,
   type GraphExpandTexts,
   type GraphAnalysisChange,
+  createGraphAnnotations,
   type GraphAnalysisExpose,
+  type GraphNotesExpose,
   type GraphExpose,
   type GraphFilterExpose,
   type GraphPatternFinderChange,
@@ -60,6 +71,7 @@ import {
   type GraphGroupingChoice,
   type GraphGroupPickerExpose,
   type GraphHiddenItems,
+  type GraphMenuEntry,
   type GraphHistoryExpose,
   type GraphHistoryState,
   type GraphLegendItem,
@@ -454,10 +466,24 @@ const ExploreGraph = defineComponent(() => {
   const search = shallowRef<GraphSearchExpose | null>(null)
   const filter = shallowRef<GraphFilterExpose | null>(null)
   const focused = shallowRef<string | null>(null)
-  const menu = (target: GraphMenuTarget<Owned>) => [
+  const actions = shallowRef<GraphContextMenuExpose | null>(null)
+  const menu = (target: GraphMenuTarget<Owned>): GraphMenuEntry[] => [
     target.type === 'node' && {
       label: 'Open runbook',
+      icon: h('b', '§'),
+      shortcut: 'r',
       onSelect: () => (chosen.value = `Runbook of ${target.node.label}`)
+    },
+    {
+      label: 'Tell',
+      icon: h('b', '!'),
+      items: () =>
+        Promise.resolve(
+          ['Team', 'Customers'].map((name) => ({
+            label: name,
+            onSelect: () => (chosen.value = `Told ${name}`)
+          }))
+        )
     }
   ]
   return () => [
@@ -479,7 +505,7 @@ const ExploreGraph = defineComponent(() => {
               ? `Ask the ${item.node.data?.team} team`
               : 'A call between two services'
         }),
-        h(GraphContextMenu, { items: menu }),
+        h(GraphContextMenu, { ref: actions, items: menu }),
         h(GraphNeighborhood, {
           nodeId: focused.value,
           steps: 2,
@@ -492,8 +518,26 @@ const ExploreGraph = defineComponent(() => {
     // Your own buttons can use the controls too.
     h(
       'button',
-      { type: 'button', onClick: () => search.value?.focus() },
+      {
+        type: 'button',
+        onClick() {
+          actions.value?.close()
+          search.value?.focus()
+        }
+      },
       'Find a service'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: ({ currentTarget }: MouseEvent) =>
+          actions.value?.open(
+            { type: 'node', id: 'payments' },
+            currentTarget as Element
+          )
+      },
+      'Actions for payments'
     ),
     h(
       'button',
@@ -576,7 +620,24 @@ const MachineGraph = defineComponent(() => {
           onRangesChange: ({ Load }: GraphFilterRanges) =>
             (change.value = Load ? `Load from ${Load[0]}` : 'Every load')
         }),
-        h(GraphContextMenu, { items: hideMenu }),
+        h(
+          GraphContextMenu,
+          {
+            items: hideMenu,
+            onOpenChange: (target: GraphMenuTarget | null) =>
+              (change.value = target ? 'Menu open' : 'Menu closed')
+          },
+          {
+            default: (menu: { target: GraphMenuTarget; close: () => void }) =>
+              menu.target.type === 'node'
+                ? h(
+                    'button',
+                    { type: 'button', onClick: menu.close },
+                    `Keep ${menu.target.node.label}`
+                  )
+                : null
+          }
+        ),
         h(GraphHiddenNote, {
           onHiddenItemsChange: ({ nodeIds }: GraphHiddenItems) =>
             (change.value = `Hidden: ${nodeIds.join(', ') || 'None'}`)
@@ -733,6 +794,76 @@ const countChanges = (changes: GraphChangeSet | null) =>
     : 'None'
 const noFields = () => null
 const changeTexts = { title: 'Since last year' }
+
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
+const noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
+const noteTexts = { title: 'Team notes' }
+const writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
+const NotesGraph = defineComponent(() => {
+  const control = shallowRef<GraphNotesExpose | null>(null)
+  const noted = shallowRef(2)
+  onUnmounted(
+    registry.subscribe(({ annotations }) => (noted.value = annotations.length))
+  )
+  return () => [
+    h('h2', 'Keep notes'),
+    h(
+      Graph,
+      {
+        graph: services,
+        ariaLabel: 'Services with notes',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphNotes, {
+          ref: control,
+          notes: registry,
+          types: noteTypes,
+          author: 'Ana',
+          defaultOpen: true,
+          defaultSort: 'type',
+          openGroups: true,
+          formatTime: writtenIn,
+          labels: noteTexts
+        })
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.goTo('slow') },
+      'Go to the first note'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => control.value?.add({ type: 'node', id: 'web' })
+      },
+      'Write about the shop'
+    ),
+    h('output', { 'aria-label': 'Notes' }, String(noted.value))
+  ]
+})
 
 const ChangesGraph = defineComponent(() => {
   const control = shallowRef<GraphChangesExpose | null>(null)
@@ -1146,6 +1277,7 @@ createApp(() => [
   h(PopoverGraph),
   h(PathGraph),
   h(ChangesGraph),
+  h(NotesGraph),
   h(QuestionGraph),
   h(PatternGraph),
   h(PinnedGraph),

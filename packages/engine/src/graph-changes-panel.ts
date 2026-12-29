@@ -1,14 +1,9 @@
 import {
   createGraphStore,
   type GraphId,
-  type GraphSnapshot,
-  type Point
+  type GraphSnapshot
 } from '@graphspotlight/core'
-import {
-  createEdgeBadges,
-  worldToScreen,
-  type ViewportState
-} from '@graphspotlight/renderer'
+import { createEdgeBadges, worldToScreen } from '@graphspotlight/renderer'
 import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import {
@@ -24,6 +19,7 @@ import type {
 } from './graph-changes.js'
 import type { GraphEngine } from './graph-engine.js'
 import type { GraphItem } from './graph-items.js'
+import { createViewMover } from './view-mover.js'
 import {
   compareVersions,
   type ChangedField,
@@ -33,8 +29,6 @@ import {
 /** Moving a node changes the graph with every frame. */
 const REFRESH_MS = 120
 const ROWS = 100
-/** A change closer to the edge of the picture than this moves the camera. */
-const MARGIN = 48
 const WIDTH = 288
 /** A press that moves further is a drag. */
 const MAX_PRESS_PX = 5
@@ -57,6 +51,7 @@ export function createChangesPanel<NodeData, EdgeData>(
   const state = engine['state']
   const document = element.ownerDocument
   const scene = createChangedScene(state, tools)
+  const bringIntoView = createViewMover(engine, element, tools)
 
   let options = host.options
   let version = host.part.version
@@ -337,74 +332,7 @@ export function createChangesPanel<NodeData, EdgeData>(
     if (isInside && engine.getViewport().width < WIDTH * 2) isOpen = false
     draw()
     // The panel has another height now.
-    if (!stopOpening && points) bringIntoView(points)
-  }
-
-  /** Where the camera goes at the moment. */
-  let target: Pick<ViewportState, 'center' | 'zoom'> | null = null
-
-  /** The parts of the graph beside the panel, the largest one first. */
-  function freeAreas({ width, height }: ViewportState) {
-    const all = { left: 0, top: 0, right: width, bottom: height }
-    const surface = tools.graphSurface(engine)
-    if (!surface?.contains(element)) return [all]
-    const frame = surface.getBoundingClientRect()
-    const panel = element.getBoundingClientRect()
-    const sizeOf = ({ left, top, right, bottom }: typeof all) =>
-      Math.max(0, right - left) * Math.max(0, bottom - top)
-    return [
-      { ...all, left: panel.right - frame.left },
-      { ...all, right: panel.left - frame.left },
-      { ...all, top: panel.bottom - frame.top },
-      { ...all, bottom: panel.top - frame.top }
-    ].sort((a, b) => sizeOf(b) - sizeOf(a))
-  }
-
-  /** Moves the camera only when the change is out of sight. */
-  function bringIntoView(points: readonly Point[]): void {
-    if (tools.awaitsHostSize(state)) return
-    const viewport = { ...engine.getViewport(), ...target }
-    const areas = freeAreas(viewport)
-    const isVisible = points.every((point) => {
-      const { x, y } = worldToScreen(viewport, point)
-      return areas.some(({ left, top, right, bottom }) => {
-        const marginX = Math.min(MARGIN, (right - left) / 4)
-        const marginY = Math.min(MARGIN, (bottom - top) / 4)
-        return (
-          x >= left + marginX &&
-          x <= right - marginX &&
-          y >= top + marginY &&
-          y <= bottom - marginY
-        )
-      })
-    })
-    if (isVisible) return
-    const { left, top, right, bottom } = areas[0]!
-    const [width, height] = [right - left, bottom - top]
-    if (width <= 0 || height <= 0) return
-    const xs = points.map(({ x }) => x)
-    const ys = points.map(({ y }) => y)
-    const [minX, maxX] = [Math.min(...xs), Math.max(...xs)]
-    const [minY, maxY] = [Math.min(...ys), Math.max(...ys)]
-    const fit = Math.min(
-      (width * 0.6) / Math.max(1, maxX - minX),
-      (height * 0.6) / Math.max(1, maxY - minY)
-    )
-    const zoom = Math.max(viewport.minZoom, Math.min(viewport.zoom, fit))
-    const next = {
-      center: {
-        x: (minX + maxX) / 2 - (left + right - viewport.width) / 2 / zoom,
-        y: (minY + maxY) / 2 - (top + bottom - viewport.height) / 2 / zoom
-      },
-      zoom
-    }
-    target = next
-    void tools
-      .moveCamera(engine, next, options)
-      .catch(() => undefined)
-      .then(() => {
-        if (target === next) target = null
-      })
+    if (!stopOpening && points) bringIntoView(points, options)
   }
 
   function step(by: number): void {
@@ -572,6 +500,8 @@ export function createChangesPanel<NodeData, EdgeData>(
     choiceText.textContent = texts().unchanged ?? 'Unchanged'
     select.style.cssText =
       'font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:2px 4px;'
+    // Phones zoom into the page for a smaller text.
+    if (size > 40) select.style.fontSize = '16px'
     select.disabled = version !== 'both'
     choices.forEach((option) => {
       const value = option.value as typeof unchanged

@@ -2,11 +2,16 @@ import {
   computed,
   defineComponent,
   h,
+  getCurrentInstance,
+  isVNode,
+  render,
   shallowRef,
   watch,
   type PropType,
   type ShallowRef,
-  type StyleValue
+  toRaw,
+  type StyleValue,
+  type VNode
 } from 'vue'
 import {
   attachGraphChanges,
@@ -22,12 +27,14 @@ import {
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphContextMenuHandle,
   type GraphChangeSet,
   type GraphChangesHandle,
   type GraphChangesOptions,
@@ -68,11 +75,15 @@ import {
   type GraphItem,
   type GraphLoadingOptions,
   type GraphLoadingTexts,
+  type GraphMenuItem as EngineMenuItem,
+  type GraphMenuTarget,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodFocus,
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNotesHandle,
+  type GraphNotesOptions,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPatternFinderChange,
@@ -90,13 +101,23 @@ import {
   type GraphStylePickerHandle,
   type GraphStylePickerOptions,
   type GraphStylePickerTexts,
+  type GraphSubmenu as EngineSubmenu,
   type GraphSummary,
   type GraphTableOptions,
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
-import { NO_GROUPING } from '@graphspotlight/engine/internal'
+import {
+  isEmptyElement,
+  mapMenuEntries,
+  NO_GROUPING
+} from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
+import type {
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphItemRef
+} from '@graphspotlight/renderer'
 
 import { GraphPanel, type GraphPanelPosition } from './controls.js'
 import type { GraphExpose } from './graph.js'
@@ -111,13 +132,14 @@ type PickerOptions = GraphStylePickerOptions<any, any>
 type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type MenuTarget = GraphMenuTarget<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
+type PatternOptions = GraphPatternFinderOptions<any, any>
 type TableOptions = GraphTableOptions<any, any>
 type AnalysisOptions = GraphAnalysisOptions<any, any>
-type PatternOptions = GraphPatternFinderOptions<any, any>
 
 const viewProp = {
   /**
@@ -607,8 +629,60 @@ export const GraphDetails = /* @__PURE__ */ defineComponent({
 })
 
 /**
+ * Like the entry of the engine. `icon` also takes a rendered component, such as
+ * `h(Bin)`.
+ *
+ * @experimental
+ */
+export interface GraphMenuItem extends Omit<EngineMenuItem, 'icon'> {
+  readonly icon?: EngineMenuItem['icon'] | VNode
+}
+
+/**
+ * An entry that opens more entries. A function loads them when it opens.
+ *
+ * @experimental
+ */
+export interface GraphSubmenu extends Omit<EngineSubmenu, 'icon' | 'items'> {
+  readonly icon?: EngineMenuItem['icon'] | VNode
+  readonly items:
+    | readonly GraphMenuEntry[]
+    | (() => readonly GraphMenuEntry[] | Promise<readonly GraphMenuEntry[]>)
+}
+
+/**
+ * `separator` draws a line. Empty entries are left out.
+ *
+ * @experimental
+ */
+export type GraphMenuEntry =
+  GraphMenuItem | GraphSubmenu | 'separator' | false | null | undefined
+
+/**
+ * What a template ref on `GraphContextMenu` gives.
+ *
+ * @experimental
+ */
+export interface GraphContextMenuExpose {
+  /**
+   * Opens the menu for a node or an edge, or for the background with `null`. With
+   * `anchor`, such as a button, the menu opens at this element, and a second call
+   * closes it. Returns false when no menu is open afterwards.
+   */
+  open(item: GraphItemRef | null, anchor?: Element): boolean
+  close(): void
+}
+
+const drawVNode = (icon: VNode) => (place: HTMLElement) => {
+  render(icon, place)
+  return () => render(null, place)
+}
+
+/**
  * Opens your entries on a right click, a long press, the menu key or Shift+F10.
- * Put it in the slot of `Graph`. Use either this or the `contextMenu` event.
+ * Entries can have an icon, a shortcut, a check mark and a submenu. The slot shows
+ * your own content above them. Put it in the slot of `Graph`. Use either this or
+ * the `contextMenu` event.
  *
  * @experimental
  */
@@ -618,22 +692,76 @@ export const GraphContextMenu = /* @__PURE__ */ defineComponent({
     ...viewProp,
     /**
      * The entries for a node, an edge or the background. Without entries, the
-     * browser shows its own menu.
+     * browser shows its own menu. A promise shows a sign until they are there. A
+     * key press in the graph also calls it, to find the `shortcut` of an entry.
      */
     items: {
-      type: Function as PropType<MenuOptions['items']>,
-      required: true
+      type: Function as PropType<
+        (
+          target: MenuTarget,
+          engine: Engine
+        ) => readonly GraphMenuEntry[] | Promise<readonly GraphMenuEntry[]>
+      >
     },
-    /** Translate the names that screen readers announce. */
+    /** Translate the texts. */
     labels: { type: Object as PropType<GraphContextMenuTexts> }
   },
-  setup(props) {
-    const { host } = useControl<MenuOptions, Handle<MenuOptions>>(
+  emits: {
+    /** What the menu has opened for, and null when it closes. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    openChange: (_target: MenuTarget | null) => true
+  },
+  setup(props, { emit, expose, slots }) {
+    const instance = getCurrentInstance()!
+    const target = shallowRef<MenuTarget | null>(null)
+    const content = shallowRef<HTMLElement | null>(null)
+    const close = () => current()?.close()
+    const { host, current } = useControl<MenuOptions, GraphContextMenuHandle>(
       props,
-      () => ({ items: props.items, labels: props.labels }),
+      () => {
+        const { items } = props
+        return {
+          items:
+            items &&
+            ((target, engine) =>
+              mapMenuEntries(items(target, engine), (item) =>
+                isVNode(item.icon)
+                  ? { ...item, icon: drawVNode(item.icon) }
+                  : item
+              )),
+          content:
+            slots.default &&
+            ((next) => {
+              target.value = next
+              // The menu needs to know at once whether there is any content.
+              instance.update()
+              if (content.value && !isEmptyElement(content.value))
+                return content.value
+              target.value = null
+              return null
+            }),
+          labels: props.labels,
+          onOpenChange(next) {
+            if (next === null) target.value = null
+            emit('openChange', next)
+          }
+        }
+      },
       (engine, options) => attachGraphContextMenu(engine, options)
     )
-    return () => h('div', { ref: host, hidden: true })
+    expose({
+      open: (item, anchor) => current()?.open(item, anchor) ?? false,
+      close
+    } satisfies GraphContextMenuExpose)
+    // The menu takes the inner element in while it is open.
+    return () =>
+      h('div', { ref: host, hidden: true }, [
+        h(
+          'div',
+          { ref: content },
+          target.value ? slots.default?.({ target: target.value, close }) : []
+        )
+      ])
   }
 })
 
@@ -984,87 +1112,81 @@ export const GraphChanges = /* @__PURE__ */ defineComponent({
  *
  * @experimental
  */
-export interface GraphPatternFinderExpose {
-  /** Opens the panel, and searches when there is something to search for. */
-  open(target?: GraphPatternFinderTarget): void
-  close(): void
+export interface GraphNotesExpose {
+  /** Selects a note and moves the camera to its place. */
+  goTo(id: string): void
+  /**
+   * Opens the form for a new note. Without an anchor, the note goes to the
+   * selected node or edge.
+   */
+  add(anchor?: GraphAnnotationAnchor): void
 }
 
 /**
- * A button that finds all places with the same structure. People select a few
- * nodes, choose what has to be equal, and go through the places. They can also
- * search for shapes such as triangles. Put it inside `Graph`. Works with every
- * renderer.
+ * Notes on the graph, and a list of all of them. People filter the notes by type
+ * and state, sort them, go to their place, write new ones and mark them as done.
+ * A press on a note in the graph shrinks it to a badge with its number. Put it
+ * in the slot of `Graph`. Works with every renderer.
  *
  * @experimental
  */
-export const GraphPatternFinder = /* @__PURE__ */ defineComponent({
-  name: 'GraphPatternFinder',
+export const GraphNotes = /* @__PURE__ */ defineComponent({
+  name: 'GraphNotes',
   props: {
     ...viewProp,
     /** `static` leaves it where you put it, for example in a `GraphPanel`. */
     position: { type: String as PropType<Placement>, default: 'top-left' },
-    /** `findPatternInSlices` of `@graphspotlight/analytics`. */
-    find: {
-      type: Function as PropType<PatternOptions['find']>,
-      required: true
-    },
     /**
-     * Shapes that people can search for, for example `createTriangleSearch()` of
-     * `@graphspotlight/analytics`.
+     * The notes, from `createGraphAnnotations`. Your app keeps them: `subscribe`
+     * tells about changes, and `capture` gives them as JSON. Keep the same object.
      */
-    shapes: { type: Array as PropType<PatternOptions['shapes']> },
-    /** What can have to be equal. Defaults to the fields in your data. */
-    fields: { type: Array as PropType<PatternOptions['fields']> },
-    /**
-     * IDs of the fields that have to be equal at first. Defaults to the kind of the
-     * nodes and edges.
-     */
-    defaultFields: { type: Array as PropType<readonly string[]> },
-    /** Most places to find. Defaults to 1000. */
-    maxMatches: { type: Number },
-    /** Moves the camera to places outside of the view. */
-    fitToView: { type: Boolean, default: true },
-    /**
-     * A press on a node of a place opens the closed groups around it. Otherwise it
-     * leads to the closed group.
-     */
-    openGroups: { type: Boolean, default: false },
-    /** Shows the panel from the start. */
+    notes: { type: Object as PropType<GraphAnnotations>, required: true },
+    /** What kinds of notes there are. Without any, nobody has to choose one. */
+    types: { type: Array as PropType<GraphNotesOptions['types']> },
+    /** Name of the person at the screen. New notes get it as their author. */
+    author: { type: String as PropType<GraphNotesOptions['author']> },
+    /** People can read and shrink notes, but not change them. */
+    readOnly: { type: Boolean, default: false },
+    /** Shows the list from the start. */
     defaultOpen: { type: Boolean, default: false },
+    /** Which notes show first. Defaults to all of them. */
+    defaultState: {
+      type: String as PropType<GraphNotesOptions['defaultState']>
+    },
+    /** Defaults to `number`, the order of the registry. */
+    defaultSort: { type: String as PropType<GraphNotesOptions['defaultSort']> },
+    /** Going to a node inside of a closed group opens the group. */
+    openGroups: { type: Boolean, default: false },
+    /** Text for the time of a note. Defaults to the date in the browser language. */
+    formatTime: { type: Function as PropType<GraphNotesOptions['formatTime']> },
+    /** Only for an app that already shows the same notes with its own layer. */
+    layer: { type: Object as PropType<GraphNotesOptions['layer']> },
     /** Translate the texts. */
-    labels: { type: Object as PropType<GraphPatternFinderTexts> }
+    labels: { type: Object as PropType<GraphNotesOptions['labels']> }
   },
-  emits: {
-    /** What the panel shows after each change, or null without a search. */
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    matchChange: (_change: GraphPatternFinderChange | null) => true
-  },
-  setup(props, { emit, expose }) {
-    const { host, current } = useControl<
-      PatternOptions,
-      GraphPatternFinderHandle
-    >(
+  setup(props, { expose }) {
+    const { host, current } = useControl<GraphNotesOptions, GraphNotesHandle>(
       props,
       () => ({
-        find: props.find,
-        shapes: props.shapes,
-        fields: props.fields,
-        defaultFields: props.defaultFields,
-        maxMatches: props.maxMatches,
-        fitToView: props.fitToView,
-        openGroups: props.openGroups,
+        // A reactive copy would not be the same object.
+        notes: toRaw(props.notes),
+        types: props.types,
+        author: props.author,
+        readOnly: props.readOnly,
         defaultOpen: props.defaultOpen,
-        labels: props.labels,
-        onMatchChange: (change) => emit('matchChange', change)
+        defaultState: props.defaultState,
+        defaultSort: props.defaultSort,
+        openGroups: props.openGroups,
+        formatTime: props.formatTime,
+        layer: props.layer && toRaw(props.layer),
+        labels: props.labels
       }),
-      (engine, options, element) =>
-        attachGraphPatternFinder(element, engine, options)
+      (engine, options, element) => attachGraphNotes(element, engine, options)
     )
     expose({
-      open: (target) => current()?.open(target),
-      close: () => current()?.close()
-    } satisfies GraphPatternFinderExpose)
+      goTo: (id) => current()?.goTo(id),
+      add: (anchor) => current()?.add(anchor)
+    } satisfies GraphNotesExpose)
     return () => placed(host, props.position, props.view)
   }
 })
@@ -1471,5 +1593,95 @@ export const GraphAnalysis = /* @__PURE__ */ defineComponent({
         props.view,
         'display:flex;max-height:max(50%, 100% - 160px);max-width:calc(100% - 108px)'
       )
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphPatternFinderExpose {
+  /** Opens the panel, and searches when there is something to search for. */
+  open(target?: GraphPatternFinderTarget): void
+  close(): void
+}
+
+/**
+ * A button that finds all places with the same structure. People select a few
+ * nodes, choose what has to be equal, and go through the places. They can also
+ * search for shapes such as triangles. Put it inside `Graph`. Works with every
+ * renderer.
+ *
+ * @experimental
+ */
+export const GraphPatternFinder = /* @__PURE__ */ defineComponent({
+  name: 'GraphPatternFinder',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /** `findPatternInSlices` of `@graphspotlight/analytics`. */
+    find: {
+      type: Function as PropType<PatternOptions['find']>,
+      required: true
+    },
+    /**
+     * Shapes that people can search for, for example `createTriangleSearch()` of
+     * `@graphspotlight/analytics`.
+     */
+    shapes: { type: Array as PropType<PatternOptions['shapes']> },
+    /** What can have to be equal. Defaults to the fields in your data. */
+    fields: { type: Array as PropType<PatternOptions['fields']> },
+    /**
+     * IDs of the fields that have to be equal at first. Defaults to the kind of the
+     * nodes and edges.
+     */
+    defaultFields: { type: Array as PropType<readonly string[]> },
+    /** Most places to find. Defaults to 1000. */
+    maxMatches: { type: Number },
+    /** Moves the camera to places outside of the view. */
+    fitToView: { type: Boolean, default: true },
+    /**
+     * A press on a node of a place opens the closed groups around it. Otherwise it
+     * leads to the closed group.
+     */
+    openGroups: { type: Boolean, default: false },
+    /** Shows the panel from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphPatternFinderTexts> }
+  },
+  emits: {
+    /** What the panel shows after each change, or null without a search. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    matchChange: (_change: GraphPatternFinderChange | null) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<
+      PatternOptions,
+      GraphPatternFinderHandle
+    >(
+      props,
+      () => ({
+        find: props.find,
+        shapes: props.shapes,
+        fields: props.fields,
+        defaultFields: props.defaultFields,
+        maxMatches: props.maxMatches,
+        fitToView: props.fitToView,
+        openGroups: props.openGroups,
+        defaultOpen: props.defaultOpen,
+        labels: props.labels,
+        onMatchChange: (change) => emit('matchChange', change)
+      }),
+      (engine, options, element) =>
+        attachGraphPatternFinder(element, engine, options)
+    )
+    expose({
+      open: (target) => current()?.open(target),
+      close: () => current()?.close()
+    } satisfies GraphPatternFinderExpose)
+    return () => placed(host, props.position, props.view)
   }
 })

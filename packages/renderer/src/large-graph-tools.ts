@@ -19,8 +19,9 @@ export {
 } from './card-contents.js'
 export { askRules } from './rule-memory.js'
 export { nextCards } from './card-steps.js'
+export { createSleepingCards } from './sleeping-cards.js'
 export { compareSource } from './source-changes.js'
-export { createViewportRaster } from './viewport-raster.js'
+export { createViewportRaster, sameContent } from './viewport-raster.js'
 export {
   changedDrawings,
   createSharedSnapshot,

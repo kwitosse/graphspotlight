@@ -22,6 +22,7 @@ export { default as GraphExpand } from './GraphExpand.svelte'
 export { default as GraphGroupPicker } from './GraphGroupPicker.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
+export { default as GraphNotes } from './GraphNotes.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
 export { default as GraphPatternFinder } from './GraphPatternFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
@@ -32,6 +33,7 @@ export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
+  GraphContextMenuExports,
   GraphChangesExports,
   GraphChangesProps,
   GraphAnalysisExports,
@@ -57,6 +59,8 @@ export type {
   GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
+  GraphNotesExports,
+  GraphNotesProps,
   GraphPathFinderExports,
   GraphPathFinderProps,
   GraphPatternFinderExports,
@@ -111,6 +115,8 @@ export type {
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphNotesSort,
+  GraphNotesTexts,
   GraphPathFinderChange,
   GraphPatternField,
   GraphPatternFinderChange,
@@ -128,12 +134,21 @@ export type {
   GraphGroupPickerTexts,
   GraphOwnGroup,
   GraphStyleField,
+  GraphSubmenu,
   GraphSummary,
   GraphTableEdgeColumn,
   GraphTableNodeColumn,
   GraphTableSort,
   GraphTableValue
 } from '@graphspotlight/engine'
+export type {
+  GraphAnnotation,
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphNoteState,
+  GraphNoteType
+} from '@graphspotlight/renderer'
+export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
 export type {
   GraphItemTime,
   GraphLegendItem,

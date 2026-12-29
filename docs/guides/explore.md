@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a table, a filter for values and ranges, hidden nodes with undo, colors and groups by data, details, paths, version changes, a history, a menu, a pattern search and questions such as who connects the others to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a table, a filter for values and ranges, hidden nodes with undo, colors and groups by data, details, paths, version changes, a history, a menu, notes, a pattern search and questions such as who connects the others to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -24,6 +24,7 @@ you need:
 | `GraphAnalysis`      | Ask which nodes connect the others, belong together or more   |
 | `GraphPatternFinder` | Find more places like some nodes, or shapes such as triangles |
 | `GraphChanges`       | See what is new, gone and different since an older version    |
+| `GraphNotes`         | Write notes, sort them and mark them as done                  |
 | `GraphDetails`       | Read the data and the neighbors of the selected node          |
 | `GraphPopover`       | Read or use your own content right at a node or edge          |
 | `GraphContextMenu`   | Open your entries with a right click or a long press          |
@@ -1147,6 +1148,75 @@ A graph can have one of these panels. For the places alone, use
 <a href="../../storybook/?path=/story/react-building-blocks--find-pattern" target="_self">Try
 it in Storybook</a>.
 
+## Notes
+
+`GraphNotes` shows notes in the graph and lists all of them. People write notes at a node,
+an edge or a place, filter them by type and state, sort them, and mark them as done:
+
+```tsx
+import {
+  createGraphAnnotations,
+  Graph,
+  GraphNotes,
+  type GraphNoteType
+} from '@graphspotlight/react'
+import { useState } from 'react'
+
+const plan = {
+  nodes: [
+    { id: 'stage', label: 'Stage' },
+    { id: 'power', label: 'Power' }
+  ],
+  edges: [{ id: 'cable', source: 'power', target: 'stage' }]
+}
+const types: GraphNoteType[] = [
+  { id: 'risk', name: 'Risk', color: '#b91c1c' },
+  { id: 'question', name: 'Question', color: '#1d4ed8' }
+]
+
+export function Plan() {
+  const [notes] = useState(() => createGraphAnnotations())
+  return (
+    <Graph graph={plan} style={{ height: 480 }}>
+      <GraphNotes notes={notes} types={types} author="Mira" />
+    </Graph>
+  )
+}
+```
+
+- **Add note** writes to the selected node or edge, or to the middle of the view.
+- Every note has a number, in the list and in the graph. A press on a note in the graph
+  shrinks it to a badge with this number, and another press opens it. People drag a note
+  to move it, or press **Move** in the list.
+- A press on a row leads to the place of the note. The list says when its node is hidden
+  or no longer in the graph.
+- A note that is done gets a check mark and shrinks.
+- The choices of type and state apply to the graph as well, also to exported pictures. A
+  picture shows a small badge as a badge, so open the notes that should be readable.
+- A deleted note comes back with **Undo**, until the next one is deleted.
+
+The notes belong to your app. `notes.subscribe` tells about every change, and
+`notes.capture()` gives them as JSON. To store them together with the view, see
+[save notes with the view](../concepts/annotations.md#save-notes-with-the-view). Accounts and
+sharing are up to your app: pass the name of the person as `author`.
+
+| Option         | What it does                                                             |
+| -------------- | ------------------------------------------------------------------------ |
+| `types`        | Kinds of notes with an `id`, a `name` and a `color`                      |
+| `author`       | Name that new notes get                                                  |
+| `readOnly`     | People can read and shrink notes, but not change them                    |
+| `defaultState` | Starts with `open` or `done` notes instead of all                        |
+| `defaultSort`  | `number`, `newest`, `type` or `author`                                   |
+| `defaultOpen`  | Shows the list from the start                                            |
+| `openGroups`   | Going to a note opens the closed groups around its node                  |
+| `formatTime`   | Your own text for the time of a note                                     |
+| `layer`        | Your own layer, when the same notes are also used with the drawing tools |
+| `labels`       | Translates the texts                                                     |
+
+A ref has `goTo(id)` and `add(anchor)`, for example for an entry in a context menu.
+<a href="../../storybook/?path=/story/react-building-blocks--notes" target="_self">Try
+the notes in Storybook</a>.
+
 ## Details
 
 The panel opens when one node or edge is selected and closes with the selection.
@@ -1240,16 +1310,108 @@ For a short text under the pointer, use the
 ## Context menu
 
 `items` gets the node or edge under the pointer, or `{ type: 'canvas', position }`
-for the background, and the engine. It returns the entries. Empty entries are left out, so you
-can write conditions inline. `'separator'` draws a line, and `disabled` greys an
-entry out. Without entries, the browser shows its own menu.
+for the background, and the engine. It returns the entries:
+
+```tsx
+import {
+  Graph,
+  GraphContextMenu,
+  type GraphMenuEntry,
+  type GraphMenuTarget
+} from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'plan', label: 'Plan' },
+    { id: 'build', label: 'Build' }
+  ],
+  edges: [{ id: 'next', source: 'plan', target: 'build' }]
+}
+
+const items = (target: GraphMenuTarget): GraphMenuEntry[] =>
+  target.type === 'node'
+    ? [
+        {
+          label: 'State',
+          items: ['Open', 'Done'].map((state) => ({
+            label: state,
+            checked: state === 'Open',
+            onSelect: () => console.log(target.node.id, state)
+          }))
+        },
+        'separator',
+        {
+          label: 'Delete',
+          shortcut: 'Delete',
+          danger: true,
+          onSelect: () => console.log('Delete', target.node.id)
+        }
+      ]
+    : []
+
+export function Tasks() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphContextMenu items={items} />
+    </Graph>
+  )
+}
+```
+
+The menu opens on a right click, a long press, the menu key and Shift+F10. Without
+entries, the browser shows its own menu. Use either this or `onContextMenu`.
+<a href="../../storybook/?path=/story/react-building-blocks--context-menu" target="_self">Try
+a rich menu in Storybook</a>.
+
+| Entry         | What it does                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `label`       | The text                                                                                                            |
+| `onSelect`    | Runs when a person chooses the entry. The menu has closed by then.                                                  |
+| `items`       | Opens a submenu instead: a list, or a function that returns one or loads it. On a small screen, it gets a way back. |
+| `icon`        | SVG path data on a 24 x 24 grid, such as an icon of `@mdi/js`, or your own element, see below                       |
+| `shortcut`    | Keys such as `Delete`, `Mod+D` or `Shift+E`. `Mod` is ⌘ on Apple devices and Ctrl elsewhere.                        |
+| `checked`     | Shows a check mark. `false` keeps its place free.                                                                   |
+| `danger`      | Marks an action that destroys something                                                                             |
+| `disabled`    | Greys the entry out                                                                                                 |
+| `description` | A second line, for example why the entry is disabled                                                                |
+
+`'separator'` draws a line. Empty entries are left out, so you can write conditions
+inline, and so are lines that separate nothing.
+
+**Shortcuts** also work while the menu is closed and the graph has the focus. They
+then run the entry for the node that the menu would open for. Keys that the graph
+uses itself, such as the arrow keys, stay with it. `items` therefore also runs when
+a person presses a key, so it should only return entries.
+
+**Entries from a server:** return a promise from `items`, of the menu or of a
+submenu. A sign shows until they are there. Shortcuts of such entries only work in
+the open menu.
+
+**Your own icons:** in React, `icon` takes an element such as `<Trash />`, and in Vue
+`h(Trash)`. Everywhere else, pass a function. It gets an element to draw into and can
+return a function that cleans up.
+
+**Your own content** goes above the entries, for example a row of colors:
+
+```tsx
+<GraphContextMenu items={items}>
+  {(target, close) =>
+    target.type === 'node' && <button onClick={close}>Paint it green</button>
+  }
+</GraphContextMenu>
+```
+
+In Vue, it is the slot with `{ target, close }`, in Svelte a snippet with both, and in
+Angular an `<ng-template let-target let-close="close">`. Without a framework, `content`
+returns an element. Return nothing for no content.
+
+**Your own button:** not everybody finds a right click. A ref has
+`open({ type: 'node', id }, button)`, which opens the menu at the button and closes it
+with the next press, and `close()`. `onOpenChange` reports both.
 
 For an entry that pins a node, see
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">the
 example in Storybook</a>.
-
-The menu opens on a right click, a long press, the menu key and Shift+F10. Use
-either this or `onContextMenu`.
 
 ## Show that a large graph is on its way
 
@@ -1383,7 +1545,7 @@ React</a>.
 ## Place them yourself
 
 `GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphHiddenNote`, `GraphPathFinder`,
-`GraphHistory`, `GraphChanges`, `GraphDescription`, `GraphAnalysis` and `GraphPatternFinder` take a corner as
+`GraphHistory`, `GraphChanges`, `GraphNotes`, `GraphDescription`, `GraphAnalysis` and `GraphPatternFinder` take a corner as
 `position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
 the style `{ zIndex: 102 }`, so that an open list covers the details.
@@ -1414,6 +1576,7 @@ import {
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
@@ -1421,6 +1584,7 @@ import {
   attachGraphStylePicker,
   attachGraphTable
 } from '@graphspotlight/engine'
+import { createGraphAnnotations } from '@graphspotlight/renderer'
 
 // Empty elements of your page, for example <div id="search"></div>.
 const searchElement = document.querySelector<HTMLElement>('#search')!
@@ -1433,6 +1597,7 @@ const pathElement = document.querySelector<HTMLElement>('#path')!
 const tableElement = document.querySelector<HTMLElement>('#table')!
 const changesElement = document.querySelector<HTMLElement>('#changes')!
 const analysisElement = document.querySelector<HTMLElement>('#analysis')!
+const notesElement = document.querySelector<HTMLElement>('#notes')!
 const patternElement = document.querySelector<HTMLElement>('#pattern')!
 const historyElement = document.querySelector<HTMLElement>('#history')!
 
@@ -1456,6 +1621,7 @@ attachGraphChanges(changesElement, engine, { before: engine.snapshot() })
 attachGraphAnalysis(analysisElement, engine, {
   questions: [createConnectorsQuestion(), createGroupsQuestion()]
 })
+attachGraphNotes(notesElement, engine, { notes: createGraphAnnotations() })
 attachGraphPatternFinder(patternElement, engine, { find: findPatternInSlices })
 // Without an element, only screen readers get the text.
 attachGraphDescription(null, engine)

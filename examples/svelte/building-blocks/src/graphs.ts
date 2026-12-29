@@ -34,6 +34,7 @@ import {
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
+  GraphNotes,
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
@@ -43,6 +44,7 @@ import {
   GraphStylePicker,
   GraphTable,
   GraphTimeline,
+  type GraphContextMenuExports,
   type GraphContextMenuProps,
   type GraphControlsProps,
   type GraphDescriptionProps,
@@ -65,7 +67,9 @@ import {
   type GraphId,
   type GraphItem,
   type GraphLoadingProps,
+  type GraphMenuItem,
   type GraphMenuTarget,
+  type GraphSubmenu,
   type GraphMinimapProps,
   type GraphNeighborRequest,
   type GraphNeighbors,
@@ -79,7 +83,10 @@ import {
   type GraphPathFinderProps,
   type GraphPopoverProps,
   type GraphSearchExports,
+  createGraphAnnotations,
   type GraphAnalysisExports,
+  type GraphNotesExports,
+  type GraphNotesProps,
   type GraphAnalysisProps,
   type GraphPatternFinderExports,
   type GraphPatternFinderProps,
@@ -112,6 +119,7 @@ export const parts = {
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
+  GraphNotes,
   GraphPanel,
   GraphPopover,
   GraphSearch,
@@ -552,12 +560,31 @@ export const ownedFilter = (report: Report): GraphFilterProps => ({
 export const ownedDetails = (
   children: GraphDetailsProps['children']
 ): GraphDetailsProps => ({ children })
+export const book = 'M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 4v2h7V7z'
+export const openMenuAt = (
+  menu: GraphContextMenuExports,
+  button: EventTarget
+): boolean => menu.open({ type: 'node', id: 'payments' }, button as Element)
+/** Your app can close the menu too, for example before it opens a dialog. */
+export const closeMenu = (menu: GraphContextMenuExports): void => menu.close()
 export function runbookMenu(report: Report): GraphContextMenuProps {
   return {
     items: (target: GraphMenuTarget<Owned>) => [
       target.type === 'node' && {
         label: 'Open runbook',
+        icon: book,
+        shortcut: 'r',
         onSelect: () => report(`Runbook of ${target.node.label}`)
+      },
+      {
+        label: 'Tell',
+        items: () =>
+          Promise.resolve(
+            ['Team', 'Customers'].map((name) => ({
+              label: name,
+              onSelect: () => report(`Told ${name}`)
+            }))
+          )
       }
     ]
   }
@@ -591,7 +618,22 @@ export const sideMenu = (
   engine: GraphEngine | null
 ): GraphContextMenuProps => ({
   engine,
-  items: () => [{ label: 'Nothing to do', disabled: true, onSelect() {} }]
+  items: () => {
+    const wait: GraphMenuItem = {
+      label: 'Nothing to do',
+      description: 'All services run',
+      disabled: true,
+      onSelect() {}
+    }
+    const more: GraphSubmenu = {
+      label: 'More',
+      description: 'Needs a login',
+      icon: book,
+      disabled: true,
+      items: []
+    }
+    return [wait, more]
+  }
 })
 export const aroundPayments: GraphNeighborhoodProps = {
   nodeId: 'payments',
@@ -826,9 +868,14 @@ export const machineFilter = (report: Report): GraphFilterProps => ({
   onrangesChange: ({ Load }) =>
     report(Load ? `Load from ${Load[0]}` : 'Every load')
 })
-export const hideMenu: GraphContextMenuProps = {
-  items: (target, engine) => getHideMenuItems(engine, target)
-}
+export const hideMenu = (
+  children: GraphContextMenuProps['children'],
+  report: Report
+): GraphContextMenuProps => ({
+  items: (target, engine) => getHideMenuItems(engine, target),
+  children,
+  onopenChange: (target) => report(target ? 'Menu open' : 'Menu closed')
+})
 export const machineNote = (report: Report): GraphHiddenNoteProps => ({
   onhiddenItemsChange: ({ nodeIds }) =>
     report(`Hidden: ${nodeIds.join(', ') || 'None'}`)
@@ -951,3 +998,55 @@ export const showPeople = (expand: GraphExpandExports) => expand.open('team')
 export function hidePeople(expand: GraphExpandExports): void {
   for (const id of expand.getOpened()) expand.close(id)
 }
+
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
+export const notedGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with notes'
+}
+export const teamNotes: GraphNotesProps = {
+  position: 'top-left',
+  notes: registry,
+  types: [{ id: 'risk', name: 'Risk', color: '#b91c1c' }],
+  author: 'Ana',
+  defaultOpen: true,
+  defaultSort: 'type',
+  openGroups: true,
+  formatTime: (time) => String(new Date(time).getUTCFullYear()),
+  labels: { title: 'Team notes' }
+}
+const createdOnce = createGraphAnnotations()
+/** Notes to read, next to another graph. */
+export const sideNotes = (engine: GraphEngine | null): GraphNotesProps => ({
+  engine,
+  position: 'static',
+  notes: createdOnce,
+  readOnly: true,
+  defaultState: 'open',
+  labels: { title: 'Nothing noted' }
+})
+export const bossNote = (notes: GraphNotesExports) => notes.goTo('slow')
+export const writeNote = (notes: GraphNotesExports) =>
+  notes.add({ type: 'node', id: 'web' })
+export const noteCount = (report: Report) =>
+  registry.subscribe(({ annotations }) => report(String(annotations.length)))

@@ -87,6 +87,7 @@ export {
   GraphGrid,
   GraphGroupPicker,
   GraphNeighborhood,
+  GraphNotes,
   GraphPathFinder,
   GraphPatternFinder,
   GraphPopover,
@@ -95,16 +96,21 @@ export {
   GraphTable
 } from './explore.js'
 export type {
+  GraphContextMenuExpose,
   GraphFilterExpose,
   GraphGroupPickerExpose,
   GraphHistoryExpose,
+  GraphMenuEntry,
+  GraphMenuItem,
   GraphExpandExpose,
   GraphChangesExpose,
   GraphAnalysisExpose,
+  GraphNotesExpose,
   GraphPathFinderExpose,
   GraphPatternFinderExpose,
   GraphSearchExpose,
-  GraphStylePickerExpose
+  GraphStylePickerExpose,
+  GraphSubmenu
 } from './explore.js'
 export { GraphResultList } from './result-list.js'
 export type {
@@ -131,8 +137,6 @@ export type {
   GraphHistoryStep,
   GraphItem,
   GraphItemIds,
-  GraphMenuEntry,
-  GraphMenuItem,
   GraphMenuTarget,
   GraphNeighborRequest,
   GraphNeighborhoodDirection,
@@ -146,6 +150,8 @@ export type {
   GraphChangeSet,
   GraphChangesTexts,
   GraphChangesVersion,
+  GraphNotesSort,
+  GraphNotesTexts,
   GraphPathFinderChange,
   GraphPatternField,
   GraphPatternFinderChange,
@@ -169,6 +175,14 @@ export type {
   GraphTableSort,
   GraphTableValue
 } from '@graphspotlight/engine'
+export type {
+  GraphAnnotation,
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphNoteState,
+  GraphNoteType
+} from '@graphspotlight/renderer'
+export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
 export type {
   GraphItemTime,
   GraphLegendItem,

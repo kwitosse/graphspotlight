@@ -23,7 +23,7 @@
     cardVisuals,
     createNodeCardHost,
     missingLayersError,
-    type NodeCard,
+    type NodeCardGroup,
     hasNoPlaces,
     centerGraphOnNode,
     createGraphPins,
@@ -84,7 +84,7 @@
     return previousLayout
   })
   const hasCards = $derived(props.node !== undefined)
-  let cards = $state.raw<readonly NodeCard[]>([])
+  let cards = $state.raw<readonly NodeCardGroup[]>([])
   const cardHost = createNodeCardHost((next) => {
     cards = next
   })
@@ -800,4 +800,4 @@
   aria-label={props.ariaLabel ?? 'Graph'}
   tabindex={!hasItemList && props.oncontextMenu ? 0 : undefined}
   style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
->{#if props.node}<NodeCards host={cardHost} {cards} content={props.node} />{/if}{@render props.children?.()}</div>
+>{#if props.node}<NodeCards host={cardHost} groups={cards} content={props.node} />{/if}{@render props.children?.()}</div>

@@ -97,6 +97,40 @@ interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
     }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
 }
 
+// GraphAnnotation
+interface GraphAnnotation {
+    readonly id: string;
+    readonly text: string;
+    readonly anchor: GraphAnnotationAnchor;
+    readonly screenOffset?: ScreenPoint;
+    readonly shape?: GraphAnnotationShape;
+    readonly color?: string;
+    readonly type?: string;
+    readonly author?: string;
+    readonly createdAt?: number;
+    readonly state?: GraphNoteState;
+    readonly collapsed?: boolean;
+}
+
+// GraphAnnotationAnchor
+type GraphAnnotationAnchor = {
+    readonly id: GraphId;
+    readonly type: 'edge' | 'node';
+} | {
+    readonly position: WorldPoint;
+    readonly type: 'world';
+};
+
+// GraphAnnotations
+interface GraphAnnotations {
+    getState(): GraphAnnotationsState;
+    replace(annotations: readonly GraphAnnotation[]): GraphAnnotationsState;
+    upsert(annotation: GraphAnnotation): GraphAnnotationsState;
+    remove(id: string): boolean;
+    subscribe(listener: (state: GraphAnnotationsState) => void): () => void;
+    capture(): GraphAnnotationsDocument;
+}
+
 // GraphCanvasClickEvent
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -575,9 +609,12 @@ interface GraphConnection {
 // GraphContextMenuComponent @experimental
 class GraphContextMenuComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
-    readonly items: import("@angular/core").InputSignal<(target: import("@graphspotlight/engine").GraphMenuTarget<any, any>, engine: GraphEngine<any, any>) => readonly import("@graphspotlight/engine").GraphMenuEntry[]>;
+    readonly items: import("@angular/core").InputSignal<((target: GraphMenuTarget<any, any>, engine: GraphEngine<any, any>) => import("@graphspotlight/engine").GraphMenuEntries) | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphContextMenuTexts | undefined>;
+    readonly openChange: import("@angular/core").OutputEmitterRef<MenuTarget | null>;
     constructor();
+    open(item: GraphItemRef | null, anchor?: Element): boolean;
+    close(): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphContextMenuComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphContextMenuComponent, "graphspotlight-context-menu", never, {
         "engine": {
@@ -588,14 +625,24 @@ class GraphContextMenuComponent {
         "items": {
             "alias": "items";
             "isSignal": true;
-            "required": true;
+            "required": false;
         };
         "labels": {
             "alias": "labels";
             "isSignal": true;
             "required": false;
         };
-    }, {}, never, never, true, never>;
+    }, {
+        "openChange": "openChange";
+    }, [
+        "template"
+    ], never, true, never>;
+}
+
+// GraphContextMenuContext
+interface GraphContextMenuContext {
+    readonly $implicit: MenuTarget;
+    readonly close: () => void;
 }
 
 // GraphContextMenuEvent
@@ -846,6 +893,7 @@ interface GraphExpandTexts {
     readonly retry?: string;
     readonly added?: (name: string, count: number, left: number | undefined) => string;
     readonly none?: (name: string) => string;
+    readonly hidden?: (name: string, count: number) => string;
 }
 
 // GraphFilterComponent @experimental
@@ -1053,6 +1101,7 @@ interface GraphGroupPickerTexts {
     readonly closeAll?: string;
     readonly ownGroups?: (count: number) => string;
     readonly ungroup?: string;
+    readonly result?: (count: number, closed: number) => string;
 }
 
 // GraphGroupingChoice
@@ -1168,7 +1217,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1377,13 +1426,14 @@ interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEven
 }
 
 // GraphMenuEntry
-type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
+type GraphMenuEntry = 'separator' | GraphMenuItem | GraphSubmenu | false | null | undefined;
 
 // GraphMenuItem
-interface GraphMenuItem {
-    readonly label: string;
+interface GraphMenuItem extends GraphMenuRow {
     readonly onSelect: () => void;
-    readonly disabled?: boolean;
+    readonly shortcut?: string;
+    readonly checked?: boolean;
+    readonly danger?: boolean;
 }
 
 // GraphMenuTarget
@@ -1562,6 +1612,143 @@ interface GraphNodeTemplateContext {
     readonly $implicit: GraphNodeContent<any>;
 }
 
+// GraphNoteState
+type GraphNoteState = 'done' | 'open';
+
+// GraphNoteType
+interface GraphNoteType {
+    readonly id: string;
+    readonly name: string;
+    readonly color?: string;
+}
+
+// GraphNotesComponent @experimental
+class GraphNotesComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly notes: import("@angular/core").InputSignal<GraphAnnotations>;
+    readonly types: import("@angular/core").InputSignal<readonly import("@graphspotlight/renderer").GraphNoteType[] | undefined>;
+    readonly author: import("@angular/core").InputSignal<string | undefined>;
+    readonly readOnly: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly defaultState: import("@angular/core").InputSignal<import("@graphspotlight/renderer").GraphNoteState | undefined>;
+    readonly defaultSort: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphNotesSort | undefined>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly formatTime: import("@angular/core").InputSignal<((time: number) => string) | undefined>;
+    readonly layer: import("@angular/core").InputSignal<import("@graphspotlight/renderer").GraphAnnotationLayer | undefined>;
+    readonly labels: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphNotesTexts | undefined>;
+    goTo(id: string): void;
+    add(anchor?: GraphAnnotationAnchor): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphNotesComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphNotesComponent, "graphspotlight-notes", never, {
+        "author": {
+            "alias": "author";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultSort": {
+            "alias": "defaultSort";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultState": {
+            "alias": "defaultState";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "formatTime": {
+            "alias": "formatTime";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "layer": {
+            "alias": "layer";
+            "isSignal": true;
+            "required": false;
+        };
+        "notes": {
+            "alias": "notes";
+            "isSignal": true;
+            "required": true;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "readOnly": {
+            "alias": "readOnly";
+            "isSignal": true;
+            "required": false;
+        };
+        "types": {
+            "alias": "types";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
+// GraphNotesSort
+type GraphNotesSort = 'author' | 'newest' | 'number' | 'type';
+
+// GraphNotesTexts
+interface GraphNotesTexts {
+    readonly title?: string;
+    readonly openCount?: (count: number) => string;
+    readonly add?: string;
+    readonly at?: (name: string) => string;
+    readonly atCenter?: string;
+    readonly text?: string;
+    readonly save?: string;
+    readonly cancel?: string;
+    readonly edit?: string;
+    readonly remove?: string;
+    readonly removed?: string;
+    readonly undo?: string;
+    readonly markDone?: string;
+    readonly reopen?: string;
+    readonly shrink?: string;
+    readonly expand?: string;
+    readonly shrinkAll?: string;
+    readonly expandAll?: string;
+    readonly move?: string;
+    readonly type?: string;
+    readonly allTypes?: string;
+    readonly noType?: string;
+    readonly state?: string;
+    readonly allStates?: string;
+    readonly open?: string;
+    readonly done?: string;
+    readonly sort?: string;
+    readonly sorts?: Readonly<Partial<Record<GraphNotesSort, string>>>;
+    readonly empty?: string;
+    readonly noMatch?: string;
+    readonly hidden?: string;
+    readonly missing?: string;
+    readonly more?: string;
+}
+
 // GraphOwnGroup
 interface GraphOwnGroup {
     readonly id: string;
@@ -1707,124 +1894,6 @@ class GraphPathFinderComponent {
     }, {
         "pathChange": "pathChange";
     }, never, never, true, never>;
-}
-
-// GraphPatternField
-interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
-    readonly label: string;
-    readonly id?: string;
-    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
-    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
-    readonly formatValue?: (value: number | string | null) => string;
-}
-
-// GraphPatternFinderChange
-interface GraphPatternFinderChange {
-    readonly nodeIds: readonly GraphId[] | null;
-    readonly shapeId: string | null;
-    readonly matches: readonly GraphPatternMatch[];
-    readonly status: GraphFoundPattern['status'];
-    readonly index: number | null;
-}
-
-// GraphPatternFinderComponent @experimental
-class GraphPatternFinderComponent {
-    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
-    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
-    readonly find: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphFindPattern<any, any>>;
-    readonly shapes: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphPatternShape<any, any>[] | undefined>;
-    readonly fields: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphPatternField<any, any>[] | undefined>;
-    readonly defaultFields: import("@angular/core").InputSignal<readonly string[] | undefined>;
-    readonly maxMatches: import("@angular/core").InputSignal<number | undefined>;
-    readonly fitToView: import("@angular/core").InputSignal<boolean>;
-    readonly openGroups: import("@angular/core").InputSignal<boolean>;
-    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
-    readonly labels: import("@angular/core").InputSignal<GraphPatternFinderTexts | undefined>;
-    readonly matchChange: import("@angular/core").OutputEmitterRef<GraphPatternFinderChange | null>;
-    open(target?: GraphPatternFinderTarget): void;
-    close(): void;
-    static ɵfac: i0.ɵɵFactoryDeclaration<GraphPatternFinderComponent, never>;
-    static ɵcmp: i0.ɵɵComponentDeclaration<GraphPatternFinderComponent, "graphspotlight-pattern-finder", never, {
-        "defaultFields": {
-            "alias": "defaultFields";
-            "isSignal": true;
-            "required": false;
-        };
-        "defaultOpen": {
-            "alias": "defaultOpen";
-            "isSignal": true;
-            "required": false;
-        };
-        "engine": {
-            "alias": "engine";
-            "isSignal": true;
-            "required": false;
-        };
-        "fields": {
-            "alias": "fields";
-            "isSignal": true;
-            "required": false;
-        };
-        "find": {
-            "alias": "find";
-            "isSignal": true;
-            "required": true;
-        };
-        "fitToView": {
-            "alias": "fitToView";
-            "isSignal": true;
-            "required": false;
-        };
-        "labels": {
-            "alias": "labels";
-            "isSignal": true;
-            "required": false;
-        };
-        "maxMatches": {
-            "alias": "maxMatches";
-            "isSignal": true;
-            "required": false;
-        };
-        "openGroups": {
-            "alias": "openGroups";
-            "isSignal": true;
-            "required": false;
-        };
-        "position": {
-            "alias": "position";
-            "isSignal": true;
-            "required": false;
-        };
-        "shapes": {
-            "alias": "shapes";
-            "isSignal": true;
-            "required": false;
-        };
-    }, {
-        "matchChange": "matchChange";
-    }, never, never, true, never>;
-}
-
-// GraphPatternFinderTarget
-type GraphPatternFinderTarget = {
-    readonly edgeIds?: readonly GraphId[];
-    readonly nodeIds: readonly GraphId[];
-} | {
-    readonly shapeId: string;
-};
-
-// GraphPatternMatch
-interface GraphPatternMatch {
-    readonly nodeIds: readonly GraphId[];
-    readonly edgeIds: readonly GraphId[];
-}
-
-// GraphPatternShape
-interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
-    readonly id: string;
-    readonly label: string;
-    readonly meaning?: string;
-    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
 }
 
 // GraphPopoverComponent @experimental
@@ -2084,6 +2153,11 @@ class GraphStylePickerComponent {
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphSubmenu
+interface GraphSubmenu extends GraphMenuRow {
+    readonly items: (() => Promise<readonly GraphMenuEntry[]> | readonly GraphMenuEntry[]) | readonly GraphMenuEntry[];
 }
 
 // GraphSummary
@@ -2459,6 +2533,9 @@ interface SkippedEdge {
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
+// createGraphAnnotations
+function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
+
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
@@ -2478,6 +2555,14 @@ function injectGraphEngine(): Signal<GraphEngine | null>;
 // Engine
 type Engine = GraphEngine<any, any>;
 
+// GraphMenuRow
+interface GraphMenuRow {
+    readonly label: string;
+    readonly icon?: GraphMenuRender | string;
+    readonly description?: string;
+    readonly disabled?: boolean;
+}
+
 // GraphTableColumnBase
 interface GraphTableColumnBase {
     readonly label: string;
@@ -2488,11 +2573,8 @@ interface GraphTableColumnBase {
 // Item
 type Item = GraphItem<any, any>;
 
-// SearchOptions
-interface SearchOptions {
-    readonly maxMatches: number;
-    readonly signal: AbortSignal;
-}
+// MenuTarget
+type MenuTarget = GraphMenuTarget<any, any>;
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;

@@ -182,6 +182,13 @@ export type {
   GraphChangesTexts,
   GraphChangesVersion
 } from './graph-changes.js'
+export { attachGraphNotes } from './graph-notes.js'
+export type {
+  GraphNotesHandle,
+  GraphNotesOptions,
+  GraphNotesSort,
+  GraphNotesTexts
+} from './graph-notes.js'
 export { attachGraphLegend } from './graph-legend.js'
 export type {
   GraphLegendHandle,
@@ -252,10 +259,15 @@ export type {
   GraphContextMenuHandle,
   GraphContextMenuOptions,
   GraphContextMenuTexts,
-  GraphMenuEntry,
-  GraphMenuItem,
   GraphMenuTarget
 } from './graph-context-menu.js'
+export type {
+  GraphMenuEntries,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuRender,
+  GraphSubmenu
+} from './context-menu-entries.js'
 export { attachGraphDescription } from './graph-description.js'
 export type {
   GraphDescriptionHandle,

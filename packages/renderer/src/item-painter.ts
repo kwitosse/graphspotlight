@@ -1,13 +1,17 @@
 import { warnUndrawableColor } from './color-warning.js'
 import type { RenderNode, ResolvedEdgeStyle } from './contract.js'
+import { strokeDashedEdge } from './dashed-path.js'
 import { resolveEdgeDash, type EdgeMarkerGeometry } from './edge-decorations.js'
 import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
 import { nodeOutlineWidth, nodeZoom, traceNodeShape } from './node-shapes.js'
 import { parseOpaqueColor } from './opaque-color.js'
+import type { RepaintArea } from './repaint-area.js'
 import type { ScreenPoint } from './viewport.js'
 
 /** Longer paths gain nothing more, and are hard work for some graphics cards. */
 const MAX_LINES = 100
+
+const UNMOVED = { scale: 1, x: 0, y: 0 }
 
 /** Opacity of the glow around active items, relative to the item. */
 export const HALO_OPACITY = 0.24
@@ -37,7 +41,11 @@ export class CanvasItemPainter {
   private checked = ''
   private checkedIsOpaque = false
 
-  constructor(private readonly context: CanvasRenderingContext2D) {}
+  constructor(
+    private readonly context: CanvasRenderingContext2D,
+    /** Of lines, only the parts that show here are painted. */
+    private readonly area: RepaintArea | null = null
+  ) {}
 
   /** Items with a drawing of their own need no saved state in between. */
   private open(): void {
@@ -142,12 +150,24 @@ export class CanvasItemPainter {
         // The offset has no effect on the solid strokes that follow.
         const { dash, offset } = resolveEdgeDash(style)
         context.setLineDash(dash.map((length) => length / scale))
-        context.lineDashOffset = offset / scale
+        strokeDashedEdge(context, geometry, offset / scale)
+        context.setLineDash([])
+      } else {
+        context.beginPath()
+        if (geometry.kind !== 'line') {
+          traceEdgePath(context, geometry)
+          context.stroke()
+        } else if (
+          this.traceLine(
+            geometry.source.x,
+            geometry.source.y,
+            geometry.target.x,
+            geometry.target.y,
+            strokeWidth
+          )
+        )
+          context.stroke()
       }
-      context.beginPath()
-      traceEdgePath(context, geometry)
-      context.stroke()
-      if (style.strokeDash !== undefined) context.setLineDash([])
     }
     if (markers.length === 0) return
     if (groupMarkers) {
@@ -196,10 +216,42 @@ export class CanvasItemPainter {
       this.setWidth(width)
       context.beginPath()
     }
-    context.moveTo(x, y)
-    context.lineTo(toX, toY)
+    this.traceLine(x, y, toX, toY, strokeWidth)
     this.lines++
     return true
+  }
+
+  /** Adds the parts of a line that show to the path, or returns false. */
+  private traceLine(
+    x: number,
+    y: number,
+    toX: number,
+    toY: number,
+    strokeWidth: number
+  ): boolean {
+    const { area, context } = this
+    if (!area) {
+      context.moveTo(x, y)
+      context.lineTo(toX, toY)
+      return true
+    }
+    const { scale: zoom, x: left, y: top } = this.transform ?? UNMOVED
+    const parts = area.partsOf(
+      x * zoom + left,
+      y * zoom + top,
+      toX * zoom + left,
+      toY * zoom + top,
+      // Round ends of a part reach past it.
+      strokeWidth + 2
+    )
+    for (let i = 0; i < parts.length; i += 2) {
+      const from = parts[i],
+        to = parts[i + 1]
+      context.moveTo(x + (toX - x) * from, y + (toY - y) * from)
+      if (to === 1) context.lineTo(toX, toY)
+      else context.lineTo(x + (toX - x) * to, y + (toY - y) * to)
+    }
+    return parts.length > 0
   }
 
   /** An arrowhead of the line that was added last, in the same color. */

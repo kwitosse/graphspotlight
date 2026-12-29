@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+import { firstPaint } from '../e2e/support/paint.js'
+
 // The rules that axe-core can decide for WCAG 2.0 to 2.2, levels A and AA. The
 // results are described in docs/concepts/wcag.md.
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -15,11 +17,13 @@ const stories = {
   changes: 'react-building-blocks--changes',
   analysis: 'react-building-blocks--analysis',
   'pattern search': 'react-building-blocks--find-pattern',
+  notes: 'react-building-blocks--notes',
   'move button': 'react-building-blocks--move-without-dragging'
 }
 const open = async (page: Page, story: string) => {
   await page.goto(`/storybook/iframe.html?id=${story}&viewMode=story`)
   await expect(page.locator('canvas').first()).toBeVisible()
+  await firstPaint(page)
 }
 
 test('reaches and leaves every control with the keyboard', async ({ page }) => {

@@ -33,6 +33,7 @@ import {
   GraphGridComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
+  GraphNotesComponent,
   GraphPanelComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
@@ -43,6 +44,7 @@ import {
   GraphTableComponent,
   GraphTimelineComponent,
   injectGraphEngine,
+  createGraphAnnotations,
   type GraphAnalysisChange,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
@@ -67,6 +69,7 @@ import type {
   GraphEngine,
   GraphFilterFacet,
   GraphItem,
+  GraphMenuEntry,
   GraphMenuTarget,
   GraphStyleRules
 } from '@graphspotlight/engine'
@@ -89,6 +92,28 @@ const services: RawGraph = {
     { id: 'payments-data', source: 'payments', target: 'payments-db' }
   ]
 }
+
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
 
 /** How the services were, before Mail went and the payments got their data. */
 const earlier: RawGraph = {
@@ -313,6 +338,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   imports: [
     CenterButton,
     GraphAnalysisComponent,
+    GraphNotesComponent,
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
@@ -468,7 +494,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         >
           {{ advice() }}
         </graphspotlight-details>
-        <graphspotlight-context-menu [items]="menu" />
+        <graphspotlight-context-menu #actions [items]="menu" />
         <graphspotlight-neighborhood
           [nodeId]="onlyPayments() ? 'payments' : null"
           [steps]="2"
@@ -478,6 +504,13 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </div>
     <!-- Your own buttons can use the controls too. -->
     <button type="button" (click)="search.focus()">Find a service</button>
+    <button
+      #more
+      type="button"
+      (click)="actions.open({ type: 'node', id: 'payments' }, more)"
+    >
+      Actions for payments
+    </button>
     <button type="button" (click)="filter.setHidden({ Team: ['Shop'] })">
       Only finance
     </button>
@@ -503,7 +536,18 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
           [hideUnconnected]="true"
           (rangesChange)="reportLoad($event)"
         />
-        <graphspotlight-context-menu [items]="hideMenu" />
+        <graphspotlight-context-menu
+          [items]="hideMenu"
+          (openChange)="change.set($event ? 'Menu open' : 'Menu closed')"
+        >
+          <ng-template let-target let-close="close">
+            @if (target.type === 'node') {
+              <button type="button" (click)="close()">
+                Keep {{ target.node.label }}
+              </button>
+            }
+          </ng-template>
+        </graphspotlight-context-menu>
         <graphspotlight-hidden-note
           (hiddenItemsChange)="reportHidden($event)"
         />
@@ -652,6 +696,30 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     <output aria-label="Path">{{ path() }}</output>
     <output aria-label="Current step">{{ step() }}</output>
 
+    <h2>Keep notes</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="services" ariaLabel="Services with notes">
+        <graphspotlight-notes
+          #notes
+          [notes]="registry"
+          [types]="noteTypes"
+          author="Ana"
+          [defaultOpen]="true"
+          defaultSort="type"
+          [openGroups]="true"
+          [formatTime]="writtenIn"
+          [labels]="{ title: 'Team notes' }"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="goToFirst(notes)">
+      Go to the first note
+    </button>
+    <button type="button" (click)="writeAboutShop(notes)">
+      Write about the shop
+    </button>
+    <output aria-label="Notes">{{ noted() }}</output>
+
     <h2>Ask about the graph</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="team" ariaLabel="Teams with questions">
@@ -798,6 +866,17 @@ class Example {
 
   readonly connectNodes = connectNodes
 
+  readonly registry = registry
+  readonly noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
+  readonly writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
+  readonly noted = signal(2)
+  readonly goToFirst = (notes: GraphNotesComponent) => notes.goTo('slow')
+  readonly writeAboutShop = (notes: GraphNotesComponent) =>
+    notes.add({ type: 'node', id: 'web' })
+  readonly stopCounting = registry.subscribe(({ annotations }) =>
+    this.noted.set(annotations.length)
+  )
+
   readonly earlier = earlier
   readonly countChanges = countChanges
   readonly noFields = () => null
@@ -906,10 +985,22 @@ class Example {
     const item = this.pointed()
     return item?.type === 'node' ? item.node.label : 'None'
   })
-  readonly menu = (target: GraphMenuTarget<Owned>) => [
+  readonly menu = (target: GraphMenuTarget<Owned>): GraphMenuEntry[] => [
     target.type === 'node' && {
       label: 'Open runbook',
+      icon: 'M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 4v2h7V7z',
+      shortcut: 'r',
       onSelect: () => this.chosen.set(`Runbook of ${target.node.label}`)
+    },
+    {
+      label: 'Tell',
+      items: () =>
+        Promise.resolve(
+          ['Team', 'Customers'].map((name) => ({
+            label: name,
+            onSelect: () => this.chosen.set(`Told ${name}`)
+          }))
+        )
     }
   ]
   readonly services = services

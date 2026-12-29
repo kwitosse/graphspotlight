@@ -62,6 +62,40 @@ interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
     }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
 }
 
+// GraphAnnotation
+interface GraphAnnotation {
+    readonly id: string;
+    readonly text: string;
+    readonly anchor: GraphAnnotationAnchor;
+    readonly screenOffset?: ScreenPoint;
+    readonly shape?: GraphAnnotationShape;
+    readonly color?: string;
+    readonly type?: string;
+    readonly author?: string;
+    readonly createdAt?: number;
+    readonly state?: GraphNoteState;
+    readonly collapsed?: boolean;
+}
+
+// GraphAnnotationAnchor
+type GraphAnnotationAnchor = {
+    readonly id: GraphId;
+    readonly type: 'edge' | 'node';
+} | {
+    readonly position: WorldPoint;
+    readonly type: 'world';
+};
+
+// GraphAnnotations
+interface GraphAnnotations {
+    getState(): GraphAnnotationsState;
+    replace(annotations: readonly GraphAnnotation[]): GraphAnnotationsState;
+    upsert(annotation: GraphAnnotation): GraphAnnotationsState;
+    remove(id: string): boolean;
+    subscribe(listener: (state: GraphAnnotationsState) => void): () => void;
+    capture(): GraphAnnotationsDocument;
+}
+
 // GraphCanvasClickEvent
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -149,15 +183,26 @@ interface GraphConnection {
 }
 
 // GraphContextMenu @experimental
-const GraphContextMenu: Component<GraphContextMenuProps>;
+const GraphContextMenu: Component<GraphContextMenuProps, GraphContextMenuExports>;
 
 // GraphContextMenuEvent
 type GraphContextMenuRequest<N = unknown, E = unknown> = GraphContextMenuEvent<N, E> & {
     readonly nativeEvent: KeyboardEvent | MouseEvent;
 };
 
+// GraphContextMenuExports @experimental
+interface GraphContextMenuExports {
+    open(item: GraphItemRef | null, anchor?: Element): boolean;
+    close(): void;
+}
+
 // GraphContextMenuProps @experimental
-interface GraphContextMenuProps extends GraphContextMenuOptions<any, any> {
+interface GraphContextMenuProps extends Omit<GraphContextMenuOptions<any, any>, 'content' | 'onError' | 'onOpenChange'> {
+    readonly children?: Snippet<[
+        GraphMenuTarget<any, any>,
+        () => void
+    ]>;
+    readonly onopenChange?: (target: GraphMenuTarget<any, any> | null) => void;
     readonly engine?: GraphEngine<any, any> | null;
 }
 
@@ -245,6 +290,7 @@ interface GraphExpandTexts {
     readonly retry?: string;
     readonly added?: (name: string, count: number, left: number | undefined) => string;
     readonly none?: (name: string) => string;
+    readonly hidden?: (name: string, count: number) => string;
 }
 
 // GraphFilter @experimental
@@ -339,6 +385,7 @@ interface GraphGroupPickerTexts {
     readonly closeAll?: string;
     readonly ownGroups?: (count: number) => string;
     readonly ungroup?: string;
+    readonly result?: (count: number, closed: number) => string;
 }
 
 // GraphGroupingChoice
@@ -393,7 +440,7 @@ interface GraphHistoryExports {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryProps @experimental
 interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
@@ -556,13 +603,14 @@ interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEven
 }
 
 // GraphMenuEntry
-type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
+type GraphMenuEntry = 'separator' | GraphMenuItem | GraphSubmenu | false | null | undefined;
 
 // GraphMenuItem
-interface GraphMenuItem {
-    readonly label: string;
+interface GraphMenuItem extends GraphMenuRow {
     readonly onSelect: () => void;
-    readonly disabled?: boolean;
+    readonly shortcut?: string;
+    readonly checked?: boolean;
+    readonly danger?: boolean;
 }
 
 // GraphMenuTarget
@@ -659,6 +707,71 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly cancelReason?: string;
 }
 
+// GraphNoteState
+type GraphNoteState = 'done' | 'open';
+
+// GraphNoteType
+interface GraphNoteType {
+    readonly id: string;
+    readonly name: string;
+    readonly color?: string;
+}
+
+// GraphNotes @experimental
+const GraphNotes: Component<GraphNotesProps, GraphNotesExports>;
+
+// GraphNotesExports @experimental
+interface GraphNotesExports {
+    goTo(id: string): void;
+    add(anchor?: GraphAnnotationAnchor): void;
+}
+
+// GraphNotesProps @experimental
+interface GraphNotesProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphNotesOptions, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
+// GraphNotesSort
+type GraphNotesSort = 'author' | 'newest' | 'number' | 'type';
+
+// GraphNotesTexts
+interface GraphNotesTexts {
+    readonly title?: string;
+    readonly openCount?: (count: number) => string;
+    readonly add?: string;
+    readonly at?: (name: string) => string;
+    readonly atCenter?: string;
+    readonly text?: string;
+    readonly save?: string;
+    readonly cancel?: string;
+    readonly edit?: string;
+    readonly remove?: string;
+    readonly removed?: string;
+    readonly undo?: string;
+    readonly markDone?: string;
+    readonly reopen?: string;
+    readonly shrink?: string;
+    readonly expand?: string;
+    readonly shrinkAll?: string;
+    readonly expandAll?: string;
+    readonly move?: string;
+    readonly type?: string;
+    readonly allTypes?: string;
+    readonly noType?: string;
+    readonly state?: string;
+    readonly allStates?: string;
+    readonly open?: string;
+    readonly done?: string;
+    readonly sort?: string;
+    readonly sorts?: Readonly<Partial<Record<GraphNotesSort, string>>>;
+    readonly empty?: string;
+    readonly noMatch?: string;
+    readonly hidden?: string;
+    readonly missing?: string;
+    readonly more?: string;
+}
+
 // GraphOwnGroup
 interface GraphOwnGroup {
     readonly id: string;
@@ -714,62 +827,6 @@ interface GraphPathFinderProps extends Omit<GraphPanelProps, 'children' | 'posit
     readonly position?: 'static' | GraphPanelPosition;
     readonly engine?: GraphEngine<any, any> | null;
     readonly onpathChange?: (change: GraphPathFinderChange) => void;
-}
-
-// GraphPatternField
-interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
-    readonly label: string;
-    readonly id?: string;
-    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
-    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
-    readonly formatValue?: (value: number | string | null) => string;
-}
-
-// GraphPatternFinder @experimental
-const GraphPatternFinder: Component<GraphPatternFinderProps, GraphPatternFinderExports>;
-
-// GraphPatternFinderChange
-interface GraphPatternFinderChange {
-    readonly nodeIds: readonly GraphId[] | null;
-    readonly shapeId: string | null;
-    readonly matches: readonly GraphPatternMatch[];
-    readonly status: GraphFoundPattern['status'];
-    readonly index: number | null;
-}
-
-// GraphPatternFinderExports @experimental
-interface GraphPatternFinderExports {
-    open(target?: GraphPatternFinderTarget): void;
-    close(): void;
-}
-
-// GraphPatternFinderProps @experimental
-interface GraphPatternFinderProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphPatternFinderOptions<any, any>, 'onError' | 'onMatchChange' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onmatchChange?: (change: GraphPatternFinderChange | null) => void;
-}
-
-// GraphPatternFinderTarget
-type GraphPatternFinderTarget = {
-    readonly edgeIds?: readonly GraphId[];
-    readonly nodeIds: readonly GraphId[];
-} | {
-    readonly shapeId: string;
-};
-
-// GraphPatternMatch
-interface GraphPatternMatch {
-    readonly nodeIds: readonly GraphId[];
-    readonly edgeIds: readonly GraphId[];
-}
-
-// GraphPatternShape
-interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
-    readonly id: string;
-    readonly label: string;
-    readonly meaning?: string;
-    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
 }
 
 // GraphPopover @experimental
@@ -955,6 +1012,11 @@ interface GraphStylePickerProps extends Omit<GraphPanelProps, 'children' | 'posi
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphSubmenu
+interface GraphSubmenu extends GraphMenuRow {
+    readonly items: (() => Promise<readonly GraphMenuEntry[]> | readonly GraphMenuEntry[]) | readonly GraphMenuEntry[];
 }
 
 // GraphSummary
@@ -1196,6 +1258,9 @@ interface SkippedEdge {
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
+// createGraphAnnotations
+function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
+
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
@@ -1215,17 +1280,19 @@ function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edge
 // Exports
 type Exports = GraphTimelineExports & Record<string, unknown>;
 
+// GraphMenuRow
+interface GraphMenuRow {
+    readonly label: string;
+    readonly icon?: GraphMenuRender | string;
+    readonly description?: string;
+    readonly disabled?: boolean;
+}
+
 // GraphTableColumnBase
 interface GraphTableColumnBase {
     readonly label: string;
     readonly id?: string;
     readonly width?: number;
-}
-
-// SearchOptions
-interface SearchOptions {
-    readonly maxMatches: number;
-    readonly signal: AbortSignal;
 }
 
 // SingleValue

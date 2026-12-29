@@ -1,9 +1,12 @@
 import * as React from 'react'
 import type { GraphNodeContent, GraphStyleRules } from '@graphspotlight/engine'
 import {
+  CARD_GROUP_STYLE,
+  CARD_STYLE,
   cardRules,
   cardTheme,
   cardVisuals,
+  isSameContent,
   type Card,
   type NodeContentStore
 } from '@graphspotlight/engine/internal'
@@ -40,63 +43,84 @@ export function useNodeContentLook<NodeData, EdgeData>(
   return { visuals: look, styleRules: rules, theme: colors }
 }
 
-const CardView = React.memo(function CardView<NodeData>({
-  card,
-  render,
-  rows,
-  observe
-}: {
-  readonly card: Card<NodeData>
+interface CardViewProps<NodeData> {
+  readonly cardKey: string
+  readonly store: NodeContentStore<NodeData>
   readonly render: GraphNodeRender<NodeData>
-  readonly rows: NodeContentStore<NodeData>['rows']
   readonly observe: (key: string, element: HTMLElement | null) => void
-}) {
-  const ref = React.useCallback(
-    (element: HTMLElement | null) => observe(card.key, element),
-    [observe, card.key]
+}
+
+interface CardGroupProps<NodeData> extends Omit<
+  CardViewProps<NodeData>,
+  'cardKey'
+> {
+  readonly keys: readonly string[]
+}
+
+/** The store places it, so it renders only when its content changes. */
+const CardView = React.memo(function CardView<NodeData>({
+  cardKey,
+  store,
+  render,
+  observe
+}: CardViewProps<NodeData>) {
+  // Each card listens for itself. React would compare all of them otherwise.
+  const subscribe = React.useCallback(
+    (listener: () => void) => store.subscribeCard(cardKey, listener),
+    [store, cardKey]
   )
-  const { id, label, data, selected, hovered, pinned } = card
+  const [read] = React.useState(() => createReader(store, cardKey))
+  const { id, label, data, selected, hovered, pinned } =
+    React.useSyncExternalStore(subscribe, read, read)
+  const ref = React.useCallback(
+    (element: HTMLElement | null) => observe(cardKey, element),
+    [observe, cardKey]
+  )
+  const { rows } = store
   const context = React.useMemo(
     () => ({ id, nodeSelected: selected, rows }),
     [id, selected, rows]
   )
   return React.createElement(
     'div',
-    {
-      ref,
-      [CARD_ATTRIBUTE]: '',
-      'data-selected': selected || undefined,
-      style: {
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        width: 'max-content',
-        transform: `translate(${card.x}px,${card.y}px) translate(-50%,-50%)`,
-        opacity: card.opacity,
-        visibility: card.placed ? 'visible' : 'hidden',
-        pointerEvents: 'auto',
-        // A drag moves the card instead of selecting its text.
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        outline:
-          selected || card.focused ? `2px solid ${card.ring}` : undefined,
-        outlineOffset: 2,
-        zIndex: selected || hovered ? 1 : undefined
-      }
-    },
+    { ref, [CARD_ATTRIBUTE]: '', style: CARD_STYLE },
     React.createElement(
       CardContext.Provider,
       { value: context },
       render({ id, label, data, selected, hovered, pinned })
     )
   )
-}) as <NodeData>(props: {
-  readonly key: string
-  readonly card: Card<NodeData>
-  readonly render: GraphNodeRender<NodeData>
-  readonly rows: NodeContentStore<NodeData>['rows']
-  readonly observe: (key: string, element: HTMLElement | null) => void
-}) => React.ReactElement
+}) as <NodeData>(
+  props: CardViewProps<NodeData> & { readonly key: string }
+) => React.ReactElement
+
+const CardGroupView = React.memo(function CardGroupView<NodeData>({
+  keys,
+  ...props
+}: CardGroupProps<NodeData>) {
+  return React.createElement(
+    'div',
+    { style: CARD_GROUP_STYLE },
+    keys.map((key) =>
+      React.createElement(CardView<NodeData>, { key, cardKey: key, ...props })
+    )
+  )
+}) as <NodeData>(
+  props: CardGroupProps<NodeData> & { readonly key: string }
+) => React.ReactElement
+
+/** Keeps the last content, because a node can be gone before its card is. */
+function createReader<NodeData>(
+  store: NodeContentStore<NodeData>,
+  key: string
+): () => Card<NodeData> {
+  let last = store.card(key)!
+  return () => {
+    const next = store.card(key)
+    if (next && !isSameContent(last, next)) last = next
+    return last
+  }
+}
 
 /** The cards of `renderNode`, placed over the Canvas. */
 export function NodeContent<NodeData>({
@@ -106,10 +130,10 @@ export function NodeContent<NodeData>({
   readonly store: NodeContentStore<NodeData>
   readonly render: GraphNodeRender<NodeData>
 }): React.ReactElement {
-  const cards = React.useSyncExternalStore(
+  const groups = React.useSyncExternalStore(
     store.subscribe,
-    store.get,
-    store.get
+    store.groups,
+    store.groups
   )
   const elements = React.useRef(new Map<string, HTMLElement>()).current
   const observer = React.useRef<ResizeObserver | null>(null)
@@ -117,12 +141,13 @@ export function NodeContent<NodeData>({
     (key: string, element: HTMLElement | null) => {
       const old = elements.get(key)
       if (old && old !== element) observer.current?.unobserve(old)
+      store.attachCard(key, element)
       if (element) {
         elements.set(key, element)
         observer.current?.observe(element)
       } else elements.delete(key)
     },
-    [elements]
+    [store, elements]
   )
   React.useEffect(() => {
     if (typeof ResizeObserver === 'undefined') return
@@ -137,18 +162,13 @@ export function NodeContent<NodeData>({
     }
   }, [store, elements])
   // Before the browser paints, so that no frame shows a wrong size.
-  const mounted = cards.length
-  const keys = React.useMemo(
-    () => cards.map(({ key }) => key).join('\n'),
-    [cards]
-  )
   // React warns about layout effects on a server. The import must not look at the
   // page, and the choice never changes while a component is mounted.
   const useSizeEffect =
     typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
   useSizeEffect(() => {
-    if (mounted > 0) store.measured(elements)
-  }, [store, elements, mounted, keys])
+    if (groups.length > 0) store.measured(elements)
+  }, [store, elements, groups])
   return React.createElement(
     'div',
     {
@@ -177,12 +197,12 @@ export function NodeContent<NodeData>({
           transformOrigin: '0 0'
         }
       },
-      cards.map((card) =>
-        React.createElement(CardView<NodeData>, {
-          key: card.key,
-          card,
+      groups.map(({ key, keys }) =>
+        React.createElement(CardGroupView<NodeData>, {
+          key,
+          keys,
+          store,
           render,
-          rows: store.rows,
           observe
         })
       )

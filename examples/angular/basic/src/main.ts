@@ -19,9 +19,12 @@ import {
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
 import {
+  createGraphAnnotations,
   GraphAnalysisComponent,
+  GraphNotesComponent,
   GraphComponent,
   GraphContextMenuComponent,
+  type GraphContextMenuContext,
   GraphControlsComponent,
   GraphLegendComponent,
   GraphDescriptionComponent,
@@ -665,6 +668,24 @@ class Example {
     patterns.setInput('defaultOpen', false)
     patterns.setInput('labels', { title: 'Find call patterns' })
 
+    // An empty registry: people can add the first note.
+    const pinned = outlet.createComponent(GraphNotesComponent)
+    pinned.setInput('engine', engine)
+    pinned.setInput('position', 'bottom-left')
+    pinned.setInput('notes', createGraphAnnotations())
+    // The list makes its own layer.
+    pinned.setInput('layer', undefined)
+    pinned.setInput('types', [{ id: 'risk', name: 'Risk' }])
+    pinned.setInput('author', 'Ana')
+    pinned.setInput('readOnly', false)
+    pinned.setInput('defaultOpen', false)
+    pinned.setInput('defaultState', 'open')
+    pinned.setInput('defaultSort', 'newest')
+    pinned.setInput('openGroups', true)
+    pinned.setInput('formatTime', String)
+    pinned.setInput('labels', { title: 'Service notes' })
+
+    const { instance: noted } = pinned
     const { instance: asked } = analysis
     const { instance: shape } = patterns
     const { instance: way } = finder
@@ -736,6 +757,18 @@ class Example {
     shape.close()
     // Closed again at once, because this page shows only that it is there.
     way.open({ sourceId: null, targetId: null, moreIds: [] })
+    // What the template of a menu would get.
+    let shown: GraphContextMenuContext | null = null
+    actions.openChange.subscribe((target) => {
+      shown = target && {
+        $implicit: target,
+        close: () => actions.close()
+      }
+    })
+    if (actions.open(null) && shown) {
+      const { $implicit, close }: GraphContextMenuContext = shown
+      if ($implicit.type === 'canvas') close()
+    }
     way.close()
     this.search = field
     this.filter = list
@@ -760,6 +793,7 @@ class Example {
           compared.engine() === engine &&
           asked.engine() === engine &&
           shape.engine() === engine &&
+          noted.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -783,8 +817,12 @@ class Example {
         panel.fields() && panel.connections() && 'fields and neighbors',
         field.openGroups() && panel.openGroups() && 'opens groups',
         `menu for ${actions.labels()?.canvas}: ${
-          actions.items()({ type: 'canvas', position: { x: 0, y: 0 } }, engine)
-            .length
+          [
+            actions.items()?.(
+              { type: 'canvas', position: { x: 0, y: 0 } },
+              engine
+            )
+          ].flat().length
         } entry`,
         `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
         focus.nodeId() === null && !focus.fitToView() && 'no focus yet',
@@ -835,7 +873,13 @@ class Example {
           !shape.fitToView() &&
           shape.openGroups() &&
           !shape.defaultOpen() &&
-          `${shape.labels()?.title} at ${shape.position()}, ${shape.shapes()?.length} shape, ${shape.fields()?.length} field, ${shape.defaultFields()?.length} chosen, ${shape.maxMatches()} places`
+          `${shape.labels()?.title} at ${shape.position()}, ${shape.shapes()?.length} shape, ${shape.fields()?.length} field, ${shape.defaultFields()?.length} chosen, ${shape.maxMatches()} places`,
+        !noted.readOnly() &&
+          !noted.layer() &&
+          !noted.defaultOpen() &&
+          noted.openGroups() &&
+          noted.formatTime()?.(5) === '5' &&
+          `${noted.labels()?.title} at ${noted.position()}, ${noted.notes().capture().annotations.length} of ${noted.types()?.length} type by ${noted.author()}, ${noted.defaultState()} and ${noted.defaultSort()} first`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -892,6 +936,7 @@ class Example {
       () => new GraphTableComponent(),
       () => new GraphAnalysisComponent(),
       () => new GraphPatternFinderComponent(),
+      () => new GraphNotesComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
     ])
@@ -951,6 +996,8 @@ class Example {
       'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
       'ɵcmp' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵcmp,
       'ɵfac' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵfac,
+      'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,
+      'ɵfac' in GraphNotesComponent && GraphNotesComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,

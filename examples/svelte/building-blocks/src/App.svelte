@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { GraphId } from '@graphspotlight/core'
   import type { GraphEngine } from '@graphspotlight/engine'
-  import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
+  import type { GraphItem, GraphMenuTarget, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { hidePeople, openMenu, people, showPeople, growingTeam, changedGraph, lastYear, nextChange, previousChange, sideChanges, sinceLastYear, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, teamGraph, teamQuestions, sideQuestions, mostPeople, comparedTeams, teamPatterns, sidePatterns, twoPeople, closePatterns, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, groupMenu, hallGraph, hallPicker, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { comparedTeams, teamPatterns, sidePatterns, twoPeople, closePatterns, advice, around, aroundPayments, backOrForward, bossNote, callTable, caption, changedGraph, closeMenu, closePath, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inWords, kindLegend, lastYear, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, pathFinder, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, serviceMap, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePicker, sideQuestions, sideSearch, sideSteps, sinceLastYear, steps, teamGraph, teamNotes, teamQuestions, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail, writeNote } from './graphs'
 
-  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphChanges, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphChanges, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -30,6 +30,7 @@
   let onlyPayments = $state(false)
   let search = $state<ReturnType<typeof GraphSearch>>()
   let filter = $state<ReturnType<typeof GraphFilter>>()
+  let menu = $state<ReturnType<typeof GraphContextMenu>>()
   let change = $state('None')
   let loadFilter = $state<ReturnType<typeof GraphFilter>>()
   let connected = $state.raw<GraphEngine | null>(null)
@@ -43,6 +44,9 @@
   let answer = $state('None')
   let patterns = $state<ReturnType<typeof GraphPatternFinder>>()
   let places = $state('None')
+  let notes = $state<ReturnType<typeof GraphNotes>>()
+  let noted = $state('2')
+  $effect(() => noteCount((text) => (noted = text)))
   let focused = $state<GraphId | null>(null)
   let expand = $state<ReturnType<typeof GraphExpand>>()
   let opened = $state('None')
@@ -119,11 +123,12 @@
     <GraphSearch bind:this={search} {...ownedSearch((text) => (chosen = text))} />
     <GraphFilter bind:this={filter} {...ownedFilter((text) => (chosen = text))} />
     <GraphDetails {...ownedDetails(team)} />
-    <GraphContextMenu {...runbookMenu((text) => (chosen = text))} />
+    <GraphContextMenu bind:this={menu} {...runbookMenu((text) => (chosen = text))} />
     {#if onlyPayments}<GraphNeighborhood {...aroundPayments} />{/if}
   </Graph>
 </div>
-<button type="button" onclick={() => search && find(search)}>Find a service</button>
+<button type="button" onclick={() => { if (menu) closeMenu(menu); if (search) find(search) }}>Find a service</button>
+<button type="button" onclick={(event) => menu && openMenuAt(menu, event.currentTarget)}>Actions for payments</button>
 <button type="button" onclick={() => filter && toggleShop(filter)}>Only finance</button>
 <button type="button" onclick={() => (onlyPayments = !onlyPayments)}>Only what leads to payments</button>
 <output aria-label="Chosen entry">{chosen}</output>
@@ -147,11 +152,12 @@
 <output aria-label="Details open">{open}</output>
 
 <h2>Narrow down and color by data</h2>
+{#snippet menuNote(target: GraphMenuTarget, close: () => void)}{#if target.type === 'node'}<button type="button" onclick={close}>Keep {target.node.label}</button>{/if}{/snippet}
 <div class="graph">
   <Graph {...machineGraph}>
     <GraphStylePicker bind:this={picker} {...machinePicker((text) => (change = text))} />
     <GraphFilter bind:this={loadFilter} {...machineFilter((text) => (change = text))} />
-    <GraphContextMenu {...hideMenu} />
+    <GraphContextMenu {...hideMenu(menuNote, (text) => (change = text))} />
     <GraphHiddenNote {...machineNote((text) => (change = text))} />
   </Graph>
 </div>
@@ -187,6 +193,7 @@
 </div>
 <GraphAnalysis {...sideQuestions(called)} />
 <GraphPatternFinder {...sidePatterns(called)} />
+<GraphNotes {...sideNotes(called)} />
 
 <h2>See what changed</h2>
 <div class="graph">
@@ -237,6 +244,16 @@
 <button type="button" onclick={() => patterns && twoPeople(patterns)}>Who also leads two people?</button>
 <button type="button" onclick={() => patterns && closePatterns(patterns)}>Close the search</button>
 <output aria-label="Places">{places}</output>
+
+<h2>Keep notes</h2>
+<div class="graph">
+  <Graph {...notedGraph}>
+    <GraphNotes bind:this={notes} {...teamNotes} />
+  </Graph>
+</div>
+<button type="button" onclick={() => notes && bossNote(notes)}>Go to the first note</button>
+<button type="button" onclick={() => notes && writeNote(notes)}>Write about the shop</button>
+<output aria-label="Notes">{noted}</output>
 
 <h2>Live data, clicks and menus</h2>
 <div class="graph">

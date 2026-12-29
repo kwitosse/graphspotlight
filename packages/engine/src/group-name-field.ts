@@ -3,6 +3,7 @@ import { worldToScreen } from '@graphspotlight/renderer/internal'
 import type { GraphEngine } from './graph-engine.js'
 import {
   create,
+  focusGraph,
   graphSurface,
   paintPanel,
   PANEL_STYLE,
@@ -60,12 +61,7 @@ export function editGroupName<N, E>(
     stop()
     const name = field.value.trim()
     field.remove()
-    if (returnsFocus) {
-      const list = surface!.querySelector<HTMLElement>(
-        '[data-graphspotlight-item-list]'
-      )
-      ;(list ?? surface!).focus({ preventScroll: true })
-    }
+    if (returnsFocus) focusGraph(surface)
     if (keeps && name && name !== before) rename(name)
   }
   const stop = engine.onAnyLifecycle(({ type }) => {

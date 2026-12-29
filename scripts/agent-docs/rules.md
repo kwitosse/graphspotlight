@@ -47,7 +47,9 @@
   `GraphSearch`, `GraphFilter facets={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`,
   `GraphDetails` or `GraphContextMenu items={(target) => [{ label, onSelect }]}`
   inside `Graph`. Do not build them yourself. Angular has
-  `graphspotlight-search`, `-filter`, `-details` and `-context-menu`.
+  `graphspotlight-search`, `-filter`, `-details` and `-context-menu`. An entry of the
+  menu can also have `icon`, `shortcut`, `checked`, `danger`, and `items` for a
+  submenu.
 - For a number or a date, set `range: true` on the facet of `GraphFilter`. It shows
   bars and two handles. Do not build a slider.
 - To let people hide nodes or keep only some, use
@@ -88,6 +90,10 @@
   `Graph`, with the list outside the component and the functions from
   `@graphspotlight/analytics`. For the result alone, use `findPattern(graph, pattern)`. Do
   not write your own search for subgraphs. Angular has `graphspotlight-pattern-finder`.
+- To let people write notes on the graph, put
+  `GraphNotes notes={notes} types={types} author={name}` inside `Graph`, with `notes` from
+  `createGraphAnnotations()`, created once. Store `notes.capture()` in `notes.subscribe`. Do
+  not make nodes for notes or build a list yourself. Angular has `graphspotlight-notes`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put

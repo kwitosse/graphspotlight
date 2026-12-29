@@ -164,8 +164,24 @@ describe('renderNode', () => {
           .filter(({ style }) => style.visibility === 'visible')
           .map(({ textContent }) => textContent)
       )
+    const exact = (text: string) =>
+      cards().find(({ textContent }) => textContent === text)!
+    /** Where the styles put the middle of a card. */
+    const middle = (text: string) => {
+      const element = exact(text)
+      const { left, top, transform } = element.style
+      const [, x = 0, y = 0] =
+        /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(transform) ?? []
+      // Without a known size, the browser centers the card.
+      const half = transform.includes('translate(-50%,-50%)') ? 0 : 0.5
+      return [
+        parseFloat(left) + Number(x) + element.offsetWidth * half,
+        parseFloat(top) + Number(y) + element.offsetHeight * half
+      ]
+    }
     const { setTimeout: wait } = globalThis
     let waiting: (() => void)[]
+    let naps: (() => void)[]
     const pan = (x: number) =>
       act(async () => {
         ref.current!.setViewport({ center: { x, y: 450 } })
@@ -182,8 +198,13 @@ describe('renderNode', () => {
       await loadLargeGraphTools()
       // The steps at rest wait until the test asks for them.
       waiting = []
+      naps = []
       vi.stubGlobal('setTimeout', (callback: () => void, delay?: number) =>
-        delay === 32 ? waiting.push(callback) : wait(callback, delay)
+        delay === 32
+          ? waiting.push(callback)
+          : delay === 1_000
+            ? naps.push(callback)
+            : wait(callback, delay)
       )
     })
 
@@ -248,8 +269,94 @@ describe('renderNode', () => {
       expect(visible().has('n175')).toBe(false)
       expect(visible().has('n174')).toBe(true)
       await pan(1_200)
-      expect(card('n175').style.transform).toContain('translate(1510px')
+      expect(middle('n175')).toEqual([1_510, 400])
       expect(visible().has('n175')).toBe(true)
+    })
+
+    it('lets the browser skip far cards at rest and brings them back in time', async () => {
+      await show(gridOf(400))
+      await rest(40)
+      const isSkipped = (id: string) =>
+        exact(id).style.getPropertyValue('content-visibility') === 'hidden'
+      // The camera rests long enough.
+      await act(async () => naps.at(-1)!())
+      while (waiting.length > 0) await rest(1)
+      expect(isSkipped('n164')).toBe(false)
+      expect(isSkipped('n175')).toBe(true)
+      expect(visible().has('n175')).toBe(false)
+      const before = exact('n175')
+      await pan(1_200)
+      expect(exact('n175')).toBe(before)
+      expect(isSkipped('n175')).toBe(false)
+      expect(visible().has('n175')).toBe(true)
+    })
+
+    it('never skips the card with the focus', async () => {
+      await render({
+        graph: { nodes: gridOf(400), edges: [] },
+        layout: null,
+        defaultViewport: { center: { x: 400, y: 450 }, zoom: 1 },
+        renderNode: ({ label }) => React.createElement('button', null, label)
+      })
+      await rest(40)
+      exact('n175').querySelector('button')!.focus()
+      await act(async () => naps.at(-1)!())
+      while (waiting.length > 0) await rest(1)
+      expect(visible().has('n175')).toBe(true)
+      expect(visible().has('n174')).toBe(false)
+    })
+
+    it('keeps the element of each card when nodes come and go', async () => {
+      const nodes = gridOf(150)
+      await show(nodes)
+      const before = new Map(cards().map((card) => [card.textContent, card]))
+      expect(before.size).toBe(150)
+      const added = [0, 1, 2].map((i) => ({
+        id: `new${i}`,
+        label: `new${i}`,
+        position: { x: i * 100, y: 900 }
+      }))
+      await show([
+        ...nodes.slice(0, 20),
+        ...added,
+        ...nodes.slice(21, 90),
+        ...nodes.slice(95)
+      ])
+      expect(cards()).toHaveLength(147)
+      for (const card of cards())
+        if (!card.textContent!.startsWith('new'))
+          expect(card).toBe(before.get(card.textContent))
+      // No group of cards gets too large to repaint quickly.
+      const groups = new Set(cards().map((card) => card.parentElement!))
+      for (const group of groups)
+        expect(group.childElementCount).toBeLessThanOrEqual(32)
+    })
+
+    it('renders only the card that changed', async () => {
+      const nodes = gridOf(150)
+      const rendered: string[] = []
+      const renderNode = ({ label }: { label?: string }) => {
+        rendered.push(label!)
+        return label
+      }
+      const props = {
+        layout: null,
+        graphUpdatePolicy: 'preserve',
+        defaultViewport: { center: { x: 400, y: 450 }, zoom: 1 },
+        renderNode
+      } as const
+      await render({ ...props, graph: { nodes, edges: [] } })
+      rendered.length = 0
+      await render({
+        ...props,
+        graph: {
+          nodes: nodes.map((node) =>
+            node.id === 'n7' ? { ...node, label: 'changed' } : node
+          ),
+          edges: []
+        }
+      })
+      expect(new Set(rendered)).toEqual(new Set(['changed']))
     })
   })
 

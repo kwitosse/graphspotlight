@@ -68,7 +68,10 @@ edges remain omitted with reasons. Dateline relationships are cut at the world s
 use schematic loops. Default single-world mode requires world copies disabled;
 explicit `worldPolicy: 'nearest'` requires the application to enable MapLibre
 world copies for compact dateline fit. See the package README for the contract.
-Geographic routing and member-anchor inference are outside this adapter. The
+An edge follows its real route when `edgeRoute` returns its coordinates, see
+[Edges along their real route](other-maps.md#edges-along-their-real-route). The
+adapter draws the route that you pass and does not search for one. Member-anchor
+inference is outside this adapter. The
 optional location groups below use the same flat map projection.
 
 Map movement does not alter source positions or engine camera center/zoom.
@@ -104,13 +107,14 @@ the adapter does not wait forever for an intact style to emit style.load again.
 Attachment controls use normal extension enable/disable/dispose semantics. App
 map removal unmounts the bound engine surface; disposing Geo never removes the
 map or foreign controls/listeners. Layer IDs explicitly declare presentation-CSS
-compatibility. Register layers through the facade; existing layer handles remain
+compatibility. A layer with `fitsMaps: true`, such as edge badges and event rings,
+needs no entry there. Register layers through the facade; existing layer handles remain
 app-owned. Optional renderer methods/frame objects remain receiver-correct and
 missing capabilities stay absent.
 
 Default/hard source limits are 20k/100k nodes and 100k/250k edges.
 Visible input presentation limits are 5k/20k nodes, 20k/100k edges, 20k/100k labels
-and 1Mi/8Mi identity units, with projected coordinates bounded to 1e9 CSS units.
+1M/5M route points and 1Mi/8Mi identity units, with projected coordinates bounded to 1e9 CSS units.
 At most 256 facade-tracked layers and 256 observers are retained. One current
 input/presentation is kept, with no polling or adapter RAF chain. These are work
 and allocation limits, not supported-size/FPS or native-memory claims.

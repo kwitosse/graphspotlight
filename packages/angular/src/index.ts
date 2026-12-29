@@ -63,7 +63,7 @@ import {
   cardVisuals,
   createNodeCardHost,
   missingLayersError,
-  type NodeCard,
+  type NodeCardGroup,
   hasNoPlaces,
   centerGraphOnNode,
   createGraphPins,
@@ -189,6 +189,7 @@ export type {
 } from '@graphspotlight/engine'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
+export type { GraphContextMenuContext } from './explore.js'
 export {
   GraphChangesComponent,
   GraphAnalysisComponent,
@@ -203,6 +204,7 @@ export {
   GraphGridComponent,
   GraphGroupPickerComponent,
   GraphNeighborhoodComponent,
+  GraphNotesComponent,
   GraphPathFinderComponent,
   GraphPatternFinderComponent,
   GraphPopoverComponent,
@@ -244,6 +246,8 @@ export type {
   GraphChangeSet,
   GraphChangesTexts,
   GraphChangesVersion,
+  GraphNotesSort,
+  GraphNotesTexts,
   GraphPathFinderChange,
   GraphPatternField,
   GraphPatternFinderChange,
@@ -261,12 +265,21 @@ export type {
   GraphGroupPickerTexts,
   GraphOwnGroup,
   GraphStyleField,
+  GraphSubmenu,
   GraphSummary,
   GraphTableEdgeColumn,
   GraphTableNodeColumn,
   GraphTableSort,
   GraphTableValue
 } from '@graphspotlight/engine'
+export type {
+  GraphAnnotation,
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphNoteState,
+  GraphNoteType
+} from '@graphspotlight/renderer'
+export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
 export type {
   GraphItemTime,
   GraphLegendItem,
@@ -333,7 +346,7 @@ function countListeners<T>(target: OutputEmitterRef<T>): () => number {
     @if (nodeTemplate(); as node) {
       <graphspotlight-node-cards
         [host]="cardHost"
-        [cards]="nodeCards()"
+        [groups]="nodeCards()"
         [template]="node.template"
       />
     }
@@ -597,9 +610,9 @@ export class GraphComponent implements OnDestroy {
   /** The template that draws the nodes. */
   protected readonly nodeTemplate = contentChild(GraphNodeDirective)
   private readonly hasCards = computed(() => this.nodeTemplate() !== undefined)
-  protected readonly nodeCards = signal<readonly NodeCard[]>([])
-  protected readonly cardHost = createNodeCardHost((cards) =>
-    this.nodeCards.set(cards)
+  protected readonly nodeCards = signal<readonly NodeCardGroup[]>([])
+  protected readonly cardHost = createNodeCardHost((groups) =>
+    this.nodeCards.set(groups)
   )
   /** The first layout needs to know how large the cards are. */
   private readonly waitsForCards = signal(false)

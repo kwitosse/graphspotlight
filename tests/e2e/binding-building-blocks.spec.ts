@@ -229,6 +229,60 @@ for (const framework of ['vue', 'svelte', 'angular'])
   })
 
 for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} menu with a submenu, shortcut and own content`, async ({
+    page
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const chosen = page.getByLabel('Chosen entry')
+    const button = page.getByRole('button', { name: 'Actions for payments' })
+    const runbook = page.getByRole('menuitem', { name: 'Open runbook' })
+    await expect(async () => {
+      if (!(await runbook.isVisible())) await button.click()
+      // A camera that still moves closes the menu again.
+      await page.waitForTimeout(300)
+      await expect(runbook).toBeFocused({ timeout: 200 })
+    }).toPass()
+    await expect(
+      runbook.locator('[aria-hidden]').first().locator('svg, b')
+    ).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('menuitem', { name: 'Team' })).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(chosen).toHaveText('Told Customers')
+    await expect(button).toBeFocused()
+
+    // The same entry without the menu.
+    await page
+      .getByLabel('Services and their teams', { exact: true })
+      .getByRole('listbox', { name: 'Nodes and edges' })
+      .focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('r')
+    await expect(chosen).toContainText('Runbook of')
+
+    await page
+      .getByLabel('Machines', { exact: true })
+      .getByRole('listbox', { name: 'Nodes and edges' })
+      .focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Shift+F10')
+    const change = page.getByLabel('Last change')
+    await expect(change).toHaveText('Menu open')
+    const menu = page.getByRole('dialog')
+    await expect(menu).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(menu.getByRole('button', { name: /^Keep / })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(menu).toHaveCount(0)
+    await expect(change).toHaveText('Menu closed')
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} popover`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -540,13 +594,33 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await page.keyboard.press('Space')
     // The nodes and the camera still move, and that closes an open menu.
     const group = page.getByRole('menuitem', { name: 'Group 2 selected' })
+    const name = graph.getByRole('textbox', { name: 'Group name' })
     await expect(async () => {
       await page.keyboard.press('Shift+F10')
       await group.press('Enter', { timeout: 500 })
+      await expect(name).toBeFocused({ timeout: 500 })
     }).toPass()
-    await graph.getByRole('textbox', { name: 'Group name' }).fill('Old')
-    await page.keyboard.press('Enter')
+    await name.fill('Old')
+    await name.press('Enter')
     await expect(boxes).toHaveCount(1)
     await expect(boxes).toHaveAccessibleName(/Old/)
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} notes on the graph`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Services with notes"]')
+    const panel = graph.getByRole('group', { name: 'Team notes', exact: true })
+    await expect(panel).toContainText('Risk · Orders · Mira · 2027')
+    await page.getByRole('button', { name: 'Go to the first note' }).click()
+    await expect(panel.locator('[aria-current]')).toContainText('Slow since')
+    await page.getByRole('button', { name: 'Write about the shop' }).click()
+    await panel.getByLabel('Text').fill('Needs a new photo')
+    await panel.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByLabel('Notes', { exact: true })).toHaveText('3')
+    await expect(panel).toContainText('Web · Ana')
     expect(errors).toEqual([])
   })

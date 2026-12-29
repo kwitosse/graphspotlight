@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createGraphStore, type RawGraph } from '@graphspotlight/core'
 import {
   analyzeUndirectedConnectivity,
@@ -188,15 +188,29 @@ describe('ready-made questions', () => {
         target: id < size ? (id + 1) % size : (id * 7919 + 13) % size
       }))
     }).snapshot()
+    // Every step takes long on this clock, however fast the machine is.
+    let time = 0
+    const clock = vi
+      .spyOn(performance, 'now')
+      .mockImplementation(() => (time += 100))
     const abort = new AbortController()
-    let timeouts = 0
-    const timer = setInterval(() => {
-      if (++timeouts === 2) abort.abort()
-    }, 1)
-    const run = createConnectorsQuestion().run(graph, { signal: abort.signal })
-    await expect(run).rejects.toMatchObject({ name: 'AbortError' })
-    clearInterval(timer)
-    expect(timeouts).toBe(2)
+    let others = 0
+    const page = new MessageChannel()
+    page.port1.onmessage = () => {
+      if (++others === 2) abort.abort()
+      else page.port2.postMessage(null)
+    }
+    page.port2.postMessage(null)
+    try {
+      const run = createConnectorsQuestion().run(graph, {
+        signal: abort.signal
+      })
+      await expect(run).rejects.toMatchObject({ name: 'AbortError' })
+      expect(others).toBe(2)
+    } finally {
+      page.port1.close()
+      clock.mockRestore()
+    }
   })
 
   it('takes other words', () => {

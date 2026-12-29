@@ -161,7 +161,8 @@ const german: GraphExpandTexts = {
   retry: 'Laden fehlgeschlagen. Noch einmal versuchen',
   added: (name, count, left) =>
     `${count} Nachbarn von ${name} ergänzt${left ? `, ${left} weitere` : ''}`,
-  none: (name) => `Keine weiteren Nachbarn von ${name}`
+  none: (name) => `Keine weiteren Nachbarn von ${name}`,
+  hidden: (name, count) => `${count} Nachbarn von ${name} ausgeblendet`
 }
 
 /**

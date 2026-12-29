@@ -255,8 +255,10 @@ inside the graph. `restart` and `restarts` belong to your component:
 - Closed groups stay drawn nodes, and [image export](bitmap-export.md) leaves the cards
   out. The cards need the Canvas renderer, which is the default.
 - Up to 200 cards are all in the document. In a larger graph, those near the visible
-  area come first, and up to 500 around it follow while the camera rests. Cards stay in
-  the document until there are more than 1,000.
+  area come first, and those around it follow while the camera rests. Cards stay in the
+  document until there are more than 1,000. Once the camera has rested for a second,
+  the browser skips those far outside of the view. They keep their state, but the Tab
+  key and the search of the browser do not find them until the camera comes closer.
 
 To lead edges to the rows of a card, for example from column to column of a database
 schema, name the rows in the `attributes` of the edge, such as
@@ -388,7 +390,8 @@ In Angular:
 - `facets` is a list such as
   `[{ label: 'Team', nodeValue: (node) => node.data?.team }]`.
 - `menu` is a function that gets the node, the edge or the background and returns
-  entries such as `{ label: 'Open', onSelect: () => {} }`.
+  entries such as `{ label: 'Open', onSelect: () => {} }`. Entries can also have icons,
+  submenus and shortcuts, see [context menu](../guides/explore.md#context-menu).
 - The details list the texts and numbers in `data`. For your own content, pass a
   `children` snippet in Svelte, which gets the item. In Angular, put the content
   inside the element, set `[fields]="false"` and read the item from `(itemChange)`.
@@ -427,10 +430,8 @@ In Angular:
   offer questions such as which nodes connect the others, and show the answer in the
   graph. `onanswerChange` and `(answerChange)` report it, and `ask(questionId)` asks from
   your own button.
-- `<GraphPatternFinder find={findPatternInSlices} />` and
-  `<graphspotlight-pattern-finder [find]="find" />` find more places like the selected
-  nodes, or shapes such as triangles. `onmatchChange` and `(matchChange)` report them,
-  and `open(target)` starts from your own button.
+- `<GraphNotes {notes} />` and `<graphspotlight-notes [notes]="notes" />` show the notes
+  from `createGraphAnnotations()` in the graph and in a list. They have `goTo()` and `add()`.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own

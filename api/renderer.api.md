@@ -778,6 +778,41 @@ interface EdgeVisualOptions<E = unknown> {
     readonly width?: Of<E, number | undefined> | number;
 }
 
+// EventMark
+type EventMark<Place = WorldPoint> = EventMarkLook & ({
+    readonly at: Place;
+    readonly nodeId?: undefined;
+} | {
+    readonly at?: undefined;
+    readonly nodeId: GraphId;
+});
+
+// EventMarkLook
+interface EventMarkLook {
+    readonly color?: string;
+    readonly spread?: number;
+}
+
+// EventRings
+interface EventRings<Place = WorldPoint> {
+    update(options: Partial<Omit<EventRingsOptions<Place>, 'id'>>): void;
+    dispose(): void;
+}
+
+// EventRingsOptions
+interface EventRingsOptions<Place = WorldPoint> {
+    readonly marks: readonly EventMark<Place>[];
+    readonly project?: (place: Place) => ScreenPoint | null;
+    readonly motion?: 'auto' | 'static';
+    readonly durationMs?: number;
+    readonly id?: string;
+}
+
+// EventRingsRenderer
+interface EventRingsRenderer<NodeData = unknown, EdgeData = unknown> {
+    addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
+}
+
 // FieldCardVisualOptions
 interface FieldCardVisualOptions<N = unknown> extends NodeVisualOptions {
     readonly title?: Of<N, string>;
@@ -838,6 +873,11 @@ interface GraphAnnotation {
     readonly screenOffset?: ScreenPoint;
     readonly shape?: GraphAnnotationShape;
     readonly color?: string;
+    readonly type?: string;
+    readonly author?: string;
+    readonly createdAt?: number;
+    readonly state?: GraphNoteState;
+    readonly collapsed?: boolean;
 }
 
 // GraphAnnotationAnchor
@@ -870,6 +910,12 @@ type GraphAnnotationDistanceFormat = (distance: GraphAnnotationDistance) => stri
 interface GraphAnnotationLayer extends CanvasGraphLayer {
     invalidateMeasurements(): void;
     getResolution(): GraphAnnotationResolution | null;
+    measure(annotation: GraphAnnotation): {
+        readonly height: number;
+        readonly width: number;
+    };
+    setFilter(filter: ((annotation: GraphAnnotation) => boolean) | null): void;
+    setCurrent(id: string | null): void;
 }
 
 // GraphAnnotationLimits
@@ -1199,6 +1245,16 @@ interface GraphNodeDragGroupState {
     readonly delta: Readonly<Point>;
     readonly skipped: Readonly<Record<string, number>>;
     readonly reason?: string;
+}
+
+// GraphNoteState
+type GraphNoteState = 'done' | 'open';
+
+// GraphNoteType
+interface GraphNoteType {
+    readonly id: string;
+    readonly name: string;
+    readonly color?: string;
 }
 
 // GraphRegionCaptureData
@@ -2092,9 +2148,11 @@ interface ResolvedGraphAnnotation {
     readonly annotation: GraphAnnotation;
     readonly status: GraphAnnotationStatus;
     readonly anchor: ScreenPoint | null;
+    readonly anchorExtent: ScreenPoint | null;
     readonly center: ScreenPoint | null;
     readonly textLayout: LabelTextLayout | null;
     readonly shape: ResolvedGraphAnnotationShape | null;
+    readonly isBadge: boolean;
 }
 
 // ResolvedGraphAnnotationShape
@@ -2186,6 +2244,7 @@ interface ResolvedNodeStyle {
 // ResolvedTheme
 interface ResolvedTheme {
     readonly backgroundColor: string;
+    readonly labelHaloColor?: string;
     readonly parallelEdges?: 'offset' | 'symmetric';
     readonly node: ResolvedNodeStyle;
     readonly edge: ResolvedEdgeStyle;
@@ -2459,6 +2518,9 @@ interface WorldStrokeOptions {
 function addWatermark(exported: GraphSvgExport, options: WatermarkOptions): GraphSvgExport;
 function addWatermark(exported: GraphImageExport, options: WatermarkOptions): Promise<GraphImageExport>;
 
+// attachEventRings
+function attachEventRings<Place = WorldPoint, N = unknown, E = unknown>(renderer: EventRingsRenderer<N, E>, options: EventRingsOptions<Place>): EventRings<Place>;
+
 // clampViewportZoom
 function clampViewportZoom(viewport: ViewportState): ViewportState;
 
@@ -2560,11 +2622,14 @@ function createGradientEdgeVisual<N = unknown, E = unknown>(options?: GradientEd
 function createGraphAnnotationLayer(options: {
     readonly formatDistance?: GraphAnnotationDistanceFormat;
     readonly id: string;
+    readonly leaders?: boolean;
     readonly makeRoom?: boolean;
     readonly measureText?: GraphAnnotationMeasure;
+    readonly numbers?: boolean;
     readonly registry: GraphAnnotations;
     readonly sourceContext: () => GraphAnnotationContext;
     readonly style?: GraphAnnotationStyle;
+    readonly types?: readonly GraphNoteType[];
 }): GraphAnnotationLayer;
 
 // createGraphAnnotations
@@ -2829,6 +2894,7 @@ type Color<NodeData> = Of<NodeData, string | undefined> | string;
 interface LayerBase {
     readonly id: string;
     readonly coordinates?: GraphLayerCoordinates;
+    readonly fitsMaps?: boolean;
     dispose?(): void;
 }
 

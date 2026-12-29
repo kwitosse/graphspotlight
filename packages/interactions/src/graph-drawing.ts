@@ -155,6 +155,8 @@ export function attachGraphDrawing(
   const notify = () => {
     mark()
     container.style.cursor = tool && tool !== 'edit' ? 'crosshair' : cursor
+    // `GraphNotes` then leaves all presses to the tool.
+    container.toggleAttribute('data-graphspotlight-drawing', tool !== null)
     const state = getState()
     for (const listener of [...listeners]) listener(state)
   }
@@ -662,6 +664,7 @@ export function attachGraphDrawing(
       overlay.dispose()
       mark = () => {}
       listeners.clear()
+      container.removeAttribute('data-graphspotlight-drawing')
       container.style.cursor = cursor
     }
   })
