@@ -26,10 +26,10 @@ export const rendererFeatureMatrix: readonly (readonly [
   path: string
 ])[] = [
   [
-    'Managed node images',
+    'Own node drawings and edge patterns',
     'Native',
-    'Not offered',
-    'Configure a Canvas visual. A WebGL fallback frame has no image configuration.'
+    'Native',
+    'WebGL paints each different look once into a texture. Other edge drawings and moving ones need Canvas for the entire frame.'
   ],
   [
     'Static labels',
@@ -47,7 +47,7 @@ export const rendererFeatureMatrix: readonly (readonly [
     'Node and edge selection styles',
     'Native',
     'Native',
-    'The snapshot supplies resolved styles. A visible selected dash still falls back to Canvas.'
+    'The snapshot supplies resolved styles, dashes included.'
   ],
   [
     'Native color transitions',
@@ -58,8 +58,8 @@ export const rendererFeatureMatrix: readonly (readonly [
   [
     'Dashed edges',
     'Native',
-    'Defined fallback',
-    'Canvas paints the entire frame when a visible dash is active.'
+    'Native',
+    'WebGL repeats one piece of the dashes. Canvas paints the entire frame with worldEdgeStroke, and until the code for dashes has loaded.'
   ],
   [
     'Picking',
@@ -82,6 +82,7 @@ export function mountRendererInspection(
   let snapshot: RenderSnapshot | undefined
   let renderer: WebGLGraphRenderer
   let invalidations = 0
+  let last: Record<string, unknown> | undefined
   const capture: GraphEngineRenderer = {
     mount() {},
     unmount() {},
@@ -134,14 +135,22 @@ export function mountRendererInspection(
     })
     active.setInvalidationHandler(() => {
       invalidations++
-      if (snapshot) active.render(snapshot)
+      if (!snapshot) return
+      active.render(snapshot)
+      // The code for dashes loads on demand and can change the backend.
+      if (last) publish((last = { ...last, ...paintReport() }))
     })
     active.mount(host)
     return active
   }
+  const paintReport = () => ({
+    backend: renderer.backend,
+    frameFallback: fallbackLabel(renderer.getFrameReport()?.fallbackReason)
+  })
   renderer = attach(false)
 
   function run(action: RendererAction) {
+    last = undefined
     if (action === 'detach') {
       renderer.unmount()
       let exportError: string | undefined
@@ -206,10 +215,9 @@ export function mountRendererInspection(
     const pickedLabel = label?.screenCenter
       ? renderer.pickLabel(label.screenCenter)
       : null
-    publish({
+    last = {
       action,
-      backend: renderer.backend,
-      frameFallback: fallbackLabel(renderer.getFrameReport()?.fallbackReason),
+      ...paintReport(),
       selection:
         action === 'select'
           ? {
@@ -239,7 +247,8 @@ export function mountRendererInspection(
         height: svg.height,
         empty: svg.empty
       }
-    })
+    }
+    publish(last)
   }
   run('draw')
   return {

@@ -43,8 +43,8 @@ export const InspectSurface = {
       <Chrome>
         <h1>Select and export with WebGL</h1>
         <p>
-          Select a node and its edge, then draw dashed edges to see which
-          renderer is used. PNG and SVG export both use Canvas.
+          Select a node and its edge, draw dashed edges, or disable WebGL to see
+          which renderer is used. PNG and SVG export both use Canvas.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (
