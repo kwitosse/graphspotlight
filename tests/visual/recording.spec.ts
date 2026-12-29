@@ -42,6 +42,17 @@ for (const kind of ['canvas', 'webgl'] as const)
     expectColor(after[1], RED)
   })
 
+test('records the edges below cards while the camera moves', async ({
+  page
+}) => {
+  const film = await page.evaluate(() => window.recordings.cards())
+  const [before, after] = film.colors
+  expectColor(before[0], RED)
+  expectColor(before[1], PAPER)
+  expectColor(after[0], PAPER)
+  expectColor(after[1], RED)
+})
+
 test('stops on request, with the grid and the color of the page', async ({
   page
 }) => {

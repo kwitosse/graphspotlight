@@ -4,7 +4,7 @@ import type { RenderEdge, RenderSnapshot } from './contract.js'
 import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
 import { FLATTEN_ERROR, flattenEdgePath } from './edge-paths.js'
 import { createEdgeShaper, type EdgePathGeometry } from './edge-geometry.js'
-import { MAX_FADE_ITEMS, sameFrame } from './interaction-fade.js'
+import { sameFrame, type FadeRegion } from './interaction-fade.js'
 import type { PositionedRenderLabel } from './label-rendering.js'
 import { withStroke } from './moved-edges.js'
 import { commonChanges } from './grown-records.js'
@@ -268,6 +268,21 @@ export class RepaintArea {
     let count = 0
     for (const mark of this.marks) count += mark
     return count > this.marks.length * MAX_SHARE
+  }
+
+  /** One rectangle around all marked tiles, in bitmap pixels. */
+  get region(): FadeRegion {
+    this.sums ??= this.sumRows()
+    const { minX, minY, maxX, maxY } = this.envelope
+    const tiles = (length: number) => Math.round(length / this.side) * TILE
+    return minX > maxX
+      ? { x: 0, y: 0, width: 0, height: 0 }
+      : {
+          x: tiles(minX),
+          y: tiles(minY),
+          width: tiles(maxX - minX),
+          height: tiles(maxY - minY)
+        }
   }
 
   /**
@@ -556,13 +571,12 @@ function placesIn(
 
 /**
  * Whether two snapshots show the same page, so that only changed items need
- * paint. Smaller graphs fade between two complete pictures instead.
+ * paint.
  */
 function canKeepPicture(before: RenderSnapshot, after: RenderSnapshot) {
   const a = before.displayDetail,
     b = after.displayDetail
   return (
-    after.nodes.length + after.edges.length > MAX_FADE_ITEMS &&
     sameFrame(before, after) &&
     before.theme.parallelEdges === after.theme.parallelEdges &&
     (a?.arrows ?? true) === (b?.arrows ?? true) &&

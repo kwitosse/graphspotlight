@@ -36,6 +36,8 @@ interface Options {
   readonly measured?: boolean
   /** Add nodes and edges in most steps. */
   readonly grow?: boolean
+  /** So few items that changes fade in. Every other fade is cut short. */
+  readonly fade?: boolean
   /** Remove nodes with their edges, and single edges, in most steps. */
   readonly shrink?: boolean
 }
@@ -52,7 +54,8 @@ async function run(options: Options) {
     grow,
     shrink,
     depends,
-    loose
+    loose,
+    fade
   } = options
   await loadLargeGraphTools()
   let state = seed
@@ -76,7 +79,7 @@ async function run(options: Options) {
       }
     }
   })
-  const count = loose ? 2400 : shrink ? 1600 : 900
+  const count = loose ? 2400 : shrink ? 1600 : fade ? 400 : 900
   const nodes = Array.from({ length: count }, (_, index) => newNode(index))
   const newEdge = (index: number) => ({
     id: `e${index}`,
@@ -95,8 +98,9 @@ async function run(options: Options) {
       }
     }
   })
-  const edges = Array.from({ length: loose ? 0 : 1500 }, (_, index) =>
-    newEdge(index)
+  const edges = Array.from(
+    { length: loose ? 0 : fade ? 800 : 1500 },
+    (_, index) => newEdge(index)
   )
   let nextNode = nodes.length
   let nextEdge = edges.length
@@ -134,6 +138,21 @@ async function run(options: Options) {
       }
     }
     engine.store.applyBatch(operations)
+  }
+
+  let fading: FrameRequestCallback | undefined
+  window.requestAnimationFrame = (callback) => {
+    fading = callback
+    return 1
+  }
+  window.cancelAnimationFrame = () => (fading = undefined)
+  const fadeUntil = (end: number) => {
+    for (const time of [0, 50, 100, 150]) {
+      const step = fading
+      if (time > end || !step) return
+      fading = undefined
+      step(time)
+    }
   }
 
   // Reading pixels makes Chrome change to another rasterizer in the middle.
@@ -263,10 +282,16 @@ async function run(options: Options) {
     flush()
     if (tiles > 0) result.partial++
     else if (!depends) continue
+    if (fade && next() < 0.5) {
+      fadeUntil(pick([-1, 0, 50, 100]))
+      continue
+    }
+    fadeUntil(150)
     const actual = read()
     // As after a loaded image, but without a request for another frame.
     ;(renderer as unknown as { repaintAll: boolean }).repaintAll = true
     render(latest!)
+    fadeUntil(150)
     const expected = read()
     let wrong = 0
     for (let y = 0; y < canvas.height; y++)
