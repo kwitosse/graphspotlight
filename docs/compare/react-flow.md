@@ -34,7 +34,7 @@ GraphSpotlight is for a network or dependency view that people read rather than
 edit, and that needs automatic layout. Its engine draws nodes and edges on Canvas and
 ships [layouts](../guides/layouts.md) from hierarchies and networks to org charts,
 swimlanes and Sankey diagrams. New data finds a place without moving the rest.
-Search, filters, a details panel and a path finder are
+Search, filters, a table, a path finder and a toolbar at the selection are
 [ready-made](../guides/explore.md). Selection, picking and controlled updates work the
 same in TypeScript and React.
 

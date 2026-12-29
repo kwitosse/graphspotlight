@@ -244,6 +244,39 @@ describe('attachGraphHistory', () => {
     expect(engine.getViewport().center.x).toBe(900)
   })
 
+  it('starts a new step when its layout begins before the next frame', async () => {
+    await attach()
+    select('api')
+    await settle(REST)
+    const started = vi.fn()
+    engine.onLifecycle('layout:started', started)
+    engine.setLayout({
+      run: () => ({ positions: [] })
+    })
+    const run = engine.runLayout()
+    expect(started).toHaveBeenCalledOnce()
+    select('orders')
+    await settle(REST)
+    await run
+    expect(names()).toEqual(['Start', 'Selected Api', 'Selected Orders'])
+    history.back()
+    expect(selected()).toEqual(['api'])
+  })
+
+  it('adds no step when it loads steps while the camera still moves', async () => {
+    await attach()
+    select('api')
+    pan(100)
+    await settle(20)
+    history.setState(history.getState())
+    pan(900)
+    await settle(REST)
+    expect(names()).toEqual(['Start', 'Selected Api'])
+    pan(0)
+    await settle(REST)
+    expect(names()).toEqual(['Start', 'Selected Api', 'Moved the view'])
+  })
+
   it('takes filters and paths back', async () => {
     // The panel of the path finder loads.
     vi.useRealTimers()
