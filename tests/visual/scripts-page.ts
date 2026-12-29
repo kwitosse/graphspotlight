@@ -3,6 +3,7 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
+  createLabelParts,
   DEFAULT_RENDER_THEME,
   GRAPHORA_STYLE_ATTRIBUTE as STYLE,
   layoutLabelText
@@ -11,7 +12,8 @@ import {
 import { hasNear } from './pixels'
 
 export interface ScriptText {
-  readonly text: string
+  /** A list: each second text is bold. */
+  readonly text: string | readonly string[]
   readonly maxWidth?: number
   /** Breaks only between words, as labels do in Korean. */
   readonly keepWords?: boolean
@@ -20,6 +22,20 @@ export interface ScriptText {
 const font = { fontFamily: 'sans-serif', fontSize: 24, lineHeight: 36 }
 const host = document.querySelector<HTMLElement>('#graph')!
 
+const whole = (text: ScriptText['text']) =>
+  typeof text === 'string' ? text : text.join('')
+const styleOf = (text: ScriptText['text']) =>
+  typeof text === 'string'
+    ? {}
+    : {
+        parts: createLabelParts(
+          text.map((part, at) => ({
+            text: part,
+            ...(at % 2 ? { fontWeight: '700' } : {})
+          }))
+        )
+      }
+
 function drawLabel({ text, maxWidth }: ScriptText): void {
   host.replaceChildren()
   createGraphEngine({
@@ -27,7 +43,7 @@ function drawLabel({ text, maxWidth }: ScriptText): void {
       nodes: [
         {
           id: 'node',
-          label: text,
+          label: whole(text),
           position: { x: 0, y: -60 },
           attributes: {
             [STYLE]: { fill: '#ffffff', stroke: '#ffffff', radius: 2 }
@@ -45,6 +61,9 @@ function drawLabel({ text, maxWidth }: ScriptText): void {
       minZoom: 0.1,
       maxZoom: 8
     },
+    styleRules: {
+      nodes: [{ id: 'parts', appearance: () => ({ label: styleOf(text) }) }]
+    },
     theme: {
       label: { ...font, fill: '#000000', maxWidth, maxLines: 8 }
     }
@@ -53,7 +72,11 @@ function drawLabel({ text, maxWidth }: ScriptText): void {
 
 function element({ text, maxWidth, keepWords }: ScriptText): HTMLElement {
   const box = document.createElement('div')
-  box.textContent = text
+  for (const [at, part] of [text].flat().entries()) {
+    const span = box.appendChild(document.createElement('span'))
+    span.textContent = part
+    if (at % 2) span.style.fontWeight = '700'
+  }
   box.dir = 'auto'
   Object.assign(box.style, {
     position: 'absolute',
@@ -73,7 +96,7 @@ function element({ text, maxWidth, keepWords }: ScriptText): HTMLElement {
 
 /** The lines of the text in the browser, found by the place of each letter. */
 function browserLines(script: ScriptText): string[] {
-  const letters = element(script).firstChild as Text
+  const letters = element(script).firstChild!.firstChild as Text
   const lines: string[] = []
   let last = -Infinity
   for (const { segment, index } of new Intl.Segmenter().segment(letters.data)) {
@@ -96,7 +119,7 @@ function labelLines({ text, maxWidth }: ScriptText): string[] {
   const { fontWeight } = DEFAULT_RENDER_THEME.label
   context.font = `${fontWeight} ${font.fontSize}px ${font.fontFamily}`
   const style = { ...DEFAULT_RENDER_THEME.label, ...font, maxWidth }
-  return layoutLabelText(text, style, (part) =>
+  return layoutLabelText(whole(text), style, (part) =>
     context.measureText(part)
   ).lines.map((line) => line.text)
 }

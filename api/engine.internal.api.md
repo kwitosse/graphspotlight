@@ -104,7 +104,6 @@ interface NodeCardHost<NodeData = unknown> {
     readonly cards: () => readonly NodeCard<NodeData>[];
     attachLayer(layer: HTMLElement): () => void;
     attachCard(key: string, element: HTMLElement): () => void;
-    keepSizes(): void;
     updateRows(props: RowProps): void;
     click(nodeId: GraphId | null): void;
     nodesSelected(ids: readonly GraphId[]): void;
@@ -117,7 +116,6 @@ interface NodeContentStore<NodeData> {
     readonly subscribe: (listener: () => void) => () => void;
     attach(element: HTMLElement | null): void;
     measured(cards: ReadonlyMap<string, HTMLElement>, resized?: ReadonlySet<Element>): void;
-    keepSizes(): void;
     readonly rows: (create: typeof createGraphRows) => GraphRows;
     currentRows(): GraphRows | null;
     updateRows(props: RowProps): void;

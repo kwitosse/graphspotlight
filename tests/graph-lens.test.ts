@@ -15,7 +15,11 @@ const createRenderer = () => {
   }
   return { renderer, frames }
 }
-const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 40))
+/** The lens draws in the next frame. A busy computer needs more than 40 ms. */
+const nextFrame = () =>
+  new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  )
 
 function show(options: { magnification?: number; size?: number } = {}) {
   const surface = document.body.appendChild(document.createElement('div'))

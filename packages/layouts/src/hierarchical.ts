@@ -30,6 +30,7 @@ import {
   type BoxDetails,
   type GroupDirections
 } from './hierarchical-directions.js'
+import { withDiagonals } from './hierarchical-diagonals.js'
 import {
   createGroupTree,
   separateGroups,
@@ -126,8 +127,10 @@ const DIRECTIONS: readonly string[] = ['TB', 'BT', 'LR', 'RL']
 /**
  * `'direct'` draws a straight line where no node is in the way. `'orthogonal'`
  * draws right angles only, and edges from or to one node share a line.
+ * `'octilinear'` does the same, with lines at 45 degrees instead of corners.
  */
-export type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal'
+export type HierarchicalLayoutEdgeRouting =
+  'direct' | 'orthogonal' | 'octilinear'
 
 export interface HierarchicalLayoutOptions {
   readonly direction?: HierarchicalLayoutDirection
@@ -998,7 +1001,7 @@ export class HierarchicalLayout<
           }))
         )
       }
-      const isOrthogonal = this.options.edgeRouting === 'orthogonal'
+      const isOrthogonal = this.options.edgeRouting !== 'direct'
       const routeOptions = {
         horizontal,
         rankSpacing,
@@ -1051,6 +1054,17 @@ export class HierarchicalLayout<
           )
         }
       }
+      if (this.options.edgeRouting === 'octilinear')
+        routes = yield* withDiagonals(
+          routes,
+          rankedEdges,
+          rankedBoxes.map(({ key, bodySize }) => ({
+            key,
+            center: centers.get(key)!,
+            size: bodySize
+          })),
+          edgeSpacing
+        )
       // Edges arrive at the top, where a renderer draws its own loops.
       if (!horizontal)
         routes = new Map([
@@ -1455,14 +1469,14 @@ function normalizeHierarchicalLayoutOptions(
   )
   const edgeRouting =
     options.edgeRouting ?? (sharedLines ? 'orthogonal' : 'direct')
-  if (edgeRouting !== 'direct' && edgeRouting !== 'orthogonal') {
+  if (!['direct', 'orthogonal', 'octilinear'].includes(edgeRouting)) {
     throw new TypeError(
-      'Hierarchical layout edgeRouting must be "direct" or "orthogonal".'
+      'Hierarchical layout edgeRouting must be "direct", "orthogonal" or "octilinear".'
     )
   }
   if (sharedLines && edgeRouting === 'direct')
     throw new TypeError(
-      'Hierarchical layout sharedLines needs edgeRouting "orthogonal".'
+      'Hierarchical layout sharedLines needs edgeRouting "orthogonal" or "octilinear".'
     )
   const packComponents = options.packComponents ?? true
   if (typeof packComponents !== 'boolean') {
