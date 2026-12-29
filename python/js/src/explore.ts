@@ -30,12 +30,15 @@ import type {
   Column,
   ColumnValue,
   EdgeData,
+  Model,
   NodeData,
   Options
 } from './model'
+import { attachPanels } from './panels'
 import type { Colors } from './theme'
 
 const TABLE_HEIGHT = 220
+const TIMELINE_HEIGHT = 70
 /** Below this, the overview covers too much of the graph. */
 const MINIMAP_ROOM = { width: 420, height: 260 }
 
@@ -46,6 +49,8 @@ interface Parts {
   readonly toolbar: ReturnType<typeof createToolbar>
   readonly legend: HTMLElement
   readonly table: HTMLElement
+  readonly model: Model
+  readonly timeline: HTMLElement
   readonly select: (selection: SelectionState) => void
 }
 
@@ -91,6 +96,7 @@ export function attachExploring(parts: Parts, first: Options, colors: Colors) {
     )
   }
 
+  const panels = attachPanels({ ...parts, onSelectionChange })
   // The table replaces the style of its element.
   const tablePlace = document.createElement('div')
   table.append(tablePlace)
@@ -154,6 +160,7 @@ export function attachExploring(parts: Parts, first: Options, colors: Colors) {
     })
     wantsMinimap = !!options.minimap
     updateMinimap()
+    panels.update(options)
     const { columns, filters = [], table: shown } = options
     const key = JSON.stringify([columns, filters, shown])
     if (key === drawn) return
@@ -179,9 +186,11 @@ export function attachExploring(parts: Parts, first: Options, colors: Colors) {
     },
     /** What the table adds to the height of the view. */
     extraHeight: (options: Options) =>
-      options.table && isOpen ? TABLE_HEIGHT : 0,
+      (options.table && isOpen ? TABLE_HEIGHT : 0) +
+      (options.timeline ? TIMELINE_HEIGHT : 0),
     dispose() {
       sizes.disconnect()
+      panels.dispose()
       removeMinimap?.()
       filter?.()
       rows?.()

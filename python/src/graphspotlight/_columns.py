@@ -47,6 +47,30 @@ class Columns:
                 shown[part].append(self._add(part, name))
         return shown
 
+    def timeline(self, spec: Any) -> dict[str, list[int]] | None:
+        """One attribute with a moment, or two with a start and an end."""
+        if spec is None:
+            return None
+        found = self._read("timeline", spec)
+        if len(found) > 2:
+            raise ValueError("timeline must be one attribute, or two for a start and an end.")
+        places = {}
+        for part in ("nodes", "edges"):
+            if all(part in parts for _, parts in found):
+                places[part] = [self._add(part, name) for name, _ in found]
+        if not places and len(found) == 2 and all(parts for _, parts in found):
+            raise ValueError("timeline: the start and the end must belong to the same items.")
+        for part, indices in places.items():
+            for index in indices:
+                column = self.columns[part][index]
+                values = [value for value in self._rows[part][index] if value is not None]
+                if column["kind"] == "text" and not all(map(_is_time_text, values)):
+                    raise ValueError(
+                        f"timeline: {column['label']!r} must have dates or numbers. "
+                        "pandas.to_datetime turns texts into dates."
+                    )
+        return places or None
+
     def of(self, part: str, index: int) -> list[Any] | None:
         """The values of one node or edge, in the order of the columns."""
         columns = self._rows[part]
@@ -122,6 +146,27 @@ def _is_time(value: Any) -> bool:
         or hasattr(value, "to_pydatetime")
         or type(value).__name__ == "datetime64"
     )
+
+
+def _is_time_text(value: Any) -> bool:
+    """Such as 2026-05-01, with or without a time."""
+    try:
+        datetime.datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def fields(resolver: _style.Resolver) -> list[dict[str, Any]]:
+    """What a comparison looks at, by name."""
+    rows: list[dict[str, Any]] = [{} for _ in resolver.ids]
+    for name in resolver.names:
+        for row, value in zip(rows, _read_column(resolver, name)):
+            if not _style.is_missing(value) and not isinstance(value, (Mapping, bytes)):
+                row[str(name)] = (
+                    _values.plain(value) if _style.is_number(value) else _text(value)
+                )
+    return rows
 
 
 def _time(value: Any) -> str:

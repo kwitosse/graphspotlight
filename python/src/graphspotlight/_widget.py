@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import warnings
+from collections import Counter
 from collections.abc import Hashable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -11,7 +13,7 @@ from typing import Any
 import anywidget
 import traitlets
 
-from . import _style, _values, layouts, styles
+from . import _columns, _notes, _style, _values, layouts, styles
 from ._columns import Columns
 from ._convert import GraphInput, read_graph
 from ._html import page
@@ -73,6 +75,20 @@ class Graph(anywidget.AnyWidget):
         chooses the columns. Its values become part of the view and of ``to_html``.
     minimap:
         A small overview in the corner that shows and moves the visible part.
+    timeline:
+        The attribute that says when a node or edge begins, or two for its start and end.
+        Adds a time bar that plays how the graph grew.
+    analysis:
+        A menu of questions, such as which nodes connect the others. The answer colors
+        the graph.
+    before:
+        An earlier version, as data or as another ``Graph``. Shows what is new, removed
+        and changed.
+    notes:
+        ``True`` lets people write notes on the graph, a list also shows yours, such as
+        ``[{"text": "Check this", "node": "a"}]``. Read them from ``view.notes``.
+    history:
+        Buttons that go back and forward through what people did in the view.
     positions:
         ``{node: (x, y)}``, for example from ``networkx.spring_layout``.
     scroll_zoom:
@@ -88,6 +104,9 @@ class Graph(anywidget.AnyWidget):
     _positions = traitlets.Dict().tag(sync=True)
     _selection = traitlets.Dict({"nodes": [], "edges": []}).tag(sync=True)
 
+    _notes = traitlets.List().tag(sync=True)
+
+    notes = traitlets.List(help="The notes on the graph, in both directions.")
     selected_nodes = traitlets.List(help="The selected nodes, in both directions.")
     selected_edges = traitlets.List(help="The selected edges, in both directions.")
 
@@ -119,6 +138,11 @@ class Graph(anywidget.AnyWidget):
         filters: str | Iterable[str] | None = None,
         table: bool | Iterable[str] = False,
         minimap: bool = False,
+        timeline: str | Iterable[str] | None = None,
+        analysis: bool = False,
+        before: Any = None,
+        notes: bool | Iterable[Mapping[str, Any]] = False,
+        history: bool = False,
         positions: Mapping[Hashable, Any] | None = None,
         height: int = 480,
         theme: str = "auto",
@@ -152,6 +176,11 @@ class Graph(anywidget.AnyWidget):
             "filters": filters,
             "table": table,
             "minimap": minimap,
+            "timeline": timeline,
+            "analysis": analysis,
+            "before": before,
+            "notes": notes is not False,
+            "history": history,
             "height": height,
             "theme": theme,
             "palette": palette,
@@ -164,7 +193,11 @@ class Graph(anywidget.AnyWidget):
         self._edge_keys = _Keys("e")
         self._data = (data, nodes)
         graph, options = self._build(self._data, self._settings, positions)
+        self._pictures: dict[int, Path] = {}
         super().__init__(_graph=graph, _options=options)
+        self.on_msg(self._on_message)
+        if not isinstance(notes, bool):
+            self.notes = list(notes)
 
     def update(self, data: Any = None, nodes: Any = None, **changes: Any) -> None:
         """Show new data or change options in the same view.
@@ -179,7 +212,10 @@ class Graph(anywidget.AnyWidget):
         if data is None and nodes is not None:
             data = self._data[0]
         source = self._data if data is None else (data, nodes)
+        notes = changes.pop("notes", None)
         settings = {**self._settings, **changes}
+        if notes is not None:
+            settings["notes"] = notes is not False
         graph, options = self._build(source, settings, positions)
         self._data, self._settings = source, settings
         kept_nodes = {node["id"] for node in graph["nodes"]}
@@ -193,6 +229,8 @@ class Graph(anywidget.AnyWidget):
             self._options = options
             self._graph = graph
             self._selection = selection
+        if notes is not None and not isinstance(notes, bool):
+            self.notes = list(notes)
 
     @property
     def positions(self) -> Positions:
@@ -228,11 +266,39 @@ class Graph(anywidget.AnyWidget):
                 "_options": self._options,
                 "_positions": self._positions,
                 "_selection": self._selection,
+                "_notes": self._notes,
             },
         )
         if path is not None:
             Path(path).write_text(content, encoding="utf-8")
         return content
+
+    def save_image(self, path: str | Path) -> None:
+        """Save the whole graph as ``.png``, ``.svg`` or ``.pdf``.
+
+        The browser draws the picture, so show the view first. The file appears a
+        moment later, once the cell has finished.
+        """
+        target = Path(path)
+        kind = target.suffix.lower().lstrip(".")
+        if kind not in ("png", "svg", "pdf"):
+            raise ValueError(f"The name must end with .png, .svg or .pdf, not {target.name!r}.")
+        if not target.parent.is_dir():
+            raise FileNotFoundError(f"There is no folder {str(target.parent)!r}.")
+        number = len(self._pictures)
+        self._pictures[number] = target.absolute()
+        self.send({"type": "save", "format": kind, "id": number})
+
+    def _on_message(self, _widget: Any, content: Any, _buffers: Any) -> None:
+        if not isinstance(content, dict) or content.get("type") != "saved":
+            return
+        # Only names that save_image has been given.
+        path = self._pictures.get(content.get("id"))  # type: ignore[arg-type]
+        if path is None:
+            return
+        if "error" in content:
+            raise RuntimeError(f"{path.name} could not be saved: {content['error']}")
+        path.write_bytes(base64.b64decode(content["data"].partition(",")[2]))
 
     @staticmethod
     def _esm_text() -> str:
@@ -288,6 +354,26 @@ class Graph(anywidget.AnyWidget):
         if wanted != self._selection[part]:
             self._selection = {**self._selection, part: wanted}
 
+    @traitlets.observe("_notes")
+    def _on_notes(self, change: Any) -> None:
+        self.notes = _notes.from_wire(change["new"], self._node_keys.value, self._edge_keys.value)
+
+    @traitlets.validate("notes")
+    def _check_notes(self, proposal: Any) -> Any:
+        # With IDs, a later change is the same note.
+        return _notes.from_wire(
+            self._to_wire(proposal["value"]), self._node_keys.value, self._edge_keys.value
+        )
+
+    @traitlets.observe("notes")
+    def _on_own_notes(self, change: Any) -> None:
+        wire = self._to_wire(change["new"])
+        if wire != self._notes:
+            self._notes = wire
+
+    def _to_wire(self, notes: Any) -> list[dict[str, Any]]:
+        return _notes.to_wire(notes, self._node_keys.known, self._edge_keys.known)
+
     def _build(
         self,
         source: tuple[Any, Any],
@@ -317,6 +403,19 @@ class Graph(anywidget.AnyWidget):
                 "the view can be slow. Consider showing a part of it.",
                 stacklevel=3,
             )
+        before = settings["before"]
+        earlier = None
+        if before is not None:
+            data, nodes = before._data if isinstance(before, Graph) else (before, None)
+            names = before._settings if isinstance(before, Graph) else settings
+            earlier = read_graph(
+                data,
+                nodes,
+                source=names["source"],
+                target=names["target"],
+                node_id=names["node_id"],
+                directed=names["directed"],
+            )
         rows, scales = self._rows(graph, settings, to_canvas(positions or {}), layout, looks)
         return rows, {
             "layout": layout.name,
@@ -336,6 +435,10 @@ class Graph(anywidget.AnyWidget):
             "toolbar": bool(settings["toolbar"]),
             "minimap": bool(settings["minimap"]),
             "explore": True,
+            "analysis": bool(settings["analysis"]),
+            "notes": bool(settings["notes"]),
+            "history": bool(settings["history"]),
+            "before": earlier and self._compare(graph, earlier, rows, settings["node_label"]),
             "hasSizes": settings["node_size"] is not None,
             **scales,
         }
@@ -388,6 +491,7 @@ class Graph(anywidget.AnyWidget):
         )
         columns = Columns(node_values, edge_values)
         filters = columns.filters(settings["filters"])
+        timeline = columns.timeline(settings["timeline"])
         table = columns.table(settings["table"], {"nodes": headings, "edges": edge_names})
         node_colors, node_scale = _style.colors(
             node_values, "node_color", settings["node_color"], limit
@@ -456,6 +560,7 @@ class Graph(anywidget.AnyWidget):
             "columns": columns.columns,
             "filters": filters,
             "table": table,
+            "timeline": timeline,
             "layoutOptions": {
                 **layout.options,
                 **{
@@ -464,6 +569,69 @@ class Graph(anywidget.AnyWidget):
                 },
             },
             **self._groups(settings, node_values),
+        }
+
+    def _compare(
+        self,
+        graph: GraphInput,
+        earlier: GraphInput,
+        rows: dict[str, Any],
+        node_label: Any,
+    ) -> dict[str, Any]:
+        """Adds the attributes to compare to ``rows`` and returns the earlier version."""
+
+        def resolver(kind: str, items: Any) -> _style.Resolver:
+            return _style.Resolver(
+                kind, [item.id for item in items], [item.attributes for item in items]
+            )
+
+        for part, items in (("nodes", graph.nodes), ("edges", graph.edges)):
+            kind = part[:-1]
+            for row, fields in zip(rows[part], _columns.fields(resolver(kind, items))):
+                row["fields"] = fields
+
+        # Tables number their edges by row, so only the ends say which edge it is.
+        def ends(edge: Any, seen: Counter[Any]) -> tuple[Any, int]:
+            pair = (edge.source, edge.target)
+            name = pair if graph.directed else frozenset(pair)
+            seen[name] += 1
+            return name, seen[name]
+
+        now: Counter[Any] = Counter()
+        keys = {
+            ends(edge, now): row for edge, row in zip(graph.edges, rows["edges"])
+        }
+        then: Counter[Any] = Counter()
+        nodes = resolver("node", earlier.nodes)
+        # The option can name an attribute that only the later version has.
+        known = not isinstance(node_label, str) or node_label in nodes.names
+        by_name = isinstance(node_label, str) or node_label is None
+        labels = _style.labels(
+            nodes, "node_label", node_label if known and by_name else None, _style.text
+        )
+        edges = []
+        for index, (edge, fields) in enumerate(
+            zip(earlier.edges, _columns.fields(resolver("edge", earlier.edges)))
+        ):
+            same = keys.get(ends(edge, then))
+            edges.append(
+                {
+                    "id": same["id"] if same else f"before-{index}",
+                    # An undirected edge can be written from either end.
+                    "source": same["source"] if same else self._node_keys.add(edge.source),
+                    "target": same["target"] if same else self._node_keys.add(edge.target),
+                    "directed": graph.directed,
+                    # The text of an edge is one of its attributes.
+                    **({"label": same["label"]} if same and "label" in same else {}),
+                    "fields": fields,
+                }
+            )
+        return {
+            "nodes": [
+                {"id": self._node_keys.add(node.id), "label": label, "fields": fields}
+                for node, label, fields in zip(earlier.nodes, labels, _columns.fields(nodes))
+            ],
+            "edges": edges,
         }
 
     def _groups(self, settings: Mapping[str, Any], resolver: _style.Resolver) -> dict[str, Any]:

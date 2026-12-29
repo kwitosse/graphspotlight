@@ -90,3 +90,78 @@ def test_unknown_columns_say_what_there_is():
     with pytest.raises(TypeError, match="table must be"):
         Graph(*tables(), table={"team": True})
     Graph([], filters="team", table=["team"])
+
+
+def test_timeline_reads_moments_and_spans_of_nodes_or_edges():
+    calls, services = tables()
+    view = Graph(calls, services, timeline="day")
+    assert view._options["timeline"] == {"edges": [0]}
+    services["start"], services["end"] = [2019, 2020, 2021], [2022, None, 2023]
+    view.update(calls, services, timeline=("start", "end"))
+    assert view._options["timeline"] == {"nodes": [0, 1]}
+    assert view._graph["nodes"][1]["values"] == [2020, None]
+    with pytest.raises(ValueError, match="'team' must have dates or numbers"):
+        view.update(timeline="team")
+    with pytest.raises(ValueError, match="same items"):
+        view.update(timeline=("start", "day"))
+
+
+def test_comparison_matches_edges_by_their_nodes():
+    before = pd.DataFrame({"source": ["a", "b", "b"], "target": ["b", "c", "d"], "cost": [1, 2, 3]})
+    # The rows have other numbers now, and the first edge is written the other way round.
+    after = pd.DataFrame({"source": ["x", "b", "b"], "target": ["b", "c", "a"], "cost": [9, 5, 1]})
+    view = Graph(after, before=before)
+    now = {edge["id"]: edge for edge in view._graph["edges"]}
+    then = view._options["before"]["edges"]
+    assert [edge["id"] in now for edge in then] == [True, True, False]
+    assert [now[edge["id"]]["fields"]["cost"] for edge in then[:2]] == [1, 5]
+    assert [edge["fields"]["cost"] for edge in then] == [1, 2, 3]
+    assert (then[0]["source"], then[0]["target"]) == (
+        now[then[0]["id"]]["source"],
+        now[then[0]["id"]]["target"],
+    )
+    json.dumps(view._options, allow_nan=False)
+    # Another view brings its own names of columns.
+    renamed = before.rename(columns={"source": "from_", "target": "to"})
+    other = Graph(after, before=Graph(renamed, source="from_", target="to"))
+    assert len(other._options["before"]["nodes"]) == 4
+    view.update(before=None)
+    assert view._options["before"] is None
+    assert "fields" not in view._graph["nodes"][0]
+
+
+def test_notes_travel_in_both_directions():
+    view = Graph(
+        [("a", "b")],
+        notes=[{"text": "One", "node": "a"}, {"text": "Two", "at": (3, 4), "done": True}],
+    )
+    first, second = view._notes
+    assert first["anchor"] == {"type": "node", "id": "n0"}
+    assert second["anchor"]["position"] == {"x": 3, "y": -4}
+    assert second["state"] == "done"
+    # The view answers with one more note.
+    view._notes = [*view._notes, {"id": "x", "text": "Three", "anchor": {"type": "edge", "id": "e0"}}]
+    assert [note["text"] for note in view.notes] == ["One", "Two", "Three"]
+    assert view.notes[2]["edge"] == 0
+    saved = json.loads(json.dumps(view.notes))
+    other = Graph([("a", "b")], notes=saved)
+    assert other._notes == view._notes
+    view.notes = []
+    assert view._notes == []
+    with pytest.raises(ValueError, match="no node 'z'"):
+        view.notes = [{"text": "?", "node": "z"}]
+    with pytest.raises(ValueError, match="no field 'txt'"):
+        view.notes = [{"txt": "?", "node": "a"}]
+
+
+def test_pictures_only_go_where_python_said(tmp_path):
+    view = Graph([("a", "b")])
+    with pytest.raises(ValueError, match="must end with"):
+        view.save_image(tmp_path / "graph.gif")
+    with pytest.raises(FileNotFoundError):
+        view.save_image(tmp_path / "missing" / "graph.svg")
+    view.save_image(tmp_path / "graph.svg")
+    view._on_message(view, {"type": "saved", "id": 7, "data": "data:,PHN2Zz4="}, [])
+    assert not list(tmp_path.iterdir())
+    view._on_message(view, {"type": "saved", "id": 0, "data": "data:;base64,PHN2Zz4="}, [])
+    assert (tmp_path / "graph.svg").read_text() == "<svg>"
