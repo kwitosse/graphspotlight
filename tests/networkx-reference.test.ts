@@ -21,6 +21,7 @@ import {
   optimizeModularity,
   pageRank,
   shortestPath,
+  suggestEdges,
   weightedShortestPath
 } from '@graphspotlight/analytics'
 import { createGraphStore, type GraphEdge } from '@graphspotlight/core'
@@ -43,6 +44,7 @@ interface Reference {
   readonly eigenvector: readonly number[] | null
   readonly eigenvectorBothWays: readonly number[]
   readonly similarPairs: readonly (readonly [number, number, number])[]
+  readonly missingEdges: readonly (readonly [number, number, number])[]
   readonly clustering: readonly number[]
   readonly triangles: readonly number[]
   readonly averageClustering: number
@@ -211,6 +213,20 @@ describe.each(graphs)('NetworkX agrees on the $name graph', (reference) => {
       .sort((x, y) => x[0]! - y[0]! || x[1]! - y[1]!)
     expect(own).toEqual(reference.similarPairs)
 
+    const suggested = suggestEdges(graph, { maxSuggestions: 10_000 })
+      .suggestions.map(({ nodeIds, score }) => [
+        ...nodeIds.map(Number).sort((a, b) => a - b),
+        Math.round(score * 1e8) / 1e8
+      ])
+      .sort((x, y) => x[0]! - y[0]! || x[1]! - y[1]!)
+    expect(suggested).toEqual(
+      reference.missingEdges.map(([a, b, score]) => [
+        a,
+        b,
+        Math.round(score * 1e8) / 1e8
+      ])
+    )
+
     const clustering = analyzeClustering(graph, { projection: 'undirected' })
     expect(clustering.nodes.map(({ triangles }) => triangles)).toEqual(
       reference.triangles
@@ -258,4 +274,42 @@ describe.each(graphs)('NetworkX agrees on the $name graph', (reference) => {
       optimizeModularity(graph, { projection: 'undirected' }).modularity
     ).toBeGreaterThan(reference.modularity - 0.005)
   })
+})
+
+it('suggestEdges finds removed friendships of the karate club again', () => {
+  const club = graphs.find(({ name }) => name === 'karate club')!
+  const nodes = Array.from({ length: club.nodes }, (_, id) => ({ id }))
+  let state = 7
+  const next = () => (state = (state * 48271) % 2147483647) / 2147483647
+  const removals = 8
+  const rounds = 200
+  let found = 0
+  for (let round = 0; round < rounds; round += 1) {
+    const mixed = club.edges
+      .map(([source, target]) => ({
+        id: `${source}-${target}`,
+        source,
+        target,
+        order: next()
+      }))
+      .sort((a, b) => a.order - b.order)
+    const removed = new Set(mixed.slice(0, removals).map(({ id }) => id))
+    const edges = mixed
+      .slice(removals)
+      .map(({ id, source, target }) => ({ id, source, target }))
+    // As many guesses as there are gaps.
+    const { suggestions } = suggestEdges(
+      createGraphStore({ nodes, edges }).snapshot(),
+      { maxSuggestions: removals }
+    )
+    found += suggestions.filter(
+      ({ nodeIds: [a, b] }) =>
+        removed.has(`${a}-${b}`) || removed.has(`${b}-${a}`)
+    ).length
+  }
+  // The chance that a random pair without an edge is a gap.
+  const pairs = (club.nodes * (club.nodes - 1)) / 2
+  const chance = removals / (pairs - club.edges.length + removals)
+  expect(chance).toBeLessThan(0.02)
+  expect(found / (rounds * removals)).toBeGreaterThan(0.15)
 })
