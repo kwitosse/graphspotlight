@@ -33,18 +33,19 @@ monthly feature release cadence.
 
 GraphSpotlight fits when the product is a dependency view in a TypeScript or React
 app and you want layout, rendering, picking, selection and controlled
-updates coordinated by one engine. Its own packages include force,
-hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
-local insertion for new data, and a smaller analytics set (traversal, shortest
-and weighted paths, components, degree, PageRank, communities, similarity and
-clustering). GraphSpotlight's
+updates coordinated by one engine. It includes [many layouts](../guides/layouts.md),
+among them hierarchies, networks, org charts, swimlanes and Sankey diagrams, and
+places new data without moving the rest. Search, filters, a path finder and a
+details panel are [ready-made](../guides/explore.md). The
+[analysis package](../guides/analytics.md) covers paths, flow, centrality,
+communities, similar nodes and missing edges, and runs in Node.js, too. It has fewer
+algorithms than Cytoscape.js. GraphSpotlight's
 library code is MIT. The SDK is an alpha on npm, so test upgrades in your
 application.
 
 ## Choose Cytoscape.js when
 
-- Analysts need many graph algorithms, or the same graph code runs on a server
-  without a browser.
+- Analysts need many graph algorithms, or one of its extensions for them.
 - Your team relies on an existing extension, for example a specific layout or an
   edge-drawing UI, and wants a library with a long public release history.
 - Styling by selector over data fits the application better than per-item

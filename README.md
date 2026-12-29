@@ -89,24 +89,31 @@ Continue with the [React guide](docs/getting-started/react.md) or the
 
 - **Updates that keep your place.** Merge new data by ID and place only what is new.
   [How it works, with a demo](https://graphspotlight.dev/blog/adding-nodes-without-moving-the-graph/)
-- **Layouts included.** Force, hierarchical, tree, radial, grid and more, or
-  [write your own](docs/guides/custom-layouts.md).
+- **Layouts included.** Force, hierarchical, tree, radial, timeline, swimlanes, mind
+  map, treemap and more, or [write your own](docs/guides/custom-layouts.md).
 - **Keyboard access from the start.** The React, Vue, Svelte and Angular components
   include a list of all nodes and edges that works with the keyboard. It has not
   been tested with real screen readers yet.
   [Accessibility and input](docs/concepts/accessibility-and-input.md)
-- **Building blocks.** Minimap, zoom controls, collapsible groups and trees, and PNG
-  and SVG export, also [on a server](docs/guides/server-images.md) without a browser.
+- **Ready-made controls.** Search, filter, details, context menu, minimap, legend and
+  timeline, plus groups people can close, and export as PNG, SVG and PDF.
 - **Not tied to React.** The engine, Canvas renderer and layouts work without a
   framework. Bindings for Vue, Svelte and Angular are experimental.
 
+In this repository and not on npm yet: Sankey and chord diagrams, org charts and
+family trees, a [table next to the graph](docs/guides/explore.md#table-next-to-the-graph),
+[controls](docs/guides/explore.md) to open neighbors, group by a field, ask questions
+about the graph and compare two versions, video export
+and [pictures on a server](docs/guides/server-images.md) without a browser. They come
+with the next version.
+
 ## When to use something else
 
-| You want to                                                | Look at      |
-| ---------------------------------------------------------- | ------------ |
-| Let people build workflows, with React components as nodes | React Flow   |
-| Run many graph algorithms, also on a server                | Cytoscape.js |
-| Draw very large networks with WebGL                        | Sigma.js     |
+| You want to                                 | Look at      |
+| ------------------------------------------- | ------------ |
+| Let people build workflows                  | React Flow   |
+| Run many graph algorithms, also on a server | Cytoscape.js |
+| Draw very large networks with WebGL         | Sigma.js     |
 
 The [comparison pages](docs/compare/index.md) go into detail. Download size, speed and
 keyboard support are measured in a [benchmark you can run yourself](benchmarks/library-comparison).

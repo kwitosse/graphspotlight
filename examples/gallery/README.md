@@ -38,6 +38,24 @@ between the `home` markers at `/` and the part between the `catalog` markers at
    Do not add an app whose picture shows map tiles. The release replaces such
    pictures, because it ships no third-party map data.
 
+## Add a picture of a diagram or a tool
+
+"Kinds of diagrams" and "Tools for people who use your graph" show examples from
+the Storybook. Add the story to `diagrams` or `tools` in `pictures.json`, then
+take its pictures from an assembled site:
+
+```sh
+node scripts/capture-gallery-pictures.mjs --base http://127.0.0.1:4321 <story>
+```
+
+They end up in `pictures/<story>-light.webp` and `pictures/<story>-dark.webp`
+(800 × 500). Set a window width in the script when names are missing or too
+small.
+
+The search on the page also finds every example in
+`apps/storybook/content/showcase/`. Nothing has to be added for that. For a story
+that is not listed there, set its `chapter` in `pictures.json`.
+
 ## Add an example
 
 List it in `examples/manifest.json` and in one chapter of `chapters.json`, then

@@ -1,7 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 import demoCopy from '../../apps/storybook/content/demo-copy.json'
 import chapters from './chapters.json'
+import pictures from './pictures.json'
 import showcaseEntries from './showcase.json'
 import tour from './tour.json'
 
@@ -39,6 +40,10 @@ type Template = {
 }
 
 const homeApps = 5
+const storiesFolder = new URL(
+  '../../apps/storybook/content/showcase/',
+  import.meta.url
+)
 const templatesFolder = new URL('../templates/', import.meta.url)
 
 const sectionOrder = ['vanilla', 'react', 'vue']
@@ -171,6 +176,65 @@ function templateSection(templates: readonly Template[]): string {
   return `<section id="templates" class="gallery-part" aria-labelledby="templates-title"><header class="part-head"><h2 id="templates-title">Templates</h2><p>Start from a finished graph and put your own data in.</p></header><div class="showcase-grid">${cards.join('')}</div></section>`
 }
 
+type Story = {
+  id: string
+  title: string
+  description: string
+  search?: string
+}
+
+/** The examples of the Storybook. Each file is named after its chapter. */
+function readStories(): (Story & { chapter: string })[] {
+  return readdirSync(storiesFolder)
+    .sort()
+    .flatMap((file) => {
+      const chapter = file.replace('.json', '')
+      if (!chapters.some(({ id }) => id === chapter))
+        throw new Error('No gallery chapter for Storybook file: ' + file)
+      const stories = JSON.parse(
+        readFileSync(new URL(file, storiesFolder), 'utf8')
+      ) as Story[]
+      return stories.map((story) => ({ ...story, chapter }))
+    })
+}
+
+const storyHref = (id: string) => escapeHtml('../storybook/?path=/story/' + id)
+
+function pictureGrid(
+  entries: readonly { story: string; title: string; text: string }[]
+): string {
+  const cards = entries.map(({ story, title, text }) => {
+    const shots = ['light', 'dark']
+      .map((mode) => {
+        const file = `./pictures/${story}-${mode}.webp`
+        if (!existsSync(new URL(file, import.meta.url)))
+          throw new Error(
+            `Missing picture examples/gallery/${file.slice(2)}. Run scripts/capture-gallery-pictures.mjs ${story}.`
+          )
+        return `<img class="${mode}" src="${escapeHtml(file)}" width="800" height="500" alt="" loading="lazy" decoding="async">`
+      })
+      .join('')
+    return `<article class="showcase-card"><div class="shot">${shots}</div><h3><a href="${storyHref(story)}">${escapeHtml(title)}</a></h3><p>${escapeHtml(text)}</p></article>`
+  })
+  return `<div class="showcase-grid">${cards.join('')}</div>`
+}
+
+// The search shows these below the examples. Without a search they stay hidden.
+// A picture names its chapter when its story is not in the content folder.
+function storyList(): string {
+  const tools = pictures.tools.flatMap(({ story, title, text, chapter }) =>
+    chapter
+      ? [{ id: story, title, description: text, search: '', chapter }]
+      : []
+  )
+  return [...tools, ...readStories()]
+    .map(
+      ({ id, title, description, search, chapter }) =>
+        `<li data-story="${escapeHtml(id)}" data-task="${chapter}" data-keywords="${escapeHtml(search ?? '')}"><a href="${storyHref(id)}">${escapeHtml(title)}</a><span>${escapeHtml(description)}</span></li>`
+    )
+    .join('')
+}
+
 function exampleCard(example: Example, preview: Preview): string {
   const id = escapeHtml(example.id)
   const title = escapeHtml(example.title)
@@ -254,6 +318,9 @@ export function populateGalleryCatalog(
   const content = {
     apps: showcaseGrid(showcase, hrefOf),
     templates: templateSection(loadTemplates()),
+    diagrams: pictureGrid(pictures.diagrams),
+    tools: pictureGrid(pictures.tools),
+    stories: storyList(),
     count: String(examples.length),
     results: `${examples.length} ${examples.length === 1 ? 'example' : 'examples'}`,
     recommendations,
