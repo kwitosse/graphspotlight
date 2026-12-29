@@ -28,8 +28,17 @@ async function open(
 async function settle(page: Page): Promise<void> {
   await page.evaluate(() => void window.large.draws())
   await expect(async () => {
-    await page.waitForTimeout(400)
-    const draws = await page.evaluate(() => window.large.draws())
+    // Frames and not only time, because a busy page draws nothing for a while.
+    const draws = await page.evaluate(async () => {
+      const start = performance.now()
+      for (
+        let frame = 0;
+        frame < 30 || performance.now() - start < 400;
+        frame++
+      )
+        await new Promise(requestAnimationFrame)
+      return window.large.draws()
+    })
     expect(draws).toHaveLength(0)
   }).toPass({ timeout: 45_000 })
 }
