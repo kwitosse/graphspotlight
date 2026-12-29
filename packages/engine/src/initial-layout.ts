@@ -106,23 +106,13 @@ export function startInitialLayout<NodeData, EdgeData>(
             groupKey: groupViewNodeId
           },
           // A part need not have the shape of the view.
-          options.nodeIds ? undefined : visibleSize(),
+          options.nodeIds ? undefined : context?.viewSize,
           options.compactness
         )
         .run(input, context)
     }
   }
   state.arrangedTogether.automaticLayout = layout
-  /** The room that the fit leaves, or nothing while the host has no size. */
-  const visibleSize = () => {
-    if (awaitsHostSize(state)) return undefined
-    const { width, height } = engine.getViewport()
-    const room = {
-      width: width - 2 * FIT_PADDING,
-      height: height - 2 * FIT_PADDING
-    }
-    return room.width > 0 && room.height > 0 ? room : undefined
-  }
   const start = (
     startOptions: GraphEngineScopedLayoutOptions
   ): GraphEngineLayoutHandle | undefined => {

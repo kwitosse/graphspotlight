@@ -146,6 +146,21 @@ test('a changed plan loses its crossings while nobody uses it', async ({
   expect(await pixels()).not.toBe(before)
 })
 
+test('the data decides between layers and the usual picture', async ({
+  page
+}) => {
+  const { pixels, status } = await open(page, 'let-it-choose--layers-or-not')
+  await expect(status).toContainText('In layers')
+  const layers = await pixels()
+  await page.getByRole('radio', { name: 'Water' }).check({ force: true })
+  await expect(status).toContainText('lead back to the start')
+  expect(await pixels()).not.toBe(layers)
+  await page.getByRole('radio', { name: 'Neighbors' }).check({ force: true })
+  await expect(status).toContainText('have no direction')
+  await page.getByRole('radio', { name: 'Bread' }).check({ force: true })
+  await expect(status).toContainText('In layers')
+})
+
 test('nodes grow when a picture gets compact', async ({ page }) => {
   const { status } = await open(page, 'how-compact--closer-together')
   const slider = page.getByRole('slider', { name: 'How compact' })

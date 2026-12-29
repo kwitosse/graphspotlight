@@ -1379,7 +1379,6 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
               preserve ? 'preserve' : 'replace'
             )
           : undefined
-      if (updated === 'applied') cards.keepSizes()
       const interruptsLayout =
         updated === 'applied' && runtime.layoutRun !== null
       // The new graph ends this run. That is not a failure to report.

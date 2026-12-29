@@ -17,6 +17,28 @@ interface ArrangementOptions {
     readonly nodeGap?: number;
 }
 
+// AutoLayout
+interface AutoLayout<NodeData = unknown, EdgeData = unknown> extends GraphLayout<NodeData, EdgeData> {
+    readonly report: AutoLayoutReport | undefined;
+}
+
+// AutoLayoutOptions
+interface AutoLayoutOptions {
+    readonly viewSize?: LayoutSize;
+    readonly layers?: Omit<HierarchicalLayoutOptions, 'keepOrder'>;
+    readonly onReport?: (report: AutoLayoutReport) => void;
+}
+
+// AutoLayoutReason
+type AutoLayoutReason = 'crossings' | 'cycles' | 'direction' | 'groups' | 'names' | 'no-direction' | 'pinned' | 'previous' | 'size' | 'zoom';
+
+// AutoLayoutReport
+interface AutoLayoutReport {
+    readonly arrangement: 'layered' | 'organic';
+    readonly direction?: HierarchicalLayoutDirection;
+    readonly reason: AutoLayoutReason;
+}
+
 // BalloonLayoutOptions
 type BalloonLayoutOptions<N = unknown> = TreeArrangementOptions<N>;
 
@@ -628,7 +650,7 @@ class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements Grap
 type HierarchicalLayoutDirection = 'BT' | 'LR' | 'RL' | 'TB';
 
 // HierarchicalLayoutEdgeRouting
-type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal';
+type HierarchicalLayoutEdgeRouting = 'direct' | 'octilinear' | 'orthogonal';
 
 // HierarchicalLayoutOptions
 interface HierarchicalLayoutOptions {
@@ -1053,6 +1075,7 @@ interface LayoutRunContext {
     readonly previousPositions?: readonly LayoutNodePosition[];
     readonly closedGroups?: readonly LayoutClosedGroup[];
     readonly fixedNodes?: readonly LayoutNodePosition[];
+    readonly viewSize?: LayoutSize;
     readonly output?: LayoutOutputRequest;
     readonly signal?: AbortSignal;
 }
@@ -1351,7 +1374,7 @@ interface ObstacleRouterOptions {
     readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined;
     readonly ends?: 'separate' | 'shared';
     readonly sharedLines?: SharedLines;
-    readonly lines?: 'curved' | 'orthogonal';
+    readonly lines?: 'curved' | 'octilinear' | 'orthogonal';
     readonly clearance?: number;
     readonly laneSpacing?: number;
     readonly maxGridPoints?: number;
@@ -1900,6 +1923,9 @@ function captureHierarchyBaseline<N, E>(snapshot: LayoutInput<N, E>, diagnostics
 
 // createArcLayout
 function createArcLayout<N = unknown, E = unknown>(options?: ArcLayoutOptions<N>): DirectLayout<N, E>;
+
+// createAutoLayout
+function createAutoLayout<NodeData = unknown, EdgeData = unknown>({ viewSize, layers, onReport }?: AutoLayoutOptions): AutoLayout<NodeData, EdgeData>;
 
 // createBalloonLayout
 function createBalloonLayout<N = unknown, E = unknown>(options?: BalloonLayoutOptions<N>): DirectLayout<N, E>;

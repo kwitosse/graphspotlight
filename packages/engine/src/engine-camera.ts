@@ -628,6 +628,16 @@ export function reportLayoutFit<NodeData, EdgeData>(
     runtime.onLayoutFit?.(viewport)
 }
 
+/** The room that a fit leaves, or nothing while the host has no size. */
+export function visibleSize<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): ViewportSize | undefined {
+  if (awaitsHostSize(runtime)) return undefined
+  const width = runtime.viewport.width - 2 * FIT_PADDING
+  const height = runtime.viewport.height - 2 * FIT_PADDING
+  return width > 0 && height > 0 ? { width, height } : undefined
+}
+
 /** Whether the host never had a size, for example inside a hidden tab. */
 export function awaitsHostSize<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>

@@ -13,7 +13,7 @@ The authors of GraphSpotlight wrote the tests and ran them. Repeat them with
 your own data before you decide.
 
 Measured on 2026-12-28 with the source at commit `5ee64c5a`, which
-can be newer than the version on npm.
+can be newer than the version on npm. The tests of components as nodes were measured again on 2026-12-29 at commit `c4c1d449`.
 
 ## Who is ahead
 
@@ -315,12 +315,12 @@ components cost:
 
 | Time, ms                          | GraphSpotlight, React | React Flow | React Flow, only what is in view |
 | --------------------------------- | --------------------: | ---------: | -------------------------------: |
-| Pan                               |                  12.4 |       6.75 |                         **2.58** |
-| Zoom                              |                  24.7 |   **9.77** |                             16.7 |
-| Change one component              |                  25.9 |       13.8 |                         **4.37** |
-| Pan, script only                  |                  2.94 |  **0.186** |                            0.187 |
-| Zoom, script only                 |                   4.7 |  **0.227** |                             7.19 |
-| Change one component, script only |                  7.11 |   **1.96** |                             1.99 |
+| Pan                               |                    12 |       5.58 |                         **2.54** |
+| Zoom                              |                  20.2 |   **9.24** |                             16.7 |
+| Change one component              |                  7.27 |       12.4 |                         **4.42** |
+| Pan, script only                  |                  2.61 |   **0.17** |                            0.191 |
+| Zoom, script only                 |                  2.71 |  **0.214** |                             7.11 |
+| Change one component, script only |                  2.71 |   **1.73** |                             2.07 |
 
 ## Memory
 
@@ -394,7 +394,7 @@ node benchmarks/sota/run.mjs --areas core,layout,analysis,browser,updates,cards,
 ```
 
 It takes about two hours and writes a report with every metric. The
-[raw data of this page](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/results/2026-12-28-round-3-cloud.json)
+[raw data of this page](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/results/2026-12-29-round-4-cloud.json)
 and the [rules of each test](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/README.md)
 are in the repository. If you find an unfair setting for a library, please
 [open an issue](https://github.com/kwitosse/graphspotlight/issues).

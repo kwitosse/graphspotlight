@@ -15,7 +15,7 @@ import { exportName, readCases } from './storybook-contract-cases.mjs'
 
 import { connectPublicReferences } from './storybook-references.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
-import { covered } from './storybook-coverage.mjs'
+import { covered, packCoverage } from './storybook-coverage.mjs'
 import {
   counterparts,
   smallDemoQueries,
@@ -3247,7 +3247,7 @@ const map = {
     references: undefined
   }))
 }
-write('coverage.json', JSON.stringify(map) + '\n')
+write('coverage.json', JSON.stringify(packCoverage(map)) + '\n')
 write(
   'index-data.json',
   JSON.stringify({

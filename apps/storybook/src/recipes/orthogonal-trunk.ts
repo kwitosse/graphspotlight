@@ -342,7 +342,7 @@ export function mountOrthogonalTrunk(
       const painted = renderer.painted
       if (!report || !painted || hit?.type !== 'edge') return
       const paths = resolveEdgeGeometries(painted)
-      const hits = painted.edges
+      const touched = painted.edges
         .filter((edge) => {
           const path = paths.get(edge.key)
           return (
@@ -355,6 +355,10 @@ export function mountOrthogonalTrunk(
           )
         })
         .map(({ id }) => String(id))
+      // The selected edge is painted last, so name them in their own order.
+      const hits = fixtureEdges
+        .map(({ id }) => id)
+        .filter((id) => touched.includes(id))
       if (hits.length > 1) {
         message =
           'Overlapping paths: ' + hits.join(', ') + '. Choose an original edge.'
