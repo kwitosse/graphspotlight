@@ -589,6 +589,7 @@ interface Answers<A> {
     readonly print: string | null;
     readonly byRule: readonly (Answer<A> | undefined)[];
     readonly merged: A | undefined;
+    usedIn?: object;
 }
 
 // Bytes
