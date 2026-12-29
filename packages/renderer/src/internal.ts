@@ -76,6 +76,7 @@ export {
   prepareEdge,
   prepareLabel,
   prepareNode,
+  prepareOwnEdges,
   prepareRecords
 } from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'

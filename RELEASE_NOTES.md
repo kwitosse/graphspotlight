@@ -60,6 +60,11 @@ workspace builds. See [project status](docs/project-status.md) and
   [the guide](docs/concepts/graph-data.md#load-a-very-large-graph-without-a-pause).
 - `createInitialLayout()` has the option `viewSize` for the same result in your own code.
 
+**Faster**
+
+- The first picture of a graph on Canvas appears sooner, by about a fifth with 10,000
+  nodes and 20,000 edges.
+
 ## 0.1.0-alpha.8
 
 Published on December 28, 2026. All 25 packages carry an npm provenance

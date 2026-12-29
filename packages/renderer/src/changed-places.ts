@@ -1,6 +1,6 @@
 import { addIncidentEdges } from './incident-edges.js'
 import type { RenderSnapshot } from './contract.js'
-import { createEdgeShaper } from './edge-geometry.js'
+import { edgeFansOf } from './edge-geometry.js'
 import { commonChanges } from './grown-records.js'
 import { placeAfter, placeBefore, type PlaceShift } from './moved-places.js'
 import { sameNodeBody } from './node-shapes.js'
@@ -99,9 +99,10 @@ export function differentEdges(
   }
   const shift = commonChanges(before.edges, after.edges, known.edges)?.shift
   if (shift || before.edges.length !== after.edges.length) {
-    const old = createEdgeShaper(before).fans
-    const now = createEdgeShaper(after).fans
-    if (old || now)
+    const old = edgeFansOf(before)
+    const now = edgeFansOf(after)
+    // The same object also stands for the same places.
+    if (shift ? old || now : old !== now)
       for (let place = 0; place < after.edges.length; place++) {
         const from = placeBefore(shift, place)
         if (from < 0 || from >= before.edges.length) continue

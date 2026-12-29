@@ -7,8 +7,9 @@ import { createEdgeShaper, type EdgePathGeometry } from './edge-geometry.js'
 import { sameFrame, type FadeRegion } from './interaction-fade.js'
 import type { PositionedRenderLabel } from './label-rendering.js'
 import { withStroke } from './moved-edges.js'
-import { commonChanges } from './grown-records.js'
+import { commonChanges, rootChanges } from './grown-records.js'
 import { placeBefore } from './moved-places.js'
+import { ScreenBoxes } from './packed-edges.js'
 import { recordChanges } from './record-changes.js'
 import {
   edgeScreenBounds,
@@ -41,6 +42,12 @@ const MAX_CLIPPED_RECTANGLES = 48
 
 /** By page. Not shared, because an image can forbid to read both of them. */
 const copies = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
+
+/** Bounds of all nodes on the page for the last camera, by their base. */
+const nodeBoxes = new WeakMap<
+  object,
+  { readonly camera: string; readonly boxes?: ScreenBoxes }
+>()
 
 /** An empty canvas of the same size, or null if the browser gives none. */
 function openCopy(page: HTMLCanvasElement): CanvasRenderingContext2D | null {
@@ -204,6 +211,57 @@ export class RepaintArea {
         sums[row * (columns + 1) + column] +=
           sums[row * (columns + 1) + column - 1]
     return sums
+  }
+
+  /**
+   * Rising places of the nodes that touch the marked tiles, or null if they are
+   * not drawn in the order of their places. Frames in which few nodes change
+   * remember where all others are.
+   */
+  nodesNear({
+    nodes,
+    viewport
+  }: Pick<RenderSnapshot, 'nodes' | 'viewport'>): readonly number[] | null {
+    const { base, changed, raised } = rootChanges(nodes)
+    if (raised.length > 0) return null
+    const { zoom, center, width, height } = viewport
+    const camera = [zoom, center.x, center.y, width, height].join()
+    let known = nodeBoxes.get(base)
+    // Without a second frame, for example while nodes are removed, looking at
+    // each node once is as fast.
+    if (!known) {
+      nodeBoxes.set(base, { camera })
+      return null
+    }
+    if (known.camera !== camera || !known.boxes) {
+      const project = createScreenProjector(viewport)
+      const boxes = new ScreenBoxes(base.length)
+      base.forEach((node, place) =>
+        boxes.set(place, nodeScreenBounds(node, project(node.position), zoom))
+      )
+      nodeBoxes.set(base, (known = { camera, boxes }))
+    }
+    this.sums ??= this.sumRows()
+    const { minX, minY, maxX, maxY } = this.envelope
+    const boxes = known.boxes!
+    const { sides } = boxes
+    const places: number[] = []
+    for (let place = 0, at = 0; place < base.length; place++, at += 4)
+      if (
+        sides[at] <= maxX &&
+        sides[at + 1] <= maxY &&
+        sides[at + 2] >= minX &&
+        sides[at + 3] >= minY &&
+        this.visitBox(boxes.at(place), this.isMarked) &&
+        !changed.has(place)
+      )
+        places.push(place)
+    if (changed.size === 0) return places
+    const project = createScreenProjector(viewport)
+    for (const [place, node] of changed)
+      if (this.touches(nodeScreenBounds(node, project(node.position), zoom)))
+        places.push(place)
+    return places.sort((a, b) => a - b)
   }
 
   /** A quick test that most items of a large graph fail. */
