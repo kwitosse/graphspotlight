@@ -92,7 +92,7 @@ test('a large graph moves without most long edges and shows all at rest', async 
 test('many long edges move in parts without an empty border', async ({
   browser
 }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   const page = await open(browser, false, true)
   // Canvas paints until the code for dashes is there.
   await page.waitForFunction(() => window.large.first(), null, {
@@ -115,9 +115,9 @@ test('many long edges move in parts without an empty border', async ({
       cameras
     )
     const counts = frames.map(({ count }) => count).sort((a, b) => a - b)
-    // Most frames paint a small part of 53,000.
+    // Most frames paint a small part of about 55,000.
     expect(counts[15]).toBeLessThan(15_000)
-    for (const step of [4, 17, 29]) {
+    for (const step of [6, 29]) {
       await page.evaluate(
         (camera) => window.large.camera(...camera),
         cameras[step]

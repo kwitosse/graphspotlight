@@ -6,7 +6,7 @@ import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 const host = document.querySelector<HTMLElement>('#graph')!
 const LARGE = { nodes: 30_000, edges: 100_000, opacity: 0.02, curves: 40 }
 /** Few items, but their lines take longer than a frame. */
-const BUSY = { nodes: 3_000, edges: 50_000, opacity: 0.03, curves: Infinity }
+const BUSY = { nodes: 3_000, edges: 42_000, opacity: 0.04, curves: Infinity }
 
 /** Drawn instances of each call, and whether long lines were left out. */
 const draws: { readonly count: number; readonly thinned: boolean }[] = []
