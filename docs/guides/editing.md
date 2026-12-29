@@ -9,10 +9,12 @@ Let people reconnect, create and delete edges between ports, with optional undo,
 clipboard and alignment tools. Use this when your graph is meant to be edited,
 not only viewed.
 
+To change the rows and columns of a diagram, see [lane tables](lane-tables.md).
+
 `@graphspotlight/editing` is an experimental opt-in package. The viewer stays the
 default: nothing becomes editable until you install the extension and enable
-it. It depends on `@graphspotlight/core`, `@graphspotlight/renderer` and
-`@graphspotlight/engine`.
+it. It depends on `@graphspotlight/core`, `@graphspotlight/renderer`,
+`@graphspotlight/engine` and `@graphspotlight/layouts`.
 
 [Try the edge editing example](../../vanilla/edge-editing/index.html).
 

@@ -1,8 +1,9 @@
-import type { GraphId, GraphNode } from '@graphspotlight/core'
+import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
 
 import type { GraphEngine } from './graph-engine.js'
 import type { GraphItem } from './graph-items.js'
 import type {
+  GraphConnection,
   GraphNoPathReason,
   GraphPath,
   GraphPathFinderTexts,
@@ -14,6 +15,8 @@ import { searchPaths, type FoundPath } from './path-search.js'
 const REFRESH_MS = 120
 /** Below this width, a path and its list go below each other. */
 const NARROW = 480
+/** Work for the best connection of several nodes, about 0.1 seconds. */
+const MAX_WORK = 10_000_000
 
 /** What the search has found. */
 type Outcome =
@@ -24,6 +27,7 @@ type Outcome =
       readonly fewest: number
     }
   | { readonly type: 'paths'; readonly paths: readonly FoundPath[] }
+  | { readonly type: 'connection'; readonly connection: GraphConnection }
 
 /** The part of the path finder that loads when it first opens. */
 export function createPathPanel<NodeData, EdgeData>(
@@ -66,9 +70,10 @@ export function createPathPanel<NodeData, EdgeData>(
   let options = host.options
   let part = host.part
   /** The end that the next click in the graph sets. */
-  let picking: 0 | 1 | null = null
+  let picking: number | null = null
   let outcome: Outcome = { type: 'choose' }
   let path: FoundPath | null = null
+  let connection: GraphConnection | null = null
   let reported = ''
   let framed = ''
   let drawn = ''
@@ -85,10 +90,16 @@ export function createPathPanel<NodeData, EdgeData>(
   swap.type = 'button'
   swap.addEventListener('click', () => {
     picking = null
-    const [source, target] = part.ends
-    host.change({ ends: [target, source], index: 0 })
+    host.change({ ends: [...part.ends].reverse(), index: 0 })
   })
   form.append(fieldList, swap)
+  const addButton = create(document, 'button')
+  addButton.type = 'button'
+  addButton.addEventListener('click', () => {
+    picking = part.ends.length
+    host.change({ ends: [...part.ends, null], index: 0 })
+    fields.at(-1)!.input.focus()
+  })
   const status = create(document, 'div', 'padding:4px 0;')
   status.setAttribute('role', 'status')
   const steps = create(document, 'div', 'display:flex;align-items:center;')
@@ -109,8 +120,10 @@ export function createPathPanel<NodeData, EdgeData>(
   steps.append(previous, place, next)
   const list = create(document, 'ol')
 
-  const fields = ([0, 1] as const).map((end) => {
-    const label = create(document, 'label', 'display:block;margin-top:4px;')
+  function addField(end: number) {
+    const row = create(document, 'div', 'display:flex;align-items:end;')
+    const label = create(document, 'label', 'flex:1;min-width:0;')
+    label.style.marginTop = '4px'
     const caption = create(document, 'span', 'display:block;opacity:0.75;')
     const box = create(document, 'div')
     const handle = attachSearch<NodeData, EdgeData>(
@@ -122,7 +135,7 @@ export function createPathPanel<NodeData, EdgeData>(
           if (item.type === 'node') take(end, item.node.id)
         },
         leave(input) {
-          if (input.value === '' && part.ends[end] !== null) take(end, null)
+          if (input.value === '' && part.ends[end] != null) take(end, null)
           else input.value = nameOf(part.ends[end])
           paintFields()
         }
@@ -133,10 +146,23 @@ export function createPathPanel<NodeData, EdgeData>(
       paintFields()
     })
     label.append(caption, box)
-    fieldList.append(label)
-    return { ...handle, caption, handle }
-  })
-  panel.append(header, form, status, steps, list)
+    row.append(label)
+    let removeButton: HTMLButtonElement | undefined
+    if (end > 1) {
+      removeButton = create(document, 'button', '', '×')
+      removeButton.type = 'button'
+      removeButton.addEventListener('click', () => {
+        picking = null
+        host.change({ ends: part.ends.filter((_, at) => at !== end), index: 0 })
+        addButton.focus()
+      })
+      row.append(removeButton)
+    }
+    fieldList.append(row)
+    return { ...handle, row, caption, handle, removeButton }
+  }
+  const fields = [addField(0), addField(1)]
+  panel.append(header, form, addButton, status, steps, list)
   element.append(panel)
 
   const texts = (): GraphPathFinderTexts => options.labels ?? {}
@@ -149,29 +175,36 @@ export function createPathPanel<NodeData, EdgeData>(
       engine.viewSnapshot().nodes.find((node) => node.key === key)
     )
   }
-  const nameOf = (id: GraphId | null) => {
-    if (id === null) return ''
+  const nameOf = (id: GraphId | null | undefined) => {
+    if (id == null) return ''
     const node = findNode(id)
     return node ? nodeName(node) : String(id)
   }
 
-  /** Sets one end, and asks for the other one if it is missing. */
-  function take(end: 0 | 1, id: GraphId | null): void {
-    const ends: [GraphId | null, GraphId | null] = [...part.ends]
+  /** Sets one end, and asks for the next one that is missing. */
+  function take(end: number, id: GraphId | null): void {
+    const ends = [...part.ends]
     ends[end] = id
-    const missing = ends.indexOf(null)
-    picking = missing < 0 ? null : (missing as 0 | 1)
+    picking = findMissing(ends)
     host.change({ ends, index: 0 })
   }
 
+  const findMissing = (ends: readonly (GraphId | null)[]) => {
+    const missing = ends.indexOf(null)
+    return missing < 0 ? null : missing
+  }
+
   function search(): Outcome {
-    const [source, target] = part.ends
+    const [source = null, target = null, ...others] = part.ends
     if (source === null || target === null) return { type: 'choose' }
+    const more = others.filter((id) => id !== null)
     const { grouping } = state.viewRuntime.getConfiguration()
     const keysOf = (id: GraphId) =>
       engine.store.getNode(id)
         ? [String(id)]
         : (groupMembers(grouping, String(id)) ?? [])
+    if (more.length > 0 && options.connect)
+      return connect([source, target, ...more], keysOf)
     const starts = keysOf(source)
     const ends = keysOf(target)
     if (
@@ -211,6 +244,60 @@ export function createPathPanel<NodeData, EdgeData>(
     return none('none')
   }
 
+  /** A small part of the visible graph that connects all chosen nodes. */
+  function connect(
+    chosen: readonly GraphId[],
+    keysOf: (id: GraphId) => readonly string[]
+  ): Outcome {
+    const { direction = 'both', weight } = options
+    const visible = visibleSource(engine, engine.viewSnapshot())
+    const nodes: GraphNode<NodeData>[] = [...visible.nodes]
+    const edges: GraphEdge<EdgeData>[] = [...visible.edges]
+    const known = new Set(nodes.map(({ key }) => key))
+    const own = new Set<GraphEdge<EdgeData>>()
+    // A closed group stands for its members, and a hidden node is alone.
+    for (const id of chosen) {
+      const key = String(id)
+      if (known.has(key)) continue
+      known.add(key)
+      nodes.push({ ...findNode(id), id, key } as GraphNode<NodeData>)
+      if (engine.store.getNode(id)) continue
+      for (const member of keysOf(id)) {
+        const edge = {
+          id: `${key}\0${member}`,
+          key: `${key}\0${member}`,
+          source: id,
+          target: member,
+          sourceKey: key,
+          targetKey: member,
+          directed: false
+        } as GraphEdge<EdgeData>
+        own.add(edge)
+        edges.push(edge)
+      }
+    }
+    const result = options.connect!(
+      { ...engine.snapshot(), nodes, edges },
+      chosen,
+      {
+        direction,
+        weight: (edge) => (own.has(edge) ? 0 : weight ? weight(edge) : 1),
+        maxSteps: MAX_WORK
+      }
+    )
+    if (!result) return { type: 'none', reason: 'none', fewest: 0 }
+    const { store } = engine
+    return {
+      type: 'connection',
+      connection: {
+        nodeIds: result.nodeIds.filter((id) => store.getNode(id)),
+        edgeIds: result.edgeIds.filter((id) => store.getEdge(id)),
+        weight: result.totalWeight,
+        parts: result.parts
+      }
+    }
+  }
+
   const toPath = ({ nodeKeys, steps, weight }: FoundPath): GraphPath => {
     const { store } = engine
     return {
@@ -238,13 +325,17 @@ export function createPathPanel<NodeData, EdgeData>(
     if (view.status === 'current') {
       const now = [
         view.snapshot,
-        ...part.ends,
+        options.connect,
         options.direction,
         options.weight,
         options.maxSteps,
-        options.maxPaths
+        options.maxPaths,
+        ...part.ends
       ]
-      if (now.some((value, index) => value !== searchedWith[index])) {
+      if (
+        now.length !== searchedWith.length ||
+        now.some((value, index) => value !== searchedWith[index])
+      ) {
         searchedWith = now
         searchedView = view.snapshot
         try {
@@ -259,6 +350,7 @@ export function createPathPanel<NodeData, EdgeData>(
     if (outcome.type === 'paths' && part.index >= outcome.paths.length)
       host.part = part = { ...part, index: 0 }
     path = outcome.type === 'paths' ? outcome.paths[part.index]! : null
+    connection = outcome.type === 'connection' ? outcome.connection : null
     draw()
     markPath()
     report(path)
@@ -268,7 +360,7 @@ export function createPathPanel<NodeData, EdgeData>(
   function show(): void {
     const { selectedNodeIds, selectedEdgeIds } = engine.getInteractionState()
     selected = selectedNodeIds
-    const [source, target] = part.ends
+    const [source = null, target = null] = part.ends
     // Most people have already clicked the node that they ask about.
     if (
       source === null &&
@@ -277,8 +369,7 @@ export function createPathPanel<NodeData, EdgeData>(
       selectedEdgeIds.length === 0
     )
       host.part = part = { ...part, ends: [selectedNodeIds[0]!, null] }
-    const missing = part.ends.indexOf(null)
-    picking = missing < 0 ? null : (missing as 0 | 1)
+    picking = findMissing(part.ends)
     drawn = ''
     panel.style.display = 'block'
     // Fits leave room for the panel.
@@ -292,7 +383,7 @@ export function createPathPanel<NodeData, EdgeData>(
     panel.style.display = 'none'
     state.covers.delete(getPanel)
     stopOpening?.()
-    path = null
+    path = connection = null
     framed = ''
     searchedWith = []
     outcome = { type: 'choose' }
@@ -300,13 +391,13 @@ export function createPathPanel<NodeData, EdgeData>(
   }
 
   function markPath(): void {
-    if (!path) {
+    if (!path && !connection) {
       // React removes the engine of a graph before the controls inside it.
       if (!state.destroyed) setClearItems(state, 'path', null)
       return
     }
-    const nodes = new Set(path.nodeKeys)
-    const edges = new Set(path.steps.flat())
+    const nodes = new Set(path?.nodeKeys ?? connection!.nodeIds.map(String))
+    const edges = new Set(path?.steps.flat() ?? connection!.edgeIds.map(String))
     setClearItems(
       state,
       'path',
@@ -315,21 +406,29 @@ export function createPathPanel<NodeData, EdgeData>(
   }
 
   function report(found: FoundPath | null): void {
-    const [sourceId, targetId] = part.isOpen ? part.ends : [null, null]
-    const now = JSON.stringify([sourceId, targetId, found])
+    const [sourceId = null, targetId = null, ...others] = part.isOpen
+      ? part.ends
+      : []
+    const moreIds = others.filter((id) => id !== null)
+    const now = JSON.stringify([sourceId, targetId, found, moreIds, connection])
     if (now === reported) return
     const isFirst = reported === '' && sourceId === null && targetId === null
     reported = now
     if (isFirst) return
-    options.onPathChange?.({ sourceId, targetId, path: found && toPath(found) })
+    options.onPathChange?.({
+      sourceId,
+      targetId,
+      path: found && toPath(found),
+      ...(moreIds.length > 0 && { moreIds, connection })
+    })
   }
 
   function showPath(): void {
-    const now = path ? JSON.stringify(path.nodeKeys) : ''
+    const now = JSON.stringify(path?.nodeKeys ?? connection?.nodeIds ?? '')
     if (now === framed) return
     framed = now
-    if (!path || options.fitToView === false || awaitsHostSize(state)) return
-    const { nodeIds } = toPath(path)
+    const nodeIds = path ? toPath(path).nodeIds : connection?.nodeIds
+    if (!nodeIds || options.fitToView === false || awaitsHostSize(state)) return
     void moveCamera(
       engine,
       engine.getFitViewport({ nodeIds, padding: 32 }),
@@ -362,12 +461,21 @@ export function createPathPanel<NodeData, EdgeData>(
       return texts().same ?? 'Choose two different nodes.'
     if (outcome.type === 'none')
       return noPathText(outcome.reason, outcome.fewest)
-    const { weight, steps } = path!
+    const weight = (path ?? connection)!.weight
+    const count = path?.steps.length ?? connection!.edgeIds.length
     const amount =
       options.weight &&
       (options.formatWeight?.(weight) ??
         weight.toLocaleString(undefined, { maximumFractionDigits: 2 }))
-    return [stepsText(steps.length), amount].filter(Boolean).join(' · ')
+    const text = [stepsText(count), amount].filter(Boolean).join(' · ')
+    const [first, ...apart] = connection?.parts ?? []
+    if (apart.length === 0) return text
+    const names = apart.flat().map(nameOf)
+    const start = nameOf(first![0])
+    return (
+      texts().apart?.(start, names) ??
+      `Nothing in view connects ${start} with ${names.join(', ')}.`
+    )
   }
 
   function paintFields(): void {
@@ -397,15 +505,25 @@ export function createPathPanel<NodeData, EdgeData>(
     const theme = engine.getTheme()
     const { width, height } = engine.getViewport()
     const { title = 'Find path', from = 'From', to = 'To' } = texts()
+    while (fields.length < part.ends.length)
+      fields.push(addField(fields.length))
+    while (fields.length > part.ends.length) {
+      const { handle, row } = fields.pop()!
+      handle()
+      row.remove()
+    }
+    const canAdd = options.connect !== undefined && !part.ends.includes(null)
     const groups = readGroups()
     const names = part.ends.map(nameOf)
     const text = statusText()
-    const rows = (path?.nodeKeys ?? []).map((key, index) => ({
-      key,
-      name: nameOf(key),
-      group: groups.get(key),
-      edge: index === 0 ? '' : edgeText(path!.steps[index - 1]!)
-    }))
+    const rows = path
+      ? path.nodeKeys.map((key, index) => ({
+          key,
+          name: nameOf(key),
+          group: groups.get(key),
+          above: index === 0 ? '' : `↓ ${edgeText(path!.steps[index - 1]!)}`
+        }))
+      : connectionRows(groups)
     const count = outcome.type === 'paths' ? outcome.paths.length : 0
     const signature = JSON.stringify([
       theme,
@@ -416,6 +534,7 @@ export function createPathPanel<NodeData, EdgeData>(
       rows,
       part.index,
       count,
+      canAdd,
       Object.entries(texts()).map(String)
     ])
     paintFields()
@@ -431,7 +550,7 @@ export function createPathPanel<NodeData, EdgeData>(
     sizeCloseButton(closeButton)
     const { noResults, hidden, results } = texts()
     fields.forEach(({ handle, input, caption }, end) => {
-      const label = end === 0 ? from : to
+      const label = end === 0 ? from : end === 1 ? to : `${to} ${end}`
       caption.textContent = label
       handle.update({ labels: { search: label, noResults, hidden, results } })
       input.placeholder = ''
@@ -440,7 +559,19 @@ export function createPathPanel<NodeData, EdgeData>(
     })
     paintFields()
     const size = rowHeight()
+    addButton.textContent = `+ ${texts().add ?? 'Add a node'}`
+    addButton.style.cssText = `${ROW_STYLE}display:${canAdd ? 'flex' : 'none'};width:auto;min-height:${size}px;margin:4px -8px 0;padding:0 8px;`
     for (const [button, name] of [
+      ...fields.flatMap(({ removeButton, caption }) =>
+        removeButton
+          ? [
+              [
+                removeButton,
+                `${texts().remove ?? 'Remove'}: ${caption.textContent}`
+              ] as const
+            ]
+          : []
+      ),
       [swap, texts().swap ?? 'Swap'],
       [previous, texts().previous ?? 'Previous path'],
       [next, texts().next ?? 'Next path']
@@ -448,6 +579,7 @@ export function createPathPanel<NodeData, EdgeData>(
       button.style.cssText = `${ROW_STYLE}flex:none;justify-content:center;width:${size}px;height:${size}px;padding:0;font-size:16px;`
       nameCloseButton(button, name)
     }
+    if (fields.length > 2) swap.style.display = 'none'
     swap.style.alignSelf = 'center'
     swap.style.marginRight = '-8px'
     if (status.textContent !== text) status.textContent = text
@@ -477,6 +609,22 @@ export function createPathPanel<NodeData, EdgeData>(
     style.maxHeight = `${area.height * 0.4}px`
   }
 
+  /** The chosen nodes first, then those between them. */
+  function connectionRows(groups: ReadonlyMap<string, string>) {
+    const chosen = part.ends.flatMap((id) =>
+      id !== null && engine.store.getNode(id) ? [String(id)] : []
+    )
+    const between = (connection?.nodeIds ?? [])
+      .map(String)
+      .filter((key) => !chosen.includes(key))
+    return (connection ? [...chosen, ...between] : []).map((key) => ({
+      key,
+      name: nameOf(key),
+      group: groups.get(key),
+      above: key === between[0] ? (texts().between ?? 'In between') : ''
+    }))
+  }
+
   /** The names of the edges in one step. */
   function edgeText(keys: readonly string[]): string {
     const labels = new Set(
@@ -491,22 +639,22 @@ export function createPathPanel<NodeData, EdgeData>(
       readonly key: string
       readonly name: string
       readonly group: string | undefined
-      readonly edge: string
+      readonly above: string
     }[]
   ): void {
     const { activeElement } = panel.getRootNode() as Document | ShadowRoot
     const hadFocus = list.contains(activeElement)
     list.style.cssText = `display:${rows.length > 0 ? 'block' : 'none'};list-style:none;margin:0 -8px;padding:0;`
     list.replaceChildren(
-      ...rows.map(({ key, name, group, edge }, index) => {
+      ...rows.map(({ key, name, group, above }) => {
         const entry = create(document, 'li')
-        if (index > 0)
+        if (above)
           entry.append(
             create(
               document,
               'div',
               'padding:0 8px 0 14px;opacity:0.75;font-size:12px;',
-              `↓ ${edge}`
+              above
             )
           )
         const row = create(document, 'button', ROW_STYLE)

@@ -5,6 +5,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { createQueue } from './queue.js'
 import { readTopology } from './topology.js'
 import type { TraversalPath } from './neighborhood.js'
 
@@ -82,42 +83,9 @@ export function weightedShortestPath<N = unknown, E = unknown>(
   const parentNodes = new Int32Array(size)
   const parentEdges = new Int32Array(size)
   const overflowTargets = new Set<number>()
-  const heap: { node: number; cost: number; order: number }[] = []
-  let sequence = 0
-  const less = (a: (typeof heap)[number], b: (typeof heap)[number]) =>
-    a.cost < b.cost || (a.cost === b.cost && a.order < b.order)
-  const push = (node: number, cost: number) => {
-    const entry = { node, cost, order: sequence++ }
-    heap.push(entry)
-    let i = heap.length - 1
-    while (i > 0) {
-      const parent = (i - 1) >> 1
-      if (!less(entry, heap[parent])) break
-      heap[i] = heap[parent]
-      i = parent
-    }
-    heap[i] = entry
-  }
-  const pop = () => {
-    const first = heap[0],
-      last = heap.pop()!
-    if (heap.length) {
-      let i = 0
-      while (i * 2 + 1 < heap.length) {
-        let child = i * 2 + 1
-        if (child + 1 < heap.length && less(heap[child + 1], heap[child]))
-          child++
-        if (!less(heap[child], last)) break
-        heap[i] = heap[child]
-        i = child
-      }
-      heap[i] = last
-    }
-    return first
-  }
-  push(source, 0)
-  while (heap.length) {
-    const current = pop()
+  const queue = createQueue()
+  queue.push(source, 0)
+  for (let current; (current = queue.pop());) {
     if (current.cost !== distances[current.node]) continue
     if (current.node === target) {
       const nodeIds: GraphId[] = [],
@@ -146,7 +114,7 @@ export function weightedShortestPath<N = unknown, E = unknown>(
       distances[next] = cost
       parentNodes[next] = current.node
       parentEdges[next] = edges[i]
-      push(next, cost)
+      queue.push(next, cost)
     }
   }
   // Ignore irrelevant overflow branches; distinguish overflow-only routes from

@@ -492,6 +492,7 @@ export interface GraphPathFinderRef {
   open(ends?: {
     readonly sourceId?: GraphId | null
     readonly targetId?: GraphId | null
+    readonly moreIds?: readonly GraphId[]
   }): void
   close(): void
 }

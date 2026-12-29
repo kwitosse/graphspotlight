@@ -3,6 +3,7 @@ import * as React from 'react'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { connectNodes } from '@graphspotlight/analytics'
 import type { RawGraph } from '@graphspotlight/core'
 import {
   attachGraphPathFinder,
@@ -252,6 +253,76 @@ describe('attachGraphPathFinder', () => {
     expect(reasons.at(-1)).toBe('hidden')
     finder.open({ sourceId: 'db' })
     expect(statuses()[0]).toBe('Choose two different nodes.')
+  })
+
+  it('connects more than two nodes', async () => {
+    await attach({ sourceId: 'web', targetId: 'db' })
+    expect(button('+ Add a node').style.display).toBe('none')
+    finder.update({
+      sourceId: 'web',
+      targetId: 'db',
+      connect: connectNodes,
+      onPathChange: (change) => changes.push(change)
+    })
+    button('+ Add a node').click()
+    // The path stays while people look for the next node.
+    expect(rows()).toEqual(['web', 'api', 'db'])
+    expect(fields()).toEqual(['web', 'db', ''])
+    await select('queue')
+    expect(fields()).toEqual(['web', 'db', 'queue'])
+    expect(changes.at(-1)).toEqual({
+      sourceId: 'web',
+      targetId: 'db',
+      moreIds: ['queue'],
+      path: null,
+      connection: {
+        nodeIds: ['web', 'api', 'db', 'queue'],
+        edgeIds: ['web-api', 'api-db', 'queue-db'],
+        weight: 3,
+        parts: [['web', 'db', 'queue']]
+      }
+    })
+    expect(statuses()).toEqual(['3 steps', ''])
+    // The chosen ones come first.
+    expect(rows()).toEqual(['web', 'db', 'queue', 'api'])
+    expect(all('ol')[0]!.textContent).toBe('webdbqueueIn betweenapi')
+    expect(clear()).toBe('web api db queue web-api api-db queue-db')
+    button('+ Add a node').click()
+    await select('lonely')
+    expect(statuses()[0]).toBe('Nothing in view connects web with lonely.')
+    expect(clear()).toContain('lonely')
+    button('Remove: To 3').click()
+    button('Remove: To 2').click()
+    expect(fields()).toEqual(['web', 'db'])
+    expect(last()?.nodeIds).toEqual(['web', 'api', 'db'])
+    expect(changes.at(-1)).not.toHaveProperty('connection')
+  })
+
+  it('takes more nodes from the app, and closed groups', async () => {
+    engine.setViewGroups({
+      groups: [{ id: 'store', label: 'Store', nodeIds: ['queue', 'db'] }],
+      collapsedGroupIds: ['store']
+    })
+    engine.render()
+    const store = engine
+      .viewSnapshot()
+      .nodes.find(({ label }) => label === 'Store')!
+    await attach({
+      sourceId: 'api',
+      targetId: 'cache',
+      moreIds: [store.id],
+      connect: connectNodes,
+      weight: ({ data }) => data!.milliseconds
+    })
+    // It enters the group at two members, which counts as one place.
+    expect(changes.at(-1)?.connection).toMatchObject({
+      nodeIds: ['api', 'db', 'cache', 'queue'],
+      edgeIds: ['api-db', 'cache-queue'],
+      weight: 52
+    })
+    expect(fields()).toEqual(['api', 'cache', 'Store'])
+    finder.open({ moreIds: [] })
+    expect(changes.at(-1)).not.toHaveProperty('connection')
   })
 
   it('ends with the panel', async () => {

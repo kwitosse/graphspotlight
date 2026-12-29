@@ -1,3 +1,4 @@
+import { connectNodes } from '@graphspotlight/analytics'
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
@@ -594,11 +595,20 @@ export const connectedGraph = (onready: GraphProps['onready']): GraphProps => ({
 export const pathFinder = (report: Report): GraphPathFinderProps => ({
   position: 'top-left',
   openGroups: true,
+  connect: connectNodes,
   labels: { title: 'How are they connected?' },
-  onpathChange: ({ path }) => report(path?.nodeIds.join(' > ') ?? 'None')
+  onpathChange: ({ path, connection }) =>
+    report((path ?? connection)?.nodeIds.join(' > ') ?? 'None')
 })
 export const findPayments = (finder: GraphPathFinderExports) =>
   finder.open({ sourceId: 'web', targetId: 'payments-db' })
+/** What connects more than two of them. */
+export const findDatabases = (finder: GraphPathFinderExports) =>
+  finder.open({
+    sourceId: 'web',
+    targetId: 'orders-db',
+    moreIds: ['payments-db']
+  })
 export const closePath = (finder: GraphPathFinderExports) => finder.close()
 export const steps = (report: Report): GraphHistoryProps => ({
   position: 'top',

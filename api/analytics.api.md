@@ -76,6 +76,19 @@ interface AnalysisStyles {
     readonly legend: readonly AnalysisLegendEntry[];
 }
 
+// BackboneOptions
+interface BackboneOptions<EdgeData = unknown> {
+    readonly maxEdges?: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}
+
+// BackboneResult
+interface BackboneResult {
+    readonly keptEdgeIds: readonly GraphId[];
+    readonly hiddenEdgeIds: readonly GraphId[];
+    readonly graphVersion: number;
+}
+
 // BetweennessEstimateOptions
 interface BetweennessEstimateOptions {
     readonly direction?: TraversalDirection;
@@ -164,6 +177,23 @@ interface CommunityResult {
     readonly converged: boolean;
     readonly status: AnalysisStatus;
     readonly seed: number;
+}
+
+// ConnectNodesOptions
+interface ConnectNodesOptions<EdgeData = unknown> {
+    readonly direction?: TraversalDirection;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+    readonly edgeFilter?: (edge: GraphEdge<EdgeData>) => boolean;
+    readonly maxSteps?: number;
+}
+
+// ConnectNodesResult
+interface ConnectNodesResult {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly totalWeight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly isBest: boolean;
 }
 
 // CriticalPathNodeTiming
@@ -880,6 +910,9 @@ function analyzeWhatIf<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, sce
 // breadthFirstTraversal
 function breadthFirstTraversal<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>, startNodeId: GraphId, options?: TraversalOptions): readonly GraphId[];
 
+// connectNodes
+function connectNodes<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, nodeIds: readonly GraphId[], options?: ConnectNodesOptions<E>): ConnectNodesResult | null;
+
 // createAnalysisStyles
 function createAnalysisStyles(options: AnalysisStyleOptions): AnalysisStyles;
 
@@ -911,6 +944,9 @@ function estimateBetweenness(graph: GraphSnapshot, options?: BetweennessEstimate
 
 // estimateEdgeBetweenness
 function estimateEdgeBetweenness(graph: GraphSnapshot, options?: BetweennessEstimateOptions): EdgeBetweennessEstimateResult;
+
+// findBackbone
+function findBackbone<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, options?: BackboneOptions<E>): BackboneResult;
 
 // findPaths
 function findPaths<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, sourceId: GraphId, targetId: GraphId, options?: FindPathsOptions<E>): FindPathsResult | null;

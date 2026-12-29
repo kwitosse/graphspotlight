@@ -615,6 +615,7 @@ export interface GraphPathFinderExpose {
   open(ends?: {
     readonly sourceId?: GraphId | null
     readonly targetId?: GraphId | null
+    readonly moreIds?: readonly GraphId[]
   }): void
   close(): void
 }
@@ -639,6 +640,10 @@ export const GraphPathFinder = /* @__PURE__ */ defineComponent({
     sourceId: { type: [String, Number, null] as PropType<GraphId | null> },
     /** The end, like `sourceId`. */
     targetId: { type: [String, Number, null] as PropType<GraphId | null> },
+    /** More nodes to connect with these two. Needs `connect`. */
+    moreIds: { type: Array as PropType<readonly GraphId[]> },
+    /** `connectNodes` of `@graphspotlight/analytics`, for more than two nodes. */
+    connect: { type: Function as PropType<PathOptions['connect']> },
     /**
      * `out` follows the edges in their direction, `in` against it. Edges without a
      * direction count both ways. Defaults to `both`.
@@ -678,6 +683,8 @@ export const GraphPathFinder = /* @__PURE__ */ defineComponent({
       () => ({
         sourceId: props.sourceId,
         targetId: props.targetId,
+        moreIds: props.moreIds,
+        connect: props.connect,
         direction: props.direction,
         weight: props.weight,
         formatWeight: props.formatWeight,

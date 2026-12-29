@@ -1,3 +1,4 @@
+import { connectNodes } from '@graphspotlight/analytics'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import {
   Graph,
@@ -60,7 +61,7 @@ export function CallPaths() {
   const [direction, setDirection] = useState<GraphNeighborhoodDirection>('out')
   const [fastest, setFastest] = useState(false)
   const [maxSteps, setMaxSteps] = useState(8)
-  const [path, setPath] = useState<GraphPath | null>(null)
+  const [nodeIds, setNodeIds] = useState<GraphPath['nodeIds'] | null>(null)
 
   return (
     <>
@@ -80,6 +81,18 @@ export function CallPaths() {
           }
         >
           From the website to the ledger
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            finder.current?.open({
+              sourceId: 'Website',
+              targetId: 'Search',
+              moreIds: ['Stock']
+            })
+          }
+        >
+          What connects three services?
         </button>
         <label>
           <input
@@ -128,12 +141,15 @@ export function CallPaths() {
           formatWeight={inMilliseconds}
           maxSteps={maxSteps}
           openGroups
-          onPathChange={(change) => setPath(change.path)}
+          connect={connectNodes}
+          onPathChange={({ path, connection }) =>
+            setNodeIds((path ?? connection)?.nodeIds ?? null)
+          }
         />
         <GraphControls />
       </Graph>
       <output aria-label="Path">
-        {path ? path.nodeIds.join(' > ') : 'No path in the graph yet.'}
+        {nodeIds?.join(' > ') ?? 'No path in the graph yet.'}
       </output>
     </>
   )

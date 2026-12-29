@@ -650,6 +650,10 @@ export class GraphPathFinderComponent {
   readonly sourceId = input<GraphId | null>()
   /** The end, like `sourceId`. */
   readonly targetId = input<GraphId | null>()
+  /** More nodes to connect with these two. Needs `connect`. */
+  readonly moreIds = input<readonly GraphId[]>()
+  /** `connectNodes` of `@graphspotlight/analytics`, for more than two nodes. */
+  readonly connect = input<PathOptions['connect']>()
   /**
    * `out` follows the edges in their direction, `in` against it. Edges without a
    * direction count both ways. Defaults to `both`.
@@ -688,6 +692,8 @@ export class GraphPathFinderComponent {
     () => ({
       sourceId: this.sourceId(),
       targetId: this.targetId(),
+      moreIds: this.moreIds(),
+      connect: this.connect(),
       direction: this.direction(),
       weight: this.weight(),
       formatWeight: this.formatWeight(),
@@ -707,6 +713,7 @@ export class GraphPathFinderComponent {
   open(ends?: {
     readonly sourceId?: GraphId | null
     readonly targetId?: GraphId | null
+    readonly moreIds?: readonly GraphId[]
   }): void {
     this.handle()?.open(ends)
   }

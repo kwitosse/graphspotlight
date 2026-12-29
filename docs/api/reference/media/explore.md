@@ -15,7 +15,7 @@ you need:
 | `GraphFilter`       | Switch values in your data off, or keep a range of numbers |
 | `GraphStylePicker`  | Choose what colors and sizes show, with a legend           |
 | `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all   |
-| `GraphPathFinder`   | Pick two nodes and see how they are connected              |
+| `GraphPathFinder`   | Pick two or more nodes and see how they are connected      |
 | `GraphHistory`      | Go back and forward through everything they did            |
 | `GraphDescription`  | Read the graph in a few sentences                          |
 | `GraphTable`        | Sort, compare and copy nodes and edges next to the graph   |
@@ -414,6 +414,8 @@ group. With `openGroups`, a press on the node opens the group.
 | Option                 | What it does                                                          |
 | ---------------------- | --------------------------------------------------------------------- |
 | `sourceId`, `targetId` | The two ends. A new value opens the panel.                            |
+| `connect`              | Lets people pick more than two nodes. Pass `connectNodes`, see below. |
+| `moreIds`              | More nodes to connect with the two ends                               |
 | `direction`            | `out` follows the arrows, `in` goes against them. Defaults to `both`. |
 | `weight`               | What an edge costs, a number from 0. The least sum then wins.         |
 | `formatWeight`         | Text for the sum, such as `12 ms`                                     |
@@ -432,7 +434,48 @@ page, so in graphs with 100,000 nodes it can take one or two seconds.
 <a href="../../storybook/?path=/story/react-building-blocks--find-path" target="_self">Try
 it in Storybook</a>.
 
-For paths without a panel, use `findPaths` of the [analysis](./analytics.md) package.
+### Connect more than two nodes
+
+How are five people connected? Pass `connectNodes` of the analysis package, and the
+panel gets a button "Add a node":
+
+```tsx
+import { connectNodes } from '@graphspotlight/analytics'
+import { Graph, GraphPathFinder } from '@graphspotlight/react'
+
+const graph = {
+  nodes: ['Ada', 'Ben', 'Cleo', 'Dan', 'Eva'].map((id) => ({ id, label: id })),
+  edges: [
+    { id: 'a', source: 'Ada', target: 'Dan' },
+    { id: 'b', source: 'Ben', target: 'Dan' },
+    { id: 'c', source: 'Cleo', target: 'Dan' },
+    { id: 'd', source: 'Ada', target: 'Eva' }
+  ]
+}
+
+export function CommonContact() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphPathFinder
+        connect={connectNodes}
+        sourceId="Ada"
+        targetId="Ben"
+        moreIds={['Cleo']}
+      />
+    </Graph>
+  )
+}
+```
+
+With more than two nodes, the panel shows a small set of edges that connects them all.
+The chosen nodes come first in the list, then those in between. If nothing in view
+connects some of them, the panel names them. With `direction="out"`, the edges lead from
+the first node to all others. `maxSteps` and `maxPaths` only count for two nodes.
+`onPathChange` then also reports `moreIds` and
+`connection: { nodeIds, edgeIds, weight, parts }`, and `path` is null.
+
+For paths without a panel, use `findPaths` or `connectNodes` of the
+[analysis](./analytics.md) package.
 
 ## Jump along a line
 
