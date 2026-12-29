@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a table, a filter for values and number ranges, hidden nodes with undo, colors by data, details, paths, a history and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a table, a filter for values and number ranges, hidden nodes with undo, colors by data, details, paths, version changes, a history and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -19,6 +19,7 @@ you need:
 | `GraphHistory`      | Go back and forward through everything they did            |
 | `GraphDescription`  | Read the graph in a few sentences                          |
 | `GraphTable`        | Sort, compare and copy nodes and edges next to the graph   |
+| `GraphChanges`      | See what is new, gone and different since an older version |
 | `GraphDetails`      | Read the data and the neighbors of the selected node       |
 | `GraphPopover`      | Read or use your own content right at a node or edge       |
 | `GraphContextMenu`  | Open your entries with a right click or a long press       |
@@ -769,6 +770,94 @@ show more than about 300,000 rows.
 <a href="../../storybook/?path=/story/react-building-blocks--table" target="_self">Try
 the table in Storybook</a>.
 
+## Changes between two versions
+
+`GraphChanges` shows people what is different from an earlier version, for example since
+the last release. Pass that version as `before`. The graph itself is the later one:
+
+```tsx
+import { Graph, GraphChanges } from '@graphspotlight/react'
+
+const january = {
+  nodes: [
+    { id: 'shop', label: 'Shop', data: { servers: 2 } },
+    { id: 'mail', label: 'Mail', data: { servers: 1 } }
+  ],
+  edges: [{ id: 'shop-mail', source: 'shop', target: 'mail' }]
+}
+const april = {
+  nodes: [
+    { id: 'shop', label: 'Shop', data: { servers: 5 } },
+    { id: 'queue', label: 'Queue', data: { servers: 1 } }
+  ],
+  edges: [{ id: 'shop-queue', source: 'shop', target: 'queue' }]
+}
+
+export function SinceJanuary() {
+  return (
+    <Graph graph={april} style={{ height: 480 }}>
+      <GraphChanges before={january} />
+    </Graph>
+  )
+}
+```
+
+New items are green with a plus, removed ones red with a minus, and changed ones amber
+with a ≠. Removed edges are dashed. Everything else fades.
+
+- Removed nodes appear pale at their old place, or near their former neighbors when the
+  graph has a new arrangement. They are only in the picture. Your data, layouts, search
+  and saved views do not contain them.
+- The arrows go from change to change, and the camera follows when one is out of sight.
+  For a changed item, the panel names each field with its old and its new value.
+- **Before**, **Both** and **After** switch between the versions. Every node keeps its
+  place. **Before** shows the old names and the old styles from your rules.
+- A press on **Changes** opens the list of all changes. There, people can also show or
+  hide what is unchanged.
+- A closed group shows how many changes are inside. A press on one in the list leads to
+  the group, and with `openGroups` it opens.
+- A filter hides removed items, too. The panel says when a change is hidden.
+- Exported pictures show the marks as well.
+
+The IDs of nodes and edges connect the two versions. Edges without an ID are compared by
+their ends. For the earlier version, you can also keep a snapshot of the graph:
+
+```ts
+const before = engine.snapshot()
+```
+
+Keep the same object for the same version, because a new one compares again. By default,
+everything in `data` and `attributes` counts, and places never do. Choose the fields
+yourself to leave out what changes all the time:
+
+```tsx
+import type { GraphItem } from '@graphspotlight/react'
+
+interface Service {
+  servers: number
+  importedAt?: string
+}
+
+const fields = (item: GraphItem<Service>) =>
+  item.type === 'node' ? { servers: item.node.data?.servers } : null
+```
+
+| Option             | What it does                                                           |
+| ------------------ | ---------------------------------------------------------------------- |
+| `fields`           | The values to compare and to show. Define it outside of the component. |
+| `formatValue`      | Your own text for a value, for example a date or a price               |
+| `defaultVersion`   | `before`, `both` or `after`. Defaults to `both`.                       |
+| `defaultUnchanged` | `show`, `fade` or `hide` for everything unchanged. Defaults to `fade`. |
+| `openGroups`       | Going to a node opens the closed groups around it. Off by default.     |
+| `defaultOpen`      | Shows the list from the start                                          |
+| `labels`           | Translates the texts                                                   |
+
+`onChangesChange` reports the IDs of all differences. A ref has `next()`, `previous()` and
+`setVersion()` for your own buttons. To compare in your own code without a picture, use
+[`compareGraphSnapshots`](../concepts/version-comparison.md).
+<a href="../../storybook/?path=/story/react-building-blocks--changes" target="_self">Try
+it in Storybook</a>.
+
 ## Details
 
 The panel opens when one node or edge is selected and closes with the selection.
@@ -908,7 +997,7 @@ it with 3,000 nodes</a>.
 ## Place them yourself
 
 `GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphHiddenNote`, `GraphPathFinder`,
-`GraphHistory` and `GraphDescription` take a corner as
+`GraphHistory`, `GraphChanges` and `GraphDescription` take a corner as
 `position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
 the style `{ zIndex: 102 }`, so that an open list covers the details.
@@ -922,6 +1011,7 @@ an adapted example</a>.
 
 ```ts
 import {
+  attachGraphChanges,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
@@ -945,6 +1035,7 @@ const noteElement = document.querySelector<HTMLElement>('#note')!
 const pickerElement = document.querySelector<HTMLElement>('#picker')!
 const pathElement = document.querySelector<HTMLElement>('#path')!
 const tableElement = document.querySelector<HTMLElement>('#table')!
+const changesElement = document.querySelector<HTMLElement>('#changes')!
 const historyElement = document.querySelector<HTMLElement>('#history')!
 
 const removeSearch = attachGraphSearch(searchElement, engine)
@@ -959,6 +1050,8 @@ attachGraphStylePicker(pickerElement, engine, {
 attachGraphPathFinder(pathElement, engine)
 attachGraphHistory(historyElement, engine)
 attachGraphTable(tableElement, engine)
+// Everything that changes from now on.
+attachGraphChanges(changesElement, engine, { before: engine.snapshot() })
 // Without an element, only screen readers get the text.
 attachGraphDescription(null, engine)
 attachGraphContextMenu(engine, { items: () => [] })

@@ -29,6 +29,7 @@ import {
   GraphNeighborhoodComponent,
   GraphNodeDirective,
   GraphPanelComponent,
+  GraphChangesComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphRowDirective,
@@ -586,6 +587,18 @@ class Example {
       ({ nodeCount }: { nodeCount: number }) => `${nodeCount} services in words`
     )
 
+    // Without an earlier version, it stays away.
+    const versions = outlet.createComponent(GraphChangesComponent)
+    versions.setInput('engine', engine)
+    versions.setInput('before', null)
+    versions.setInput('defaultVersion', 'after')
+    versions.setInput('defaultUnchanged', 'hide')
+    versions.setInput('openGroups', true)
+    versions.setInput('defaultOpen', true)
+    versions.setInput('fields', () => null)
+    versions.setInput('formatValue', String)
+    versions.setInput('labels', { title: 'Changed services' })
+
     const table = outlet.createComponent(GraphTableComponent)
     table.setInput('engine', engine)
     table.setInput('nodeColumns', [
@@ -599,6 +612,7 @@ class Example {
     table.setInput('fileName', 'services.csv')
     table.setInput('labels', { nodes: 'All services' })
 
+    const { instance: compared } = versions
     const { instance: way } = finder
     const { instance: rows } = table
     const { instance: past } = history
@@ -642,6 +656,13 @@ class Example {
     focus.focusChange.subscribe(({ nodeId }) =>
       this.explored.set(`Focus on ${nodeId ?? 'nothing'}`)
     )
+    // Nothing to compare, so these change nothing that people see.
+    compared.changesChange.subscribe((changes) =>
+      this.explored.set(changes ? 'Changes found' : 'Nothing to compare')
+    )
+    compared.next()
+    compared.previous()
+    compared.setVersion('after')
     // Closed again at once, because this page shows only that it is there.
     way.open({ sourceId: null, targetId: null, moreIds: [] })
     way.close()
@@ -663,6 +684,7 @@ class Example {
           text.engine() === engine &&
           paper.engine() === engine &&
           rows.engine() === engine &&
+          compared.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -711,6 +733,12 @@ class Example {
           `${past.maxSteps()} steps of ${past.parts()?.join(' and ')}, ${past.defaultState()?.steps.length} stored`,
         !past.back() && !past.forward() && 'nothing to go back to',
         text.text() && `description at ${text.position()}`,
+        compared.before() === null &&
+          compared.defaultOpen() &&
+          compared.openGroups() &&
+          compared.fields() &&
+          compared.formatValue() === String &&
+          `${compared.labels()?.title} at ${compared.position()}, ${compared.defaultVersion()}, ${compared.defaultUnchanged()} the rest`,
         rows.nodeColumns() &&
           rows.edgeColumns() === false &&
           !rows.openGroups() &&
@@ -765,6 +793,7 @@ class Example {
       () => new GraphPathFinderComponent(),
       () => new GraphHistoryComponent(),
       () => new GraphDescriptionComponent(),
+      () => new GraphChangesComponent(),
       () => new GraphTableComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
@@ -813,6 +842,8 @@ class Example {
       'ɵfac' in GraphHistoryComponent && GraphHistoryComponent.ɵfac,
       'ɵcmp' in GraphDescriptionComponent && GraphDescriptionComponent.ɵcmp,
       'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac,
+      'ɵcmp' in GraphChangesComponent && GraphChangesComponent.ɵcmp,
+      'ɵfac' in GraphChangesComponent && GraphChangesComponent.ɵfac,
       'ɵcmp' in GraphTableComponent && GraphTableComponent.ɵcmp,
       'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,

@@ -389,6 +389,138 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
 
+// GraphChangeKind
+type GraphChangeKind = 'added' | 'changed' | 'removed';
+
+// GraphChangeSet
+interface GraphChangeSet {
+    readonly addedNodeIds: readonly GraphId[];
+    readonly removedNodeIds: readonly GraphId[];
+    readonly changedNodeIds: readonly GraphId[];
+    readonly addedEdgeIds: readonly GraphId[];
+    readonly removedEdgeIds: readonly GraphId[];
+    readonly changedEdgeIds: readonly GraphId[];
+}
+
+// GraphChanges @experimental
+const GraphChanges: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    before: {
+        default: undefined;
+        type: PropType<ChangesOptions["before"]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultUnchanged: {
+        type: PropType<ChangesOptions["defaultUnchanged"]>;
+    };
+    defaultVersion: {
+        type: PropType<GraphChangesVersion>;
+    };
+    fields: {
+        type: PropType<ChangesOptions["fields"]>;
+    };
+    formatValue: {
+        type: PropType<ChangesOptions["formatValue"]>;
+    };
+    labels: {
+        type: PropType<GraphChangesTexts>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    changesChange: (_changes: GraphChangeSet | null) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    before: {
+        default: undefined;
+        type: PropType<ChangesOptions["before"]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultUnchanged: {
+        type: PropType<ChangesOptions["defaultUnchanged"]>;
+    };
+    defaultVersion: {
+        type: PropType<GraphChangesVersion>;
+    };
+    fields: {
+        type: PropType<ChangesOptions["fields"]>;
+    };
+    formatValue: {
+        type: PropType<ChangesOptions["formatValue"]>;
+    };
+    labels: {
+        type: PropType<GraphChangesTexts>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onChangesChange?: ((_changes: GraphChangeSet | null) => any) | undefined;
+}>, {
+    before: import("@graphspotlight/core").GraphSnapshot<any, any> | import("@graphspotlight/core").RawGraphInput<any, any> | null | undefined;
+    defaultOpen: boolean;
+    openGroups: boolean;
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphChangesExpose @experimental
+interface GraphChangesExpose {
+    next(): void;
+    previous(): void;
+    setVersion(version: GraphChangesVersion): void;
+}
+
+// GraphChangesTexts
+interface GraphChangesTexts {
+    readonly title?: string;
+    readonly version?: string;
+    readonly before?: string;
+    readonly both?: string;
+    readonly after?: string;
+    readonly added?: string;
+    readonly removed?: string;
+    readonly changed?: string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly count?: (count: number) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly noChanges?: string;
+    readonly unchanged?: string;
+    readonly show?: string;
+    readonly fade?: string;
+    readonly hide?: string;
+    readonly more?: string;
+    readonly hidden?: string;
+    readonly none?: string;
+    readonly field?: (name: string) => string;
+}
+
+// GraphChangesVersion
+type GraphChangesVersion = 'after' | 'before' | 'both';
+
 // GraphConnectNodes
 type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
     readonly direction: GraphNeighborhoodDirection;
@@ -932,7 +1064,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'changes' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -2255,6 +2387,9 @@ function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
 ## Used by the exports, but not exported
 
 ```ts
+// ChangesOptions
+type ChangesOptions = GraphChangesOptions<any, any>;
+
 // FilterOptions
 type FilterOptions = GraphFilterOptions<any, any>;
 

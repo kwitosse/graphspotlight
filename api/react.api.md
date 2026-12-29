@@ -22,6 +22,65 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly reveal?: boolean;
 }
 
+// GraphChangeKind
+type GraphChangeKind = 'added' | 'changed' | 'removed';
+
+// GraphChangeSet
+interface GraphChangeSet {
+    readonly addedNodeIds: readonly GraphId[];
+    readonly removedNodeIds: readonly GraphId[];
+    readonly changedNodeIds: readonly GraphId[];
+    readonly addedEdgeIds: readonly GraphId[];
+    readonly removedEdgeIds: readonly GraphId[];
+    readonly changedEdgeIds: readonly GraphId[];
+}
+
+// GraphChanges
+const GraphChanges: GraphChangesComponent;
+
+// GraphChangesProps
+interface GraphChangesProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphChangesOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphChangesRef
+interface GraphChangesRef {
+    next(): void;
+    previous(): void;
+    setVersion(version: GraphChangesVersion): void;
+}
+
+// GraphChangesTexts
+interface GraphChangesTexts {
+    readonly title?: string;
+    readonly version?: string;
+    readonly before?: string;
+    readonly both?: string;
+    readonly after?: string;
+    readonly added?: string;
+    readonly removed?: string;
+    readonly changed?: string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly count?: (count: number) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly noChanges?: string;
+    readonly unchanged?: string;
+    readonly show?: string;
+    readonly fade?: string;
+    readonly hide?: string;
+    readonly more?: string;
+    readonly hidden?: string;
+    readonly none?: string;
+    readonly field?: (name: string) => string;
+}
+
+// GraphChangesVersion
+type GraphChangesVersion = 'after' | 'before' | 'both';
+
 // GraphCompanion
 function GraphCompanion<NodeData = unknown, EdgeData = unknown>({ view, label, searchLabel, pageSize, selectionMode, edges, searchText, className }: GraphCompanionProps<NodeData, EdgeData>): React.ReactElement;
 
@@ -222,7 +281,7 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'changes' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryProps
 interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
@@ -1041,6 +1100,9 @@ function useGraphView<NodeData = unknown, EdgeData = unknown>(): GraphRef<NodeDa
 type FromGraph<Data> = [
     Data
 ][Data extends unknown ? 0 : never];
+
+// GraphChangesComponent
+type GraphChangesComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphChangesProps<NodeData, EdgeData> & React.RefAttributes<GraphChangesRef>) => React.ReactElement | null;
 
 // GraphHistoryComponent
 type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;

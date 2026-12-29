@@ -46,6 +46,7 @@ export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
 export { GraphLegend } from './legend.js'
 export type { GraphLegendProps } from './legend.js'
 export {
+  GraphChanges,
   GraphContextMenu,
   GraphDescription,
   GraphDetails,
@@ -62,6 +63,8 @@ export {
   GraphTable
 } from './explore.js'
 export type {
+  GraphChangesProps,
+  GraphChangesRef,
   GraphContextMenuProps,
   GraphDescriptionProps,
   GraphDetailsProps,
@@ -102,6 +105,10 @@ export type {
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,

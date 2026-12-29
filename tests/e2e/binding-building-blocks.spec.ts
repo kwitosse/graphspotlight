@@ -261,6 +261,34 @@ for (const framework of ['vue', 'svelte', 'angular'])
   })
 
 for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} changes between two versions`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(String(error)))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Services with changes', { exact: true })
+    const panel = graph.getByRole('group', { name: 'Since last year' })
+    const press = (name: string) =>
+      page.getByRole('button', { name, exact: true }).click()
+    await expect(page.getByLabel('Changes found')).toHaveText(
+      '1 new, 1 removed, 1 changed'
+    )
+    await press('Next of the changes')
+    await expect(panel.getByRole('heading')).toHaveText('Payments data')
+    await press('One change back')
+    await expect(panel).toContainText('Shop → Orders')
+    await press('How it was last year')
+    await expect(panel.getByRole('button', { name: 'Before' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    // The list of the graph for screen readers has only what the graph shows.
+    await expect(
+      graph.getByRole('option', { name: 'Payments data', exact: true })
+    ).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} path finder, history and description`, async ({
     page
   }) => {

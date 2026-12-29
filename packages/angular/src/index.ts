@@ -190,6 +190,7 @@ export type {
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
 export {
+  GraphChangesComponent,
   GraphContextMenuComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
@@ -227,6 +228,10 @@ export type {
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,

@@ -786,6 +786,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'graph-changes.tsx',
+    'changes',
+    'Show what changed between two versions',
+    'See new, removed and changed nodes and edges, go through them and switch between before and after.',
+    'GraphChanges React compare two versions diff difference before after added removed changed revision history release old new values'
+  ],
+  [
+    'engine-changes.ts',
+    'changes-without-react',
+    'Changes without React',
+    'Attach the comparison of two versions to an engine.',
+    'attachGraphChanges vanilla JavaScript without framework compare versions diff before after'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-changes.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'find-path.tsx',
     'find-path',
     'Find the path between two nodes',

@@ -13,6 +13,7 @@ import {
   type Signal
 } from '@angular/core'
 import {
+  attachGraphChanges,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
@@ -27,6 +28,11 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphChangeSet,
+  type GraphChangesHandle,
+  type GraphChangesOptions,
+  type GraphChangesTexts,
+  type GraphChangesVersion,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
@@ -91,6 +97,7 @@ type PickerOptions = GraphStylePickerOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
+type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
 type Item = GraphItem<any, any>
@@ -720,6 +727,97 @@ export class GraphPathFinderComponent {
 
   close(): void {
     this.handle()?.close()
+  }
+}
+
+/**
+ * Shows what differs between an earlier version and the graph. New, removed and
+ * changed items get a color and a sign, and removed ones appear pale at their old
+ * place, without entering the data. A list names the old and the new values, and
+ * a switch goes back to either version. Put it inside `graphspotlight-graph`. Works with every
+ * renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-changes',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphChangesComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * The earlier version, as data or from `engine.snapshot()`. The graph itself is
+   * the later one. Null compares nothing and hides the control. Keep the same
+   * object while it is the same version.
+   */
+  readonly before = input<ChangesOptions['before']>()
+  /** What shows first. Defaults to `both`. */
+  readonly defaultVersion = input<GraphChangesVersion>()
+  /**
+   * What happens to everything that is the same, while both versions show.
+   * People can choose another one. Defaults to `fade`.
+   */
+  readonly defaultUnchanged = input<ChangesOptions['defaultUnchanged']>()
+  /**
+   * Going to a node inside of a closed group opens the group. Otherwise it leads
+   * to the closed group.
+   */
+  readonly openGroups = input(false)
+  /** Shows the list of all changes from the start. */
+  readonly defaultOpen = input(false)
+  /**
+   * The values to compare and to show, by their name. Defaults to everything in
+   * `data` and `attributes`. Names, ends and directions always count, places
+   * never.
+   */
+  readonly fields = input<ChangesOptions['fields']>()
+  /** Text for a value of the data. Undefined uses the default. */
+  readonly formatValue = input<ChangesOptions['formatValue']>()
+  /** Translate the texts. */
+  readonly labels = input<GraphChangesTexts>()
+  /** What differs, and null while there is nothing to compare. */
+  readonly changesChange = output<GraphChangeSet | null>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<ChangesOptions, GraphChangesHandle>(
+    this.engine,
+    () => ({
+      before: this.before(),
+      defaultVersion: this.defaultVersion(),
+      defaultUnchanged: this.defaultUnchanged(),
+      openGroups: this.openGroups(),
+      defaultOpen: this.defaultOpen(),
+      fields: this.fields(),
+      formatValue: this.formatValue(),
+      labels: this.labels(),
+      onChangesChange: (changes) =>
+        this.run(() => this.changesChange.emit(changes))
+    }),
+    (engine, options) =>
+      attachGraphChanges(this.element().nativeElement, engine, options)
+  )
+
+  /** Goes to the next change, and from the last one to the first. */
+  next(): void {
+    this.handle()?.next()
+  }
+
+  previous(): void {
+    this.handle()?.previous()
+  }
+
+  setVersion(version: GraphChangesVersion): void {
+    this.handle()?.setVersion(version)
   }
 }
 

@@ -27,6 +27,7 @@ import {
   GraphGrid,
   GraphMinimap,
   GraphPanel,
+  GraphChanges,
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
@@ -45,6 +46,8 @@ import {
   type GraphLegendSection,
   type GraphNeighborhoodFocus,
   type GraphPanelPosition,
+  type GraphChangeSet,
+  type GraphChangesExpose,
   type GraphPathFinderChange,
   type GraphPathFinderExpose,
   type GraphSearchExpose,
@@ -630,6 +633,75 @@ const PopoverGraph = defineComponent(() => {
   ]
 })
 
+/** How the services were, before Mail went and the payments got their data. */
+const earlier = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'orders', label: 'Shop' },
+    { id: 'payments', label: 'Payments' },
+    { id: 'orders-db', label: 'Orders data' },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' },
+    { id: 'orders-data', source: 'orders', target: 'orders-db' },
+    { id: 'orders-mail', source: 'orders', target: 'mail' }
+  ]
+}
+const countChanges = (changes: GraphChangeSet | null) =>
+  changes
+    ? `${changes.addedNodeIds.length} new, ${changes.removedNodeIds.length} removed, ${changes.changedNodeIds.length} changed`
+    : 'None'
+const noFields = () => null
+const changeTexts = { title: 'Since last year' }
+
+const ChangesGraph = defineComponent(() => {
+  const control = shallowRef<GraphChangesExpose | null>(null)
+  const found = shallowRef('None')
+  return () => [
+    h('h2', 'See what changed'),
+    h(
+      Graph,
+      {
+        graph: services,
+        ariaLabel: 'Services with changes',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphChanges, {
+          ref: control,
+          before: earlier,
+          openGroups: true,
+          defaultVersion: 'both',
+          defaultUnchanged: 'show',
+          defaultOpen: true,
+          fields: noFields,
+          labels: changeTexts,
+          onChangesChange: (changes: GraphChangeSet | null) =>
+            (found.value = countChanges(changes))
+        })
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.next() },
+      'Next of the changes'
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.previous() },
+      'One change back'
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.setVersion('before') },
+      'How it was last year'
+    ),
+    h('output', { 'aria-label': 'Changes found' }, found.value)
+  ]
+})
+
 const inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
   `${nodeCount} services with ${edgeCount} calls`
 const tableTexts = { nodes: 'Services', edges: 'Calls' }
@@ -837,5 +909,6 @@ createApp(() => [
   h(MachineGraph),
   h(PopoverGraph),
   h(PathGraph),
+  h(ChangesGraph),
   h(PinnedGraph)
 ]).mount('#app')

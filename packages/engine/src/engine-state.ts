@@ -74,6 +74,19 @@ import {
   EMPTY_LAYOUT_ARTIFACTS
 } from './layout-artifacts.js'
 
+export interface SceneDecoration<NodeData = unknown, EdgeData = unknown> {
+  /**
+   * Runs for every new picture. Returns the same records where nothing changed,
+   * because the renderer compares them.
+   */
+  apply(
+    scene: RenderSnapshot<NodeData, EdgeData>,
+    view: GraphViewSnapshot<NodeData, EdgeData>
+  ): RenderSnapshot<NodeData, EdgeData>
+  /** Whether the graph does not have this item. */
+  isExtra(type: 'node' | 'edge', key: string): boolean
+}
+
 export class EngineState<NodeData, EdgeData> {
   renderer?: GraphRenderer<NodeData, EdgeData>
 
@@ -222,6 +235,11 @@ export class EngineState<NodeData, EdgeData> {
     readonly options: GraphEngineFitOptions
     readonly ofLayout: boolean
   } | null = null
+  /**
+   * Marks items in the picture and adds others to it, such as the nodes of an
+   * earlier version. Layouts, clicks and the data do not know about it.
+   */
+  decoration: SceneDecoration<NodeData, EdgeData> | null = null
   /** See `setViewPart`. */
   readonly viewParts = new Map<string, KnownPart>()
   /** Show everything while a layout runs, so that it places every item. */

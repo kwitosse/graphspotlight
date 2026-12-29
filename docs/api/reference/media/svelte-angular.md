@@ -414,6 +414,9 @@ In Angular:
   `setState()`.
 - `<GraphTable {engine} />` and `<graphspotlight-table [engine]="engine" />` show nodes
   and edges in a table next to the graph. The engine comes from `onready` and `(ready)`.
+- `<GraphChanges before={earlier} />` and `<graphspotlight-changes [before]="earlier" />`
+  show what changed since an earlier version. They have `next()`, `previous()` and
+  `setVersion()`. `onchangesChange` and `(changesChange)` report the IDs.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own

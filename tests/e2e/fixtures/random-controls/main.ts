@@ -14,6 +14,7 @@ import {
 } from '@graphspotlight/layouts'
 import {
   Graph,
+  GraphChanges,
   GraphFilter,
   GraphGrid,
   GraphHiddenNote,
@@ -102,6 +103,8 @@ window.explore = async (seed) => {
   const layout = pick(layouts)
   const others = chance(0.5) ? 'hide' : 'fade'
   const [groups, grid, path] = [chance(0.5), chance(0.3), chance(0.8)]
+  const compares = chance(0.5)
+  const first = graph
 
   const problems: string[] = []
   const actions: string[] = []
@@ -134,6 +137,11 @@ window.explore = async (seed) => {
         h(GraphFilter as never, { facets, others, defaultOpen: true }),
         path &&
           h(GraphPathFinder, { defaultOpen: true, connect: connectNodes }),
+        h(GraphChanges, {
+          position: 'bottom-left',
+          before: compares ? first : null,
+          defaultOpen: true
+        }),
         h(GraphSearch),
         grid && h(GraphGrid),
         h(GraphHiddenNote),

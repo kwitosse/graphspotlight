@@ -201,6 +201,70 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
 
+// GraphChangeKind
+type GraphChangeKind = 'added' | 'changed' | 'removed';
+
+// GraphChangeSet
+interface GraphChangeSet {
+    readonly addedNodeIds: readonly GraphId[];
+    readonly removedNodeIds: readonly GraphId[];
+    readonly changedNodeIds: readonly GraphId[];
+    readonly addedEdgeIds: readonly GraphId[];
+    readonly removedEdgeIds: readonly GraphId[];
+    readonly changedEdgeIds: readonly GraphId[];
+}
+
+// GraphChangesHandle
+interface GraphChangesHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphChangesOptions<NodeData, EdgeData>): void;
+    next(): void;
+    previous(): void;
+    setVersion(version: GraphChangesVersion): void;
+}
+
+// GraphChangesOptions
+interface GraphChangesOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {
+    readonly before: GraphSnapshot<NodeData, EdgeData> | RawGraphInput<NodeData, EdgeData> | null | undefined;
+    readonly defaultVersion?: GraphChangesVersion;
+    readonly defaultUnchanged?: 'fade' | 'hide' | 'show';
+    readonly openGroups?: boolean;
+    readonly defaultOpen?: boolean;
+    readonly fields?: (item: GraphItem<NodeData, EdgeData>) => Readonly<Record<string, unknown>> | null | undefined;
+    readonly formatValue?: (value: unknown, name: string) => string | undefined;
+    readonly labels?: GraphChangesTexts;
+    readonly onChangesChange?: (changes: GraphChangeSet | null) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphChangesTexts
+interface GraphChangesTexts {
+    readonly title?: string;
+    readonly version?: string;
+    readonly before?: string;
+    readonly both?: string;
+    readonly after?: string;
+    readonly added?: string;
+    readonly removed?: string;
+    readonly changed?: string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly count?: (count: number) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly noChanges?: string;
+    readonly unchanged?: string;
+    readonly show?: string;
+    readonly fade?: string;
+    readonly hide?: string;
+    readonly more?: string;
+    readonly hidden?: string;
+    readonly none?: string;
+    readonly field?: (name: string) => string;
+}
+
+// GraphChangesVersion
+type GraphChangesVersion = 'after' | 'before' | 'both';
+
 // GraphCollapseChange
 interface GraphCollapseChange {
     readonly hasAnchor: boolean;
@@ -992,7 +1056,7 @@ interface GraphHistoryOptions extends GraphItemControlOptions {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'changes' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -2537,6 +2601,9 @@ type ViewNodeProvenance = SourceViewNodeProvenance | {
 
 // attachDisabledItems
 function attachDisabledItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: DisabledItemsOptions<NodeData, EdgeData>): DisabledItems<NodeData, EdgeData>;
+
+// attachGraphChanges
+function attachGraphChanges<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphChangesOptions<NodeData, EdgeData>): GraphChangesHandle<NodeData, EdgeData>;
 
 // attachGraphContextMenu
 function attachGraphContextMenu<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphContextMenuOptions<NodeData, EdgeData>): GraphContextMenuHandle<NodeData, EdgeData>;

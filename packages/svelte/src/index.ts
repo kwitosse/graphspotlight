@@ -9,6 +9,7 @@ export { default as GraphControls } from './GraphControls.svelte'
 export { default as GraphLegend } from './GraphLegend.svelte'
 export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDescription } from './GraphDescription.svelte'
+export { default as GraphChanges } from './GraphChanges.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
@@ -27,6 +28,8 @@ export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
+  GraphChangesExports,
+  GraphChangesProps,
   GraphContextMenuProps,
   GraphControlsProps,
   GraphDescriptionProps,
@@ -64,6 +67,10 @@ export type {
 } from '@graphspotlight/engine'
 export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
 export type {
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,

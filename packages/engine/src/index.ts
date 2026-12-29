@@ -173,6 +173,15 @@ export type {
   GraphHistoryStep,
   GraphHistoryTexts
 } from './graph-history.js'
+export { attachGraphChanges } from './graph-changes.js'
+export type {
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesHandle,
+  GraphChangesOptions,
+  GraphChangesTexts,
+  GraphChangesVersion
+} from './graph-changes.js'
 export { attachGraphLegend } from './graph-legend.js'
 export type {
   GraphLegendHandle,

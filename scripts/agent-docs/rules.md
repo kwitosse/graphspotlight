@@ -65,6 +65,10 @@
 - To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
   from `onReady`, in a parent with a height. It sorts, shares the selection and saves
   CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.
+- To show what changed between two versions of a graph, put `GraphChanges before={earlier}`
+  inside `Graph`, with `earlier` as the old data or an `engine.snapshot()`, defined outside
+  the component. Do not merge both versions or color the differences yourself. Angular has
+  `graphspotlight-changes`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put

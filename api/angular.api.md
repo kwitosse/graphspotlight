@@ -15,6 +15,120 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
 
+// GraphChangeKind
+type GraphChangeKind = 'added' | 'changed' | 'removed';
+
+// GraphChangeSet
+interface GraphChangeSet {
+    readonly addedNodeIds: readonly GraphId[];
+    readonly removedNodeIds: readonly GraphId[];
+    readonly changedNodeIds: readonly GraphId[];
+    readonly addedEdgeIds: readonly GraphId[];
+    readonly removedEdgeIds: readonly GraphId[];
+    readonly changedEdgeIds: readonly GraphId[];
+}
+
+// GraphChangesComponent @experimental
+class GraphChangesComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly before: import("@angular/core").InputSignal<import("@graphspotlight/core").GraphSnapshot<any, any> | import("@graphspotlight/core").RawGraphInput<any, any> | null | undefined>;
+    readonly defaultVersion: import("@angular/core").InputSignal<GraphChangesVersion | undefined>;
+    readonly defaultUnchanged: import("@angular/core").InputSignal<"fade" | "hide" | "show" | undefined>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly fields: import("@angular/core").InputSignal<((item: GraphItem<any, any>) => Readonly<Record<string, unknown>> | null | undefined) | undefined>;
+    readonly formatValue: import("@angular/core").InputSignal<((value: unknown, name: string) => string | undefined) | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphChangesTexts | undefined>;
+    readonly changesChange: import("@angular/core").OutputEmitterRef<GraphChangeSet | null>;
+    next(): void;
+    previous(): void;
+    setVersion(version: GraphChangesVersion): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphChangesComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphChangesComponent, "graphspotlight-changes", never, {
+        "before": {
+            "alias": "before";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultUnchanged": {
+            "alias": "defaultUnchanged";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultVersion": {
+            "alias": "defaultVersion";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fields": {
+            "alias": "fields";
+            "isSignal": true;
+            "required": false;
+        };
+        "formatValue": {
+            "alias": "formatValue";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "changesChange": "changesChange";
+    }, never, never, true, never>;
+}
+
+// GraphChangesTexts
+interface GraphChangesTexts {
+    readonly title?: string;
+    readonly version?: string;
+    readonly before?: string;
+    readonly both?: string;
+    readonly after?: string;
+    readonly added?: string;
+    readonly removed?: string;
+    readonly changed?: string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly count?: (count: number) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly noChanges?: string;
+    readonly unchanged?: string;
+    readonly show?: string;
+    readonly fade?: string;
+    readonly hide?: string;
+    readonly more?: string;
+    readonly hidden?: string;
+    readonly none?: string;
+    readonly field?: (name: string) => string;
+}
+
+// GraphChangesVersion
+type GraphChangesVersion = 'after' | 'before' | 'both';
+
 // GraphComponent @experimental
 class GraphComponent implements OnDestroy {
     readonly graph: import("@angular/core").InputSignal<RawGraphInput<any, any>>;
@@ -801,7 +915,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'camera' | 'changes' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {

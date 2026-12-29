@@ -9,6 +9,7 @@ import {
   type StyleValue
 } from 'vue'
 import {
+  attachGraphChanges,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
@@ -23,6 +24,11 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphChangeSet,
+  type GraphChangesHandle,
+  type GraphChangesOptions,
+  type GraphChangesTexts,
+  type GraphChangesVersion,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
@@ -84,6 +90,7 @@ type PickerOptions = GraphStylePickerOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
+type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
 
@@ -703,6 +710,99 @@ export const GraphPathFinder = /* @__PURE__ */ defineComponent({
       open: (ends) => current()?.open(ends),
       close: () => current()?.close()
     } satisfies GraphPathFinderExpose)
+    return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphChangesExpose {
+  /** Goes to the next change, and from the last one to the first. */
+  next(): void
+  previous(): void
+  setVersion(version: GraphChangesVersion): void
+}
+
+/**
+ * Shows what differs between an earlier version and the graph. New, removed and
+ * changed items get a color and a sign, and removed ones appear pale at their old
+ * place, without entering the data. A list names the old and the new values, and
+ * a switch goes back to either version. Put it in the slot of `Graph`. Works with every
+ * renderer.
+ *
+ * @experimental
+ */
+export const GraphChanges = /* @__PURE__ */ defineComponent({
+  name: 'GraphChanges',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /**
+     * The earlier version, as data or from `engine.snapshot()`. The graph itself
+     * is the later one. Null compares nothing and hides the control. Keep the
+     * same object while it is the same version.
+     */
+    before: {
+      type: [Object, null] as PropType<ChangesOptions['before']>,
+      default: undefined
+    },
+    /** What shows first. Defaults to `both`. */
+    defaultVersion: { type: String as PropType<GraphChangesVersion> },
+    /**
+     * What happens to everything that is the same, while both versions show.
+     * People can choose another one. Defaults to `fade`.
+     */
+    defaultUnchanged: {
+      type: String as PropType<ChangesOptions['defaultUnchanged']>
+    },
+    /**
+     * Going to a node inside of a closed group opens the group. Otherwise it
+     * leads to the closed group.
+     */
+    openGroups: { type: Boolean, default: false },
+    /** Shows the list of all changes from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /**
+     * The values to compare and to show, by their name. Defaults to everything in
+     * `data` and `attributes`. Names, ends and directions always count, places
+     * never.
+     */
+    fields: { type: Function as PropType<ChangesOptions['fields']> },
+    /** Text for a value of the data. Undefined uses the default. */
+    formatValue: { type: Function as PropType<ChangesOptions['formatValue']> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphChangesTexts> }
+  },
+  emits: {
+    /** What differs, and null while there is nothing to compare. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    changesChange: (_changes: GraphChangeSet | null) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<ChangesOptions, GraphChangesHandle>(
+      props,
+      () => ({
+        before: props.before,
+        defaultVersion: props.defaultVersion,
+        defaultUnchanged: props.defaultUnchanged,
+        openGroups: props.openGroups,
+        defaultOpen: props.defaultOpen,
+        fields: props.fields,
+        formatValue: props.formatValue,
+        labels: props.labels,
+        onChangesChange: (changes) => emit('changesChange', changes)
+      }),
+      (engine, options, element) => attachGraphChanges(element, engine, options)
+    )
+    expose({
+      next: () => current()?.next(),
+      previous: () => current()?.previous(),
+      setVersion: (version) => current()?.setVersion(version)
+    } satisfies GraphChangesExpose)
     return () => placed(host, props.position, props.view)
   }
 })

@@ -33,6 +33,9 @@ import type {
   GraphNeighborhoodFocus,
   GraphNeighborhoodOptions,
   GraphNodeContent,
+  GraphChangeSet,
+  GraphChangesOptions,
+  GraphChangesVersion,
   GraphPathFinderChange,
   GraphPathFinderOptions,
   GraphPopoverOptions,
@@ -656,6 +659,37 @@ export interface GraphPathFinderExports {
     readonly moreIds?: readonly GraphId[]
   }): void
   close(): void
+}
+
+/** @experimental */
+export interface GraphChangesProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphChangesOptions<any, any>,
+      keyof GraphItemControlOptions | 'onChangesChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** What differs, and null while there is nothing to compare. */
+  readonly onchangesChange?: (changes: GraphChangeSet | null) => void
+}
+
+/**
+ * What `bind:this` on a `GraphChanges` gives.
+ *
+ * @experimental
+ */
+export interface GraphChangesExports {
+  /** Goes to the next change, and from the last one to the first. */
+  next(): void
+  previous(): void
+  setVersion(version: GraphChangesVersion): void
 }
 
 /** @experimental */
