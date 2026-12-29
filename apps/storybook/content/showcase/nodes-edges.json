@@ -224,6 +224,14 @@
     "search": "obstacle routing createObstacleRouter ends separate shared overlap parallel trace edges"
   },
   {
+    "id": "pipe-routing--join-lines",
+    "file": "OneLine",
+    "task": "visuals",
+    "title": "Join edges into one line",
+    "description": "Lead edges to the same node along one line, or in soft curves around nodes.",
+    "search": "sharedLines shared line edge grouping bus trunk curved lines createObstacleRouter spline obstacle Kanten bündeln gemeinsame Linie Kurven"
+  },
+  {
     "id": "ferry-routes--mark-and-turn-off",
     "file": "FerryRoutes",
     "task": "visuals",

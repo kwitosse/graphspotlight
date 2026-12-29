@@ -1,7 +1,7 @@
 # @graphspotlight/layouts
 
 Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circle pack, circular,
-grid and constrained DAG layouts, and 23 diagram layouts such as swimlanes, timeline,
+grid and constrained DAG layouts, and 24 diagram layouts such as swimlanes, timeline,
 mind map, treemap, Sankey and chord. They run in the browser and in Node.js.
 
 **Stability:** stable candidate, one of the six core packages. The API can still
@@ -85,9 +85,9 @@ from a `parentId` function. `getDiagnostics().circles` has the radius to draw ea
 node with. `packCircles` returns centers and radii for plain data without a graph.
 See [circles inside circles](../../docs/concepts/structural-layouts.md#circles-inside-circles).
 
-23 more factories draw well-known diagrams: `createColumnsLayout`,
+24 more factories draw well-known diagrams: `createColumnsLayout`,
 `createSwimlaneLayout`, `createLineageLayout`, `createSnakeLayout`,
-`createTimelineLayout`, `createScatterLayout`, `createStressLayout`,
+`createTimelineLayout`, `createScatterLayout`, `createStressLayout`, `createOrthogonalLayout`,
 `createForceAtlasLayout`, `createOrganicLayout`, `createClusterLayout`, `createTreemapLayout`,
 `createHiveLayout`, `createArcLayout`, `createSpiralLayout`,
 `createHoneycombLayout`, `createMindMapLayout`, `createBalloonLayout`,
@@ -301,6 +301,8 @@ body center correctly relative to the padded rectangle.
 - `nodeSpacing`: distance between nodes within a rank, default `50`
 - `edgeSpacing`: distance between edges that pass a layer, default `20`
 - `edgeRouting`: `'direct'` (default) or `'orthogonal'`
+- `sharedLines`: leads edges with the same `'source'`, the same `'target'`,
+  `'both'`, or lists of edges along one line. Turns on right angles
 - `packComponents`: arranges unconnected parts in rows, default `true`. Has no
   effect in a graph with open groups
 - `center`: world-space center of the returned node positions, default
@@ -342,7 +344,7 @@ Worker requests preserve the optional `LayoutRunContext`, and browser responses
 validate and freeze geometry provenance plus the reserved route/label result
 schema. All boundary values must remain structured-clone-safe plain data.
 
-## Obstacle-aware orthogonal routing
+## Obstacle-aware routing
 
 `createObstacleRouter(options)` / `ObstacleRouter` implements a cancellable,
 measured, route-only layout stage. Set complete geometry and explicitly request
@@ -351,6 +353,8 @@ per-edge success/reuse/fallback and bounded work. `cancel()` aborts active work;
 `dispose()` also releases cached paths. Direct `run` contexts accept an optional
 AbortSignal. See [the concept and example](../../docs/concepts/obstacle-routing.md)
 for defaults, selective rerouting after drag, parallel lanes, loops and limits.
+With `sharedLines`, edges to or from the same node run along one line.
+`lines: 'curved'` leads them in soft curves around the nodes.
 
 ## Author application-owned layouts
 

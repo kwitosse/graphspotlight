@@ -29,6 +29,9 @@ const MIN_TRACK_ROOM = 8
 /** More lines than this in one gap keep the order in which they start. */
 const MAX_SORTED_TRUNKS = 160
 
+/** What it costs to go along a line that an edge shares, by share of the way. */
+const SHARED_COST = 0.25
+
 /** The part of a route between two neighboring ranks. */
 interface Step {
   readonly gap: number
@@ -116,6 +119,11 @@ export function* routeOrthogonalEdges(
     for (const key of [sourceKey, targetKey])
       degree.set(key, (degree.get(key) ?? 0) + 1)
 
+  const lanes = placeSharedLines(
+    edges,
+    (key) => nodes.get(key),
+    (key) => rankAt(ranks, nodes.get(key)!.center.along)
+  )
   const jobs = edges.flatMap((edge) => {
     if (edge.sourceKey === edge.targetKey) return []
     const source = atPort(nodes.get(edge.sourceKey), edge.sourcePort)
@@ -132,15 +140,29 @@ export function* routeOrthogonalEdges(
         (1.2 * Math.min(source.half, target.half)) / keys.length
       )
     const alone = keys.length < 2
+    const from = lanes.get(laneKey(edge, 'source')) ?? 0
+    const to = lanes.get(laneKey(edge, 'target')) ?? 0
     // A straight line inside a rank has right angles, too.
     if (
       alone &&
       first === last &&
       Math.abs(source.center.along - target.center.along) < 1e-6 &&
+      from === to &&
       isClear(ranks[first], source, target)
     )
       return []
-    return [{ edge, source, target, first, last, lane, alone }]
+    return [
+      {
+        edge,
+        source,
+        target,
+        first,
+        last,
+        start: source.center.across + (alone || edge.sourceGroup ? from : lane),
+        end: target.center.across + (alone || edge.targetGroup ? to : lane),
+        alone
+      }
+    ]
   })
   // Short routes have the fewest ways to go, so they choose first.
   jobs.sort(
@@ -153,14 +175,51 @@ export function* routeOrthogonalEdges(
   const used = ranks.map((): number[] => [])
   const trunks = ranks.map(() => new Map<string, Trunk>())
   if (isDue()) yield
+  /** Where each shared line passes the ranks on its way to its node. */
+  const joined = new Map<string, Map<number, Shared[]>>()
+  const members = new Map<string, number>()
+  for (const { sourceGroup, targetGroup } of edges)
+    for (const group of [sourceGroup, targetGroup])
+      if (group) members.set(group, (members.get(group) ?? 0) + 1)
   const plan = (job: (typeof jobs)[number]) => {
-    const { edge, source, target, first, last, lane, alone } = job
-    const start = source.center.across + lane
-    const end = target.center.across + lane
-    const places = [start, ...passRanks(first, last, start, end, edge), end]
+    const { edge, source, target, first, last, start, end, alone } = job
     const direction = first <= last ? 1 : -1
-    if (alone && first !== last)
-      straighten(places, (at) => first + direction * at, source, target)
+    // An edge that shares both of its ends follows the line with more edges.
+    const leads =
+      (members.get(edge.sourceGroup ?? '') ?? 0) >
+      (members.get(edge.targetGroup ?? '') ?? 0)
+    const group = leads ? edge.sourceGroup : edge.targetGroup
+    const way = leads
+      ? passRanks(last, first, end, start, reverseEdge(edge), group)
+      : passRanks(first, last, start, end, edge, group)
+    const passed = leads ? [...way.places].reverse() : way.places
+    const places = [start, ...passed, end]
+    if (alone && first !== last && !way.joins)
+      straighten(places, (at) => first + direction * at, edge, source, target)
+    if (group !== undefined) {
+      const line = joined.get(group) ?? new Map<number, Shared[]>()
+      joined.set(group, line)
+      const toward = leads ? -direction : direction
+      const inside = places.map((_, at) => at).slice(1, -1)
+      let rest = 0
+      let to = leads ? start : end
+      const way: number[] = []
+      for (const at of leads ? inside : inside.reverse()) {
+        const across = places[at]
+        rest += Math.abs(across - to) + (across === to ? 0 : STEP_COST)
+        const rank = first + direction * at
+        const shared = line.get(rank) ?? []
+        line.set(rank, shared)
+        if (
+          !shared.some(
+            (other) => other.across === across && other.direction === toward
+          )
+        )
+          shared.push({ across, direction: toward, rest, way: [...way] })
+        way.unshift(across)
+        to = across
+      }
+    }
     const steps = places.slice(1).map((to, index): Step => {
       const rank = first + direction * index
       return {
@@ -170,7 +229,7 @@ export function* routeOrthogonalEdges(
         to
       }
     })
-    return { ...job, places, steps, forward: direction > 0 }
+    return { ...job, places, steps, leads, forward: direction > 0 }
   }
   const planned: ReturnType<typeof plan>[] = []
   for (const job of jobs) {
@@ -186,7 +245,29 @@ export function* routeOrthogonalEdges(
     gap: number,
     leaves: boolean
   ) => JSON.stringify([key, gap, leaves, ...portsOf(port, undefined)])
-  for (const { edge, steps, alone } of planned) {
+  /** All edges that come to the same place of a shared line, or leave it. */
+  const sharedKey = (
+    { sourceGroup, targetGroup }: RankedEdge,
+    leads: boolean,
+    { gap, from, to }: Step,
+    at: number,
+    count: number
+  ) => {
+    const isFirst = at === 0
+    const isLast = at === count - 1
+    const leaves = leads
+      ? isFirst || !isLast || targetGroup === undefined
+      : isFirst && !isLast && sourceGroup !== undefined
+    const group = leaves ? sourceGroup : targetGroup
+    return group ? JSON.stringify([group, gap, leaves, leaves ? from : to]) : ''
+  }
+  for (const { edge, steps, leads, alone } of planned) {
+    if (edge.sourceGroup ?? edge.targetGroup)
+      steps.forEach((step, at) => {
+        if (step.from === step.to) return
+        const key = sharedKey(edge, leads, step, at, steps.length)
+        if (key) families.set(key, (families.get(key) ?? 0) + 1)
+      })
     if (!alone) continue
     for (const key of [
       familyKey(edge.sourceKey, edge.sourcePort, steps[0].gap, true),
@@ -199,10 +280,11 @@ export function* routeOrthogonalEdges(
     ])
       families.set(key, (families.get(key) ?? 0) + 1)
   }
-  for (const { edge, first, last, steps, forward, alone } of planned)
+  for (const { edge, first, last, steps, leads, forward, alone } of planned)
     steps.forEach((step, index) => {
       const { gap, from, to } = step
       if (from === to) return
+      const shared = sharedKey(edge, leads, step, index, steps.length)
       const names = alone
         ? [
             ...(index === 0
@@ -213,11 +295,16 @@ export function* routeOrthogonalEdges(
               : [])
           ]
         : []
-      const key = names.reduce(
-        (a, b) =>
-          (families.get(b) ?? 0) > Math.max(1, families.get(a) ?? 0) ? b : a,
-        names[0] ?? JSON.stringify([edge.key, gap])
-      )
+      const key =
+        (families.get(shared) ?? 0) > 1
+          ? shared
+          : names.reduce(
+              (a, b) =>
+                (families.get(b) ?? 0) > Math.max(1, families.get(a) ?? 0)
+                  ? b
+                  : a,
+              names[0] ?? JSON.stringify([edge.key, gap])
+            )
       let trunk = trunks[gap].get(key)
       if (trunk === undefined) {
         trunk = {
@@ -294,12 +381,15 @@ export function* routeOrthogonalEdges(
   function straighten(
     places: number[],
     rankOfPlace: (at: number) => number,
+    { sourceGroup, targetGroup }: RankedEdge,
     source: { readonly half: number },
     target: { readonly half: number }
   ): void {
     const end = places.length - 1
     const move = (at: number, to: number): boolean => {
       if (at === 0 || at === end) {
+        // The other edges of a shared line start at this place, too.
+        if ((at === 0 ? sourceGroup : targetGroup) !== undefined) return false
         const { half } = at === 0 ? source : target
         if (Math.abs(places[at] - to) > Math.min(MAX_PORT_SHIFT, half / 2))
           return false
@@ -348,8 +438,9 @@ export function* routeOrthogonalEdges(
     last: number,
     start: number,
     end: number,
-    edge: RankedEdge
-  ): number[] {
+    edge: RankedEdge,
+    group: string | undefined
+  ): { readonly places: number[]; readonly joins: boolean } {
     const { points, sourceKey, targetKey } = edge
     const foreign = foreignFrames(frames, edge)
     const direction = first < last ? 1 : -1
@@ -357,11 +448,20 @@ export function* routeOrthogonalEdges(
       degree.get(sourceKey)! >= degree.get(targetKey)! ? LATE_COST : -LATE_COST
     let stepCost = STEP_COST
     let ways: Way[] = [{ across: start, cost: 0, before: undefined }]
+    const line = group === undefined ? undefined : joined.get(group)
+    let join: { cost: number; way: Way; rank: number; to: Shared } | undefined
     for (
       let index = first + direction;
       first !== last && index !== last;
       index += direction
     ) {
+      for (const to of line?.get(index) ?? []) {
+        if (to.direction !== direction) continue
+        const way = cheapest(ways, to.across, stepCost)
+        const cost = way.cost + to.rest * SHARED_COST
+        if (!join || cost < join.cost - 1e-6)
+          join = { cost, way, rank: index, to }
+      }
       const { start: from, end: to } = ranks[index]
       const reserved = options.moved
         ? undefined
@@ -390,9 +490,12 @@ export function* routeOrthogonalEdges(
       stepCost += late
     }
     const passed: number[] = []
-    let way = cheapest(ways, end, stepCost).before
+    const alone = cheapest(ways, end, stepCost)
+    // Sharing is the wish, so an edge accepts a small detour for it.
+    const joins = join !== undefined && join.cost <= alone.cost + STEP_COST / 3
+    let way = (joins ? join!.way : alone).before
     for (
-      let index = last - direction;
+      let index = (joins ? join!.rank : last) - direction;
       way?.before !== undefined;
       index -= direction
     ) {
@@ -402,8 +505,92 @@ export function* routeOrthogonalEdges(
       places.splice(at < 0 ? places.length : at, 0, way.across)
       way = way.before
     }
-    return passed.reverse()
+    passed.reverse()
+    return {
+      places: joins ? [...passed, join!.to.across, ...join!.to.way] : passed,
+      joins
+    }
   }
+}
+
+/** A place where a shared line passes a rank, and its way from there. */
+interface Shared {
+  readonly across: number
+  /** Whether the line goes to higher or to lower ranks from here. */
+  readonly direction: number
+  readonly rest: number
+  readonly way: readonly number[]
+}
+
+function reverseEdge(edge: RankedEdge): RankedEdge {
+  return {
+    ...edge,
+    sourceKey: edge.targetKey,
+    targetKey: edge.sourceKey
+  }
+}
+
+function laneKey({ key }: RankedEdge, end: 'source' | 'target'): string {
+  return `${end} ${key}`
+}
+
+/**
+ * Gives each shared line its own place where several meet at one side of a node.
+ * Edges without a shared line stay in the middle.
+ */
+function placeSharedLines(
+  edges: readonly RankedEdge[],
+  nodeOf: (key: string) => (Obstacle & { readonly half: number }) | undefined,
+  rankOf: (key: string) => number
+): ReadonlyMap<string, number> {
+  const lanes = new Map<string, number>()
+  if (!edges.some(({ sourceGroup, targetGroup }) => sourceGroup ?? targetGroup))
+    return lanes
+  interface Bundle {
+    readonly group: string | undefined
+    readonly keys: string[]
+    readonly places: number[]
+  }
+  const sides = new Map<string, Map<string | undefined, Bundle>>()
+  for (const edge of edges) {
+    const { sourceKey, targetKey } = edge
+    if (sourceKey === targetKey) continue
+    const [source, target] = [nodeOf(sourceKey), nodeOf(targetKey)]
+    if (!source || !target) continue
+    const [first, last] = [rankOf(sourceKey), rankOf(targetKey)]
+    for (const [end, nodeKey, other, after] of [
+      ['source', sourceKey, target, first <= last],
+      ['target', targetKey, source, first >= last]
+    ] as const) {
+      if (edge[`${end}Port`] !== undefined) continue
+      const side = JSON.stringify([nodeKey, after])
+      const bundles = sides.get(side) ?? new Map<string | undefined, Bundle>()
+      sides.set(side, bundles)
+      const group = edge[`${end}Group`]
+      const bundle = bundles.get(group) ?? { group, keys: [], places: [] }
+      bundles.set(group, bundle)
+      bundle.keys.push(laneKey(edge, end))
+      bundle.places.push(other.center.across)
+    }
+  }
+  const mean = ({ places }: Bundle) =>
+    places.reduce((sum, place) => sum + place, 0) / places.length
+  for (const [side, bundles] of sides) {
+    if (bundles.size < 2) continue
+    const [nodeKey] = JSON.parse(side) as [string]
+    const order = [...bundles.values()].sort((a, b) => mean(a) - mean(b))
+    const free = order.findIndex(({ group }) => group === undefined)
+    const middle = free < 0 ? (order.length - 1) / 2 : free
+    const room = nodeOf(nodeKey)!.half * 0.6
+    const spacing = Math.min(
+      MAX_LANE_SPACING,
+      room / Math.max(middle, order.length - 1 - middle)
+    )
+    order.forEach(({ keys }, at) => {
+      for (const key of keys) lanes.set(key, (at - middle) * spacing)
+    })
+  }
+  return lanes
 }
 
 /** The same node with its edge at another place across the ranks. */

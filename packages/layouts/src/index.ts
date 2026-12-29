@@ -267,6 +267,7 @@ export type {
   PackedComponent
 } from './component-packing.js'
 
+export type { SharedLine, SharedLines } from './shared-lines.js'
 export { ObstacleRouter, createObstacleRouter } from './obstacle-router.js'
 export { isRightAngledPicture, rerouteEdges } from './reroute.js'
 export { resolveObstacleRouterOptions } from './obstacle-router-options.js'
@@ -407,6 +408,8 @@ export type {
   ClusterLayoutOptions,
   TreemapLayoutOptions
 } from './arrangements/groups.js'
+export { createOrthogonalLayout } from './arrangements/orthogonal.js'
+export type { OrthogonalLayoutOptions } from './arrangements/orthogonal.js'
 export { createSankeyLayout } from './arrangements/flows.js'
 export type {
   FlowArc,

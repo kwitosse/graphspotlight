@@ -1,6 +1,6 @@
 ---
 title: 'Diagram Layouts: Swimlanes, Timeline, Sankey'
-description: 23 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
+description: 24 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
 ---
 
 # Diagram layouts
@@ -73,6 +73,7 @@ with similar numbers can overlap, because moving them would change their meaning
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `createForceAtlasLayout` | Groups and hubs in a large network                                                                                   | `weight`, `linLog`, `gravity`               | <a href="/storybook/?path=/story/force-atlas-layout--forum-topics" target="_self">Find topics in a large network</a> |
 | `createOrganicLayout`    | A network with clear stars, chains and rings, and with rules: nodes on one line, some left of others, types together | `shapes`, `rows`, `leftToRight`, `together` | <a href="/storybook/?path=/story/organic-rules--line-up-in-a-network" target="_self">Set rules for a network</a>     |
+| `createOrthogonalLayout` | Schemas and plans with right angles, without a main direction                                                        | `nodeGap`, `edgeGap`                        | <a href="/storybook/?path=/story/orthogonal-layout--shop-tables" target="_self">Draw a schema with right angles</a>  |
 | `createClusterLayout`    | One circle per group, related groups close together                                                                  | `group`, `groupGap`                         | <a href="/storybook/?path=/story/cluster-layout--teams-and-mails" target="_self">Keep groups in separate circles</a> |
 | `createTreemapLayout`    | Rectangles as large as their values                                                                                  | `value`, `parentId`                         | <a href="/storybook/?path=/story/treemap-layout--phone-storage" target="_self">See what takes up the most space</a>  |
 | `createHiveLayout`       | One axis per group                                                                                                   | `axis`, `order`                             | <a href="/storybook/?path=/story/hive-layout--who-eats-whom" target="_self">Compare groups on axes</a>               |
@@ -199,13 +200,13 @@ larger than its area.
 
 ## Curved and bent edges
 
-Arc, columns, dendrogram, fishbone, hive, indented, lineage, org chart and swimlane
+Arc, columns, dendrogram, fishbone, hive, indented, lineage, org chart, orthogonal and swimlane
 bend some of their edges. When someone drags a node, its edges become straight lines until
 the layout runs again.
 
 ## Large graphs
 
 Most of these layouts place 10,000 nodes in less than half a second. Stress,
-force atlas and organic take longer. They work in short steps, so the page keeps responding,
-and stop when a newer layout starts. All three return the same picture for the same
+force atlas, organic and orthogonal take longer. They work in short steps, so the page keeps responding,
+and stop when a newer layout starts. All of them return the same picture for the same
 graph.

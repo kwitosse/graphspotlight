@@ -12,14 +12,15 @@ the next section first.
 ## Stay with yFiles if
 
 - **Layout quality is your product.** yFiles has more layout styles, among them
-  orthogonal and series-parallel. Its hierarchical layout can keep the existing
+  series-parallel, and more options for each. Its hierarchical layout can keep the existing
   arrangement when data changes, and it takes layer and order rules, ports and
   edge labels into account. In GraphSpotlight, these abilities are spread over
   separate layouts and cannot be combined freely.
 - **Edges must follow strict routing rules.** Our
-  [router](../concepts/obstacle-routing.md) leads edges around nodes. It has no
-  curved or 45-degree routes and no shared bus lines. An edge that it cannot
-  route becomes a normal line, which can cross a node.
+  [router](../concepts/obstacle-routing.md) leads edges around nodes, with right
+  angles or in curves, and joins edges at a common node. It has no 45-degree routes
+  and no shared line for edges without a common node. An edge that it cannot route
+  becomes a normal line, which can cross a node.
 - **You build a diagram editor.** Creating, resizing and connecting items, undo
   and the clipboard are built into yFiles. Our
   [editing package](../guides/editing.md) covers these tasks, but it is
@@ -57,8 +58,10 @@ using yFiles when the term ends.
 | `criticalEdgePriorities`                               | [`mainPath`](../guides/layouts.md#rules-for-layers-and-order), a list of node ids                                                                                                                                                    |
 | `OrganicLayout`                                        | `createForceLayout()`, with `spacing: 'labels'` for a small graph. For stars, chains and rings as clear shapes, alignment, order and nodes of one type together, [`createOrganicLayout()`](../guides/layouts.md#rules-for-a-network) |
 | `TreeLayout`, `RadialLayout`, `CircularLayout`         | Tree, radial and circular [layouts](../guides/layouts.md). For assistants and a placement per branch, [`createOrgChartLayout()`](../concepts/structural-layouts.md#organization-charts)                                              |
-| `OrthogonalLayout`, `SeriesParallelLayout`             | No counterpart. `edgeRouting: 'orthogonal'` in the hierarchical layout and the [ELK adapter](../guides/layouts.md#choose-a-built-in-layout) draw layers with right-angled edges.                                                     |
-| `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), right-angled only                                                                                                                                                       |
+| `OrthogonalLayout`                                     | [`createOrthogonalLayout()`](../guides/layouts.md#right-angles-without-a-direction). It has no options for ports, edge labels or substructures.                                                                                      |
+| `SeriesParallelLayout`                                 | No layout of its own. Use `edgeRouting: 'orthogonal'` in the hierarchical layout.                                                                                                                                                    |
+| `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), with right angles or `lines: 'curved'`                                                                                                                                  |
+| `sourceGroupIds`, `targetGroupIds`                     | [`sharedLines`](../guides/layouts.md#one-line-for-several-edges) in the hierarchical layout and in the router, by edge id                                                                                                            |
 | `applyLayout()`, `applyLayoutAnimated()`               | `await engine.runLayout()`. [Animation](../concepts/layout-animation.md) is optional.                                                                                                                                                |
 | `LayoutExecutorAsync`                                  | [Force layout in a Web Worker](../guides/layouts.md#run-custom-and-incremental-layouts-in-a-worker)                                                                                                                                  |
 | `GraphViewerInputMode`                                 | [`attachGraphInput`](../guides/interactions.md)                                                                                                                                                                                      |

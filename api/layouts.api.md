@@ -638,6 +638,7 @@ interface HierarchicalLayoutOptions {
     readonly nodeSpacing?: number;
     readonly edgeSpacing?: number;
     readonly edgeRouting?: HierarchicalLayoutEdgeRouting;
+    readonly sharedLines?: SharedLines;
     readonly packComponents?: boolean;
     readonly keepOrder?: boolean;
     readonly firstLayer?: readonly GraphId[];
@@ -1349,6 +1350,8 @@ interface ObstacleRouterOptions {
     readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined;
     readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined;
     readonly ends?: 'separate' | 'shared';
+    readonly sharedLines?: SharedLines;
+    readonly lines?: 'curved' | 'orthogonal';
     readonly clearance?: number;
     readonly laneSpacing?: number;
     readonly maxGridPoints?: number;
@@ -1397,6 +1400,11 @@ interface OrganicLayoutOptions<N = unknown> extends ArrangementOptions {
 
 // OrganicShape
 type OrganicShape = ShapeName;
+
+// OrthogonalLayoutOptions
+interface OrthogonalLayoutOptions extends ArrangementOptions {
+    readonly edgeGap?: number;
+}
 
 // PackedCircle
 interface PackedCircle {
@@ -1531,13 +1539,14 @@ interface ResolvedHierarchicalLayoutOptions {
     readonly nodeSpacing: number;
     readonly edgeSpacing: number;
     readonly edgeRouting: HierarchicalLayoutEdgeRouting;
+    readonly sharedLines?: SharedLines;
     readonly packComponents: boolean;
     readonly keepOrder: boolean;
     readonly center: Point;
 }
 
 // ResolvedObstacleRouterOptions
-type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>> & Pick<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>;
+type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, OptionalRouterOption>> & Pick<ObstacleRouterOptions, OptionalRouterOption>;
 
 // SankeyLayoutOptions
 interface SankeyLayoutOptions<N = unknown, E = unknown> extends ArrangementOptions {
@@ -1569,6 +1578,15 @@ interface ScatterLayoutOptions<N = unknown> extends Pick<ArrangementOptions, 'ce
     readonly width?: number;
     readonly height?: number;
 }
+
+// SharedLine
+interface SharedLine {
+    readonly end: 'source' | 'target';
+    readonly edges: readonly GraphId[];
+}
+
+// SharedLines
+type SharedLines = 'both' | 'source' | 'target' | readonly SharedLine[];
 
 // SiblingOrder
 type SiblingOrder = 'data' | 'id';
@@ -1976,6 +1994,9 @@ function createOrgChartLayout<N = unknown, E = unknown>(options?: OrgChartLayout
 // createOrganicLayout
 function createOrganicLayout<N = unknown, E = unknown>(options?: OrganicLayoutOptions<N>): SteppedLayout<N, E>;
 
+// createOrthogonalLayout
+function createOrthogonalLayout<N = unknown, E = unknown>(options?: OrthogonalLayoutOptions): SteppedLayout<N, E>;
+
 // createRadialLayout
 function createRadialLayout<N = unknown, E = unknown>(options?: RadialLayoutOptions): RadialLayout<N, E>;
 
@@ -2061,6 +2082,15 @@ function validateSimulationFrame(frame: SimulationFrame, expected: ReadonlyMap<I
 ## Used by the exports, but not exported
 
 ```ts
+// LineGroups
+interface LineGroups {
+    readonly sourceGroup?: string | undefined;
+    readonly targetGroup?: string | undefined;
+}
+
+// OptionalRouterOption
+type OptionalRouterOption = 'ends' | 'fixedBends' | 'lines' | 'portSides' | 'sharedLines';
+
 // RerouteEdge @internal
 interface RerouteEdge extends RoutingEnds {
     readonly id: GraphId;
@@ -2098,7 +2128,7 @@ interface RerouteResult {
 }
 
 // RoutingEnds
-interface RoutingEnds {
+interface RoutingEnds extends LineGroups {
     readonly sourceKey: string;
     readonly targetKey: string;
 }

@@ -1,4 +1,5 @@
 import type { Point } from '@graphspotlight/core'
+import type { LineGroups } from './shared-lines.js'
 import { isDue, type Work } from './slices.js'
 
 /** World units between a route and a node, unless the spacing is smaller. */
@@ -41,7 +42,7 @@ export interface RankedBox {
   readonly isGroup?: boolean
 }
 
-export interface RankedEdge {
+export interface RankedEdge extends LineGroups {
   readonly key: string
   readonly sourceKey: string
   readonly targetKey: string
