@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Chrome, CopyCode } from './Chrome'
 
-/** The published file names the stories of a contract by their place. */
+type Contract = Index['contracts'][number]
+
+/** The published file names stories and source files by their place. */
 type PublishedIndex = Omit<Index, 'contracts'> & {
-  contracts: (Omit<Index['contracts'][number], 'stories'> & {
+  sources: string[]
+  contracts: (Omit<Contract, 'stories' | 'evidence'> & {
     stories: number[]
+    evidence?: Omit<NonNullable<Contract['evidence']>, 'story' | 'source'> & {
+      story: number
+      source: number
+    }
   })[]
 }
 
@@ -60,9 +67,16 @@ export const BrowseExports = {
           const published = (await response.json()) as PublishedIndex
           setIndex({
             ...published,
-            contracts: published.contracts.map((row) => ({
+            contracts: published.contracts.map(({ evidence, ...row }) => ({
               ...row,
-              stories: row.stories.map((place) => published.stories[place]!.id)
+              stories: row.stories.map((place) => published.stories[place]!.id),
+              ...(evidence && {
+                evidence: {
+                  ...evidence,
+                  story: published.stories[evidence.story]!.id,
+                  source: published.sources[evidence.source]!
+                }
+              })
             }))
           })
         })

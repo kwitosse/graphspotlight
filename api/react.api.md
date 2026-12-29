@@ -13,6 +13,59 @@ interface CustomGraphLayout<NodeData = unknown, EdgeData = unknown> extends Omit
 // Graph
 const Graph: GraphComponent;
 
+// GraphAnalysis
+const GraphAnalysis: GraphAnalysisComponent;
+
+// GraphAnalysisAnswer
+interface GraphAnalysisAnswer {
+    readonly nodeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly edgeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly nodeGroups?: readonly {
+        readonly name: string;
+        readonly nodeIds: readonly GraphId[];
+    }[];
+    readonly meaning: string;
+    readonly certainty: 'estimated' | 'exact' | 'partial';
+    readonly sampled?: number;
+    readonly formatValue?: (value: number) => string;
+}
+
+// GraphAnalysisChange
+interface GraphAnalysisChange {
+    readonly questionId: string | null;
+    readonly answer: GraphAnalysisAnswer | null;
+}
+
+// GraphAnalysisProps
+interface GraphAnalysisProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphAnalysisOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphAnalysisQuestion
+interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly question: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: {
+        readonly signal: AbortSignal;
+    }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
+}
+
+// GraphAnalysisRef
+interface GraphAnalysisRef {
+    ask(questionId: string | null): void;
+    getQuestion(): string | null;
+}
+
 // GraphCanvasClickEvent
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -21,6 +74,65 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
     readonly reveal?: boolean;
 }
+
+// GraphChangeKind
+type GraphChangeKind = 'added' | 'changed' | 'removed';
+
+// GraphChangeSet
+interface GraphChangeSet {
+    readonly addedNodeIds: readonly GraphId[];
+    readonly removedNodeIds: readonly GraphId[];
+    readonly changedNodeIds: readonly GraphId[];
+    readonly addedEdgeIds: readonly GraphId[];
+    readonly removedEdgeIds: readonly GraphId[];
+    readonly changedEdgeIds: readonly GraphId[];
+}
+
+// GraphChanges
+const GraphChanges: GraphChangesComponent;
+
+// GraphChangesProps
+interface GraphChangesProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphChangesOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphChangesRef
+interface GraphChangesRef {
+    next(): void;
+    previous(): void;
+    setVersion(version: GraphChangesVersion): void;
+}
+
+// GraphChangesTexts
+interface GraphChangesTexts {
+    readonly title?: string;
+    readonly version?: string;
+    readonly before?: string;
+    readonly both?: string;
+    readonly after?: string;
+    readonly added?: string;
+    readonly removed?: string;
+    readonly changed?: string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly count?: (count: number) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly noChanges?: string;
+    readonly unchanged?: string;
+    readonly show?: string;
+    readonly fade?: string;
+    readonly hide?: string;
+    readonly more?: string;
+    readonly hidden?: string;
+    readonly none?: string;
+    readonly field?: (name: string) => string;
+}
+
+// GraphChangesVersion
+type GraphChangesVersion = 'after' | 'before' | 'both';
 
 // GraphCompanion
 function GraphCompanion<NodeData = unknown, EdgeData = unknown>({ view, label, searchLabel, pageSize, selectionMode, edges, searchText, className }: GraphCompanionProps<NodeData, EdgeData>): React.ReactElement;
@@ -181,6 +293,32 @@ interface GraphEventTimelineTexts {
     readonly empty?: string;
 }
 
+// GraphExpand
+const GraphExpand: GraphExpandComponent;
+
+// GraphExpandProps
+interface GraphExpandProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphExpandOptions<NodeData, EdgeData>, 'onError' | 'onViewportChange'> {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphExpandRef
+interface GraphExpandRef {
+    open(nodeId: GraphId): void;
+    close(nodeId: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
+// GraphExpandTexts
+interface GraphExpandTexts {
+    readonly show?: string;
+    readonly showMore?: string;
+    readonly hide?: string;
+    readonly stop?: string;
+    readonly retry?: string;
+    readonly added?: (name: string, count: number, left: number | undefined) => string;
+    readonly none?: (name: string) => string;
+}
+
 // GraphExtensionHookOptions
 interface GraphExtensionHookOptions {
     readonly enabled?: boolean;
@@ -242,6 +380,54 @@ interface GraphGroupBackground {
     readonly stroke?: string;
 }
 
+// GraphGroupField
+interface GraphGroupField<NodeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphGroupMenuTexts
+interface GraphGroupMenuTexts {
+    readonly groupSelected?: (count: number) => string;
+    readonly rename?: (name: string) => string;
+    readonly ungroup?: (name: string) => string;
+    readonly newGroup?: (count: number) => string;
+    readonly name?: string;
+}
+
+// GraphGroupPicker
+function GraphGroupPicker<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphGroupPickerProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphGroupPickerProps
+interface GraphGroupPickerProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphGroupPickerOptions<NodeData>, 'onError'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphGroupPickerTexts
+interface GraphGroupPickerTexts {
+    readonly group?: string;
+    readonly groupBy?: string;
+    readonly thenBy?: string;
+    readonly none?: string;
+    readonly openAll?: string;
+    readonly closeAll?: string;
+    readonly ownGroups?: (count: number) => string;
+    readonly ungroup?: string;
+}
+
+// GraphGroupingChoice
+interface GraphGroupingChoice {
+    readonly groupBy: readonly string[];
+    readonly ownGroups: readonly GraphOwnGroup[];
+    readonly ungrouped: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
+}
+
 // GraphHiddenItems
 type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
@@ -268,7 +454,7 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryProps
 interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
@@ -480,6 +666,13 @@ interface GraphMinimapProps<NodeData = unknown, EdgeData = unknown> extends Omit
     readonly appearance?: MinimapAppearance<NodeData, EdgeData>;
 }
 
+// GraphNeighborRequest
+interface GraphNeighborRequest<NodeData = unknown> {
+    readonly node: GraphNode<NodeData>;
+    readonly next: unknown;
+    readonly signal: AbortSignal;
+}
+
 // GraphNeighborhood
 function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphNeighborhoodProps<NodeData, EdgeData>): null;
 
@@ -496,6 +689,14 @@ interface GraphNeighborhoodFocus {
 // GraphNeighborhoodProps
 interface GraphNeighborhoodProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphNeighborhoodOptions, 'onError' | 'onViewportChange'> {
     readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphNeighbors
+interface GraphNeighbors<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+    readonly next?: unknown;
+    readonly remaining?: number;
 }
 
 // GraphNoPathReason
@@ -549,6 +750,13 @@ type GraphNodeDragLifecycleEvent<NodeData = unknown> = GraphNodeDragEvent<NodeDa
 
 // GraphNodeRender
 type GraphNodeRender<NodeData = unknown> = (node: GraphNodeContent<NodeData>) => React.ReactNode;
+
+// GraphOwnGroup
+interface GraphOwnGroup {
+    readonly id: string;
+    readonly label: string;
+    readonly nodeIds: readonly GraphId[];
+}
 
 // GraphPanel
 function GraphPanel({ position, className, style, children }: GraphPanelProps): React.ReactElement;
@@ -1067,6 +1275,12 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// getExpandMenuItems
+function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
+
+// getGroupMenuItems
+function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphGroupMenuTexts): readonly GraphMenuItem[];
+
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
@@ -1088,8 +1302,17 @@ type FromGraph<Data> = [
     Data
 ][Data extends unknown ? 0 : never];
 
+// GraphAnalysisComponent
+type GraphAnalysisComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphAnalysisProps<NodeData, EdgeData> & React.RefAttributes<GraphAnalysisRef>) => React.ReactElement | null;
+
+// GraphChangesComponent
+type GraphChangesComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphChangesProps<NodeData, EdgeData> & React.RefAttributes<GraphChangesRef>) => React.ReactElement | null;
+
 // GraphEventTimelineComponent
 type GraphEventTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphEventTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphEventTimelineRef>) => React.ReactElement | null;
+
+// GraphExpandComponent
+type GraphExpandComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphExpandProps<NodeData, EdgeData> & React.RefAttributes<GraphExpandRef>) => React.ReactElement | null;
 
 // GraphHistoryComponent
 type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;

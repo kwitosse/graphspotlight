@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphEventTimelineExports, GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callEvents, callTable, inSight, switchView, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { hidePeople, openMenu, people, showPeople, growingTeam, changedGraph, lastYear, nextChange, previousChange, sideChanges, sinceLastYear, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callEvents, callTable, inSight, switchView, teamGraph, teamQuestions, sideQuestions, mostPeople, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, groupMenu, hallGraph, hallPicker, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEventTimeline, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphChanges, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -36,11 +36,20 @@
   let change = $state('None')
   let loadFilter = $state<ReturnType<typeof GraphFilter>>()
   let connected = $state.raw<GraphEngine | null>(null)
+  let changes = $state<ReturnType<typeof GraphChanges>>()
+  let found = $state('None')
   let finder = $state<ReturnType<typeof GraphPathFinder>>()
   let past = $state<ReturnType<typeof GraphHistory>>()
   let path = $state('None')
   let step = $state('Start')
+  let analysis = $state<ReturnType<typeof GraphAnalysis>>()
+  let answer = $state('None')
   let focused = $state<GraphId | null>(null)
+  let expand = $state<ReturnType<typeof GraphExpand>>()
+  let opened = $state('None')
+  let teamEngine = $state.raw<GraphEngine | null>(null)
+  let grouped = $state('None')
+  let hall = $state<ReturnType<typeof GraphGroupPicker>>()
   let picker = $state<ReturnType<typeof GraphStylePicker>>()
 </script>
 
@@ -125,6 +134,7 @@
 <GraphFilter {...sideFilter(inspected)} />
 <GraphGrid {...sideGrid(inspected)} />
 <GraphStylePicker {...sidePicker(inspected)} />
+<GraphGroupPicker {...sideGroups(inspected)} />
 <GraphHiddenNote {...sideNote(inspected)} />
 <div class="graph">
   <Graph {...ownedGraph} ariaLabel="Inspected services" onready={(ready) => (inspected = ready)} />
@@ -133,6 +143,7 @@
 <GraphContextMenu {...sideMenu(inspected)} />
 <GraphNeighborhood {...sideNeighborhood(inspected, open)} />
 <GraphPathFinder {...sidePath(inspected)} />
+<GraphChanges {...sideChanges(inspected)} />
 <GraphHistory {...sideSteps(inspected)} />
 <output aria-label="Details open">{open}</output>
 
@@ -148,6 +159,16 @@
 <button type="button" onclick={() => loadFilter && toggleBusy(loadFilter)}>Busy machines only</button>
 <button type="button" onclick={() => picker && toggleColor(picker)}>Color by hall or load</button>
 <output aria-label="Last change">{change}</output>
+
+<h2>Group by data</h2>
+<div class="graph">
+  <Graph {...hallGraph}>
+    <GraphGroupPicker bind:this={hall} {...hallPicker((text) => (grouped = text))} />
+    <GraphContextMenu {...groupMenu} />
+  </Graph>
+</div>
+<button type="button" onclick={() => hall && toggleHall(hall)}>Group by hall or load</button>
+<output aria-label="Grouped by">{grouped}</output>
 
 <h2>Show a popover at a node</h2>
 {#snippet owner(item: GraphItem)}{advice(item)}{/snippet}
@@ -165,6 +186,18 @@
   <GraphLoading {...outsideLoading(called)} />
   <GraphPopover {...outsidePopover(called)} />
 </div>
+<GraphAnalysis {...sideQuestions(called)} />
+
+<h2>See what changed</h2>
+<div class="graph">
+  <Graph {...changedGraph}>
+    <GraphChanges bind:this={changes} {...sinceLastYear((text) => (found = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => changes && nextChange(changes)}>Next of the changes</button>
+<button type="button" onclick={() => changes && previousChange(changes)}>One change back</button>
+<button type="button" onclick={() => changes && lastYear(changes)}>How it was last year</button>
+<output aria-label="Changes found">{found}</output>
 
 <h2>Find the way and go back</h2>
 <div class="graph">
@@ -189,6 +222,15 @@
 <output aria-label="Path">{path}</output>
 <output aria-label="Current step">{step}</output>
 
+<h2>Ask about the graph</h2>
+<div class="graph">
+  <Graph {...teamGraph}>
+    <GraphAnalysis bind:this={analysis} {...teamQuestions((text) => (answer = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => analysis && mostPeople(analysis)}>Most people, or no question</button>
+<output aria-label="Answer">{answer}</output>
+
 <h2>Live data, clicks and menus</h2>
 <div class="graph">
   <Graph
@@ -202,6 +244,18 @@
 <button type="button" onclick={() => (selection = { selectedNodeIds: ['orders'] })}>Select orders</button>
 <button type="button" onclick={() => (viewport = { zoom: 1.5, center: { x: 0, y: 0 } })}>Look closer</button>
 <output aria-label="Last action">{action}</output>
+
+<h2>Open the neighbors of a node</h2>
+<div class="graph">
+  <Graph {...growingTeam} onready={(ready) => (teamEngine = ready)}>
+    <GraphContextMenu {...openMenu} />
+  </Graph>
+  <!-- Outside the graph, it needs the engine. -->
+  <GraphExpand bind:this={expand} {...people(teamEngine, (text) => (opened = text))} />
+</div>
+<button type="button" onclick={() => expand && showPeople(expand)}>Show people</button>
+<button type="button" onclick={() => expand && hidePeople(expand)}>Hide people</button>
+<output aria-label="Opened nodes">{opened}</output>
 
 <style>
   .graph { height: 26rem; border: 1px solid; }

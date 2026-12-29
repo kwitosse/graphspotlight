@@ -90,8 +90,14 @@ interface GraphRows {
     reveal(element: HTMLElement): void;
 }
 
+// GroupPick
+type GroupPick = (own: readonly GraphViewGroup[] | undefined) => readonly GraphViewGroup[] | undefined;
+
 // MOVE_ICON
 const MOVE_ICON = "M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2";
+
+// NO_GROUPING
+const NO_GROUPING: GraphGroupingChoice;
 
 // NodeCard
 interface NodeCard<NodeData = unknown> {
@@ -291,7 +297,7 @@ function readItemColors<NodeData, EdgeData>(state: EngineState<NodeData, EdgeDat
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
 
 // roomOptions
-function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'makeRoom'>;
+function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'groups' | 'makeRoom' | 'otherNodes'>;
 
 // rowHeight
 const rowHeight: () => 30 | 44;
@@ -301,6 +307,9 @@ function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeDa
 
 // setClearItems
 function setClearItems<NodeData, EdgeData>(state: EngineState<NodeData, EdgeData>, control: GraphFilterControl, items: ReturnType<typeof createClearItems<NodeData, EdgeData>> | null): void;
+
+// setGroupPicker @internal
+function setGroupPicker<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, show: (pick: GroupPick | null) => void): () => void;
 
 // setViewPart @internal
 function setViewPart<NodeData, EdgeData, Value>(engine: GraphEngine<NodeData, EdgeData>, name: string, part: ViewPart<Value>): () => void;
@@ -496,7 +505,11 @@ class EngineState<NodeData, EdgeData> {
         readonly options: GraphEngineFitOptions;
         readonly viewport: ViewportState;
     } | null;
+    decoration: SceneDecoration<NodeData, EdgeData> | null;
     readonly viewParts: Map<string, KnownPart>;
+    openNeighbors: OpenNeighbors<NodeData, EdgeData> | null;
+    pickGroups: ((pick: GroupPick | null) => void) | null;
+    grouping: GraphGroupingControl<NodeData, EdgeData> | null;
     readonly suspendFilters: Map<GraphFilterControl, () => void>;
     readonly clearItems: Map<GraphFilterControl, (view: GraphViewSnapshot<NodeData, EdgeData>) => ClearItems | null>;
     blendedView: object | null;
@@ -569,7 +582,23 @@ interface FittedNode {
 type FittedNodes = Map<InternalGraphId, FittedNode>;
 
 // GraphFilterControl
-type GraphFilterControl = 'hidden' | 'list' | 'neighborhood' | 'path' | 'timeline' | object;
+type GraphFilterControl = 'changes' | 'hidden' | 'list' | 'neighborhood' | 'path' | 'timeline' | object;
+
+// GraphGroupingControl
+interface GraphGroupingControl<NodeData = unknown, EdgeData = unknown> {
+    readonly glides: boolean | undefined;
+    shown(): boolean | undefined;
+    forGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphViewGrouping | undefined;
+    readonly choice: GraphGroupingChoice;
+    setFields(fields: readonly GraphGroupField<NodeData>[], onError?: (error: unknown) => void): void;
+    fieldName(id: string): string;
+    set(next: Partial<GraphGroupingChoice>): void;
+    add(nodeIds: readonly GraphId[], label: (count: number) => string): string;
+    rename(groupId: string, label: string): void;
+    ungroup(groupId: string): void;
+    setAllClosed(closed: boolean): void;
+    onChange(listener: () => void): () => void;
+}
 
 // GraphPinProps
 interface GraphPinProps {
@@ -598,6 +627,7 @@ class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     snapshot(): GraphViewSnapshot<NodeData, EdgeData>;
     getState(): GraphViewState<NodeData, EdgeData>;
     setFilters(source: GraphSnapshot<NodeData, EdgeData>, filters: readonly GraphViewFilter<NodeData, EdgeData>[]): GraphViewRefreshResult<NodeData, EdgeData>;
+    getItemFilters(): readonly GraphViewFilter<NodeData, EdgeData>[];
     hasFiltersOf(control: GraphFilterControl): boolean;
     setControlFilters(source: GraphSnapshot<NodeData, EdgeData>, control: GraphFilterControl, filters: readonly GraphViewFilter<NodeData, EdgeData>[]): GraphViewRefreshResult<NodeData, EdgeData>;
     setGrouping(source: GraphSnapshot<NodeData, EdgeData>, grouping: GraphViewGrouping | undefined): GraphViewRefreshResult<NodeData, EdgeData>;
@@ -688,6 +718,27 @@ interface LifecycleEventHost {
     };
 }
 
+// LoadedNeighbors
+class LoadedNeighbors<N, E> {
+    readonly entries: Map<string, Opened<N, E>>;
+    constructor(engine: GraphEngine<N, E>);
+    entry(id: GraphId): Opened<N, E>;
+    add(entry: Opened<N, E>, answer: GraphNeighbors<N, E>): void;
+    getNodes(): readonly GraphNode<N>[];
+    has(type: 'edge' | 'node', key: string): boolean;
+    countLeft(entry: Opened<N, E>): number;
+    countReady(entry: Opened<N, E>): number;
+    canClose(entry: Opened<N, E>): boolean;
+    showMore(entry: Opened<N, E>, count: number): void;
+    restore(entry: Opened<N, E>, shown: number): void;
+    apply(makeRoom: boolean): ReadonlySet<string>;
+    merge(graph: RawGraphInput<N, E>, keepsPlaces: boolean): {
+        accept: () => void;
+        graph: RawGraphInput<N, E>;
+    } | null;
+    follow(): void;
+}
+
 // NodeMeasurementRegistry
 class NodeMeasurementRegistry {
     revision: number;
@@ -700,6 +751,25 @@ class NodeMeasurementRegistry {
     };
     clear(ids?: readonly GraphId[], options?: GraphNodeMeasurementClearOptions): number;
     prune(valid: ReadonlySet<string>): number;
+}
+
+// OpenNeighbors
+type OpenNeighbors<N, E> = Pick<LoadedNeighbors<N, E>, 'getNodes' | 'has' | 'merge'>;
+
+// Opened
+interface Opened<N, E> {
+    readonly id: GraphId;
+    readonly key: string;
+    readonly nodes: Map<string, RawNode<N>>;
+    readonly edges: Map<string, RawEdge<E>>;
+    order: readonly string[];
+    shown: number;
+    isOpen: boolean;
+    isLoaded: boolean;
+    next: unknown;
+    remaining: number | undefined;
+    request: AbortController | null;
+    error: string | null;
 }
 
 // PendingRender
@@ -730,7 +800,7 @@ class RecordCache<Item extends {
 }, Record> {
     begin(count: number, isSource: boolean): void;
     get(item: Item): CachedRecord<Record> | undefined;
-    set(item: Item, entry: CachedRecord<Record>): void;
+    set(item: Item, record: Record, look: RecordLook, pinned?: boolean, measurement?: CachedRecord<Record>['measurement']): void;
 }
 
 // RecordLook
@@ -746,7 +816,7 @@ type RecordLook = readonly [
 class RenderRecordCache<N, E> {
     readonly nodes: RecordCache<GraphNode<N>, RenderNode<N>>;
     readonly edges: RecordCache<GraphEdge<E>, RenderEdge<E>>;
-    lookOf(...look: RecordLook): RecordLook;
+    lookOf(baseStyle: RecordLook[0], interaction: InteractionRenderState, interactionStyles: ResolvedInteractionStyleSet, theme: ResolvedTheme, denseStep: number): RecordLook;
     sizeOf(radius: number): RenderNode['size'];
     edgeProvenance(viewEdges: ViewEdges, readSourceEdges: () => SourceEdges, findSourceEdge: (key: string) => GraphEdge | undefined): ReadonlyMap<string, EdgeProvenance>;
 }
@@ -794,6 +864,12 @@ interface RowProps {
     readonly isCurved: boolean;
     readonly selectable: boolean;
     readonly onReveal: (viewport: ViewportState) => void;
+}
+
+// SceneDecoration
+interface SceneDecoration<NodeData = unknown, EdgeData = unknown> {
+    apply(scene: RenderSnapshot<NodeData, EdgeData>, view: GraphViewSnapshot<NodeData, EdgeData>): RenderSnapshot<NodeData, EdgeData>;
+    isExtra(type: 'edge' | 'node', key: string): boolean;
 }
 
 // SharedAppearances

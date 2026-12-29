@@ -10,6 +10,58 @@ Entry point: @experimental
 // Graph @experimental
 const Graph: Component<GraphProps, GraphHandle>;
 
+// GraphAnalysis @experimental
+const GraphAnalysis: Component<GraphAnalysisProps, GraphAnalysisExports>;
+
+// GraphAnalysisAnswer
+interface GraphAnalysisAnswer {
+    readonly nodeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly edgeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly nodeGroups?: readonly {
+        readonly name: string;
+        readonly nodeIds: readonly GraphId[];
+    }[];
+    readonly meaning: string;
+    readonly certainty: 'estimated' | 'exact' | 'partial';
+    readonly sampled?: number;
+    readonly formatValue?: (value: number) => string;
+}
+
+// GraphAnalysisChange
+interface GraphAnalysisChange {
+    readonly questionId: string | null;
+    readonly answer: GraphAnalysisAnswer | null;
+}
+
+// GraphAnalysisExports @experimental
+interface GraphAnalysisExports {
+    ask(questionId: string | null): void;
+    getQuestion(): string | null;
+}
+
+// GraphAnalysisProps @experimental
+interface GraphAnalysisProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphAnalysisOptions<any, any>, 'onAnswerChange' | 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onanswerChange?: (change: GraphAnalysisChange) => void;
+}
+
+// GraphAnalysisQuestion
+interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly question: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: {
+        readonly signal: AbortSignal;
+    }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
+}
+
 // GraphCanvasClickEvent
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -17,6 +69,64 @@ type GraphCanvasClickEvent = GraphPointerEventBase;
 interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
+
+// GraphChangeKind
+type GraphChangeKind = 'added' | 'changed' | 'removed';
+
+// GraphChangeSet
+interface GraphChangeSet {
+    readonly addedNodeIds: readonly GraphId[];
+    readonly removedNodeIds: readonly GraphId[];
+    readonly changedNodeIds: readonly GraphId[];
+    readonly addedEdgeIds: readonly GraphId[];
+    readonly removedEdgeIds: readonly GraphId[];
+    readonly changedEdgeIds: readonly GraphId[];
+}
+
+// GraphChanges @experimental
+const GraphChanges: Component<GraphChangesProps, GraphChangesExports>;
+
+// GraphChangesExports @experimental
+interface GraphChangesExports {
+    next(): void;
+    previous(): void;
+    setVersion(version: GraphChangesVersion): void;
+}
+
+// GraphChangesProps @experimental
+interface GraphChangesProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphChangesOptions<any, any>, 'onChangesChange' | 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onchangesChange?: (changes: GraphChangeSet | null) => void;
+}
+
+// GraphChangesTexts
+interface GraphChangesTexts {
+    readonly title?: string;
+    readonly version?: string;
+    readonly before?: string;
+    readonly both?: string;
+    readonly after?: string;
+    readonly added?: string;
+    readonly removed?: string;
+    readonly changed?: string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly count?: (count: number) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly noChanges?: string;
+    readonly unchanged?: string;
+    readonly show?: string;
+    readonly fade?: string;
+    readonly hide?: string;
+    readonly more?: string;
+    readonly hidden?: string;
+    readonly none?: string;
+    readonly field?: (name: string) => string;
+}
+
+// GraphChangesVersion
+type GraphChangesVersion = 'after' | 'before' | 'both';
 
 // GraphConnectNodes
 type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
@@ -161,6 +271,33 @@ interface GraphEventTimelineTexts {
     readonly empty?: string;
 }
 
+// GraphExpand @experimental
+const GraphExpand: Component<GraphExpandProps, GraphExpandExports>;
+
+// GraphExpandExports @experimental
+interface GraphExpandExports {
+    open(nodeId: GraphId): void;
+    close(nodeId: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
+// GraphExpandProps @experimental
+interface GraphExpandProps extends Omit<GraphExpandOptions<any, any>, 'onError' | 'onOpenedChange' | 'onViewportChange'> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onopenedChange?: (nodeIds: readonly GraphId[]) => void;
+}
+
+// GraphExpandTexts
+interface GraphExpandTexts {
+    readonly show?: string;
+    readonly showMore?: string;
+    readonly hide?: string;
+    readonly stop?: string;
+    readonly retry?: string;
+    readonly added?: (name: string, count: number, left: number | undefined) => string;
+    readonly none?: (name: string) => string;
+}
+
 // GraphFilter @experimental
 const GraphFilter: Component<GraphFilterProps, GraphFilterExports>;
 
@@ -210,6 +347,59 @@ interface GraphGridProps extends GraphGridOptions {
     readonly engine?: GraphEngine<any, any> | null;
 }
 
+// GraphGroupField
+interface GraphGroupField<NodeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphGroupMenuTexts
+interface GraphGroupMenuTexts {
+    readonly groupSelected?: (count: number) => string;
+    readonly rename?: (name: string) => string;
+    readonly ungroup?: (name: string) => string;
+    readonly newGroup?: (count: number) => string;
+    readonly name?: string;
+}
+
+// GraphGroupPicker @experimental
+const GraphGroupPicker: Component<GraphGroupPickerProps, GraphGroupPickerExports>;
+
+// GraphGroupPickerExports @experimental
+interface GraphGroupPickerExports {
+    getGrouping(): GraphGroupingChoice;
+    setGrouping(grouping: Partial<GraphGroupingChoice>): void;
+}
+
+// GraphGroupPickerProps @experimental
+interface GraphGroupPickerProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphGroupPickerOptions<any>, 'onError' | 'onGroupingChange'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly ongroupingChange?: (grouping: GraphGroupingChoice) => void;
+}
+
+// GraphGroupPickerTexts
+interface GraphGroupPickerTexts {
+    readonly group?: string;
+    readonly groupBy?: string;
+    readonly thenBy?: string;
+    readonly none?: string;
+    readonly openAll?: string;
+    readonly closeAll?: string;
+    readonly ownGroups?: (count: number) => string;
+    readonly ungroup?: string;
+}
+
+// GraphGroupingChoice
+interface GraphGroupingChoice {
+    readonly groupBy: readonly string[];
+    readonly ownGroups: readonly GraphOwnGroup[];
+    readonly ungrouped: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
+}
+
 // GraphHandle @experimental
 interface GraphHandle {
     getEngine(): GraphEngine<any, any> | null;
@@ -254,7 +444,7 @@ interface GraphHistoryExports {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryProps @experimental
 interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
@@ -445,6 +635,13 @@ interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
     readonly appearance?: MinimapAppearance<any, any>;
 }
 
+// GraphNeighborRequest
+interface GraphNeighborRequest<NodeData = unknown> {
+    readonly node: GraphNode<NodeData>;
+    readonly next: unknown;
+    readonly signal: AbortSignal;
+}
+
 // GraphNeighborhood @experimental
 const GraphNeighborhood: Component<GraphNeighborhoodProps>;
 
@@ -462,6 +659,14 @@ interface GraphNeighborhoodFocus {
 interface GraphNeighborhoodProps extends Omit<GraphNeighborhoodOptions, 'onError' | 'onFocusChange' | 'onViewportChange'> {
     readonly engine?: GraphEngine<any, any> | null;
     readonly onfocusChange?: (focus: GraphNeighborhoodFocus) => void;
+}
+
+// GraphNeighbors
+interface GraphNeighbors<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+    readonly next?: unknown;
+    readonly remaining?: number;
 }
 
 // GraphNoPathReason
@@ -503,6 +708,13 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
+}
+
+// GraphOwnGroup
+interface GraphOwnGroup {
+    readonly id: string;
+    readonly label: string;
+    readonly nodeIds: readonly GraphId[];
 }
 
 // GraphPanel @experimental
@@ -979,8 +1191,14 @@ interface SkippedEdge {
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
+// getExpandMenuItems
+function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
+
 // getGraphEngine @experimental
 function getGraphEngine(): GraphEngineContext;
+
+// getGroupMenuItems
+function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphGroupMenuTexts): readonly GraphMenuItem[];
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];

@@ -5,18 +5,27 @@ import {
   provideZonelessChangeDetection,
   signal
 } from '@angular/core'
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion,
+  createConnectorsQuestion
+} from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
+  getExpandMenuItems,
+  getGroupMenuItems,
   getHideMenuItems,
+  GraphAnalysisComponent,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
   GraphLegendComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphExpandComponent,
   GraphEventTimelineComponent,
   GraphFilterComponent,
+  GraphGroupPickerComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
@@ -24,6 +33,7 @@ import {
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
+  GraphChangesComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
@@ -31,14 +41,20 @@ import {
   GraphTableComponent,
   GraphTimelineComponent,
   injectGraphEngine,
+  type GraphAnalysisChange,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
+  type GraphGroupField,
+  type GraphGroupingChoice,
   type GraphHiddenItems,
   type GraphHistoryState,
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
+  type GraphNeighborRequest,
+  type GraphNeighbors,
+  type GraphChangeSet,
   type GraphPathFinderChange,
   type GraphStyleField,
   type GraphSummary
@@ -75,6 +91,27 @@ const services: RawGraph = {
     { id: 'payments-data', source: 'payments', target: 'payments-db' }
   ]
 }
+
+/** How the services were, before Mail went and the payments got their data. */
+const earlier: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'orders', label: 'Shop' },
+    { id: 'payments', label: 'Payments' },
+    { id: 'orders-db', label: 'Orders data' },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' },
+    { id: 'orders-data', source: 'orders', target: 'orders-db' },
+    { id: 'orders-mail', source: 'orders', target: 'mail' }
+  ]
+}
+const countChanges = (changes: GraphChangeSet | null) =>
+  changes
+    ? `${changes.addedNodeIds.length} new, ${changes.removedNodeIds.length} removed, ${changes.changedNodeIds.length} changed`
+    : 'None'
 
 interface Owned {
   team: string
@@ -277,14 +314,17 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   standalone: true,
   imports: [
     CenterButton,
+    GraphAnalysisComponent,
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
     GraphLegendComponent,
     GraphDescriptionComponent,
     GraphDetailsComponent,
+    GraphExpandComponent,
     GraphEventTimelineComponent,
     GraphFilterComponent,
+    GraphGroupPickerComponent,
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
     GraphLoadingComponent,
@@ -292,6 +332,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
     GraphPanelComponent,
+    GraphChangesComponent,
     GraphPathFinderComponent,
     GraphPopoverComponent,
     GraphSearchComponent,
@@ -478,6 +519,25 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </button>
     <output aria-label="Last change">{{ change() }}</output>
 
+    <h2>Group by data</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="machines" ariaLabel="Halls">
+        <graphspotlight-group-picker
+          #hall
+          position="top-left"
+          [fields]="hallFields"
+          [defaultGrouping]="{ groupBy: ['Hall'] }"
+          [labels]="{ group: 'Halls and load' }"
+          (groupingChange)="reportGroups($event)"
+        />
+        <graphspotlight-context-menu [items]="groupMenu" />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="toggleHall(hall)">
+      Group by hall or load
+    </button>
+    <output aria-label="Grouped by">{{ grouped() }}</output>
+
     <h2>Show a popover at a node</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="owned" ariaLabel="Services with a popover">
@@ -499,6 +559,32 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
       Point at the ledger
     </button>
     <output aria-label="Popover at">{{ pointedName() }}</output>
+
+    <h2>See what changed</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="services"
+        ariaLabel="Services with changes"
+      >
+        <graphspotlight-changes
+          #changes
+          [before]="earlier"
+          [openGroups]="true"
+          defaultVersion="both"
+          defaultUnchanged="show"
+          [defaultOpen]="true"
+          [fields]="noFields"
+          [labels]="{ title: 'Since last year' }"
+          (changesChange)="found.set(countChanges($event))"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="changes.next()">Next of the changes</button>
+    <button type="button" (click)="changes.previous()">One change back</button>
+    <button type="button" (click)="changes.setVersion('before')">
+      How it was last year
+    </button>
+    <output aria-label="Changes found">{{ found() }}</output>
 
     <h2>Find the way and go back</h2>
     <div class="graph">
@@ -589,6 +675,24 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     <output aria-label="Path">{{ path() }}</output>
     <output aria-label="Current step">{{ step() }}</output>
 
+    <h2>Ask about the graph</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="team" ariaLabel="Teams with questions">
+        <graphspotlight-analysis
+          #analysis
+          [questions]="questions"
+          defaultQuestion="connectors"
+          [zoom]="1.2"
+          [labels]="{ group: 'Ask about the teams' }"
+          (answerChange)="reportAnswer($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="mostPeople(analysis)">
+      Most people, or no question
+    </button>
+    <output aria-label="Answer">{{ answer() }}</output>
+
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
       <!-- New data keeps every position. The app hears about each action. -->
@@ -627,6 +731,25 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     <button type="button" (click)="selectOrders()">Select orders</button>
     <button type="button" (click)="lookCloser()">Look closer</button>
     <output aria-label="Last action">{{ action() }}</output>
+
+    <h2>Open the neighbors of a node</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="growingTeam" ariaLabel="Growing team">
+        <graphspotlight-expand
+          #expand
+          [load]="loadPeople"
+          [neighborCount]="countPeople"
+          [pageSize]="4"
+          buttons="all"
+          [labels]="{ show: 'Show the people' }"
+          (openedChange)="opened.set($event.join(', ') || 'None')"
+        />
+        <graphspotlight-context-menu [items]="expandMenu" />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="showPeople(expand)">Show people</button>
+    <button type="button" (click)="hidePeople(expand)">Hide people</button>
+    <output aria-label="Opened nodes">{{ opened() }}</output>
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
@@ -636,6 +759,33 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   ]
 })
 class Example {
+  /** Every team has six people. Four of them come first, the others later. */
+  readonly growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }
+  readonly opened = signal('None')
+  readonly loadPeople = ({
+    node,
+    next
+  }: GraphNeighborRequest): GraphNeighbors => {
+    const ids = (next ? [5, 6] : [1, 2, 3, 4]).map(
+      (place) => `${node.id}-${place}`
+    )
+    return {
+      nodes: ids.map((id) => ({ id, label: `Person ${id.slice(5)}` })),
+      edges: ids.map((id) => ({ id: `to ${id}`, source: node.id, target: id })),
+      ...(!next && { next: 'more', remaining: 2 })
+    }
+  }
+  readonly countPeople = ({ id }: { readonly id: GraphId }) =>
+    id === 'team' ? 6 : 0
+  readonly expandMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+    getExpandMenuItems(engine, target)
+  showPeople(expand: GraphExpandComponent): void {
+    expand.open('team')
+  }
+  hidePeople(expand: GraphExpandComponent): void {
+    for (const id of expand.getOpened()) expand.close(id)
+  }
+
   readonly connected = signal<GraphEngine | null>(null)
   readonly focused = signal<GraphId | null>(null)
   readonly path = signal('None')
@@ -645,6 +795,10 @@ class Example {
 
   readonly connectNodes = connectNodes
 
+  readonly earlier = earlier
+  readonly countChanges = countChanges
+  readonly noFields = () => null
+  readonly found = signal('None')
   /** Two calls right after each other, and one a day later. */
   readonly calledAt = ({ id }: GraphEdge) =>
     ({
@@ -685,6 +839,19 @@ class Example {
     history.goTo(saved.current)
   }
 
+  readonly questions = [
+    createConnectorsQuestion({ question: 'Who connects the teams?' }),
+    createConnectionsQuestion({ question: 'Who works with the most people?' })
+  ]
+  readonly answer = signal('None')
+  reportAnswer({ answer }: GraphAnalysisChange): void {
+    this.answer.set(answer?.meaning ?? 'None')
+  }
+  mostPeople(analysis: GraphAnalysisComponent): void {
+    const isAsked = analysis.getQuestion() === 'connections'
+    analysis.ask(isAsked ? null : 'connections')
+  }
+
   readonly machines = machines
   readonly machineFields = machineFields
   readonly machineFacets = machineFacets
@@ -705,6 +872,27 @@ class Example {
   toggleColor(picker: GraphStylePickerComponent): void {
     const isLoad = picker.getChoice().colorBy === 'Load'
     picker.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+  }
+
+  readonly hallFields: GraphGroupField<Machine>[] = [
+    { label: 'Hall', nodeValue: ({ data }) => data?.hall },
+    {
+      id: 'load',
+      label: 'Load',
+      nodeValue: ({ data }) => ((data?.load ?? 0) < 50 ? 'low' : 'high'),
+      formatValue: (value) => `Load ${value}`
+    }
+  ]
+  readonly grouped = signal('None')
+  readonly groupMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+    getGroupMenuItems(engine, target)
+
+  reportGroups({ groupBy }: GraphGroupingChoice): void {
+    this.grouped.set(groupBy.join(', ') || 'None')
+  }
+  toggleHall(picker: GraphGroupPickerComponent): void {
+    const [first] = picker.getGrouping().groupBy
+    picker.setGrouping({ groupBy: first === 'load' ? ['Hall'] : ['load'] })
   }
 
   readonly owned = owned

@@ -14,11 +14,13 @@ import {
 } from '@graphspotlight/layouts'
 import {
   Graph,
+  GraphChanges,
   GraphEventTimeline,
   GraphFilter,
   GraphGrid,
   GraphHiddenNote,
   GraphHistory,
+  GraphExpand,
   GraphPathFinder,
   GraphSearch,
   GraphTable,
@@ -109,6 +111,9 @@ window.explore = async (seed) => {
   const layout = pick(layouts)
   const others = chance(0.5) ? 'hide' : 'fade'
   const [groups, grid, path] = [chance(0.5), chance(0.3), chance(0.8)]
+  const expands = seed % 2 === 0
+  const compares = chance(0.5)
+  const first = graph
   const fadeOutside = chance(0.5)
 
   const problems: string[] = []
@@ -142,6 +147,24 @@ window.explore = async (seed) => {
         h(GraphFilter as never, { facets, others, defaultOpen: true }),
         path &&
           h(GraphPathFinder, { defaultOpen: true, connect: connectNodes }),
+        expands &&
+          h(GraphExpand, {
+            load: ({ node }) => ({
+              nodes: [0, 1, 2].map((place) => ({ id: `${node.id}/${place}` })),
+              edges: [0, 1, 2].map((place) => ({
+                id: `${node.id} to ${place}`,
+                source: node.id,
+                target: `${node.id}/${place}`
+              }))
+            }),
+            pageSize: 2,
+            buttons: 'all'
+          }),
+        h(GraphChanges, {
+          position: 'bottom-left',
+          before: compares ? first : null,
+          defaultOpen: true
+        }),
         h(GraphSearch),
         grid && h(GraphGrid),
         h(GraphHiddenNote),

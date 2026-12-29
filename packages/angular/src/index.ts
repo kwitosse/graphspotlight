@@ -195,14 +195,18 @@ export type {
 } from '@graphspotlight/event-timeline'
 export { GraphTimelineComponent } from './timeline.js'
 export {
+  GraphChangesComponent,
+  GraphAnalysisComponent,
   GraphContextMenuComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphExpandComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
   GraphGridComponent,
+  GraphGroupPickerComponent,
   GraphNeighborhoodComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
@@ -210,8 +214,14 @@ export {
   GraphStylePickerComponent,
   GraphTableComponent
 } from './explore.js'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getGroupMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -226,15 +236,29 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
   GraphPathFinderChange,
   GraphPopoverSide,
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisQuestion,
   GraphStyleChoice,
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphGroupMenuTexts,
+  GraphGroupPickerTexts,
+  GraphOwnGroup,
   GraphStyleField,
   GraphSummary,
   GraphTableEdgeColumn,

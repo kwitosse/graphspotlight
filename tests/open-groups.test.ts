@@ -146,10 +146,13 @@ async function showVue() {
   await ready()
 }
 const ready = () =>
-  vi.waitFor(() =>
-    expect(engine.viewSnapshot().nodes.some((node) => node.needsLayout)).toBe(
-      false
-    )
+  vi.waitFor(
+    () =>
+      expect(engine.viewSnapshot().nodes.some((node) => node.needsLayout)).toBe(
+        false
+      ),
+    // The first layout loads its code first.
+    { timeout: 3000 }
   )
 
 describe.each([

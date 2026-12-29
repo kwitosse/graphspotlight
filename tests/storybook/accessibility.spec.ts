@@ -12,6 +12,8 @@ const stories = {
   'companion list': 'graph-companion--add-list-in-react',
   'search and filter': 'react-building-blocks--explore',
   table: 'react-building-blocks--table',
+  changes: 'react-building-blocks--changes',
+  analysis: 'react-building-blocks--analysis',
   'event timeline': 'react-building-blocks--event-timeline',
   'move button': 'react-building-blocks--move-without-dragging'
 }

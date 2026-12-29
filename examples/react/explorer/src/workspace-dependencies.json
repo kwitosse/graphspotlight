@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:58e1ae395192c3478a8083d7be62bb43b2fe6d05e9525e9fdd75590fbf741392",
+    "revision": "sha256:ce86d9a4fc704ecc305122dae1818dc5adce5b64e8bdb4c8c84b3142c63e875a",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -112,7 +112,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Events of a graph over time, one row per node",
       "manifestPath": "packages/event-timeline/package.json",
-      "manifestSha256": "20e55eda80a8ea145e82df4d93bfcd7b38f9e724181a16f3cac522d7e9ffb8f9"
+      "manifestSha256": "d52844fae0ecd5eb0b5da8256d183f6c7b5589e8d24e30bf0107f6173041cc90"
     },
     {
       "name": "@graphspotlight/export-browser",

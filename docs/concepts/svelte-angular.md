@@ -402,9 +402,15 @@ In Angular:
 - `<GraphStylePicker {fields} />` in Svelte and
   `<graphspotlight-style-picker [fields]="fields" />` in Angular let people choose what
   colors and sizes show.
+- `<GraphGroupPicker {fields} />` in Svelte and
+  `<graphspotlight-group-picker [fields]="fields" />` in Angular let people group nodes
+  by a field. `ongroupingChange` and `(groupingChange)` report it. Add the entries of
+  `getGroupMenuItems` to the context menu for groups from a selection.
 - `<GraphNeighborhood {nodeId} steps={2} />` in Svelte and
   `<graphspotlight-neighborhood [nodeId]="nodeId" [steps]="2" />` in Angular show
   only what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphExpand {load} />` and `<graphspotlight-expand [load]="load" />` load the neighbors
+  of a node when someone opens it. See [open neighbors](../guides/explore.md#open-neighbors).
 - `<GraphGrid />` and `<graphspotlight-grid />` show dots or lines behind the graph. See
   [show a grid](../guides/editing.md#show-a-grid-behind-the-graph).
 - `<GraphPathFinder />` and `<graphspotlight-path-finder />` find the paths between two
@@ -414,6 +420,13 @@ In Angular:
   `setState()`.
 - `<GraphTable {engine} />` and `<graphspotlight-table [engine]="engine" />` show nodes
   and edges in a table next to the graph. The engine comes from `onready` and `(ready)`.
+- `<GraphChanges before={earlier} />` and `<graphspotlight-changes [before]="earlier" />`
+  show what changed since an earlier version. They have `next()`, `previous()` and
+  `setVersion()`. `onchangesChange` and `(changesChange)` report the IDs.
+- `<GraphAnalysis {questions} />` and `<graphspotlight-analysis [questions]="questions" />`
+  offer questions such as which nodes connect the others, and show the answer in the
+  graph. `onanswerChange` and `(answerChange)` report it, and `ask(questionId)` asks from
+  your own button.
 - `<GraphEventTimeline {engine} />` and
   `<graphspotlight-event-timeline [engine]="engine" />` show
   [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).
