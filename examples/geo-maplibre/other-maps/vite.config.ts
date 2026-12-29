@@ -12,7 +12,9 @@ export default defineConfig({
     outDir: file('../../../dist/examples/geo-maplibre-other-maps'),
     emptyOutDir: true,
     rollupOptions: {
-      input: [file('mapbox/index.html'), file('deckgl/index.html')]
+      input: ['leaflet', 'mapbox', 'deckgl'].map((name) =>
+        file(`${name}/index.html`)
+      )
     }
   },
   server: { fs: { allow: [file('../../..')] } }

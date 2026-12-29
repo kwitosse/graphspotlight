@@ -53,6 +53,9 @@
       "@graphspotlight/adapter-maplibre/map": [
         "packages/adapter-maplibre/src/map.ts"
       ],
+      "@graphspotlight/adapter-maplibre/leaflet": [
+        "packages/adapter-maplibre/src/leaflet.ts"
+      ],
       "@graphspotlight/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
       ],

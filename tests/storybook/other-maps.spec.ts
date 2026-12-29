@@ -15,6 +15,8 @@ declare global {
       project(point: [number, number]): { x: number; y: number }
       setBearing(bearing: number): void
       remove(): void
+      latLngToContainerPoint(point: [number, number]): { x: number; y: number }
+      getPane(name: string): HTMLElement
       getViewports(): { project(point: [number, number]): [number, number] }[]
       setProps(props: object): void
     }
@@ -29,6 +31,7 @@ async function open(page: Page, library: string) {
     write: false,
     format: 'esm',
     outdir: file('dist/other-maps'),
+    loader: { '.png': 'dataurl' },
     tsconfigRaw: {},
     alias: {
       '@graphspotlight/engine': file('packages/engine/dist/index.js'),
@@ -71,13 +74,15 @@ const place = (page: Page, longitude: number, latitude: number) =>
         ?.project([longitude, latitude])
       const map = deck
         ? { x: deck[0], y: deck[1] }
-        : window.map.project([longitude, latitude])
+        : window.map.latLngToContainerPoint
+          ? window.map.latLngToContainerPoint([latitude, longitude])
+          : window.map.project([longitude, latitude])
       return { graph, map }
     },
     [longitude, latitude] as const
   )
 
-for (const library of ['mapbox', 'deckgl'])
+for (const library of ['leaflet', 'mapbox', 'deckgl'])
   test(`other maps: a graph follows ${library}`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -104,8 +109,10 @@ for (const library of ['mapbox', 'deckgl'])
     await page.waitForTimeout(500)
     await ready(page)
     const after = await place(page, 36.82, -1.29)
-    expect(after.graph.x).toBeCloseTo(after.map.x, 1)
-    expect(after.graph.y).toBeCloseTo(after.map.y, 1)
+    // Leaflet answers in whole pixels.
+    const tolerance = library === 'leaflet' ? 0.51 : 0.05
+    expect(Math.abs(after.graph.x - after.map.x)).toBeLessThan(tolerance)
+    expect(Math.abs(after.graph.y - after.map.y)).toBeLessThan(tolerance)
     await map.click({ position: { x: 20, y: 500 } })
     await expect(status).toHaveText('Select an office or a line.')
     await map.click({ position: after.graph })
@@ -129,6 +136,9 @@ for (const library of ['mapbox', 'deckgl'])
     })
     await expect(status).toHaveText('Line: San Francisco to Tokyo')
 
+    // Leaflet has no turned maps.
+    if (library === 'leaflet') return expect(errors).toEqual([])
+
     // A turned map would show the graph in the wrong place.
     const turn = (bearing: number) =>
       page.evaluate((bearing) => {
@@ -151,4 +161,45 @@ test('other maps: removing the map takes the graph away', async ({ page }) => {
   await page.evaluate(() => window.map.remove())
   expect(await state(page)).toMatch(/^detached/)
   await expect(page.locator('.graph-overlay canvas')).toHaveCount(0)
+})
+
+test('other maps: the graph stays on its place while Leaflet zooms', async ({
+  page
+}) => {
+  await open(page, 'leaflet')
+  // Leaflet moves its own layers with CSS. The land is one of them, so its size
+  // on screen tells how far the browser is with the zoom.
+  const frames = await page.evaluate(async () => {
+    const { adapter } = window.example
+    const land = window.map.getPane('overlayPane').querySelector('svg, canvas')!
+    const width = () => land.getBoundingClientRect().width
+    const distance = () => {
+      const start = adapter.projectGeo({ longitude: 0, latitude: 0 })
+      const end = adapter.projectGeo({ longitude: 20, latitude: 0 })
+      return end.x - start.x
+    }
+    const start = { land: width(), graph: distance() }
+    const frames: { land: number; graph: number }[] = []
+    document.querySelector<HTMLElement>('.leaflet-control-zoom-in')!.click()
+    for (let frame = 0; frame < 200; frame++) {
+      // Wait for every callback of a frame. The animation stands still until the next.
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve))
+      )
+      let graph: number
+      try {
+        graph = distance() / start.graph
+      } catch {
+        // Leaflet announced the zoom in this frame and moves from the next one on.
+        continue
+      }
+      if (graph > 1.99) break
+      frames.push({ land: width() / start.land, graph })
+    }
+    return frames
+  })
+  const between = frames.filter(({ graph }) => graph > 1.05 && graph < 1.95)
+  expect(between.length).toBeGreaterThan(2)
+  for (const { land, graph } of between) expect(graph).toBeCloseTo(land, 3)
+  await ready(page)
 })
