@@ -156,8 +156,13 @@ export class NodePictures implements ScenePictures {
   private atlas: WebGLTexture | null = null
   private layers = 0
   private readonly table: WebGLTexture
-  private readonly canvas: HTMLCanvasElement
-  private readonly context: CanvasRenderingContext2D
+  /** For many pictures at once. The browser can paint them on the GPU. */
+  private readonly page: Paper
+  /**
+   * For single pictures, in main memory. Every upload from the GPU would wait
+   * for the pictures already on their way there, for more than 10 ms a frame.
+   */
+  private readonly sheet: Paper
   /** Where the next picture goes. Rows count through all layers. */
   private x = 0
   private y = 0
@@ -181,14 +186,8 @@ export class NodePictures implements ScenePictures {
     private readonly visuals: CanvasVisualsOptions = {},
     private readonly onInvalidate: () => void = () => {}
   ) {
-    this.canvas = document.createElement('canvas')
-    this.canvas.width = PAGE
-    // An array texture takes its pixels from main memory. Reading them back from
-    // the graphics card would wait for all frames that it still draws.
-    this.context = required(
-      this.canvas.getContext('2d', { willReadFrequently: true }),
-      'picture canvas'
-    )
+    this.page = createPaper(document, false)
+    this.sheet = createPaper(document, true)
     this.table = required(gl.createTexture(), 'picture table')
   }
 
@@ -698,7 +697,7 @@ export class NodePictures implements ScenePictures {
   }
 
   private paintAll(pictures: readonly Picture[]): void {
-    const { gl, canvas, context } = this
+    const { gl, page: paper } = this
     const layers = Math.ceil((this.y + this.rowHeight) / PAGE)
     gl.activeTexture(gl.TEXTURE0)
     if (!this.atlas || layers > this.layers) {
@@ -721,20 +720,20 @@ export class NodePictures implements ScenePictures {
         ...page.map((picture) => (picture.y % PAGE) + sidesOf(picture)[1] + GAP)
       )
       if (rows === 0) return
-      this.clearCanvas(rows)
+      clearPaper(paper, rows)
       for (const picture of page)
-        this.paint(picture, picture.x, picture.y % PAGE)
-      context.setTransform(1, 0, 0, 1, 0, 0)
-      this.upload(canvas, 0, layer * PAGE, PAGE, Math.min(PAGE, rows))
+        this.paint(paper.context, picture, picture.x, picture.y % PAGE)
+      paper.context.setTransform(1, 0, 0, 1, 0, 0)
+      this.upload(paper.canvas, 0, layer * PAGE, PAGE, Math.min(PAGE, rows))
     })
   }
 
   private paintOne(picture: Picture): void {
     const [width, height] = sidesOf(picture)
-    this.clearCanvas(height + GAP)
-    this.paint(picture, 0, 0)
+    clearPaper(this.sheet, height + GAP)
+    this.paint(this.sheet.context, picture, 0, 0)
     this.upload(
-      this.canvas,
+      this.sheet.canvas,
       picture.x,
       picture.y,
       width + GAP,
@@ -742,16 +741,13 @@ export class NodePictures implements ScenePictures {
     )
   }
 
-  private clearCanvas(rows: number): void {
-    const { canvas, context } = this
-    if (canvas.height < rows || canvas.height === 150)
-      canvas.height = Math.min(PAGE, 2 ** Math.ceil(Math.log2(rows)))
-    context.setTransform(1, 0, 0, 1, 0, 0)
-    context.clearRect(0, 0, PAGE, rows)
-  }
-
-  private paint(picture: Picture, left: number, top: number): void {
-    const { context, images } = this
+  private paint(
+    context: CanvasRenderingContext2D,
+    picture: Picture,
+    left: number,
+    top: number
+  ): void {
+    const { images } = this
     const { content, painted } = picture
     const [width, height] = sidesOf(picture)
     const status = (picture.status = this.statusOf(content))
@@ -787,7 +783,8 @@ export class NodePictures implements ScenePictures {
         painted * picture.width,
         content.color
       )
-    else if (content.kind !== 'icon') this.paintDrawing(picture, content, x, y)
+    else if (content.kind !== 'icon')
+      this.paintDrawing(context, picture, content, x, y)
     else if (content.url === null || status === 'error')
       glyphs.icon(content.icon, x, y, painted / content.reach, content.color)
     context.restore()
@@ -795,12 +792,13 @@ export class NodePictures implements ScenePictures {
 
   /** Around a point in the middle. */
   private paintDrawing(
+    context: CanvasRenderingContext2D,
     picture: Picture,
     content: Extract<PictureContent, { kind: 'visual' | 'dash' | 'pattern' }>,
     x: number,
     y: number
   ): void {
-    const { context, snapshot } = this
+    const { snapshot } = this
     context.translate(x, y)
     if (content.kind === 'visual') {
       const { node, visual, bounds } = content
@@ -922,6 +920,26 @@ export class NodePictures implements ScenePictures {
       gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST)
     gl.bindTexture(gl.TEXTURE_2D, null)
   }
+}
+
+interface Paper {
+  readonly canvas: HTMLCanvasElement
+  readonly context: CanvasRenderingContext2D
+}
+
+function createPaper(document: Document, willReadFrequently: boolean): Paper {
+  const canvas = document.createElement('canvas')
+  canvas.width = PAGE
+  canvas.height = 1
+  const context = canvas.getContext('2d', { willReadFrequently })
+  return { canvas, context: required(context, 'picture canvas') }
+}
+
+function clearPaper({ canvas, context }: Paper, rows: number): void {
+  if (canvas.height < rows)
+    canvas.height = Math.min(PAGE, 2 ** Math.ceil(Math.log2(rows)))
+  context.setTransform(1, 0, 0, 1, 0, 0)
+  context.clearRect(0, 0, PAGE, rows)
 }
 
 const OPAQUE: RgbaColor = [0, 0, 0, 1]
