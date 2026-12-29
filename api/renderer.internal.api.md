@@ -436,6 +436,9 @@ function recordChanges<T>(records: readonly T[]): RecordChanges<T>;
 // recordPlaces @hidden
 function recordPlaces({ base }: RecordChanges<Pick<RenderLabel, 'id'> | Pick<RenderNode, 'key'>>): ReadonlyMap<GraphId, number>;
 
+// recordedCanvases
+const recordedCanvases: WeakSet<HTMLCanvasElement>;
+
 // rejectUnknownKeys
 function rejectUnknownKeys(subject: string, input: object, allowed: readonly string[]): void;
 
