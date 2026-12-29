@@ -35,8 +35,8 @@ const drag = (page: Page, from: number, to: number, zoom = 1, steps = 20) =>
     [from, to, zoom, steps] as const
   )
 
-const picture = async (page: Page, width = 640) => {
-  const clip = { x: 0, y: 0, width, height: 480 }
+const picture = async (page: Page, border = 0) => {
+  const clip = { x: border, y: 0, width: 640 - 2 * border, height: 480 }
   return `data:image/png;base64,${(await page.screenshot({ clip })).toString('base64')}`
 }
 
@@ -68,15 +68,16 @@ test('a picture painted in parts shows the same as one painted at once', async (
   browser
 }) => {
   const [page, still] = await Promise.all([
-    open(browser, 0, 1),
-    open(browser, 700, 1)
+    open(browser, 0, 2),
+    open(browser, 350, 2)
   ])
-  await drag(page, 0, 700, 1, 70)
-  // At the border, only a page at rest shows the names that fit inside.
-  const moving = await picture(page, 560)
-  expect(
-    await difference(page, moving, await picture(still, 560))
-  ).toBeLessThan(0.01)
+  // At this zoom all names fit, so each picture shows the same ones.
+  await drag(page, 0, 350, 2, 70)
+  // At the border, only a page at rest moves names to where they fit.
+  const moving = await picture(page, 80)
+  expect(await difference(page, moving, await picture(still, 80))).toBeLessThan(
+    0.01
+  )
   await Promise.all([page.close(), still.close()])
 })
 

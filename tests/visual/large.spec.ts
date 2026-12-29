@@ -115,8 +115,8 @@ test('many long edges move in parts without an empty border', async ({
       cameras
     )
     const counts = frames.map(({ count }) => count).sort((a, b) => a - b)
-    // Most frames paint a small part of about 70,000.
-    expect(counts[15]).toBeLessThan(20_000)
+    // Most frames paint a small part of 53,000.
+    expect(counts[15]).toBeLessThan(15_000)
     for (const step of [4, 17, 29]) {
       await page.evaluate(
         (camera) => window.large.camera(...camera),

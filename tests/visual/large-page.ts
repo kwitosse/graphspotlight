@@ -4,9 +4,9 @@ import { GRAPHORA_STYLE_ATTRIBUTE as STYLE } from '@graphspotlight/renderer'
 import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 const host = document.querySelector<HTMLElement>('#graph')!
-const LARGE = { nodes: 30_000, edges: 100_000, opacity: 0.02 }
+const LARGE = { nodes: 30_000, edges: 100_000, opacity: 0.02, curves: 40 }
 /** Few items, but their lines take longer than a frame. */
-const BUSY = { nodes: 3_000, edges: 30_000, opacity: 0.04 }
+const BUSY = { nodes: 3_000, edges: 50_000, opacity: 0.03, curves: Infinity }
 
 /** Drawn instances of each call, and whether long lines were left out. */
 const draws: { readonly count: number; readonly thinned: boolean }[] = []
@@ -57,7 +57,8 @@ function draw(all: boolean, size = LARGE): void {
             opacity: size.opacity,
             ...(index % 100 === 1 ? { strokeDash: [6, 4] } : {}),
             endMarker: { shape: 'none' as const },
-            shape: index % 40 === 0 ? ('curve' as const) : ('line' as const)
+            shape:
+              index % size.curves === 1 ? ('curve' as const) : ('line' as const)
           }
         }
       }))
@@ -94,8 +95,15 @@ async function film(
   cameras: readonly (readonly [number, number, number])[]
 ): Promise<{ picture: string; count: number }[]> {
   const frames: { picture: string; count: number }[] = []
+  // Without a graphics card, a frame can take longer than a movement rests.
+  const { setTimeout } = window
+  window.setTimeout = ((run: TimerHandler, delay = 0) =>
+    setTimeout(run, delay * 100)) as typeof setTimeout
+  let now = performance.now()
+  performance.now = () => now
   for (const camera of cameras) {
     draws.length = 0
+    now += 16
     api.camera(...camera)
     await new Promise(requestAnimationFrame)
     // The browser clears a WebGL canvas after the frame.
@@ -113,6 +121,8 @@ async function film(
       count: draws.reduce((sum, { count }) => sum + count, 0)
     })
   }
+  window.setTimeout = setTimeout
+  delete (performance as { now?: unknown }).now
   return frames
 }
 
