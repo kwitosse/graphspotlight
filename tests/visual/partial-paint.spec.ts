@@ -62,6 +62,14 @@ for (const [name, options] of [
   [
     'partial paint follows measured sizes below an HTML layer',
     { measured: true }
+  ],
+  [
+    'partial paint works for many names without edges',
+    { loose: true, labels: true }
+  ],
+  [
+    'partial paint works for names below drawings of the app',
+    { loose: true, labels: true, own: true }
   ]
 ] as const)
   test(name, async ({ page }) => {
@@ -84,3 +92,25 @@ for (const [name, options] of [
     expect(result.partial).toBeGreaterThan(result.steps / 3)
     expect(result.wrong).toBeLessThanOrEqual(5)
   })
+
+test('drawings that use other items are always painted again', async ({
+  page
+}) => {
+  await page.setContent(
+    '<style>body{margin:0}#graph{width:640px;height:480px}</style><div id="graph"></div>'
+  )
+  await page.addScriptTag({ content: script })
+  const result = await page.evaluate(() =>
+    window.partialPaint({
+      seed: 6,
+      shape: 'line',
+      raise: false,
+      labels: false,
+      pixelRatio: 1,
+      own: true,
+      depends: true
+    })
+  )
+  expect(result.partial).toBeLessThanOrEqual(1)
+  expect(result.wrong).toBeLessThanOrEqual(5)
+})

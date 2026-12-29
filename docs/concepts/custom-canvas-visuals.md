@@ -100,6 +100,15 @@ synchronous invalidation inside callbacks throw to prevent render feedback
 loops. Callbacks must be synchronous and must not manipulate Canvas save/restore
 ownership; the renderer scopes its own save/restore and clip on failures.
 
+In graphs with 1,000 nodes and edges or more, keep each drawing to its own node: read
+`context.node`, the theme and the viewport. Then hovering or changing one node
+repaints only that part of the page. If a node callback reads
+`snapshot.nodes`, `edges`, `labels`, `interaction` or `version`, the renderer
+notices and runs every drawing again after each change. To mark a hovered or
+selected node, set its style in the graph instead of reading
+`snapshot.interaction`. A drawing that uses state from outside the graph changes
+only after `renderer.invalidateVisuals()`.
+
 From 1,000 drawings of your own in view, panning and zooming move the last
 picture, and the drawings run again once the camera has rested for a moment or
 has moved far. Until then, text and lines scale with the picture and the margin

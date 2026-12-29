@@ -13,6 +13,10 @@ const MARGIN = 0.25
 const MIN_MARGIN = 0.05
 /** Strokes and names keep their size on screen, so a zoom soon needs new ones. */
 const MAX_PICTURE_SCALE = 1.5
+/** A picture that the page leaves sooner than this was not worth its margin. */
+const MIN_PICTURE_FRAMES = 3
+/** Paints without a margin after that, until the next try. */
+const FRAMES_WITHOUT_PICTURE = 30
 
 /** Paints the graph for a camera that sees more than the page. */
 export type PaintPicture = (
@@ -26,6 +30,7 @@ interface Picture {
   readonly frame: HTMLElement
   readonly canvas: HTMLCanvasElement
   readonly viewport: ViewportState
+  frames: number
 }
 
 /** One bounded copy of the last exact paint, reused across camera-only frames. */
@@ -34,6 +39,7 @@ export class CanvasViewportRaster {
   private timer: ReturnType<typeof setTimeout> | undefined
   private settle = false
   private picture: Picture | undefined
+  private framesWithoutPicture = 0
   /** Something behind the canvas shows through, so no color may cover it. */
   backdrop: GraphBackdrop | null = null
 
@@ -111,7 +117,9 @@ export class CanvasViewportRaster {
     next: RenderSnapshot,
     ratio: number,
     paint: PaintPicture,
-    repaint: () => void
+    repaint: () => void,
+    /** Whether painting only the page can be better on a slow computer. */
+    optional = false
   ): boolean {
     const { viewport } = next
     if (
@@ -124,10 +132,19 @@ export class CanvasViewportRaster {
       return false
     let place = this.picture && placeOf(this.picture, next.viewport)
     if (!place) {
+      if (optional) {
+        if (this.picture && this.picture.frames < MIN_PICTURE_FRAMES)
+          this.framesWithoutPicture = FRAMES_WITHOUT_PICTURE
+        if (this.framesWithoutPicture > 0) {
+          this.framesWithoutPicture--
+          return false
+        }
+      }
       this.picture = this.paintPicture(surface, next, ratio, paint)
       place = this.picture && placeOf(this.picture, next.viewport)
       if (!place) return false
     }
+    this.picture!.frames++
     const { x, y, scale } = place
     this.picture!.canvas.style.transform = `matrix(${scale},0,0,${scale},${x},${y})`
     this.repaintAtRest(repaint, PICTURE_REST_DELAY_MS)
@@ -167,7 +184,7 @@ export class CanvasViewportRaster {
     if (!frame.parentNode) surface.after(frame)
     // Still there for the pointer.
     surface.style.opacity = '0'
-    return { surface, frame, canvas, viewport: wide }
+    return { surface, frame, canvas, viewport: wide, frames: 0 }
   }
 
   private colorBehind({ theme }: RenderSnapshot): string {

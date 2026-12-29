@@ -50,7 +50,9 @@ import {
   CARD_LAYER,
   largeGraphTools,
   MIN_CARD_ITEMS,
-  MIN_REUSED_EDGES,
+  MIN_PICTURE_ITEMS,
+  MIN_PICTURE_LABELS,
+  MIN_REUSED_ITEMS,
   MIN_VIEWPORT_RASTER_DRAWINGS,
   MIN_VIEWPORT_RASTER_ITEMS
 } from './large-graphs.js'
@@ -258,6 +260,8 @@ export class SlimCanvasGraphRenderer<
     styles: StylePaintSample | null
     flow: EdgeFlowReport | null
     rasterEligible: boolean
+    /** The moving picture reaches beyond the page. */
+    wantsMargin: boolean
   } | null = null
   /**
    * Moves the clock of animated visuals. Absent without animation.
@@ -658,7 +662,7 @@ export class SlimCanvasGraphRenderer<
       if (raster) raster.backdrop = this.backdrop
       const repaint = () => this.invalidateLayers()
       if (
-        this.layers.isEnabled(CARD_LAYER)
+        this.layers.isEnabled(CARD_LAYER) || drawn.wantsMargin
           ? raster?.move(
               surface,
               drawn.snapshot,
@@ -668,9 +672,10 @@ export class SlimCanvasGraphRenderer<
                 this.paintSnapshot(
                   target,
                   freezeRenderSnapshot({ ...snapshot, viewport }),
-                  { ratio, metrics }
+                  { ratio, metrics, moveEdges: true }
                 ),
-              repaint
+              repaint,
+              drawn.wantsMargin
             )
           : raster?.preview(
               surface,
@@ -693,6 +698,7 @@ export class SlimCanvasGraphRenderer<
         ? last
         : null
     this.repaintAll = false
+    const drawingsBefore = this.drawings
     this.drawings = 0
     let painted: ReturnType<
       SlimCanvasGraphRenderer<NodeData, EdgeData>['paintSnapshot']
@@ -729,8 +735,15 @@ export class SlimCanvasGraphRenderer<
       this.lastSnapshot !== snapshot
     )
       return
+    if (painted.partial) this.drawings = drawingsBefore
     const resolveScene = () =>
       painted.moved ? this.spatialScene(snapshot) : painted.scene
+    const items = snapshot.nodes.length + snapshot.edges.length
+    const wantsMargin =
+      items < MIN_VIEWPORT_RASTER_ITEMS &&
+      this.drawings < MIN_VIEWPORT_RASTER_DRAWINGS &&
+      (items >= MIN_PICTURE_ITEMS ||
+        painted.labels.length >= MIN_PICTURE_LABELS)
     this.lastNativePaint = {
       snapshot,
       get scene() {
@@ -743,11 +756,13 @@ export class SlimCanvasGraphRenderer<
       rasterEligible:
         canMovePicture &&
         !painted.visuals?.moving.length &&
-        (snapshot.nodes.length + snapshot.edges.length >=
-          (this.layers.isEnabled(CARD_LAYER)
-            ? MIN_CARD_ITEMS
-            : MIN_VIEWPORT_RASTER_ITEMS) ||
-          this.drawings >= MIN_VIEWPORT_RASTER_DRAWINGS)
+        (wantsMargin ||
+          items >=
+            (this.layers.isEnabled(CARD_LAYER)
+              ? MIN_CARD_ITEMS
+              : MIN_VIEWPORT_RASTER_ITEMS) ||
+          this.drawings >= MIN_VIEWPORT_RASTER_DRAWINGS),
+      wantsMargin
     }
     let styleSample = painted.styles
     if (!styleSample && this.styleTransitions && painted.scene)
@@ -813,12 +828,15 @@ export class SlimCanvasGraphRenderer<
       assets?: 'fallback' | 'error'
       flow?: EdgeFlowCapture
       live?: boolean
+      /** Whether the edges of an earlier camera are good enough. */
+      moveEdges?: boolean
       frame?: GraphRenderFrame
       styleSample?: StylePaintSample | null
       /** What the canvas shows, if all of it can stay that does not change. */
       before?: {
         readonly snapshot: RenderSnapshot<NodeData, EdgeData>
         readonly labels: readonly PositionedRenderLabel[]
+        readonly visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
       } | null
     }
   ): {
@@ -831,6 +849,8 @@ export class SlimCanvasGraphRenderer<
     scene: SpatialScene | null
     /** The edges came from an earlier camera, so `scene` is null. */
     moved: boolean
+    /** The rest of the page stayed as it was. */
+    partial: boolean
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
   } {
     let report: LabelPlacementReport | null = null
@@ -839,8 +859,8 @@ export class SlimCanvasGraphRenderer<
     const height = snapshot.viewport.height
 
     const tools =
-      options.live === true &&
-      snapshot.edges.length >= MIN_REUSED_EDGES &&
+      (options.live === true || options.moveEdges === true) &&
+      snapshot.nodes.length + snapshot.edges.length >= MIN_REUSED_ITEMS &&
       this.canMoveEdges(snapshot)
         ? largeGraphTools()
         : undefined
@@ -871,14 +891,17 @@ export class SlimCanvasGraphRenderer<
         scene?.labelContext
       )
 
+    const earlyVisuals = moved && this.visuals.prepare(snapshot, NO_GEOMETRIES)
     context.save()
     try {
       let area: RepaintArea | null =
         moved &&
         options.before &&
         !this.layers.hasEnabledLayers('canvas') &&
-        // What an own drawing shows can depend on any other item.
-        !this.visuals.hasResolvers()
+        (!earlyVisuals ||
+          (this.visuals.independent &&
+            earlyVisuals.moving.length === 0 &&
+            options.before.visuals?.moving.length === 0))
           ? tools!.changedArea(
               options.before.snapshot,
               snapshot,
@@ -886,6 +909,13 @@ export class SlimCanvasGraphRenderer<
               strokeWidthOf
             )
           : null
+      if (area && earlyVisuals)
+        for (const bounds of tools!.changedDrawings(
+          options.before!.visuals!,
+          earlyVisuals,
+          (entry) => this.visuals.paintBounds(entry)
+        ))
+          area.add(bounds)
       const earlyLabels = area && layoutLabels(snapshot, NO_GEOMETRIES, null)
       if (
         earlyLabels &&
@@ -916,7 +946,9 @@ export class SlimCanvasGraphRenderer<
       const geometries = moved
         ? NO_GEOMETRIES
         : (scene?.geometries ?? resolveEdgeGeometries(snapshot))
-      const visuals = this.visuals.prepare(snapshot, geometries)
+      const visuals = moved
+        ? earlyVisuals
+        : this.visuals.prepare(snapshot, geometries)
       const native = moved ? snapshot : this.nativeSnapshot(snapshot, visuals)
       const flow =
         scene && this.edgeFlow && options.flow
@@ -1022,8 +1054,6 @@ export class SlimCanvasGraphRenderer<
           }
         })
       painter.end()
-      const ownBounds =
-        moved && visuals ? this.visuals.nodeBounds(visuals) : null
 
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
       const project = createScreenProjector(snapshot.viewport)
@@ -1036,7 +1066,7 @@ export class SlimCanvasGraphRenderer<
         const center = project(node.position)
         if (moved) {
           const bounds =
-            ownBounds?.get(node.key) ??
+            this.visuals.paintBoundsOf(visuals, node.key) ??
             nodeScreenBounds(node, center, snapshot.viewport.zoom)
           if (area ? !area.touches(bounds) : !inViewport(bounds, width, height))
             return
@@ -1081,6 +1111,7 @@ export class SlimCanvasGraphRenderer<
         styles,
         scene,
         moved: moved !== null,
+        partial: area !== null,
         visuals
       }
     } catch (error) {
@@ -1706,7 +1737,7 @@ export class SlimCanvasGraphRenderer<
     worldPoint: WorldPoint
   ) {
     if (
-      snapshot.nodes.length + snapshot.edges.length < MIN_REUSED_EDGES ||
+      snapshot.nodes.length + snapshot.edges.length < MIN_REUSED_ITEMS ||
       !isPreparedRenderSnapshot(snapshot) ||
       this.cachedScene?.snapshot === snapshot ||
       this.crossingOptions?.enabled ||

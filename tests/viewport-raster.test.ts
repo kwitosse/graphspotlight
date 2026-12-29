@@ -157,7 +157,7 @@ describe('a picture that moves with the elements of an app', () => {
     const raster = new CanvasViewportRaster()
     const paint = vi.fn<(context: unknown, viewport: ViewportState) => void>()
     const repaint = vi.fn()
-    const move = (x: number, y: number, zoom: number) => {
+    const move = (x: number, y: number, zoom: number, optional = false) => {
       const viewport = { ...snapshot.viewport, center: { x, y }, zoom }
       const moved = raster.move(
         surface as unknown as HTMLCanvasElement,
@@ -165,7 +165,8 @@ describe('a picture that moves with the elements of an app', () => {
         { ...snapshot, viewport },
         2,
         paint,
-        repaint
+        repaint,
+        optional
       )
       return { moved, viewport }
     }
@@ -222,5 +223,23 @@ describe('a picture that moves with the elements of an app', () => {
     expect(surface.style.opacity).toBe('')
     expect(made[0].parentNode).toBeNull()
     expect(made[1].width).toBe(0)
+  })
+  it('paints only the page for a while when the camera leaves pictures at once', () => {
+    const { raster, paint, move: tryMove } = setup()
+    const move = (x: number) => {
+      const { moved } = tryMove(x, 0, 1, true)
+      // The renderer paints the page itself then.
+      if (!moved) raster.clear()
+      return moved
+    }
+    expect(move(5)).toBe(true)
+    // The next frame is already somewhere else.
+    expect(move(400)).toBe(false)
+    expect(move(410)).toBe(false)
+    expect(paint).toHaveBeenCalledTimes(1)
+    let frames = 0
+    while (!move(410 + frames) && frames < 100) frames++
+    expect(frames).toBeLessThan(40)
+    expect(paint).toHaveBeenCalledTimes(2)
   })
 })
