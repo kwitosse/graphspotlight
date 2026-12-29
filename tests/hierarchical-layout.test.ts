@@ -383,6 +383,34 @@ describe('hierarchical layout', () => {
     expect(Object.isFrozen(compact.options.center)).toBe(true)
   })
 
+  it('keeps linked nodes of a large graph close together', () => {
+    let state = 7
+    const random = (limit: number) => {
+      state = (state * 48271) % 2147483647
+      return state % limit
+    }
+    const count = 4000
+    const edges = Array.from({ length: count + 2000 }, (_, index) => {
+      const target = index < count ? Math.max(1, index) : 1 + random(count - 1)
+      const source = Math.max(0, target - 1 - random(40))
+      return { source: `n${source}`, target: `n${target}`, directed: true }
+    })
+    const snapshot = createGraphStore({
+      nodes: Array.from({ length: count }, (_, index) => ({ id: `n${index}` })),
+      edges
+    }).snapshot()
+    const { positions } = createHierarchicalLayout({ nodeSpacing: 40 }).run(
+      snapshot
+    )
+    const x = new Map(positions.map(({ key, position }) => [key, position.x]))
+    const length = snapshot.edges.reduce(
+      (sum, { sourceKey, targetKey }) =>
+        sum + Math.abs(x.get(sourceKey)! - x.get(targetKey)!),
+      0
+    )
+    expect(length / snapshot.edges.length).toBeLessThan(150)
+  })
+
   it('rejects invalid options', () => {
     expect(() =>
       createHierarchicalLayout({

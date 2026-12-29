@@ -1,5 +1,7 @@
 import type { GraphEdge, GraphNode } from '@graphspotlight/core'
 import type { RenderEdge, RenderLabel, RenderNode } from './contract.js'
+import { renderNodesByKey } from './edge-geometry.js'
+import { labelsUseEdges, rememberEdgeLabels } from './label-rendering.js'
 import {
   prepareEdge,
   prepareLabel,
@@ -66,25 +68,21 @@ export function keepRecords<N, E>(
 
   const newNodes = nodeSteps.added.map((item) => prepareNode(make.node(item)))
   const nextNodes = [...without(nodes, nodeSteps.removed), ...newNodes]
-  const ends = new Map<string, RenderNode<N> | undefined>()
-  for (const { sourceKey, targetKey } of edgeSteps.added)
-    ends.set(sourceKey, undefined).set(targetKey, undefined)
-  if (ends.size > 0)
-    for (const node of nextNodes)
-      if (ends.has(node.key)) ends.set(node.key, node)
+  const kept = renderNodesByKey(nodes)
+  const own = new Map(newNodes.map((node) => [node.key, node]))
+  const endAt = (key: string) =>
+    own.get(key) ?? (nodeSteps.removedKeys.has(key) ? undefined : kept.get(key))
   const newEdges = edgeSteps.added.map((item) =>
-    prepareEdge(
-      make.edge(item, ends.get(item.sourceKey), ends.get(item.targetKey))
-    )
+    prepareEdge(make.edge(item, endAt(item.sourceKey), endAt(item.targetKey)))
   )
   const nextEdges = [...without(edges, edgeSteps.removed), ...newEdges]
 
   // Node labels come first.
   const isKept = ({ ownerType, ownerKey }: RenderLabel) =>
     !(ownerType === 'node' ? nodeSteps : edgeSteps).removedKeys.has(ownerKey)
-  const firstEdgeLabel = labels.findIndex(
-    ({ ownerType }) => ownerType === 'edge'
-  )
+  const firstEdgeLabel = labelsUseEdges(labels, {})
+    ? labels.findIndex(({ ownerType }) => ownerType === 'edge')
+    : -1
   const nodeLabels = firstEdgeLabel < 0 ? labels.length : firstEdgeLabel
   const isGrown = nodeSteps.removed.length + edgeSteps.removed.length === 0
   const keptOf = (some: readonly RenderLabel[]) =>
@@ -95,14 +93,18 @@ export function keepRecords<N, E>(
       if (!isKept(label)) removedLabels.push(place)
     })
   const newNodeLabels = labelsOf(newNodes, make.nodeLabel)
+  const newEdgeLabels = labelsOf(newEdges, make.edgeLabel)
   const nextLabels = [
-    ...keptOf(labels.slice(0, nodeLabels)),
+    // Slicing a frozen list is slow, and most graphs have no names on edges.
+    ...keptOf(firstEdgeLabel < 0 ? labels : labels.slice(0, nodeLabels)),
     ...newNodeLabels,
-    ...keptOf(labels.slice(nodeLabels)),
-    ...labelsOf(newEdges, make.edgeLabel)
+    ...(firstEdgeLabel < 0 ? [] : keptOf(labels.slice(nodeLabels))),
+    ...newEdgeLabels
   ]
   for (const records of [nextNodes, nextEdges, nextLabels])
     prepareRecords(records)
+  if (firstEdgeLabel < 0 || newEdgeLabels.length > 0)
+    rememberEdgeLabels(nextLabels, newEdgeLabels.length > 0)
   recordSteps(nodes, nextNodes, nodeSteps.removed)
   recordSteps(edges, nextEdges, edgeSteps.removed)
   const [old, next] = [
@@ -145,7 +147,7 @@ function findSteps<Item extends { readonly key: string }>(
 ): Steps<Item> | null {
   const removed: number[] = []
   const removedKeys = new Set<string>()
-  const items = [...after]
+  let items = after
   let kept = 0
   for (let place = 0; place < before.length; place++) {
     const item = before[place]
@@ -156,7 +158,10 @@ function findSteps<Item extends { readonly key: string }>(
     }
     const { key } = item
     if (next?.key === key) {
-      if (!isSame(item, next)) items[kept] = item
+      if (!isSame(item, next)) {
+        if (items === after) items = after.slice()
+        ;(items as Item[])[kept] = item
+      }
       kept++
     } else {
       removed.push(place)
@@ -194,7 +199,11 @@ function isSameEdge(a: GraphEdge, b: GraphEdge): boolean {
   )
 }
 
-function without<T>(items: readonly T[], places: readonly number[]): T[] {
+function without<T>(
+  items: readonly T[],
+  places: readonly number[]
+): readonly T[] {
+  if (places.length === 0) return items
   const result: T[] = []
   let next = 0
   for (let place = 0; place < items.length; place++)

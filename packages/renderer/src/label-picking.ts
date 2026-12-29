@@ -20,7 +20,9 @@ import {
 export function itemLabels(
   item: GraphItemRef,
   labels: readonly PositionedRenderLabel[],
-  { width, height }: ViewportSize
+  { width, height }: ViewportSize,
+  /** Where the picture with these labels lies on the page. */
+  { x, y, scale } = { x: 0, y: 0, scale: 1 }
 ): readonly GraphItemLabel[] {
   const key = String(item.id)
   return labels.flatMap((label) => {
@@ -35,10 +37,10 @@ export function itemLabels(
     const extent =
       label.screenExtent ?? rotatedLabelSize(textLayout, label.rotation ?? 0)
     const bounds = {
-      left: screenPoint.x - extent.width / 2,
-      top: screenPoint.y - extent.height / 2,
-      right: screenPoint.x + extent.width / 2,
-      bottom: screenPoint.y + extent.height / 2
+      left: x + (screenPoint.x - extent.width / 2) * scale,
+      top: y + (screenPoint.y - extent.height / 2) * scale,
+      right: x + (screenPoint.x + extent.width / 2) * scale,
+      bottom: y + (screenPoint.y + extent.height / 2) * scale
     }
     if (
       !(bounds.right > 0 && bounds.bottom > 0) ||

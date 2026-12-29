@@ -115,8 +115,11 @@ export function resolveEdgeDash(
   return { dash, offset: remainder < 0 ? remainder + cycle : remainder }
 }
 
+/** In CSS pixels. Larger ones are checked for numbers that are too large. */
+const MAX_PLAIN_ARROW = 1_000
+
 /** Strokes up to this width end inside the tip of an arrow without showing. */
-const MAX_UNTRIMMED_STROKE = 1.5
+export const MAX_UNTRIMMED_STROKE = 1.5
 /** Far enough behind a tip that a round line end fits inside the arrow. */
 const TRIM_PER_STROKE = 1.2
 
@@ -281,23 +284,70 @@ export type EdgeMarkerPrimitive =
 export type EdgeMarkerGeometry = EdgeMarkerBase & EdgeMarkerPrimitive
 const EMPTY_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
 
+/** The two corners behind the tip of an arrowhead. */
+function triangleBack(
+  tip: ScreenPoint,
+  direction: ScreenPoint,
+  size: number
+): readonly [ScreenPoint, ScreenPoint] {
+  const angle = Math.atan2(direction.y, direction.x)
+  return [
+    {
+      x: tip.x - Math.cos(angle - Math.PI / 7) * size,
+      y: tip.y - Math.sin(angle - Math.PI / 7) * size
+    },
+    {
+      x: tip.x - Math.cos(angle + Math.PI / 7) * size,
+      y: tip.y - Math.sin(angle + Math.PI / 7) * size
+    }
+  ]
+}
+
+/**
+ * The corners behind the tip of the one arrowhead that most edges have, or null
+ * for edges that need `resolveEdgeMarkerGeometries`.
+ */
+export function plainArrowhead(
+  { style }: RenderEdge,
+  from: ScreenPoint,
+  tip: ScreenPoint
+): readonly [ScreenPoint, ScreenPoint] | null {
+  const { size } = style.arrow
+  if (
+    style.startMarker !== undefined ||
+    style.endMarker !== undefined ||
+    !(size > 0 && size < MAX_PLAIN_ARROW)
+  )
+    return null
+  const direction = unitDirection(from, tip)
+  return direction && triangleBack(tip, direction, size)
+}
+
+/** Whether an edge can have markers at all, before anything is computed. */
+export function hasEdgeMarkers(
+  { style, directed }: RenderEdge,
+  arrows: boolean
+): boolean {
+  return (
+    arrows &&
+    style.visible &&
+    style.opacity > 0 &&
+    (style.startMarker !== undefined ||
+      style.endMarker !== undefined ||
+      (style.strokeWidth > 0 &&
+        directed &&
+        style.arrow.end &&
+        style.arrow.size !== 0))
+  )
+}
+
 /** At most two finite endpoint primitives from the same clipped path as drawing. */
 export function resolveEdgeMarkerGeometries(
   edge: RenderEdge,
   geometry: EdgePathGeometry,
   arrows = true
 ): readonly EdgeMarkerGeometry[] {
-  if (!arrows || !edge.style.visible || edge.style.opacity <= 0)
-    return EMPTY_MARKERS
-  if (
-    edge.style.startMarker === undefined &&
-    edge.style.endMarker === undefined &&
-    (edge.style.strokeWidth <= 0 ||
-      !edge.directed ||
-      !edge.style.arrow.end ||
-      edge.style.arrow.size === 0)
-  )
-    return EMPTY_MARKERS
+  if (!hasEdgeMarkers(edge, arrows)) return EMPTY_MARKERS
   const result: EdgeMarkerGeometry[] = []
   const definitions: {
     endpoint: 'start' | 'end'
@@ -362,20 +412,9 @@ export function resolveEdgeMarkerGeometries(
         strokeWidth: Math.max(1, edge.style.strokeWidth)
       }
     } else {
-      const angle = Math.atan2(direction.y, direction.x)
       const points =
         marker.shape === 'triangle'
-          ? [
-              tip,
-              {
-                x: tip.x - Math.cos(angle - Math.PI / 7) * size,
-                y: tip.y - Math.sin(angle - Math.PI / 7) * size
-              },
-              {
-                x: tip.x - Math.cos(angle + Math.PI / 7) * size,
-                y: tip.y - Math.sin(angle + Math.PI / 7) * size
-              }
-            ]
+          ? [tip, ...triangleBack(tip, direction, size)]
           : [
               tip,
               behind(size / 2, size / 2),

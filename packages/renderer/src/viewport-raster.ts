@@ -1,5 +1,8 @@
 import type { GraphBackdrop, RenderSnapshot } from './contract.js'
-import type { resolveRenderLabelLayouts } from './label-rendering.js'
+import type {
+  PositionedRenderLabel,
+  resolveRenderLabelLayouts
+} from './label-rendering.js'
 import type { ViewportState } from './viewport.js'
 import { MIN_VIEWPORT_RASTER_ITEMS } from './large-graphs.js'
 import { recordedCanvases } from './recorded-canvases.js'
@@ -9,6 +12,8 @@ const MAX_BACKING_PIXELS = 8_388_608
 const REST_DELAY_MS = 64
 /** Between two turns of a wheel, a slow page can need more than a rest. */
 const PICTURE_REST_DELAY_MS = 160
+/** A longer pause between two frames is a rest, even on a slow computer. */
+const MAX_FRAME_MS = 1_000
 /** Mobile browsers show nothing on a larger canvas. */
 const MAX_PICTURE_PIXELS = 16_777_216
 /** What a picture adds on each side, as a share of the page. */
@@ -39,7 +44,7 @@ export interface PicturePart {
   labels?: ReturnType<typeof resolveRenderLabelLayouts>
 }
 
-/** Paints the graph for a camera that sees more than the page. */
+/** Paints the graph for a camera that sees more than the page, and tells its names. */
 export type PaintPicture = (
   context: CanvasRenderingContext2D,
   viewport: ViewportState,
@@ -48,7 +53,7 @@ export type PaintPicture = (
   calm?: RenderSnapshot,
   /** Only this, on top of the parts before. */
   part?: PicturePart
-) => void
+) => readonly PositionedRenderLabel[]
 
 export interface TopEdges {
   /** The last snapshot with nothing under the pointer. */
@@ -79,6 +84,8 @@ interface Picture {
   /** A canvas, or an element around vectors. */
   readonly content: HTMLElement
   readonly viewport: ViewportState
+  /** In the pixels of the picture. */
+  readonly labels: readonly PositionedRenderLabel[]
   snapshot: RenderSnapshot
   frames: number
   /** The last one, to tell a pan from a zoom. */
@@ -95,6 +102,8 @@ interface PendingPicture extends CanvasContent {
   readonly snapshot: RenderSnapshot
   /** How many parts are there. */
   done: number
+  /** Complete once all parts are. */
+  labels: readonly PositionedRenderLabel[]
   readonly paint: (parts: number) => void
 }
 
@@ -115,6 +124,7 @@ export class CanvasViewportRaster {
   /** The camera of the last frame, and what it used of the shown picture. */
   private last: { viewport: ViewportState; used: number } | undefined
   private framesWithoutPicture = 0
+  private lastMove = -Infinity
   /** The picture before, while it fades out over the new one. */
   private fading: { stop(): void } | undefined
   /** The size of the canvas below a vector picture, which is empty meanwhile. */
@@ -217,6 +227,14 @@ export class CanvasViewportRaster {
       surface.height === 0
     )
       return false
+    const now = performance.now()
+    const pause = now - this.lastMove
+    this.lastMove = now
+    // An exact paint between two slow frames would make both even slower.
+    const restDelay =
+      pause < MAX_FRAME_MS
+        ? Math.max(PICTURE_REST_DELAY_MS, 1.5 * pause)
+        : PICTURE_REST_DELAY_MS
     const kept = this.picture
     let place =
       kept &&
@@ -258,8 +276,18 @@ export class CanvasViewportRaster {
         this.settle = false
         picture.content.style.willChange = ''
       } else repaint()
-    }, PICTURE_REST_DELAY_MS)
+    }, restDelay)
     return true
+  }
+
+  /** The names of the picture on the page, and where it lies there. */
+  labelsOf(
+    shown: RenderSnapshot
+  ): (Place & Pick<Picture, 'labels'>) | undefined {
+    const { picture } = this
+    if (picture?.shown !== shown) return undefined
+    const place = placeOf(picture, shown.viewport)
+    return place && { ...place, labels: picture.labels }
   }
 
   /** What vectors on the page show, also at rest. */
@@ -427,9 +455,10 @@ export class CanvasViewportRaster {
     // Without the edge under the pointer, which soon looks like others again.
     const calm = this.top?.calm
     const top = calm && calm !== next && this.topOf(surface, calm, wide)
-    const vectors = drawVectors(ownerDocument, measure, (context) =>
-      paint(context, wide, 1, top ? calm : undefined)
-    )
+    let labels: Picture['labels'] = []
+    const vectors = drawVectors(ownerDocument, measure, (context) => {
+      labels = paint(context, wide, 1, top ? calm : undefined)
+    })
     if (!vectors) return undefined
     this.dropCanvases()
     sizeOf(vectors, wide)
@@ -438,7 +467,7 @@ export class CanvasViewportRaster {
     Object.assign(content.style, PLACE, { background: this.colorBehind(next) })
     content.append(vectors)
     const base = top ? calm : next
-    const picture = this.framed(surface, content, base, wide, keepOld)
+    const picture = this.framed(surface, content, base, wide, labels, keepOld)
     if (top) addTop(picture, top, next)
     return picture
   }
@@ -448,11 +477,12 @@ export class CanvasViewportRaster {
     content: Picture['content'],
     snapshot: RenderSnapshot,
     viewport: ViewportState,
+    labels: Picture['labels'],
     keepOld = false
   ): Picture {
     const old = this.picture
     if (old?.content === content)
-      return { ...old, snapshot, viewport, frames: 0 }
+      return { ...old, snapshot, viewport, labels, frames: 0 }
     if (!keepOld) old?.frame.remove()
     const frame = createFrame(surface.ownerDocument)
     // Style sheets of the page do not reach the shapes there.
@@ -463,6 +493,7 @@ export class CanvasViewportRaster {
       frame,
       content,
       viewport,
+      labels,
       snapshot,
       frames: 0,
       shown: null
@@ -503,11 +534,11 @@ export class CanvasViewportRaster {
     )
     if (pending.done < PICTURE_PARTS) return false
     this.keepSpare(picture.content as HTMLCanvasElement)
-    const { content, viewport, snapshot } = pending
+    const { content, viewport, snapshot, labels } = pending
     content.style.opacity = ''
     const { frame, shown } = picture
     this.picture = {
-      ...{ surface, frame, content, viewport, snapshot, shown },
+      ...{ surface, frame, content, viewport, labels, snapshot, shown },
       frames: 0
     }
     this.pending = undefined
@@ -540,10 +571,10 @@ export class CanvasViewportRaster {
     const picture = this.startPicture(surface, next, ratio, paint)
     if (!picture) return undefined
     picture.paint(PICTURE_PARTS)
-    const { content, viewport } = picture
+    const { content, viewport, labels } = picture
     content.style.opacity = ''
     if (old && old !== content && isCanvas(old)) this.keepSpare(old)
-    return this.framed(surface, content, next, viewport)
+    return this.framed(surface, content, next, viewport, labels)
   }
 
   /** An empty picture that nobody sees yet. */
@@ -591,12 +622,13 @@ export class CanvasViewportRaster {
       content: canvas,
       viewport: wide,
       snapshot: next,
+      labels: [],
       done: 0,
       paint(parts) {
         part.from = part.to
         this.done = Math.min(PICTURE_PARTS, this.done + parts)
         part.to = this.done / PICTURE_PARTS
-        paint(context, wide, ratio, undefined, part)
+        this.labels = paint(context, wide, ratio, undefined, part)
       }
     }
   }

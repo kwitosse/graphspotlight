@@ -3,7 +3,11 @@ import type { RenderNode, ResolvedEdgeStyle } from './contract.js'
 import { resolveEdgeDash, type EdgeMarkerGeometry } from './edge-decorations.js'
 import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
 import { nodeOutlineWidth, nodeZoom, traceNodeShape } from './node-shapes.js'
+import { parseOpaqueColor } from './opaque-color.js'
 import type { ScreenPoint } from './viewport.js'
+
+/** Longer paths gain nothing more, and are hard work for some graphics cards. */
+const MAX_LINES = 100
 
 /** Opacity of the glow around active items, relative to the item. */
 export const HALO_OPACITY = 0.24
@@ -25,6 +29,13 @@ export class CanvasItemPainter {
   private transform: { scale: number; x: number; y: number } | null = null
   private readonly waiting: EdgeMarkerGeometry[] = []
   private waitingScale = 1
+  /** Six numbers for each arrowhead that waits. */
+  private readonly heads: number[] = []
+  /** Lines in the path that is not stroked yet. */
+  private lines = 0
+  /** The last color whose opacity was looked up. */
+  private checked = ''
+  private checkedIsOpaque = false
 
   constructor(private readonly context: CanvasRenderingContext2D) {}
 
@@ -40,7 +51,7 @@ export class CanvasItemPainter {
 
   end(): void {
     if (!this.isOpen) return
-    this.flushMarkers()
+    this.flush()
     this.isOpen = false
     this.transform = null
     this.context.restore()
@@ -49,7 +60,7 @@ export class CanvasItemPainter {
   /** Move later edges by a camera change, or stop doing so with null. */
   move(transform: { scale: number; x: number; y: number } | null): void {
     if (transform === this.transform) return
-    this.flushMarkers()
+    this.flush()
     if (this.transform !== null) this.end()
     if (transform === null) return
     this.open()
@@ -86,10 +97,28 @@ export class CanvasItemPainter {
     groupMarkers = false
   ): void {
     if (strokeWidth <= 0 && markers.length === 0) return
+    if (
+      geometry.kind === 'line' &&
+      this.line(
+        style,
+        strokeWidth,
+        geometry.source.x,
+        geometry.source.y,
+        geometry.target.x,
+        geometry.target.y,
+        scale,
+        stroke
+      )
+    ) {
+      this.waitingScale = scale
+      for (const marker of markers) this.waiting.push(marker)
+      return
+    }
+    this.flushLines()
     this.open()
     const { context } = this
     if (
-      this.waiting.length > 0 &&
+      (this.waiting.length > 0 || this.heads.length > 0) &&
       (this.stroke !== stroke || this.alpha !== Math.min(1, style.opacity))
     )
       this.flushMarkers()
@@ -129,7 +158,90 @@ export class CanvasItemPainter {
     } else this.paintMarkers(markers, stroke, scale)
   }
 
+  /**
+   * Adds a straight edge to the path of the ones before and returns true. One
+   * path for many lines takes much less work than one each. Only solid lines in
+   * one opaque color look the same either way.
+   */
+  line(
+    style: ResolvedEdgeStyle,
+    strokeWidth: number,
+    x: number,
+    y: number,
+    toX: number,
+    toY: number,
+    scale = 1,
+    stroke = style.stroke
+  ): boolean {
+    if (
+      !(strokeWidth > 0) ||
+      style.opacity < 1 ||
+      style.strokeDash !== undefined ||
+      style.haloWidth! > 0 ||
+      !this.isOpaque(stroke)
+    )
+      return false
+    const { context } = this
+    const width = strokeWidth / scale
+    if (this.stroke !== stroke || this.alpha !== 1) this.flush()
+    else if (this.width !== width || this.lines === MAX_LINES) this.flushLines()
+    if (this.lines === 0) {
+      this.open()
+      this.setAlpha(1)
+      if (!this.roundCaps) {
+        context.lineCap = 'round'
+        this.roundCaps = true
+      }
+      this.setStroke(stroke)
+      this.setWidth(width)
+      context.beginPath()
+    }
+    context.moveTo(x, y)
+    context.lineTo(toX, toY)
+    this.lines++
+    return true
+  }
+
+  /** An arrowhead of the line that was added last, in the same color. */
+  head(corners: Float64Array, at: number): void {
+    for (let index = at; index < at + 6; index++)
+      this.heads.push(corners[index])
+  }
+
+  private isOpaque(color: string): boolean {
+    if (color !== this.checked) {
+      this.checked = color
+      this.checkedIsOpaque = parseOpaqueColor(color) !== null
+    }
+    return this.checkedIsOpaque
+  }
+
+  private flushLines(): void {
+    if (this.lines === 0) return
+    this.lines = 0
+    this.context.stroke()
+  }
+
+  private flush(): void {
+    this.flushLines()
+    this.flushMarkers()
+  }
+
   private flushMarkers(): void {
+    this.flushLines()
+    const { context, heads } = this
+    if (heads.length > 0) {
+      this.setFill(this.stroke!)
+      for (let at = 0; at < heads.length; at += 6) {
+        context.beginPath()
+        context.moveTo(heads[at], heads[at + 1])
+        context.lineTo(heads[at + 2], heads[at + 3])
+        context.lineTo(heads[at + 4], heads[at + 5])
+        context.closePath()
+        context.fill()
+      }
+      heads.length = 0
+    }
     if (this.waiting.length === 0) return
     this.paintMarkers(this.waiting, this.stroke!, this.waitingScale)
     this.waiting.length = 0
@@ -156,6 +268,7 @@ export class CanvasItemPainter {
     zoom: number,
     paint?: Readonly<{ fill?: string; stroke?: string }>
   ): void {
+    this.flush()
     this.open()
     const { context } = this
     const { style } = node

@@ -357,6 +357,7 @@ async function visNetwork(host, graph, camera) {
 async function forceGraph(host, graph, camera) {
   const { default: ForceGraph } = await import('force-graph')
   const nodes = graph.nodes.map(({ id, x, y }) => ({ id, x, y, fx: x, fy: y }))
+  const links = graph.edges.map((edge) => ({ ...edge }))
   const byId = new Map(nodes.map((node) => [node.id, node]))
   let marked
   const color = (node) => (node.id === marked ? '#f97316' : NODE_COLOR)
@@ -370,10 +371,18 @@ async function forceGraph(host, graph, camera) {
     .linkColor(() => EDGE_COLOR)
     .linkWidth(0.6)
     .cooldownTicks(0)
-    .graphData({ nodes, links: graph.edges.map((edge) => ({ ...edge })) })
+    .graphData({ nodes, links })
   const setCamera = ({ x, y, zoom }) => chart.zoom(zoom).centerAt(x, y)
   setCamera(camera)
+  // Its first frame often has no edges yet, from 1,000 nodes on. They come once
+  // it has replaced the ids at their ends by nodes.
+  const complete = new Promise((resolve) =>
+    chart.onRenderFramePost(() => {
+      if (typeof links.at(-1)?.source !== 'string') resolve()
+    })
+  )
   return {
+    complete,
     setCamera,
     hover(id) {
       marked = id
@@ -391,6 +400,7 @@ async function forceGraph(host, graph, camera) {
 /** Draws the given places, so its simulation on the graphics card is off. */
 async function cosmos(host, graph, camera) {
   const { Graph } = await import('@cosmos.gl/graph')
+  let moved
   const chart = new Graph(host, {
     enableSimulation: false,
     enableDrag: false,
@@ -405,7 +415,8 @@ async function cosmos(host, graph, camera) {
     pointDefaultColor: NODE_COLOR,
     pointDefaultSize: 10,
     linkDefaultColor: EDGE_COLOR,
-    linkDefaultWidth: 0.6
+    linkDefaultWidth: 0.6,
+    onZoom: () => moved?.()
   })
   await chart.ready
   const places = new Map(graph.nodes.map(({ id }, index) => [id, index]))
@@ -433,7 +444,13 @@ async function cosmos(host, graph, camera) {
       false
     )
   setCamera(camera)
+  // It takes the camera over only after its first frame, which is empty. The
+  // next frame shows the graph.
+  const complete = new Promise((resolve) => (moved = resolve)).then(
+    () => new Promise(requestAnimationFrame)
+  )
   return {
+    complete,
     setCamera,
     hover: (id) => chart.setHostHoveredPoint(places.get(id)),
     drag: (id, x, y) => chart.setPointPosition(places.get(id), x, -y),
