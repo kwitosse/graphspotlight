@@ -75,7 +75,11 @@ export async function run({ metric, graph: name, runs, budgetMs }) {
   const graph = createGraph(name)
   const snapshot = createStore(graph).snapshot()
   const reference = await theirs(graph)
-  const options = { runs, warmup: 1, budgetMs: budgetMs / 2 }
+  // A short function gets several times faster while the engine compiles it.
+  // With one run to warm up, two equal versions differed by up to 60 %.
+  const isShort = metric !== 'betweenness' && graph.edges.length < 100_000
+  const warmup = isShort ? 20 : 1
+  const options = { runs, warmup, budgetMs: budgetMs / 2 }
   const own = await measure(() => ours[metric](snapshot), options)
   const other = await measure(() => reference[metric](), options)
   return {

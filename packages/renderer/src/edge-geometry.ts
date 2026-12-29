@@ -105,17 +105,89 @@ export function loopSide(geometry: EdgePathGeometry): ScreenPoint | undefined {
   return (geometry as { readonly [LOOP_SIDE]?: ScreenPoint })[LOOP_SIDE]
 }
 
-/**
- * The place of each edge among all edges between the same two nodes. Null when
- * no two edges share their nodes.
- */
-interface EdgeFans {
-  /** Edge places, fan by fan. */
-  readonly order: Uint32Array
-  readonly index: Uint32Array
-  readonly count: Uint32Array
+/** One of several edges between the same two nodes. */
+interface FanPlace {
+  readonly index: number
+  readonly count: number
   /** Every edge of an odd fan is unrouted, so its middle one may be straight. */
-  readonly centerable: Uint8Array
+  readonly centerable: boolean
+}
+
+const ALONE: FanPlace = Object.freeze({ index: 0, count: 1, centerable: false })
+
+/**
+ * The place of each edge among all edges between the same two nodes. Most
+ * graphs have few such edges, so only those take up memory.
+ */
+class EdgeFans {
+  private readonly indexes: Uint32Array
+  private readonly counts: Uint32Array
+  private readonly centerable: Uint8Array
+
+  /** All these edges, fan by fan. The fan of the first edge comes first. */
+  readonly order: Uint32Array
+  /** The same edges in their rising order. */
+  private readonly places: Uint32Array
+  /** Where the last search ended. */
+  private near = 0
+
+  /** Takes the places of all fans by their first edge. */
+  constructor(
+    edges: readonly RenderEdge[],
+    fans: ReadonlyMap<number, number[]>
+  ) {
+    const sorted = [...fans].sort(([a], [b]) => a - b).map(([, fan]) => fan)
+    const places = (this.places = Uint32Array.from(sorted.flat()).sort())
+    this.indexes = new Uint32Array(places.length)
+    this.counts = new Uint32Array(places.length)
+    this.centerable = new Uint8Array(places.length)
+    for (const fan of sorted) {
+      fan.sort((a, b) => compareKeys(edges[a].key, edges[b].key))
+      const unrouted =
+        fan.length % 2 === 1 &&
+        fan.every(
+          (place) =>
+            edges[place].route === undefined &&
+            edges[place].sourceAnchor === undefined &&
+            edges[place].targetAnchor === undefined
+        )
+      fan.forEach((place, index) => {
+        const at = this.find(place)
+        this.indexes[at] = index
+        this.counts[at] = fan.length
+        this.centerable[at] = Number(unrouted)
+      })
+    }
+    this.order = Uint32Array.from(sorted.flat())
+  }
+
+  at(place: number): FanPlace {
+    const at = this.find(place)
+    return at < 0
+      ? ALONE
+      : {
+          index: this.indexes[at],
+          count: this.counts[at],
+          centerable: this.centerable[at] === 1
+        }
+  }
+
+  private find(place: number): number {
+    const { places } = this
+    let low = this.near
+    // Most callers go through the edges in order.
+    if (places[low] < place) low++
+    let high = places.length
+    if (places[low - 1] >= place) low = 0
+    else if (!(places[low] < place)) high = low
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (places[middle] < place) low = middle + 1
+      else high = middle
+    }
+    this.near = low
+    return places[low] === place ? low : -1
+  }
 }
 
 // The camera changes on every frame of a pan or zoom, but frozen records do not.
@@ -175,41 +247,9 @@ function resolveEdgeFans(
       if (fan) fan.push(place)
       else fans.set(seenFirst[other], [seenFirst[other], place])
     }
-  const result = fans ? orderFans(base, fans) : null
+  const result = fans ? new EdgeFans(base, fans) : null
   if (arePreparedRecords(base)) edgeFans.set(base, result)
   return result
-}
-
-function orderFans(
-  edges: readonly RenderEdge[],
-  fans: ReadonlyMap<number, number[]>
-): EdgeFans {
-  const order = new Uint32Array(edges.length)
-  const index = new Uint32Array(edges.length)
-  const count = new Uint32Array(edges.length).fill(1)
-  const centerable = new Uint8Array(edges.length)
-  for (const fan of fans.values()) {
-    fan.sort((a, b) => compareKeys(edges[a].key, edges[b].key))
-    const unrouted =
-      fan.length % 2 === 1 &&
-      fan.every(
-        (place) =>
-          edges[place].route === undefined &&
-          edges[place].sourceAnchor === undefined &&
-          edges[place].targetAnchor === undefined
-      )
-    fan.forEach((place, at) => {
-      index[place] = at
-      count[place] = fan.length
-      centerable[place] = Number(unrouted)
-    })
-  }
-  let next = 0
-  for (let place = 0; place < edges.length; place++) {
-    if (count[place] === 1) order[next++] = place
-    else for (const member of fans.get(place) ?? []) order[next++] = member
-  }
-  return { order, index, count, centerable }
 }
 
 /**
@@ -239,17 +279,19 @@ export function createEdgeShaper<NodeData, EdgeData>(
     fans,
     edgeAt,
     endsAt: (place) => [nodeAt(ends[place * 2]), nodeAt(ends[place * 2 + 1])],
-    shapeAt: (place) =>
-      edgePath(
+    shapeAt: (place) => {
+      const { index, count, centerable } = fans?.at(place) ?? ALONE
+      return edgePath(
         snapshot,
         project,
         edgeAt(place),
         nodeAt(ends[place * 2]),
         nodeAt(ends[place * 2 + 1]),
-        fans?.index[place] ?? 0,
-        fans?.count[place] ?? 1,
-        symmetric && fans?.centerable[place] === 1
+        index,
+        count,
+        symmetric && centerable
       )
+    }
   }
 }
 
@@ -263,9 +305,13 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
   const result = new Map<string, EdgePathGeometry>()
   if (snapshot.edges.length === 0) return result
   const { fans, edgeAt, shapeAt } = createEdgeShaper(snapshot)
-  for (let at = 0; at < snapshot.edges.length; at++) {
-    const place = fans?.order[at] ?? at
-    result.set(edgeAt(place).key, shapeAt(place))
+  const add = (place: number) => result.set(edgeAt(place).key, shapeAt(place))
+  let next = 0
+  for (let place = 0; place < snapshot.edges.length; place++) {
+    const count = fans?.at(place).count ?? 1
+    if (count === 1) add(place)
+    else if (!result.has(edgeAt(place).key))
+      for (const end = next + count; next < end; next++) add(fans!.order[next])
   }
   return result
 }

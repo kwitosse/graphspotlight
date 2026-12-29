@@ -103,7 +103,7 @@ import { outsideLabelFrame } from './outside-labels.js'
 import { showsNodeVisuals } from './display-detail.js'
 import type { CanvasImageCache } from './image-assets.js'
 import { nodeContains, nodeExtent, nodeZoom } from './node-shapes.js'
-import type { ScreenBounds } from './spatial-scene.js'
+import { EdgeShapes, type ScreenBounds } from './packed-edges.js'
 import type {
   GraphImageAssetFallback,
   GraphRenderer,
@@ -1102,18 +1102,7 @@ export class SlimCanvasGraphRenderer<
         native.edges.forEach((edge, index) => {
           if (
             scene === null ||
-            inViewport(
-              flow
-                ? {
-                    minX: scene.edgeBounds[index].minX - 6,
-                    minY: scene.edgeBounds[index].minY - 6,
-                    maxX: scene.edgeBounds[index].maxX + 6,
-                    maxY: scene.edgeBounds[index].maxY + 6
-                  }
-                : scene.edgeBounds[index],
-              width,
-              height
-            )
+            scene.edgeBounds.shows(index, width, height, flow ? 6 : 0)
           ) {
             this.drawEdge(
               painter,
@@ -1136,8 +1125,7 @@ export class SlimCanvasGraphRenderer<
       const project = createScreenProjector(snapshot.viewport)
       native.nodes.forEach((node, index) => {
         if (
-          (scene !== null &&
-            !inViewport(scene.nodeBounds[index], width, height)) ||
+          (scene !== null && !scene.nodeBounds.shows(index, width, height)) ||
           (isCardNode(visuals, node.key) && !hasNodeDecorations(node.style))
         )
           return
@@ -1412,7 +1400,7 @@ export class SlimCanvasGraphRenderer<
      */
     smallNodes?: readonly RenderNode[]
   ): readonly ScreenBounds[] {
-    const geometries = resolveEdgeGeometries(snapshot),
+    const geometries = new EdgeShapes(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
     const native = this.nativeSnapshot(snapshot, visuals)
     const scene = createSpatialScene(native, {
@@ -1430,7 +1418,7 @@ export class SlimCanvasGraphRenderer<
     const boxes: ScreenBounds[] = []
     snapshot.nodes.forEach((node, index) => {
       if (!node.style.visible || node.style.opacity <= 0) return
-      boxes.push(scene.nodeBounds[index])
+      boxes.push(scene.nodeBounds.at(index))
       const small = smallNodes?.[index]
       if (small && nodeZoom(small, 0) > 0)
         boxes.push(
@@ -1443,7 +1431,7 @@ export class SlimCanvasGraphRenderer<
     })
     snapshot.edges.forEach((edge, index) => {
       if (edge.style.visible && edge.style.opacity > 0) {
-        const bounds = scene.edgeBounds[index]
+        const bounds = scene.edgeBounds.at(index)
         const padding =
           (this.crossingOptions?.enabled &&
           snapshot.viewport.zoom >= this.crossingOptions.minZoom
@@ -1619,7 +1607,7 @@ export class SlimCanvasGraphRenderer<
     if (
       scene &&
       !paint.flow &&
-      !inViewport(scene.edgeBounds[index], view.width, view.height)
+      !scene.edgeBounds.shows(index, view.width, view.height)
     )
       return hiddenBody()
 
@@ -1958,7 +1946,7 @@ export class SlimCanvasGraphRenderer<
       this.cachedScene.crossingPolicy === this.crossingOptions
     )
       return this.cachedScene.scene
-    const geometries = resolveEdgeGeometries(snapshot)
+    const geometries = new EdgeShapes(snapshot)
     const visuals = this.visuals.prepare(snapshot, geometries)
     const scene = createSpatialScene(this.nativeSnapshot(snapshot, visuals), {
       geometries,

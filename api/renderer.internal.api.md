@@ -604,11 +604,17 @@ type Corner = readonly [
 ];
 
 // EdgeFans
-interface EdgeFans {
+class EdgeFans {
     readonly order: Uint32Array;
-    readonly index: Uint32Array;
-    readonly count: Uint32Array;
-    readonly centerable: Uint8Array;
+    constructor(edges: readonly RenderEdge[], fans: ReadonlyMap<number, number[]>);
+    at(place: number): FanPlace;
+}
+
+// FanPlace
+interface FanPlace {
+    readonly index: number;
+    readonly count: number;
+    readonly centerable: boolean;
 }
 
 // FontProgram

@@ -3,11 +3,13 @@ import type {
   RenderSnapshot,
   ResolvedEdgeStyle
 } from './contract.js'
+import { edgePathBounds, type EdgePathGeometry } from './edge-geometry.js'
 import {
-  resolveEdgeGeometries,
-  edgePathBounds,
-  type EdgePathGeometry
-} from './edge-geometry.js'
+  EdgeShapes,
+  ScreenBoxes,
+  type EdgeMarkers,
+  type ScreenBounds
+} from './packed-edges.js'
 import { badgeBounds } from './node-decorations.js'
 import {
   nodeExtent,
@@ -27,12 +29,7 @@ import {
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
 
-export interface ScreenBounds {
-  readonly minX: number
-  readonly minY: number
-  readonly maxX: number
-  readonly maxY: number
-}
+export type { ScreenBounds }
 
 /** Bounded grid with one-axis buckets for long, narrow rectangles. */
 export class ScreenIndex {
@@ -41,12 +38,20 @@ export class ScreenIndex {
   private rows?: Map<number, number[]>
   private readonly overflow: number[] = []
   private readonly envelope: ScreenBounds
-  constructor(private readonly bounds: readonly ScreenBounds[]) {
+  private readonly boxes: ScreenBoxes
+
+  /** With a `margin`, all rectangles are that much larger on each side. */
+  constructor(
+    boxes: ScreenBoxes | readonly ScreenBounds[],
+    private readonly margin = 0
+  ) {
+    this.boxes = boxes instanceof ScreenBoxes ? boxes : ScreenBoxes.from(boxes)
     let minX = Infinity,
       minY = Infinity,
       maxX = -Infinity,
       maxY = -Infinity
-    bounds.forEach((box, index) => {
+    for (let index = 0; index < this.boxes.length; index++) {
+      const box = this.boxAt(index)
       minX = Math.min(minX, box.minX)
       minY = Math.min(minY, box.minY)
       maxX = Math.max(maxX, box.maxX)
@@ -57,7 +62,7 @@ export class ScreenIndex {
         bottom = cell(box.maxY)
       if (![left, right, top, bottom].every(Number.isSafeInteger)) {
         this.overflow.push(index)
-        return
+        continue
       }
       const columns = right - left + 1
       const rows = bottom - top + 1
@@ -72,13 +77,24 @@ export class ScreenIndex {
           this.rows ??= new Map()
           for (let y = top; y <= bottom; y++) addToBucket(this.rows, y, index)
         } else this.overflow.push(index)
-        return
+        continue
       }
       for (let x = left; x <= right; x += 1)
         for (let y = top; y <= bottom; y += 1)
           addToBucket(this.buckets, `${x}:${y}`, index)
-    })
+    }
     this.envelope = { minX, minY, maxX, maxY }
+  }
+
+  private boxAt(index: number): ScreenBounds {
+    const { minX, minY, maxX, maxY } = this.boxes.at(index)
+    const { margin } = this
+    return {
+      minX: minX - margin,
+      minY: minY - margin,
+      maxX: maxX + margin,
+      maxY: maxY + margin
+    }
   }
 
   query(point: ScreenPoint): readonly number[] {
@@ -96,7 +112,7 @@ export class ScreenIndex {
       if (!bucket?.length) continue
       const previousLength = result.length
       for (const index of bucket) {
-        if (contains(this.bounds[index], point)) result.push(index)
+        if (contains(this.boxAt(index), point)) result.push(index)
       }
       if (result.length > previousLength) contributingLists++
     }
@@ -124,15 +140,16 @@ export type SceneCrossingResolver = (
 ) => EdgeCrossingReport
 
 export interface SpatialScene {
-  readonly geometries: ReadonlyMap<string, EdgePathGeometry>
+  readonly geometries: EdgeShapes
   /** Only edges that have at least one marker. */
-  readonly edgeMarkers: ReadonlyMap<string, readonly EdgeMarkerGeometry[]>
+  readonly edgeMarkers: EdgeMarkers
   /** Null when the renderer has no crossing support. */
   readonly crossings: EdgeCrossingReport | null
   readonly crossingDisplays: ReadonlyMap<string, EdgeCrossingDisplay>
   readonly labelContext: LabelPlacementContext
-  readonly nodeBounds: readonly ScreenBounds[]
-  readonly edgeBounds: readonly ScreenBounds[]
+  /** By the order in the snapshot. */
+  readonly nodeBounds: ScreenBoxes
+  readonly edgeBounds: ScreenBoxes
   /** Finds every node that a pointer can hit, and some that are only close. */
   readonly nodes: ScreenIndex
   readonly edges: ScreenIndex
@@ -155,27 +172,30 @@ export function worldEdgeBoundsZoomBreak(width: number, minimum: number) {
 export function createSpatialScene<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   overrides: {
-    readonly geometries?: ReadonlyMap<string, EdgePathGeometry>
+    readonly geometries?: EdgeShapes
     readonly nodeBounds?: ReadonlyMap<string, ScreenBounds>
     readonly edgeBounds?: ReadonlyMap<string, ScreenBounds>
     readonly resolveCrossings?: SceneCrossingResolver
   } = {}
 ): SpatialScene {
-  const geometries = overrides.geometries ?? resolveEdgeGeometries(snapshot)
+  const geometries = overrides.geometries ?? new EdgeShapes(snapshot)
   const project = createScreenProjector(snapshot.viewport)
-  const nodeBounds = snapshot.nodes.map((node) => {
-    const custom = overrides.nodeBounds?.get(node.key)
-    if (custom) return custom
-    return nodeScreenBounds(
-      node,
-      project(node.position),
-      snapshot.viewport.zoom
+  const nodeBounds = new ScreenBoxes(snapshot.nodes.length)
+  snapshot.nodes.forEach((node, index) =>
+    nodeBounds.set(
+      index,
+      overrides.nodeBounds?.get(node.key) ??
+        nodeScreenBounds(node, project(node.position), snapshot.viewport.zoom)
     )
-  })
-  const edgeMarkers = new Map<string, readonly EdgeMarkerGeometry[]>()
-  const edgeBounds = snapshot.edges.map((edge) => {
+  )
+  const edgeMarkers = geometries.createMarkers()
+  const edgeBounds = new ScreenBoxes(snapshot.edges.length)
+  snapshot.edges.forEach((edge, index) => {
     const custom = overrides.edgeBounds?.get(edge.key)
-    if (custom) return custom
+    if (custom) {
+      edgeBounds.set(index, custom)
+      return
+    }
     const geometry = geometries.get(edge.key)!
     const markers = resolveEdgeMarkerGeometries(
       edge,
@@ -183,11 +203,13 @@ export function createSpatialScene<NodeData, EdgeData>(
       snapshot.displayDetail?.arrows ?? true
     )
     if (markers.length > 0) edgeMarkers.set(edge.key, markers)
-    return edgeScreenBounds(edge.style, geometry, markers)
+    edgeBounds.set(index, edgeScreenBounds(edge.style, geometry, markers))
   })
   const crossings =
     overrides.resolveCrossings?.(snapshot, geometries, {
-      nodeBounds,
+      nodeBounds: Array.from(snapshot.nodes, (_, index) =>
+        nodeBounds.at(index)
+      ),
       markers: edgeMarkers,
       excludedEdgeKeys: overrides.edgeBounds
     }) ?? null
@@ -195,13 +217,8 @@ export function createSpatialScene<NodeData, EdgeData>(
     crossings?.displays.map((display) => [display.edgeKey, display])
   )
   for (const display of crossings?.displays ?? []) {
-    const bounds = edgeBounds[display.edgeIndex]
-    edgeBounds[display.edgeIndex] = {
-      minX: Math.min(bounds.minX, display.bounds.minX),
-      maxX: Math.max(bounds.maxX, display.bounds.maxX),
-      minY: Math.min(bounds.minY, display.bounds.minY),
-      maxY: Math.max(bounds.maxY, display.bounds.maxY)
-    }
+    const { edgeIndex, bounds } = display
+    edgeBounds.set(edgeIndex, unionBounds(edgeBounds.at(edgeIndex), bounds))
   }
   const labelContext: LabelPlacementContext = !crossings?.bridges.length
     ? Object.freeze({})
@@ -230,14 +247,7 @@ export function createSpatialScene<NodeData, EdgeData>(
     edgeBounds,
     get nodes() {
       // A small node can be hit from a little farther away.
-      return (nodes ??= new ScreenIndex(
-        nodeBounds.map((box) => ({
-          minX: box.minX - MIN_NODE_HIT_SIZE / 2,
-          minY: box.minY - MIN_NODE_HIT_SIZE / 2,
-          maxX: box.maxX + MIN_NODE_HIT_SIZE / 2,
-          maxY: box.maxY + MIN_NODE_HIT_SIZE / 2
-        }))
-      ))
+      return (nodes ??= new ScreenIndex(nodeBounds, MIN_NODE_HIT_SIZE / 2))
     },
     get edges() {
       return (edges ??= new ScreenIndex(edgeBounds))
