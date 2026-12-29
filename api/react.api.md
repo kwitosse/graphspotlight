@@ -1032,7 +1032,7 @@ interface GraphPopoverProps<NodeData = unknown, EdgeData = unknown> extends Omit
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = GraphSide;
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphProps
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {
@@ -1548,9 +1548,6 @@ type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: 
 
 // GraphPatternFinderComponent
 type GraphPatternFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPatternFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPatternFinderRef>) => React.ReactElement | null;
-
-// GraphSide
-type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {

@@ -2242,7 +2242,7 @@ class GraphPopoverComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
     readonly nodeId: import("@angular/core").InputSignal<GraphId | null | undefined>;
     readonly edgeId: import("@angular/core").InputSignal<GraphId | null | undefined>;
-    readonly side: import("@angular/core").InputSignal<import("packages/engine/dist/place-beside.js").GraphSide>;
+    readonly side: import("@angular/core").InputSignal<GraphPopoverSide>;
     readonly header: import("@angular/core").InputSignal<boolean>;
     readonly fields: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphPopoverTexts | undefined>;
@@ -2295,7 +2295,7 @@ class GraphPopoverComponent {
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = GraphSide;
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphRegionEvent
 interface GraphRegionEvent {
@@ -2663,8 +2663,8 @@ interface GraphTimeSpan {
 // GraphTimelineComponent @experimental
 class GraphTimelineComponent {
     readonly engine: import("@angular/core").InputSignal<GraphEngine<unknown, unknown> | null | undefined>;
-    readonly nodeTime: import("@angular/core").InputSignal<((node: import("packages/core/dist/types.js").GraphNode<any>) => import("@graphspotlight/engine").GraphItemTime) | undefined>;
-    readonly edgeTime: import("@angular/core").InputSignal<((edge: import("packages/core/dist/types.js").GraphEdge<any>) => import("@graphspotlight/engine").GraphItemTime) | undefined>;
+    readonly nodeTime: import("@angular/core").InputSignal<NodeTime | undefined>;
+    readonly edgeTime: import("@angular/core").InputSignal<EdgeTime | undefined>;
     readonly range: import("@angular/core").InputSignal<readonly [
         GraphTime,
         GraphTime
@@ -2781,7 +2781,7 @@ class GraphToolbarComponent {
     readonly items: import("@angular/core").InputSignal<((items: readonly GraphItem<any, any>[], engine: GraphEngine<any, any>) => readonly GraphMenuEntry[]) | undefined>;
     readonly nodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly edgeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
-    readonly side: import("@angular/core").InputSignal<import("packages/engine/dist/place-beside.js").GraphSide>;
+    readonly side: import("@angular/core").InputSignal<GraphPopoverSide>;
     readonly labels: import("@angular/core").InputSignal<GraphToolbarTexts<unknown, unknown> | undefined>;
     readonly itemsChange: import("@angular/core").OutputEmitterRef<readonly Item[]>;
     constructor();
@@ -2942,6 +2942,9 @@ function injectGraphEngine(): Signal<GraphEngine | null>;
 ## Used by the exports, but not exported
 
 ```ts
+// EdgeTime
+type EdgeTime = (edge: GraphEdge<any>) => GraphItemTime;
+
 // Engine
 type Engine = GraphEngine<any, any>;
 
@@ -2956,9 +2959,6 @@ interface GraphMenuRow {
     readonly disabled?: boolean;
 }
 
-// GraphSide
-type GraphSide = 'bottom' | 'left' | 'right' | 'top';
-
 // GraphTableColumnBase
 interface GraphTableColumnBase {
     readonly label: string;
@@ -2971,6 +2971,9 @@ type Item = GraphItem<any, any>;
 
 // MenuTarget
 type MenuTarget = GraphMenuTarget<any, any>;
+
+// NodeTime
+type NodeTime = (node: GraphNode<any>) => GraphItemTime;
 
 // SearchOptions
 interface SearchOptions {

@@ -2568,11 +2568,11 @@ const GraphPopover: import("vue").DefineComponent<import("vue").ExtractPropTypes
 }>, {
     fields: boolean;
     header: boolean;
-    side: import("packages/engine/src/place-beside.js").GraphSide;
+    side: GraphPopoverSide;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphPopoverSide
-type GraphPopoverSide = GraphSide;
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphRendererFactory @experimental
 type GraphRendererFactory<N = unknown, E = unknown> = () => GraphRenderer<N, E>;
@@ -3194,7 +3194,7 @@ const GraphToolbar: import("vue").DefineComponent<import("vue").ExtractPropTypes
 }>> & Readonly<{
     onItemsChange?: ((_items: readonly Item[]) => any) | undefined;
 }>, {
-    side: import("packages/engine/src/place-beside.js").GraphSide;
+    side: GraphPopoverSide;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphTooltipContent
@@ -3347,9 +3347,6 @@ type ExpandOptions = GraphExpandOptions<any, any>;
 
 // FilterOptions
 type FilterOptions = GraphFilterOptions<any, any>;
-
-// GraphSide
-type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphSlots
 type GraphSlots = SlotsType<{
