@@ -37,7 +37,9 @@ export function drawMovedEdges(
   /** The painted CSS-pixel width of an authored stroke. */
   strokeWidthOf: (width: number) => number,
   /** Only edges that can show here are drawn. */
-  area: RepaintArea | null
+  area: RepaintArea | null,
+  /** Only edges at these places are drawn. */
+  only?: Iterable<number>
 ): void {
   const { width, height } = snapshot.viewport
   const { scene, scale, reshaped } = moved
@@ -137,10 +139,11 @@ export function drawMovedEdges(
     }
   }
   const edges = recordChanges(snapshot.edges)
-  if (area && near) {
+  const visit = (place: number) =>
+    draw(edges.changed.get(place) ?? edges.base[place], place)
+  if (only) for (const place of only) visit(place)
+  else if (area && near) {
     const last = new Set(edges.raised)
-    const visit = (place: number) =>
-      draw(edges.changed.get(place) ?? edges.base[place], place)
     for (const place of placesNear(moved, area, near))
       if (!last.has(place)) visit(place)
     edges.raised.forEach(visit)

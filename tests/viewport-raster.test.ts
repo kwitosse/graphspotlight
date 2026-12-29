@@ -126,10 +126,11 @@ describe('dense Canvas viewport preview', () => {
 describe('a picture that moves with the elements of an app', () => {
   const setup = () => {
     vi.useFakeTimers()
-    const element = () => ({
+    const element = (tag: string) => ({
       style: {} as Record<string, string>,
       width: 0,
       height: 0,
+      isFrame: tag === 'div',
       parentNode: null as unknown,
       setAttribute() {},
       append() {},
@@ -144,8 +145,8 @@ describe('a picture that moves with the elements of an app', () => {
       height: 200,
       style: {} as Record<string, string>,
       ownerDocument: {
-        createElement: () => {
-          made.push(element())
+        createElement: (tag: string) => {
+          made.push(element(tag))
           return made.at(-1)
         }
       },
@@ -166,15 +167,23 @@ describe('a picture that moves with the elements of an app', () => {
         2,
         paint,
         repaint,
-        optional
+        { optional }
       )
       return { moved, viewport }
     }
-    return { surface, made, raster, paint, repaint, move }
+    return {
+      surface,
+      frame: () => made.find((part) => part.isFrame)!,
+      picture: () => made.find((part) => !part.isFrame)!,
+      raster,
+      paint,
+      repaint,
+      move
+    }
   }
 
   it('puts every point where the camera shows it', () => {
-    const { made, paint, move } = setup()
+    const { picture: canvas, paint, move } = setup()
     for (const [x, y, zoom] of [
       [3.3, 1.7, 1],
       [21.4, -8.9, 1],
@@ -184,8 +193,8 @@ describe('a picture that moves with the elements of an app', () => {
     ]) {
       const { moved, viewport } = move(x, y, zoom)
       expect(moved).toBe(true)
-      const [scale, , , , left, top] = made[1].style.transform
-        .slice('matrix('.length, -1)
+      const [scale, , , , left, top] = canvas()
+        .style.transform.slice('matrix('.length, -1)
         .split(',')
         .map(Number)
       const picture = paint.mock.lastCall![1]
@@ -209,7 +218,7 @@ describe('a picture that moves with the elements of an app', () => {
   })
 
   it('gives way to an exact picture at rest', () => {
-    const { surface, made, raster, repaint, move } = setup()
+    const { surface, frame, picture, raster, repaint, move } = setup()
     move(5, 0, 1)
     expect(surface.style.opacity).toBe('0')
     vi.advanceTimersByTime(100)
@@ -221,8 +230,8 @@ describe('a picture that moves with the elements of an app', () => {
     expect(move(9, 0, 1).moved).toBe(false)
     raster.clear()
     expect(surface.style.opacity).toBe('')
-    expect(made[0].parentNode).toBeNull()
-    expect(made[1].width).toBe(0)
+    expect(frame().parentNode).toBeNull()
+    expect(picture().width).toBe(0)
   })
   it('paints only the page for a while when the camera leaves pictures at once', () => {
     const { raster, paint, move: tryMove } = setup()
