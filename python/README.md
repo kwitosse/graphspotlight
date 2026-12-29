@@ -22,8 +22,11 @@ Graph(
   and the selection where they are, and places new nodes next to their neighbors.
 - **Works both ways.** Select nodes in the picture and read `view.selected_nodes` in
   the next cell, or set it from Python.
+- **More than dots and lines.** Over 30 layouts from timelines to Sankey diagrams,
+  cards and small charts as nodes, groups that open and close, and color palettes.
 - **Offline and private.** The package contains everything the browser needs. It
-  loads nothing from the network and sends no usage data.
+  loads nothing from the network, except pictures that you give as a web address, and
+  sends no usage data.
 - **Easy to share.** `view.to_html("graph.html")` writes one page that works without
   Python.
 
@@ -92,11 +95,69 @@ A legend explains the colors. With more than eight categories, the eight most
 frequent ones get a color. Numbers that count groups without a gap, such as 0, 1, 2, are categories. All other
 numbers become a color range.
 
+## Looks for nodes and edges
+
+`styles` turns nodes into cards or small charts and edges into moving or marked lines:
+
+```python
+from graphspotlight import Graph, styles
+
+Graph(
+    pages,
+    node_style=styles.metric_card("visitors", change="change", history="last_weeks"),
+    node_color="team",
+    edge_style="flow",
+)
+```
+
+| For nodes | Styles                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| Cards     | `card`, `metric_card`, `field_card`, `progress_card`                                                        |
+| Charts    | `progress_ring`, `activity_rings`, `pie`, `gauge`, `bars`, `sparkline`, `radar`, `fill_level`, `heat_tiles` |
+| Others    | `avatar` with a picture or initials, `pulse`                                                                |
+
+Edges can be `gradient`, `flow`, `comet`, `tapered`, `double`, `road`, `rail`,
+`chevron`, `wave`, `progress` or `neon`. Styles that need no values go by their name.
+Values for charts are a list per node or a list of columns, such as
+`styles.pie(["north", "south"])`. Bars, radars and tiles use one scale for all nodes.
+Diagrams that draw their own nodes, such as Sankey, ignore `node_style`.
+
+`node_shape` is a shape such as `"diamond"`, or values by node. `edge_shape="curve"`
+bends the edges. `palette` changes all colors: `"ember"`, `"fjord"`, `"graphite"`,
+`"meadow"` or `"orchid"`, each for light and dark notebooks.
+
+## Groups
+
+`group="team"` draws a box around the nodes of each team. People open and close the
+boxes. `group=["region", "team"]` puts boxes inside boxes, and `collapsed=True` or a
+list such as `collapsed=["Sales"]` starts with closed ones. Groups fit best with the
+layouts `force` and `layers`.
+
 ## Layouts
 
-`layout` is `"force"` (default), `"layers"`, `"circle"`, `"rings"` or `"grid"`. Layers
-follow the direction of the edges, and `direction` is `"down"`, `"right"`, `"up"` or
-`"left"`.
+`layout` is a name, or a layout with options:
+
+```python
+from graphspotlight import Graph, layouts
+
+Graph(graph, layout="tree", direction="right")
+Graph(tasks, layout=layouts.timeline("start", lane="team"))
+Graph(money, layout=layouts.sankey("euros"))
+```
+
+| For                     | Layouts                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Networks                | `force` (default), `auto`, `organic`, `force_atlas`, `stress`, `orthogonal`, `clusters`         |
+| Processes, dependencies | `layers`, `lineage`, `swimlanes`, `table`, `columns`                                            |
+| Trees                   | `tree`, `mind_map`, `balloon`, `indented`, `dendrogram`, `fishbone`, `org_chart`, `family_tree` |
+| Parts of a whole        | `treemap`, `circle_pack`                                                                        |
+| Time and numbers        | `timeline`, `scatter`                                                                           |
+| Amounts                 | `sankey`, `chord`                                                                               |
+| Circles and lines       | `circle`, `rings`, `concentric`, `grid`, `arc`, `spiral`, `honeycomb`, `snake`, `hive`          |
+
+`help(layouts.timeline)` explains the options. Options that take a value by node or
+edge accept the same things as `node_color`. Where a place has a meaning, such as on a
+timeline, nodes cannot be dragged.
 
 Use your own positions with `positions=nx.spring_layout(graph)`. `view.positions`
 returns the current ones, also after dragging. Pass them to another `Graph` to show it
@@ -117,8 +178,8 @@ view.update(node_color="team")
 view.focus("Valjean")
 ```
 
-With `"force"`, nodes that are still there do not move. The other layouts arrange the
-graph again when nodes are added or removed.
+With `"force"`, nodes that are still there do not move, unless you use groups or cards.
+The other layouts arrange the graph again when nodes are added or removed.
 
 React to a selection with `view.observe(handler, "selected_nodes")`, for example to
 update a table next to the graph.

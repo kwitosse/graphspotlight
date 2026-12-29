@@ -1,4 +1,4 @@
-import { OTHER, PALETTE, RANGE, type Mode } from './theme'
+import type { Colors } from './theme'
 import type { ColorScale, GraphData, Options } from './model'
 
 const ICONS = {
@@ -74,7 +74,7 @@ export function createToolbar(document: Document, actions: Actions) {
 export function renderLegend(
   legend: HTMLElement,
   { nodeColor, edgeColor }: Options,
-  mode: Mode
+  colors: Colors
 ): void {
   const { ownerDocument: document } = legend
   const key = (color: string, text: string, edge: boolean) => {
@@ -94,12 +94,12 @@ export function renderLegend(
     if (scale.kind === 'categories')
       items.push(
         ...scale.labels.map((label, index) =>
-          key(PALETTE[mode][index]!, label, edge)
+          key(colors.groups[index]!, label, edge)
         )
       )
     else {
       const item = key(
-        `linear-gradient(90deg, ${RANGE[mode].join(', ')})`,
+        `linear-gradient(90deg, ${colors.range.join(', ')})`,
         scale.max,
         edge
       )
@@ -107,7 +107,7 @@ export function renderLegend(
       item.prepend(scale.min)
       items.push(item)
     }
-    if (scale.other) items.push(key(OTHER[mode], scale.other, edge))
+    if (scale.other) items.push(key(colors.other, scale.other, edge))
     return items
   }
   legend.replaceChildren(...part(nodeColor, false), ...part(edgeColor, true))
