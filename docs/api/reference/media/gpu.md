@@ -67,6 +67,26 @@ use whole-frame Canvas fallback. The corresponding report reasons are
 availability as a capability probe. Measure cold shader initialization and
 first paint separately from warm frames when evaluating devices.
 
+### Very large graphs
+
+With more than 100,000 painted shapes, the renderer keeps the camera moving and
+completes the picture when it rests:
+
+- **All nodes are always drawn.** While the camera moves, each frame shows the
+  last image at its new place and paints a part of the next one.
+- **Long edges are thinned out in motion.** A line costs as much as it is long on
+  screen. If all lines together take too long, short ones stay and only a share of the
+  long ones is drawn, always the same ones. See-through lines get stronger, so
+  that the picture keeps its overall shade. About 0.1 seconds after the last
+  movement, all edges are painted in small steps, and the page stays responsive.
+- **Curves keep their shape while you zoom** by up to a factor of two, and
+  get their exact shape at rest.
+- **Nodes get smaller in a crowd.** The default smallest size of 4 pixels, and
+  a `minSize` of your own, shrink where nodes would cover everything with one color.
+  Nodes with a glow, such as selected and hovered ones, keep their size.
+
+Data, picking and export always contain every edge.
+
 The GPU removes per-item raster work only. Snapshot creation, layout, label
 layout and DOM work stay the same.
 
