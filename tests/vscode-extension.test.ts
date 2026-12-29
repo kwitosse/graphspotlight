@@ -97,6 +97,8 @@ describe('project graph: reading a folder', () => {
     )
     const { map } = (await createReader(root)({ ...all, maxFiles: 8 }))!
     expect(map.folder).toBe('two')
+    // The panel only offers a smaller part when this many files are shown.
+    expect(map.limit).toBe(8)
     expect(folderFor(map, 'one/3.ts', 8)).toBe('one')
   })
 

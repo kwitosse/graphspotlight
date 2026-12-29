@@ -163,3 +163,45 @@ test('finds a file and works on a phone', async ({ page }) => {
   expect(overflow).toBe(0)
   expect(stage).toBeGreaterThan(300)
 })
+
+test('a drag that starts on a file moves the whole map', async ({ page }) => {
+  await fakeGitHub(page)
+  await page.goto(`${path}#repo=acme/shop`)
+  await expect(detailsOf(page).getByRole('heading', { level: 2 })).toHaveText(
+    'acme/shop'
+  )
+  const stage = (await page.locator('.graph').boundingBox())!
+  const middle = {
+    x: stage.x + stage.width / 2,
+    y: stage.y + stage.height / 2
+  }
+  const tooltip = page.getByRole('tooltip')
+  const canvasCursor = () =>
+    page
+      .locator('.graph')
+      .evaluate((graph) =>
+        [graph, ...graph.querySelectorAll<HTMLElement>('*')].some(
+          (element) => getComputedStyle(element).cursor === 'pointer'
+        )
+      )
+  const files: { x: number; y: number }[] = []
+  for (let y = middle.y - 48; y <= middle.y + 48; y += 12)
+    for (let x = middle.x - 48; x <= middle.x + 48; x += 12) {
+      await page.mouse.move(x, y)
+      if (await canvasCursor()) files.push({ x, y })
+    }
+  // The first one is in the upper file, the last one in the lower file.
+  const upper = files.at(0)!
+  const lower = files.at(-1)!
+  await page.mouse.move(lower.x, lower.y)
+  await expect(tooltip).toContainText('.ts')
+  const name = (await tooltip.innerText()).split('\n')[0]!
+
+  await page.mouse.move(upper.x, upper.y)
+  await expect(tooltip).not.toContainText(name)
+  await page.mouse.down()
+  await page.mouse.move(upper.x + 90, upper.y + 60, { steps: 5 })
+  await page.mouse.up()
+  await page.mouse.move(lower.x + 90, lower.y + 60, { steps: 3 })
+  await expect(tooltip).toContainText(name)
+})

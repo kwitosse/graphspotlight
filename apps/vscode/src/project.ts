@@ -79,7 +79,11 @@ export function createReader(root: string) {
     )
     const inTests = new Set(tests.map(({ path: at }) => at))
     return {
-      map: { ...map, missing: missing(map, choice, inTests) },
+      map: {
+        ...map,
+        missing: missing(map, choice, inTests),
+        limit: maxFiles
+      },
       tests: map.files.map(({ path: at }) => at).filter((at) => inTests.has(at))
     }
   }
