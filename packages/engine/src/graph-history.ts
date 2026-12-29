@@ -154,6 +154,8 @@ export function attachGraphHistory<NodeData, EdgeData>(
   let base: HistoryValues = {}
   /** The part whose changes still belong to the current step. */
   let growing: string | null = null
+  /** The graph has not come to rest since the last change of the current step. */
+  let isFresh = false
   /** The camera may still move because of the current step. */
   let settling = false
   let camera = engine.getViewport()
@@ -221,7 +223,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
     ]
     steps = steps.slice(-(options.maxSteps ?? 50))
     current = steps.length - 1
-    settling = true
+    settling = isFresh = true
     rest()
     changed()
   }
@@ -279,7 +281,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
     }
     const isAlternative =
       growing === name && isSameSearch(name, known[name], now[name])
-    const joins = current > 0 && growing === name && (settling || isAlternative)
+    const joins = current > 0 && growing === name && (isFresh || isAlternative)
     if (!joins) base = known
     known = now
     growing = name
@@ -301,6 +303,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
     timer = undefined
     if (!active || current < 0) return
     if (isBusy()) return rest()
+    isFresh = false
     if (returning) {
       const target = returning
       returning = null
@@ -578,7 +581,8 @@ export function attachGraphHistory<NodeData, EdgeData>(
     if (type === 'engine:destroyed') {
       end()
     } else if (type === 'layout:started') {
-      // Where a layout moves the camera belongs to what started it.
+      // Where a layout moves the camera belongs to what started it. That can be
+      // a new step, which the next frame shows, so `isFresh` stays as it is.
       if (current >= 0 && !returning) settling = true
       if (current >= 0) rest()
     } else if (type === 'render:after' || type === 'hidden:changed') {

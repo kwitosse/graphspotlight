@@ -244,6 +244,25 @@ describe('attachGraphHistory', () => {
     expect(engine.getViewport().center.x).toBe(900)
   })
 
+  it('starts a new step when its layout begins before the next frame', async () => {
+    await attach()
+    select('api')
+    await settle(REST)
+    const started = vi.fn()
+    engine.onLifecycle('layout:started', started)
+    engine.setLayout({
+      run: () => ({ positions: [] })
+    })
+    const run = engine.runLayout()
+    expect(started).toHaveBeenCalledOnce()
+    select('orders')
+    await settle(REST)
+    await run
+    expect(names()).toEqual(['Start', 'Selected Api', 'Selected Orders'])
+    history.back()
+    expect(selected()).toEqual(['api'])
+  })
+
   it('takes filters and paths back', async () => {
     // The panel of the path finder loads.
     vi.useRealTimers()
