@@ -10,7 +10,7 @@ import type {
   LayoutResult,
   LayoutSize
 } from './types.js'
-import { freezeLayoutResult, freezePoint } from './utils.js'
+import { freezeLayoutResult, freezePoint, moveBounds } from './utils.js'
 
 export type Part = Pick<LayoutInput, 'nodes' | 'edges'>
 
@@ -85,20 +85,12 @@ export function moveToPins(
   const by = moves[0]
   if (!moves.every((move) => isSamePlace(move, by))) return undefined
   const move = ({ x, y }: Point) => freezePoint({ x: x + by.x, y: y + by.y })
-  const { minX, minY, maxX, maxY, width, height } = result.bounds!
   const moved = freezeLayoutResult(
     result.positions.map((node) => ({
       ...node,
       position: pins.get(node.key) ?? move(node.position)
     })),
-    {
-      minX: minX + by.x,
-      minY: minY + by.y,
-      maxX: maxX + by.x,
-      maxY: maxY + by.y,
-      width,
-      height
-    },
+    moveBounds(result.bounds!, by),
     result.provenance
   )
   const { edgeRoutes } = result

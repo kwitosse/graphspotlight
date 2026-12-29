@@ -2,6 +2,7 @@ import chapters from '../../examples/gallery/chapters.json' with { type: 'json' 
 import aliases from '../../examples/gallery/chapter-aliases.json' with { type: 'json' }
 import { existsSync, readFileSync } from 'node:fs'
 import { reloadInPage } from './support/history.js'
+import { scrollSettled } from './support/paint.js'
 
 import { expect, test } from '@playwright/test'
 
@@ -504,6 +505,8 @@ for (const width of [320, 1360]) {
       }
       if (i === 3) {
         const frontend = page.getByRole('button', { name: 'Frontend only' })
+        await frontend.scrollIntoViewIfNeeded()
+        await scrollSettled(page)
         await frontend.click()
         await expect(frontend).toHaveAttribute('aria-pressed', 'true')
         await page.getByRole('button', { name: 'All active' }).click()

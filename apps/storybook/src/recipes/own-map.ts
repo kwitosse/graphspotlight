@@ -112,17 +112,23 @@ function createGridMap(element: HTMLElement) {
     return { x: event.clientX - left, y: event.clientY - top }
   }
   let dragged = 0
-  listen('pointerdown', () => {
+  let last = { x: 0, y: 0 }
+  listen('pointerdown', (event) => {
     dragged = 0
+    last = point(event)
   })
   listen('mousemove', (event) => {
     if (event.buttons === 1) {
-      dragged += Math.hypot(event.movementX, event.movementY)
+      // Browsers do not agree on the unit of movementX.
+      const now = point(event)
+      const move = { x: now.x - last.x, y: now.y - last.y }
+      last = now
+      dragged += Math.hypot(move.x, move.y)
       const center = toWorld(camera)
       show(
         fromWorld({
-          x: center.x - event.movementX / scale(),
-          y: center.y - event.movementY / scale()
+          x: center.x - move.x / scale(),
+          y: center.y - move.y / scale()
         })
       )
     } else events?.hover(point(event), event)

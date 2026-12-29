@@ -163,7 +163,8 @@ test('works without React', async ({ page }) => {
   await expect(page.getByRole('group', { name: 'Weg suchen' })).toContainText(
     'Dazwischen'
   )
-  await expect(change).toContainText('trails through')
+  // The history also keeps a click right after a step forward.
+  await expect(change).toHaveText('3 Orte ausgewählt')
   await expect(page.getByText(/^7 Orte und 8 Wege\./)).toBeVisible()
   expect(errors).toEqual([])
 })

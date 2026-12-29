@@ -118,6 +118,48 @@ describe('attachGraphTable', () => {
   })
   afterEach(() => engine.destroy())
 
+  it('can be scrolled after its graph is gone', () => {
+    attach()
+    const grid = document.querySelector<HTMLElement>('[role="grid"]')!
+    let scrollTop = 100_000
+    Object.defineProperty(grid, 'scrollTop', { get: () => scrollTop })
+    grid.dispatchEvent(new Event('scroll'))
+    engine.destroy()
+    // The rows at the start have to be made again.
+    scrollTop = 0
+    const errors: unknown[] = []
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault()
+      errors.push(event.error)
+    }
+    addEventListener('error', onError)
+    grid.dispatchEvent(new Event('scroll'))
+    removeEventListener('error', onError)
+    expect(errors).toEqual([])
+  })
+
+  it('draws in the frame after its size has changed', async () => {
+    const Original = window.ResizeObserver
+    const callbacks: (() => void)[] = []
+    window.ResizeObserver = class {
+      constructor(callback: () => void) {
+        callbacks.push(callback)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    attach()
+    window.ResizeObserver = Original
+    const grid = document.querySelector<HTMLElement>('[role="grid"]')!
+    Object.defineProperty(grid, 'scrollTop', { value: 100_000 })
+    // Drawing at once can change the size again, which browsers report.
+    for (const callback of callbacks) callback()
+    expect(names()).toHaveLength(4)
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(names().length).toBeLessThan(4)
+  })
+
   it('takes the columns from the data', () => {
     attach()
     // `name` says the same as the label, and an object has no text.

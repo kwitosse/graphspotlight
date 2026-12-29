@@ -22,7 +22,7 @@ test('pins what a person drags and keeps it through a new layout', async ({
     canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
 
   // The marker is drawn on the node.
-  const marked = await image()
+  const marked = await pictureSettled(canvas)
   await page.getByLabel('Show the pins').uncheck()
   await expect.poll(image).not.toBe(marked)
   await page.getByLabel('Show the pins').check()

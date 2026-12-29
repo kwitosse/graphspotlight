@@ -150,7 +150,13 @@ export async function record<NodeData, EdgeData>(
       end = resolve
     })
     void stopping.then(end)
-    cleanup.push(engine.onLifecycle('engine:destroyed', end))
+    cleanup.push(
+      engine.onLifecycle('engine:destroyed', () => {
+        // The recorder still takes a moment to stop.
+        window.cancelAnimationFrame(frame)
+        end()
+      })
+    )
 
     recorder.start()
     const startedAt = window.performance.now()
