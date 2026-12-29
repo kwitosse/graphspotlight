@@ -13,7 +13,15 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * Values that may grow by more than that, up to this number, because the growth
  * was worth it. Say why, and remove the line once it is part of the base.
  */
-const ACCEPTED = {}
+const ACCEPTED = {
+  // More equal links and fewer crossings cost a little room and evenness of
+  // angles (#750).
+  'layout-force · clustered-100 · graphspotlight · angularLoss': 0.63,
+  'layout-force · real-hono-imports · graphspotlight · areaPerNode': 9,
+  // New pictures got better, and those after many changes stayed as good (#750).
+  'stability · automatic clustered-1000 · graphspotlight · stress against fresh': 1.25,
+  'stability · automatic clustered-1000 · graphspotlight · crossings against fresh': 1.3
+}
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
   ms: 1.5,

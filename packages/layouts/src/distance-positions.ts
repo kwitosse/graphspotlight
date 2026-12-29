@@ -198,7 +198,10 @@ function measureFrom(
   }
 }
 
-function findComponents(nodeCount: number, neighbors: Neighbors): number[][] {
+export function findComponents(
+  nodeCount: number,
+  neighbors: Neighbors
+): number[][] {
   const distances = new Int32Array(nodeCount).fill(-1)
   const components: number[][] = []
   for (let node = 0; node < nodeCount; node++)
