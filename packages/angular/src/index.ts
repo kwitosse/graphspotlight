@@ -183,13 +183,28 @@ export {
   type GraphNodeTemplateContext
 } from './node-cards.js'
 export type {
+  GraphEdgeContentItem,
+  GraphEdgeLineItem,
   GraphNodeContent,
   GraphRowPath,
   GraphRowTarget
 } from '@graphspotlight/engine'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
+export { GraphEventTimelineComponent } from './event-timeline.js'
+export type {
+  GraphEventTimelineSort,
+  GraphEventTimelineTexts
+} from '@graphspotlight/event-timeline'
 export { GraphTimelineComponent } from './timeline.js'
 export type { GraphContextMenuContext } from './explore.js'
+export {
+  GraphEdgeContentComponent,
+  GraphEdgeDirective,
+  GraphEdgeLineComponent,
+  GraphEdgeLineDirective,
+  type GraphEdgeLineTemplateContext,
+  type GraphEdgeTemplateContext
+} from './edge-content.js'
 export {
   GraphChangesComponent,
   GraphAnalysisComponent,
@@ -206,6 +221,7 @@ export {
   GraphNeighborhoodComponent,
   GraphNotesComponent,
   GraphPathFinderComponent,
+  GraphPatternFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
@@ -248,6 +264,11 @@ export type {
   GraphNotesSort,
   GraphNotesTexts,
   GraphPathFinderChange,
+  GraphPatternField,
+  GraphPatternFinderChange,
+  GraphPatternFinderTarget,
+  GraphPatternMatch,
+  GraphPatternShape,
   GraphPopoverSide,
   GraphAnalysisAnswer,
   GraphAnalysisChange,

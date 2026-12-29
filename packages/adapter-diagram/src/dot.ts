@@ -81,6 +81,56 @@ type Ends = readonly { readonly id: string; readonly port: Port }[]
  * colors, shapes, positions and your own attributes. What a graph cannot hold
  * is named in `issues`.
  */
+type Marker = {
+  readonly shape: string
+  readonly size: number
+  readonly hollow?: boolean
+  readonly points?: readonly (readonly [number, number])[]
+}
+const NORMAL: Marker = { shape: 'triangle', size: 9 }
+/** The arrowheads of Graphviz. An `o` in front makes them hollow. */
+const MARKERS: Readonly<Record<string, Marker | undefined>> = {
+  none: { shape: 'none', size: 0 },
+  normal: NORMAL,
+  empty: { shape: 'triangle', size: 9, hollow: true },
+  dot: { shape: 'circle', size: 7 },
+  diamond: { shape: 'diamond', size: 9 },
+  ediamond: { shape: 'diamond', size: 9, hollow: true },
+  tee: { shape: 'bar', size: 9 },
+  open: { shape: 'open-arrow', size: 9 },
+  halfopen: { shape: 'open-arrow', size: 9 },
+  vee: {
+    shape: 'custom',
+    size: 9,
+    points: [
+      [0, 0],
+      [1, 0.45],
+      [0.7, 0],
+      [1, -0.45]
+    ]
+  },
+  box: {
+    shape: 'custom',
+    size: 7,
+    points: [
+      [0, 0.5],
+      [1, 0.5],
+      [1, -0.5],
+      [0, -0.5]
+    ]
+  },
+  inv: {
+    shape: 'custom',
+    size: 9,
+    points: [
+      [0, 0.45],
+      [1, 0],
+      [0, -0.45]
+    ]
+  },
+  crow: { shape: 'crow-many', size: 12 }
+}
+
 export function parseDot(
   text: string,
   options?: DiagramOptions
@@ -555,25 +605,20 @@ class DotReader {
     if (start !== 'none') edge.style.startMarker = this.marker(start, line)
   }
 
-  private marker(name: string, line: number): { shape: string; size: number } {
-    const plain = name.replace(/^o?[lr]?/, '')
-    const shape =
-      name === 'none'
-        ? 'none'
-        : plain === 'dot'
-          ? 'circle'
-          : plain === 'diamond'
-            ? 'diamond'
-            : plain === 'tee'
-              ? 'bar'
-              : 'triangle'
-    if (!['none', 'normal', 'dot', 'diamond', 'tee', 'vee'].includes(name))
+  private marker(name: string, line: number): Marker {
+    // `l` and `r` ask for one half, and several names stand in a row.
+    const [, o, main] = /^(o?)[lr]?([a-z]+)$/.exec(name) ?? []
+    const known = MARKERS[name] ?? MARKERS[main]
+    const style = known ?? NORMAL
+    const marker = o && !MARKERS[name] ? { ...style, hollow: true } : style
+    const isExact = MARKERS[name] !== undefined || name === `o${main}`
+    if (!known || !isExact)
       this.out.issues.info(
         'DIAGRAM_CHANGED',
-        `The arrow "${name}" is drawn as ${shape}.`,
+        `The arrow "${name}" is drawn as ${marker.hollow ? 'hollow ' : ''}${marker.shape}.`,
         line
       )
-    return { shape, size: shape === 'none' ? 0 : shape === 'circle' ? 7 : 9 }
+    return marker
   }
 
   private width(

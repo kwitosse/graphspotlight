@@ -29,6 +29,7 @@ import {
   attachGraphNeighborhood,
   attachGraphNotes,
   attachGraphPathFinder,
+  attachGraphPatternFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
@@ -85,6 +86,11 @@ import {
   type GraphNotesOptions,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
+  type GraphPatternFinderChange,
+  type GraphPatternFinderHandle,
+  type GraphPatternFinderOptions,
+  type GraphPatternFinderTarget,
+  type GraphPatternFinderTexts,
   type GraphPopoverOptions,
   type GraphPopoverSide,
   type GraphPopoverTexts,
@@ -131,10 +137,11 @@ type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
+type PatternOptions = GraphPatternFinderOptions<any, any>
 type TableOptions = GraphTableOptions<any, any>
 type AnalysisOptions = GraphAnalysisOptions<any, any>
 
-const viewProp = {
+export const viewProp = {
   /**
    * Only needed outside `Graph`: the view from its `ready` event. The control
    * then stays where you put it.
@@ -143,13 +150,13 @@ const viewProp = {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-interface Handle<Options> {
+export interface Handle<Options> {
   (): void
   update(options: Options): void
 }
 
 /** Connects a control of the engine with the lifetime of a component. */
-function useControl<Options, Attached extends Handle<Options>>(
+export function useControl<Options, Attached extends Handle<Options>>(
   props: { readonly view?: GraphExpose | null },
   options: () => Options,
   attach: (
@@ -1586,5 +1593,95 @@ export const GraphAnalysis = /* @__PURE__ */ defineComponent({
         props.view,
         'display:flex;max-height:max(50%, 100% - 160px);max-width:calc(100% - 108px)'
       )
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphPatternFinderExpose {
+  /** Opens the panel, and searches when there is something to search for. */
+  open(target?: GraphPatternFinderTarget): void
+  close(): void
+}
+
+/**
+ * A button that finds all places with the same structure. People select a few
+ * nodes, choose what has to be equal, and go through the places. They can also
+ * search for shapes such as triangles. Put it inside `Graph`. Works with every
+ * renderer.
+ *
+ * @experimental
+ */
+export const GraphPatternFinder = /* @__PURE__ */ defineComponent({
+  name: 'GraphPatternFinder',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /** `findPatternInSlices` of `@graphspotlight/analytics`. */
+    find: {
+      type: Function as PropType<PatternOptions['find']>,
+      required: true
+    },
+    /**
+     * Shapes that people can search for, for example `createTriangleSearch()` of
+     * `@graphspotlight/analytics`.
+     */
+    shapes: { type: Array as PropType<PatternOptions['shapes']> },
+    /** What can have to be equal. Defaults to the fields in your data. */
+    fields: { type: Array as PropType<PatternOptions['fields']> },
+    /**
+     * IDs of the fields that have to be equal at first. Defaults to the kind of the
+     * nodes and edges.
+     */
+    defaultFields: { type: Array as PropType<readonly string[]> },
+    /** Most places to find. Defaults to 1000. */
+    maxMatches: { type: Number },
+    /** Moves the camera to places outside of the view. */
+    fitToView: { type: Boolean, default: true },
+    /**
+     * A press on a node of a place opens the closed groups around it. Otherwise it
+     * leads to the closed group.
+     */
+    openGroups: { type: Boolean, default: false },
+    /** Shows the panel from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphPatternFinderTexts> }
+  },
+  emits: {
+    /** What the panel shows after each change, or null without a search. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    matchChange: (_change: GraphPatternFinderChange | null) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<
+      PatternOptions,
+      GraphPatternFinderHandle
+    >(
+      props,
+      () => ({
+        find: props.find,
+        shapes: props.shapes,
+        fields: props.fields,
+        defaultFields: props.defaultFields,
+        maxMatches: props.maxMatches,
+        fitToView: props.fitToView,
+        openGroups: props.openGroups,
+        defaultOpen: props.defaultOpen,
+        labels: props.labels,
+        onMatchChange: (change) => emit('matchChange', change)
+      }),
+      (engine, options, element) =>
+        attachGraphPatternFinder(element, engine, options)
+    )
+    expose({
+      open: (target) => current()?.open(target),
+      close: () => current()?.close()
+    } satisfies GraphPatternFinderExpose)
+    return () => placed(host, props.position, props.view)
   }
 })

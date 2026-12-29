@@ -195,10 +195,192 @@ on it. Arrows and the glow of the style stay. SVG exports need the raster policy
 for these edges.
 
 The [WebGL renderer](../guides/gpu.md#your-own-drawings-with-webgl) draws this
-kind of edge on the graphics card, and also your own node drawings. Give a node
+kind of edge on the graphics card, and also the ready-made edge styles and your
+own node drawings. Give a node
 visual a `pictureKey` there, so that equal nodes share a picture.
 
+## Your own edges
+
+`GraphEdgeLine` lets your own component draw a line as SVG, like the custom edges of
+React Flow. Put it inside `Graph`:
+
+```tsx
+import { Graph, GraphEdgeContent, GraphEdgeLine } from '@graphspotlight/react'
+
+const view = (
+  <Graph graph={graph} style={{ height: 480 }}>
+    <GraphEdgeLine>
+      {(edge) => (
+        <path
+          d={edge.path}
+          fill="none"
+          stroke={edge.selected ? 'crimson' : 'teal'}
+          strokeWidth={5}
+          strokeDasharray="10 5"
+        />
+      )}
+    </GraphEdgeLine>
+    <GraphEdgeContent>
+      {(edge) => <button type="button">{edge.label}</button>}
+    </GraphEdgeContent>
+  </Graph>
+)
+```
+
+Your function gets everything that is listed [below](#buttons-and-other-content-on-edges),
+and the course of the line:
+
+| Value                        | What it is                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `path`                       | The line for the `d` of a `<path>`, with its curve, its bends and its parallel lines |
+| `sourcePoint`, `targetPoint` | Where the line meets the two nodes, as `{ x, y }`, for a course of your own          |
+| `middlePoint`                | Halfway along the line                                                               |
+
+All are in the coordinates of the graph, so your drawing grows with the nodes. It lies
+below the nodes. Hovering, clicking and the keyboard work as with a drawn line, along
+`path`. An active line gets a soft glow. Your lines have no arrowhead unless you draw
+one, for example with an SVG `<marker>`. The graph still draws the name.
+
+HTML goes into `GraphEdgeContent`, because the lines lie below the nodes, where no
+click reaches a button.
+
+- `when` chooses the edges that you draw. The graph draws the others, for example
+  `when={(edge) => edge.data?.kind === 'pipe'}`.
+- Below the zoom in `minZoom`, `0.3` by default, the graph draws ordinary lines. That
+  keeps very large graphs fast.
+
+In Vue, the slot gets the edge: `<GraphEdgeLine v-slot="{ edge }">`. In Svelte, it is
+the argument of the snippet. Angular needs the prefix `svg:`, and the imports
+`GraphEdgeLineComponent` and `GraphEdgeLineDirective`:
+
+```html
+<graphspotlight-edge-line>
+  <ng-template graphspotlightEdgeLine let-edge>
+    <svg:path [attr.d]="edge.path" fill="none" stroke="teal" />
+  </ng-template>
+</graphspotlight-edge-line>
+```
+
+Without a framework, `attachGraphEdgeLine` gives you an SVG group to fill:
+
+```ts
+import { attachGraphEdgeLine } from '@graphspotlight/engine'
+
+const lines = attachGraphEdgeLine(engine, {
+  render(group, edge) {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    line.setAttribute('d', edge.path)
+    line.setAttribute('stroke', 'teal')
+    line.setAttribute('fill', 'none')
+    group.replaceChildren(line)
+  }
+})
+// Later: let the graph draw them again.
+lines()
+```
+
+Exported images show ordinary lines. To have your drawing in them too, draw on the
+canvas with `visuals.edge`, as for the [Waterpipe edges](#waterpipe-edges).
+<a href="../../storybook/?path=/story/react-building-blocks--edge-line" target="_self">Try
+railways and ferries in Storybook</a>.
+
+## Buttons and other content on edges
+
+`GraphEdgeContent` puts your own components on the lines, for example a button, a
+badge or a field. Put it inside `Graph`:
+
+```tsx
+import { Graph, GraphEdgeContent } from '@graphspotlight/react'
+
+const view = (
+  <Graph graph={graph} style={{ height: 480 }}>
+    <GraphEdgeContent>
+      {(edge) => (
+        <button type="button" onClick={() => removeEdge(edge.id)}>
+          Remove {edge.label}
+        </button>
+      )}
+    </GraphEdgeContent>
+  </Graph>
+)
+```
+
+Your function gets `id`, `sourceId`, `targetId`, `label`, `data`, `selected` and
+`hovered`. The content follows the line when the camera or a node moves. A click on
+it is a click on the edge, except on its buttons, links and fields. It works with
+Canvas and WebGL.
+
+| Option      | What it does                                                           |
+| ----------- | ---------------------------------------------------------------------- |
+| `when`      | Chooses the edges with content. The others keep their name             |
+| `at`        | The place on the line, from `0` at the source to `1` at the target     |
+| `fixedSize` | Keeps the size of the content while people zoom                        |
+| `keepLabel` | Draws the name of the edge as well                                     |
+| `minZoom`   | No content below this zoom. `0.3` by default, and `0` with `fixedSize` |
+
+To show a button only while people look at a line, use
+`when={(edge) => edge.selected || edge.hovered}`. This is also the fastest way for
+large graphs. For content at several places of a line, use the component more than
+once with a different `at`.
+
+Vue passes the edge to the slot, Svelte to the snippet and Angular to a template:
+
+```vue
+<Graph :graph="graph">
+  <GraphEdgeContent v-slot="{ edge }">
+    <button type="button" @click="removeEdge(edge.id)">Remove</button>
+  </GraphEdgeContent>
+</Graph>
+```
+
+```svelte
+<Graph {graph}>
+  <GraphEdgeContent>
+    {#snippet children(edge)}
+      <button type="button" onclick={() => removeEdge(edge.id)}>Remove</button>
+    {/snippet}
+  </GraphEdgeContent>
+</Graph>
+```
+
+```html
+<graphspotlight-graph [graph]="graph">
+  <graphspotlight-edge-content>
+    <ng-template graphspotlightEdge let-edge>
+      <button type="button" (click)="removeEdge(edge.id)">Remove</button>
+    </ng-template>
+  </graphspotlight-edge-content>
+</graphspotlight-graph>
+```
+
+In Angular, import `GraphEdgeContentComponent` and `GraphEdgeDirective`.
+
+Without a framework, call `attachGraphEdgeContent` once the graph is on the page:
+
+```ts
+import { attachGraphEdgeContent } from '@graphspotlight/engine'
+
+const content = attachGraphEdgeContent(engine, {
+  when: (edge) => edge.selected,
+  render(element, edge) {
+    element.textContent = `From ${edge.sourceId} to ${edge.targetId}`
+  }
+})
+// Later: remove it again.
+content()
+```
+
+`render` runs again when the edge changes, and may return a function that cleans up.
+
+Exported images leave this content out. Screen readers reach its buttons and fields in the
+order of the page, and the graph keeps its own list of edges.
+<a href="../../storybook/?path=/story/react-building-blocks--edge-content" target="_self">Try
+it in Storybook</a>.
+
 ## SVG and HTML edge overlays
+
+For most apps, [your own edges](#your-own-edges) need less code and work with WebGL
+as well. These layers belong to the Canvas renderer alone.
 
 Register a layer on the Canvas renderer to render live DOM at resolved edges.
 The layer supplies the original edge ID and data, the screen-space geometry,
@@ -324,7 +506,8 @@ two pipes connect the same devices:
 - The same details stay reachable from the link list's **Link details**
   button when the pipe is hidden by a view filter or outside the viewport.
 
-The SDK has no public anchor that exposes a resolved path point outside an overlay layer. Use `createEdgeOverlayLayer` for this case.
+For a button without the path of the line,
+[`GraphEdgeContent`](#buttons-and-other-content-on-edges) needs less code.
 
 PNG and SVG exports contain the Canvas scene and omit live DOM overlays,
 including SVG elements mounted in the overlay. For an exportable fallback,

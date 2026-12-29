@@ -8,7 +8,9 @@ import {
 import {
   connectNodes,
   createConnectionsQuestion,
-  createConnectorsQuestion
+  createConnectorsQuestion,
+  createStarSearch,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
@@ -23,6 +25,7 @@ import {
   GraphDescriptionComponent,
   GraphDetailsComponent,
   GraphExpandComponent,
+  GraphEventTimelineComponent,
   GraphFilterComponent,
   GraphGroupPickerComponent,
   GraphHiddenNoteComponent,
@@ -35,12 +38,19 @@ import {
   GraphPanelComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
+  GraphEdgeContentComponent,
+  GraphEdgeDirective,
+  GraphEdgeLineComponent,
+  GraphEdgeLineDirective,
+  GraphPatternFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
   GraphTableComponent,
   GraphTimelineComponent,
   injectGraphEngine,
+  type GraphEdgeLineTemplateContext,
+  type GraphEdgeTemplateContext,
   createGraphAnnotations,
   type GraphAnalysisChange,
   type GraphContextMenuEvent,
@@ -57,10 +67,16 @@ import {
   type GraphNeighbors,
   type GraphChangeSet,
   type GraphPathFinderChange,
+  type GraphPatternFinderChange,
   type GraphStyleField,
   type GraphSummary
 } from '@graphspotlight/angular'
-import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
+import type {
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  RawGraph
+} from '@graphspotlight/core'
 import type {
   GraphEngine,
   GraphFilterFacet,
@@ -328,6 +344,14 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   { label: 'Load', range: true, nodeValue: ({ data }) => data?.load }
 ]
 
+/** What `let-edge` is, and the template that a component of your own can pass on. */
+type EdgeOfButton = GraphEdgeTemplateContext['$implicit']
+export type EdgeTemplate = GraphEdgeDirective['template']
+export const isEdgeContext = GraphEdgeDirective.ngTemplateContextGuard
+export type LineItem = GraphEdgeLineTemplateContext['$implicit']
+export type LineTemplate = GraphEdgeLineDirective['template']
+export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
+
 @Component({
   selector: 'example-app',
   standalone: true,
@@ -342,6 +366,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphDescriptionComponent,
     GraphDetailsComponent,
     GraphExpandComponent,
+    GraphEventTimelineComponent,
     GraphFilterComponent,
     GraphGroupPickerComponent,
     GraphHiddenNoteComponent,
@@ -353,6 +378,11 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphPanelComponent,
     GraphChangesComponent,
     GraphPathFinderComponent,
+    GraphEdgeContentComponent,
+    GraphEdgeDirective,
+    GraphEdgeLineComponent,
+    GraphEdgeLineDirective,
+    GraphPatternFinderComponent,
     GraphPopoverComponent,
     GraphSearchComponent,
     GraphStylePickerComponent,
@@ -597,6 +627,40 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </button>
     <output aria-label="Popover at">{{ pointedName() }}</output>
 
+    <h2>Draw own edges with buttons on them</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="remaining()"
+        ariaLabel="Services with buttons on calls"
+      >
+        <graphspotlight-edge-line>
+          <ng-template graphspotlightEdgeLine let-edge>
+            <svg:path
+              [attr.d]="edge.path"
+              fill="none"
+              [attr.stroke]="edge.hovered ? '#b91c1c' : '#0f766e'"
+              stroke-width="5"
+              stroke-dasharray="10 5"
+            />
+          </ng-template>
+        </graphspotlight-edge-line>
+        <graphspotlight-edge-content>
+          <ng-template graphspotlightEdge let-edge>
+            <button
+              type="button"
+              [attr.aria-label]="
+                'Remove ' + edge.sourceId + ' to ' + edge.targetId
+              "
+              (click)="remove(edge)"
+            >
+              ×
+            </button>
+          </ng-template>
+        </graphspotlight-edge-content>
+      </graphspotlight-graph>
+    </div>
+    <output aria-label="Removed calls">{{ removed().join(', ') }}</output>
+
     <h2>See what changed</h2>
     <div class="graph">
       <graphspotlight-graph
@@ -660,6 +724,27 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         [labels]="{ nodes: 'Services', edges: 'Calls' }"
       />
     </div>
+    <div class="graph table">
+      <graphspotlight-event-timeline
+        #events
+        [engine]="connected()"
+        [edgeTime]="calledAt"
+        [groupBy]="false"
+        defaultSort="name"
+        [defaultPinned]="['payments']"
+        [labels]="{
+          timeline: 'When it was called',
+          events: 'Moments',
+          showAll: 'Every call'
+        }"
+        (rangeChange)="seen.set($event)"
+        (pinnedChange)="onTop.set($event)"
+      />
+    </div>
+    <button type="button" (click)="switchView(events)">
+      Whole time or first morning
+    </button>
+    <output aria-label="Time in sight">{{ inSight() }}</output>
     <button
       type="button"
       (click)="finder.open({ sourceId: 'web', targetId: 'payments-db' })"
@@ -732,6 +817,32 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
       Most people, or no question
     </button>
     <output aria-label="Answer">{{ answer() }}</output>
+
+    <h2>Find more places like this</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="team" ariaLabel="Teams to compare">
+        <graphspotlight-pattern-finder
+          #patterns
+          [find]="find"
+          [shapes]="shapes"
+          [labels]="{ title: 'Find teams' }"
+          (matchChange)="reportPlaces($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button
+      type="button"
+      (click)="
+        patterns.open({
+          nodeIds: ['Cleo', 'Gus', 'Hana'],
+          edgeIds: ['Gus', 'Hana']
+        })
+      "
+    >
+      Who also leads two people?
+    </button>
+    <button type="button" (click)="patterns.close()">Close the search</button>
+    <output aria-label="Places">{{ places() }}</output>
 
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
@@ -850,6 +961,30 @@ class Example {
   readonly countChanges = countChanges
   readonly noFields = () => null
   readonly found = signal('None')
+  /** Two calls right after each other, and one a day later. */
+  readonly calledAt = ({ id }: GraphEdge) =>
+    ({
+      'web-orders': Date.UTC(2026, 2, 2, 9),
+      'orders-payments': Date.UTC(2026, 2, 2, 9, 1),
+      'orders-data': Date.UTC(2026, 2, 3, 9)
+    })[String(id)]
+  readonly firstMorning = [
+    Date.UTC(2026, 2, 2, 8, 45),
+    Date.UTC(2026, 2, 2, 9, 30)
+  ] as const
+  switchView(events: GraphEventTimelineComponent): void {
+    const [, end] = events.getRange() ?? [0, 0]
+    if (end > this.firstMorning[1]) events.setRange(this.firstMorning)
+    else events.showAll()
+  }
+  readonly seen = signal<readonly number[]>([])
+  readonly onTop = signal<readonly GraphId[]>([])
+  readonly inSight = computed(
+    () =>
+      `${this.seen()
+        .map((time) => new Date(time).toISOString().slice(0, 10))
+        .join(' to ')}, pinned: ${this.onTop().join()}`
+  )
 
   reportPath({ path, connection }: GraphPathFinderChange): void {
     this.path.set((path ?? connection)?.nodeIds.join(' > ') ?? 'None')
@@ -873,6 +1008,12 @@ class Example {
   readonly answer = signal('None')
   reportAnswer({ answer }: GraphAnalysisChange): void {
     this.answer.set(answer?.meaning ?? 'None')
+  }
+  readonly find = findPatternInSlices
+  readonly shapes = [createStarSearch({ minLeaves: 2, label: 'Teams' })]
+  readonly places = signal('None')
+  reportPlaces(change: GraphPatternFinderChange | null): void {
+    this.places.set(change ? `${change.matches.length} places` : 'None')
   }
   mostPeople(analysis: GraphAnalysisComponent): void {
     const isAsked = analysis.getQuestion() === 'connections'
@@ -948,6 +1089,14 @@ class Example {
     const item = this.pointed()
     return item?.type === 'node' ? item.node.label : 'None'
   })
+  readonly removed = signal<readonly GraphId[]>([])
+  readonly remaining = computed(() => ({
+    nodes: owned.nodes,
+    edges: owned.edges!.filter(({ id }) => !this.removed().includes(id!))
+  }))
+  remove({ id }: EdgeOfButton): void {
+    this.removed.update((ids) => [...ids, id])
+  }
   readonly menu = (target: GraphMenuTarget<Owned>): GraphMenuEntry[] => [
     target.type === 'node' && {
       label: 'Open runbook',

@@ -164,7 +164,8 @@ function covers(
             [0, 1, 2, 3].every(same) &&
             // A wider line can end earlier under its arrow, which hides that.
             (same(5) ||
-              Math.max(look[now + 5], shown[at + 5]) < EDGE_KIND.triangle) &&
+              (Math.min(look[now + 5], shown[at + 5]) >= 0 &&
+                Math.max(look[now + 5], shown[at + 5]) < EDGE_KIND.triangle)) &&
             least(4) &&
             colors[(now + EDGE_INSTANCE_FLOATS) * 2 - 1] === 65_535
           )

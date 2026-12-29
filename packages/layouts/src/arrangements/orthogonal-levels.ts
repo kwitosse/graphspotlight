@@ -1,8 +1,9 @@
 import type { Point } from '@graphspotlight/core'
 
-import { arrangeByDistance } from '../distance-positions.js'
+import { arrangeByDistance, buildNeighbors } from '../distance-positions.js'
 import { packParts } from '../hierarchical-packing.js'
 import type { LayoutPadding } from '../types.js'
+import { uncross } from '../uncross.js'
 import type { Draft } from './arrange.js'
 import { placeInCells, type CellLink } from './cells.js'
 import { findShapes, placeShape, type Shape } from './orthogonal-shapes.js'
@@ -219,9 +220,10 @@ export async function* placeLevel(
       high: spanOf(height, unitY)
     }))
     const reach = boxes.map(({ wide, high }) => (wide + high) / 4)
+    const pairs = links.map(({ source, target }) => [source, target] as const)
     const points = yield* arrangeByDistance(
       members.length,
-      links.map(({ source, target }) => [source, target] as const),
+      pairs,
       START_LENGTH,
       undefined,
       undefined,
@@ -230,6 +232,10 @@ export async function* placeLevel(
         ({ source, target }) => reach[source]! + reach[target]!
       )
     )
+    const startX = Float64Array.from(points, ({ x }) => x)
+    const startY = Float64Array.from(points, ({ y }) => y)
+    const neighbors = buildNeighbors(members.length, pairs)
+    yield* uncross([...members.keys()], neighbors, startX, startY)
     const attempts = Math.max(
       1,
       Math.min(
@@ -246,8 +252,8 @@ export async function* placeLevel(
       const cos = Math.cos(angle) * scale
       const sin = Math.sin(angle) * scale
       const { column, row } = yield* placeInCells(boxes, links, {
-        x: Float64Array.from(points, ({ x, y }) => x * cos - y * sin),
-        y: Float64Array.from(points, ({ x, y }) => x * sin + y * cos)
+        x: startX.map((x, box) => x * cos - startY[box]! * sin),
+        y: startX.map((x, box) => x * sin + startY[box]! * cos)
       })
       const part: Part = {
         items: members,

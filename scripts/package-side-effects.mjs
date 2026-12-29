@@ -36,6 +36,7 @@ const contract = {
   'adapter-graphology': false,
   'adapter-maplibre': false,
   'adapter-neo4j': false,
+  'event-timeline': false,
   'layer-density': false,
   'layer-minimap': false,
   'layout-elk': false,

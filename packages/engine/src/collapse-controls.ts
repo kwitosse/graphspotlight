@@ -28,11 +28,13 @@ export interface CollapseControl<Id> {
   readonly align: 'start' | 'center'
 }
 
-// Smaller nodes would disappear below their own control.
-const MIN_NODE_PIXELS = 5
+// Half the size of a node, 6 pixels across. Many smaller nodes would leave no
+// room for their buttons. A phone shows a small graph with nodes of 8 pixels.
+const MIN_NODE_PIXELS = 3
 const MAX_CONTROLS = 300
 // Keeps the click target large enough for touch around a small sign.
 export const TARGET_PIXELS = 24
+const MAX_NUDGE = 8
 
 export function nodeCorner<N, E>(
   layer: GraphLayerContext<N, E>,
@@ -63,6 +65,28 @@ export function nodeCorner<N, E>(
     x: center.x + offset(extent.x),
     y: center.y - offset(extent.y)
   }
+}
+
+/**
+ * Moves the button of a closed group or branch a little when the button of an
+ * open group covers its edge. Both then keep a full click target. Buttons that
+ * lie further over each other stay: a large step would look like a jump.
+ */
+function makeRoom(
+  { x, y }: { readonly x: number; readonly y: number },
+  fixed: readonly { readonly x: number; readonly y: number }[]
+): { x: number; y: number } {
+  for (const other of fixed) {
+    const [dx, dy] = [x - (other.x + TARGET_PIXELS / 2), y - other.y]
+    const [overX, overY] = [dx, dy].map(
+      (distance) => TARGET_PIXELS - Math.abs(distance)
+    ) as [number, number]
+    const over = Math.min(overX, overY)
+    if (over <= 0 || over > MAX_NUDGE) continue
+    if (overX <= overY) x += Math.sign(dx) * overX
+    else y += Math.sign(dy) * overY
+  }
+  return { x, y }
 }
 
 export function createCollapseControlLayer<Id, N, E>(
@@ -110,6 +134,7 @@ export function createCollapseControlLayer<Id, N, E>(
         const { width, height } = layer.viewport
         const { theme } = layer.snapshot
         const kept = new Set<string>()
+        const controls: CollapseControl<Id>[] = []
         for (const control of read(layer)) {
           const { x, y } = control
           if (
@@ -119,7 +144,13 @@ export function createCollapseControlLayer<Id, N, E>(
             y > height + TARGET_PIXELS
           )
             continue
-          if (kept.size >= MAX_CONTROLS) break
+          if (controls.length >= MAX_CONTROLS) break
+          controls.push(control)
+        }
+        const fixed = controls.filter(({ align }) => align === 'start')
+        for (const control of controls) {
+          const { x, y } =
+            control.align === 'start' ? control : makeRoom(control, fixed)
           kept.add(control.key)
           const entry = mounted.get(control.key) ?? create(control)
           entry.control = control

@@ -63,6 +63,19 @@ test('the published mapping names stories and sources by place and reads back un
   assert.throws(() => unpackCoverage(packed), /Unknown story 9/)
 })
 
+test('the published mapping names entry points by place', () => {
+  const { map } = complete()
+  const [entry, name] = ['@graphspotlight/core', '#createGraphStore']
+  map.entries = [{ id: '@graphspotlight/react' }, { id: entry }]
+  map.contracts[0].entry = entry
+  const packed = packCoverage(map)
+  assert.equal(packed.contracts[0].id, '1' + name)
+  assert.equal('entry' in packed.contracts[0], false)
+  assert.deepEqual(unpackCoverage(packed), map)
+  packed.entries.pop()
+  assert.throws(() => unpackCoverage(packed), /Unknown entry point 1/)
+})
+
 test('a story association without checked source evidence cannot cover an API', () => {
   const { map, index } = complete()
   assert.deepEqual(coverageErrors(map, index), [

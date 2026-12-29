@@ -29,6 +29,11 @@ async function settle(page: Page): Promise<void> {
   await page.evaluate(() => void window.large.draws())
   await expect(async () => {
     await page.waitForTimeout(400)
+    // A computer without a graphics card can need longer than that for a frame.
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 20; frame++)
+        await new Promise(requestAnimationFrame)
+    })
     const draws = await page.evaluate(() => window.large.draws())
     expect(draws).toHaveLength(0)
   }).toPass({ timeout: 45_000 })

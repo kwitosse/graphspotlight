@@ -20,6 +20,7 @@
     "@graphspotlight/core": "workspace:*",
     "@graphspotlight/editing": "workspace:*",
     "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/event-timeline": "workspace:*",
     "@graphspotlight/export-browser": "workspace:*",
     "@graphspotlight/interactions": "workspace:*",
     "@graphspotlight/layer-density": "workspace:*",

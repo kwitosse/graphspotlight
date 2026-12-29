@@ -21,6 +21,7 @@ import type { PathPart } from './graph-path-finder.js'
 import type { GraphHiddenItems } from './hidden-items.js'
 import {
   describeChange,
+  isSameSearch,
   isSameValue,
   partOf,
   stepName,
@@ -277,9 +278,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
       return
     }
     const isAlternative =
-      name === 'path' &&
-      growing === name &&
-      isSameValue((known.path as PathPart).ends, (now.path as PathPart).ends)
+      growing === name && isSameSearch(name, known[name], now[name])
     const joins = current > 0 && growing === name && (settling || isAlternative)
     if (!joins) base = known
     known = now
