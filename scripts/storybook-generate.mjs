@@ -3195,9 +3195,13 @@ const map = {
       story: demos.get(id)
     })
   ),
-  // The catalog searches index-data.json. Without its search texts, this
-  // published file is about 4 MB smaller.
-  stories: stories.map((story) => ({ ...story, search: undefined }))
+  // The catalog searches index-data.json, and each contract names its stories.
+  // Without both, this published file is about 8 MB smaller.
+  stories: stories.map((story) => ({
+    ...story,
+    search: undefined,
+    references: undefined
+  }))
 }
 write('coverage.json', JSON.stringify(map) + '\n')
 write(

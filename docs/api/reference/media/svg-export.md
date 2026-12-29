@@ -105,6 +105,42 @@ application callback execution or browser image decoders.
 
 [Try the export example](../../vanilla/image-export/index.html).
 
+## Add a watermark
+
+`addWatermark` writes a text over a finished picture, large across the middle or small
+in a corner. An SVG keeps it as text. A PNG has to be painted again, so it comes as a
+promise. In a PDF, add it to the SVG that the file is made from:
+
+```ts
+import {
+  addWatermark,
+  type CanvasGraphRenderer
+} from '@graphspotlight/renderer'
+import { exportGraphPdf } from '@graphspotlight/renderer/pdf'
+
+export async function exportDraft(renderer: CanvasGraphRenderer) {
+  const draft = { text: 'DRAFT' }
+  const source = {
+    text: 'Source: city archive',
+    position: 'bottom-right'
+  } as const
+  return {
+    svg: addWatermark(renderer.exportSvg({ scope: 'graph' }), draft),
+    png: await addWatermark(renderer.exportImage({ scope: 'graph' }), source),
+    pdf: await exportGraphPdf(
+      {
+        exportSvg: (options) => addWatermark(renderer.exportSvg(options), draft)
+      },
+      { scope: 'graph' }
+    )
+  }
+}
+```
+
+`color`, `opacity`, `fontSize` and `fontFamily` change its look. A watermark is a note
+for readers, not a protection: anyone can remove it from an SVG.
+<a href="../../storybook/?path=/story/mark-picture--add-watermark" target="_self">Try it in Storybook</a>.
+
 ## Without a browser
 
 The same picture can come from Node.js, see [pictures on a server](../guides/server-images.md).

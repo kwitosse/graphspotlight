@@ -92,6 +92,69 @@ test('the camera flies to a group and back', async ({ page }) => {
   await changed(page, sales)
 })
 
+test('a click on a line leads to its other end and back', async ({ page }) => {
+  const surface = await open(page, 'follow-lines--jump-to-other-end')
+  await expect(status(page)).toHaveText('You are in Paris.')
+  const box = (await surface.boundingBox())!
+  const middle = { x: box.width / 2, y: box.height / 2 }
+  // Paris is in the middle, and the line to Zurich goes 700 to the right and
+  // 300 down.
+  const along = (part: number) => ({
+    x: middle.x + 0.7 * part,
+    y: middle.y + 0.3 * part
+  })
+  await surface.click({ position: along(150) })
+  await expect(status(page)).toHaveText('You are in Zurich.')
+  await page.waitForTimeout(600)
+  await surface.click({ position: along(-150) })
+  await expect(status(page)).toHaveText('You are in Paris.')
+
+  const button = surface.getByRole('button', { name: 'Fill the whole screen' })
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await expect
+    .poll(async () => (await surface.boundingBox())!.height)
+    .toBe(page.viewportSize()!.height)
+  // Not the black of the browser.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          getComputedStyle(document.fullscreenElement!).backgroundColor ===
+          'rgba(0, 0, 0, 0)'
+      )
+    )
+    .toBe(false)
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('a lens follows the mouse and lets clicks through', async ({ page }) => {
+  const surface = await open(page, 'lens--look-closer')
+  const lens = surface.locator('[aria-hidden=true]', {
+    has: page.locator('canvas')
+  })
+  await expect(lens).toBeHidden()
+  const { x, y, width, height } = (await surface.boundingBox())!
+  const picture = () =>
+    lens
+      .locator('canvas')
+      .first()
+      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  await page.mouse.move(x + width / 2, y + height * 0.35)
+  await expect(lens).toBeVisible()
+  const first = await picture()
+  await page.mouse.move(x + width / 3, y + height * 0.6)
+  await expect.poll(picture).not.toBe(first)
+  const box = (await lens.boundingBox())!
+  expect(box.x + box.width / 2).toBeCloseTo(x + width / 3, 0)
+  await page.mouse.down()
+  await expect(lens).toBeHidden()
+  await page.mouse.up()
+  await page.getByRole('radio', { name: 'No lens' }).check()
+  await expect(lens).toHaveCount(0)
+})
+
 test('arrow keys walk to the closest god', async ({ page }) => {
   const surface = await open(page, 'arrow-keys--move-between-nodes')
   await expect(status(page)).toHaveText('Zeus stands for the sky.')

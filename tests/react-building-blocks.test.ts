@@ -183,6 +183,54 @@ describe('controls inside the graph', () => {
     expect(button('Verschieben')).toBeNull()
   })
 
+  it('shows the graph with its controls in full screen', async () => {
+    const page = document as unknown as Record<string, unknown>
+    const show = (element: Element | null) => {
+      page.fullscreenElement = element
+      document.dispatchEvent(new Event('fullscreenchange'))
+    }
+    page.fullscreenEnabled = false
+    page.exitFullscreen = async () => show(null)
+    const request = vi.fn(async function (this: Element) {
+      show(this)
+    })
+    HTMLElement.prototype.requestFullscreen = request
+    const children = React.createElement(GraphControls, {
+      showFullScreen: true,
+      labels: { fullScreen: 'Vollbild' }
+    })
+    // An iPhone, for example.
+    await render({ children })
+    expect(button('Vollbild')).toBeNull()
+    await render({ children: null })
+
+    page.fullscreenEnabled = true
+    // The graph itself is transparent.
+    container.style.background = 'rgb(250, 250, 255)'
+    await render({ children })
+    await click('Vollbild')
+    const shown = document.fullscreenElement as HTMLElement
+    expect(shown.contains(container.querySelector('canvas'))).toBe(true)
+    expect(shown.contains(button('Vollbild'))).toBe(true)
+    expect(shown.style.background).toBe('rgb(250, 250, 255)')
+    expect(button('Vollbild')!.getAttribute('aria-pressed')).toBe('true')
+    await click('Vollbild')
+    expect(document.fullscreenElement).toBeNull()
+    expect(shown.style.background).toBe('')
+    expect(button('Vollbild')!.getAttribute('aria-pressed')).toBe('false')
+
+    // A graph that goes away does not leave an empty screen behind.
+    await click('Vollbild')
+    await render({ children: null })
+    expect(document.fullscreenElement).toBeNull()
+
+    // Not allowed inside a frame.
+    request.mockRejectedValueOnce(new TypeError('Not allowed'))
+    await render({ children })
+    await click('Vollbild')
+    expect(button('Vollbild')!.getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('stops at the largest zoom without losing the focused button', async () => {
     await render({
       defaultViewport: { zoom: 2, maxZoom: 2 },
