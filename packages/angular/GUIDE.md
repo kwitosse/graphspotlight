@@ -70,6 +70,10 @@ Sections, to search for when the file is too long to read at once: Before you wr
 - To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
   from `onReady`, in a parent with a height. It sorts, shares the selection and saves
   CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.
+- To show when events such as payments, calls or logins happened, put
+  `GraphEventTimeline view={view}` next to `Graph` in the same way. One edge is one
+  event, with its date in `data` or from `edgeTime`. Do not build your own chart.
+  Angular has `graphspotlight-event-timeline`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put
@@ -126,6 +130,7 @@ Sections, to search for when the file is too long to read at once: Before you wr
 - `@graphspotlight/adapter-neo4j`: turn Neo4j and Cypher results into a graph.
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
 - `@graphspotlight/adapter-diagram`: open Mermaid flowcharts and Graphviz DOT files.
+- `@graphspotlight/event-timeline`: events over time in rows, next to the graph.
 - `@graphspotlight/layer-minimap`: an overview map.
 - `@graphspotlight/renderer-webgl`: WebGL drawing for very large graphs.
 
@@ -687,7 +692,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphEventTimeline` shows when each edge happened. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time

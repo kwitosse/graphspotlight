@@ -135,6 +135,52 @@ interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly nodeIds?: readonly GraphId[];
 }
 
+// GraphEventTimeline
+const GraphEventTimeline: GraphEventTimelineComponent;
+
+// GraphEventTimelineProps
+interface GraphEventTimelineProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphEventTimelineOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly view: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphEventTimelineRef
+interface GraphEventTimelineRef {
+    getRange(): readonly [
+        number,
+        number
+    ] | null;
+    setRange(range: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
+    showAll(): void;
+}
+
+// GraphEventTimelineSort
+type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
+
+// GraphEventTimelineTexts
+interface GraphEventTimelineTexts {
+    readonly timeline?: string;
+    readonly rows?: string;
+    readonly events?: string;
+    readonly count?: (events: number) => string;
+    readonly sort?: string;
+    readonly sortFirst?: string;
+    readonly sortLast?: string;
+    readonly sortName?: string;
+    readonly sortEvents?: string;
+    readonly zoomIn?: string;
+    readonly zoomOut?: string;
+    readonly showAll?: string;
+    readonly pin?: (name: string) => string;
+    readonly start?: string;
+    readonly end?: string;
+    readonly empty?: string;
+}
+
 // GraphExtensionHookOptions
 interface GraphExtensionHookOptions {
     readonly enabled?: boolean;
@@ -1041,6 +1087,9 @@ function useGraphView<NodeData = unknown, EdgeData = unknown>(): GraphRef<NodeDa
 type FromGraph<Data> = [
     Data
 ][Data extends unknown ? 0 : never];
+
+// GraphEventTimelineComponent
+type GraphEventTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphEventTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphEventTimelineRef>) => React.ReactElement | null;
 
 // GraphHistoryComponent
 type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;

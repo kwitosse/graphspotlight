@@ -312,6 +312,19 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(
       calls.getByRole('row', { selected: true }).getByRole('rowheader')
     ).toHaveText('Web')
+
+    const events = page.getByRole('group', { name: 'When it was called' })
+    const inSight = page.getByLabel('Time in sight')
+    await events.getByRole('button', { name: /^Web/ }).click()
+    await expect(
+      events.getByRole('row', { selected: true }).getByRole('rowheader')
+    ).toContainText('Web')
+    await press('The first morning')
+    await expect(inSight).toHaveText('2026-03-02 to 2026-03-02, pinned: ')
+    await events.getByRole('button', { name: 'Pin Web', exact: true }).click()
+    await expect(inSight).toHaveText(/pinned: payments,web$/)
+    await events.getByRole('button', { name: 'Every call' }).click()
+    await expect(inSight).toHaveText(/^2026-03-02 to 2026-03-03/)
     expect(errors).toEqual([])
   })
 

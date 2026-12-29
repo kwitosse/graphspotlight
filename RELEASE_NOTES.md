@@ -29,6 +29,12 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **New**
 
+- `GraphEventTimeline` shows when each edge happened, in a timeline next to the graph.
+  Every node has a row, and many events close together become one mark that opens when
+  people zoom in, from years to seconds. Both views share colors, filters and the
+  selection. It is available for React, Vue, Svelte and Angular, and as
+  `attachGraphEventTimeline` in the new package `@graphspotlight/event-timeline`. See
+  [the guide](docs/guides/timeline.md#see-every-event-next-to-the-graph).
 - `GraphTable` shows nodes and edges in a table next to the graph. Both share filters
   and the selection. People sort by a column, move the camera with a double click and
   save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as

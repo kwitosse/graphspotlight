@@ -1,14 +1,17 @@
 <script lang="ts">
   import type { GraphId } from '@graphspotlight/core'
   import type { GraphEngine } from '@graphspotlight/engine'
-  import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
+  import type { GraphEventTimelineExports, GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callEvents, callTable, firstMorning, inSight, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEventTimeline, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
+  let events = $state<GraphEventTimelineExports>()
+  let seen = $state.raw<readonly [number, number]>()
+  let pinned = $state.raw<readonly GraphId[]>([])
   let year = $state(2024)
   let playing = $state(false)
   let dated = $state.raw<GraphEngine | null>(null)
@@ -174,6 +177,9 @@
 <!-- The description can also stand below the graph. -->
 <GraphDescription {...inWords(connected)} />
 <div class="graph table"><GraphTable {...callTable(connected)} /></div>
+<div class="graph table"><GraphEventTimeline bind:this={events} {...callEvents(connected)} onrangeChange={(range) => (seen = range)} onpinnedChange={(ids) => (pinned = ids)} /></div>
+<button type="button" onclick={() => events && firstMorning(events)}>The first morning</button>
+<output aria-label="Time in sight">{inSight(seen, pinned)}</output>
 <button type="button" onclick={() => finder && findPayments(finder)}>From the web to the payments data</button>
 <button type="button" onclick={() => finder && findDatabases(finder)}>From the web to both databases</button>
 <button type="button" onclick={() => finder && closePath(finder)}>Close the path</button>

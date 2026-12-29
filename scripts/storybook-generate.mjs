@@ -786,6 +786,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'event-timeline.tsx',
+    'event-timeline',
+    'Show events next to the graph',
+    'See when edges happen in a timeline that shares colors, filters and selection with the graph.',
+    'GraphEventTimeline React event timeline events over time dates chart rows zoom transactions calls logs investigation Gantt swimlane pin group next to graph'
+  ],
+  [
+    'engine-event-timeline.ts',
+    'event-timeline-without-react',
+    'An event timeline without React',
+    'Attach the timeline of events to an engine, with bars for events that last.',
+    'attachGraphEventTimeline vanilla JavaScript without framework event timeline duration bars Gantt'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'event-timeline.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'find-path.tsx',
     'find-path',
     'Find the path between two nodes',

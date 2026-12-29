@@ -630,6 +630,122 @@ interface GraphEngineLayoutOptions {
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
+// GraphEventTimeline @experimental
+const GraphEventTimeline: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultPinned: {
+        type: PropType<readonly GraphId[]>;
+    };
+    defaultRange: {
+        type: PropType<EventOptions["defaultRange"]>;
+    };
+    defaultSort: {
+        type: PropType<GraphEventTimelineSort>;
+    };
+    edgeTime: {
+        type: PropType<EventOptions["edgeTime"]>;
+    };
+    fadeOutside: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    formatTime: {
+        type: PropType<EventOptions["formatTime"]>;
+    };
+    groupBy: {
+        default: undefined;
+        type: PropType<EventOptions["groupBy"]>;
+    };
+    labels: {
+        type: PropType<GraphEventTimelineTexts>;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    pinnedChange: (_nodeIds: readonly GraphId[]) => true;
+    rangeChange: (_range: readonly [
+        number,
+        number
+    ]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultPinned: {
+        type: PropType<readonly GraphId[]>;
+    };
+    defaultRange: {
+        type: PropType<EventOptions["defaultRange"]>;
+    };
+    defaultSort: {
+        type: PropType<GraphEventTimelineSort>;
+    };
+    edgeTime: {
+        type: PropType<EventOptions["edgeTime"]>;
+    };
+    fadeOutside: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    formatTime: {
+        type: PropType<EventOptions["formatTime"]>;
+    };
+    groupBy: {
+        default: undefined;
+        type: PropType<EventOptions["groupBy"]>;
+    };
+    labels: {
+        type: PropType<GraphEventTimelineTexts>;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onPinnedChange?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
+    onRangeChange?: ((_range: readonly [
+        number,
+        number
+    ]) => any) | undefined;
+}>, {
+    fadeOutside: boolean;
+    groupBy: ((node: import("@graphspotlight/core").GraphNode<any>) => string | null | undefined) | false | undefined;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphEventTimelineExpose @experimental
+interface GraphEventTimelineExpose {
+    getRange(): readonly [
+        number,
+        number
+    ] | null;
+    setRange(range: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
+    showAll(): void;
+}
+
+// GraphEventTimelineSort
+type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
+
+// GraphEventTimelineTexts
+interface GraphEventTimelineTexts {
+    readonly timeline?: string;
+    readonly rows?: string;
+    readonly events?: string;
+    readonly count?: (events: number) => string;
+    readonly sort?: string;
+    readonly sortFirst?: string;
+    readonly sortLast?: string;
+    readonly sortName?: string;
+    readonly sortEvents?: string;
+    readonly zoomIn?: string;
+    readonly zoomOut?: string;
+    readonly showAll?: string;
+    readonly pin?: (name: string) => string;
+    readonly start?: string;
+    readonly end?: string;
+    readonly empty?: string;
+}
+
 // GraphExpose @experimental
 interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
     readonly engine: GraphEngine<N, E> | null;
@@ -2255,6 +2371,9 @@ function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
 ## Used by the exports, but not exported
 
 ```ts
+// EventOptions
+type EventOptions = GraphEventTimelineOptions<any, any>;
+
 // FilterOptions
 type FilterOptions = GraphFilterOptions<any, any>;
 

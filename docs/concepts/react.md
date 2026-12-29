@@ -204,7 +204,8 @@ import {
   lets them choose what colors and sizes show. `GraphPathFinder` shows how two
   nodes are connected, `GraphHistory` goes back and forward through what people
   did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and
-  edges in a table next to the graph. `GraphPopover` shows your own
+  edges in a table next to the graph, and `GraphEventTimeline` when each edge
+  [happened](../guides/timeline.md#see-every-event-next-to-the-graph). `GraphPopover` shows your own
   content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
   [search, filter and inspect](../guides/explore.md).
 - `GraphGrid` shows dots or lines behind the graph. See

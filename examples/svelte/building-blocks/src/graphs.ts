@@ -16,6 +16,7 @@ import {
   GraphLegend,
   GraphDescription,
   GraphDetails,
+  GraphEventTimeline,
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
@@ -61,6 +62,8 @@ import {
   type GraphProps,
   type GraphStylePickerExports,
   type GraphStylePickerProps,
+  type GraphEventTimelineExports,
+  type GraphEventTimelineProps,
   type GraphTableProps,
   type GraphTimelineExports,
   type GraphTimelineProps
@@ -75,6 +78,7 @@ export const parts = {
   GraphControls,
   GraphLegend,
   GraphDetails,
+  GraphEventTimeline,
   GraphFilter,
   GraphHiddenNote,
   GraphGrid,
@@ -639,6 +643,35 @@ export const inWords = (engine: GraphEngine | null): GraphDescriptionProps => ({
   position: 'static',
   text: inShort
 })
+// Two calls right after each other, and one a day later.
+const calls: Record<string, number> = {
+  'web-orders': Date.UTC(2026, 2, 2, 9),
+  'orders-payments': Date.UTC(2026, 2, 2, 9, 1),
+  'orders-data': Date.UTC(2026, 2, 3, 9)
+}
+export const callEvents = (
+  engine: GraphEngine | null
+): GraphEventTimelineProps => ({
+  engine,
+  edgeTime: ({ id }) => calls[String(id)],
+  groupBy: false,
+  defaultSort: 'name',
+  defaultPinned: ['payments'],
+  class: 'events',
+  style: 'font-weight: 400',
+  labels: {
+    timeline: 'When it was called',
+    events: 'Moments',
+    showAll: 'Every call'
+  }
+})
+export const firstMorning = (events: GraphEventTimelineExports) =>
+  events.setRange([Date.UTC(2026, 2, 2, 8), Date.UTC(2026, 2, 2, 10)])
+export const inSight = (
+  range: readonly [number, number] | undefined,
+  pinned: readonly GraphId[]
+) =>
+  `${(range ?? []).map((time) => new Date(time).toISOString().slice(0, 10)).join(' to ')}, pinned: ${pinned.join()}`
 export const callTable = (engine: GraphEngine | null): GraphTableProps => ({
   engine,
   openGroups: true,

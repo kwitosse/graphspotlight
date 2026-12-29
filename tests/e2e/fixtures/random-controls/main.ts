@@ -14,6 +14,7 @@ import {
 } from '@graphspotlight/layouts'
 import {
   Graph,
+  GraphEventTimeline,
   GraphFilter,
   GraphGrid,
   GraphHiddenNote,
@@ -74,6 +75,12 @@ function randomGraph({ int, chance }: Random): RawGraph<Item> {
   }
 }
 
+/** Several edges share a day, and every fifth edge has no time. */
+const timeOf = ({ id }: { id: GraphId }) => {
+  const index = Number(String(id).slice(1))
+  return index % 5 === 4 ? undefined : Date.UTC(2026, 0, (index % 7) ** 2)
+}
+
 const facets = [
   { label: 'Team', nodeValue: ({ data }: { data?: Item }) => data?.team },
   {
@@ -102,6 +109,7 @@ window.explore = async (seed) => {
   const layout = pick(layouts)
   const others = chance(0.5) ? 'hide' : 'fade'
   const [groups, grid, path] = [chance(0.5), chance(0.3), chance(0.8)]
+  const fadeOutside = chance(0.5)
 
   const problems: string[] = []
   const actions: string[] = []
@@ -141,7 +149,14 @@ window.explore = async (seed) => {
           ref: (next: GraphHistoryRef | null) => (history = next)
         })
       ),
-      ready && h(GraphTable, { view: ready as never, style: { height: 160 } })
+      ready && h(GraphTable, { view: ready as never, style: { height: 160 } }),
+      ready &&
+        h(GraphEventTimeline, {
+          view: ready as never,
+          edgeTime: timeOf,
+          fadeOutside,
+          style: { height: 200 }
+        })
     )
   }
   const host = document.body.appendChild(document.createElement('div'))

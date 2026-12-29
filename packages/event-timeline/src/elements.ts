@@ -6,7 +6,7 @@ import type { GraphEventTimelineSort } from './rows.js'
 export const AXIS_HEIGHT = 26
 export const OVERVIEW_HEIGHT = 22
 
-const HIDDEN =
+export const HIDDEN =
   'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
 const ICONS = {
   zoomIn: 'M8 3v10M3 8h10',
@@ -105,6 +105,7 @@ export function createElements(document: Document) {
   const options = [0, 1].map(() => {
     const option = add(chart, 'div', HIDDEN)
     option.setAttribute('role', 'option')
+    option.hidden = true
     return option
   })
   const tip = add(

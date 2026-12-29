@@ -145,7 +145,7 @@ describe('attachGraphEventTimeline', () => {
   it('finds the dates itself, and orders the rows by their first event', () => {
     attach()
     expect(names()).toEqual(['Ben', 'Carla', 'Anna', 'David'])
-    expect(nameButton('Ben').getAttribute('aria-label')).toBe('Ben, 3 events')
+    expect(nameButton('Ben').textContent).toBe('Ben33 events')
     const [start, end] = timeline.getRange()!
     expect(start).toBeLessThan(day(1).getTime())
     expect(end).toBeGreaterThan(day(20).getTime())
@@ -192,7 +192,7 @@ describe('attachGraphEventTimeline', () => {
     })
     expect(names()).toEqual(['David', 'Bonn', 'Anna', 'Carla', 'Ulm', 'Ben'])
     // The payment between Anna and Carla counts once.
-    expect(nameButton('Bonn').getAttribute('aria-label')).toBe('Bonn, 3 events')
+    expect(nameButton('Bonn').textContent).toBe('▾Bonn33 events')
 
     nameButton('Bonn').click()
     expect(names()).toEqual(['David', 'Bonn', 'Ulm', 'Ben'])
@@ -320,8 +320,9 @@ describe('attachGraphEventTimeline', () => {
     expect(names()[0]).toBe('Carla')
   })
 
-  it('shows what the graph shows', async () => {
+  it('shows what the graph shows, and keeps the time in sight', async () => {
     attach()
+    const time = timeline.getRange()
     const filter = document.createElement('div')
     host.append(filter)
     const control = attachGraphFilter(filter, engine, {
@@ -331,6 +332,7 @@ describe('attachGraphEventTimeline', () => {
     engine.render()
     await settle()
     expect(names()).toEqual(['Anna', 'Carla'])
+    expect(timeline.getRange()).toEqual(time)
     control()
     engine.render()
     await settle()

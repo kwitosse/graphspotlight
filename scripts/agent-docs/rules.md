@@ -65,6 +65,10 @@
 - To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
   from `onReady`, in a parent with a height. It sorts, shares the selection and saves
   CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.
+- To show when events such as payments, calls or logins happened, put
+  `GraphEventTimeline view={view}` next to `Graph` in the same way. One edge is one
+  event, with its date in `data` or from `edgeTime`. Do not build your own chart.
+  Angular has `graphspotlight-event-timeline`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put

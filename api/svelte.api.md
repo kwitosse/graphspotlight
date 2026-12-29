@@ -110,6 +110,57 @@ interface GraphEngineLayoutOptions {
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
+// GraphEventTimeline @experimental
+const GraphEventTimeline: Component<GraphEventTimelineProps, GraphEventTimelineExports>;
+
+// GraphEventTimelineExports @experimental
+interface GraphEventTimelineExports {
+    getRange(): readonly [
+        number,
+        number
+    ] | null;
+    setRange(range: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
+    showAll(): void;
+}
+
+// GraphEventTimelineProps @experimental
+interface GraphEventTimelineProps extends Omit<GraphEventTimelineOptions<any, any>, 'onError' | 'onPinnedChange' | 'onRangeChange' | keyof GraphItemControlOptions> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly class?: string;
+    readonly style?: string;
+    readonly onrangeChange?: (range: readonly [
+        number,
+        number
+    ]) => void;
+    readonly onpinnedChange?: (nodeIds: readonly GraphId[]) => void;
+}
+
+// GraphEventTimelineSort
+type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
+
+// GraphEventTimelineTexts
+interface GraphEventTimelineTexts {
+    readonly timeline?: string;
+    readonly rows?: string;
+    readonly events?: string;
+    readonly count?: (events: number) => string;
+    readonly sort?: string;
+    readonly sortFirst?: string;
+    readonly sortLast?: string;
+    readonly sortName?: string;
+    readonly sortEvents?: string;
+    readonly zoomIn?: string;
+    readonly zoomOut?: string;
+    readonly showAll?: string;
+    readonly pin?: (name: string) => string;
+    readonly start?: string;
+    readonly end?: string;
+    readonly empty?: string;
+}
+
 // GraphFilter @experimental
 const GraphFilter: Component<GraphFilterProps, GraphFilterExports>;
 

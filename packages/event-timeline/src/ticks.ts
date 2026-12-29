@@ -278,6 +278,9 @@ export function rangeText(
       ? { year: 'numeric', month: 'short' }
       : length > 3 * DAY || utc
         ? { dateStyle: 'medium' }
-        : { dateStyle: 'medium', timeStyle: length > HOUR ? 'short' : 'medium' }
+        : {
+            dateStyle: 'medium',
+            timeStyle: length >= HOUR / 6 ? 'short' : 'medium'
+          }
   return dateFormat(options, utc).formatRange(start, end)
 }

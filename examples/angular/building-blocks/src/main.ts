@@ -15,6 +15,7 @@ import {
   GraphLegendComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphEventTimelineComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
@@ -42,7 +43,12 @@ import {
   type GraphStyleField,
   type GraphSummary
 } from '@graphspotlight/angular'
-import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
+import type {
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  RawGraph
+} from '@graphspotlight/core'
 import type {
   GraphEngine,
   GraphFilterFacet,
@@ -277,6 +283,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphLegendComponent,
     GraphDescriptionComponent,
     GraphDetailsComponent,
+    GraphEventTimelineComponent,
     GraphFilterComponent,
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
@@ -530,6 +537,27 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         [labels]="{ nodes: 'Services', edges: 'Calls' }"
       />
     </div>
+    <div class="graph table">
+      <graphspotlight-event-timeline
+        #events
+        [engine]="connected()"
+        [edgeTime]="calledAt"
+        [groupBy]="false"
+        defaultSort="name"
+        [defaultPinned]="['payments']"
+        [labels]="{
+          timeline: 'When it was called',
+          events: 'Moments',
+          showAll: 'Every call'
+        }"
+        (rangeChange)="seen.set($event)"
+        (pinnedChange)="onTop.set($event)"
+      />
+    </div>
+    <button type="button" (click)="events.setRange(firstMorning)">
+      The first morning
+    </button>
+    <output aria-label="Time in sight">{{ inSight() }}</output>
     <button
       type="button"
       (click)="finder.open({ sourceId: 'web', targetId: 'payments-db' })"
@@ -616,6 +644,26 @@ class Example {
     `${nodeCount} services with ${edgeCount} calls`
 
   readonly connectNodes = connectNodes
+
+  /** Two calls right after each other, and one a day later. */
+  readonly calledAt = ({ id }: GraphEdge) =>
+    ({
+      'web-orders': Date.UTC(2026, 2, 2, 9),
+      'orders-payments': Date.UTC(2026, 2, 2, 9, 1),
+      'orders-data': Date.UTC(2026, 2, 3, 9)
+    })[String(id)]
+  readonly firstMorning = [
+    Date.UTC(2026, 2, 2, 8),
+    Date.UTC(2026, 2, 2, 10)
+  ] as const
+  readonly seen = signal<readonly number[]>([])
+  readonly onTop = signal<readonly GraphId[]>([])
+  readonly inSight = computed(
+    () =>
+      `${this.seen()
+        .map((time) => new Date(time).toISOString().slice(0, 10))
+        .join(' to ')}, pinned: ${this.onTop().join()}`
+  )
 
   reportPath({ path, connection }: GraphPathFinderChange): void {
     this.path.set((path ?? connection)?.nodeIds.join(' > ') ?? 'None')

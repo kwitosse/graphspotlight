@@ -560,6 +560,110 @@ interface GraphEngineLayoutOptions {
     readonly animate?: GraphAnimationOptions | boolean;
 }
 
+// GraphEventTimelineComponent @experimental
+class GraphEventTimelineComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly edgeTime: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => import("@graphspotlight/engine").GraphItemTime) | undefined>;
+    readonly groupBy: import("@angular/core").InputSignal<((node: import("@graphspotlight/core").GraphNode<any>) => string | null | undefined) | false | undefined>;
+    readonly defaultSort: import("@angular/core").InputSignal<GraphEventTimelineSort | undefined>;
+    readonly defaultPinned: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly defaultRange: import("@angular/core").InputSignal<readonly [
+        GraphTime,
+        GraphTime
+    ] | undefined>;
+    readonly fadeOutside: import("@angular/core").InputSignal<boolean>;
+    readonly formatTime: import("@angular/core").InputSignal<((time: number) => string) | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphEventTimelineTexts | undefined>;
+    readonly rangeChange: import("@angular/core").OutputEmitterRef<readonly [
+        number,
+        number
+    ]>;
+    readonly pinnedChange: import("@angular/core").OutputEmitterRef<readonly GraphId[]>;
+    getRange(): readonly [
+        number,
+        number
+    ] | null;
+    setRange(range: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
+    showAll(): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEventTimelineComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphEventTimelineComponent, "graphspotlight-event-timeline", never, {
+        "defaultPinned": {
+            "alias": "defaultPinned";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultRange": {
+            "alias": "defaultRange";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultSort": {
+            "alias": "defaultSort";
+            "isSignal": true;
+            "required": false;
+        };
+        "edgeTime": {
+            "alias": "edgeTime";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fadeOutside": {
+            "alias": "fadeOutside";
+            "isSignal": true;
+            "required": false;
+        };
+        "formatTime": {
+            "alias": "formatTime";
+            "isSignal": true;
+            "required": false;
+        };
+        "groupBy": {
+            "alias": "groupBy";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "pinnedChange": "pinnedChange";
+        "rangeChange": "rangeChange";
+    }, never, never, true, never>;
+}
+
+// GraphEventTimelineSort
+type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
+
+// GraphEventTimelineTexts
+interface GraphEventTimelineTexts {
+    readonly timeline?: string;
+    readonly rows?: string;
+    readonly events?: string;
+    readonly count?: (events: number) => string;
+    readonly sort?: string;
+    readonly sortFirst?: string;
+    readonly sortLast?: string;
+    readonly sortName?: string;
+    readonly sortEvents?: string;
+    readonly zoomIn?: string;
+    readonly zoomOut?: string;
+    readonly showAll?: string;
+    readonly pin?: (name: string) => string;
+    readonly start?: string;
+    readonly end?: string;
+    readonly empty?: string;
+}
+
 // GraphFilterComponent @experimental
 class GraphFilterComponent {
     readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
@@ -1962,6 +2066,9 @@ function injectGraphEngine(): Signal<GraphEngine | null>;
 ## Used by the exports, but not exported
 
 ```ts
+// Engine
+type Engine = GraphEngine<any, any>;
+
 // Engine
 type Engine = GraphEngine<any, any>;
 

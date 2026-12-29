@@ -1,6 +1,11 @@
 import { connectNodes } from '@graphspotlight/analytics'
 import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
-import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
+import type {
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  RawGraph
+} from '@graphspotlight/core'
 import type {
   GraphEngine,
   GraphFilterFacet,
@@ -19,6 +24,7 @@ import {
   GraphLegend,
   GraphDescription,
   GraphDetails,
+  GraphEventTimeline,
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
@@ -34,6 +40,7 @@ import {
   GraphTable,
   GraphTimeline,
   useGraphView,
+  type GraphEventTimelineExpose,
   type GraphExpose,
   type GraphFilterExpose,
   type GraphFilterRanges,
@@ -632,7 +639,20 @@ const PopoverGraph = defineComponent(() => {
 
 const inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
   `${nodeCount} services with ${edgeCount} calls`
+// Two calls right after each other, and one a day later.
+const calledAt = (edge: GraphEdge) =>
+  ({
+    'web-orders': Date.UTC(2026, 2, 2, 9),
+    'orders-payments': Date.UTC(2026, 2, 2, 9, 1),
+    'orders-data': Date.UTC(2026, 2, 3, 9)
+  })[String(edge.id)]
+const eventTexts = {
+  timeline: 'When it was called',
+  events: 'Moments',
+  showAll: 'Every call'
+}
 const tableTexts = { nodes: 'Services', edges: 'Calls' }
+const day = (time: number) => new Date(time).toISOString().slice(0, 10)
 const pathTexts = { title: 'How are they connected?' }
 
 const PathGraph = defineComponent(() => {
@@ -642,6 +662,9 @@ const PathGraph = defineComponent(() => {
   const view = shallowRef<GraphExpose | null>(null)
   const finder = shallowRef<GraphPathFinderExpose | null>(null)
   const history = shallowRef<GraphHistoryExpose | null>(null)
+  const events = shallowRef<GraphEventTimelineExpose | null>(null)
+  const seen = shallowRef<readonly number[]>([])
+  const pinned = shallowRef<readonly GraphId[]>([])
   return () => [
     h('h2', 'Find the way and go back'),
     h(
@@ -690,6 +713,36 @@ const PathGraph = defineComponent(() => {
         labels: tableTexts
       })
     ]),
+    h('div', { class: 'graph', style: 'height: 16rem' }, [
+      h(GraphEventTimeline, {
+        ref: events,
+        view: view.value,
+        edgeTime: calledAt,
+        groupBy: false,
+        defaultSort: 'name',
+        defaultPinned: ['payments'],
+        labels: eventTexts,
+        onRangeChange: (range) => (seen.value = range),
+        onPinnedChange: (ids) => (pinned.value = ids)
+      })
+    ]),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          events.value?.setRange([
+            Date.UTC(2026, 2, 2, 8),
+            Date.UTC(2026, 2, 2, 10)
+          ])
+      },
+      'The first morning'
+    ),
+    h(
+      'output',
+      { 'aria-label': 'Time in sight' },
+      `${seen.value.map(day).join(' to ')}, pinned: ${pinned.value.join()}`
+    ),
     h(
       'button',
       {

@@ -346,6 +346,9 @@ script:
   without it. `:description` of `Graph` changes it.
 - `<GraphTable :view="view" />` shows nodes and edges in a table next to the graph. The
   view comes from the `ready` event.
+- `<GraphEventTimeline :view="view" />` shows
+  [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).
+  It emits `rangeChange` and `pinnedChange`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.

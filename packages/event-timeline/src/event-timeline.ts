@@ -28,6 +28,7 @@ import {
   countText,
   createElements,
   createIcon,
+  HIDDEN,
   OVERVIEW_HEIGHT,
   PIN_ICON,
   prepareCanvas,
@@ -272,18 +273,24 @@ export function attachGraphEventTimeline<NodeData, EdgeData>(
   }
 
   function readExtent(): void {
-    const { starts, ends, count, dates, days } = events!
+    const { dates, days } = events!
+    const { values } = times!
     const wasAll = range === all
     const wasAtEnd = range.end >= all.end
-    if (count > 0) {
-      const first = starts[0]!
-      const last = ends.reduce((a, b) => Math.max(a, b), first)
+    if (values.length > 0) {
+      // Also the events that a filter hides, so that the others keep their place.
+      let first = Infinity
+      let last = -Infinity
+      for (let at = 0; at < values.length; at += 3) {
+        first = Math.min(first, values[at + 1]!)
+        last = Math.max(last, values[at + 2]!)
+      }
       const room =
         (last - first) * MARGIN || (days ? 86_400_000 : dates ? 1_800_000 : 0.5)
       all = { start: first - room, end: last + room }
     }
     const [from, to] = wantsRange ?? []
-    if (wantsRange && count > 0) {
+    if (wantsRange && values.length > 0) {
       wantsRange = undefined
       range = fitRange({ start: Number(from), end: Number(to) })
     } else if (wasAll) range = all
@@ -519,7 +526,7 @@ export function attachGraphEventTimeline<NodeData, EdgeData>(
     const button = create(document, 'button')
     button.type = 'button'
     button.style.cssText =
-      'display:flex;align-items:center;gap:7px;width:100%;height:100%;margin:0;padding:0 4px 0 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;outline-offset:-2px;'
+      'display:flex;align-items:center;gap:7px;width:100%;height:100%;min-height:0;margin:0;padding:0 4px 0 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;outline-offset:-2px;'
     const sign = create(document, 'span', 'flex:none;')
     sign.setAttribute('aria-hidden', 'true')
     const name = create(
@@ -532,7 +539,8 @@ export function attachGraphEventTimeline<NodeData, EdgeData>(
       'span',
       'flex:none;font-size:11px;opacity:0.75;font-variant-numeric:tabular-nums;'
     )
-    button.append(sign, name, count)
+    count.setAttribute('aria-hidden', 'true')
+    button.append(sign, name, count, create(document, 'span', HIDDEN))
     cell.append(button)
     root.append(cell)
     if (row.node) {
@@ -540,7 +548,7 @@ export function attachGraphEventTimeline<NodeData, EdgeData>(
       pinCell.setAttribute('role', 'gridcell')
       const pin = create(document, 'button')
       pin.type = 'button'
-      pin.style.cssText = `width:${Math.max(26, height - 8)}px;height:100%;margin:0;padding:0;border:0;background:none;color:inherit;cursor:pointer;outline-offset:-2px;`
+      pin.style.cssText = `width:${Math.max(26, height - 8)}px;min-width:0;height:100%;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;cursor:pointer;outline-offset:-2px;`
       pin.append(createIcon(document, PIN_ICON))
       pinCell.append(pin)
       root.append(pinCell)
@@ -596,14 +604,12 @@ export function attachGraphEventTimeline<NodeData, EdgeData>(
       root.setAttribute('aria-rowindex', String(index + 1))
       root.setAttribute('aria-selected', String(isOn))
       const [button, pin] = buttonsOf(root)
-      const [sign, name, count] = button!.children as unknown as HTMLElement[]
+      const [sign, name, count, spoken] = button!
+        .children as unknown as HTMLElement[]
       name!.textContent = row.name
       button!.title = row.name
       count!.textContent = row.count.toLocaleString()
-      button!.setAttribute(
-        'aria-label',
-        `${row.name}, ${countText(row.count, options.labels)}`
-      )
+      spoken!.textContent = countText(row.count, options.labels)
       if (row.node) {
         sign!.textContent = ''
         sign!.style.cssText = `flex:none;width:9px;height:9px;border-radius:50%;background:${colors.nodes[row.node.place]};`
@@ -1282,6 +1288,8 @@ export function attachGraphEventTimeline<NodeData, EdgeData>(
     if (!mark) return
     optionTurn = 1 - optionTurn
     const option = parts.options[optionTurn]!
+    option.hidden = false
+    parts.options[1 - optionTurn]!.hidden = true
     parts.options[1 - optionTurn]!.textContent = ''
     parts.options[1 - optionTurn]!.removeAttribute('id')
     option.id = `${idBase}-${optionTurn}`

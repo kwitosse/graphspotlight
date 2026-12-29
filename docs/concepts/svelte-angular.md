@@ -414,6 +414,11 @@ In Angular:
   `setState()`.
 - `<GraphTable {engine} />` and `<graphspotlight-table [engine]="engine" />` show nodes
   and edges in a table next to the graph. The engine comes from `onready` and `(ready)`.
+- `<GraphEventTimeline {engine} />` and
+  `<graphspotlight-event-timeline [engine]="engine" />` show
+  [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).
+  Svelte has `onrangeChange` and `onpinnedChange`, Angular `(rangeChange)` and
+  `(pinnedChange)`.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own

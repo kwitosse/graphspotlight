@@ -132,6 +132,9 @@ interface NodeMover {
     dispose(): void;
 }
 
+// PANEL_STYLE
+const PANEL_STYLE = "box-sizing:border-box;border:1px solid;border-radius:6px;font:13px/1.4 system-ui,sans-serif;text-align:left;";
+
 // PRESSED_BACKGROUND
 const PRESSED_BACKGROUND = "color-mix(in srgb, currentColor 20%, transparent)";
 
@@ -181,6 +184,12 @@ function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 // clearViewForGraph @internal
 function clearViewForGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>): GraphPresentation<NodeData, EdgeData>;
 
+// create
+function create<Name extends keyof HTMLElementTagNameMap>(document: Document, name: Name, style?: string, text?: string): HTMLElementTagNameMap[Name];
+
+// createClearItems
+function createClearItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, select: (nodes: readonly GraphNode<NodeData>[], edges: readonly GraphEdge<EdgeData>[]) => ClearKeys | null): (view: GraphViewSnapshot<NodeData, EdgeData>) => ClearItems | null;
+
 // createFullScreen @internal
 function createFullScreen<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, controls: HTMLElement, onChange: () => void): FullScreen;
 
@@ -202,8 +211,21 @@ function createNodeMover<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeD
 // createSkippedEdgeReport
 function createSkippedEdgeReport(): (skipped: readonly SkippedEdge[], listener: ((skipped: readonly SkippedEdge[]) => void) | undefined) => void;
 
+// createSpanSlider
+function createSpanSlider(document: Document, moves: SpanMoves, hasLine?: boolean): {
+    from: HTMLInputElement;
+    isHeld: () => boolean;
+    paint(start: number, end: number, startText: string, endText: string): void;
+    root: HTMLDivElement;
+    style(visible: boolean, color: string, background: string, fromText: string, toText: string): void;
+    to: HTMLInputElement;
+};
+
 // fillParent
 function fillParent(host: HTMLElement): ParentFill;
+
+// findClearItems
+function findClearItems<NodeData, EdgeData>(state: EngineState<NodeData, EdgeData>, view: GraphViewSnapshot<NodeData, EdgeData>, except?: GraphFilterControl): ClearItems | null;
 
 // finishLayout
 function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean, options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
@@ -229,20 +251,41 @@ const isGroupViewNode: (key: string) => boolean;
 // isSameGroup
 function isSameGroup(a: GraphViewGroup, b: GraphViewGroup): boolean;
 
+// keepAttributes
+function keepAttributes(element: HTMLElement, names: readonly string[]): () => void;
+
 // keepFitsClearOf @internal
 function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, getElement: () => HTMLElement | null): () => void;
+
+// matches
+const matches: (query: string) => boolean;
 
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
 
+// moveCamera
+function moveCamera<N, E>(engine: GraphEngine<N, E>, target: Pick<ViewportPartial, 'center' | 'maxZoom' | 'minZoom' | 'zoom'>, { onViewportChange }: GraphItemControlOptions): Promise<void>;
+
 // moveGraphCamera
 function moveGraphCamera<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, viewport: ViewportPartial): ViewportState;
+
+// nodeName
+const nodeName: (node: GraphNode) => string;
 
 // onLayoutFit
 function onLayoutFit<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, listener: (viewport: ViewportState) => void): void;
 
+// paintPanel
+function paintPanel(element: HTMLElement, theme: ResolvedTheme): void;
+
 // placeAfterFailure
 function placeAfterFailure<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { fitToView, measureNodes }?: GraphEngineLayoutOptions): void;
+
+// readItemColors
+function readItemColors<NodeData, EdgeData>(state: EngineState<NodeData, EdgeData>, view: GraphViewSnapshot<NodeData, EdgeData>): {
+    readonly edges: readonly string[];
+    readonly nodes: readonly string[];
+};
 
 // reportFailedDataFilters @internal
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
@@ -250,11 +293,20 @@ function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeDat
 // roomOptions
 function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'makeRoom'>;
 
+// rowHeight
+const rowHeight: () => 30 | 44;
+
 // runGraphLayout
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
 
+// setClearItems
+function setClearItems<NodeData, EdgeData>(state: EngineState<NodeData, EdgeData>, control: GraphFilterControl, items: ReturnType<typeof createClearItems<NodeData, EdgeData>> | null): void;
+
 // setViewPart @internal
 function setViewPart<NodeData, EdgeData, Value>(engine: GraphEngine<NodeData, EdgeData>, name: string, part: ViewPart<Value>): () => void;
+
+// showItem
+function showItem<N, E>(engine: GraphEngine<N, E>, item: GraphItem<N, E>, { onViewportChange }: GraphItemControlOptions, zoom?: number): void;
 
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
@@ -274,11 +326,454 @@ function withGroupBoxes<Policy extends {
 ## Used by the exports, but not exported
 
 ```ts
+// ActiveLayoutRun
+interface ActiveLayoutRun {
+    readonly positionOwner: number;
+    applyingResult?: LayoutResult;
+    commitEntered?: boolean;
+    keepsUnmovedRoutes?: boolean;
+    readonly runId: number;
+    readonly layoutName: string;
+    readonly snapshotVersion: number;
+    readonly view?: GraphViewIdentity;
+    readonly geometryGeneration: number;
+    readonly cancellation: Promise<never>;
+    readonly rejectCancellation: (error: Error) => void;
+    terminal: boolean;
+    preview?: LayoutPreviewGate;
+    abortController?: AbortController;
+}
+
+// ArrangedNode
+interface ArrangedNode {
+    readonly id: GraphId;
+    readonly key: InternalGraphId;
+    readonly position: Point | null;
+}
+
+// ArrangedNodes
+class ArrangedNodes {
+    automaticLayout: {
+        structure?: GraphStructure;
+    } | undefined;
+    earlier: EarlierPictures | undefined;
+    record(nodes: readonly {
+        readonly key: string;
+    }[], layout?: {
+        readonly capabilities?: {
+            readonly groups?: boolean;
+        };
+        readonly name: string;
+    }): void;
+    areMixed(nodes: readonly {
+        readonly key: string;
+    }[]): boolean;
+    movedWithout(groupKey: string, memberKeys: readonly string[]): boolean;
+    get wouldArrangeGroups(): boolean;
+    get previous(): PreviousArrangement | undefined;
+    pictureBefore(layoutName: string, nodes: readonly ArrangedNode[]): readonly LayoutNodePosition[] | undefined;
+    replace(nodes: readonly ArrangedNode[]): void;
+    forgetPrevious(): void;
+}
+
+// CachedRecord
+interface CachedRecord<Record> {
+    readonly record: Record;
+    readonly look: RecordLook;
+    readonly pinned?: boolean;
+    readonly measurement?: Pick<GraphNodeMeasurement, 'height' | 'width'> | undefined;
+}
+
+// ClearItems
+type ClearItems = Pick<InteractionRenderState, 'highlightedEdgeIds' | 'highlightedNodeIds'>;
+
+// ClearKeys
+interface ClearKeys {
+    readonly nodes: ReadonlySet<string>;
+    readonly edges?: ReadonlySet<string>;
+}
+
+// EarlierPictures
+interface EarlierPictures {
+    canReturn(nodes: readonly {
+        readonly key: string;
+    }[]): boolean;
+}
+
+// EdgeProvenance
+type EdgeProvenance = NonNullable<RenderEdge['provenance']>;
+
+// EngineMount
+interface EngineMount {
+    readonly container: HTMLElement;
+    observer: GraphEngineResizeObserver | null;
+    registeringObserver: boolean;
+    observing: boolean;
+}
+
+// EngineState
+class EngineState<NodeData, EdgeData> {
+    readonly engine: GraphEngine<NodeData, EdgeData>;
+    renderer?: GraphRenderer<NodeData, EdgeData>;
+    layout?: CustomGraphLayout<NodeData, EdgeData>;
+    renderScheduler: GraphEngineRenderScheduler;
+    resizeObserverFactory: GraphEngineResizeObserverFactory | null;
+    lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
+    theme: ResolvedTheme;
+    styleRules: ResolvedGraphStyleRules<NodeData, EdgeData>;
+    controlStyles: {
+        readonly app: ResolvedGraphStyleRules<NodeData, EdgeData>;
+        readonly control: ResolvedGraphStyleRules<NodeData, EdgeData>;
+    } | null;
+    styleEvaluation: {
+        result: EvaluatedStyles | GraphStyleEvaluationError;
+        rules: ResolvedGraphStyleRules<NodeData, EdgeData>;
+        view: GraphViewSnapshot<NodeData, EdgeData>;
+    } | null;
+    evaluatingStyles: boolean;
+    styleGeometryRevision: number;
+    readonly nodeMeasurements: NodeMeasurementRegistry;
+    readonly remeasured: Set<string>;
+    readonly fittedNodes: FittedNodes;
+    layoutGeometryFonts: number;
+    additionalLabels: readonly AdditionalLabel[];
+    interactionStyles: ResolvedInteractionStyleSet;
+    interactionPalettes: InteractionStylePalettes;
+    raiseActiveItems: boolean;
+    groupBoxPadding: Required<GraphGroupBoxPadding>;
+    readonly hiddenItems: HiddenItems;
+    readonly pins: PinnedNodes;
+    pinOnDrag: boolean;
+    rerouteOnDrag: ResolvedObstacleRouterOptions | null;
+    routedFor: RoutedPicture | null;
+    reroutes: RerouteHistory | null;
+    heldRoutes: ReadonlyMap<string, LayoutEdgeRoute> | null;
+    viewRuntime: GraphViewRuntime<NodeData, EdgeData>;
+    syntheticInteractionMembership: ReadonlyMap<string, ViewEdgeProvenance | ViewNodeProvenance>;
+    animation: GraphAnimationHandle | null;
+    cameraAnimationActive: boolean;
+    cameraAnimationContinuesOnGraphUpdates: boolean;
+    layoutCameraTakeover: ((generation: number) => void) | null;
+    positionWorkCancellation: number;
+    animationPositions: ReadonlyMap<string, Point> | null;
+    animationRoutes: ReadonlyMap<string, readonly Point[]> | null;
+    layoutTransition: LayoutTransition | null;
+    lastDrawn: RenderSnapshot<NodeData, EdgeData> | null;
+    heldPlaces: ReadonlyMap<string, Point> | null;
+    previewRun: ActiveLayoutRun | null;
+    previewPositions: ReadonlyMap<string, Point> | null;
+    simulation: SimulationController | null;
+    simulationPreview: boolean;
+    simulationPositions: ReadonlyMap<string, Point> | null;
+    simulationCommit: {
+        entered: boolean;
+        expected: number | null;
+        synthetic: boolean;
+        version: number;
+    } | null;
+    simulationApplyingResult: LayoutResult | null;
+    positionOwnerSequence: number;
+    nodeDragGroup: GraphNodeDragGroupSession | null;
+    nodeDragSequence: number;
+    nodeDragViewRevision: number;
+    regionScope: GraphRegionContext | null;
+    regionGeneration: number;
+    regionOwner: number;
+    regionBlocked: boolean;
+    renderRecords: RenderRecordCache<NodeData, EdgeData>;
+    renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null;
+    edgeAnchors: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
+    displayDetail: Readonly<Required<DisplayDetailOptions>>;
+    displayDecision?: DisplayDetailDecision;
+    readonly motionOwners: Set<object>;
+    viewport: ViewportState;
+    viewportConstraints: Readonly<ViewportConstraints> | undefined;
+    viewportGeneration: number;
+    bottomInset: number;
+    readonly covers: Set<() => HTMLElement | null>;
+    lastFit: {
+        readonly ofLayout: boolean;
+        readonly options: GraphEngineFitOptions;
+        readonly viewport: ViewportState;
+    } | null;
+    readonly viewParts: Map<string, KnownPart>;
+    readonly suspendFilters: Map<GraphFilterControl, () => void>;
+    readonly clearItems: Map<GraphFilterControl, (view: GraphViewSnapshot<NodeData, EdgeData>) => ClearItems | null>;
+    blendedView: object | null;
+    fitWhenSized: GraphEngineFitOptions | null;
+    onLayoutFit: ((viewport: ViewportState) => void) | null;
+    readonly fitViewportTargets: WeakSet<object>;
+    wholeGraphViewport: ViewportState | null;
+    interaction: InteractionRenderState;
+    readonly cleanups: Set<Unsubscribe>;
+    pendingRender: PendingRender | null;
+    failedFrameCapability: unknown;
+    frameCandidate: GraphRendererFrameCapability | undefined;
+    handlingFrameFailure: boolean;
+    frameGetterFailed: boolean;
+    deferredFrameSuppressed: boolean;
+    readonly deferredRenderReasons: Set<GraphEngineRenderReason>;
+    mountOwner: EngineMount | null;
+    concealment: {
+        skipped: boolean;
+    } | null;
+    readonly arrangedTogether: ArrangedNodes;
+    renderSuppressionDepth: number;
+    rendering: boolean;
+    layoutRunSequence: number;
+    layoutRequestIntent: number;
+    layoutArtifacts: GraphLayoutArtifacts;
+    keepsUnmovedRoutes: boolean;
+    routesCheckedFor: object | null;
+    routesCheckedIn: object | null;
+    shownArtifacts: GraphLayoutArtifacts | null;
+    arranged: ReadonlyMap<string, LayoutNodePosition>;
+    layoutGeometry: LayoutGeometrySnapshot | null;
+    automaticGeometry: LayoutGeometrySnapshot | null;
+    layoutGeometryGeneration: number;
+    expectedLayoutPositionVersion: number | null;
+    expectedDragPositionVersion: number | null;
+    readonly activeLayoutRuns: Map<number, ActiveLayoutRun>;
+    publishingLayoutRun: ActiveLayoutRun | null;
+    terminatingLayoutDepth: number;
+    readonly lifecycleEvents: LifecycleEventDispatcher;
+    mounted: boolean;
+    destroyed: boolean;
+    inspectingDiagnostics: boolean;
+    constructor(engine: GraphEngine<NodeData, EdgeData>);
+}
+
+// EvaluatedStyles
+interface EvaluatedStyles {
+    readonly nodes: ReadonlyMap<string, NodeAppearance>;
+    readonly edges: ReadonlyMap<string, EdgeAppearance>;
+    readonly shared?: SharedAppearances;
+    readonly evaluated?: {
+        readonly edges?: RuleResults<EdgeAppearance>;
+        readonly nodes?: RuleResults<NodeAppearance>;
+    };
+}
+
+// FittedNode
+interface FittedNode {
+    readonly text: string;
+    readonly shape: ResolvedNodeStyle['shape'];
+    readonly fit: ResolvedNodeStyle['fitLabel'];
+    readonly label: ResolvedLabelStyle;
+    readonly active: ResolvedInteractionStyleSet;
+    readonly fonts: number;
+    readonly size: RenderSize;
+}
+
+// FittedNodes
+type FittedNodes = Map<InternalGraphId, FittedNode>;
+
+// GraphFilterControl
+type GraphFilterControl = 'hidden' | 'list' | 'neighborhood' | 'path' | 'timeline' | object;
+
 // GraphPinProps
 interface GraphPinProps {
     readonly pinnedNodeIds?: readonly GraphId[] | undefined;
     readonly pinOnDrag?: boolean | undefined;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
+}
+
+// GraphStructure
+interface GraphStructure {
+    readonly sum: number;
+    readonly nodes: LayoutInput['nodes'];
+    readonly edges: LayoutInput['edges'];
+    readonly geometry: LayoutGeometrySnapshot | undefined;
+}
+
+// GraphViewRuntime
+class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
+    constructor(source: GraphSnapshot<NodeData, EdgeData>, options?: {
+        readonly edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData>;
+        readonly filters?: readonly GraphViewFilter<NodeData, EdgeData>[];
+        readonly grouping?: GraphViewGrouping;
+        readonly projection?: GraphViewProjection;
+        readonly viewId?: string;
+    });
+    snapshot(): GraphViewSnapshot<NodeData, EdgeData>;
+    getState(): GraphViewState<NodeData, EdgeData>;
+    setFilters(source: GraphSnapshot<NodeData, EdgeData>, filters: readonly GraphViewFilter<NodeData, EdgeData>[]): GraphViewRefreshResult<NodeData, EdgeData>;
+    hasFiltersOf(control: GraphFilterControl): boolean;
+    setControlFilters(source: GraphSnapshot<NodeData, EdgeData>, control: GraphFilterControl, filters: readonly GraphViewFilter<NodeData, EdgeData>[]): GraphViewRefreshResult<NodeData, EdgeData>;
+    setGrouping(source: GraphSnapshot<NodeData, EdgeData>, grouping: GraphViewGrouping | undefined): GraphViewRefreshResult<NodeData, EdgeData>;
+    getConfiguration(): {
+        readonly edgeAggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined;
+        readonly filters: readonly GraphViewFilter<NodeData, EdgeData>[];
+        readonly grouping: GraphViewGrouping | undefined;
+        readonly groupingRevision: number;
+        readonly projection: GraphViewProjection | undefined;
+        readonly syntheticPositions: readonly NodePositionUpdate[];
+    };
+    setConfiguration(source: GraphSnapshot<NodeData, EdgeData>, filters: readonly GraphViewFilter<NodeData, EdgeData>[], grouping: GraphViewGrouping | undefined, projection?: GraphViewProjection | null, edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData> | null): GraphViewRefreshResult<NodeData, EdgeData>;
+    setProjection(source: GraphSnapshot<NodeData, EdgeData>, projection: GraphViewProjection | undefined): GraphViewRefreshResult<NodeData, EdgeData>;
+    setEdgeAggregation(source: GraphSnapshot<NodeData, EdgeData>, aggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined): GraphViewRefreshResult<NodeData, EdgeData>;
+    setSyntheticPositions(source: GraphSnapshot<NodeData, EdgeData>, updates: readonly NodePositionUpdate[]): GraphViewRefreshResult<NodeData, EdgeData>;
+    applySyntheticPositions(updates: readonly NodePositionUpdate[]): void;
+    updateFilter(source: GraphSnapshot<NodeData, EdgeData>, id: string, replacement: GraphViewFilter<NodeData, EdgeData>): GraphViewRefreshResult<NodeData, EdgeData>;
+    setFilterEnabled(source: GraphSnapshot<NodeData, EdgeData>, id: string, enabled: boolean): GraphViewRefreshResult<NodeData, EdgeData>;
+    refresh(source: GraphSnapshot<NodeData, EdgeData>, markStaleOnFailure?: boolean): GraphViewRefreshResult<NodeData, EdgeData>;
+    noteSourceChangeDuringEvaluation(sourceVersion: number): boolean;
+    destroy(): void;
+}
+
+// HiddenItems
+class HiddenItems {
+    sets: HiddenSets;
+    suspended: boolean;
+    get current(): GraphHiddenItems;
+    get canUndo(): boolean;
+    replace(sets: HiddenSets): void;
+    remember(sets: HiddenSets): void;
+    takeStep(): HiddenSets | undefined;
+    forget(): void;
+}
+
+// HiddenSets
+interface HiddenSets {
+    readonly nodes: Ids;
+    readonly edges: Ids;
+}
+
+// Ids
+type Ids = ReadonlyMap<string, GraphId>;
+
+// InteractionStylePalettes
+type InteractionStylePalettes = Readonly<Record<RenderColorScheme, ResolvedInteractionStyleSet>>;
+
+// KnownPart
+interface KnownPart extends ViewPart {
+    readonly first: unknown;
+}
+
+// LayoutPreviewGate
+type LayoutPreviewGate = ReturnType<typeof createLayoutPreviewGate>;
+
+// LayoutTransition
+interface LayoutTransition {
+    readonly camera: ViewportState | null;
+    aimCamera(camera: ViewportState): void;
+    releaseCamera(): void;
+    readFinal<Value>(read: () => Value): Value;
+}
+
+// LifecycleEventDispatcher
+class LifecycleEventDispatcher {
+    constructor(host: LifecycleEventHost);
+    get dispatching(): boolean;
+    on<TType extends GraphEngineLifecycleEvent['type']>(type: TType, handler: (event: Extract<GraphEngineLifecycleEvent, {
+        type: TType;
+    }>) => void): Unsubscribe;
+    onAny(handler: GraphEngineLifecycleListener): Unsubscribe;
+    emit(event: GraphEngineLifecycleEvent): void;
+    reportObserverError(error: unknown, event: GraphEngineLifecycleEvent): void;
+    notifyDestroy(): void;
+    finishPendingDestroy(): void;
+}
+
+// LifecycleEventHost
+interface LifecycleEventHost {
+    readonly destroyed: boolean;
+    readonly lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
+    readonly publishingLayoutRun: object | null;
+    readonly terminatingLayoutDepth: number;
+    readonly engine: {
+        snapshot(): {
+            readonly version: number;
+        };
+    };
+}
+
+// NodeMeasurementRegistry
+class NodeMeasurementRegistry {
+    revision: number;
+    get(key: string): GraphNodeMeasurement | undefined;
+    snapshot(): readonly GraphNodeMeasurement[];
+    get size(): number;
+    update(updates: readonly GraphNodeMeasurement[], valid: (key: string, id: GraphId) => GraphId | undefined, options: GraphNodeMeasurementOptions): {
+        accepted: boolean;
+        changed: boolean;
+    };
+    clear(ids?: readonly GraphId[], options?: GraphNodeMeasurementClearOptions): number;
+    prune(valid: ReadonlySet<string>): number;
+}
+
+// PendingRender
+interface PendingRender {
+    handle: GraphEngineRenderHandle | null;
+    assigned: boolean;
+    readonly allowFrame: boolean;
+    readonly reasons: Set<GraphEngineRenderReason>;
+    isPrepared?: boolean;
+}
+
+// PinnedNodes
+class PinnedNodes {
+    get ids(): readonly GraphId[];
+    has(key: string): boolean;
+    set(ids: readonly GraphId[]): boolean;
+}
+
+// PreviousArrangement
+interface PreviousArrangement {
+    readonly positions: ReadonlyMap<string, Point>;
+    readonly structure: GraphStructure | undefined;
+}
+
+// RecordCache
+class RecordCache<Item extends {
+    readonly index: number;
+}, Record> {
+    begin(count: number, isSource: boolean): void;
+    get(item: Item): CachedRecord<Record> | undefined;
+    set(item: Item, entry: CachedRecord<Record>): void;
+}
+
+// RecordLook
+type RecordLook = readonly [
+    baseStyle: EdgeStyleInput | NodeStyleInput | undefined,
+    interaction: InteractionRenderState,
+    interactionStyles: ResolvedInteractionStyleSet,
+    theme: ResolvedTheme,
+    denseStep: number
+];
+
+// RenderRecordCache
+class RenderRecordCache<N, E> {
+    readonly nodes: RecordCache<GraphNode<N>, RenderNode<N>>;
+    readonly edges: RecordCache<GraphEdge<E>, RenderEdge<E>>;
+    lookOf(...look: RecordLook): RecordLook;
+    sizeOf(radius: number): RenderNode['size'];
+    edgeProvenance(viewEdges: ViewEdges, readSourceEdges: () => SourceEdges, findSourceEdge: (key: string) => GraphEdge | undefined): ReadonlyMap<string, EdgeProvenance>;
+}
+
+// RenderSnapshotCache
+interface RenderSnapshotCache<NodeData, EdgeData> {
+    readonly view: GraphViewSnapshot<NodeData, EdgeData>;
+    readonly viewport: ViewportState | null;
+    readonly interaction: InteractionRenderState;
+    readonly interactionStyles: ResolvedInteractionStyleSet;
+    readonly layoutArtifacts: GraphLayoutArtifacts;
+    readonly atRest: boolean;
+    readonly styles: EvaluatedStyles;
+    readonly snapshot: RenderSnapshot<NodeData, EdgeData>;
+    readonly presentation?: RenderSnapshot<NodeData, EdgeData>;
+}
+
+// RerouteHistory
+interface RerouteHistory {
+    before: RerouteHistory | null;
+    find(view: Pick<GraphViewSnapshot<unknown, unknown>, 'nodes'>): GraphLayoutArtifacts | undefined;
+}
+
+// RoutedPicture
+interface RoutedPicture {
+    readonly nodes: readonly GraphNode[];
+    readonly geometry: LayoutGeometrySnapshot | null;
 }
 
 // RowHost
@@ -300,4 +795,39 @@ interface RowProps {
     readonly selectable: boolean;
     readonly onReveal: (viewport: ViewportState) => void;
 }
+
+// SharedAppearances
+type SharedAppearances = ReadonlyMap<string, object>;
+
+// SimulationController
+interface SimulationController extends GraphSimulationHandle {
+    start(): void;
+    canDrag(id: GraphId): boolean;
+    drag(id: GraphId, position: Point): void;
+    dragMany(updates: readonly LayoutNodePosition[]): boolean;
+    endDrag(): void;
+}
+
+// SourceEdges
+type SourceEdges = readonly GraphEdge[];
+
+// SpanMoves
+interface SpanMoves {
+    moveFrom(progress: number): void;
+    moveTo(progress: number): void;
+    shift(from: number, length: number): void;
+}
+
+// ViewEdges
+type ViewEdges = GraphViewProvenance['edges'];
+
+// createLayoutPreviewGate
+function createLayoutPreviewGate(): {
+    applied(action: () => void): void;
+    decision: Promise<void>;
+    handle(runId: number, finished: Promise<GraphEngineLayoutRun>, cancel: () => void): GraphLayoutPreviewHandle;
+    present(version: number, candidate: readonly LayoutNodePosition[], identity?: GraphViewIdentity): void;
+    ready: Promise<void>;
+    terminate(next: "discarded" | "error" | "stale", message: string): void;
+};
 ```

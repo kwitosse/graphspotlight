@@ -51,6 +51,10 @@ import { RiverInWords, RiverWithCaption } from './recipes/describe-graph'
 import describeSource from './recipes/describe-graph?raw'
 import { mountTrails } from './recipes/engine-paths-and-history'
 import enginePathsSource from './recipes/engine-paths-and-history?raw'
+import { mountWorkshop } from './recipes/engine-event-timeline'
+import engineEventsSource from './recipes/engine-event-timeline?raw'
+import { TransfersByBank, TransfersOverTime } from './recipes/event-timeline'
+import eventsSource from './recipes/event-timeline?raw'
 import { DeliveriesInGerman, SuppliersWithTable } from './recipes/graph-table'
 import tableSource from './recipes/graph-table?raw'
 import { mountOrchestra } from './recipes/engine-table'
@@ -431,6 +435,75 @@ export const TableWithoutReact = {
         </button>{' '}
         <output aria-label="Last change">{state}</output>
         <Source source={engineTableSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const EventTimeline = {
+  name: 'Show events next to the graph',
+  render: () => (
+    <Chrome>
+      <h1>Show events next to the graph</h1>
+      <p>
+        Each line is a transfer from one account to another. Many at the same
+        time are one mark with a number: double click it to zoom in. Select a
+        row or an account, and the other side follows. The transfers are
+        invented.
+      </p>
+      <TransfersOverTime />
+      <h2>In German, with rows by bank</h2>
+      <p>
+        One account is pinned to the top. The graph fades the transfers that are
+        not in sight in the timeline.
+      </p>
+      <TransfersByBank />
+      <Source source={eventsSource} />
+    </Chrome>
+  )
+}
+
+export const EventTimelineWithoutReact = {
+  name: 'An event timeline without React',
+  render: function EventTimelineWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const timeline = useRef<HTMLDivElement>(null)
+    const workshop = useRef<ReturnType<typeof mountWorkshop>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountWorkshop(
+        surface.current!,
+        timeline.current!,
+        setState
+      )
+      workshop.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>An event timeline without React</h1>
+        <p>
+          The bars show who used a machine and for how long. Give the timeline
+          an empty element. It fills the element around it.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Workshop"
+          tabIndex={0}
+          style={{ position: 'relative', height: 280 }}
+        />
+        <div style={{ height: 300, margin: '12px 0' }}>
+          <div ref={timeline} />
+        </div>
+        <button type="button" onClick={() => workshop.current?.firstTwoHours()}>
+          First two hours
+        </button>{' '}
+        <button type="button" onClick={() => workshop.current?.byKind()}>
+          People and machines
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineEventsSource} />
       </Chrome>
     )
   }
