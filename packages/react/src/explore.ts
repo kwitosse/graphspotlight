@@ -48,7 +48,7 @@ interface Handle<Options> {
 }
 
 /** Connects a control of the engine with the lifetime of a component. */
-function useControl<
+export function useControl<
   N,
   E,
   Options,

@@ -183,12 +183,18 @@ export {
   type GraphNodeTemplateContext
 } from './node-cards.js'
 export type {
+  GraphEdgeContentItem,
   GraphNodeContent,
   GraphRowPath,
   GraphRowTarget
 } from '@graphspotlight/engine'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
+export {
+  GraphEdgeContentComponent,
+  GraphEdgeDirective,
+  type GraphEdgeTemplateContext
+} from './edge-content.js'
 export {
   GraphContextMenuComponent,
   GraphDescriptionComponent,

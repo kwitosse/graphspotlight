@@ -96,7 +96,7 @@ type TableOptions = GraphTableOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-interface Handle<Options> {
+export interface Handle<Options> {
   (): void
   update(options: Options): void
 }
@@ -105,7 +105,7 @@ interface Handle<Options> {
  * Connects a control of the engine with the lifetime of a component. Call it in
  * a field or constructor.
  */
-function useControl<Options, Attached extends Handle<Options>>(
+export function useControl<Options, Attached extends Handle<Options>>(
   engine: Signal<Engine | null | undefined>,
   options: () => Options,
   attach: (engine: Engine, options: Options) => Attached

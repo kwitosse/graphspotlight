@@ -87,7 +87,7 @@ type PopoverOptions = GraphPopoverOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
 
-const viewProp = {
+export const viewProp = {
   /**
    * Only needed outside `Graph`: the view from its `ready` event. The control
    * then stays where you put it.
@@ -96,13 +96,13 @@ const viewProp = {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-interface Handle<Options> {
+export interface Handle<Options> {
   (): void
   update(options: Options): void
 }
 
 /** Connects a control of the engine with the lifetime of a component. */
-function useControl<Options, Attached extends Handle<Options>>(
+export function useControl<Options, Attached extends Handle<Options>>(
   props: { readonly view?: GraphExpose | null },
   options: () => Options,
   attach: (

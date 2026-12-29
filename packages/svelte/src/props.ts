@@ -21,6 +21,8 @@ import type {
   GraphFilterRanges,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
+  GraphEdgeContentItem,
+  GraphEdgeContentOptions,
   GraphGridOptions,
   GraphHiddenItems,
   GraphHiddenNoteOptions,
@@ -616,6 +618,14 @@ export interface GraphNeighborhoodProps extends Omit<
    * your own state.
    */
   readonly onfocusChange?: (focus: GraphNeighborhoodFocus) => void
+}
+
+/** @experimental */
+export interface GraphEdgeContentProps extends GraphEdgeContentOptions<any> {
+  /** Your content for one edge, for example a button. */
+  readonly children?: Snippet<[GraphEdgeContentItem<any>]>
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
 }
 
 /** @experimental */

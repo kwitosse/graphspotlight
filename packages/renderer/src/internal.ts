@@ -45,6 +45,7 @@ export {
   selfLoopExtents
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
+export { flattenEdgePath } from './edge-paths.js'
 export {
   fontVersion,
   observeFontLoads,
