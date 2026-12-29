@@ -32,6 +32,7 @@ import {
   isFittedSize,
   largeGraphTools,
   prepareEdge,
+  prepareOwnEdges,
   prepareLabel,
   prepareNode,
   raiseRecords,
@@ -240,6 +241,17 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     )
   )
 
+  // All points are then those of Core, which are frozen.
+  if (
+    isAtRest(runtime) &&
+    !runtime.heldPlaces &&
+    !runtime.edgeAnchors &&
+    !runtime.animationRoutes &&
+    !boxes &&
+    routes.size === 0 &&
+    edgeProvenance.size === 0
+  )
+    prepareOwnEdges(edges)
   const renderSnapshot = freezeRenderSnapshot<NodeData, EdgeData>({
     displayDetail: runtime.displayDecision,
     viewport: runtime.viewport,
