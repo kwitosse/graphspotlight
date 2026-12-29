@@ -224,6 +224,14 @@
     "search": "org chart organization assistant staff team columns stacked createOrgChartLayout placementOf TeamPlacement"
   },
   {
+    "id": "family-tree-layout--two-marriages",
+    "file": "FamilyGenerations",
+    "task": "layout",
+    "title": "Draw a family tree",
+    "description": "Partners stand side by side, with the children of each marriage below.",
+    "search": "family tree genealogy ancestors descendants parents children siblings partners marriage pedigree createFamilyTreeLayout FamilyTreeLayoutOptions born parentIds"
+  },
+  {
     "id": "dendrogram-layout--animal-families",
     "file": "AnimalDendrogram",
     "task": "layout",

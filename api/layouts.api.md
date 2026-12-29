@@ -402,6 +402,16 @@ interface DirectLayout<N = unknown, E = unknown> extends GraphLayout<N, E> {
 // EdgeField
 type EdgeField<E, Value> = ((edge: GraphEdge<E>) => Value) | (unknown extends E ? string : keyof E & string);
 
+// FamilyTreeLayoutOptions
+interface FamilyTreeLayoutOptions<N = unknown, E = unknown> extends ArrangementOptions {
+    readonly partner?: EdgeField<E, boolean | null | undefined>;
+    readonly parentIds?: NodeField<N, GraphId | readonly GraphId[] | null | undefined>;
+    readonly born?: NodeField<N, Date | number | string | null | undefined>;
+    readonly direction?: TreeLayoutDirection;
+    readonly levelGap?: number;
+    readonly partnerGap?: number;
+}
+
 // FishboneLayoutOptions
 interface FishboneLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
     readonly boneGap?: number;
@@ -1927,6 +1937,9 @@ function createConstrainedDagLayout<N = unknown, E = unknown>(options?: Constrai
 
 // createDendrogramLayout
 function createDendrogramLayout<N = unknown, E = unknown>(options?: DendrogramLayoutOptions<N>): DirectLayout<N, E>;
+
+// createFamilyTreeLayout
+function createFamilyTreeLayout<N = unknown, E = unknown>(options?: FamilyTreeLayoutOptions<N, E>): DirectLayout<N, E>;
 
 // createFishboneLayout
 function createFishboneLayout<N = unknown, E = unknown>(options?: FishboneLayoutOptions<N>): DirectLayout<N, E>;

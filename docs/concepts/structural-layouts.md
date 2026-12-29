@@ -389,6 +389,74 @@ On a phone, a chart in which everybody is stacked fits best:
 or [copy a finished org chart](../guides/templates.md) with photos, a search field
 and teams that open and close.
 
+## Family trees
+
+`createFamilyTreeLayout` puts partners side by side and their children below the line
+between them. Siblings stand in order of birth.
+
+```ts
+import { createFamilyTreeLayout } from '@graphspotlight/layouts'
+
+interface Person {
+  born?: number
+}
+
+const graph = {
+  nodes: [
+    { id: 'ada', data: { born: 1960 } },
+    { id: 'ben', data: { born: 1958 } },
+    { id: 'cleo', data: { born: 1988 } }
+  ],
+  edges: [
+    { id: 'ada-ben', source: 'ada', target: 'ben', directed: false },
+    { id: 'ada-cleo', source: 'ada', target: 'cleo' },
+    { id: 'ben-cleo', source: 'ben', target: 'cleo' }
+  ]
+}
+
+const layout = createFamilyTreeLayout<Person>({ born: 'born' })
+```
+
+An edge with `directed: false` connects partners. All other edges lead from a parent
+to a child, one from each parent. They share the line down to the child. Two
+parents stand together, also when no edge connects them.
+
+| Option       | Default | Meaning                                                     |
+| ------------ | ------- | ----------------------------------------------------------- |
+| `born`       |         | The field with the date or year of birth                    |
+| `partner`    |         | The field of an edge that is `true` between partners        |
+| `parentIds`  |         | The field with the IDs of the parents, instead of the edges |
+| `direction`  | `'TB'`  | Where children are, seen from their parents                 |
+| `levelGap`   | 64      | Space between two generations                               |
+| `nodeGap`    | 24      | Space between neighbors                                     |
+| `partnerGap` | 24      | Space between partners                                      |
+
+A date is a `Date`, a number or a text such as `'1988-04-30'`. People without one come
+last. Without `born`, siblings keep the order of `nodes`. The fields can also be
+functions, see [point to your data](diagram-layouts.md#point-to-your-data).
+
+- **Several partners:** The first one stands on the left and the others on the right,
+  in the order of their edges. The children of each couple have their own line.
+- **Families of both partners:** The couple stands between them. For that, a person can
+  leave the order of birth and move to the end of the siblings.
+- **Partners who are related:** They stand side by side as well. A line passes a
+  generation when an uncle marries a niece. Lines cross only when the layout finds no
+  way around it.
+- **More than two parents:** A child can have two pairs, for example after an adoption.
+  Each pair has its own line.
+- **Records that cannot be true:** An edge that makes somebody their own ancestor does
+  not count. It stays visible as a straight edge and can run behind others.
+
+No line runs behind another person, as long as the layout knows the size of each
+card. In React, pass `layoutOptions={{ measureNodes: { padding: 0 } }}`. The edges of a
+person become straight when someone drags the card.
+
+The layout runs in one go. About 2,000 people took half a second on our test machine.
+
+<a href="../../storybook/?path=/story/family-tree-layout--two-marriages" target="_self">Try a family with two marriages</a>,
+or [copy a finished family tree](../guides/templates.md) with cards that shows
+ancestors and descendants.
+
 ## Open groups
 
 The layouts on this page do not read [open groups](nested-groups.md). They place

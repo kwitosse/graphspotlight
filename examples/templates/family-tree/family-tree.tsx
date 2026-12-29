@@ -1,13 +1,14 @@
 'use client'
 
 import { useMemo, useState, useSyncExternalStore } from 'react'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import { createFamilyTreeLayout } from '@graphspotlight/layouts'
 import { Graph, GraphControls } from '@graphspotlight/react'
 import {
   GRAPHORA_NODE_SIZE_ATTRIBUTE,
   createAtlasTheme,
+  createCanvasEdgeStrokeVisual,
+  traceEdgePath,
   type CanvasEdgeVisual,
-  type CanvasEdgeVisualContext,
   type CanvasNodeVisual
 } from '@graphspotlight/renderer'
 import './family-tree.css'
@@ -17,10 +18,10 @@ export interface Person {
   name: string
   born?: number
   died?: number
-  /** Up to two. IDs that are not in the data are ignored. */
+  /** IDs that are not in the data are ignored. */
   parentIds?: readonly string[]
-  /** One of the two partners is enough. */
-  partnerId?: string
+  /** One of the two partners is enough. Several partners are a list. */
+  partnerId?: string | readonly string[]
 }
 
 export interface FamilyTreeProps {
@@ -33,11 +34,24 @@ export interface FamilyTreeProps {
 // Change the look here. On phones the generations run from left to right.
 const WIDE = {
   card: { width: 168, height: 60 },
-  gap: { partner: 28, person: 32, level: 72, lane: 14 }
+  layout: createFamilyTreeLayout<Person, Link>({
+    partner: 'isPartner',
+    born: 'born',
+    nodeGap: 32,
+    partnerGap: 28,
+    levelGap: 72
+  })
 }
 const PHONE = {
   card: { width: 158, height: 54 },
-  gap: { partner: 14, person: 20, level: 36, lane: 10 }
+  layout: createFamilyTreeLayout<Person, Link>({
+    partner: 'isPartner',
+    born: 'born',
+    direction: 'LR',
+    nodeGap: 20,
+    partnerGap: 14,
+    levelGap: 36
+  })
 }
 const FONT = 'system-ui, sans-serif'
 const LOOK = {
@@ -70,17 +84,23 @@ export function FamilyTree({
 }: FamilyTreeProps) {
   const narrow = useNarrow()
   const [selected, setSelected] = useState<string>()
+  const { card, layout } = narrow ? PHONE : WIDE
   const family = useMemo(() => readFamily(people), [people])
-  const tree = useMemo(() => arrange(family, narrow), [family, narrow])
-  const look = useMemo(() => createLook(theme, tree), [theme, tree])
+  const graph = useMemo(() => toGraph(family, card), [family, card])
+  const look = useMemo(
+    () => createLook(theme, card, family.generation),
+    [theme, card, family]
+  )
 
   const ancestors = selected ? relatives(selected, family.parents) : none
   const descendants = selected ? relatives(selected, family.children) : none
-  const lines = tree.lines.filter(
-    ({ child, parents }) =>
-      child === selected ||
-      ancestors.has(child) ||
-      parents.some((id) => id === selected || descendants.has(id))
+  const lines = graph.edges.filter(
+    ({ source, target, data }) =>
+      !data.isPartner &&
+      (target === selected ||
+        source === selected ||
+        ancestors.has(target) ||
+        descendants.has(source))
   )
   const select = (id: string | undefined) => {
     setSelected(id)
@@ -93,11 +113,11 @@ export function FamilyTree({
         key={narrow ? 'phone' : 'wide'}
         className="family-tree-graph"
         ariaLabel="Family tree"
-        graph={tree.graph}
-        layout={tree.layout}
-        // A phone starts with the two oldest generations at full size.
-        defaultViewport={narrow ? tree.start : undefined}
-        fitToViewOnLayout={narrow ? false : fit}
+        graph={graph}
+        layout={layout}
+        layoutOptions={layoutOptions}
+        // A phone starts with the first parents and their children.
+        fitToViewOnLayout={narrow ? { ...fit, nodeIds: family.first } : fit}
         theme={look.theme}
         interactionStyles={look.interactionStyles}
         styleRules={look.styleRules}
@@ -126,42 +146,88 @@ export function FamilyTree({
 }
 
 const none: ReadonlySet<string> = new Set()
+const layoutOptions = { measureNodes: { padding: 0 } }
 const fit = { padding: 40, extent: 'rendered', maxZoom: 1 } as const
 
+/** Leads from a parent to a child, or connects two partners. */
+interface Link {
+  isPartner: boolean
+}
 type Family = ReturnType<typeof readFamily>
 
-/** Checks the records. Unknown IDs and impossible links are left out. */
+/** Checks the records. Unknown IDs are left out. */
 function readFamily(people: readonly Person[]) {
   const byId = new Map(people.map((person) => [person.id, person]))
-  const partner = new Map<string, string>()
+  const partners = new Map<string, string[]>()
   const parents = new Map<string, string[]>()
   const children = new Map<string, string[]>()
-  const pair = (a: string, b: string) => {
-    if (a === b || !byId.has(a) || !byId.has(b)) return
-    if (partner.has(a) || partner.has(b)) return
-    partner.set(a, b)
-    partner.set(b, a)
+  const add = (map: Map<string, string[]>, id: string, other: string) => {
+    const list = map.get(id)
+    if (!list) map.set(id, [other])
+    else if (!list.includes(other)) list.push(other)
   }
-  for (const { id, partnerId } of people) if (partnerId) pair(id, partnerId)
-  // Two parents stand together, also when no record says so.
-  for (const { parentIds: [a, b] = [] } of people) if (a && b) pair(a, b)
-
-  /** Whether the first person, or their partner, comes before the second. */
-  const isAbove = (a: string, b: string, seen = new Set<string>()): boolean => {
-    if (a === b || partner.get(a) === b) return true
-    if (seen.has(a)) return false
-    seen.add(a)
-    return [a, partner.get(a) ?? a].some((id) =>
-      children.get(id)?.some((child) => isAbove(child, b, seen))
-    )
-  }
-  for (const { id, parentIds = [] } of byId.values())
-    for (const parent of new Set(parentIds.slice(0, 2)))
-      if (byId.has(parent) && !isAbove(id, parent)) {
-        parents.set(id, [...(parents.get(id) ?? []), parent])
-        children.set(parent, [...(children.get(parent) ?? []), id])
+  for (const { id, partnerId = [], parentIds = [] } of byId.values()) {
+    for (const other of [partnerId].flat())
+      if (other !== id && byId.has(other)) {
+        add(partners, id, other)
+        add(partners, other, id)
       }
-  return { byId, partner, parents, children }
+    for (const parent of parentIds)
+      if (parent !== id && byId.has(parent)) {
+        add(parents, id, parent)
+        add(children, parent, id)
+      }
+  }
+
+  /** Counted from the oldest. Partners share the color of their generation. */
+  const generation = new Map(people.map(({ id }) => [id, 0]))
+  const raise = (id: string, least: number) => {
+    // Wrong records can go around in a circle. Nobody is that far down.
+    if (generation.get(id)! >= least || least >= people.length) return
+    generation.set(id, least)
+    for (const other of partners.get(id) ?? []) raise(other, least)
+    for (const child of children.get(id) ?? []) raise(child, least + 1)
+  }
+  for (const id of children.keys())
+    for (const child of children.get(id)!) raise(child, generation.get(id)! + 1)
+
+  const top = people.find(({ id }) => children.has(id) && !parents.has(id))
+  const first = top && [
+    top.id,
+    ...(partners.get(top.id) ?? []),
+    ...children.get(top.id)!
+  ]
+  return { byId, partners, parents, children, generation, first }
+}
+
+function toGraph(
+  { byId, partners, parents }: Family,
+  card: { width: number; height: number }
+) {
+  const edge = (source: string, target: string, isPartner: boolean) => ({
+    id: `${source}${isPartner ? '+' : '>'}${target}`,
+    source,
+    target,
+    directed: !isPartner,
+    data: { isPartner }
+  })
+  return {
+    nodes: [...byId.values()].map((person) => ({
+      id: person.id,
+      label: [person.name, years(person)].filter(Boolean).join(', '),
+      data: person,
+      attributes: { [GRAPHORA_NODE_SIZE_ATTRIBUTE]: card }
+    })),
+    edges: [
+      ...[...parents].flatMap(([id, all]) =>
+        all.map((parent) => edge(parent, id, false))
+      ),
+      ...[...partners].flatMap(([id, all]) =>
+        // Every couple is in the list twice.
+        all.filter((other) => id < other).map((other) => edge(id, other, true))
+      )
+    ]
+  }
 }
 
 function relatives(id: string, links: ReadonlyMap<string, string[]>) {
@@ -177,304 +243,10 @@ function relatives(id: string, links: ReadonlyMap<string, string[]>) {
   return found
 }
 
-/** One place in a row: a couple, a person, or nobody where a line passes. */
-interface Place {
-  people: string[]
-  row: number
-  size: number
-  at: number
-}
-/** A point of a place where a line starts or ends. */
-interface Port {
-  place: Place
-  id?: string
-}
-/** The shared line from one row to the next. */
-interface Trunk {
-  from: Port
-  to: Port[]
-  lane: number
-}
-/** The way from the parents to one child. */
-interface Line {
-  id: string
-  parents: string[]
-  child: string
-  way: Trunk[]
-}
-type Point = { x: number; y: number }
-
-/** Finds a position for everybody and the way of every line. */
-function arrange(family: Family, sideways: boolean) {
-  const { card, gap } = sideways ? PHONE : WIDE
-  const { byId, partner, parents, children } = family
-  const breadth = sideways ? card.height : card.width
-  const depth = sideways ? card.width : card.height
-
-  const placeOf = new Map<string, Place>()
-  for (const id of byId.keys()) {
-    if (placeOf.has(id)) continue
-    const other = partner.get(id)
-    const people = other === undefined ? [id] : [id, other]
-    const size = people.length * (breadth + gap.partner) - gap.partner
-    const place = { people, row: 0, size, at: 0 }
-    for (const id of people) placeOf.set(id, place)
-  }
-  const places = [...new Set(placeOf.values())]
-  const near = ({ people }: Place, links: ReadonlyMap<string, string[]>) =>
-    people.flatMap((id) => links.get(id) ?? []).map((id) => placeOf.get(id)!)
-
-  // Below the parents. Without parents, just above the children.
-  for (let moved = true; moved;) {
-    moved = false
-    for (const place of places)
-      for (const { row } of near(place, parents))
-        if (row >= place.row) {
-          place.row = row + 1
-          moved = true
-        }
-  }
-  for (const place of places) {
-    const below = near(place, children).map(({ row }) => row)
-    if (below.length > 0 && near(place, parents).length === 0)
-      place.row = Math.min(...below) - 1
-  }
-
-  // Connected families next to each other.
-  const rows: Place[][] = []
-  const placed = new Set<Place>()
-  const add = (place: Place) => {
-    if (placed.has(place)) return
-    placed.add(place)
-    ;(rows[place.row] ??= []).push(place)
-    near(place, children).forEach(add)
-    near(place, parents).forEach(add)
-  }
-  places.filter(({ row }) => row === 0).forEach(add)
-
-  const lines: Line[] = []
-  const trunks: Trunk[][] = rows.map(() => [])
-  const connect = (from: Port, group: Line[]) => {
-    const row = from.place.row + 1
-    const trunk: Trunk = { from, to: [], lane: 0 }
-    trunks[row - 1]!.push(trunk)
-    const later: Line[] = []
-    for (const line of group) {
-      line.way.push(trunk)
-      const place = placeOf.get(line.child)!
-      if (place.row === row) trunk.to.push({ place, id: line.child })
-      else later.push(line)
-    }
-    if (later.length === 0) return
-    // The line needs free space in a row that it passes.
-    const free = { people: [], row, size: 0, at: 0 }
-    rows[row]!.push(free)
-    trunk.to.push({ place: free })
-    connect({ place: free }, later)
-  }
-  for (const place of places) {
-    const groups = new Map<string, Line[]>()
-    for (const child of new Set(
-      place.people.flatMap((id) => children.get(id) ?? [])
-    )) {
-      const couple = place.people.filter((id) =>
-        parents.get(child)!.includes(id)
-      )
-      const key = couple.join('+')
-      const line = { id: `${key}>${child}`, parents: couple, child, way: [] }
-      groups.set(key, [...(groups.get(key) ?? []), line])
-      lines.push(line)
-    }
-    for (const group of groups.values()) {
-      const [id, other] = group[0]!.parents
-      connect({ place, id: other ? undefined : id }, group)
-    }
-  }
-
-  const offset = ({ place: { people }, id }: Port) =>
-    id === undefined || people.length < 2
-      ? 0
-      : (people.indexOf(id) - 0.5) * (breadth + gap.partner)
-  const at = (port: Port) => port.place.at + offset(port)
-  untangle(rows, trunks, at)
-
-  // Children to the middle of their parents, then parents to their children.
-  const pull = (r: number, row: Place[] | undefined, toChildren: boolean) => {
-    const wishes = new Map<Place, number[]>()
-    const wish = (port: Port, value: number) => {
-      const others = wishes.get(port.place) ?? []
-      wishes.set(port.place, [...others, value - offset(port)])
-    }
-    for (const { from, to } of trunks[r]!) {
-      const ends = to.map(at)
-      if (toChildren) wish(from, (Math.min(...ends) + Math.max(...ends)) / 2)
-      else for (const port of to) wish(port, at(from))
-    }
-    settle(row ?? [], wishes, gap.person)
-  }
-  for (let round = 0; round < 60; round++) {
-    rows.forEach((_, r) => pull(r, rows[r + 1], false))
-    for (let r = rows.length - 1; r >= 0; r--) pull(r, rows[r], true)
-  }
-  // An only child without children of its own goes straight below.
-  for (const { from, to } of trunks.flat()) {
-    const [port] = to
-    if (to.length > 1 || near(port!.place, children).length > 0) continue
-    const row = rows[port!.place.row]!
-    settle(
-      row,
-      new Map([[port!.place, [at(from) - offset(port!)]]]),
-      gap.person
-    )
-  }
-
-  // Lines that would lie on each other get their own lanes.
-  const starts = [0]
-  trunks.forEach((list, r) => {
-    const spans = list.map((trunk) => {
-      const ends = [trunk.from, ...trunk.to].map(at)
-      return { trunk, low: Math.min(...ends), high: Math.max(...ends) }
-    })
-    spans.sort((a, b) => a.low - b.low)
-    spans.forEach(({ trunk, low }, i) => {
-      const used = spans
-        .slice(0, i)
-        .filter(({ high }) => high + 12 > low)
-        .map(({ trunk }) => trunk.lane)
-      while (used.includes(trunk.lane)) trunk.lane++
-    })
-    const extra = Math.max(0, ...list.map(({ lane }) => lane)) * gap.lane
-    starts.push(starts[r]! + depth + gap.level + extra)
-  })
-
-  const point = (along: number, across: number) =>
-    sideways ? { x: across, y: along } : { x: along, y: across }
-  const center = (id: string) => {
-    const place = placeOf.get(id)!
-    return point(at({ place, id }), starts[place.row]! + depth / 2)
-  }
-  /** The points of every line, and those from each parent to its start. */
-  const ways = new Map<string, { points: Point[]; joins: [string, Point][] }>()
-  for (const { id, parents, child, way } of lines) {
-    const { from } = way[0]!
-    const start = point(at(from), starts[from.place.row]! + depth / 2)
-    const points = way.flatMap(({ from, lane }, i) => {
-      const next = way[i + 1]?.from ?? { place: placeOf.get(child)!, id: child }
-      const bar =
-        starts[from.place.row]! + depth + gap.level / 2 + lane * gap.lane
-      return [point(at(from), bar), point(at(next), bar)]
-    })
-    ways.set(id, {
-      points: [start, ...points, center(child)],
-      joins: parents.map((id) => [id, center(id)])
-    })
-  }
-  const couples = places.filter(({ people }) => people.length === 2)
-  for (const { people } of couples)
-    ways.set(people.join('+'), { points: people.map(center), joins: [] })
-
-  const layout: GraphLayout<Person> = {
-    name: 'family-tree',
-    run: ({ nodes }) => ({
-      positions: nodes.map(({ id, key }) => ({
-        id,
-        key,
-        position: center(String(id))
-      })),
-      bounds: null
-    })
-  }
-  const top = rows[0]?.map(({ at }) => at) ?? [0]
-  return {
-    card,
-    layout,
-    lines,
-    ways,
-    rowOf: (id: string) => placeOf.get(id)!.row,
-    start: {
-      zoom: 1,
-      // A bit further down, so that the button covers nobody.
-      center: point((top[0]! + top.at(-1)!) / 2 + 40, depth + gap.level / 2)
-    },
-    graph: {
-      nodes: [...byId.values()].map((person) => ({
-        id: person.id,
-        label: [person.name, years(person)].filter(Boolean).join(', '),
-        data: person,
-        attributes: { [GRAPHORA_NODE_SIZE_ATTRIBUTE]: card }
-      })),
-      edges: [
-        ...lines.map(({ id, parents: [source], child: target }) => ({
-          id,
-          source: source!,
-          target
-        })),
-        ...couples.map(({ people: [source, target] }) => ({
-          id: `${source}+${target}`,
-          source: source!,
-          target: target!
-        }))
-      ]
-    }
-  }
-}
-
-/** Swaps neighbors and partners as long as fewer lines cross. */
-function untangle(
-  rows: Place[][],
-  trunks: Trunk[][],
-  at: (port: Port) => number
-) {
-  const crossings = () => {
-    for (const row of rows) settle(row, new Map(row.map((p) => [p, [0]])), 1)
-    let count = 0
-    for (const list of trunks) {
-      const all = list.flatMap(({ from, to }) =>
-        to.map((port) => [at(from), at(port)] as const)
-      )
-      for (const [a, b] of all)
-        for (const [c, d] of all) if (a < c && b > d) count++
-    }
-    return count
-  }
-  let best = crossings()
-  const attempt = (change: () => void) => {
-    change()
-    const count = crossings()
-    if (count < best) best = count
-    else change()
-  }
-  for (let before = Infinity; best > 0 && best < before;) {
-    before = best
-    for (const row of rows)
-      row.forEach((place, i) => {
-        attempt(() => place.people.reverse())
-        if (i > 0) attempt(() => row.splice(i - 1, 2, row[i]!, row[i - 1]!))
-      })
-  }
-  crossings()
-}
-
-/** Moves a row close to its wishes, in the same order and without overlap. */
-function settle(row: Place[], wishes: Map<Place, number[]>, gap: number) {
-  const goals = row.map((place) => {
-    const wish = wishes.get(place)
-    return wish ? wish.reduce((a, b) => a + b) / wish.length : place.at
-  })
-  const space = (i: number) => (row[i - 1]!.size + row[i]!.size) / 2 + gap
-  const right = [...goals]
-  for (let i = 1; i < row.length; i++)
-    right[i] = Math.max(goals[i]!, right[i - 1]! + space(i))
-  const left = [...goals]
-  for (let i = row.length - 1; i > 0; i--)
-    left[i - 1] = Math.min(goals[i - 1]!, left[i]! - space(i))
-  // The middle between moving everybody right and moving everybody left.
-  row.forEach((place, i) => (place.at = (left[i]! + right[i]!) / 2))
-}
-
 function createLook(
   mode: 'light' | 'dark',
-  { card, ways, rowOf }: ReturnType<typeof arrange>
+  card: { width: number; height: number },
+  generation: ReadonlyMap<string, number>
 ) {
   const colors = LOOK[mode]
   const { theme } = createAtlasTheme(mode)
@@ -495,7 +267,7 @@ function createLook(
       const { generations } = colors
       context.fillStyle = quiet
         ? colors.quiet.text
-        : generations[rowOf(String(node.id)) % generations.length]!
+        : generations[generation.get(String(node.id))! % generations.length]!
       context.globalAlpha *= 0.16
       context.beginPath()
       context.arc(avatar, 0, radius, 0, Math.PI * 2)
@@ -517,49 +289,6 @@ function createLook(
     hitTest: () => true
   }
 
-  /** The parts of a line in screen pixels. */
-  const partsOf = ({
-    edge: { id },
-    snapshot: { viewport, interaction }
-  }: CanvasEdgeVisualContext<Person>) => {
-    const { highlightedNodeIds = [], highlightedEdgeIds = [] } = interaction
-    const { points, joins } = ways.get(String(id)) ?? { points: [], joins: [] }
-    const lit = highlightedEdgeIds.includes(id)
-    const parts = [points]
-    // Highlights the line between partners from the relative's side only.
-    for (const [parent, from] of joins)
-      if (lit && highlightedNodeIds.includes(parent))
-        parts.push([from, points[0]!])
-    const screen = ({ x, y }: Point) => ({
-      x: (x - viewport.center.x) * viewport.zoom + viewport.width / 2,
-      y: (y - viewport.center.y) * viewport.zoom + viewport.height / 2
-    })
-    return { lit, parts: parts.map((part) => part.map(screen)) }
-  }
-  const line: CanvasEdgeVisual<Person> = {
-    // The whole view, because a line can be longer than its two ends.
-    bounds: ({ snapshot: { viewport } }) => ({
-      minX: 0,
-      minY: 0,
-      maxX: viewport.width,
-      maxY: viewport.height
-    }),
-    draw(context, visual) {
-      const { lit, parts } = partsOf(visual)
-      // Keeps the shared part of a highlighted line on top of the others.
-      if (!lit) context.globalCompositeOperation = 'destination-over'
-      context.lineWidth = visual.edge.style.strokeWidth
-      context.lineJoin = 'round'
-      context.beginPath()
-      for (const part of parts)
-        part.forEach(({ x, y }, i) =>
-          i === 0 ? context.moveTo(x, y) : context.lineTo(x, y)
-        )
-      context.stroke()
-    },
-    // Lines only connect. They are not selected.
-    hitTest: () => false
-  }
   const node = {
     shape: 'rounded-rect' as const,
     fill: colors.card,
@@ -591,17 +320,31 @@ function createLook(
   }
 }
 
+const line: CanvasEdgeVisual<Person, Link> = {
+  ...createCanvasEdgeStrokeVisual<Person, Link>(8, (context, visual) => {
+    const { edge, geometry, snapshot } = visual
+    // Keeps the shared part of a highlighted line on top of the others.
+    if (!snapshot.interaction.highlightedEdgeIds.includes(edge.id))
+      context.globalCompositeOperation = 'destination-over'
+    context.lineWidth = edge.style.strokeWidth
+    context.beginPath()
+    traceEdgePath(context, geometry)
+    context.stroke()
+  }),
+  // Lines only connect. They are not selected.
+  hitTest: () => false
+}
+
 /** Says in words who somebody is. */
 function describe(id: string, family: Family, above: number, below: number) {
-  const { byId, partner, parents, children } = family
+  const { byId, partners, parents, children } = family
   const person = byId.get(id)!
-  const other = byId.get(partner.get(id) ?? '')
-  const isCouple = person.partnerId === other?.id || other?.partnerId === id
+  const others = partners.get(id)?.map((id) => byId.get(id)!.name)
   const from = parents.get(id)?.map((id) => byId.get(id)!.name)
   const facts = [
     years(person),
     from && `child of ${from.join(' and ')}`,
-    other && isCouple && `partner of ${other.name}`,
+    others && `partner of ${others.join(' and ')}`,
     count(children.get(id)?.length ?? 0, 'child', 'children')
   ]
   return `${person.name}: ${facts.filter(Boolean).join(', ')}. Highlighted: ${count(above, 'ancestor')} and ${count(below, 'descendant')}.`
