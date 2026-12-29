@@ -141,6 +141,7 @@ export {
   resolveRenderTheme
 } from './styles.js'
 export {
+  DEFAULT_VIEWPORT_STATE,
   createViewport,
   createViewportConstraints,
   constrainViewportToBounds,
@@ -162,8 +163,18 @@ export {
 export { freezeRenderSnapshot } from './immutable-snapshot.js'
 export { createHtmlNodeLayer } from './html-nodes.js'
 export { createEdgeOverlayLayer } from './edge-overlays.js'
-export { placeRenderLabels } from './label-placement.js'
-export { MAX_STROKE_DASH_ENTRIES } from './edge-decorations.js'
+export { pickRenderLabel } from './label-picking.js'
+export {
+  pathAnchorCandidates,
+  placeRenderLabels,
+  samplePath
+} from './label-placement.js'
+export {
+  MAX_STROKE_DASH_ENTRIES,
+  strokedEdgeGeometry,
+  trimsEdgeStroke
+} from './edge-decorations.js'
+export { HALO_OPACITY } from './item-painter.js'
 export { resolveDisplayDetail } from './display-detail.js'
 export { parseGraphAnnotations } from './annotations.js'
 export type { GraphPickFilter } from './contract.js'

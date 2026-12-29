@@ -5,8 +5,8 @@
  * root entry. esbuild and the Angular CLI put every module that the first chunk
  * can reach into that chunk, so an import of the root entry would also pull in
  * the force layout and the obstacle router, which load on demand. Keep this
- * file free of imports that lead to them. Everything here is also exported from
- * the root entry.
+ * file free of imports that lead to them. Almost everything here is also exported
+ * from the root entry.
  *
  * @packageDocumentation
  * @internal

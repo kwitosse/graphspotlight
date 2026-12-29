@@ -1,14 +1,16 @@
 import type { GraphId, Point } from '@graphspotlight/core'
+import type {
+  CustomGraphLayout,
+  CustomLayoutResult,
+  LayoutEdgeRoute,
+  LayoutInput,
+  LayoutPadding,
+  LayoutRunContext
+} from '@graphspotlight/layouts'
 import {
   isRightAngledPicture,
-  rerouteEdges,
-  type CustomGraphLayout,
-  type CustomLayoutResult,
-  type LayoutEdgeRoute,
-  type LayoutInput,
-  type LayoutPadding,
-  type LayoutRunContext
-} from '@graphspotlight/layouts'
+  rerouteEdges
+} from '@graphspotlight/layouts/internal'
 import { resolveObstacleRouterOptions } from '@graphspotlight/layouts/runtime'
 
 import { visibleNodeKeys } from './engine-camera.js'

@@ -20,6 +20,7 @@
       "@graphspotlight/renderer": ["packages/renderer/src/index.ts"],
       "@graphspotlight/layouts": ["packages/layouts/src/index.ts"],
       "@graphspotlight/layouts/browser": ["packages/layouts/src/browser.ts"],
+      "@graphspotlight/layouts/internal": ["packages/layouts/src/internal.ts"],
       "@graphspotlight/layouts/runtime": ["packages/layouts/src/runtime.ts"],
       "@graphspotlight/interactions": ["packages/interactions/src/index.ts"],
       "@graphspotlight/react": ["packages/react/src/index.ts"],

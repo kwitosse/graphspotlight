@@ -1130,11 +1130,6 @@ function createGraphInputController<N, E>(host: GraphInputHost<N, E>, renderer: 
     pick(point: Readonly<Point>): PickResult<N, E> | null;
 }, options?: GraphInputControllerOptions<N, E>): GraphInputController;
 
-// createGraphInputEvents
-function createGraphInputEvents<N, E>(host: {
-    getViewport(): ViewportState;
-}, listeners: GraphInputEventListeners<N, E>): Required<Pick<GraphInputControllerOptions<N, E>, 'onClick' | 'onDrag' | 'onDragEnd' | 'onDragStart' | 'onHoverChange'>>;
-
 // createGraphInputModes
 function createGraphInputModes<Mode extends string = keyof typeof GRAPH_INPUT_MODES>(options?: GraphInputModesOptions<Mode>): GraphInputModes<Mode>;
 
@@ -1235,9 +1230,6 @@ function replaceHighlight(state: HighlightState, input: HighlightStateInput): Hi
 
 // replaceSelection
 function replaceSelection(state: SelectionState, input: SelectionStateInput): SelectionStateUpdate;
-
-// resolveGraphInputPolicy
-function resolveGraphInputPolicy(interactive: GraphInputPolicy | boolean | undefined): GraphInputPolicy;
 
 // resolveRegionSelectionPolicy
 function resolveRegionSelectionPolicy(input?: RegionSelectionPolicy): ResolvedRegionSelectionPolicy;

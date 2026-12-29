@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:48effefff8364be7bdfce4df1b351e082b7f18dbe26d4de15bb23e15dd5fa45f",
+    "revision": "sha256:d6fe52131c7b742c810133b1a81231ac38ddb01b630a7e62658374b02267c61f",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -160,7 +160,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: CPU graph layouts and browser worker adapters",
       "manifestPath": "packages/layouts/package.json",
-      "manifestSha256": "7e27dd3f66f89e81ebf3b295cd07dfa7896432527e7869c16f58c83a566bec39"
+      "manifestSha256": "78021b890e2931e03a4346eef0acd81839cb76650d8db3fac81da9a72831b248"
     },
     {
       "name": "@graphspotlight/react",

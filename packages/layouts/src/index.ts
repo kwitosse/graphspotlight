@@ -282,8 +282,6 @@ export type {
 
 export type { SharedLine, SharedLines } from './shared-lines.js'
 export { ObstacleRouter, createObstacleRouter } from './obstacle-router.js'
-export { isRightAngledPicture, rerouteEdges } from './reroute.js'
-export { resolveObstacleRouterOptions } from './obstacle-router-options.js'
 export type {
   ObstaclePortSide,
   ObstaclePortSides,

@@ -1,10 +1,8 @@
 import {
-  HALO_OPACITY,
   nodeBodyExtent,
   paintedNodeShape,
   resolveEdgeGeometries,
   resolveEdgeMarkerGeometries,
-  strokedEdgeGeometry,
   traceEdgePath,
   type EdgeMarkerGeometry,
   type EdgePathGeometry,
@@ -13,6 +11,10 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import {
+  HALO_OPACITY,
+  strokedEdgeGeometry
+} from '@graphspotlight/renderer/internal'
 import { DEFAULT_MIN_NODE_SIZE } from '@graphspotlight/renderer/internal'
 
 import type { ColorResolver, RgbaColor } from './color.js'

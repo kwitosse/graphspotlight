@@ -131,6 +131,10 @@ export default defineConfig({
         './packages/layouts/src/browser.ts',
         import.meta.url
       ).pathname,
+      '@graphspotlight/layouts/internal': new URL(
+        './packages/layouts/src/internal.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/layouts/runtime': new URL(
         './packages/layouts/src/runtime.ts',
         import.meta.url

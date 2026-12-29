@@ -161,7 +161,6 @@ export type {
 
 export {
   DEFAULT_VIEWPORT_PADDING,
-  DEFAULT_VIEWPORT_STATE,
   clampViewportZoom,
   clampZoom,
   createViewport,
@@ -206,8 +205,6 @@ export {
   isBuiltInNodeShape,
   isBuiltInEdgeShape
 } from './node-shapes.js'
-export { strokedEdgeGeometry, trimsEdgeStroke } from './edge-decorations.js'
-export { HALO_OPACITY } from './item-painter.js'
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 export {
   createFjordTheme,
@@ -346,10 +343,8 @@ export type {
 } from './custom-visuals.js'
 
 export {
-  pathAnchorCandidates,
   pathAnchorOnPathCandidates,
-  placeRenderLabels,
-  samplePath
+  placeRenderLabels
 } from './label-placement.js'
 export {
   normalizeEdgeCrossingOptions,
@@ -386,7 +381,6 @@ export type {
 } from './edge-decorations.js'
 export type { NodeBadge, NodeBadgePosition, NodeLabelFit } from './contract.js'
 export type { EdgeMarkerShape, ResolvedEdgeMarkerStyle } from './contract.js'
-export { pickRenderLabel } from './label-picking.js'
 export type { LabelHit, LabelPickResult } from './contract.js'
 export type {
   LabelTextMetrics,

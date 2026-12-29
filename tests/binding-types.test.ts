@@ -30,6 +30,9 @@ function check(source: string): string[] {
       '@graphspotlight/renderer/internal': [
         `${root}packages/renderer/src/internal`
       ],
+      '@graphspotlight/layouts/internal': [
+        `${root}packages/layouts/src/internal`
+      ],
       '@graphspotlight/layouts/runtime': [
         `${root}packages/layouts/src/runtime`
       ],
