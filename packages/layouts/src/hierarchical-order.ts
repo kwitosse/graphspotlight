@@ -1,6 +1,11 @@
 import type { graphlib } from '@dagrejs/dagre'
 
-import { findOrder } from './hierarchical-crossings.js'
+import {
+  findGroupOrder,
+  findOrder,
+  type Layers
+} from './hierarchical-crossings.js'
+import type { OrderTree } from './hierarchical-group-order.js'
 import {
   keepPairs,
   neighbors,
@@ -9,6 +14,12 @@ import {
 } from './hierarchical-rules.js'
 import { isDue, type Work } from './slices.js'
 
+/**
+ * Up to so many nodes and bends, open groups take part in the search. In larger
+ * graphs, more edges would run through foreign groups than with groups that are
+ * put in order after their nodes.
+ */
+const MAX_GROUPED = 3_500
 /** Edge visits that the search may take. This bounds its time on any device. */
 const MAX_WORK = 300_000
 /** Different starts, apart from the order of the input. */
@@ -50,14 +61,19 @@ interface Candidate {
  *
  * With `isPinned`, only those nodes keep their order, also against the rules.
  * For all others, `previousPlace` is just where the search starts.
+ *
+ * With `tree`, open groups take part in the search, unless there are rules or
+ * known places, or the graph is large. Returns whether they did. `order` then is one order for the
+ * nodes of all ranks.
  */
 export function* orderRanks(
   graph: graphlib.Graph,
   inputIndex: (key: string) => number | undefined,
   previousPlace?: (key: string) => number | undefined,
   rules?: OrderRules,
-  isPinned?: (key: string) => boolean
-): Work {
+  isPinned?: (key: string) => boolean,
+  tree?: OrderTree
+): Work<boolean> {
   const keys: readonly string[] = graph.nodes()
   const indexes = new Map(keys.map((key, index) => [key, index]))
   const count = keys.length
@@ -144,21 +160,33 @@ export function* orderRanks(
       pairs[at].push(...neighbors(rank.filter((node) => kept[node])))
     })
     write(yield* settle(yield* improve(ranks, false)))
-    return
+    return false
   }
   const isFree = beside === undefined && fixed.size === 0
+  const layers = (): Layers => ({
+    count,
+    rankCount,
+    rankOf,
+    isPlace: keys.map((key) => graph.node(key).edgeObj !== undefined),
+    edges,
+    wanted
+  })
+  if (isFree && tree && count <= MAX_GROUPED) {
+    const found = yield* findGroupOrder(layers(), tree)
+    if (isDue()) yield
+    const ranks = Array.from({ length: rankCount }, (): number[] => [])
+    for (const node of [...inputOrder].sort((a, b) => found[a] - found[b]))
+      ranks[rankOf[node]].push(node)
+    const turned = ranks.map((rank) => [...rank].reverse())
+    const side = countTurned(turned) < countTurned(ranks) ? -1 : 1
+    keys.forEach((key, index) => (graph.node(key).order = side * found[index]))
+    return true
+  }
   const first = firstOrder(inputOrder)
   if (isDue()) yield
   let best = yield* improve(first, false, isFree ? FIRST_SWEEPS : MAX_SWEEPS)
   if (isFree && best.crossings > 0) {
-    const ranks = yield* findOrder({
-      count,
-      rankCount,
-      rankOf,
-      isPlace: keys.map((key) => graph.node(key).edgeObj !== undefined),
-      edges,
-      wanted
-    })
+    const ranks = yield* findOrder(layers())
     if (isDue()) yield
     remember(ranks)
     const crossings = countCrossings(ranks)
@@ -198,6 +226,7 @@ export function* orderRanks(
     chosen = settled
   }
   write(chosen)
+  return false
 
   function write(ranks: readonly (readonly number[])[]): void {
     for (const rank of ranks)
