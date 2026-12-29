@@ -410,6 +410,16 @@ function largeGraphTools(): LargeGraphTools | undefined;
 // loadLargeGraphTools
 function loadLargeGraphTools(): Promise<void>;
 
+// markerTriangles @hidden
+function markerTriangles(marker: Readonly<{
+    filled: boolean;
+    lines: readonly Readonly<{
+        closed: boolean;
+        points: readonly Point[];
+    }>[];
+    strokeWidth: number;
+}>): number[];
+
 // mergeInteractionRenderState
 function mergeInteractionRenderState(input?: InteractionRenderStateInput): InteractionRenderState;
 
@@ -671,6 +681,12 @@ class NodeImages {
     release(): void;
     destroy(): void;
 }
+
+// Point
+type Point = Readonly<{
+    x: number;
+    y: number;
+}>;
 
 // PolygonShape
 type PolygonShape = 'hexagon' | 'octagon' | 'pentagon' | 'triangle';

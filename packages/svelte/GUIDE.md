@@ -307,6 +307,10 @@ const styleRules: GraphStyleRules<Service, Call> = {
 Arrowheads grow with the line, up to 24 pixels. Return `arrow: { size: 8 }` with
 the width to keep them all the same size.
 
+For crow's feet, UML relations and arrowheads of your own, return a
+[`startMarker` or `endMarker`](https://graphspotlight.dev/docs/concepts/styling.html#choose-arrowheads), for example
+`endMarker: { shape: 'crow-zero-or-many' }`.
+
 Nodes and edges can share one `styleRules` object.
 
 ### Open a detail panel on click
