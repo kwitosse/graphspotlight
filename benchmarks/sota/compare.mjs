@@ -13,7 +13,10 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * Values that may grow by more than that, up to this number, because the growth
  * was worth it. Say why, and remove the line once it is part of the base.
  */
-const ACCEPTED = {}
+const ACCEPTED = {
+  // Map edges follow routes with up to a million points (#760).
+  'size · download · graphspotlight · package adapter-maplibre': 58
+}
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
   ms: 1.5,
