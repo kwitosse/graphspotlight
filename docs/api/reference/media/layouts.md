@@ -573,6 +573,33 @@ too. The default `'direct'` draws a straight line where no node is in the way.
 If your graph has no main direction, see
 [right angles without a direction](#right-angles-without-a-direction).
 
+### One line for several edges
+
+Right-angled edges to the same node already share the last stretch. With
+`sharedLines`, they join earlier and run along one line through several layers:
+
+```ts
+const layout = createHierarchicalLayout({ sharedLines: 'target' })
+```
+
+`'target'` joins edges that end at the same node, `'source'` keeps edges together
+that start at the same node, and `'both'` does both. A list gives a node several
+lines, each with its own place at the node:
+
+```ts
+const layout = createHierarchicalLayout({
+  sharedLines: [
+    { end: 'target', edges: ['read-1', 'read-2'] },
+    { end: 'target', edges: ['write-1', 'write-2'] }
+  ]
+})
+```
+
+The option turns on right angles. Every edge keeps a part of its own, where hover
+and click find it. Of parallel edges between the same two nodes, only the first one
+joins. An edge does not make a long detour for a shared line. For nodes that you
+place yourself, [the router has the same option](../concepts/obstacle-routing.md#one-line-for-several-edges).
+
 ### Edge labels
 
 Labeled edges get enough room between the levels, so that a label does not lie on
