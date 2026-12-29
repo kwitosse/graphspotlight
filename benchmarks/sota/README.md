@@ -9,7 +9,7 @@ node benchmarks/sota/run.mjs
 ```
 
 It writes `results/latest.json` (raw data) and `results/latest.md` (report). The
-full run takes about an hour, `--quick` about a minute. `--areas core,layout`
+full run takes about two hours, `--quick` about a minute. `--areas core,layout`
 limits the areas and `--own` skips the other libraries. `--shard 1/3` runs one
 of three parts, which pull requests measure on three computers at once.
 
@@ -32,26 +32,27 @@ because the numbers may no longer support them.
 
 ## What is measured
 
-| Area             | Cases                                                        | Compared with                                                        |
-| ---------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `core`           | Load and change 100 to 1,000,000 nodes, memory               | graphology                                                           |
-| `layout-layered` | Time and quality of hierarchies                              | ELK, dagre, Graphviz `dot`                                           |
-| `layout-grouped` | Hierarchies with open groups, and edges through other groups | ELK, Graphviz clusters                                               |
-| `layout-tree`    | Time and quality of trees                                    | ELK, dagre                                                           |
-| `layout-force`   | Time and quality of organic layouts                          | graphology ForceAtlas2, d3-force, Cytoscape.js, G6, Graphviz `neato` |
-| `routing`        | Edges around nodes, at first, again and after a drag         | Straight edges, and ELK around its own nodes                         |
-| `stability`      | 100 small changes: movement, quality against a fresh start   | The own fresh layout                                                 |
-| `analysis`       | Time and correctness                                         | graphology                                                           |
-| `browser`        | First image, pan, zoom, hover, drag, idle work               | Sigma.js, Cytoscape.js, G6                                           |
-| `browser-labels` | The same with names, and 10,000 names in one view            | None                                                                 |
-| `input`          | Mouse, touch and keys: script and delay until the frame      | None                                                                 |
-| `labels`         | Labels that cover each other or vanish while zooming in      | None offers the boxes                                                |
-| `updates`        | One changed node or 5 new ones per frame                     | The same change through the props of React and Vue                   |
-| `cards`          | 1,000 React components as nodes: pan, zoom, change one       | None                                                                 |
-| `live-data`      | 50 new nodes per second for one minute                       | The same through the props of React and Vue                          |
-| `navigation`     | Five tasks in a large graph: what people do and wait for     | None                                                                 |
-| `leak`           | Memory after 100 times create and destroy                    | None                                                                 |
-| `size`           | Download                                                     | See `../library-comparison`                                          |
+| Area             | Cases                                                        | Compared with                                                                                                  |
+| ---------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `core`           | Load and change 100 to 1,000,000 nodes, memory               | graphology                                                                                                     |
+| `layout-layered` | Time and quality of hierarchies                              | ELK, dagre, Graphviz `dot`                                                                                     |
+| `layout-grouped` | Hierarchies with open groups, and edges through other groups | ELK, Graphviz clusters                                                                                         |
+| `layout-tree`    | Time and quality of trees                                    | ELK, dagre                                                                                                     |
+| `layout-force`   | Time and quality of organic layouts                          | graphology ForceAtlas2, d3-force, Cytoscape.js `cose` and fCoSE, G6, Graphviz `neato` and `sfdp`, ELK `stress` |
+| `routing`        | Edges around nodes, at first, again and after a drag         | Straight edges, and ELK around its own nodes                                                                   |
+| `stability`      | 100 small changes: movement, quality against a fresh start   | The own fresh layout                                                                                           |
+| `analysis`       | Time and correctness                                         | graphology                                                                                                     |
+| `browser`        | First image, pan, zoom, hover, drag, idle work               | Sigma.js, Cytoscape.js, G6, React Flow, vis-network, force-graph, cosmos.gl                                    |
+| `browser-labels` | The same with names, and 10,000 names in one view            | None                                                                                                           |
+| `input`          | Mouse, touch and keys: script and delay until the frame      | None                                                                                                           |
+| `labels`         | Labels that cover each other or vanish while zooming in      | None offers the boxes                                                                                          |
+| `updates`        | One changed node or 5 new ones per frame                     | The same change through the props of React and Vue, and the libraries of `browser` without cosmos.gl           |
+| `cards`          | 1,000 React components as nodes: pan, zoom, change one       | React Flow                                                                                                     |
+| `memory`         | After loading 1,000 and 5,000 nodes                          | The libraries of `browser`                                                                                     |
+| `live-data`      | 50 new nodes per second for one minute                       | The same through the props of React and Vue                                                                    |
+| `navigation`     | Five tasks in a large graph: what people do and wait for     | None                                                                                                           |
+| `leak`           | Memory after 100 times create and destroy                    | None                                                                                                           |
+| `size`           | Download                                                     | See `../library-comparison`                                                                                    |
 
 Graphs come from `graphs.mjs` with a fixed seed: trees, layered graphs,
 scale-free, grid, dense, clustered, steps in groups and many components. The four real graphs are
@@ -78,6 +79,12 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
   `graphspotlight-react` and `graphspotlight-vue` pass a new graph as a prop, in
   which all other items are the same objects. A change that costs more than twice
   as much through a prop is a fault.
+- `memory` counts JavaScript objects, elements of the page and arrays. "heap" is
+  only the first of them.
+- All libraries of `browser` show the same picture. React Flow gets its nodes as
+  props and is without `hover`, because it marks nodes with CSS alone. vis-network,
+  force-graph and cosmos.gl run without their simulation. react-force-graph draws
+  with force-graph.
 - `live-data` moves the pointer all the time. "Memory per new node" contains the
   data of the app. "Moved nodes" counts those of the first 5,000 that did not
   keep their place, checked every second. "Pointer delay" contains painting, so it

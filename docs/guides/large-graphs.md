@@ -124,6 +124,35 @@ For groups of your own, set `showAmount: true` on each
 [group](../concepts/nested-groups.md#show-how-much-a-closed-group-holds) to get
 the same sizes and widths.
 
+## Choose a layout for the size
+
+These times are from one run each in Node.js on a cloud computer with four
+cores, with generated graphs of 1.5 edges per node. Your graph and computer will
+differ, so use them to compare the layouts with each other.
+
+| Layout                                  | 5,000 nodes | 20,000 nodes | 100,000 nodes |
+| --------------------------------------- | ----------: | -----------: | ------------: |
+| Automatic layout, without a layout prop |       0.4 s |          1 s |           3 s |
+| `createForceLayout`                     |         3 s |          1 s |           4 s |
+| `createForceAtlasLayout`                |       0.7 s |        1.2 s |           6 s |
+| `createStressLayout`                    |       0.3 s |        1.8 s |          14 s |
+| `createHierarchicalLayout`              |       1.8 s |          7 s |             – |
+
+- **A network without a direction.** Keep the automatic layout. It is the fastest
+  one with room for labels. `createForceAtlasLayout` shows clusters more clearly.
+- **Steps, dependencies or a supply chain.** `createHierarchicalLayout` works up
+  to about 20,000 nodes. Few people can read such a picture, so first
+  [group nodes](#start-with-an-overview) or [filter](./common-tasks.md#filter-nodes).
+- **More than 20,000 nodes with a direction.** Use the automatic layout and show
+  the direction with arrows, or open one part at a time as a hierarchy.
+- **Trees.** `createTreeLayout` and `createRadialLayout` take up to 10,000 nodes,
+  or [20,000 when you raise their limit](../concepts/structural-layouts.md).
+
+All of them except `createForceLayout` pause every few milliseconds, so the page
+keeps reacting. [`GraphLoading`](./explore.md#show-that-a-large-graph-is-on-its-way)
+shows that they run, and can offer a button for the faster automatic layout. Run
+`createForceLayout` in a worker, as shown next.
+
 ## Run the force layout in a worker
 
 A force layout for many nodes takes time and blocks the page while it runs. The

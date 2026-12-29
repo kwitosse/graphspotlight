@@ -97,6 +97,7 @@ export function flatten({ area, name, options, result }) {
       else {
         push('first image', result.firstMs.median, 'ms')
         push('heap', result.heapMB, 'MB')
+        if (area === 'memory') push('memory', result.memoryMB, 'MB')
         for (const [action, values] of Object.entries(result.actions)) {
           push(`${action} script`, values.scriptMs, 'ms')
           push(`${action} frame p95`, values.frameMs?.p95, 'ms')

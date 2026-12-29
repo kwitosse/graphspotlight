@@ -321,6 +321,9 @@ describe('attachGraphLoading', () => {
     expect(isShown()).toBe(false)
     await settle(80)
     expect(isShown()).toBe(true)
+    // All nodes would lie on one point below the text.
+    const canvas = host.querySelector('canvas')!
+    expect(canvas.style.visibility).toBe('hidden')
     expect(element.getAttribute('role')).toBe('status')
     expect(element.textContent).toBe('Arranging the graph')
     loading.update({ labels: { loading: 'Ordne an' } })
@@ -329,6 +332,7 @@ describe('attachGraphLoading', () => {
     await run
     await settle(80)
     expect(isShown()).toBe(false)
+    expect(canvas.style.visibility).toBe('')
     expect(element.textContent).toBe('')
 
     // Later layouts change a picture that is already there.
@@ -363,6 +367,50 @@ describe('attachGraphLoading', () => {
     expect(element.style.visibility).toBe('hidden')
     loading()
     expect(element.outerHTML).toBe('<div>Please wait</div>')
+    engine.destroy()
+  })
+
+  it('offers a faster layout when the chosen one takes long', async () => {
+    const engine = createGraphEngine({
+      graph: unplaced,
+      renderer: new CanvasGraphRenderer()
+    })
+    engine.mount(host)
+    const element = document.createElement('div')
+    host.append(element)
+    const loading = attachGraphLoading(element, engine, {
+      delayMs: 0,
+      cancelAfterMs: 50
+    })
+    const button = () => element.querySelector('button')
+    const { layout, finish } = slowLayout()
+    const run = engine.startLayout(layout).finished
+    const stopped = expect(run).rejects.toThrow('cancelled')
+    await settle(20)
+    expect(button()).toBeNull()
+    await settle(80)
+    expect(button()!.textContent).toBe('Use a faster layout')
+    loading.update({ cancelAfterMs: 50, labels: { cancel: 'Schneller' } })
+    expect(button()!.textContent).toBe('Schneller')
+    button()!.click()
+    await stopped
+    // The automatic layout has no button, and the slow one changes nothing.
+    expect(button()).toBeNull()
+    finish()
+    const places = () =>
+      engine.viewSnapshot().nodes.map(({ position }) => position)
+    await vi.waitFor(() => expect(places()).not.toContain(null), 8_000)
+    expect(places()).not.toContainEqual({ x: 50, y: 0 })
+
+    engine.loadGraph(unplaced)
+    const next = slowLayout()
+    const again = engine.startLayout(next.layout).finished
+    loading.update({ delayMs: 0 })
+    await settle(80)
+    expect(button()).toBeNull()
+    next.finish()
+    await again
+    loading()
     engine.destroy()
   })
 })
