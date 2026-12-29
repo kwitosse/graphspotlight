@@ -1040,7 +1040,8 @@ TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](https://graphspotlight.dev/docs/concepts/bitmap-export.html) for sizes and
-limits. To make the picture on a server, for an e-mail or a report, see
+limits. To save a moving graph, see [video export](https://graphspotlight.dev/docs/concepts/video-export.html). To make
+the picture on a server, for an e-mail or a report, see
 [pictures on a server](https://graphspotlight.dev/docs/guides/server-images.html).
 
 ### Offer a list for keyboard and screen reader users

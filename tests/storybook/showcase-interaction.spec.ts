@@ -155,6 +155,26 @@ test('a lens follows the mouse and lets clicks through', async ({ page }) => {
   await expect(lens).toHaveCount(0)
 })
 
+test('a run of the timeline becomes a video', async ({ page }) => {
+  await open(page, 'video--save-a-video')
+  await page.getByRole('button', { name: 'Record all years' }).click()
+  await expect(status(page)).toHaveText('Recording.')
+  // Five seconds of the timeline and one for its end.
+  await expect(status(page)).toHaveText(
+    /^Your (MP4|WEBM) video lasts [67] seconds and has \d+ by \d+ pixels\.$/,
+    { timeout: 20_000 }
+  )
+  const video = page.locator('video')
+  await expect
+    .poll(() =>
+      video.evaluate((element: HTMLVideoElement) => element.videoWidth)
+    )
+    .toBeGreaterThan(100)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^tram\.(mp4|webm)$/)
+})
+
 test('a grid lies behind the graph and nodes land on it', async ({ page }) => {
   const surface = await open(page, 'background-grid--place-on-a-grid')
   const grid = surface.locator('canvas[aria-hidden]').first()
