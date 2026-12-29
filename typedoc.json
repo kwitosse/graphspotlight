@@ -3,7 +3,8 @@
   "$schema": "https://typedoc.org/schema.json",
   "plugin": [
     "./scripts/typedoc-notices.mjs",
-    "./scripts/typedoc-neighbor-load-state.mjs"
+    "./scripts/typedoc-neighbor-load-state.mjs",
+    "./scripts/typedoc-foreign-properties.mjs"
   ],
   "name": "GraphSpotlight API",
   "entryPoints": [
@@ -41,6 +42,7 @@
   "excludePrivate": true,
   "excludeProtected": true,
   "excludeInternal": true,
+  "visibilityFilters": { "inherited": true },
   "includeVersion": false,
   "disableSources": true,
   "packageOptions": {

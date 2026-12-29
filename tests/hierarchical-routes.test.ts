@@ -185,6 +185,45 @@ describe('hierarchical layout edge routes', () => {
     }
   )
 
+  it('lets the edges of a node leave in different directions', () => {
+    let sum = 0
+    let count = 0
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const { snapshot, result, routes } = run(
+        graphOf(dependencies(100, 200, seed))
+      )
+      const centers = new Map(
+        result.positions.map((item) => [item.key, item.position])
+      )
+      const bends = new Map(
+        routes.map(({ key, points }) => [key, points.slice(1, -1)])
+      )
+      const angles = new Map<string, number[]>()
+      const add = (key: string, to: Point) => {
+        const from = centers.get(key)!
+        const angle = Math.atan2(to.y - from.y, to.x - from.x)
+        angles.set(key, [...(angles.get(key) ?? []), angle])
+      }
+      for (const { key, sourceKey, targetKey } of snapshot.edges) {
+        const between = bends.get(key) ?? []
+        add(sourceKey, between[0] ?? centers.get(targetKey)!)
+        add(targetKey, between.at(-1) ?? centers.get(sourceKey)!)
+      }
+      for (const list of angles.values()) {
+        if (list.length < 2) continue
+        list.sort((a, b) => a - b)
+        const least = Math.min(
+          list[0] + 2 * Math.PI - list.at(-1)!,
+          ...list.slice(1).map((angle, at) => angle - list[at])
+        )
+        // One is best: all edges of the node have the same room.
+        sum += (least * list.length) / (2 * Math.PI)
+        count += 1
+      }
+    }
+    expect(sum / count).toBeGreaterThan(0.28)
+  })
+
   it('also routes a graph without measurements around default nodes', () => {
     const laidOut = run(graphOf(dependencies(60, 40, 7)), {}, false)
     const circle = { width: 32, height: 32 }

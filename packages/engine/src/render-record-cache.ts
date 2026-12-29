@@ -71,13 +71,19 @@ class RecordCache<Item extends { readonly index: number }, Record> {
       : this.others.get(item)
   }
 
-  set(item: Item, entry: CachedRecord<Record>): void {
+  set(
+    item: Item,
+    record: Record,
+    look: RecordLook,
+    pinned = false,
+    measurement?: CachedRecord<Record>['measurement']
+  ): void {
     const { index } = item
-    const listed = this.listing && !entry.pinned && !entry.measurement
+    const listed = this.listing && !pinned && !measurement
     if (listed) {
-      this.records[index] = entry.record
-      this.looks[index] = entry.look
-    } else this.others.set(item, entry)
+      this.records[index] = record
+      this.looks[index] = look
+    } else this.others.set(item, { record, look, pinned, measurement })
     if (listed || this.items[index] === item)
       this.items[index] = listed ? item : undefined
   }
@@ -90,8 +96,28 @@ export class RenderRecordCache<N, E> {
   private size: RenderNode['size'] | undefined
 
   /** The same object as for the item before, if nothing differs. */
-  lookOf(...look: RecordLook): RecordLook {
-    return sameLook(this.look, look) ? this.look! : (this.look = look)
+  lookOf(
+    baseStyle: RecordLook[0],
+    interaction: InteractionRenderState,
+    interactionStyles: ResolvedInteractionStyleSet,
+    theme: ResolvedTheme,
+    denseStep: number
+  ): RecordLook {
+    const { look } = this
+    return look &&
+      look[0] === baseStyle &&
+      look[1] === interaction &&
+      look[2] === interactionStyles &&
+      look[3] === theme &&
+      look[4] === denseStep
+      ? look
+      : (this.look = [
+          baseStyle,
+          interaction,
+          interactionStyles,
+          theme,
+          denseStep
+        ])
   }
 
   /** The size of a round node, the same object as for the one before. */

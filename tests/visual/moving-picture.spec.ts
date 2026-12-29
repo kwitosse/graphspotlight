@@ -7,16 +7,21 @@ test.beforeAll(async () => {
   scripts = await Promise.all([bundle(), bundle('moving-page.ts')])
 })
 
-async function open(browser: Browser, x: number, zoom: number): Promise<Page> {
+async function open(
+  browser: Browser,
+  x: number,
+  zoom: number,
+  nodes?: number
+): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } })
   await page.setContent(
     '<style>body{margin:0}#graph{width:640px;height:480px}</style><div id="graph"></div>'
   )
   for (const content of scripts) await page.addScriptTag({ content })
-  await page.evaluate(([x, zoom]) => window.moving.open(x, zoom), [
-    x,
-    zoom
-  ] as const)
+  await page.evaluate(
+    ([x, zoom, nodes]) => window.moving.open(x, zoom, nodes),
+    [x, zoom, nodes] as const
+  )
   await page.waitForTimeout(400)
   return page
 }
@@ -93,3 +98,55 @@ test('names are sharp again after a zoom', async ({ browser }) => {
   ).toBeLessThan(0.002)
   await Promise.all([page.close(), still.close()])
 })
+
+test('a smaller graph moves as a picture only where painting is slow', async ({
+  browser
+}) => {
+  const page = await open(browser, 0, 1, 1_000)
+  // As sharp as at rest while there is time for it.
+  expect(
+    await page.evaluate(() => window.moving.paintsAt(12))
+  ).toBeGreaterThanOrEqual(19)
+  await page.waitForTimeout(400)
+  expect(await page.evaluate(() => window.moving.paintsAt(40))).toBeLessThan(12)
+  await page.close()
+})
+
+for (const [action, zoom, tolerance] of [
+  ['a pan', 1, 1],
+  // The gap to the node grows with the picture.
+  ['a zoom', 1.2, 8]
+] as const)
+  test(`reports the names of the picture where they are after ${action}`, async ({
+    browser
+  }) => {
+    const [page, still] = await Promise.all([
+      open(browser, 0, 1),
+      open(browser, 60, zoom)
+    ])
+    const expected = await still.evaluate(() => window.moving.names(10_000))
+    const moving = await page.evaluate(async (zoom) => {
+      for (let step = 1; step <= 6; step++) {
+        window.moving.move(step * 10, 1 + ((zoom - 1) * step) / 6)
+        await new Promise(requestAnimationFrame)
+      }
+      return window.moving.names(10_000)
+    }, zoom)
+    const pairs = moving.flatMap(({ text, bounds }) => {
+      const same = expected.find((name) => name.text === text)
+      return same ? [[bounds, same.bounds] as const] : []
+    })
+    // Which names win a place can differ at the border of the page.
+    expect(pairs.length).toBeGreaterThan(expected.length * 0.6)
+    for (const [a, b] of pairs) {
+      // At the border, only a page at rest moves names to where they fit.
+      if (a.left < 4 || a.right > 636) continue
+      expect(Math.abs((a.left + a.right - b.left - b.right) / 2)).toBeLessThan(
+        tolerance
+      )
+      expect(Math.abs((a.top + a.bottom - b.top - b.bottom) / 2)).toBeLessThan(
+        tolerance
+      )
+    }
+    await Promise.all([page.close(), still.close()])
+  })
