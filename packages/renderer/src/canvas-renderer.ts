@@ -2013,7 +2013,7 @@ export class SlimCanvasGraphRenderer<
           snapshot,
           node,
           center,
-          zoom,
+          custom?.replacesBody ? zoom : nodeZoom(node, zoom),
           custom === undefined
         )
       )

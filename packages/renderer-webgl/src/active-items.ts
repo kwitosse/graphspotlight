@@ -1,4 +1,4 @@
-import { NODE_INSTANCE_FLOATS } from './scene.js'
+import { NODE_INSTANCE_FLOATS, PART_CODE } from './scene.js'
 import {
   EDGE_INSTANCE_FLOATS,
   EDGE_KIND,
@@ -105,6 +105,12 @@ function covers(
     const now = skipped + at
     const same = (index: number) => look[now + index] === shown[at + index]
     const least = (index: number) => look[now + index] >= shown[at + index]
+    if (isNode && look[now + 4] & PART_CODE) {
+      // A badge can reach past the body, so nothing else hides it.
+      for (let index = 0; index < floats; index++)
+        if (!same(index)) return false
+      continue
+    }
     if (
       isNode
         ? !(
