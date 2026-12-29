@@ -381,6 +381,7 @@ interface EditHistory<NodeData = unknown, EdgeData = unknown> {
     };
     begin(label: string, scope?: EditTransactionScope): EditTransaction;
     recordMove(from: readonly NodePositionUpdate[], label?: string): EditHistoryEntry | null;
+    recordChange(label: string, change: EditHistoryChange): EditHistoryEntry | null;
     undo(): EditHistoryResult;
     redo(): EditHistoryResult;
     clear(): void;
@@ -388,11 +389,18 @@ interface EditHistory<NodeData = unknown, EdgeData = unknown> {
     dispose(): void;
 }
 
+// EditHistoryChange @experimental
+interface EditHistoryChange {
+    undo(): boolean | void;
+    redo(): boolean | void;
+}
+
 // EditHistoryEntry @experimental
 interface EditHistoryEntry {
     readonly label: string;
     readonly nodes: readonly ItemChange<GraphNode<unknown>>[];
     readonly edges: readonly ItemChange<GraphEdge<unknown>>[];
+    readonly change?: EditHistoryChange;
 }
 
 // EditHistoryOptions @experimental

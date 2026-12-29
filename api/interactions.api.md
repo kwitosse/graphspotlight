@@ -188,6 +188,61 @@ interface GraphDomInputOptions<N = unknown, E = unknown> extends GraphInputContr
     readonly rightButtonPan?: boolean;
 }
 
+// GraphDrawing
+interface GraphDrawing {
+    getState(): GraphDrawingState;
+    onChange(listener: (state: GraphDrawingState) => void): () => void;
+    setTool(tool: GraphDrawingTool | null): void;
+    setColor(color: string): void;
+    add(tool: 'arrow' | 'box' | 'distance' | 'ellipse'): void;
+    cancel(): boolean;
+    dispose(): void;
+}
+
+// GraphDrawingChange
+interface GraphDrawingChange {
+    readonly id: string;
+    readonly before?: GraphAnnotation;
+    readonly after?: GraphAnnotation;
+}
+
+// GraphDrawingHost
+interface GraphDrawingHost {
+    readonly store: {
+        getNode(id: GraphId): unknown;
+    };
+    getViewport(): ViewportState;
+    pick(point: ScreenPoint): PickResult | null;
+}
+
+// GraphDrawingOptions
+interface GraphDrawingOptions {
+    readonly engine: GraphDrawingHost;
+    readonly annotations: GraphAnnotations;
+    readonly history?: {
+        recordChange(label: string, change: {
+            redo(): boolean;
+            undo(): boolean;
+        }): unknown;
+    };
+    readonly labels?: {
+        readonly draw?: string;
+    };
+    readonly tool?: GraphDrawingTool | null;
+    readonly color?: string;
+    readonly createId?: () => string;
+    readonly onCommit?: (change: GraphDrawingChange) => void;
+}
+
+// GraphDrawingState
+interface GraphDrawingState {
+    readonly tool: GraphDrawingTool | null;
+    readonly isDrawing: boolean;
+}
+
+// GraphDrawingTool
+type GraphDrawingTool = 'arrow' | 'box' | 'distance' | 'ellipse' | 'freehand' | 'polygon';
+
 // GraphEdgeClickEvent
 interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly edgeId: GraphId;
@@ -1015,6 +1070,9 @@ function attachGraphCompanion(container: HTMLElement, controller: GraphExplorati
     readonly pageSize?: number;
     readonly searchLabel?: string;
 }): () => void;
+
+// attachGraphDrawing
+function attachGraphDrawing(container: HTMLElement, options: GraphDrawingOptions): GraphDrawing;
 
 // attachGraphInput
 function attachGraphInput<N, E>(surface: HTMLElement, host: GraphInputHost<N, E>, renderer: Pick<GraphRenderer<N, E>, 'getItemAnchor' | 'getItemAnchorResult' | 'pick'>, options?: GraphDomInputOptions<N, E>): GraphDomInputHandle<N, E>;
