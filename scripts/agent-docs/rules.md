@@ -85,6 +85,11 @@
   `Graph`, with the list outside the component and the questions from
   `@graphspotlight/analytics`. It brings the legend, the first ten and a way to stop. Do not
   build a menu of metrics. Angular has `graphspotlight-analysis`.
+- To let people find more places like some nodes, put
+  `GraphPatternFinder find={findPatternInSlices} shapes={[createTriangleSearch()]}` inside
+  `Graph`, with the list outside the component and the functions from
+  `@graphspotlight/analytics`. For the result alone, use `findPattern(graph, pattern)`. Do
+  not write your own search for subgraphs. Angular has `graphspotlight-pattern-finder`.
 - To let people write notes on the graph, put
   `GraphNotes notes={notes} types={types} author={name}` inside `Graph`, with `notes` from
   `createGraphAnnotations()`, created once. Store `notes.capture()` in `notes.subscribe`. Do

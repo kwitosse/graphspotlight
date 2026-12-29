@@ -489,7 +489,7 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryProps
 interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
@@ -907,6 +907,63 @@ interface GraphPathFinderRef {
         readonly targetId?: GraphId | null;
     }): void;
     close(): void;
+}
+
+// GraphPatternField
+interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphPatternFinder
+const GraphPatternFinder: GraphPatternFinderComponent;
+
+// GraphPatternFinderChange
+interface GraphPatternFinderChange {
+    readonly nodeIds: readonly GraphId[] | null;
+    readonly shapeId: string | null;
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: GraphFoundPattern['status'];
+    readonly index: number | null;
+}
+
+// GraphPatternFinderProps
+interface GraphPatternFinderProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPatternFinderOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphPatternFinderRef
+interface GraphPatternFinderRef {
+    open(target?: GraphPatternFinderTarget): void;
+    close(): void;
+}
+
+// GraphPatternFinderTarget
+type GraphPatternFinderTarget = {
+    readonly edgeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+} | {
+    readonly shapeId: string;
+};
+
+// GraphPatternMatch
+interface GraphPatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphPatternShape
+interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning?: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
 }
 
 // GraphPointerEventBase
@@ -1429,6 +1486,9 @@ type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: Gra
 // GraphPathFinderComponent
 type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;
 
+// GraphPatternFinderComponent
+type GraphPatternFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPatternFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPatternFinderRef>) => React.ReactElement | null;
+
 // GraphTableColumnBase
 interface GraphTableColumnBase {
     readonly label: string;
@@ -1438,6 +1498,12 @@ interface GraphTableColumnBase {
 
 // GraphTimelineComponent
 type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;
+
+// SearchOptions
+interface SearchOptions {
+    readonly maxMatches: number;
+    readonly signal: AbortSignal;
+}
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;

@@ -18,7 +18,10 @@ const ACCEPTED = {
   'size · download · graphspotlight · package angular': 45,
   'size · download · graphspotlight · package vue': 35,
   // Map edges follow routes with up to a million points (#760).
-  'size · download · graphspotlight · package adapter-maplibre': 58
+  'size · download · graphspotlight · package adapter-maplibre': 58,
+  // The search for a pattern with four ready-made shapes (#757). An app
+  // downloads only those that it uses.
+  'size · download · graphspotlight · package analytics': 78
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {

@@ -26,6 +26,7 @@ export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphNotes } from './GraphNotes.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
+export { default as GraphPatternFinder } from './GraphPatternFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphRow } from './GraphRow.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
@@ -66,6 +67,8 @@ export type {
   GraphNotesProps,
   GraphPathFinderExports,
   GraphPathFinderProps,
+  GraphPatternFinderExports,
+  GraphPatternFinderProps,
   GraphPopoverProps,
   GraphProps,
   GraphRowProps,
@@ -121,6 +124,11 @@ export type {
   GraphNotesSort,
   GraphNotesTexts,
   GraphPathFinderChange,
+  GraphPatternField,
+  GraphPatternFinderChange,
+  GraphPatternFinderTarget,
+  GraphPatternMatch,
+  GraphPatternShape,
   GraphPopoverSide,
   GraphAnalysisAnswer,
   GraphAnalysisChange,

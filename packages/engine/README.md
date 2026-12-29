@@ -545,7 +545,8 @@ and forward through what a person did, and `attachGraphDescription` describes th
 a few sentences. `attachGraphTable` lists nodes and edges in a table that people can sort,
 select from and save as CSV. `attachGraphChanges` shows what is new, gone and changed
 since an earlier version. `attachGraphAnalysis` offers questions about the graph and
-shows the answer in it. `attachGraphNotes` lists the notes on a graph, which people write,
+shows the answer in it. `attachGraphPatternFinder` finds all places with the same structure
+as some nodes. `attachGraphNotes` lists the notes on a graph, which people write,
 filter and mark as done.
 
 `attachGraphExpand(engine, { load })` loads the neighbors of a node when someone opens it,

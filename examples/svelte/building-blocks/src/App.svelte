@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphEdgeContentItem, GraphEdgeLineItem, GraphItem, GraphMenuTarget, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, around, aroundPayments, backOrForward, bossNote, callTable, caption, changedGraph, closeMenu, closePath, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inWords, kindLegend, lastYear, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, pathFinder, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, serviceMap, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePicker, sideQuestions, sideSearch, sideSteps, sinceLastYear, steps, teamGraph, teamNotes, teamQuestions, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail, writeNote, callButtons, callLines, withoutCalls } from './graphs'
+  import { comparedTeams, teamPatterns, sidePatterns, twoPeople, closePatterns, advice, around, aroundPayments, backOrForward, bossNote, callTable, caption, changedGraph, closeMenu, closePath, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inWords, kindLegend, lastYear, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, pathFinder, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, serviceMap, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePicker, sideQuestions, sideSearch, sideSteps, sinceLastYear, steps, teamGraph, teamNotes, teamQuestions, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail, writeNote, callButtons, callLines, withoutCalls } from './graphs'
 
-  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEdgeContent, GraphEdgeLine, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphChanges, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphChanges, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline, GraphEdgeContent, GraphEdgeLine } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -43,6 +43,8 @@
   let step = $state('Start')
   let analysis = $state<ReturnType<typeof GraphAnalysis>>()
   let answer = $state('None')
+  let patterns = $state<ReturnType<typeof GraphPatternFinder>>()
+  let places = $state('None')
   let notes = $state<ReturnType<typeof GraphNotes>>()
   let noted = $state('2')
   $effect(() => noteCount((text) => (noted = text)))
@@ -191,6 +193,7 @@
   <GraphPopover {...outsidePopover(called)} />
 </div>
 <GraphAnalysis {...sideQuestions(called)} />
+<GraphPatternFinder {...sidePatterns(called)} />
 <GraphNotes {...sideNotes(called)} />
 
 <h2>See what changed</h2>
@@ -247,6 +250,16 @@
 </div>
 <button type="button" onclick={() => analysis && mostPeople(analysis)}>Most people, or no question</button>
 <output aria-label="Answer">{answer}</output>
+
+<h2>Find more places like this</h2>
+<div class="graph">
+  <Graph {...comparedTeams}>
+    <GraphPatternFinder bind:this={patterns} {...teamPatterns((text) => (places = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => patterns && twoPeople(patterns)}>Who also leads two people?</button>
+<button type="button" onclick={() => patterns && closePatterns(patterns)}>Close the search</button>
+<output aria-label="Places">{places}</output>
 
 <h2>Keep notes</h2>
 <div class="graph">

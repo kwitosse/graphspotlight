@@ -81,6 +81,15 @@ import {
 import analysisSource from './recipes/graph-analysis?raw'
 import { mountWaterNetwork } from './recipes/engine-analysis'
 import engineAnalysisSource from './recipes/engine-analysis?raw'
+import {
+  FindInGerman,
+  FindOnPhone,
+  MoneyShapes,
+  SharedDetails
+} from './recipes/graph-pattern'
+import patternSource from './recipes/graph-pattern?raw'
+import { mountParts } from './recipes/engine-pattern'
+import enginePatternSource from './recipes/engine-pattern?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
@@ -748,6 +757,64 @@ export const TableWithoutReact = {
         </button>{' '}
         <output aria-label="Last change">{state}</output>
         <Source source={engineTableSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const FindPattern = {
+  name: 'Find more places like this',
+  render: () => (
+    <Chrome>
+      <h1>Find more places like this</h1>
+      <p>
+        Ada and Ben share an address and an account. Press{' '}
+        <b>Find more like this</b> to see where else that happens, and go
+        through the places. Or select other nodes first. All customers are
+        invented.
+      </p>
+      <SharedDetails />
+      <h2>Search for a shape</h2>
+      <p>
+        Money that goes around in a ring, or a long chain of accounts. These
+        need no selection. A right click on a transfer finds others like it.
+      </p>
+      <MoneyShapes />
+      <h2>With your own fields, in German</h2>
+      <p>
+        Bank E is a closed group. A place inside it leads to the group, and a
+        press on one of its accounts opens it.
+      </p>
+      <FindInGerman />
+      <h2>On a phone, in the dark</h2>
+      <FindOnPhone />
+      <Source source={patternSource} />
+    </Chrome>
+  )
+}
+
+export const FindPatternWithoutReact = {
+  name: 'Find patterns without React',
+  render: function FindPatternWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const button = useRef<HTMLDivElement>(null)
+    const [state, setState] = useState('')
+    useEffect(() => mountParts(surface.current!, button.current!, setState), [])
+    return (
+      <Chrome>
+        <h1>Find patterns without React</h1>
+        <p>
+          Give the engine an empty element and a function that searches. The
+          text below comes from <code>findPattern</code> alone, which needs no
+          panel. Choose the leaky gaskets to see pumps that lose water.
+        </p>
+        <div ref={button} />
+        <div
+          ref={surface}
+          style={{ height: 480, border: '1px solid #cfd6df' }}
+        />
+        <output aria-label="Found">{state}</output>
+        <Source source={enginePatternSource} />
       </Chrome>
     )
   }

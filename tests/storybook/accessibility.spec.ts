@@ -16,6 +16,7 @@ const stories = {
   table: 'react-building-blocks--table',
   changes: 'react-building-blocks--changes',
   analysis: 'react-building-blocks--analysis',
+  'pattern search': 'react-building-blocks--find-pattern',
   notes: 'react-building-blocks--notes',
   'move button': 'react-building-blocks--move-without-dragging'
 }

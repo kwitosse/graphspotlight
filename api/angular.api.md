@@ -1336,7 +1336,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -2013,6 +2013,124 @@ class GraphPathFinderComponent {
     }, {
         "pathChange": "pathChange";
     }, never, never, true, never>;
+}
+
+// GraphPatternField
+interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphPatternFinderChange
+interface GraphPatternFinderChange {
+    readonly nodeIds: readonly GraphId[] | null;
+    readonly shapeId: string | null;
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: GraphFoundPattern['status'];
+    readonly index: number | null;
+}
+
+// GraphPatternFinderComponent @experimental
+class GraphPatternFinderComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly find: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphFindPattern<any, any>>;
+    readonly shapes: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphPatternShape<any, any>[] | undefined>;
+    readonly fields: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphPatternField<any, any>[] | undefined>;
+    readonly defaultFields: import("@angular/core").InputSignal<readonly string[] | undefined>;
+    readonly maxMatches: import("@angular/core").InputSignal<number | undefined>;
+    readonly fitToView: import("@angular/core").InputSignal<boolean>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly labels: import("@angular/core").InputSignal<GraphPatternFinderTexts | undefined>;
+    readonly matchChange: import("@angular/core").OutputEmitterRef<GraphPatternFinderChange | null>;
+    open(target?: GraphPatternFinderTarget): void;
+    close(): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphPatternFinderComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphPatternFinderComponent, "graphspotlight-pattern-finder", never, {
+        "defaultFields": {
+            "alias": "defaultFields";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fields": {
+            "alias": "fields";
+            "isSignal": true;
+            "required": false;
+        };
+        "find": {
+            "alias": "find";
+            "isSignal": true;
+            "required": true;
+        };
+        "fitToView": {
+            "alias": "fitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "maxMatches": {
+            "alias": "maxMatches";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "shapes": {
+            "alias": "shapes";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "matchChange": "matchChange";
+    }, never, never, true, never>;
+}
+
+// GraphPatternFinderTarget
+type GraphPatternFinderTarget = {
+    readonly edgeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+} | {
+    readonly shapeId: string;
+};
+
+// GraphPatternMatch
+interface GraphPatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphPatternShape
+interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning?: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
 }
 
 // GraphPopoverComponent @experimental
@@ -2694,6 +2812,12 @@ type Item = GraphItem<any, any>;
 
 // MenuTarget
 type MenuTarget = GraphMenuTarget<any, any>;
+
+// SearchOptions
+interface SearchOptions {
+    readonly maxMatches: number;
+    readonly signal: AbortSignal;
+}
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;

@@ -198,6 +198,20 @@ export type {
   GraphLegendSection,
   GraphLegendTexts
 } from './graph-legend.js'
+export { attachGraphPatternFinder } from './graph-pattern-finder.js'
+export type {
+  GraphFindPattern,
+  GraphFoundPattern,
+  GraphPatternField,
+  GraphPatternFinderChange,
+  GraphPatternFinderHandle,
+  GraphPatternFinderOptions,
+  GraphPatternFinderTarget,
+  GraphPatternFinderTexts,
+  GraphPatternMatch,
+  GraphPatternShape,
+  GraphSearchedPattern
+} from './graph-pattern-finder.js'
 export { attachGraphAnalysis } from './graph-analysis.js'
 export type {
   GraphAnalysisAnswer,
