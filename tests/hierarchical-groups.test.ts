@@ -282,6 +282,40 @@ describe('hierarchical layout with open groups', () => {
     }
   }, 60_000)
 
+  it.each(directions)(
+    'keeps foreign nodes out of deeply nested boxes in %s',
+    async (direction) => {
+      // Their borders take more room than there is between two layers.
+      const found: string[] = []
+      for (const seed of [640, 814, 968, 1056, 1067, 1075, 1143, 1437, 1777]) {
+        const { graph, groups } = randomGraph(seed)
+        const engine = await arrange(
+          graph,
+          groups,
+          createHierarchicalLayout({ direction })
+        )
+        found.push(...problems(engine).map((text) => `${seed}: ${text}`))
+        engine.destroy()
+      }
+      expect(found).toEqual([])
+    }
+  )
+
+  it('keeps foreign nodes out of the boxes when layers are close together', async () => {
+    const found: string[] = []
+    for (let seed = 1; seed <= 60; seed++) {
+      const { graph, groups } = randomGraph(seed)
+      const engine = await arrange(
+        graph,
+        groups,
+        createHierarchicalLayout({ rankSpacing: 10 })
+      )
+      found.push(...problems(engine).map((text) => `${seed}: ${text}`))
+      engine.destroy()
+    }
+    expect(found).toEqual([])
+  })
+
   it.each(['direct', 'orthogonal'] as const)(
     'leads %s edges around the groups that they do not belong to',
     async (edgeRouting) => {
