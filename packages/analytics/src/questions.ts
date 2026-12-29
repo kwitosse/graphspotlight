@@ -3,7 +3,7 @@ import {
   estimateBetweennessInTurns,
   estimateEdgeBetweennessInTurns
 } from './betweenness-estimate.js'
-import { createWeaklyConnectedComponents } from './index.js'
+import { createWeaklyConnectedComponents } from './breadth-first.js'
 import { analyzeKCoreInTurns } from './k-core.js'
 import { optimizeModularityInTurns } from './modularity.js'
 import { readNeighbors } from './neighbors.js'
