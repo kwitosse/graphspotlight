@@ -29,7 +29,7 @@ import { updateLocally } from './local-update.js'
 import { arrangeByMerging } from './multilevel-positions.js'
 import { alignWithPrevious } from './previous-positions.js'
 import { runInSlices } from './slices.js'
-import { evenOut } from './even-out.js'
+import { canEvenOut, evenOut } from './even-out.js'
 import { fanLeaves } from './fan-leaves.js'
 import { uncross } from './uncross.js'
 import { fitShapeToView } from './view-shape.js'
@@ -714,8 +714,16 @@ function* evenOutParts(
       y: averageOf(part.map((node) => y[node]!))
     })
     const middle = middleOf()
-    yield* uncross(part, neighbors, x, y)
-    yield* evenOut(part, neighbors, radii, sizes, x, y)
+    if (canEvenOut(part, neighbors)) {
+      const before = part.map((node) => ({ x: x[node]!, y: y[node]! }))
+      yield* uncross(part, neighbors, x, y)
+      // Only this step makes the room that nodes lost while they moved.
+      if (!(yield* evenOut(part, neighbors, radii, sizes, x, y)))
+        for (const [index, node] of part.entries()) {
+          x[node] = before[index]!.x
+          y[node] = before[index]!.y
+        }
+    }
     const moved = middleOf()
     for (const node of part) {
       partOf[node] = index

@@ -24,6 +24,27 @@ function sparse(nodes: number, links: number, seed: number): Links {
   return [...found.values()]
 }
 
+/** Groups of twelve nodes that build on each other, with many triangles. */
+function grouped(nodes: number, seed: number): Links {
+  let state = seed
+  const random = () => {
+    state = (state * 1_664_525 + 1_013_904_223) % 2 ** 32
+    return state / 2 ** 32
+  }
+  const found = new Map<string, readonly [number, number]>()
+  const add = (node: number, from: number) => {
+    const other = from + Math.floor(random() * (node - from))
+    if (other < node) found.set(`${other}-${node}`, [other, node])
+  }
+  for (let node = 1; node < nodes; node++) {
+    const start = node - (node % 12)
+    add(node, node > start ? start : 0)
+    if (random() < 0.3) add(node, start)
+    if (random() < 0.2) add(node, 0)
+  }
+  return [...found.values()]
+}
+
 async function run(layout: GraphLayout, nodes: number, links: Links) {
   const graph = createGraphStore({
     nodes: Array.from({ length: nodes }, (_, id) => ({ id })),
@@ -103,6 +124,25 @@ describe('crossings in graphs with few links', () => {
     expect(
       await meanCrossings(() => createOrthogonalLayout(), 60, 75)
     ).toBeLessThan(8)
+  })
+
+  it('keeps room between nodes when a large part has groups', async () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { points } = await run(
+        createInitialLayout(),
+        120,
+        grouped(120, seed)
+      )
+      const touching = points.flatMap((one, index) =>
+        points
+          .slice(0, index)
+          .filter(
+            (other) =>
+              Math.abs(one.x - other.x) < 32 && Math.abs(one.y - other.y) < 32
+          )
+      )
+      expect(touching, `graph ${seed}`).toEqual([])
+    }
   })
 
   it('draws the same graph the same way', async () => {

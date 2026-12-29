@@ -910,7 +910,7 @@ test('edge presentation traces crossing arcs and reports marker, SVG and budget 
   ).toEqual(['line', 'quadratic', 'polyline', 'loop'])
   expect(
     report.markerVariants.map(({ kind }: { kind: string }) => kind)
-  ).toEqual(['circle', 'segment'])
+  ).toEqual(['circle', 'segment', 'path', 'path'])
   const selector = page.getByRole('combobox', { name: 'Crossing policy' })
   await selector.selectOption('limited')
   await expect(result).toContainText('"status": "partial"')
