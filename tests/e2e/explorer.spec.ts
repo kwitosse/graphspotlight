@@ -263,7 +263,7 @@ test('traces paths, reports filtered and missing paths, and highlights neighborh
   await expect(page.locator('.highlight-result li')).toHaveText([
     'Storefront',
     'API Gateway',
-    'Identity',
+    'Orders',
     'PostgreSQL'
   ])
   await page.getByText('Trace a path', { exact: true }).click()
