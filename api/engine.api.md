@@ -1057,11 +1057,20 @@ interface GraphFilterTexts {
 // GraphFilterValue
 type GraphFilterValue = FilterValue | readonly FilterValue[] | null | undefined;
 
+// GraphFindPattern
+type GraphFindPattern<NodeData = unknown, EdgeData = unknown> = (graph: GraphSnapshot<NodeData, EdgeData>, pattern: GraphSearchedPattern<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
+
 // GraphFollowNewNodesOptions
 interface GraphFollowNewNodesOptions {
     readonly padding?: FitBoundsOptions['padding'];
     readonly durationMs?: number;
     readonly maxZoom?: number;
+}
+
+// GraphFoundPattern
+interface GraphFoundPattern {
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: 'complete' | 'matches' | 'steps';
 }
 
 // GraphGridHandle
@@ -1234,7 +1243,7 @@ interface GraphHistoryOptions extends GraphItemControlOptions {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1743,6 +1752,90 @@ interface GraphPathFinderTexts {
     readonly results?: (count: number) => string;
 }
 
+// GraphPatternField
+interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphPatternFinderChange
+interface GraphPatternFinderChange {
+    readonly nodeIds: readonly GraphId[] | null;
+    readonly shapeId: string | null;
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: GraphFoundPattern['status'];
+    readonly index: number | null;
+}
+
+// GraphPatternFinderHandle
+interface GraphPatternFinderHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphPatternFinderOptions<NodeData, EdgeData>): void;
+    open(target?: GraphPatternFinderTarget): void;
+    close(): void;
+}
+
+// GraphPatternFinderOptions
+interface GraphPatternFinderOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {
+    readonly find: GraphFindPattern<NodeData, EdgeData>;
+    readonly shapes?: readonly GraphPatternShape<NodeData, EdgeData>[];
+    readonly fields?: readonly GraphPatternField<NodeData, EdgeData>[];
+    readonly defaultFields?: readonly string[];
+    readonly maxMatches?: number;
+    readonly fitToView?: boolean;
+    readonly openGroups?: boolean;
+    readonly defaultOpen?: boolean;
+    readonly labels?: GraphPatternFinderTexts;
+    readonly onMatchChange?: (change: GraphPatternFinderChange | null) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphPatternFinderTarget
+type GraphPatternFinderTarget = {
+    readonly edgeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+} | {
+    readonly shapeId: string;
+};
+
+// GraphPatternFinderTexts
+interface GraphPatternFinderTexts {
+    readonly title?: string;
+    readonly more?: string;
+    readonly choose?: string;
+    readonly apart?: string;
+    readonly tooMany?: (most: number) => string;
+    readonly shapes?: string;
+    readonly same?: string;
+    readonly edgeField?: (field: string) => string;
+    readonly direction?: string;
+    readonly searching?: string;
+    readonly failed?: string;
+    readonly found?: (count: number, isMore: boolean, isAll: boolean) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly all?: (count: number) => string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly close?: string;
+}
+
+// GraphPatternMatch
+interface GraphPatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphPatternShape
+interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning?: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
+}
+
 // GraphPopoverHandle
 interface GraphPopoverHandle<NodeData = unknown, EdgeData = unknown> {
     (): void;
@@ -1853,6 +1946,20 @@ interface GraphSearchTexts {
     readonly noResults?: string;
     readonly hidden?: string;
     readonly results?: (count: number) => string;
+}
+
+// GraphSearchedPattern
+interface GraphSearchedPattern<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly {
+        readonly id: string;
+        readonly where?: (node: GraphNode<NodeData>) => boolean;
+    }[];
+    readonly edges: readonly {
+        readonly directed: boolean;
+        readonly source: string;
+        readonly target: string;
+        readonly where?: (edge: GraphEdge<EdgeData>) => boolean;
+    }[];
 }
 
 // GraphSimulationHandle
@@ -2933,6 +3040,9 @@ function attachGraphNotes<NodeData, EdgeData>(element: HTMLElement, engine: Grap
 // attachGraphPathFinder
 function attachGraphPathFinder<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphPathFinderOptions<EdgeData>): GraphPathFinderHandle<EdgeData>;
 
+// attachGraphPatternFinder
+function attachGraphPatternFinder<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphPatternFinderOptions<NodeData, EdgeData>): GraphPatternFinderHandle<NodeData, EdgeData>;
+
 // attachGraphPopover
 function attachGraphPopover<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphPopoverOptions<NodeData, EdgeData>): GraphPopoverHandle<NodeData, EdgeData>;
 
@@ -3154,6 +3264,12 @@ type LaneStyle<Value> = ((lane: PlacedLane) => Value) | Value;
 
 // RegionStyle
 type RegionStyle<Value> = ((region: LayoutRegion) => Value) | Value;
+
+// SearchOptions
+interface SearchOptions {
+    readonly maxMatches: number;
+    readonly signal: AbortSignal;
+}
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;

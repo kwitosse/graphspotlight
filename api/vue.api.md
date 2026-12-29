@@ -1406,7 +1406,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -2139,6 +2139,144 @@ interface GraphPathFinderExpose {
         readonly targetId?: GraphId | null;
     }): void;
     close(): void;
+}
+
+// GraphPatternField
+interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphPatternFinder @experimental
+const GraphPatternFinder: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultFields: {
+        type: PropType<readonly string[]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    fields: {
+        type: PropType<PatternOptions["fields"]>;
+    };
+    find: {
+        required: true;
+        type: PropType<PatternOptions["find"]>;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphPatternFinderTexts>;
+    };
+    maxMatches: {
+        type: NumberConstructor;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    shapes: {
+        type: PropType<PatternOptions["shapes"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    matchChange: (_change: GraphPatternFinderChange | null) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultFields: {
+        type: PropType<readonly string[]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    fields: {
+        type: PropType<PatternOptions["fields"]>;
+    };
+    find: {
+        required: true;
+        type: PropType<PatternOptions["find"]>;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphPatternFinderTexts>;
+    };
+    maxMatches: {
+        type: NumberConstructor;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    shapes: {
+        type: PropType<PatternOptions["shapes"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onMatchChange?: ((_change: GraphPatternFinderChange | null) => any) | undefined;
+}>, {
+    defaultOpen: boolean;
+    fitToView: boolean;
+    openGroups: boolean;
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphPatternFinderChange
+interface GraphPatternFinderChange {
+    readonly nodeIds: readonly GraphId[] | null;
+    readonly shapeId: string | null;
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: GraphFoundPattern['status'];
+    readonly index: number | null;
+}
+
+// GraphPatternFinderExpose @experimental
+interface GraphPatternFinderExpose {
+    open(target?: GraphPatternFinderTarget): void;
+    close(): void;
+}
+
+// GraphPatternFinderTarget
+type GraphPatternFinderTarget = {
+    readonly edgeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+} | {
+    readonly shapeId: string;
+};
+
+// GraphPatternMatch
+interface GraphPatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphPatternShape
+interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning?: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
 }
 
 // GraphPointerEventBase @experimental
@@ -2966,11 +3104,20 @@ type MenuTarget = GraphMenuTarget<any, any>;
 // PathOptions
 type PathOptions = GraphPathFinderOptions<any>;
 
+// PatternOptions
+type PatternOptions = GraphPatternFinderOptions<any, any>;
+
 // PickerOptions
 type PickerOptions = GraphStylePickerOptions<any, any>;
 
 // Placement
 type Placement = 'static' | GraphPanelPosition;
+
+// SearchOptions
+interface SearchOptions {
+    readonly maxMatches: number;
+    readonly signal: AbortSignal;
+}
 
 // SearchOptions
 type SearchOptions = GraphSearchControlOptions<any, any>;
