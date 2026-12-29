@@ -88,6 +88,7 @@ export {
   GraphGroupPicker,
   GraphNeighborhood,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -101,6 +102,7 @@ export type {
   GraphChangesExpose,
   GraphAnalysisExpose,
   GraphPathFinderExpose,
+  GraphPatternFinderExpose,
   GraphSearchExpose,
   GraphStylePickerExpose
 } from './explore.js'
@@ -145,6 +147,11 @@ export type {
   GraphChangesTexts,
   GraphChangesVersion,
   GraphPathFinderChange,
+  GraphPatternField,
+  GraphPatternFinderChange,
+  GraphPatternFinderTarget,
+  GraphPatternMatch,
+  GraphPatternShape,
   GraphPopoverSide,
   GraphAnalysisAnswer,
   GraphAnalysisChange,

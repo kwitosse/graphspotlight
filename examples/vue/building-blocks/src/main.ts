@@ -1,7 +1,9 @@
 import {
   connectNodes,
   createConnectionsQuestion,
-  createConnectorsQuestion
+  createConnectorsQuestion,
+  createStarSearch,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
@@ -38,6 +40,7 @@ import {
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -50,6 +53,8 @@ import {
   type GraphAnalysisExpose,
   type GraphExpose,
   type GraphFilterExpose,
+  type GraphPatternFinderChange,
+  type GraphPatternFinderExpose,
   type GraphFilterRanges,
   type GraphGroupField,
   type GraphGroupingChoice,
@@ -944,6 +949,54 @@ const QuestionGraph = defineComponent(() => {
   ]
 })
 
+const shapes = [createStarSearch({ label: 'Teams of three or more' })]
+const patternTexts = { title: 'Find teams' }
+
+const PatternGraph = defineComponent(() => {
+  const finder = shallowRef<GraphPatternFinderExpose | null>(null)
+  const found = shallowRef('None')
+  return () => [
+    h('h2', 'Find more places like this'),
+    h(
+      Graph,
+      {
+        graph: team,
+        ariaLabel: 'Teams to compare',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphPatternFinder, {
+          ref: finder,
+          find: findPatternInSlices,
+          shapes,
+          labels: patternTexts,
+          onMatchChange: (change: GraphPatternFinderChange | null) => {
+            found.value = change ? `${change.matches.length} places` : 'None'
+          }
+        })
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          finder.value?.open({
+            nodeIds: ['Cleo', 'Gus', 'Hana'],
+            edgeIds: ['Gus', 'Hana']
+          })
+      },
+      'Who also leads two people?'
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => finder.value?.close() },
+      'Close the search'
+    ),
+    h('output', { 'aria-label': 'Places' }, found.value)
+  ]
+})
+
 const kitchen = ['Oven', 'Sink', 'Fridge', 'Shelf'].map((id) => ({
   id,
   label: id
@@ -1094,6 +1147,7 @@ createApp(() => [
   h(PathGraph),
   h(ChangesGraph),
   h(QuestionGraph),
+  h(PatternGraph),
   h(PinnedGraph),
   h(NeighborGraph)
 ]).mount('#app')

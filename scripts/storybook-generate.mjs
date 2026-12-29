@@ -902,6 +902,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'graph-pattern.tsx',
+    'find-pattern',
+    'Find more places like this',
+    'Select a few nodes and find all places with the same structure, or search for rings, stars and chains.',
+    'GraphPatternFinder findPatternInSlices React pattern motif subgraph matching isomorphism similar structure query by example triangle star ring cycle chain fraud money laundering'
+  ],
+  [
+    'engine-pattern.ts',
+    'find-pattern-without-react',
+    'Find patterns without React',
+    'Search for a small graph with conditions in code, and attach the pattern finder to an engine.',
+    'attachGraphPatternFinder findPattern createPatternSearch vanilla JavaScript without framework pattern motif subgraph matching where absent edge'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-pattern.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'find-path.tsx',
     'find-path',
     'Find the path between two nodes',

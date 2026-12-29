@@ -161,7 +161,14 @@ export type GraphViewFilter<NodeData = unknown, EdgeData = unknown> =
  * can have several legends, so each of them is an object of its own.
  */
 export type GraphFilterControl =
-  'timeline' | 'hidden' | 'list' | 'neighborhood' | 'path' | 'changes' | object
+  | 'timeline'
+  | 'hidden'
+  | 'list'
+  | 'neighborhood'
+  | 'path'
+  | 'pattern'
+  | 'changes'
+  | object
 
 /** The timeline comes first, because it reads the whole graph. */
 const FIRST: readonly GraphFilterControl[] = ['timeline', 'hidden']
