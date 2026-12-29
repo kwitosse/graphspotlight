@@ -14,11 +14,13 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
-  // Eight questions for people who analyze a graph without code (#755).
-  'size · download · graphspotlight · package analytics': 71,
-  // Four controls: open neighbors, group nodes, ask questions and compare two
-  // versions (#753 to #756). Most of their code loads when they are used.
-  'size · download · graphspotlight · package engine': 440,
+  // Eight questions for people who analyze a graph without code (#755), and the
+  // search for a pattern with four ready-made shapes (#757). An app downloads
+  // only those that it uses.
+  'size · download · graphspotlight · package analytics': 78,
+  // Five controls: open neighbors, group nodes, ask questions, compare two
+  // versions and find patterns (#753 to #757). Most of their code loads when they are used.
+  'size · download · graphspotlight · package engine': 446,
   'size · download · graphspotlight · package angular': 40,
   'size · download · graphspotlight · package vue': 32
 }
