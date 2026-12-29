@@ -250,6 +250,19 @@ function inspectMarker(marker: EdgeMarkerGeometry) {
       return { ...common, kind: marker.kind, width: marker.strokeWidth }
     case 'polygon':
       return { ...common, kind: marker.kind, sides: marker.points.length }
+    case 'path':
+      return {
+        ...common,
+        kind: marker.kind,
+        filled: marker.filled,
+        width: marker.strokeWidth,
+        lineEndsAt: marker.depth,
+        direction: marker.direction,
+        lines: marker.lines.map(({ points, closed }) => ({
+          corners: points.length,
+          closed
+        }))
+      }
   }
 }
 
@@ -334,7 +347,20 @@ function compareMarkers(edge: RenderEdge, geometry: EdgePathGeometry) {
     endMarker: { shape: 'circle', size: 12 }
   } satisfies EdgeStyleInput
   const bar = { endMarker: { shape: 'bar', size: 12 } } satisfies EdgeStyleInput
-  return [circle, bar].flatMap(({ endMarker }) =>
+  const hollow = {
+    endMarker: { shape: 'triangle', hollow: true }
+  } satisfies EdgeStyleInput
+  const own = {
+    endMarker: {
+      points: [
+        [0, 0],
+        [1, 0.4],
+        [0.7, 0],
+        [1, -0.4]
+      ]
+    }
+  } satisfies EdgeStyleInput
+  return [circle, bar, hollow, own].flatMap(({ endMarker }) =>
     resolveEdgeMarkerGeometries(
       {
         ...edge,
