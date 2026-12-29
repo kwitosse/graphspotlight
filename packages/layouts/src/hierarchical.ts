@@ -70,6 +70,12 @@ import {
   type HierarchicalRuleOptions,
   type NodeRules
 } from './hierarchical-rules.js'
+import {
+  groupEdges,
+  normalizeSharedLines,
+  type LineGroups,
+  type SharedLines
+} from './shared-lines.js'
 import { isDue, runAtOnce, runInSlices, type Work } from './slices.js'
 
 export const DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION = 'TB'
@@ -120,8 +126,16 @@ export interface HierarchicalLayoutOptions {
   readonly rankSpacing?: number
   readonly nodeSpacing?: number
   readonly edgeSpacing?: number
-  /** Default `'direct'`. */
+  /** Default `'direct'`, and `'orthogonal'` with `sharedLines`. */
   readonly edgeRouting?: HierarchicalLayoutEdgeRouting
+  /**
+   * Leads edges along one line as early as possible where they end at the same
+   * node (`'target'`), or as long as possible where they start (`'source'`).
+   * Lists of edges give a node several lines, for example one per kind of edge.
+   * Each edge still has a part of its own. Of parallel edges, only the first one
+   * joins the line. Needs right angles.
+   */
+  readonly sharedLines?: SharedLines
   /**
    * Arranges parts of the graph that no edge connects in rows, so that the
    * picture fits a screen. `false` places all of them side by side. Default
@@ -191,6 +205,7 @@ export interface ResolvedHierarchicalLayoutOptions {
   readonly nodeSpacing: number
   readonly edgeSpacing: number
   readonly edgeRouting: HierarchicalLayoutEdgeRouting
+  readonly sharedLines?: SharedLines
   readonly packComponents: boolean
   readonly keepOrder: boolean
   readonly center: Point
@@ -362,6 +377,7 @@ export class HierarchicalLayout<
       : undefined
 
     const rules = resolveRules(this.options, snapshot.nodes)
+    const lines = groupEdges(snapshot.edges, this.options.sharedLines)
 
     // Edges only connect nodes of one part, so each part gets its own picture.
     const parts =
@@ -380,6 +396,7 @@ export class HierarchicalLayout<
           groups,
           previous,
           rules,
+          lines,
           geometrySnapshot === undefined,
           routeRequest !== 'ignore',
           details
@@ -484,6 +501,7 @@ export class HierarchicalLayout<
     allGroups: GroupBranch | undefined,
     allPrevious: PreviousPicture | undefined,
     rules: NodeRules | undefined,
+    lines: ReadonlyMap<string, LineGroups>,
     isUnmeasured: boolean,
     wantsRoutes: boolean,
     details: BoxDetails | undefined
@@ -788,6 +806,7 @@ export class HierarchicalLayout<
           targetKey,
           points: pointsOf(edge),
           isMain: mainSteps.has(directedPair(edge)),
+          ...lines.get(key),
           sourcePort: acrossOf(sourceKey, ports?.source),
           targetPort: acrossOf(targetKey, ports?.target)
         }
@@ -1228,12 +1247,21 @@ function normalizeHierarchicalLayoutOptions(
   }
 
   const groupDirections = normalizeGroupDirections(options.groupDirections)
-  const edgeRouting = options.edgeRouting ?? 'direct'
+  const sharedLines = normalizeSharedLines(
+    options.sharedLines,
+    'Hierarchical layout'
+  )
+  const edgeRouting =
+    options.edgeRouting ?? (sharedLines ? 'orthogonal' : 'direct')
   if (edgeRouting !== 'direct' && edgeRouting !== 'orthogonal') {
     throw new TypeError(
       'Hierarchical layout edgeRouting must be "direct" or "orthogonal".'
     )
   }
+  if (sharedLines && edgeRouting === 'direct')
+    throw new TypeError(
+      'Hierarchical layout sharedLines needs edgeRouting "orthogonal".'
+    )
   const packComponents = options.packComponents ?? true
   if (typeof packComponents !== 'boolean') {
     throw new TypeError('Hierarchical layout packComponents must be a boolean.')
@@ -1260,6 +1288,7 @@ function normalizeHierarchicalLayoutOptions(
     nodeSpacing,
     edgeSpacing,
     edgeRouting,
+    ...(sharedLines && { sharedLines }),
     packComponents,
     keepOrder,
     ...rules,

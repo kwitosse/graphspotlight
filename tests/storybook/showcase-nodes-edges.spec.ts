@@ -242,3 +242,21 @@ test('a disabled island takes no click and no arrow key', async ({ page }) => {
   await page.mouse.move(place.x, place.y)
   await expect(surface).not.toHaveCSS('cursor', 'pointer')
 })
+
+test('a click finds the single edge next to a shared line', async ({
+  page
+}) => {
+  const { status, picture, point } = await open(
+    page,
+    'pipe-routing--join-lines'
+  )
+  const shared = await picture()
+  await page.getByLabel('Lines').selectOption('river')
+  await expect.poll(picture).not.toBe(shared)
+  await page.getByLabel('Lines').selectOption('shared')
+  await expect.poll(picture).toBe(shared)
+  // Below the first service, only its own line runs.
+  const spot = await point(7.3, 23.4)
+  await page.mouse.click(spot.x, spot.y)
+  await expect(status).toContainText('Shop to Order queue')
+})

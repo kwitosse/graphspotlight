@@ -1,4 +1,5 @@
 import type { GraphId, Point } from '@graphspotlight/core'
+import type { SharedLines } from './shared-lines.js'
 
 export type ObstaclePortSide = 'top' | 'right' | 'bottom' | 'left'
 
@@ -23,6 +24,17 @@ export interface ObstacleRouterOptions {
    * `portSides` keep their middle. Default: `shared`.
    */
   readonly ends?: 'shared' | 'separate'
+  /**
+   * Leads edges along one line where they start or end at the same node:
+   * `'source'`, `'target'`, `'both'`, or lists of edges. Each edge still has a
+   * part of its own. Of parallel edges, only the first one joins the line.
+   */
+  readonly sharedLines?: SharedLines
+  /**
+   * `orthogonal` draws right angles. `curved` draws straight lines where nothing
+   * is in the way, and soft curves around nodes. Default: `orthogonal`.
+   */
+  readonly lines?: 'orthogonal' | 'curved'
   readonly clearance?: number
   readonly laneSpacing?: number
   readonly maxGridPoints?: number
@@ -31,12 +43,16 @@ export interface ObstacleRouterOptions {
 }
 
 export type ResolvedObstacleRouterOptions = Required<
-  Omit<ObstacleRouterOptions, 'portSides' | 'fixedBends' | 'ends'>
+  Omit<ObstacleRouterOptions, OptionalRouterOption>
 > &
-  Pick<ObstacleRouterOptions, 'portSides' | 'fixedBends' | 'ends'>
+  Pick<ObstacleRouterOptions, OptionalRouterOption>
+
+type OptionalRouterOption =
+  'portSides' | 'fixedBends' | 'ends' | 'sharedLines' | 'lines'
 
 /**
- * Applies the router defaults and rejects invalid limits.
+ * Applies the router defaults and rejects invalid limits. The router itself
+ * checks `lines` and `sharedLines`, because this code is in the first download.
  *
  * @internal
  */
