@@ -57,6 +57,8 @@ export async function checkSelectionResize(page, { touch = false } = {}) {
   ).toBeVisible()
   await expect(handle).toBeVisible()
   await expect(undo).toBeDisabled()
+  // The records appear one update after the graph.
+  await expect(page.getByLabel('Resize records')).not.toBeEmpty()
   const initial = await read()
   const beforeSvg = await downloadSvg(page)
   const initialLines = await edgeLines(page, beforeSvg)

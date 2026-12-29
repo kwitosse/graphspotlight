@@ -598,7 +598,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
     known = readValues()
     growing = null
     returning = null
-    settling = false
+    // `settling` stays: a camera that still moves is no new step.
     camera = engine.getViewport()
     anchor = readCamera()
   }

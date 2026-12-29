@@ -263,6 +263,20 @@ describe('attachGraphHistory', () => {
     expect(selected()).toEqual(['api'])
   })
 
+  it('adds no step when it loads steps while the camera still moves', async () => {
+    await attach()
+    select('api')
+    pan(100)
+    await settle(20)
+    history.setState(history.getState())
+    pan(900)
+    await settle(REST)
+    expect(names()).toEqual(['Start', 'Selected Api'])
+    pan(0)
+    await settle(REST)
+    expect(names()).toEqual(['Start', 'Selected Api', 'Moved the view'])
+  })
+
   it('takes filters and paths back', async () => {
     // The panel of the path finder loads.
     vi.useRealTimers()
