@@ -688,10 +688,10 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         />
       </graphspotlight-graph>
     </div>
-    <button type="button" (click)="notes.goTo('slow')">
+    <button type="button" (click)="goToFirst(notes)">
       Go to the first note
     </button>
-    <button type="button" (click)="notes.add({ type: 'node', id: 'web' })">
+    <button type="button" (click)="writeAboutShop(notes)">
       Write about the shop
     </button>
     <output aria-label="Notes">{{ noted() }}</output>
@@ -820,6 +820,9 @@ class Example {
   readonly noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
   readonly writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
   readonly noted = signal(2)
+  readonly goToFirst = (notes: GraphNotesComponent) => notes.goTo('slow')
+  readonly writeAboutShop = (notes: GraphNotesComponent) =>
+    notes.add({ type: 'node', id: 'web' })
   readonly stopCounting = registry.subscribe(({ annotations }) =>
     this.noted.set(annotations.length)
   )

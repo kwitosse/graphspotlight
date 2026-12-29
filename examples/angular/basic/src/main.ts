@@ -654,6 +654,8 @@ class Example {
     pinned.setInput('engine', engine)
     pinned.setInput('position', 'bottom-left')
     pinned.setInput('notes', createGraphAnnotations())
+    // The list makes its own layer.
+    pinned.setInput('layer', undefined)
     pinned.setInput('types', [{ id: 'risk', name: 'Risk' }])
     pinned.setInput('author', 'Ana')
     pinned.setInput('readOnly', false)
@@ -826,6 +828,7 @@ class Example {
           asked.getQuestion() === null &&
           `${asked.labels()?.group} at ${asked.position()}, ${asked.questions().length} question, zoom ${asked.zoom()}`,
         !noted.readOnly() &&
+          !noted.layer() &&
           !noted.defaultOpen() &&
           noted.openGroups() &&
           noted.formatTime()?.(5) === '5' &&
