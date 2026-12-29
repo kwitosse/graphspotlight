@@ -77,9 +77,8 @@ export function createNodeCardHost<NodeData = unknown>(
   onChange: (groups: readonly NodeCardGroup<NodeData>[]) => void
 ): NodeCardHost<NodeData> {
   const store = createNodeContentStore<NodeData>()
-  const elements = new Map<string, HTMLElement>()
+  let attachedCards = 0
   let groups: readonly NodeCardGroup<NodeData>[] = []
-  let observer: ResizeObserver | undefined
   let isMeasuring = false
 
   store.subscribe(() => {
@@ -107,7 +106,7 @@ export function createNodeCardHost<NodeData = unknown>(
     isMeasuring = true
     queueMicrotask(() => {
       isMeasuring = false
-      if (elements.size > 0) store.measured(elements)
+      if (attachedCards > 0) store.measured()
     })
   }
 
@@ -141,19 +140,12 @@ export function createNodeCardHost<NodeData = unknown>(
           id: card.id,
           store: store as unknown as NodeContentStore<unknown>
         })
-      elements.set(key, element)
-      if (typeof ResizeObserver !== 'undefined')
-        observer ??= new ResizeObserver((entries) =>
-          store.measured(elements, new Set(entries.map(({ target }) => target)))
-        )
-      observer?.observe(element)
+      attachedCards++
       measureSoon()
       return () => {
-        observer?.unobserve(element)
+        attachedCards--
         attached.delete(element)
-        if (elements.get(key) !== element) return
-        elements.delete(key)
-        store.attachCard(key, null)
+        store.attachCard(key, null, element)
       }
     },
     connect(engine, layers, surface, onNewSizes) {

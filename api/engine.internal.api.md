@@ -175,9 +175,9 @@ interface NodeContentStore<NodeData> {
     readonly card: (key: string) => Card<NodeData> | undefined;
     readonly subscribe: (listener: () => void) => () => void;
     readonly subscribeCard: (key: string, listener: () => void) => () => void;
-    attachCard(key: string, element: HTMLElement | null): void;
+    attachCard(key: string, element: HTMLElement | null, old?: HTMLElement): void;
     attach(element: HTMLElement | null): void;
-    measured(cards: ReadonlyMap<string, HTMLElement>, resized?: ReadonlySet<Element>): void;
+    measured(): void;
     readonly rows: (create: typeof createGraphRows) => GraphRows;
     currentRows(): GraphRows | null;
     updateRows(props: RowProps): void;
