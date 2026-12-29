@@ -1,4 +1,5 @@
 import type { Point } from '@graphspotlight/core'
+import type { LineGroups } from './shared-lines.js'
 
 export interface RoutingBox {
   readonly key: string
@@ -45,6 +46,8 @@ const GREED = 2
 /** Cost factors for a line that another edge uses already. */
 const USED_LINE = 1.5
 const FIXED_LINE = 20
+/** Cost factor for the way along a line that the edge has to share. */
+const SHARED_LINE = 0.3
 
 export function clearSegment(
   a: Point,
@@ -261,8 +264,8 @@ export function anchors(box: RoutingBox): readonly Point[] {
   ]
 }
 
-/** The two nodes of an edge. */
-export interface RoutingEnds {
+/** The two nodes of an edge, and the lines that it shares there. */
+export interface RoutingEnds extends LineGroups {
   readonly sourceKey: string
   readonly targetKey: string
 }
@@ -277,16 +280,26 @@ export interface UsedLine {
 }
 
 /**
- * Edges that share one node may share a line near it. Other edges and edges
- * between the same two nodes need their own lines.
+ * Edges that share one node may share a line near it, unless one of them belongs
+ * to a shared line there and the other does not. Other edges and edges between
+ * the same two nodes need their own lines.
  */
 export function mayShareLine(a: RoutingEnds, b: RoutingEnds): boolean {
   return (
     !isSamePair(a, b) &&
-    (a.sourceKey === b.sourceKey ||
-      a.sourceKey === b.targetKey ||
-      a.targetKey === b.sourceKey ||
-      a.targetKey === b.targetKey)
+    ((a.sourceKey === b.sourceKey && a.sourceGroup === b.sourceGroup) ||
+      (a.sourceKey === b.targetKey && a.sourceGroup === b.targetGroup) ||
+      (a.targetKey === b.sourceKey && a.targetGroup === b.sourceGroup) ||
+      (a.targetKey === b.targetKey && a.targetGroup === b.targetGroup))
+  )
+}
+
+/** Whether two edges have to use one line at a node that they share. */
+export function isBundled(a: RoutingEnds, b: RoutingEnds): boolean {
+  return (
+    !isSamePair(a, b) &&
+    ((a.sourceGroup !== undefined && a.sourceGroup === b.sourceGroup) ||
+      (a.targetGroup !== undefined && a.targetGroup === b.targetGroup))
   )
 }
 
@@ -354,9 +367,17 @@ const ACROSS = 32
 /** The route can enter its target here. */
 const GOAL = 64
 
+/** A route of the same shared line, ending at the node that both share. */
+export interface SharedRoute {
+  readonly points: readonly Point[]
+  /** The segments that no earlier route of the line has. */
+  readonly own: number
+}
+
 export interface RouteRequest {
   readonly source: RoutingBox
   readonly target: RoutingBox
+  readonly ends: RoutingEnds
   readonly boxes: BoxIndex
   readonly used: UsedLines
   /** Edges that share a node need their own lines as well. */
@@ -366,6 +387,9 @@ export interface RouteRequest {
   readonly lane: number
   readonly sourceSide?: number
   readonly targetSide?: number
+  /** Lines that the edge can join instead of going to its node alone. */
+  readonly sourceLines?: readonly SharedRoute[]
+  readonly targetLines?: readonly SharedRoute[]
 }
 
 /**
@@ -448,19 +472,22 @@ async function searchArea(
   {
     source,
     target,
+    ends,
     boxes,
     used,
     separate,
     budget,
     sourceSide,
-    targetSide
+    targetSide,
+    sourceLines = [],
+    targetLines = []
   }: RouteRequest,
   starts: readonly Exit[],
-  ends: readonly Exit[],
+  exitsIn: readonly Exit[],
   near: readonly RoutingBox[],
   area: Pick<RoutingBox, 'left' | 'right' | 'top' | 'bottom'>
 ): Promise<readonly Point[] | null> {
-  const exits = [...starts, ...ends].map((exit) => exit.point)
+  const exits = [...starts, ...exitsIn].map((exit) => exit.point)
   const across: number[] = []
   const along: number[] = []
   for (const box of near) {
@@ -471,6 +498,11 @@ async function searchArea(
     across.push(x)
     along.push(y)
   }
+  for (const { points, own } of [...sourceLines, ...targetLines])
+    for (const { x, y } of points.slice(0, own + 1)) {
+      across.push(x)
+      along.push(y)
+    }
   const xs = gridLines(across, area.left, area.right)
   const ys = gridLines(along, area.top, area.bottom)
   const columns = xs.length
@@ -522,8 +554,25 @@ async function searchArea(
     openRow(column, column, row)
     openColumn(column, row, row)
   }
+  const joints = (lines: readonly SharedRoute[], node: RoutingBox) => {
+    const found = new Map<number, Joint>()
+    for (const line of lines)
+      for (const joint of jointsOn(line, xs, ys, node)) {
+        spendCheck(budget)
+        const { at, rest } = joint
+        if (rest >= (found.get(at)?.rest ?? Infinity)) continue
+        found.set(at, joint)
+        const x = at % columns
+        const y = Math.floor(at / columns)
+        openRow(x, x, y)
+        openColumn(x, y, y)
+      }
+    return found
+  }
+  const leaves = joints(sourceLines, source)
+  const enters = joints(targetLines, target)
 
-  const pair = { sourceKey: source.key, targetKey: target.key }
+  const pair = ends
   const pinned = sourceSide !== undefined || targetSide !== undefined
   const [firstX, lastX] = [xs[0], xs[columns - 1]]
   const [firstY, lastY] = [ys[0], ys[ys.length - 1]]
@@ -535,7 +584,8 @@ async function searchArea(
       (a.x > lastX && b.x > lastX) ||
       (a.y < firstY && b.y < firstY) ||
       (a.y > lastY && b.y > lastY) ||
-      (!separate && mayShareLine(line.ends, pair))
+      (!separate && mayShareLine(line.ends, pair)) ||
+      isBundled(line.ends, pair)
     )
       continue
     // Two edges with the same given port cannot leave it on different lines.
@@ -607,6 +657,8 @@ async function searchArea(
       const dx = Math.abs(xs[at % columns] - goalX)
       const dy = Math.abs(ys[Math.floor(at / columns)] - goalY)
       rest = dx + dy + ((state & 1 ? dy : dx) > 0 ? bend : 0)
+      // The rest of the way can be cheaper along a shared line.
+      if (enters.size > 0) rest *= SHARED_LINE
     }
     queue.push({
       index: state,
@@ -617,7 +669,7 @@ async function searchArea(
   const stateOf = ({ point, across }: Exit) =>
     (firstLine(ys, point.y) * columns + firstLine(xs, point.x)) * 2 + across
   const goals = new Map<number, number>()
-  for (const end of ends) {
+  for (const end of exitsIn) {
     const state = stateOf(end)
     const stub = manhattan(end.point, target.center)
     goals.set(state, Math.min(stub, goals.get(state) ?? Infinity))
@@ -625,8 +677,19 @@ async function searchArea(
     goals.set(turned, Math.min(stub + bend, goals.get(turned) ?? Infinity))
     flags[state >> 1] |= GOAL
   }
+  for (const { at, rest } of enters.values()) {
+    for (const state of [at * 2, at * 2 + 1])
+      goals.set(
+        state,
+        Math.min(rest * SHARED_LINE, goals.get(state) ?? Infinity)
+      )
+    flags[at] |= GOAL
+  }
   for (const start of starts)
     reach(stateOf(start), manhattan(source.center, start.point), -1)
+  for (const { at, rest } of leaves.values())
+    for (const state of [at * 2, at * 2 + 1])
+      reach(state, rest * SHARED_LINE, -1)
   /** Follows a line to the next place where the route can turn. */
   const follow = (
     state: number,
@@ -674,16 +737,28 @@ async function searchArea(
     budget.visited++
     if (budget.visited % 128 === 0) await budget.checkpoint()
     if (state === goal) {
-      const path = [target.center]
-      for (let at = previous[goal]; at >= 0; at = previous[at])
+      const path: Point[] = []
+      let first = goal
+      for (let at = previous[goal]; at >= 0; at = previous[at]) {
+        first = at
         path.push({
           x: xs[(at >> 1) % columns],
           y: ys[Math.floor((at >> 1) / columns)]
         })
-      return simplifyRoute([...path, source.center].reverse())
+      }
+      return simplifyRoute([
+        ...[...(leaves.get(first >> 1)?.way ?? [source.center])].reverse(),
+        ...path.reverse(),
+        ...(enters.get(previous[goal] >> 1)?.way ?? [target.center])
+      ])
     }
     const stub = goals.get(state)
-    if (stub !== undefined) reach(goal, cost + stub, state)
+    // Every edge needs a part of its own between two shared lines.
+    if (
+      stub !== undefined &&
+      !(previous[state] < 0 && leaves.has(state >> 1) && enters.has(state >> 1))
+    )
+      reach(goal, cost + stub, state)
     const x = (state >> 1) % columns
     const y = Math.floor((state >> 1) / columns)
     follow(state, cost, x, 0, -1, 1)
@@ -692,6 +767,47 @@ async function searchArea(
     follow(state, cost, y, ys.length - 1, 1, 0)
   }
   return null
+}
+
+/** A grid point on a shared line, and how the line goes on to its node. */
+interface Joint {
+  readonly at: number
+  readonly rest: number
+  readonly way: readonly Point[]
+}
+
+function* jointsOn(
+  { points, own }: SharedRoute,
+  xs: readonly number[],
+  ys: readonly number[],
+  { left, right, top, bottom }: RoutingBox
+): Generator<Joint> {
+  const last = points.length - 1
+  const rests = new Float64Array(points.length)
+  for (let at = last; at > 0; at--)
+    rests[at - 1] = rests[at] + manhattan(points[at - 1], points[at])
+  for (let at = 0; at < own; at++) {
+    const a = points[at],
+      b = points[at + 1]
+    const way = points.slice(at + 1)
+    const level = a.y === b.y
+    const [values, from, to] = level ? [xs, a.x, b.x] : [ys, a.y, b.y]
+    const place = level ? firstLine(ys, a.y) : firstLine(xs, a.x)
+    if ((level ? ys : xs)[place] !== (level ? a.y : a.x)) continue
+    const end = firstLine(values, Math.max(from, to), true)
+    for (let line = firstLine(values, Math.min(from, to)); line < end; line++) {
+      const value = values[line]
+      const x = level ? value : a.x
+      const y = level ? a.y : value
+      // Inside its node, a line has no place to join.
+      if (x > left && x < right && y > top && y < bottom) continue
+      yield {
+        at: level ? place * xs.length + line : line * xs.length + place,
+        rest: rests[at + 1] + Math.abs(to - value),
+        way
+      }
+    }
+  }
 }
 
 /** Sorted places of the grid lines inside an area, each once. */
@@ -774,7 +890,7 @@ interface QueueEntry {
   cost: number
   priority: number
 }
-class MinQueue {
+export class MinQueue {
   private readonly entries: QueueEntry[] = []
   get size() {
     return this.entries.length

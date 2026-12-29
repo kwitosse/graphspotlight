@@ -1,5 +1,9 @@
 # Share an orthogonal trunk
 
+> For edges that start or end at the same node, use
+> [`sharedLines`](../concepts/obstacle-routing.md#one-line-for-several-edges). This
+> recipe is for a line that you place yourself between different nodes.
+
 Let two edges share one straight segment while each original edge stays
 selectable. Use this to reduce parallel lines without merging relationships.
 

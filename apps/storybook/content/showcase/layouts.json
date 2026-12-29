@@ -256,12 +256,28 @@
     "search": "cluster group circles communities teams createClusterLayout createRegionLayer"
   },
   {
+    "id": "orthogonal-layout--shop-tables",
+    "file": "ShopSchema",
+    "task": "layout",
+    "title": "Draw a schema with right angles",
+    "description": "Place linked tables side by side and lead right-angled lines around the others.",
+    "search": "orthogonal layout right angles rectilinear database schema ERD class diagram UML network plan groups createOrthogonalLayout"
+  },
+  {
     "id": "organic-rules--line-up-in-a-network",
     "file": "OrganicRules",
     "task": "layout",
     "title": "Set rules for a network",
     "description": "Put nodes on one line, some above others, and keep each kind together.",
     "search": "organic force layout constraints rules align row column left right above below group by type createOrganicLayout"
+  },
+  {
+    "id": "organic-shapes--office-network",
+    "file": "OrganicShapes",
+    "task": "layout",
+    "title": "Draw stars, chains and rings clearly",
+    "description": "Give hubs, chains and rings in a network an even shape, and sort the leaves by type.",
+    "search": "organic force layout star hub leaves fan chain ring circle cycle shapes leafOrder substructures createOrganicLayout"
   },
   {
     "id": "treemap-layout--phone-storage",

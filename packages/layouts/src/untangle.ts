@@ -19,7 +19,7 @@ const PIECES_PER_TURN = 256
 const TRIES_PER_TURN = 8
 
 /** Counts what a straight link would cross, without looking at all links. */
-class LinkGrid {
+export class LinkGrid {
   private readonly cells = new Map<number, number[]>()
   private readonly seen: Uint32Array
   private round = 0
