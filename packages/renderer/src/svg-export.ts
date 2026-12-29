@@ -1,4 +1,8 @@
-import { emBoxAnchor, type LabelTextLayout } from './label-layout.js'
+import {
+  emBoxAnchor,
+  type LabelTextLayout,
+  type DrawnLabelParts
+} from './label-layout.js'
 import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphBackdrop,
@@ -602,7 +606,7 @@ export function paintSvgSnapshot<N, E>(input: {
       drawn -= layout.nodeAnchorOffset
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + (drawn ?? line.baseline)) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
+        `<tspan${(style.parts as DrawnLabelParts | undefined)?.svg(line.part!, fontSize) ?? ''} x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + (drawn ?? line.baseline)) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)

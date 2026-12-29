@@ -610,6 +610,7 @@ interface PortModel<NodeData = unknown> {
     readonly sourceAttribute: string;
     readonly targetAttribute: string;
     readonly bendsAttribute: string;
+    hasRightAngles?(edge: RuledEdge): boolean;
     getPortPosition?(node: RenderNode<NodeData>, port: ResolvedPort): WorldPoint | undefined;
     getEdgeBends(edge: Pick<GraphEdge, 'attributes'>): readonly WorldPoint[];
     getPorts(node: PortOwner<NodeData>): readonly ResolvedPort[];
@@ -626,6 +627,7 @@ interface PortModelOptions<NodeData = unknown> {
     readonly sourceAttribute?: string;
     readonly targetAttribute?: string;
     readonly bendsAttribute?: string;
+    readonly rightAngles?: ((edge: RuledEdge) => boolean) | boolean;
     readonly getPorts?: (node: PortOwner<NodeData>) => readonly PortDefinition[] | undefined;
     readonly getPortPosition?: (node: RenderNode<NodeData>, port: ResolvedPort) => WorldPoint | undefined;
 }
@@ -790,4 +792,7 @@ interface ItemChange<T> {
     readonly before: T | undefined;
     readonly after: T | undefined;
 }
+
+// RuledEdge
+type RuledEdge = Pick<GraphEdge, 'attributes' | 'data' | 'id' | 'label'>;
 ```

@@ -16,6 +16,11 @@ interface CanvasTools {
     readonly Path2D?: typeof Path2D;
 }
 
+// CardVisual
+interface CardVisual<N, E> extends CanvasNodeVisual<N, E> {
+    readonly isCard?: true;
+}
+
 // ContourGrid
 interface ContourGrid {
     readonly values: Float32Array;

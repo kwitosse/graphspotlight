@@ -1595,6 +1595,20 @@ interface LabelHit extends RenderLabel {
     readonly screenCenter: ScreenPoint;
 }
 
+// LabelPart
+interface LabelPart {
+    readonly text: string;
+    readonly fontWeight?: string;
+    readonly color?: string;
+    readonly size?: number;
+}
+
+// LabelParts
+interface LabelParts {
+    readonly text: string;
+    readonly parts: readonly LabelPart[];
+}
+
 // LabelPickResult
 type LabelPickResult<NodeData = unknown, EdgeData = unknown> = (EdgePickResult<EdgeData> | NodePickResult<NodeData>) & {
     readonly label: LabelHit;
@@ -1657,6 +1671,7 @@ interface LabelTextLine {
     readonly width: number;
     readonly x: number;
     readonly baseline: number;
+    readonly part?: LabelPart;
 }
 
 // LabelTextMetrics
@@ -2119,6 +2134,7 @@ interface ResolvedInteractionStyleSet {
 
 // ResolvedLabelStyle
 interface ResolvedLabelStyle {
+    readonly parts?: LabelParts;
     readonly placement?: 'below' | 'inside' | 'outside';
     readonly priority?: number;
     readonly maxWidth?: number;
@@ -2552,6 +2568,9 @@ function createHeatTilesVisual<N = unknown, E = unknown>(options: HeatTilesVisua
 // createHtmlNodeLayer
 function createHtmlNodeLayer<N = unknown, E = unknown>(options: HtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// createLabelParts
+function createLabelParts(input: readonly LabelPart[]): LabelParts;
+
 // createMeadowTheme
 function createMeadowTheme(mode: RenderColorScheme): GraphColorTheme;
 
@@ -2662,8 +2681,11 @@ function isBuiltInEdgeShape(value: unknown): value is BuiltInEdgeShape;
 // isBuiltInNodeShape
 function isBuiltInNodeShape(value: unknown): value is BuiltInNodeShape;
 
+// labelPartAt
+function labelPartAt(label: LabelHit, point: ScreenPoint): LabelPart | undefined;
+
 // layoutLabelText
-function layoutLabelText(text: string, style: ResolvedLabelStyle, measure: (text: string) => LabelTextMetrics): LabelTextLayout;
+function layoutLabelText(text: string, style: ResolvedLabelStyle, measure: (text: string, style?: ResolvedLabelStyle) => LabelTextMetrics): LabelTextLayout;
 
 // mergeInteractionRenderState
 function mergeInteractionRenderState(input?: InteractionRenderStateInput): InteractionRenderState;

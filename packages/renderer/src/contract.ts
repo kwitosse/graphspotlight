@@ -495,7 +495,33 @@ export interface ResolvedEdgeMarkerStyle {
   readonly size: number
 }
 
+/** A stretch of a label text with a style of its own. */
+export interface LabelPart {
+  readonly text: string
+  /** Omitted: as the label. */
+  readonly fontWeight?: string
+  /**
+   * Omitted: as the label. It does not apply to faded labels, and while an
+   * interaction style gives the label another background.
+   */
+  readonly color?: string
+  /** How many times the font size of the label, from 0.25 to 4. Omitted: 1. */
+  readonly size?: number
+}
+
+/** The result of `createLabelParts`. */
+export interface LabelParts {
+  /** The texts of all parts together. */
+  readonly text: string
+  readonly parts: readonly LabelPart[]
+}
+
 export interface ResolvedLabelStyle {
+  /**
+   * Several weights, colors and sizes in one label, from `createLabelParts`.
+   * Their text is drawn instead of the label.
+   */
+  readonly parts?: LabelParts
   /**
    * Node labels only. `inside` centers the text in the body, cuts what does
    * not fit with an ellipsis and hides the text while the body is too small.

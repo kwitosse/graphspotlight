@@ -602,6 +602,29 @@ export class SlimCanvasGraphRenderer<
     this.assertActive()
     const capability = this.frame
     this.lastSnapshot = snapshot
+    const kept = this.lastNativePaint
+    if (
+      kept?.visuals &&
+      this.layers.isEnabled(CARD_LAYER) &&
+      kept.snapshot === this.shownSnapshot &&
+      !this.repaintAll &&
+      !this.resizePending &&
+      this.canvasPixelRatio === this.effectivePixelRatio() &&
+      !this.edgeFlow &&
+      !this.styleTransitions &&
+      !kept.visuals.moving.length &&
+      !this.visuals.drawsEdges() &&
+      !this.layers.hasEnabledLayers('canvas') &&
+      largeGraphTools()?.onlyCardContentsChanged(
+        kept.snapshot,
+        snapshot,
+        kept.visuals
+      )
+    ) {
+      this.shownSnapshot = kept.snapshot = snapshot
+      this.layers.drawHtml(snapshot)
+      return
+    }
     this.crossingReport = null
     this.labelPlacements = null
     this.resolvedLabels = null

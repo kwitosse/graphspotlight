@@ -1325,7 +1325,6 @@ export class GraphComponent {
           this.rearrange = false
         }
         this.appliedGraph = graph
-        this.cardHost.keepSizes()
         if (this.updatePresentation(engine)) needsLayout = true
         this.structure.takeCollapseChange()
         this.collapse = undefined

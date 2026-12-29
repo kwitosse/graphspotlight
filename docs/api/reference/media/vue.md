@@ -175,8 +175,9 @@ const restarts = ref<Record<string, number>>({})
   run again for that.
 - Closed groups stay drawn nodes, and [image export](bitmap-export.md) leaves the cards
   out. The cards need the Canvas renderer, which is the default.
-- Up to 200 cards are all in the document. In a larger graph, only those near the
-  visible area are.
+- Up to 200 cards are all in the document. In a larger graph, those near the visible
+  area come first, and up to 500 around it follow while the camera rests. Cards stay in
+  the document until there are more than 1,000.
 
 To lead edges to the rows of a card, for example from column to column of a database
 schema, wrap each row in `GraphRow` and name the rows in the edge:

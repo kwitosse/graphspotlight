@@ -201,9 +201,12 @@ instead of duplicating renderer hit testing.
 
 ### Raise active items
 
-Set `raiseActiveItems: true` in `createGraphEngine` to paint selected edges
-and selected nodes last within their respective layers. The dragged node
-is painted above the other nodes. Each group keeps its relative graph order.
+Set `raiseActiveItems: true` in `createGraphEngine` to paint selected, highlighted,
+focused and hovered edges and selected nodes last within their respective layers. The
+dragged node is painted above the other nodes, and the hovered edge above the other
+edges. Each group keeps its relative graph order. When a layout gives the edges their
+routes, active edges are raised without this option, because several routes can share
+one line.
 The engine also accepts `setRaiseActiveItems(true)` on a running graph
 (for example through the React graph ref's `getEngine()`).
 

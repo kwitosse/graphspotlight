@@ -38,6 +38,10 @@ const graph = {
 const ways = {
   alone: { title: 'A line for each edge', options: { ends: 'separate' } },
   shared: { title: 'One shared line', options: { sharedLines: 'target' } },
+  metro: {
+    title: 'Lines at 45 degrees',
+    options: { lines: 'octilinear', ends: 'separate' }
+  },
   soft: { title: 'Soft curves', options: { lines: 'curved' } },
   river: {
     title: 'Soft curves that join',
