@@ -10,8 +10,8 @@ import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { Graph as VueGraph } from '@graphspotlight/vue'
 
 import { createLoadGraph } from '../load-graph.mjs'
+import { COLORS, others, throughProps } from './updates-others.mjs'
 
-const COLORS = ['#2563eb', '#059669', '#d97706', '#dc2626']
 const NEW_NODES = 5
 const SIZE = { width: 1280, height: 800 }
 
@@ -37,6 +37,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const host = document.querySelector('#graph')
 const adapters = {
+  ...others,
   graphspotlight(graph) {
     const side = Math.sqrt(graph.nodes.length) * 40
     const engine = createGraphEngine({
@@ -91,22 +92,6 @@ const adapters = {
   }
 }
 
-function throughProps({ nodes, edges }, show) {
-  show({ nodes, edges })
-  return {
-    setData(place, data) {
-      nodes = [...nodes]
-      nodes[place] = { ...nodes[place], data }
-      show({ nodes, edges })
-    },
-    add(newNodes, newEdges) {
-      nodes = [...nodes, ...newNodes]
-      edges = [...edges, ...newEdges]
-      show({ nodes, edges })
-    }
-  }
-}
-
 let app
 let places
 let count
@@ -152,7 +137,7 @@ window.bench = {
     count = nodes
     const load = createLoadGraph(nodes)
     places = load.nodes
-    app = adapters[library]({
+    app = await adapters[library]({
       nodes: load.nodes.map(({ x, y }, index) => nodeAt(index, x, y)),
       edges: load.edges
     })

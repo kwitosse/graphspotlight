@@ -907,10 +907,16 @@ type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
 class GraphLoadingComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
     readonly delayMs: import("@angular/core").InputSignal<number | undefined>;
+    readonly cancelAfterMs: import("@angular/core").InputSignal<number | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphLoadingTexts | undefined>;
     constructor();
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphLoadingComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphLoadingComponent, "graphspotlight-loading", never, {
+        "cancelAfterMs": {
+            "alias": "cancelAfterMs";
+            "isSignal": true;
+            "required": false;
+        };
         "delayMs": {
             "alias": "delayMs";
             "isSignal": true;

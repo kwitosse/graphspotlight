@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import {
   Graph,
   GraphLoading,
@@ -56,6 +57,26 @@ export function LargeNetwork() {
         />
       </Graph>
     </>
+  )
+}
+
+/** Steps that depend on earlier ones, in a layout that takes a while. */
+const layout = createHierarchicalLayout()
+
+export function SlowLayout() {
+  const graph = useMemo(() => createNetwork(4000, 3), [])
+  return (
+    <Graph
+      graph={graph}
+      layout={layout}
+      ariaLabel="4,000 steps that depend on each other"
+      style={{ width: '100%', height: 300 }}
+    >
+      <GraphLoading
+        cancelAfterMs={1000}
+        labels={{ cancel: 'Show it without layers' }}
+      />
+    </Graph>
   )
 }
 

@@ -1,4 +1,7 @@
 import { createLayoutAbortError } from './abort-error.js'
+import { arrangeLargeForces, LARGE_FORCE_NODE_COUNT } from './force-large.js'
+import { separateNodes } from './arrangements/separate.js'
+import { runAtOnce } from './slices.js'
 import { createProfileTick } from './force-mass.js'
 import type {
   GraphBounds,
@@ -74,6 +77,10 @@ export interface ForceLayoutBaseOptions {
    * labels. Distances you set yourself always win.
    */
   readonly spacing?: ForceLayoutSpacing
+  /**
+   * Steps of the simulation. Without positions, a graph of more than 5,000 nodes
+   * starts from a good arrangement and takes at most 40.
+   */
   readonly iterations?: number
   readonly center?: Point
   /** With measured nodes, two linked nodes get more room when they need it. */
@@ -217,20 +224,29 @@ export function runForceKernel(
     return simulateForces(snapshot, options, profile, current, fixed)
   // Large nodes cannot pass each other. So they find their place as points
   // first, which leaves fewer crossings, and take up their room afterwards.
-  const { positions } = simulateForces(
-    snapshot,
-    options,
-    profile,
-    current,
-    fixed
-  )
-  const settled = {
-    ...snapshot,
-    nodes: snapshot.nodes.map(({ id, key }, index) => ({
-      id,
-      key,
-      position: positions[index].position
-    }))
+  // A large graph without places starts from an arrangement that knows the sizes.
+  let settled = snapshot
+  if (
+    profile ||
+    fixed.size > 0 ||
+    snapshot.nodes.length <= LARGE_FORCE_NODE_COUNT ||
+    snapshot.nodes.some(({ position }) => position !== null)
+  ) {
+    const { positions } = simulateForces(
+      snapshot,
+      options,
+      profile,
+      current,
+      fixed
+    )
+    settled = {
+      ...snapshot,
+      nodes: snapshot.nodes.map(({ id, key }, index) => ({
+        id,
+        key,
+        position: positions[index].position
+      }))
+    }
   }
   const result = separateMeasuredNodes(
     snapshot,
@@ -268,7 +284,10 @@ export function separateMeasuredNodes(
   // Every pass compares a node with the others above and below it. Their number
   // grows with the height of the picture.
   const perPass = count * Math.max(32, 8 * Math.sqrt(count))
-  let result = candidate
+  let result =
+    count > LARGE_FORCE_NODE_COUNT && fixed.size === 0
+      ? separateManyNodes(candidate, geometry)
+      : candidate
   for (let round = 0; ; round++) {
     const separation = applyMeasuredNoOverlap(
       snapshot as LayoutInput,
@@ -294,6 +313,54 @@ export function separateMeasuredNodes(
       })),
       bounds: null
     }
+  }
+}
+
+/**
+ * Does most of the same with a grid instead of comparisons across the whole
+ * picture, so that a large graph passes the check above at once.
+ */
+function separateManyNodes(
+  { positions }: LayoutResult,
+  geometry: LayoutGeometrySnapshot
+): LayoutResult {
+  const measured = new Map(geometry.nodes.map((node) => [node.key, node]))
+  const bodies = positions.map(({ key }) => measured.get(key))
+  // Room on one side only moves the middle of a box away from its node.
+  const shiftX = bodies.map((body) =>
+    body ? (body.padding.right - body.padding.left) / 2 : 0
+  )
+  const shiftY = bodies.map((body) =>
+    body ? (body.padding.bottom - body.padding.top) / 2 : 0
+  )
+  const x = Float64Array.from(
+    positions,
+    ({ position }, node) => position.x + shiftX[node]
+  )
+  const y = Float64Array.from(
+    positions,
+    ({ position }, node) => position.y + shiftY[node]
+  )
+  runAtOnce(
+    separateNodes(
+      x,
+      y,
+      Float64Array.from(bodies, (body) =>
+        body ? body.size.width + body.padding.left + body.padding.right : 0
+      ),
+      Float64Array.from(bodies, (body) =>
+        body ? body.size.height + body.padding.top + body.padding.bottom : 0
+      ),
+      0
+    )
+  )
+  return {
+    positions: positions.map(({ id, key }, node) => ({
+      id,
+      key,
+      position: { x: x[node] - shiftX[node], y: y[node] - shiftY[node] }
+    })),
+    bounds: null
   }
 }
 
@@ -384,6 +451,23 @@ function simulateForces(
   )
 
   assertCurrent(current)
+  const radii = simulationNodes.map((_node, index) =>
+    Math.max(collisionRadius(index), bodies?.[index] ?? 0)
+  )
+  if (
+    !profile &&
+    simulationNodes.length > LARGE_FORCE_NODE_COUNT &&
+    options.iterations > 0 &&
+    fixed.size === 0
+  )
+    return simulateLarge(
+      graphNodes,
+      simulationNodes,
+      edges,
+      radii,
+      options,
+      bodies
+    )
   const links = forceLink<ForceSimulationNode, ForceSimulationLink>(
     simulationLinks
   )
@@ -430,9 +514,6 @@ function simulateForces(
       )
     )
 
-  const radii = simulationNodes.map((_node, index) =>
-    Math.max(collisionRadius(index), bodies?.[index] ?? 0)
-  )
   if (radii.some((radius) => radius > 0))
     simulation.force(
       'collision',
@@ -472,6 +553,44 @@ function simulateForces(
   return freezeLayoutResult(
     positions,
     boundsFromPoints(positions.map((position) => position.position))
+  )
+}
+
+function simulateLarge(
+  graphNodes: ForceKernelInput['nodes'],
+  start: readonly ForceSimulationNode[],
+  edges: ForceKernelInput['edges'],
+  radii: readonly number[],
+  options: ResolvedForceLayoutOptions,
+  bodies: readonly number[] | undefined
+): LayoutResult {
+  const indexes = new Map(start.map(({ key }, index) => [key, index]))
+  const source = Uint32Array.from(edges, (edge) => indexes.get(edge.sourceKey)!)
+  const target = Uint32Array.from(edges, (edge) => indexes.get(edge.targetKey)!)
+  const x = Float64Array.from(start, (node) => node.x!)
+  const y = Float64Array.from(start, (node) => node.y!)
+  const length = Float64Array.from(source, (node, link) =>
+    Math.max(
+      options.linkDistance,
+      bodies ? bodies[node] + bodies[target[link]] : 0
+    )
+  )
+  arrangeLargeForces(
+    x,
+    y,
+    { source, target, length },
+    Float64Array.from(radii),
+    options,
+    graphNodes.every(({ position }) => position === null)
+      ? 'new'
+      : bodies
+        ? 'settled'
+        : 'placed'
+  )
+  const points = start.map((_, index) => ({ x: x[index], y: y[index] }))
+  return freezeLayoutResult(
+    start.map(({ id, key }, index) => ({ id, key, position: points[index] })),
+    boundsFromPoints(points)
   )
 }
 
