@@ -1,7 +1,9 @@
 import type { GraphEngine } from './graph-engine.js'
-import type { GraphMenuItem, GraphMenuTarget } from './graph-context-menu.js'
+import type { GraphMenuItem } from './context-menu-entries.js'
+import type { GraphMenuTarget } from './graph-context-menu.js'
 import {
   create,
+  focusGraph,
   graphSurface,
   keepAttributes,
   paintPanel,
@@ -150,11 +152,7 @@ export function attachGraphHiddenNote<NodeData, EdgeData>(
       if (root.activeElement !== button && root.activeElement !== document.body)
         return
       // The button is gone, and the keyboard goes on in the graph.
-      const surface = graphSurface(engine)
-      const list = surface?.querySelector<HTMLElement>(
-        '[data-graphspotlight-item-list]'
-      )
-      ;(list ?? surface)?.focus({ preventScroll: true })
+      focusGraph(graphSurface(engine))
     })
     return button
   }

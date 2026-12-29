@@ -778,6 +778,41 @@ interface EdgeVisualOptions<E = unknown> {
     readonly width?: Of<E, number | undefined> | number;
 }
 
+// EventMark
+type EventMark<Place = WorldPoint> = EventMarkLook & ({
+    readonly at: Place;
+    readonly nodeId?: undefined;
+} | {
+    readonly at?: undefined;
+    readonly nodeId: GraphId;
+});
+
+// EventMarkLook
+interface EventMarkLook {
+    readonly color?: string;
+    readonly spread?: number;
+}
+
+// EventRings
+interface EventRings<Place = WorldPoint> {
+    update(options: Partial<Omit<EventRingsOptions<Place>, 'id'>>): void;
+    dispose(): void;
+}
+
+// EventRingsOptions
+interface EventRingsOptions<Place = WorldPoint> {
+    readonly marks: readonly EventMark<Place>[];
+    readonly project?: (place: Place) => ScreenPoint | null;
+    readonly motion?: 'auto' | 'static';
+    readonly durationMs?: number;
+    readonly id?: string;
+}
+
+// EventRingsRenderer
+interface EventRingsRenderer<NodeData = unknown, EdgeData = unknown> {
+    addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
+}
+
 // FieldCardVisualOptions
 interface FieldCardVisualOptions<N = unknown> extends NodeVisualOptions {
     readonly title?: Of<N, string>;
@@ -2209,6 +2244,7 @@ interface ResolvedNodeStyle {
 // ResolvedTheme
 interface ResolvedTheme {
     readonly backgroundColor: string;
+    readonly labelHaloColor?: string;
     readonly parallelEdges?: 'offset' | 'symmetric';
     readonly node: ResolvedNodeStyle;
     readonly edge: ResolvedEdgeStyle;
@@ -2481,6 +2517,9 @@ interface WorldStrokeOptions {
 // addWatermark
 function addWatermark(exported: GraphSvgExport, options: WatermarkOptions): GraphSvgExport;
 function addWatermark(exported: GraphImageExport, options: WatermarkOptions): Promise<GraphImageExport>;
+
+// attachEventRings
+function attachEventRings<Place = WorldPoint, N = unknown, E = unknown>(renderer: EventRingsRenderer<N, E>, options: EventRingsOptions<Place>): EventRings<Place>;
 
 // clampViewportZoom
 function clampViewportZoom(viewport: ViewportState): ViewportState;
@@ -2855,6 +2894,7 @@ type Color<NodeData> = Of<NodeData, string | undefined> | string;
 interface LayerBase {
     readonly id: string;
     readonly coordinates?: GraphLayerCoordinates;
+    readonly fitsMaps?: boolean;
     dispose?(): void;
 }
 

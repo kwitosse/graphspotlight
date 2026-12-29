@@ -29,6 +29,8 @@ export interface RepoMap {
   tests: number
   /** Files that are too large, too many or could not be read. */
   missing: number
+  /** Files that fit on one map, when that is not the usual number. */
+  limit?: number
   cut: boolean
 }
 

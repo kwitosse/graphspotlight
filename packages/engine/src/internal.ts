@@ -32,6 +32,11 @@ export { warn } from './setup-warnings.js'
 export { createSkippedEdgeReport } from './skipped-edges.js'
 export { keepFitsClearOf } from './covered-areas.js'
 export { MOVE_ICON, PRESSED_BACKGROUND } from './graph-controls.js'
+export {
+  fitIcon,
+  isEmptyElement,
+  mapMenuEntries
+} from './context-menu-entries.js'
 export { createNodeMover, type NodeMover } from './node-mover.js'
 export {
   createFullScreen,
@@ -53,15 +58,20 @@ export {
   cardRules,
   cardTheme,
   cardVisuals,
+  CARD_GROUP_STYLE,
+  CARD_STYLE,
   createNodeContentStore,
+  isSameContent,
   type Card,
   type NodeContentStore
 } from './node-cards.js'
 export {
   CARD_AREA_STYLE,
+  CARD_GROUP,
   CARD_LAYER_STYLE,
   createNodeCardHost,
   type NodeCard,
+  type NodeCardGroup,
   type NodeCardHost
 } from './node-card-host.js'
 export {

@@ -207,7 +207,7 @@ interface GraphConnection {
 }
 
 // GraphContextMenu
-function GraphContextMenu<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphContextMenuProps<NodeData, EdgeData>): null;
+const GraphContextMenu: GraphContextMenuComponent;
 
 // GraphContextMenuEvent
 type GraphContextMenuEvent<NodeData = unknown, EdgeData = unknown> = InteractionContextMenuEvent<NodeData, EdgeData> & {
@@ -215,8 +215,16 @@ type GraphContextMenuEvent<NodeData = unknown, EdgeData = unknown> = Interaction
 };
 
 // GraphContextMenuProps
-interface GraphContextMenuProps<NodeData = unknown, EdgeData = unknown> extends GraphContextMenuOptions<NodeData, EdgeData> {
+interface GraphContextMenuProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphContextMenuOptions<NodeData, EdgeData>, 'content' | 'items' | 'onError'> {
+    readonly items?: (target: GraphMenuTarget<NodeData, EdgeData>, engine: GraphEngine<NodeData, EdgeData>) => Promise<readonly GraphMenuEntry[]> | readonly GraphMenuEntry[];
+    readonly children?: (target: GraphMenuTarget<NodeData, EdgeData>, close: () => void) => React.ReactNode;
     readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphContextMenuRef
+interface GraphContextMenuRef {
+    open(item: GraphItemRef | null, anchor?: Element): boolean;
+    close(): void;
 }
 
 // GraphControlLabels
@@ -351,6 +359,7 @@ interface GraphExpandTexts {
     readonly retry?: string;
     readonly added?: (name: string, count: number, left: number | undefined) => string;
     readonly none?: (name: string) => string;
+    readonly hidden?: (name: string, count: number) => string;
 }
 
 // GraphExtensionHookOptions
@@ -452,6 +461,7 @@ interface GraphGroupPickerTexts {
     readonly closeAll?: string;
     readonly ownGroups?: (count: number) => string;
     readonly ungroup?: string;
+    readonly result?: (count: number, closed: number) => string;
 }
 
 // GraphGroupingChoice
@@ -672,13 +682,11 @@ interface GraphLoadingProps<NodeData = unknown, EdgeData = unknown> extends Grap
 }
 
 // GraphMenuEntry
-type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
+type GraphMenuEntry = 'separator' | GraphMenuItem | GraphSubmenu | false | null | undefined;
 
 // GraphMenuItem
-interface GraphMenuItem {
-    readonly label: string;
-    readonly onSelect: () => void;
-    readonly disabled?: boolean;
+interface GraphMenuItem extends Omit<EngineMenuItem, 'icon'> {
+    readonly icon?: EngineMenuItem['icon'] | React.ReactElement;
 }
 
 // GraphMenuTarget
@@ -1035,7 +1043,7 @@ interface GraphResultListProps extends GraphResultListOptions {
 }
 
 // GraphRow
-function GraphRow({ id, selectable, children, onKeyDown, onFocus, ...props }: GraphRowProps): React.ReactElement;
+function GraphRow({ id, selectable, children, onKeyDown, ...props }: GraphRowProps): React.ReactElement;
 
 // GraphRowPath
 interface GraphRowPath {
@@ -1126,6 +1134,12 @@ interface GraphStylePickerProps<NodeData = unknown, EdgeData = unknown> extends 
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphSubmenu
+interface GraphSubmenu extends Omit<EngineSubmenu, 'icon' | 'items'> {
+    readonly icon?: EngineMenuItem['icon'] | React.ReactElement;
+    readonly items: (() => Promise<readonly GraphMenuEntry[]> | readonly GraphMenuEntry[]) | readonly GraphMenuEntry[];
 }
 
 // GraphSummary
@@ -1411,6 +1425,9 @@ type GraphAnalysisComponent = <NodeData = unknown, EdgeData = unknown>(props: Gr
 
 // GraphChangesComponent
 type GraphChangesComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphChangesProps<NodeData, EdgeData> & React.RefAttributes<GraphChangesRef>) => React.ReactElement | null;
+
+// GraphContextMenuComponent
+type GraphContextMenuComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphContextMenuProps<NodeData, EdgeData> & React.RefAttributes<GraphContextMenuRef>) => React.ReactElement | null;
 
 // GraphEventTimelineComponent
 type GraphEventTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphEventTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphEventTimelineRef>) => React.ReactElement | null;

@@ -61,9 +61,6 @@ export function attachGraphRow(
       isSelected || cardOf(card?.store, card?.key)?.selected === true
     set('tabindex', isButton ? (isStop ? '0' : '-1') : null)
   }
-  const onFocus = () => {
-    if (isButton) rows?.reveal(element)
-  }
   const onKeyDown = (event: KeyboardEvent) => {
     if (
       !card ||
@@ -81,7 +78,6 @@ export function attachGraphRow(
     )
   }
 
-  element.addEventListener('focus', onFocus)
   element.addEventListener('keydown', onKeyDown)
   paint()
   // Frameworks tell about an element before they tell about the card around it.
@@ -103,7 +99,6 @@ export function attachGraphRow(
     dispose() {
       isDisposed = true
       unwatch?.()
-      element.removeEventListener('focus', onFocus)
       element.removeEventListener('keydown', onKeyDown)
       rows?.touch()
     }
@@ -161,6 +156,7 @@ function startWatch(
   })
   // Content that comes or goes can move a row while its card keeps its size.
   const layer = element.closest(`[${CARD_ATTRIBUTE}]`)?.parentElement
+    ?.parentElement
   const observer =
     layer && typeof MutationObserver !== 'undefined'
       ? new MutationObserver(() => rows.touch())

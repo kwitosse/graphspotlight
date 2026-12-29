@@ -47,7 +47,10 @@
   order: 1;
 }
 
-#templates {
+#templates,
+#diagrams,
+#tools {
+  scroll-margin-top: 20px;
   margin-top: clamp(56px, 6vw, 88px);
 }
 .part-head {
@@ -309,6 +312,36 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 40px 24px;
+}
+
+/* Found stories, as plain links below the examples. */
+.story-list h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.story-list > p {
+  margin: 8px 0 12px;
+  color: var(--product-muted);
+}
+.story-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.story-list li {
+  padding: 13px 0;
+  border-top: 1px solid var(--product-line);
+}
+.story-list a {
+  font-weight: 650;
+}
+.story-list span {
+  display: block;
+  margin-top: 2px;
+  color: var(--product-muted);
 }
 
 /* One example: the picture and title open it, Source and Guide stay quiet. */

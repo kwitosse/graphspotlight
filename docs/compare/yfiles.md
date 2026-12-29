@@ -34,17 +34,21 @@ are about finding a way through networks, software or organizations.
 
 yFiles is ahead in these points:
 
-- Its hierarchic layout can start from the current drawing and follow rules for
-  layers and order.
-- It has more specialist layouts and routing styles.
+- It has more layout styles, routing styles and options to combine them.
+- Its layouts and routers have been used in products for many years.
 - yWorks engineers answer support questions.
 
 GraphSpotlight arranges a graph by itself, keeps nodes in place when data
 arrives, and collapses groups. Its
 [hierarchical layout](../guides/layouts.md) measures cards, draws edges with
-right angles and leaves room for names. A full run after a data change can still
-move many nodes. [Issue 455](https://github.com/kwitosse/graphspotlight/issues/455)
-tracks that.
+right angles and leaves room for names. It follows
+[rules for layers and order](../guides/layouts.md#rules-for-layers-and-order), and can
+[keep the known order](../guides/layouts.md#keep-the-order-when-data-changes) and
+[pinned nodes](../guides/layouts.md#pinned-nodes-in-the-hierarchical-layout) when data
+changes. There are also layouts for [org charts](../concepts/structural-layouts.md#organization-charts),
+[family trees](../concepts/structural-layouts.md#family-trees),
+[right angles without a direction](../guides/layouts.md#right-angles-without-a-direction)
+and [many well-known diagrams](../concepts/diagram-layouts.md).
 
 ## See how a closure changes a route
 
@@ -84,9 +88,10 @@ recalculates affected connector geometry after an edit. The
 workflow. For an editor, test port reconnection, obstacle routing, and the
 required notation and save/reload cycle with a representative diagram.
 
-GraphSpotlight provides [opt-in editing](../guides/editing.md), layout and
-rendering primitives. The application implements domain validation and
-persistence. Evaluate the required authoring operations individually,
+GraphSpotlight provides [opt-in editing](../guides/editing.md) with ports, undo,
+right-angled edges that people can move, and
+[tables with rows and columns](../guides/lane-tables.md). It is experimental. The
+application implements domain validation and persistence. Evaluate the required authoring operations individually,
 especially for specialist routing or a full BPMN editor.
 
 ## Inspect a service call

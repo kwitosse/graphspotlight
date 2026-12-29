@@ -2,12 +2,16 @@ import {
   computed,
   defineComponent,
   h,
+  getCurrentInstance,
+  isVNode,
+  render,
   shallowRef,
   watch,
   type PropType,
   type ShallowRef,
   toRaw,
-  type StyleValue
+  type StyleValue,
+  type VNode
 } from 'vue'
 import {
   attachGraphChanges,
@@ -29,6 +33,7 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphContextMenuHandle,
   type GraphChangeSet,
   type GraphChangesHandle,
   type GraphChangesOptions,
@@ -69,6 +74,8 @@ import {
   type GraphItem,
   type GraphLoadingOptions,
   type GraphLoadingTexts,
+  type GraphMenuItem as EngineMenuItem,
+  type GraphMenuTarget,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodFocus,
   type GraphNeighborhoodOptions,
@@ -88,17 +95,23 @@ import {
   type GraphStylePickerHandle,
   type GraphStylePickerOptions,
   type GraphStylePickerTexts,
+  type GraphSubmenu as EngineSubmenu,
   type GraphSummary,
   type GraphTableOptions,
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
+import {
+  isEmptyElement,
+  mapMenuEntries,
+  NO_GROUPING
+} from '@graphspotlight/engine/internal'
+import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphAnnotationAnchor,
-  GraphAnnotations
+  GraphAnnotations,
+  GraphItemRef
 } from '@graphspotlight/renderer'
-import { NO_GROUPING } from '@graphspotlight/engine/internal'
-import type { GraphId } from '@graphspotlight/core'
 
 import { GraphPanel, type GraphPanelPosition } from './controls.js'
 import type { GraphExpose } from './graph.js'
@@ -113,6 +126,7 @@ type PickerOptions = GraphStylePickerOptions<any, any>
 type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type MenuTarget = GraphMenuTarget<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
@@ -608,8 +622,60 @@ export const GraphDetails = /* @__PURE__ */ defineComponent({
 })
 
 /**
+ * Like the entry of the engine. `icon` also takes a rendered component, such as
+ * `h(Bin)`.
+ *
+ * @experimental
+ */
+export interface GraphMenuItem extends Omit<EngineMenuItem, 'icon'> {
+  readonly icon?: EngineMenuItem['icon'] | VNode
+}
+
+/**
+ * An entry that opens more entries. A function loads them when it opens.
+ *
+ * @experimental
+ */
+export interface GraphSubmenu extends Omit<EngineSubmenu, 'icon' | 'items'> {
+  readonly icon?: EngineMenuItem['icon'] | VNode
+  readonly items:
+    | readonly GraphMenuEntry[]
+    | (() => readonly GraphMenuEntry[] | Promise<readonly GraphMenuEntry[]>)
+}
+
+/**
+ * `separator` draws a line. Empty entries are left out.
+ *
+ * @experimental
+ */
+export type GraphMenuEntry =
+  GraphMenuItem | GraphSubmenu | 'separator' | false | null | undefined
+
+/**
+ * What a template ref on `GraphContextMenu` gives.
+ *
+ * @experimental
+ */
+export interface GraphContextMenuExpose {
+  /**
+   * Opens the menu for a node or an edge, or for the background with `null`. With
+   * `anchor`, such as a button, the menu opens at this element, and a second call
+   * closes it. Returns false when no menu is open afterwards.
+   */
+  open(item: GraphItemRef | null, anchor?: Element): boolean
+  close(): void
+}
+
+const drawVNode = (icon: VNode) => (place: HTMLElement) => {
+  render(icon, place)
+  return () => render(null, place)
+}
+
+/**
  * Opens your entries on a right click, a long press, the menu key or Shift+F10.
- * Put it in the slot of `Graph`. Use either this or the `contextMenu` event.
+ * Entries can have an icon, a shortcut, a check mark and a submenu. The slot shows
+ * your own content above them. Put it in the slot of `Graph`. Use either this or
+ * the `contextMenu` event.
  *
  * @experimental
  */
@@ -619,22 +685,76 @@ export const GraphContextMenu = /* @__PURE__ */ defineComponent({
     ...viewProp,
     /**
      * The entries for a node, an edge or the background. Without entries, the
-     * browser shows its own menu.
+     * browser shows its own menu. A promise shows a sign until they are there. A
+     * key press in the graph also calls it, to find the `shortcut` of an entry.
      */
     items: {
-      type: Function as PropType<MenuOptions['items']>,
-      required: true
+      type: Function as PropType<
+        (
+          target: MenuTarget,
+          engine: Engine
+        ) => readonly GraphMenuEntry[] | Promise<readonly GraphMenuEntry[]>
+      >
     },
-    /** Translate the names that screen readers announce. */
+    /** Translate the texts. */
     labels: { type: Object as PropType<GraphContextMenuTexts> }
   },
-  setup(props) {
-    const { host } = useControl<MenuOptions, Handle<MenuOptions>>(
+  emits: {
+    /** What the menu has opened for, and null when it closes. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    openChange: (_target: MenuTarget | null) => true
+  },
+  setup(props, { emit, expose, slots }) {
+    const instance = getCurrentInstance()!
+    const target = shallowRef<MenuTarget | null>(null)
+    const content = shallowRef<HTMLElement | null>(null)
+    const close = () => current()?.close()
+    const { host, current } = useControl<MenuOptions, GraphContextMenuHandle>(
       props,
-      () => ({ items: props.items, labels: props.labels }),
+      () => {
+        const { items } = props
+        return {
+          items:
+            items &&
+            ((target, engine) =>
+              mapMenuEntries(items(target, engine), (item) =>
+                isVNode(item.icon)
+                  ? { ...item, icon: drawVNode(item.icon) }
+                  : item
+              )),
+          content:
+            slots.default &&
+            ((next) => {
+              target.value = next
+              // The menu needs to know at once whether there is any content.
+              instance.update()
+              if (content.value && !isEmptyElement(content.value))
+                return content.value
+              target.value = null
+              return null
+            }),
+          labels: props.labels,
+          onOpenChange(next) {
+            if (next === null) target.value = null
+            emit('openChange', next)
+          }
+        }
+      },
       (engine, options) => attachGraphContextMenu(engine, options)
     )
-    return () => h('div', { ref: host, hidden: true })
+    expose({
+      open: (item, anchor) => current()?.open(item, anchor) ?? false,
+      close
+    } satisfies GraphContextMenuExpose)
+    // The menu takes the inner element in while it is open.
+    return () =>
+      h('div', { ref: host, hidden: true }, [
+        h(
+          'div',
+          { ref: content },
+          target.value ? slots.default?.({ target: target.value, close }) : []
+        )
+      ])
   }
 })
 

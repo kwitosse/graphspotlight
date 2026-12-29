@@ -96,6 +96,8 @@ const details: GraphDetailsProps<Plant, Pair> = {
     item.type === 'node' ? <em>{item.node.data!.latin}</em> : null
 }
 
+const latinName: GraphContextMenuProps<Plant, Pair>['children'] = (target) =>
+  target.type === 'node' && <em>{target.node.data!.latin}</em>
 const menuLabels: GraphContextMenuProps['labels'] = { canvas: 'Beet' }
 
 export function GardenNeighbors() {
@@ -175,7 +177,9 @@ export function GardenSidebar() {
               ]
             : [{ label: 'Alle zeigen', onSelect: () => setFocus(null) }]
         }
-      />
+      >
+        {latinName}
+      </GraphContextMenu>
       <GraphNeighborhood
         view={view}
         nodeId={focus}

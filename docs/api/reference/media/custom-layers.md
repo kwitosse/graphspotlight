@@ -33,6 +33,9 @@ world coordinates include the camera transform and device pixel ratio. Canvas
 state is saved/restored and paths reset at each callback boundary, including
 errors. Custom Canvas drawings do not become graph pick targets.
 
+On a map, set `fitsMaps: true` when the layer takes every place from the `snapshot` it
+gets. A map adapter otherwise shows only layers named in its `geoLayerIds`.
+
 ### Make room for a layer
 
 A drawing outside the nodes can be cut off when you fit or export the graph. Return

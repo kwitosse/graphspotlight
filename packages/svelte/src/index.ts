@@ -41,6 +41,7 @@ export type {
   GraphEventTimelineTexts
 } from '@graphspotlight/event-timeline'
 export type {
+  GraphContextMenuExports,
   GraphChangesExports,
   GraphChangesProps,
   GraphAnalysisExports,
@@ -134,6 +135,7 @@ export type {
   GraphGroupPickerTexts,
   GraphOwnGroup,
   GraphStyleField,
+  GraphSubmenu,
   GraphSummary,
   GraphTableEdgeColumn,
   GraphTableNodeColumn,

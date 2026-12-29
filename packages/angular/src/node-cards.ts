@@ -19,9 +19,11 @@ import type { GraphNodeContent } from '@graphspotlight/engine'
 import {
   attachGraphRow,
   CARD_AREA_STYLE,
+  CARD_GROUP,
   CARD_LAYER_STYLE,
   type AttachedGraphRow,
   type NodeCard,
+  type NodeCardGroup,
   type NodeCardHost
 } from '@graphspotlight/engine/internal'
 
@@ -105,13 +107,17 @@ export class NodeCardDirective implements OnInit, OnChanges {
   imports: [NodeCardDirective],
   template: `<div [style]="areaStyle">
     <div #layer [style]="layerStyle">
-      @for (card of cards(); track card.key) {
-        <div>
-          <ng-container
-            [graphspotlightNodeCard]="card"
-            [host]="host()"
-            [template]="template()"
-          />
+      @for (group of groups(); track group.key) {
+        <div [style]="groupStyle">
+          @for (card of group.cards; track card.key) {
+            <div>
+              <ng-container
+                [graphspotlightNodeCard]="card"
+                [host]="host()"
+                [template]="template()"
+              />
+            </div>
+          }
         </div>
       }
     </div>
@@ -120,11 +126,12 @@ export class NodeCardDirective implements OnInit, OnChanges {
 })
 export class NodeCardsComponent implements AfterViewInit {
   readonly host = input.required<NodeCardHost>()
-  readonly cards = input.required<readonly NodeCard[]>()
+  readonly groups = input.required<readonly NodeCardGroup[]>()
   readonly template = input.required<TemplateRef<GraphNodeTemplateContext>>()
 
   protected readonly areaStyle = CARD_AREA_STYLE
   protected readonly layerStyle = CARD_LAYER_STYLE
+  protected readonly groupStyle = CARD_GROUP
   private readonly layer = viewChild.required<ElementRef<HTMLElement>>('layer')
   private readonly destroyed = inject(DestroyRef)
 

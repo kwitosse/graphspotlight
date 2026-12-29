@@ -31,24 +31,31 @@ $169 and Professional at $289 per month, Enterprise on request.
 ## What GraphSpotlight offers
 
 GraphSpotlight is for a network or dependency view that people read rather than
-edit, and that needs automatic layout. Its engine draws nodes and edges on Canvas and ships force, hierarchical, tree, radial, grid and constrained DAG
-layouts, plus incremental placement when new data arrives. Selection, picking
-and controlled updates work the same in Vanilla TypeScript and React.
-[Measured HTML nodes](../concepts/measured-html-nodes.md) exist for card-like
-content, but node content is not a general React component tree. GraphSpotlight's
-library code is MIT. The SDK is an alpha on npm, so test upgrades in your
+edit, and that needs automatic layout. Its engine draws nodes and edges on Canvas and
+ships [layouts](../guides/layouts.md) from hierarchies and networks to org charts,
+swimlanes and Sankey diagrams. New data finds a place without moving the rest.
+Search, filters, a details panel and a path finder are
+[ready-made](../guides/explore.md). Selection, picking and controlled updates work the
+same in TypeScript and React.
+
+Nodes can be [your own React components](../concepts/react.md#draw-nodes-with-your-own-components),
+with buttons and fields that work. An exported image leaves them out, and drawn nodes
+are the better choice for thousands of items. [Editing](../guides/editing.md) with
+ports, undo and copy and paste is experimental. GraphSpotlight's library code is MIT. The SDK is an alpha on npm, so test upgrades in your
 application.
 
 ## Choose React Flow when
 
 - Users create nodes, drag connections between ports and edit the result.
-- Each node is a small React UI with inputs, and the app is React only.
+- Every node is a small form, and people work in the nodes more than they read the graph.
 - You want a large set of editor examples and an optional paid support channel.
 
 ## Choose GraphSpotlight when
 
 - The graph comes from data, not from users drawing it, and must be laid out
   automatically, including when new nodes arrive.
+- People search it, filter it and follow paths, and you do not want to build these
+  controls.
 - You want the same SDK in a Vanilla TypeScript and a React app.
 - You can [install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project) or build from source.
 

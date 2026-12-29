@@ -474,18 +474,59 @@ export function* placeGroups<Node extends Item>(
   yield* placeAcrossGroups(true)
   yield* placeAcrossGroups(false)
 
+  /**
+   * The items of long edges with other neighbors than the item before. All
+   * others are best in line with it, so both can share a number.
+   */
+  function findSplits(): Set<number> {
+    const splits = new Set<number>()
+    for (const branch of branches) {
+      const rows = Array.from({ length: rankCount }, (): Unit[] => [])
+      for (const unit of branch.units)
+        for (let rank = unit.first; rank <= unit.last; rank += 1)
+          rows[rank].push(unit)
+      for (let rank = 1; rank < rankCount; rank += 1) {
+        const above = rows[rank - 1]
+        const row = rows[rank]
+        const at = new Map(above.map((unit, index) => [unit, index]))
+        // Between two groups, one other neighbor moves the whole run.
+        for (let first = 0; first < row.length;) {
+          let last = first
+          const shift = (at.get(row[first]) ?? NaN) - first
+          while (last < row.length && typeof row[last].of === 'number')
+            last += 1
+          if (last === first) {
+            first += 1
+            continue
+          }
+          let isSame =
+            row[first - 1] === above[first - 1 + shift] &&
+            row[last] === above[last + shift]
+          for (let index = first; isSame && index < last; index += 1)
+            isSame = row[index] === above[index + shift]
+          if (!isSame)
+            for (let index = first; index < last; index += 1)
+              splits.add(row[index].cells[rank - row[index].first][0])
+          first = last
+        }
+      }
+    }
+    return splits
+  }
+
   function* placeAcrossGroups(isStiff: boolean): Work {
     const [low, high] = options.sides
     const boxes = branches.filter((branch) => branch !== root)
     // A long edge has the same neighbors on its whole way, so it can stay
     // straight as one. Each node, place and side of a group gets a number.
+    const splits = isStiff ? new Set<number>() : findSplits()
     const numberOf = new Int32Array(count)
     let total = 0
     for (const { units } of branches)
       for (const { of, cells } of units) {
         if (typeof of !== 'number') continue
         cells.forEach(([item], at) => {
-          if (at === 0 || !isStiff) total += 1
+          if (at === 0 || (!isStiff && splits.has(item))) total += 1
           numberOf[item] = total - 1
         })
       }

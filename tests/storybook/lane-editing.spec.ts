@@ -94,3 +94,24 @@ test('works with the keyboard alone', async ({ page }) => {
   await expect(header('New row')).toHaveCount(0)
   await expect(header('Bakery')).toBeFocused()
 })
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 340, height: 700 }, hasTouch: true })
+  test('shows the whole field for a title at the right end', async ({
+    page
+  }) => {
+    const { header } = await open(page)
+    await header('May').focus()
+    await page.keyboard.press('Enter')
+    const field = page.getByRole('textbox', { name: 'Change title' })
+    await expect(field).toBeFocused()
+    const inner = (await field.boundingBox())!
+    const outer = (await page
+      .getByRole('group', { name: /^Plan for a new/ })
+      .boundingBox())!
+    expect(inner.width).toBeGreaterThanOrEqual(120)
+    expect(inner.x + inner.width).toBeLessThanOrEqual(
+      outer.x + outer.width + 0.5
+    )
+  })
+})

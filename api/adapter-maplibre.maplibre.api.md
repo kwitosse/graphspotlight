@@ -22,6 +22,7 @@ interface GeoAdapterState {
     readonly omissions: readonly GeoOmission[];
     readonly omittedItems: number;
     readonly omissionsTruncated: boolean;
+    readonly routeIssues: readonly GeoRouteIssue[];
     readonly clusters: readonly GeoCluster[];
     readonly paintedFrames: number;
     readonly initialRepaints: number;
@@ -237,6 +238,7 @@ interface GeoPresentationLimits {
     readonly maxEdges?: number;
     readonly maxLabels?: number;
     readonly maxIdentityUnits?: number;
+    readonly maxRoutePoints?: number;
 }
 
 // GeoPresentationRevision
@@ -259,6 +261,12 @@ interface GeoPresentationRevision {
 // GeoRendererFactoryContext
 interface GeoRendererFactoryContext {
     readonly pixelRatio: () => number;
+}
+
+// GeoRouteIssue
+interface GeoRouteIssue {
+    readonly id: GraphId;
+    readonly message: string;
 }
 
 // GeoSavedModeHandle
@@ -327,6 +335,7 @@ interface MapLibreAdapter<N = unknown, E = unknown, T extends GraphRenderer<N, E
 interface MapLibreAdapterOptions<N, E, T extends GraphRenderer<N, E>> {
     readonly worldPolicy?: 'nearest' | 'single';
     readonly binding: GeoAnchorBinding<N>;
+    readonly edgeRoute?: (edge: GraphEdge<E>) => readonly (readonly number[])[] | null | undefined;
     readonly anchorLimits?: GeoAnchorLimits;
     readonly presentationLimits?: GeoPresentationLimits;
     readonly createRenderer?: (context: GeoRendererFactoryContext) => T;

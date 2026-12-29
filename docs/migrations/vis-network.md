@@ -18,9 +18,8 @@ React components, more layouts or a view that keeps its shape. You can keep
 - You want to configure everything in one options object and use the built-in
   toolbar for adding and editing nodes. In GraphSpotlight, your app builds these
   controls.
-- You use many of its node shapes, such as `database`, `star` or `image`.
-  GraphSpotlight has [ten simple shapes](../guides/styling.md), but not these.
-  They need [your own drawing code](../concepts/custom-canvas-visuals.md).
+- You use its special node shapes, such as `database` or `star`. GraphSpotlight has
+  [ten simple shapes and images](../guides/styling.md), but not these. They need [your own drawing code](../concepts/custom-canvas-visuals.md).
 - You need a stable release. GraphSpotlight is a public alpha.
 
 ## What maps to what

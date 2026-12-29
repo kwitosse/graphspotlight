@@ -14,6 +14,7 @@
   },
   "bugs": "https://github.com/kwitosse/graphspotlight/issues",
   "icon": "media/icon.png",
+  "pricing": "Free",
   "categories": [
     "Visualization",
     "Programming Languages",
@@ -24,7 +25,12 @@
     "imports",
     "impact analysis",
     "circular dependencies",
-    "affected tests"
+    "affected tests",
+    "code map",
+    "architecture",
+    "typescript",
+    "javascript",
+    "python"
   ],
   "engines": {
     "vscode": "^1.101.0"

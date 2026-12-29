@@ -4,7 +4,6 @@ import type {
   ViewportState,
   WorldPoint
 } from '@graphspotlight/renderer'
-import { CARD_ATTRIBUTE } from '@graphspotlight/renderer/internal'
 
 import type {
   GraphEdgeAnchorInput,
@@ -43,7 +42,7 @@ export interface RowProps {
   readonly isCurved: boolean
   /** Whether people can select something. */
   readonly selectable: boolean
-  /** The camera moved to show a row that got the focus. */
+  /** The camera moved to show a card that got the focus. */
   readonly onReveal: (viewport: ViewportState) => void
 }
 
@@ -69,7 +68,6 @@ export interface GraphRows {
   select(row: GraphRowTarget | null): void
   /** Clears a row whose node is no longer selected. */
   nodesSelected(ids: readonly GraphId[]): void
-  reveal(element: HTMLElement): void
 }
 
 export const ROW_ATTRIBUTE = 'data-graphspotlight-row'
@@ -203,35 +201,8 @@ export function createGraphRows(host: RowHost): GraphRows {
       const row = selected()
       if (row && !ids.some((id) => String(id) === String(row.nodeId)))
         select(null)
-    },
-    reveal(element) {
-      const engine = host.engine()
-      const view = engine?.getViewport()
-      const surface = element.closest(`[${CARD_ATTRIBUTE}]`)?.parentElement
-        ?.parentElement
-      if (!engine || !view || !surface) return
-      const row = element.getBoundingClientRect()
-      const area = surface.getBoundingClientRect()
-      const x = outside(row.left, row.right, area.left, area.right)
-      const y = outside(row.top, row.bottom, area.top, area.bottom)
-      if (x === 0 && y === 0) return
-      const scale = area.width > 0 ? view.width / area.width : 1
-      host.props().onReveal(
-        engine.setViewport({
-          center: {
-            x: view.center.x + (x * scale) / view.zoom,
-            y: view.center.y + (y * scale) / view.zoom
-          }
-        })
-      )
     }
   }
-}
-
-/** How far to move so that a span is inside an area with some space. */
-function outside(from: number, to: number, start: number, end: number): number {
-  if (from < start) return from - start - DETOUR
-  return to > end ? to - end + DETOUR : 0
 }
 
 /** Undefined while the page does not show the card. */

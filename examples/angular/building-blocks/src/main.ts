@@ -71,6 +71,7 @@ import type {
   GraphEngine,
   GraphFilterFacet,
   GraphItem,
+  GraphMenuEntry,
   GraphMenuTarget,
   GraphStyleRules
 } from '@graphspotlight/engine'
@@ -495,7 +496,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         >
           {{ advice() }}
         </graphspotlight-details>
-        <graphspotlight-context-menu [items]="menu" />
+        <graphspotlight-context-menu #actions [items]="menu" />
         <graphspotlight-neighborhood
           [nodeId]="onlyPayments() ? 'payments' : null"
           [steps]="2"
@@ -505,6 +506,13 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </div>
     <!-- Your own buttons can use the controls too. -->
     <button type="button" (click)="search.focus()">Find a service</button>
+    <button
+      #more
+      type="button"
+      (click)="actions.open({ type: 'node', id: 'payments' }, more)"
+    >
+      Actions for payments
+    </button>
     <button type="button" (click)="filter.setHidden({ Team: ['Shop'] })">
       Only finance
     </button>
@@ -530,7 +538,18 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
           [hideUnconnected]="true"
           (rangesChange)="reportLoad($event)"
         />
-        <graphspotlight-context-menu [items]="hideMenu" />
+        <graphspotlight-context-menu
+          [items]="hideMenu"
+          (openChange)="change.set($event ? 'Menu open' : 'Menu closed')"
+        >
+          <ng-template let-target let-close="close">
+            @if (target.type === 'node') {
+              <button type="button" (click)="close()">
+                Keep {{ target.node.label }}
+              </button>
+            }
+          </ng-template>
+        </graphspotlight-context-menu>
         <graphspotlight-hidden-note
           (hiddenItemsChange)="reportHidden($event)"
         />
@@ -981,10 +1000,22 @@ class Example {
     const item = this.pointed()
     return item?.type === 'node' ? item.node.label : 'None'
   })
-  readonly menu = (target: GraphMenuTarget<Owned>) => [
+  readonly menu = (target: GraphMenuTarget<Owned>): GraphMenuEntry[] => [
     target.type === 'node' && {
       label: 'Open runbook',
+      icon: 'M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 4v2h7V7z',
+      shortcut: 'r',
       onSelect: () => this.chosen.set(`Runbook of ${target.node.label}`)
+    },
+    {
+      label: 'Tell',
+      items: () =>
+        Promise.resolve(
+          ['Team', 'Customers'].map((name) => ({
+            label: name,
+            onSelect: () => this.chosen.set(`Told ${name}`)
+          }))
+        )
     }
   ]
   readonly services = services

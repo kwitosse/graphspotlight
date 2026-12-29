@@ -34,7 +34,10 @@ async function typicalLongestBlock(run) {
   return blocks.sort((a, b) => a - b)[2]
 }
 
-/** The longest time that the layout kept the event loop from other work. */
+/**
+ * The longest time that the layout kept the event loop from other work. It runs
+ * as in the engine, which lets the page go on in between.
+ */
 async function longestBlock(run) {
   let longest = 0
   let last = performance.now()
@@ -49,7 +52,7 @@ async function longestBlock(run) {
   await new Promise((resolve) => setImmediate(resolve))
   longest = 0
   last = performance.now()
-  await run()
+  await run({ inSlices: true })
   longest = Math.max(longest, performance.now() - last)
   active = false
   return longest

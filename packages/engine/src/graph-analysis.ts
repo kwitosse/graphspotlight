@@ -461,7 +461,7 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
     draw()
     // With its first answer, the panel can cover a part of the graph. Later ones
     // leave the picture where it is.
-    if (!stopCovering && surface?.contains(element))
+    if (!stopCovering && graphSurface(engine)?.contains(element))
       stopCovering = keepFitsClearOf(engine, () => element)
     options.onAnswerChange?.({ questionId: id, answer: result.answer })
     // The graph can have changed in the meantime.
@@ -616,10 +616,22 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
 
   // ---- The way to an item ----
 
+  function isNarrow(): boolean {
+    const surface = graphSurface(engine)
+    const width = surface?.contains(element) ? surface.clientWidth : 0
+    return width > 0 && width < WIDE
+  }
   function goTo({ type, ids }: Row): void {
     stopOpening?.()
     stopOpening = undefined
     if (engine.getViewState().status !== 'current') return
+    if (isNarrow() && details.open) {
+      // The list would hide the item.
+      const root = element.getRootNode() as Document | ShadowRoot
+      if (details.contains(root.activeElement))
+        summary.focus({ preventScroll: true })
+      details.open = false
+    }
     const { nodes, edges, provenance } = engine.viewSnapshot()
     const keys = new Set(ids.map(String))
     if (type === 'edge') {
@@ -815,12 +827,7 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
   }
 
   menu.addEventListener('change', () => ask(menu.value || null))
-  const surface = graphSurface(engine)
-  details.open = !(
-    surface?.contains(element) &&
-    surface.clientWidth > 0 &&
-    surface.clientWidth < WIDE
-  )
+  details.open = !isNarrow()
 
   let seen: readonly unknown[] = []
   const stopEvents = engine.onAnyLifecycle(({ type }) => {

@@ -18,7 +18,8 @@ import {
   type CanvasImageVisualOptions,
   type GraphSvgExport,
   type GraphSvgExportOptions,
-  type RenderSnapshot
+  type RenderSnapshot,
+  type ResolvedTheme
 } from '@graphspotlight/renderer'
 
 const png =
@@ -822,6 +823,24 @@ describe('standalone vector export', () => {
     expect(() =>
       renderer.addLayer({ ...layer, id: 'wrong', labelBackgrounds: 1 as never })
     ).toThrow('labelBackgrounds must be a function')
+    renderer.destroy()
+  })
+  it('gives labels the halo color of the theme, as over a map that shows through', () => {
+    const { renderer } = mounted()
+    const base = fixture()
+    const theme: ResolvedTheme = {
+      ...base.theme,
+      backgroundColor: 'rgba(0,0,0,0)',
+      labelHaloColor: '#0f0'
+    }
+    renderer.render({
+      ...base,
+      theme,
+      labels: base.labels.map((label) => ({ ...label, style: theme.label }))
+    })
+    expect(renderer.exportSvg({ scope: 'graph' }).svg).toMatch(
+      /<text [^>]*stroke="#0f0"/
+    )
     renderer.destroy()
   })
   it('exports shared shapes, routes, loops, arrows and escaped multiline text without touching live state', ({

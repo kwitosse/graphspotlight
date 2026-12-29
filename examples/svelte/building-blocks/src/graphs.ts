@@ -42,6 +42,7 @@ import {
   GraphStylePicker,
   GraphTable,
   GraphTimeline,
+  type GraphContextMenuExports,
   type GraphContextMenuProps,
   type GraphControlsProps,
   type GraphDescriptionProps,
@@ -64,7 +65,9 @@ import {
   type GraphId,
   type GraphItem,
   type GraphLoadingProps,
+  type GraphMenuItem,
   type GraphMenuTarget,
+  type GraphSubmenu,
   type GraphMinimapProps,
   type GraphNeighborRequest,
   type GraphNeighbors,
@@ -555,12 +558,31 @@ export const ownedFilter = (report: Report): GraphFilterProps => ({
 export const ownedDetails = (
   children: GraphDetailsProps['children']
 ): GraphDetailsProps => ({ children })
+export const book = 'M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 4v2h7V7z'
+export const openMenuAt = (
+  menu: GraphContextMenuExports,
+  button: EventTarget
+): boolean => menu.open({ type: 'node', id: 'payments' }, button as Element)
+/** Your app can close the menu too, for example before it opens a dialog. */
+export const closeMenu = (menu: GraphContextMenuExports): void => menu.close()
 export function runbookMenu(report: Report): GraphContextMenuProps {
   return {
     items: (target: GraphMenuTarget<Owned>) => [
       target.type === 'node' && {
         label: 'Open runbook',
+        icon: book,
+        shortcut: 'r',
         onSelect: () => report(`Runbook of ${target.node.label}`)
+      },
+      {
+        label: 'Tell',
+        items: () =>
+          Promise.resolve(
+            ['Team', 'Customers'].map((name) => ({
+              label: name,
+              onSelect: () => report(`Told ${name}`)
+            }))
+          )
       }
     ]
   }
@@ -594,7 +616,22 @@ export const sideMenu = (
   engine: GraphEngine | null
 ): GraphContextMenuProps => ({
   engine,
-  items: () => [{ label: 'Nothing to do', disabled: true, onSelect() {} }]
+  items: () => {
+    const wait: GraphMenuItem = {
+      label: 'Nothing to do',
+      description: 'All services run',
+      disabled: true,
+      onSelect() {}
+    }
+    const more: GraphSubmenu = {
+      label: 'More',
+      description: 'Needs a login',
+      icon: book,
+      disabled: true,
+      items: []
+    }
+    return [wait, more]
+  }
 })
 export const aroundPayments: GraphNeighborhoodProps = {
   nodeId: 'payments',
@@ -842,9 +879,14 @@ export const machineFilter = (report: Report): GraphFilterProps => ({
   onrangesChange: ({ Load }) =>
     report(Load ? `Load from ${Load[0]}` : 'Every load')
 })
-export const hideMenu: GraphContextMenuProps = {
-  items: (target, engine) => getHideMenuItems(engine, target)
-}
+export const hideMenu = (
+  children: GraphContextMenuProps['children'],
+  report: Report
+): GraphContextMenuProps => ({
+  items: (target, engine) => getHideMenuItems(engine, target),
+  children,
+  onopenChange: (target) => report(target ? 'Menu open' : 'Menu closed')
+})
 export const machineNote = (report: Report): GraphHiddenNoteProps => ({
   onhiddenItemsChange: ({ nodeIds }) =>
     report(`Hidden: ${nodeIds.join(', ') || 'None'}`)

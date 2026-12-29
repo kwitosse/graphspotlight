@@ -270,6 +270,14 @@ export function keepAttributes(
 export const UNSEEN_STYLE =
   'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
 
+/** The keyboard goes on in the list of items when its button is gone. */
+export function focusGraph(surface: HTMLElement | null | undefined): void {
+  const list = surface?.querySelector<HTMLElement>(
+    '[data-graphspotlight-item-list]'
+  )
+  ;(list ?? surface)?.focus({ preventScroll: true })
+}
+
 /** The element that shows the graph, or null while it is not mounted. */
 export const graphSurface = <N, E>(
   engine: GraphEngine<N, E>

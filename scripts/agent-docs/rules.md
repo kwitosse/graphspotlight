@@ -47,7 +47,9 @@
   `GraphSearch`, `GraphFilter facets={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`,
   `GraphDetails` or `GraphContextMenu items={(target) => [{ label, onSelect }]}`
   inside `Graph`. Do not build them yourself. Angular has
-  `graphspotlight-search`, `-filter`, `-details` and `-context-menu`.
+  `graphspotlight-search`, `-filter`, `-details` and `-context-menu`. An entry of the
+  menu can also have `icon`, `shortcut`, `checked`, `danger`, and `items` for a
+  submenu.
 - For a number or a date, set `range: true` on the facet of `GraphFilter`. It shows
   bars and two handles. Do not build a slider.
 - To let people hide nodes or keep only some, use

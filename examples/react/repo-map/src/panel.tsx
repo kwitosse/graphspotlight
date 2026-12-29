@@ -324,7 +324,7 @@ export function Steps({ impact }: { impact: ReadonlyMap<string, number> }) {
 }
 
 function LeftOut({ map }: { map: RepoMap }) {
-  const isFull = map.files.length >= MAX_FILES && map.missing > 0
+  const isFull = map.files.length >= (map.limit ?? MAX_FILES) && map.missing > 0
   const parts = [
     map.tests > 0 && `${map.tests} test ${map.tests === 1 ? 'file' : 'files'}`,
     !isFull &&
@@ -338,7 +338,9 @@ function LeftOut({ map }: { map: RepoMap }) {
       )}
       {isFull && (
         <p className="hint">
-          {map.missing} more files do not fit. Choose a folder to see them.
+          {map.missing === 1
+            ? '1 more file does not fit. Choose a folder to see it.'
+            : `${map.missing} more files do not fit. Choose a folder to see them.`}
         </p>
       )}
       {map.cut && (

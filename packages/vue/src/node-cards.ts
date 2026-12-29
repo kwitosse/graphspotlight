@@ -12,9 +12,11 @@ import type { GraphNodeContent } from '@graphspotlight/engine'
 import {
   attachGraphRow,
   CARD_AREA_STYLE,
+  CARD_GROUP,
   CARD_LAYER_STYLE,
   type AttachedGraphRow,
   type NodeCard,
+  type NodeCardGroup,
   type NodeCardHost
 } from '@graphspotlight/engine/internal'
 
@@ -43,12 +45,37 @@ const Card = /* @__PURE__ */ defineComponent({
   }
 })
 
+/** One component per group, so that a change in it leaves the others alone. */
+const CardGroup = /* @__PURE__ */ defineComponent({
+  name: 'GraphNodeCardGroup',
+  props: {
+    ...shared,
+    group: { type: Object as PropType<NodeCardGroup>, required: true as const }
+  },
+  setup: (props) => () =>
+    h(
+      'div',
+      { style: CARD_GROUP },
+      props.group.cards.map((card) =>
+        h(Card, {
+          key: card.key,
+          card,
+          host: props.host,
+          content: props.content
+        })
+      )
+    )
+})
+
 /** The cards of the `node` slot, placed over the Canvas. */
 export const NodeCards = /* @__PURE__ */ defineComponent({
   name: 'GraphNodeCards',
   props: {
     ...shared,
-    cards: { type: Array as PropType<readonly NodeCard[]>, required: true }
+    groups: {
+      type: Array as PropType<readonly NodeCardGroup[]>,
+      required: true
+    }
   },
   setup(props) {
     const layer = shallowRef<HTMLElement | null>(null)
@@ -62,10 +89,10 @@ export const NodeCards = /* @__PURE__ */ defineComponent({
         h(
           'div',
           { ref: layer, style: CARD_LAYER_STYLE },
-          props.cards.map((card) =>
-            h(Card, {
-              key: card.key,
-              card,
+          props.groups.map((group) =>
+            h(CardGroup, {
+              key: group.key,
+              group,
               host: props.host,
               content: props.content
             })

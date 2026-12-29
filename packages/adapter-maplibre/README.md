@@ -146,10 +146,16 @@ Disabled mode paints current topology; no historical source rollback. Existing
 topology routes/curves/layout label centers suspend Geo. Synthetic items are
 explicitly omitted with reasons;
 no arbitrary group anchor is inferred. Layers must be explicitly authorized for
-presentation CSS coordinates through geoLayerIds. Missing optional renderer
+presentation CSS coordinates through geoLayerIds, or say `fitsMaps: true` themselves.
+While a layer draws, `projectGeo` answers for the picture being drawn. Missing optional renderer
 capabilities remain missing, and dynamic functions preserve their real receivers.
 Active Geo graph-only image/SVG export rejects (a graph-only image is not a map
 export). Use `exportComposite()` for map+graph images (see below).
+
+`edgeRoute: (edge) => edge.data?.way` draws an edge along a list of
+`[longitude, latitude]` pairs. `getState().routeIssues` names routes with mistakes,
+and `presentationLimits.maxRoutePoints` (1M, at most 5M) limits all points
+together. See [Edges along their real route](../../docs/guides/other-maps.md#edges-along-their-real-route).
 
 See the [integration guide](../../docs/guides/maplibre-overlay.md) and the
 [geographic example workspace](../../examples/geo-maplibre/README.md).

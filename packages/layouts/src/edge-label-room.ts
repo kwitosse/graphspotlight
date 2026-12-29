@@ -26,6 +26,10 @@ const GOOD_ZOOM = 0.65
 /** If names still overlap, the next try shows everything a little smaller. */
 const NEXT_ZOOM = 0.88
 const LOWEST_ZOOM = 0.32
+/** How much more one side may be stretched than the other. */
+const MOST_UNEVEN = 1.5
+/** The share of a side that the nodes may take, so names fit beyond them. */
+const NODES_FILL = 0.85
 /** The zoom to assume when the names need more room than the view has. */
 const CROWDED_ZOOM = 0.5
 /** The share of the view that names and nodes can take. */
@@ -112,6 +116,8 @@ export function* makeRoomForLabels(
   // Moving nodes apart must not tangle the edges that the layout untangled.
   const crossings =
     countCrossings(start, edges) * USUAL_CROSSINGS + FEW_CROSSINGS
+  const width = extentOf(start.map(({ x }) => x))
+  const height = extentOf(start.map(({ y }) => y))
   let best = [...start]
   let leastCost = countHidden(start, nodes, links, shown)
   const enough = FEW_HIDDEN * (nodes.length + links.length)
@@ -121,12 +127,21 @@ export function* makeRoomForLabels(
     zoom *= NEXT_ZOOM
   ) {
     const scale = Math.min(1, shown / zoom)
+    const room = { width: view.width / zoom, height: view.height / zoom }
+    // Where the view has room to spare on one side, less is drawn together.
+    const scaleTo = (extent: number, space: number) =>
+      Math.max(
+        scale,
+        Math.min(1, scale * MOST_UNEVEN, (NODES_FILL * space) / extent)
+      )
+    const across = scaleTo(width, room.width)
+    const down = scaleTo(height, room.height)
     const { places, hidden } = yield* spread(
-      start.map(({ x, y }) => ({ x: x * scale, y: y * scale })),
+      start.map(({ x, y }) => ({ x: x * across, y: y * down })),
       nodes,
       links,
       zoom,
-      { width: view.width / zoom, height: view.height / zoom }
+      room
     )
     const added = Math.max(0, countCrossings(places, edges) - crossings)
     const cost = hidden + added * CROSSING_COST
