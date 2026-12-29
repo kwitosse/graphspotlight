@@ -182,17 +182,24 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
           : ['top', 'bottom']
     )
   let y = 0
-  /** Where the last box ends that a group has closed before. */
-  let end = -Infinity
+  /** Where the last node ends, and the last box of a group. */
+  let nodeEnd = -Infinity
+  let groupEnd = -Infinity
   if (steps.place === undefined)
     layers.forEach((layer, rank) => {
       let height = 0
       for (const node of layer) height = Math.max(height, node.height)
       const { before, after } = rooms?.[rank] ?? NO_ROOM
-      if (before > 0) y = Math.max(y, end + BOX_GAP + before)
+      // Whatever comes after a group stays out of its box, and the other way
+      // round. Bends may be next to it.
+      if (layer.some(({ isDummy }) => !isDummy)) {
+        const last = before > 0 ? Math.max(nodeEnd, groupEnd) : groupEnd
+        y = Math.max(y, last + BOX_GAP + before)
+        nodeEnd = y + height
+      }
       for (const node of layer) node.y = y + height / 2
       y += height
-      if (after > 0) end = Math.max(end, y + after)
+      if (after > 0) groupEnd = Math.max(groupEnd, y + after)
       y += ranksep / 2
     })
   if (groups === undefined && steps.place === undefined)
