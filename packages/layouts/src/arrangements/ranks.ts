@@ -192,21 +192,24 @@ export function placeInRanks(
   size: Float64Array,
   space: number,
   /** Keeps nodes of a lower band before those of a higher one. */
-  band?: ArrayLike<number>
+  band?: ArrayLike<number>,
+  /** How much each link counts. Default: all the same. */
+  weights?: ArrayLike<number>
 ): Float64Array {
   const count = size.length
   const rankOf = new Int32Array(count).fill(-1)
   members.forEach((nodes, rank) => {
     for (const node of nodes) rankOf[node] = rank
   })
-  const before: number[][] = Array.from({ length: count }, () => [])
-  const after: number[][] = Array.from({ length: count }, () => [])
-  for (const { source, target } of links) {
+  const before: Neighbor[][] = Array.from({ length: count }, () => [])
+  const after: Neighbor[][] = Array.from({ length: count }, () => [])
+  for (const [index, { source, target }] of links.entries()) {
     const step = rankOf[target]! - rankOf[source]!
     if (step === 0 || rankOf[source]! < 0 || rankOf[target]! < 0) continue
     const [low, high] = step > 0 ? [source, target] : [target, source]
-    after[low]!.push(high)
-    before[high]!.push(low)
+    const weight = weights?.[index] ?? 1
+    after[low]!.push({ node: high, weight })
+    before[high]!.push({ node: low, weight })
   }
   const place = new Float64Array(count)
   let rows = members.map((nodes) => [...nodes])
@@ -219,11 +222,14 @@ export function placeInRanks(
       at += size[node]! + space
     }
   }
-  const mean = (neighbors: readonly number[], fallback: number) => {
-    if (neighbors.length === 0) return fallback
+  const mean = (neighbors: readonly Neighbor[], fallback: number) => {
     let sum = 0
-    for (const node of neighbors) sum += place[node]!
-    return sum / neighbors.length
+    let total = 0
+    for (const { node, weight } of neighbors) {
+      sum += place[node]! * weight
+      total += weight
+    }
+    return total > 0 ? sum / total : fallback
   }
   if (band)
     for (const row of rows) row.sort((a, b) => band[a]! - band[b]! || a - b)
@@ -323,12 +329,14 @@ export function placeInBands<E>(
  * Moves nodes as close to their goals as their order and sizes allow. Nodes
  * that would overlap form a block that moves to its common middle.
  */
-function slide(
+export function slide(
   row: readonly number[],
   goals: readonly number[],
   size: Float64Array,
   space: number,
-  place: Float64Array
+  place: Float64Array,
+  /** How much each node of the row wants to reach its goal. */
+  weights?: readonly number[]
 ): void {
   const offsets: number[] = []
   let offset = 0
@@ -336,27 +344,40 @@ function slide(
     if (index > 0) offset += (size[row[index - 1]!]! + size[node]!) / 2 + space
     offsets.push(offset)
   })
-  const blocks: { sum: number; count: number }[] = []
+  const blocks: { sum: number; weight: number; count: number }[] = []
   goals.forEach((goal, index) => {
-    let block = { sum: goal - offsets[index]!, count: 1 }
+    const weight = weights?.[index] ?? 1
+    let block = { sum: (goal - offsets[index]!) * weight, weight, count: 1 }
     for (;;) {
       const last = blocks[blocks.length - 1]
-      if (!last || last.sum / last.count < block.sum / block.count) break
+      if (!last || last.sum / last.weight < block.sum / block.weight) break
       blocks.pop()
-      block = { sum: last.sum + block.sum, count: last.count + block.count }
+      block = {
+        sum: last.sum + block.sum,
+        weight: last.weight + block.weight,
+        count: last.count + block.count
+      }
     }
     blocks.push(block)
   })
   let index = 0
-  for (const { sum, count } of blocks)
+  for (const { sum, weight, count } of blocks)
     for (let member = 0; member < count; member++, index++)
-      place[row[index]!] = sum / count + offsets[index]!
+      place[row[index]!] = sum / weight + offsets[index]!
 }
 
-/** Counts crossings between edges that connect the same two ranks. */
+interface Neighbor {
+  readonly node: number
+  readonly weight: number
+}
+
+/**
+ * Counts crossings between edges that connect the same two ranks. With weights,
+ * a crossing counts as much as both edges multiplied.
+ */
 function countCrossings(
   rows: readonly (readonly number[])[],
-  after: readonly (readonly number[])[],
+  after: readonly (readonly Neighbor[])[],
   rankOf: Int32Array
 ): number {
   const position = new Uint32Array(rankOf.length)
@@ -364,32 +385,32 @@ function countCrossings(
   let crossings = 0
   for (const row of rows) {
     /** For each later rank, how many edges end at or before a position. */
-    const trees = new Map<number, { tree: Uint32Array; total: number }>()
+    const trees = new Map<number, { tree: Float64Array; total: number }>()
     for (const node of row) {
       const targets = after[node]!
-      for (const target of targets) {
+      for (const { node: target, weight } of targets) {
         const rank = rankOf[target]!
         const found = trees.get(rank)
         if (!found) continue
         let covered = 0
         for (let at = position[target]! + 1; at > 0; at -= at & -at)
           covered += found.tree[at]!
-        crossings += found.total - covered
+        crossings += (found.total - covered) * weight
       }
-      for (const target of targets) {
+      for (const { node: target, weight } of targets) {
         const rank = rankOf[target]!
         let found = trees.get(rank)
         if (!found) {
-          found = { tree: new Uint32Array(rows[rank]!.length + 1), total: 0 }
+          found = { tree: new Float64Array(rows[rank]!.length + 1), total: 0 }
           trees.set(rank, found)
         }
-        found.total++
+        found.total += weight
         for (
           let at = position[target]! + 1;
           at < found.tree.length;
           at += at & -at
         )
-          found.tree[at]!++
+          found.tree[at]! += weight
       }
     }
   }

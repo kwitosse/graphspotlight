@@ -144,6 +144,8 @@ export { createRegionLayer } from './region-layer.js'
 export type { RegionLayerOptions } from './region-layer.js'
 export { createLaneTableLayer } from './lane-table-layer.js'
 export type { LaneTableLayerOptions } from './lane-table-layer.js'
+export { createFlowVisuals } from './flow-visuals.js'
+export type { FlowVisualOptions, FlowVisuals } from './flow-visuals.js'
 export {
   createGroupControlLayer,
   createTreeControlLayer

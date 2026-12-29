@@ -18,8 +18,11 @@ The fixture is a directed, three-stage network with ordered node slots. Each lin
 
 Node IDs, link IDs and endpoint references must be non-empty strings. The recipe preserves their exact characters, including whitespace. The helper accepts at most 12 nodes and 24 adjacent-stage links, four nodes and 16 L/min per stage, integer flows from 0 to 16, and capacities from 1 to 32 L/min. It rejects absent endpoints, repeated IDs or node slots, backward or skipped stages, negative, missing or non-finite values, flow above capacity, and unbalanced intermediate nodes before returning geometry. A zero-height node uses a small marker. Source link values enter both charts and the native table. Selecting a positive flow highlights its source ID in both views and their viewport exports without changing geometry. Selecting zero highlights the empty Waterpipe track. The flow-band canvas and its exports have no band for zero. Numeric values and zero-flow selection remain available through the table.
 
-To reuse, copy the Storybook `flow-band-comparison.tsx` and render `<FlowBandComparison />` in a React TypeScript project with the public Core, Engine and Renderer packages. This recipe is an opt-in alternative host view. Larger networks, crossing minimization, circular flows, additional column rules, animated updates and export of the HTML value table are separate requirements.
+To reuse, copy the Storybook `flow-band-comparison.tsx` and render `<FlowBandComparison />` in a React TypeScript project with the public Core, Engine and Renderer packages. This recipe is an opt-in alternative host view. It does not cover larger networks, circular flows or export of the HTML value table.
 
-## Why there is no chord diagram
+## Ready-made Sankey and chord diagrams
 
-Defer a Chord or Arc pilot until there is a task that needs pairwise exchange, such as comparing reciprocal flows between departments. Those views arrange relationships by endpoints around a circle or line. The current fixture asks readers to trace ordered stages and verify the mixer balance. It establishes a reason to try bands and supplies no evidence that a circular layout improves that task. [Sankey flow width](https://github.com/d3/d3-sankey#sankeylinks), [Chord flow matrix](https://d3js.org/d3-chord/chord).
+For your own amounts, use `createSankeyLayout` or `createChordLayout`, see
+[draw amounts as bands](../concepts/diagram-layouts.md#draw-amounts-as-bands). A Sankey
+diagram suits steps in one direction. A chord diagram suits exchange between a few
+nodes, such as moves between cities.

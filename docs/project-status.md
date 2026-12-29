@@ -142,8 +142,8 @@ gates. Functional checks, owned-handle cleanup and isolated optimizations do not
 establish general graph-size, frame-rate or physical-paint guarantees.
 
 The native Canvas renderer is the default backend; the WebGL renderer is an
-opt-in alternative. Database/auth services, collaboration backends, hyperedges
-and alternative matrix/Sankey views, and advanced geographic capabilities
+opt-in alternative. Database/auth services, collaboration backends, hyperedges,
+matrix views and advanced geographic capabilities
 require their own accepted contracts.
 See [release status](./releases.html) before treating this preview as a supported
 registry release.

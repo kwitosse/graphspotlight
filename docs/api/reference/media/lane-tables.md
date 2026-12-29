@@ -89,7 +89,10 @@ const lanes = attachLaneEditing({
   renderer,
   layout,
   history,
-  onCommit: ({ after, nodes }) => save(after, nodes)
+  onCommit: ({ after, nodes }) => {
+    localStorage.setItem('lanes', JSON.stringify(after))
+    console.log(nodes)
+  }
 })
 ```
 
