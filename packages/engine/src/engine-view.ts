@@ -22,10 +22,10 @@ import {
   visibleNodeProvenance
 } from './view.js'
 import {
-  currentViewIdentity,
   invalidateActiveLayoutsForViewChange,
   cancelActiveLayoutRuns
 } from './engine-layout.js'
+import { currentViewIdentity } from './view-identity.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   invalidateGeometryForViewChange,
@@ -57,10 +57,8 @@ import {
   createPresentationSnapshot,
   createRenderSnapshot
 } from './engine-render-snapshot.js'
-import {
-  simulationGeometryToken,
-  publishWithRegionInvalidation
-} from './engine-position-work.js'
+import { simulationGeometryToken } from './geometry-token.js'
+import { publishWithRegionInvalidation } from './region-changes.js'
 import {
   scheduleRenderIfMounted,
   cancelPendingRender

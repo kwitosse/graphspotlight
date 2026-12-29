@@ -8,7 +8,7 @@ import {
   FIT_PADDING,
   resolveLayoutFit
 } from './engine-camera.js'
-import { measureContainer } from './engine-lifecycle.js'
+import { measureContainer } from './container-size.js'
 import type {
   GraphEngineLayoutHandle,
   GraphEngineLayoutOptions,

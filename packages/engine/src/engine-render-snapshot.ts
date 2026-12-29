@@ -44,7 +44,7 @@ import {
 } from '@graphspotlight/renderer/internal'
 import { fadeEverything, findClearItems } from './clear-items.js'
 import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
-import { getEvaluatedStyles } from './engine-rendering.js'
+import { getEvaluatedStyles } from './evaluated-styles.js'
 import { changedPlaces, readLoadedEdgeEnds } from './group-index.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'

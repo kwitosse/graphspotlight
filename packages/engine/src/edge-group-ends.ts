@@ -7,7 +7,7 @@ import {
 } from '@graphspotlight/core'
 import type { RenderNode } from '@graphspotlight/renderer'
 import type { EngineState } from './engine-state.js'
-import { groupRectangles, type GroupRectangle } from './group-layer.js'
+import { groupRectangles, type GroupRectangle } from './group-boxes.js'
 import type { GraphViewSnapshot } from './view.js'
 
 interface EdgePath {

@@ -5,11 +5,8 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 
-import {
-  groupViewNodeId,
-  type GraphViewGroup,
-  type GraphViewGrouping
-} from './grouped-view.js'
+import { groupViewNodeId } from './group-node-id.js'
+import type { GraphViewGroup, GraphViewGrouping } from './grouped-view.js'
 
 /**
  * A graph and its groups as numbers. It stays the same until a node or a group

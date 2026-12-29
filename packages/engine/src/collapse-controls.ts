@@ -5,7 +5,7 @@ import type {
   RenderNode
 } from '@graphspotlight/renderer'
 import { nodeBodyExtent } from '@graphspotlight/renderer/internal'
-import { groupRectangles } from './group-layer.js'
+import { groupRectangles } from './group-boxes.js'
 import { groupViewNodeId } from './grouped-view.js'
 import {
   getTreeBranches,

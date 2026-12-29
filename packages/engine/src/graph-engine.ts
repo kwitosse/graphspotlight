@@ -133,7 +133,6 @@ import {
   resize
 } from './engine-camera.js'
 import {
-  invalidateRegion,
   animateLayoutResult,
   animateViewport,
   startSimulation,
@@ -142,15 +141,16 @@ import {
   startNodeDragGroup,
   cancelPositionWork
 } from './engine-position-work.js'
+import { invalidateRegion } from './region-changes.js'
 import {
   invalidateNodeMeasurementGeometry,
   invalidateLayoutGeometry,
   createLayoutGeometry,
-  currentLayoutArtifacts,
   setLayoutGeometry,
   applyLayoutResult,
-  completeLayoutResult
+  currentLayoutArtifacts
 } from './engine-layout-artifacts.js'
+import { completeLayoutResult } from './layout-result.js'
 import {
   invalidateActiveLayoutsForGraphChange,
   executeLayout,

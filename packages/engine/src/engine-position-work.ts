@@ -15,12 +15,14 @@ import {
 } from './animation.js'
 import {
   applyLayoutResult,
+  clearLayoutArtifacts
+} from './engine-layout-artifacts.js'
+import {
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds,
-  validateLayoutNodePosition,
-  clearLayoutArtifacts
-} from './engine-layout-artifacts.js'
+  validateLayoutNodePosition
+} from './layout-result.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
@@ -37,8 +39,7 @@ import type {
   GraphRegionEdge,
   GraphGroupDragOptions,
   GraphNodeDragGroupOptions,
-  GraphNodeDragGroupStart,
-  RenderSnapshot
+  GraphNodeDragGroupStart
 } from '@graphspotlight/renderer'
 import {
   setViewport as updateViewport,
@@ -46,11 +47,8 @@ import {
   worldToScreen,
   resolveGraphRegionLimits
 } from '@graphspotlight/renderer/internal'
-import {
-  sameViewIdentity,
-  cancelActiveLayoutRuns,
-  cancelLayoutRun
-} from './engine-layout.js'
+import { cancelActiveLayoutRuns, cancelLayoutRun } from './engine-layout.js'
+import { sameViewIdentity } from './view-identity.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import {
   type GraphSimulationOptions,
@@ -69,6 +67,7 @@ import {
 } from './engine-render-snapshot.js'
 import { groupMemberIds } from './grouped-view.js'
 import { dragGroupLimits, createNodeDragGroup } from './node-drag-group.js'
+import { invalidateRegion } from './region-changes.js'
 
 export function animateLayoutResult<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -733,37 +732,6 @@ export function captureRegionSelection<NodeData, EdgeData>(
   return { ok: true, context }
 }
 
-export function invalidateRegion<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  reason: string
-): void {
-  runtime.regionGeneration++
-  runtime.regionScope?.end(reason)
-}
-
-export function publishWithRegionInvalidation<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  reason: string,
-  publish: () => void
-): void {
-  const previous = runtime.regionScope
-  runtime.regionGeneration++
-  const errors: unknown[] = []
-  try {
-    publish()
-  } catch (error) {
-    errors.push(error)
-  }
-  try {
-    previous?.end(reason)
-  } catch (error) {
-    errors.push(error)
-  }
-  if (errors.length === 1) throw errors[0]
-  if (errors.length > 1)
-    throw new AggregateError(errors, 'Region publication cleanup failed.')
-}
-
 export function startNodeDragGroup<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   options: GraphNodeDragGroupOptions
@@ -944,34 +912,4 @@ export function cancelPositionWork<NodeData, EdgeData>(
       'Position work cancellation was superseded by a newer layout request.'
     )
   return owner
-}
-
-export function simulationGeometryToken(snapshot: RenderSnapshot): string {
-  return JSON.stringify([
-    snapshot.nodes.map((node) => [
-      node.key,
-      node.radius,
-      node.size.width,
-      node.size.height,
-      node.style.shape,
-      node.style.visible
-    ]),
-    snapshot.labels.map((label) => [
-      label.id,
-      label.style.fontFamily,
-      label.style.fontSize,
-      label.style.fontWeight,
-      label.style.maxWidth,
-      label.style.maxLines,
-      label.style.lineHeight,
-      label.style.ellipsis,
-      label.style.direction,
-      label.style.backgroundPadding,
-      label.style.backgroundInsets?.top,
-      label.style.backgroundInsets?.right,
-      label.style.backgroundInsets?.bottom,
-      label.style.backgroundInsets?.left,
-      label.style.visible
-    ])
-  ])
 }

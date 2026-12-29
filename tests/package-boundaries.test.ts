@@ -28,22 +28,14 @@ const BINDINGS = /^(react|vue|svelte|angular)\/|^spatial\/react\.ts$/
 const KNOWN_CIRCLES: readonly (readonly string[])[] = [
   [
     'engine/covered-areas.ts',
-    'engine/edge-group-ends.ts',
     'engine/engine-camera.ts',
     'engine/engine-layout-artifacts.ts',
     'engine/engine-layout.ts',
-    'engine/engine-lifecycle.ts',
-    'engine/engine-position-work.ts',
     'engine/engine-render-snapshot.ts',
     'engine/engine-rendering.ts',
     'engine/engine-view.ts',
-    'engine/group-layer.ts',
-    'engine/layout-groups.ts',
-    'engine/layout-transition.ts',
-    'engine/node-size.ts',
-    'engine/pins.ts'
-  ],
-  ['engine/group-index.ts', 'engine/grouped-view.ts']
+    'engine/layout-transition.ts'
+  ]
 ]
 
 interface Manifest {
