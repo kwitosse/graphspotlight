@@ -7,6 +7,7 @@
     "baseUrl": ".",
     "paths": {
       "@graphspotlight/core": ["packages/core/src/index.ts"],
+      "@graphspotlight/engine/server": ["packages/engine/src/server.ts"],
       "@graphspotlight/engine/internal": ["packages/engine/src/internal.ts"],
       "@graphspotlight/interactions/internal": [
         "packages/interactions/src/internal.ts"

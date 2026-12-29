@@ -2168,9 +2168,7 @@ export function createCanvas(container: HTMLElement): HTMLCanvasElement {
   const document = container.ownerDocument ?? globalThis.document
 
   if (document === undefined) {
-    throw new Error(
-      'CanvasGraphRenderer requires a document to create a canvas.'
-    )
+    throw new Error('CanvasGraphRenderer requires a document.')
   }
 
   return document.createElement('canvas')

@@ -46,6 +46,7 @@ class GraphComponent {
     readonly styleRules: import("@angular/core").InputSignal<GraphStyleRules<any, any> | undefined>;
     readonly edgeAnchors: import("@angular/core").InputSignal<GraphEdgeAnchorResolver<any, any> | null | undefined>;
     readonly viewFilters: import("@angular/core").InputSignal<readonly GraphViewFilter<any, any>[] | undefined>;
+    readonly viewProjection: import("@angular/core").InputSignal<GraphViewProjection | undefined>;
     readonly groups: import("@angular/core").InputSignal<readonly GraphViewGroup[] | undefined>;
     readonly collapsedGroupIds: import("@angular/core").InputSignal<readonly string[] | undefined>;
     readonly defaultCollapsedGroupIds: import("@angular/core").InputSignal<readonly string[] | undefined>;
@@ -299,6 +300,11 @@ class GraphComponent {
             "isSignal": true;
             "required": false;
         };
+        "viewProjection": {
+            "alias": "viewProjection";
+            "isSignal": true;
+            "required": false;
+        };
         "viewport": {
             "alias": "viewport";
             "isSignal": true;
@@ -379,6 +385,7 @@ class GraphControlsComponent {
     readonly showZoom: import("@angular/core").InputSignal<boolean>;
     readonly showFitToView: import("@angular/core").InputSignal<boolean>;
     readonly showMove: import("@angular/core").InputSignal<boolean>;
+    readonly showFullScreen: import("@angular/core").InputSignal<boolean>;
     readonly fitOptions: import("@angular/core").InputSignal<GraphEngineFitOptions | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphControlTexts | undefined>;
     constructor();
@@ -411,6 +418,11 @@ class GraphControlsComponent {
         };
         "showFitToView": {
             "alias": "showFitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "showFullScreen": {
+            "alias": "showFullScreen";
             "isSignal": true;
             "required": false;
         };
@@ -1701,6 +1713,19 @@ interface GraphViewGroup {
     readonly showAmount?: boolean;
 }
 
+// GraphViewProjection
+interface GraphViewProjection {
+    readonly id: string;
+    readonly terminalNodeIds?: readonly GraphId[];
+    readonly viaNodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
+    readonly maxHops?: number;
+    readonly maxFanout?: number;
+    readonly maxVisits?: number;
+    readonly maxOutputEdges?: number;
+    readonly maxWitnessItems?: number;
+}
+
 // HighlightNeighborsTrigger
 type HighlightNeighborsTrigger = 'both' | 'hover' | 'selection';
 
@@ -1752,6 +1777,9 @@ interface SkippedEdge {
     readonly index: number;
     readonly issues: readonly GraphIssue[];
 }
+
+// bridgeHiddenNodes
+const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];

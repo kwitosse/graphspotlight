@@ -46,6 +46,7 @@ import type {
   GraphTreeTraversal,
   GraphViewFilter,
   GraphViewGroup,
+  GraphViewProjection,
   GraphViewportChangeSource
 } from '@graphspotlight/engine'
 import type {
@@ -203,6 +204,11 @@ export interface GraphProps {
    * a filter reveals nodes without a position.
    */
   readonly viewFilters?: readonly GraphViewFilter<any, any>[]
+  /**
+   * Connects visible nodes that are linked through hidden ones. Pass
+   * `bridgeHiddenNodes()` for all of them.
+   */
+  readonly viewProjection?: GraphViewProjection
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.

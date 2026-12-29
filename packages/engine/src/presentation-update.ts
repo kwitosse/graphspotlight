@@ -1,5 +1,8 @@
+import { validateRawGraph, type RawGraphInput } from '@graphspotlight/core'
+
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphEngine } from './graph-engine.js'
+import type { GraphViewProjection } from './projection.js'
 import { groupViewNodeId, type GraphViewGrouping } from './grouped-view.js'
 import type { GraphStyleRules } from './style-rules.js'
 import type {
@@ -14,6 +17,7 @@ export interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
   readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
   readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
   readonly viewGroups?: GraphViewGrouping
+  readonly viewProjection?: GraphViewProjection
 }
 
 /** @internal */
@@ -53,6 +57,7 @@ export function updateGraphPresentation<NodeData, EdgeData>(
   if (
     !filtersChanged &&
     !groupsChanged &&
+    previous.viewProjection === next.viewProjection &&
     previous.edgeAnchors === next.edgeAnchors &&
     previous.styleRules === next.styleRules
   )
@@ -100,6 +105,11 @@ export function updateGraphPresentation<NodeData, EdgeData>(
             arrangedTogether.movedWithout(groupViewNodeId(id), visibleNodeKeys)
         ) === true
     )
+  if (previous.viewProjection !== next.viewProjection)
+    refresh(
+      () => engine.setViewProjection(next.viewProjection),
+      () => revealed
+    )
   if (previous.edgeAnchors !== next.edgeAnchors)
     attempt(() => engine.setEdgeAnchors(next.edgeAnchors ?? null))
   if (previous.styleRules !== next.styleRules)
@@ -107,6 +117,33 @@ export function updateGraphPresentation<NodeData, EdgeData>(
   return {
     needsLayout: revealed || (wasRunning && activeLayouts() === 0),
     errors
+  }
+}
+
+/**
+ * Takes filters and bridges that change with the graph away before the new
+ * graph arrives, because the old ones do not fit it, or the reverse. Data that
+ * is rejected here keeps both. Returns what applies until the next update.
+ *
+ * @internal
+ */
+export function clearViewForGraph<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  previous: GraphPresentation<NodeData, EdgeData>,
+  next: GraphPresentation<NodeData, EdgeData>,
+  graph: RawGraphInput<NodeData, EdgeData>
+): GraphPresentation<NodeData, EdgeData> {
+  const { viewFilters, viewProjection, ...rest } = previous
+  const keepsFilters = viewFilters === next.viewFilters
+  const keepsProjection = viewProjection === next.viewProjection
+  if (keepsFilters && keepsProjection) return previous
+  validateRawGraph(graph)
+  if (!keepsProjection) engine.setViewProjection(undefined)
+  if (!keepsFilters) engine.setViewFilters([])
+  return {
+    ...rest,
+    ...(keepsFilters && { viewFilters }),
+    ...(keepsProjection && { viewProjection })
   }
 }
 

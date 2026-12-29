@@ -6,8 +6,8 @@ description: Import the graph packages in Node.js and render the React container
 # Use GraphSpotlight in Node and SSR
 
 Import GraphSpotlight in Node, render the React host on the server and install
-locally packed packages. Canvas rendering, workers and image export still need
-a browser.
+locally packed packages. The interactive graph and workers still need a browser.
+For SVG and PNG files, see [pictures on a server](./guides/server-images.md).
 
 The package check below also covers the GEXF and GraphML adapters and the
 geographic anchor entrypoint. That entrypoint resolves anchor diagnostics; map
@@ -56,8 +56,8 @@ Canvas graph image. Hydration and interactive mounting require separate browser
 verification.
 
 Canvas rendering, measured HTML cards, browser workers, image decoding, font
-measurement and current renderer export operations still require their documented
-browser resources. This artifact check covers import/CPU/SSR-container safety;
+measurement and the export methods of a mounted renderer still require their
+documented browser resources. `@graphspotlight/engine/server` does not. This artifact check covers import/CPU/SSR-container safety;
 it does not execute server graphics export. The separate optional
 [`@graphspotlight/export-browser` job](./guides/headless-export.md) and explicit
 `pnpm export:check` cover bounded PNG/SVG/PDF generation with operator-supplied

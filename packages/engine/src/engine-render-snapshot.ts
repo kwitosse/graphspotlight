@@ -244,7 +244,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     interaction,
     version: snapshot.sourceVersion,
     sourceVersion: snapshot.sourceVersion,
-    ...(snapshot.view === undefined ? {} : { view: snapshot.view }),
+    ...(snapshot.view && { view: snapshot.view }),
     ...(runtime.blendedView === snapshot && { blend: true })
   })
   return cacheRenderSnapshot(runtime, snapshot, renderSnapshot)
@@ -435,7 +435,7 @@ function createEdgeRecord<NodeData, EdgeData>(
         edge,
         source: anchorSource,
         target: anchorTarget,
-        ...(route === undefined ? {} : { route })
+        ...(route && { route })
       })
     : undefined
   const cut = boxes?.cut(edge, {
@@ -480,7 +480,7 @@ function createEdgeRecord<NodeData, EdgeData>(
     data: edge.data,
     attributes: edge.attributes,
     directed: edge.directed,
-    ...(provenance === undefined ? {} : { provenance }),
+    ...(provenance && { provenance }),
     ...(cut
       ? cut.points.length > 2 && { route: cut.points }
       : anchors?.waypoints
@@ -779,7 +779,7 @@ function patchRenderSnapshot<NodeData, EdgeData>(
     interaction,
     version: view.sourceVersion,
     sourceVersion: view.sourceVersion,
-    ...(view.view === undefined ? {} : { view: view.view })
+    ...(view.view && { view: view.view })
   })
 }
 

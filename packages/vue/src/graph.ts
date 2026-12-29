@@ -21,7 +21,6 @@ import {
 
 import {
   skipInvalidEdges,
-  validateRawGraph,
   type GraphEvent,
   type GraphId,
   type Point,
@@ -54,6 +53,7 @@ import {
   type GraphStyleRules,
   type GraphTreeTraversal,
   type GraphViewFilter,
+  type GraphViewProjection,
   type GraphViewGroup,
   type GraphViewportChangeSource,
   type ViewNodeProvenance
@@ -78,6 +78,7 @@ import {
   roomOptions,
   runGraphLayout,
   reportFailedDataFilters,
+  clearViewForGraph,
   updateGraphPresentation,
   type GraphPresentation,
   type ParentFill,
@@ -424,6 +425,11 @@ const graphProps = {
   viewFilters: {
     type: Array as PropType<readonly GraphViewFilter<any, any>[]>
   },
+  /**
+   * Connects visible nodes that are linked through hidden ones. Pass
+   * `bridgeHiddenNodes()` for all of them. Keep the reference stable.
+   */
+  viewProjection: { type: Object as PropType<GraphViewProjection> },
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.
@@ -845,6 +851,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       return {
         styleRules: styleRules.value,
         edgeAnchors: props.edgeAnchors,
+        viewProjection: props.viewProjection,
         ...structure.update(props)
       }
     }
@@ -1658,6 +1665,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         props.theme,
         props.styleRules,
         props.viewFilters,
+        props.viewProjection,
         props.groups
       ],
       () => {
@@ -1692,7 +1700,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
     watch(
       () => {
         const { viewFilters, viewGroups } = presentationProps()
-        return [styleRules.value, props.edgeAnchors, viewFilters, viewGroups]
+        return [
+          styleRules.value,
+          props.edgeAnchors,
+          props.viewProjection,
+          viewFilters,
+          viewGroups
+        ]
       },
       () => {
         // A new graph applies them itself, after the old one is gone.
@@ -1736,19 +1750,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
             graphChanged &&
             preserve &&
             awaitsFirstLayout(positionMemory, graph, layout)
-          if (
-            (graphChanged || (layoutChanged && !preserve)) &&
-            current.presentation.viewFilters !== presentationProps().viewFilters
-          ) {
-            // Never run the old filters on the new graph, or the reverse. Data that is
-            // rejected here keeps both the old graph and its filters.
-            validateRawGraph(graph)
-            current.engine.setViewFilters([])
-            current.presentation = {
-              ...current.presentation,
-              viewFilters: undefined
-            }
-          }
+          if (graphChanged || (layoutChanged && !preserve))
+            current.presentation = clearViewForGraph(
+              current.engine,
+              current.presentation,
+              presentationProps(),
+              graph
+            )
           // A new layout starts from the source graph, like a new graph does. One
           // that animates starts from what is on the screen.
           const updated =

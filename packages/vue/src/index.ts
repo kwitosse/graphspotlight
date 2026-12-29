@@ -44,7 +44,8 @@ export type {
   GraphEngineLayoutOptions,
   GraphStyleRules,
   GraphViewFilter,
-  GraphViewGroup
+  GraphViewGroup,
+  GraphViewProjection
 } from '@graphspotlight/engine'
 export type {
   GraphListConnection,
@@ -99,7 +100,7 @@ export type {
   GraphResultListRow,
   GraphResultListState
 } from '@graphspotlight/interactions'
-export { getHideMenuItems } from '@graphspotlight/engine'
+export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,

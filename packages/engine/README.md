@@ -59,6 +59,21 @@ have no positions. If they do, `frameInitialGraph(engine)` brings them into view
 when none would be visible. After `engine.loadGraph(next)`, call
 `startInitialLayout(engine)` again. Nodes then stay close to where they were.
 
+## Make a picture on a server
+
+`@graphspotlight/engine/server` draws the same graph in Node.js, without a browser:
+
+```ts
+import { renderGraphToSvg } from '@graphspotlight/engine/server'
+
+const { svg } = await renderGraphToSvg({ graph })
+```
+
+`renderGraphToImage()` makes PNG, JPEG and WebP files with the optional package
+`@napi-rs/canvas`. See
+[pictures on a server](https://graphspotlight.dev/docs/guides/server-images.html) for
+fonts, images and limits.
+
 ## API notes
 
 `startLayout(layout, options)` executes a per-call layout through the same guarded
@@ -520,7 +535,9 @@ into a search field, a filter and a panel for the selected item.
 `attachGraphContextMenu` opens your entries on a right click or a long press.
 `attachGraphStylePicker` adds menus for what colors and sizes show.
 `engine.hideItems`, `showOnlyItems`, `showAllItems` and `undoHide` hide items by ID, and
-`attachGraphHiddenNote` tells people about it.
+`attachGraphHiddenNote` tells people about it. `engine.setViewProjection(bridgeHiddenNodes())`
+connects what was linked through hidden nodes. See
+[shared values](../../docs/guides/shared-values.md).
 
 `attachGraphPathFinder` finds the paths between two nodes, `attachGraphHistory` goes back
 and forward through what a person did, and `attachGraphDescription` describes the graph in

@@ -27,7 +27,7 @@ async function readTables(bytes: Bytes): Promise<FontTables> {
   let signature = tagAt(bytes, 0)
   if (signature === 'wOF2')
     throw new TypeError(
-      'PDF fonts cannot be WOFF2. Pass the TTF, OTF or WOFF file of the font.'
+      'Fonts cannot be WOFF2. Pass the TTF, OTF or WOFF file of the font.'
     )
   if (signature === 'wOFF') {
     for (let index = 0; index < data.getUint16(12); index++) {
@@ -46,7 +46,7 @@ async function readTables(bytes: Bytes): Promise<FontTables> {
     signature = tagAt(bytes, start)
   }
   if (!['\0\u0001\0\0', 'true', 'OTTO'].includes(signature))
-    throw new TypeError('A PDF font is not a TTF, OTF or WOFF file.')
+    throw new TypeError('A font is not a TTF, OTF or WOFF file.')
   for (let index = 0; index < data.getUint16(start + 4); index++) {
     const entry = start + 12 + index * 16
     const offset = data.getUint32(entry + 8)
@@ -75,7 +75,7 @@ function readCharacterMap(bytes: Uint8Array): (code: number) => number {
       bestFormat = format
     }
   }
-  if (best < 0) throw new TypeError('A PDF font has no Unicode table.')
+  if (best < 0) throw new TypeError('A font has no Unicode table.')
   if (bestFormat === 12) {
     const count = data.getUint32(best + 12)
     return (code) => {
@@ -146,6 +146,8 @@ export class FontFile {
   readonly unitsPerEm: number
   readonly ascent: number
   readonly descent: number
+  /** From the middle of the em box down to the baseline, in thousandths. */
+  readonly middle: number
   readonly box: readonly number[]
   readonly glyphOf: (code: number) => number
   /** CFF fonts can number the characters of a PDF differently from glyphs. */
@@ -155,16 +157,17 @@ export class FontFile {
   private constructor(private readonly tables: FontTables) {
     const { head, hhea, hmtx, maxp, cmap } = tables
     if (!head || !hhea || !hmtx || !maxp || !cmap)
-      throw new TypeError('A PDF font misses a required table.')
+      throw new TypeError('A font misses a required table.')
     if (!tables['CFF '] && !(tables.glyf && tables.loca))
       throw new TypeError(
-        'A PDF font has no TrueType or CFF outlines. Variable OTF and bitmap fonts do not work.'
+        'A font has no TrueType or CFF outlines. Variable OTF and bitmap fonts do not work.'
       )
     const headData = view(head)
     this.unitsPerEm = headData.getUint16(18)
     this.box = [36, 38, 40, 42].map((at) => this.scale(headData.getInt16(at)))
     this.ascent = this.scale(view(hhea).getInt16(4))
     this.descent = this.scale(view(hhea).getInt16(6))
+    this.middle = this.emAscent() - 500
     this.metrics = view(hhea).getUint16(34)
     this.family = readFamily(tables.name)
     this.weight = tables['OS/2'] ? view(tables['OS/2']).getUint16(4) : 400
@@ -178,12 +181,22 @@ export class FontFile {
     // A copy, so that the app may reuse its buffer while the export runs.
     const bytes = new Uint8Array(source)
     if (bytes.length < 12)
-      throw new TypeError('A PDF font is not a TTF, OTF or WOFF file.')
+      throw new TypeError('A font is not a TTF, OTF or WOFF file.')
     return new FontFile(await readTables(bytes))
   }
 
   private scale(value: number): number {
     return Math.round((value * 1000) / this.unitsPerEm)
+  }
+
+  /** The part of the em box above the baseline, as browsers divide it. */
+  private emAscent(): number {
+    const os2 = this.tables['OS/2']
+    const [up, down] =
+      os2 && os2.length >= 72
+        ? [view(os2).getInt16(68), -view(os2).getInt16(70)]
+        : [this.ascent, -this.descent]
+    return up > 0 && up + down > 0 ? (1000 * up) / (up + down) : 800
   }
 
   /** Advance width in thousandths of the font size. */

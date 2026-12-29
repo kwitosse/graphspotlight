@@ -36,7 +36,7 @@ inputs and works with zoneless change detection.
 
 [Open the Angular example](../../angular/basic/index.html).
 
-Both components accept `styleRules`, `viewFilters` and `edgeAnchors`, as in
+Both components accept `styleRules`, `viewFilters`, `viewProjection` and `edgeAnchors`, as in
 [React](react.md#style-filter-and-open-nodes). A double click on a node calls
 `onnodeDoubleClick` in Svelte and emits `nodeDoubleClick` in Angular.
 

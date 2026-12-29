@@ -8,6 +8,14 @@
  */
 
 export { normalizeDisplayDetailOptions } from './display-detail.js'
+export { setCanvasTools, type CanvasTools } from './canvas-tools.js'
+export { FontFile } from './pdf/font-file.js'
+export {
+  standardFontName,
+  standardFontWidth,
+  winAnsiCode
+} from './pdf/standard-fonts.js'
+export { splitFamilies } from './pdf/text.js'
 export { createEdgeAutoPan } from './edge-auto-pan.js'
 export { warnOnce } from './color-warning.js'
 export { rejectUnknownKeys, unknownKey } from './unknown-key.js'
@@ -145,3 +153,4 @@ export { MAX_STROKE_DASH_ENTRIES } from './edge-decorations.js'
 export { resolveDisplayDetail } from './display-detail.js'
 export { parseGraphAnnotations } from './annotations.js'
 export type { GraphPickFilter } from './contract.js'
+export { skippedItems, type SkippedItems } from './skipped-items.js'

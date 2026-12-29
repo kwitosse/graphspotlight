@@ -150,6 +150,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     viewFilters: {
         type: PropType<readonly GraphViewFilter<any, any>[]>;
     };
+    viewProjection: {
+        type: PropType<GraphViewProjection>;
+    };
     viewport: {
         type: PropType<ViewportPartial>;
     };
@@ -322,6 +325,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     viewFilters: {
         type: PropType<readonly GraphViewFilter<any, any>[]>;
     };
+    viewProjection: {
+        type: PropType<GraphViewProjection>;
+    };
     viewport: {
         type: PropType<ViewportPartial>;
     };
@@ -433,6 +439,10 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
         default: boolean;
         type: BooleanConstructor;
     };
+    showFullScreen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     showMove: {
         default: boolean;
         type: BooleanConstructor;
@@ -465,6 +475,10 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
         default: boolean;
         type: BooleanConstructor;
     };
+    showFullScreen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     showMove: {
         default: boolean;
         type: BooleanConstructor;
@@ -480,6 +494,7 @@ const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropType
     orientation: "horizontal" | "vertical";
     position: GraphPanelPosition;
     showFitToView: boolean;
+    showFullScreen: boolean;
     showMove: boolean;
     showZoom: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -1976,6 +1991,19 @@ interface GraphViewGroup {
     readonly showAmount?: boolean;
 }
 
+// GraphViewProjection
+interface GraphViewProjection {
+    readonly id: string;
+    readonly terminalNodeIds?: readonly GraphId[];
+    readonly viaNodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
+    readonly maxHops?: number;
+    readonly maxFanout?: number;
+    readonly maxVisits?: number;
+    readonly maxOutputEdges?: number;
+    readonly maxWitnessItems?: number;
+}
+
 // HighlightNeighborsTrigger
 type HighlightNeighborsTrigger = 'both' | 'hover' | 'selection';
 
@@ -2027,6 +2055,9 @@ interface SkippedEdge {
     readonly index: number;
     readonly issues: readonly GraphIssue[];
 }
+
+// bridgeHiddenNodes
+const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];

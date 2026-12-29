@@ -299,6 +299,29 @@ The camera stays
 where it is, so call `fitToView` to frame the visible nodes. See
 [filtered views](../concepts/composable-views.md).
 
+## Turn a shared value into a node
+
+`connectSharedValues` adds a node for each value that at least two nodes have, such
+as an address, and connects it to them. The given graph stays as it is:
+
+```tsx
+import { connectSharedValues } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+
+const withTeams = connectSharedValues<Service>(graph, {
+  id: 'team',
+  nodeValue: (node) => node.data?.team
+})
+
+function ServicesByTeam() {
+  return <Graph graph={withTeams} style={{ height: 400 }} />
+}
+```
+
+`mergeNeighbors` goes the other way and puts nodes into the data of their neighbors.
+To hide nodes and connect their neighbors directly, add a filter and
+`viewProjection={bridgeHiddenNodes()}`. See [shared values](./shared-values.md).
+
 ## Collapse a branch
 
 In React, set `collapsible`. Every node with children gets a button that hides
@@ -876,7 +899,8 @@ TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](../concepts/bitmap-export.md) for sizes and
-limits.
+limits. To make the picture on a server, for an e-mail or a report, see
+[pictures on a server](server-images.md).
 
 ## Offer a list for keyboard and screen reader users
 

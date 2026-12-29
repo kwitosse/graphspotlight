@@ -1,4 +1,5 @@
 import type { GraphEdge, GraphNode } from '@graphspotlight/core'
+import type { GraphListConnection } from './item-list.js'
 
 /** Where the list is while a person follows connections. */
 export interface ListPlace {
@@ -96,6 +97,21 @@ export function followConnection(
         position: 0,
         total: connectionsOf(items, goal).length
       }
+}
+
+/** The text for an app that brings none of its own. */
+export function describeConnection({
+  label,
+  position,
+  count,
+  missing
+}: GraphListConnection): string {
+  if (position > 0) return `Connection ${position} of ${count} of ${label}`
+  if (missing)
+    return `${label} has no ${missing === 'out' ? 'outgoing' : 'incoming'} connections`
+  return count === 0
+    ? 'No connections'
+    : `${count} ${count === 1 ? 'connection' : 'connections'}`
 }
 
 const TYPING_MS = 700

@@ -4,7 +4,12 @@ import {
   isValidGraphId,
   normalizeGraphId
 } from './ids.js'
-import { everyPlainObjectValue, inspectPlainArray } from './plain-values.js'
+import {
+  everyPlainObjectValue,
+  inspectPlainArray,
+  isPoint,
+  isRecord
+} from './plain-values.js'
 import type {
   GraphAttributeValue,
   GraphId,
@@ -14,10 +19,6 @@ import type {
   RawGraphInput,
   RawNode
 } from './types.js'
-
-function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function describeId(id: GraphId): string {
   return JSON.stringify(id)
@@ -135,35 +136,19 @@ function validatePosition(
     return true
   }
 
-  const check = ` Check node ${itemId === undefined ? `at index ${index}` : describeId(itemId)}.`
-  if (!isRecord(position)) {
-    issues.push({
-      code: 'INVALID_POSITION',
-      message: `Node position must be an object with finite x and y values.${check}`,
-      itemType: 'node',
-      itemId,
-      field: 'position'
-    })
-    return false
-  }
-
-  if (
-    typeof position.x !== 'number' ||
-    !Number.isFinite(position.x) ||
-    typeof position.y !== 'number' ||
-    !Number.isFinite(position.y)
-  ) {
-    issues.push({
-      code: 'INVALID_POSITION',
-      message: `Node position x and y must be finite numbers.${check}`,
-      itemType: 'node',
-      itemId,
-      field: 'position'
-    })
-    return false
-  }
-
-  return true
+  if (isPoint(position)) return true
+  issues.push({
+    code: 'INVALID_POSITION',
+    message: `Node position ${
+      isRecord(position)
+        ? 'x and y must be finite numbers.'
+        : 'must be an object with finite x and y values.'
+    } Check node ${itemId === undefined ? `at index ${index}` : describeId(itemId)}.`,
+    itemType: 'node',
+    itemId,
+    field: 'position'
+  })
+  return false
 }
 
 function validateNode(

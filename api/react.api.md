@@ -59,13 +59,14 @@ interface GraphControlLabels {
     readonly zoomIn?: string;
     readonly zoomOut?: string;
     readonly fitToView?: string;
+    readonly fullScreen?: string;
     readonly move?: string;
     readonly moveHint?: string;
     readonly moved?: (offset: Point) => string;
 }
 
 // GraphControls
-function GraphControls<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, orientation, showZoom, showFitToView, showMove, fitOptions, labels, className, style, children }: GraphControlsProps<NodeData, EdgeData>): React.ReactElement | null;
+function GraphControls<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, orientation, showZoom, showFitToView, showMove, showFullScreen, fitOptions, labels, className, style, children }: GraphControlsProps<NodeData, EdgeData>): React.ReactElement | null;
 
 // GraphControlsProps
 interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPanelProps, 'position'> {
@@ -75,6 +76,7 @@ interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omi
     readonly showZoom?: boolean;
     readonly showFitToView?: boolean;
     readonly showMove?: boolean;
+    readonly showFullScreen?: boolean;
     readonly fitOptions?: GraphEngineFitOptions;
     readonly labels?: GraphControlLabels;
 }
@@ -564,6 +566,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
     readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[];
+    readonly viewProjection?: GraphViewProjection;
     readonly interactionStyles?: InteractionStyleInput;
     readonly interactionStyleMode?: InteractionStyleMode;
     readonly highlight?: HighlightStateInput;
@@ -875,6 +878,19 @@ interface GraphViewGroup {
     readonly showAmount?: boolean;
 }
 
+// GraphViewProjection
+interface GraphViewProjection {
+    readonly id: string;
+    readonly terminalNodeIds?: readonly GraphId[];
+    readonly viaNodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
+    readonly maxHops?: number;
+    readonly maxFanout?: number;
+    readonly maxVisits?: number;
+    readonly maxOutputEdges?: number;
+    readonly maxWitnessItems?: number;
+}
+
 // GraphViewportChangeSource
 type GraphViewportChangeSource = 'app' | 'layout' | 'user';
 
@@ -932,6 +948,9 @@ interface SkippedEdge {
 
 // SlimGraph
 const SlimGraph: GraphComponent;
+
+// bridgeHiddenNodes
+const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
 // createReactEdgeOverlayLayer
 function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdgeOverlayLayerOptions<N, E>): HtmlGraphLayer<N, E>;

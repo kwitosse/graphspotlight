@@ -47,6 +47,7 @@ import {
   normalizeProjection,
   type GraphViewProjection,
   type GraphViewProjectionReport,
+  type NormalizedProjection,
   type ProjectionViewEdgeProvenance
 } from './projection.js'
 
@@ -212,11 +213,11 @@ export class GraphViewUnavailableError extends Error {
 
 interface EvaluationOptions<NodeData, EdgeData> {
   readonly source: GraphSnapshot<NodeData, EdgeData>
-  readonly filters: readonly GraphViewFilter<NodeData, EdgeData>[]
-  readonly configurationChanged: boolean
-  readonly markStaleOnFailure: boolean
+  readonly filters?: readonly GraphViewFilter<NodeData, EdgeData>[]
+  readonly configurationChanged?: boolean
+  readonly markStaleOnFailure?: boolean
   readonly grouping?: GraphViewGrouping
-  readonly projection?: Readonly<Required<GraphViewProjection>>
+  readonly projection?: NormalizedProjection
   readonly edgeAggregation?: NormalizedAggregation<NodeData, EdgeData>
 }
 
@@ -237,7 +238,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private evaluating = false
   private destroyed = false
   private grouping?: GraphViewGrouping
-  private projection?: Readonly<Required<GraphViewProjection>>
+  private projection?: NormalizedProjection
   private edgeAggregation?: NormalizedAggregation<NodeData, EdgeData>
   private groupingRevision = 0
   private syntheticPositions = new Map<string, Point | null>()
@@ -280,8 +281,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       const result = this.evaluate({
         source,
         filters,
-        configurationChanged: true,
-        markStaleOnFailure: false
+        configurationChanged: true
       })
       if (!result.ok) {
         throw result.error
@@ -308,17 +308,13 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     source: GraphSnapshot<NodeData, EdgeData>,
     filters: readonly GraphViewFilter<NodeData, EdgeData>[]
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    this.assertActive()
-    this.latestSourceVersion = source.version
-    if (this.evaluating) {
-      return this.rejectReentrant(source.version)
-    }
+    const rejected = this.begin(source)
+    if (rejected) return rejected
     const candidate = validateFilters(filters)
     const result = this.evaluate({
       source,
       filters: candidate,
-      configurationChanged: true,
-      markStaleOnFailure: false
+      configurationChanged: true
     })
     if (result.ok) {
       this.filters = candidate
@@ -336,21 +332,15 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     control: GraphFilterControl,
     filters: readonly GraphViewFilter<NodeData, EdgeData>[]
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    this.assertActive()
-    this.latestSourceVersion = source.version
-    if (this.evaluating) return this.rejectReentrant(source.version)
+    const rejected = this.begin(source)
+    if (rejected) return rejected
     const previous = this.controlFilters.get(control)
     const apply = (next: typeof previous) => {
       if (next?.length) this.controlFilters.set(control, next)
       else this.controlFilters.delete(control)
     }
     apply(filters)
-    const result = this.evaluate({
-      source,
-      filters: this.filters,
-      configurationChanged: true,
-      markStaleOnFailure: false
-    })
+    const result = this.evaluate({ source, configurationChanged: true })
     if (!result.ok) apply(previous)
     return result
   }
@@ -397,9 +387,8 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     projection?: GraphViewProjection | null,
     edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData> | null
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    this.assertActive()
-    this.latestSourceVersion = source.version
-    if (this.evaluating) return this.rejectReentrant(source.version)
+    const rejected = this.begin(source)
+    if (rejected) return rejected
     const candidateFilters = validateFilters(filters),
       candidateGrouping = normalizeGrouping(grouping, this.grouping),
       candidateProjection =
@@ -416,8 +405,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       grouping: candidateGrouping,
       projection: candidateProjection,
       edgeAggregation: candidateAggregation,
-      configurationChanged: true,
-      markStaleOnFailure: false
+      configurationChanged: true
     })
     if (result.ok) {
       this.filters = candidateFilters
@@ -457,9 +445,8 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     source: GraphSnapshot<NodeData, EdgeData>,
     updates: readonly NodePositionUpdate[]
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    this.assertActive()
-    this.latestSourceVersion = source.version
-    if (this.evaluating) return this.rejectReentrant(source.version)
+    const rejected = this.begin(source)
+    if (rejected) return rejected
     const configured = new Set(
       this.grouping?.groups.map((group) => groupViewNodeId(group.id)) ?? []
     )
@@ -478,13 +465,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     }
     const previous = new Map(this.syntheticPositions)
     this.applySyntheticPositions(updates)
-    const result = this.evaluate({
-      source,
-      filters: this.filters,
-      grouping: this.grouping,
-      configurationChanged: false,
-      markStaleOnFailure: false
-    })
+    const result = this.evaluate({ source })
     if (!result.ok) this.syntheticPositions = previous
     return result
   }
@@ -508,15 +489,9 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     id: string,
     replacement: GraphViewFilter<NodeData, EdgeData>
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    this.assertActive()
-    this.latestSourceVersion = source.version
-    if (this.evaluating) {
-      return this.rejectReentrant(source.version)
-    }
-    const index = this.filters.findIndex((filter) => filter.id === id)
-    if (index < 0) {
-      throw new Error(`Unknown graph view filter ${JSON.stringify(id)}.`)
-    }
+    const rejected = this.begin(source)
+    if (rejected) return rejected
+    const index = this.filters.indexOf(this.requireFilter(id))
     if (replacement.id !== id) {
       throw new Error('A graph view filter update cannot change its id.')
     }
@@ -535,28 +510,19 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     if (typeof enabled !== 'boolean') {
       throw new Error('Graph view filter enabled state must be a boolean.')
     }
-    const filter = this.filters.find((candidate) => candidate.id === id)
-    if (filter === undefined) {
-      throw new Error(`Unknown graph view filter ${JSON.stringify(id)}.`)
-    }
-    return this.updateFilter(source, id, { ...filter, enabled })
+    return this.updateFilter(source, id, {
+      ...this.requireFilter(id),
+      enabled
+    })
   }
 
   refresh(
     source: GraphSnapshot<NodeData, EdgeData>,
     markStaleOnFailure = true
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    this.assertActive()
-    this.latestSourceVersion = source.version
-    if (this.evaluating) {
-      return this.rejectReentrant(source.version)
-    }
-    return this.evaluate({
-      source,
-      filters: this.filters,
-      configurationChanged: false,
-      markStaleOnFailure
-    })
+    const rejected = this.begin(source)
+    if (rejected) return rejected
+    return this.evaluate({ source, markStaleOnFailure })
   }
 
   noteSourceChangeDuringEvaluation(sourceVersion: number): boolean {
@@ -592,17 +558,38 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.evaluating = true
 
     try {
+      const {
+        filters,
+        grouping,
+        projection,
+        edgeAggregation: aggregation
+      } = {
+        filters: this.filters,
+        grouping: this.grouping,
+        projection: this.projection,
+        edgeAggregation: this.edgeAggregation,
+        ...options
+      }
       const enabledFilters = [
         ...FIRST.flatMap((control) => this.controlFilters.get(control) ?? []),
-        ...[...this.controlFilters].flatMap(([control, filters]) =>
-          FIRST.includes(control) || control === 'neighborhood' ? [] : filters
+        ...[...this.controlFilters].flatMap(([control, own]) =>
+          FIRST.includes(control) || control === 'neighborhood' ? [] : own
         ),
-        ...options.filters.filter((filter) => filter.enabled !== false),
+        ...filters.filter((filter) => filter.enabled !== false),
         // Steps count along what the others leave visible.
         ...(this.controlFilters.get('neighborhood') ?? [])
       ]
       let nodes = options.source.nodes
       let edges = options.source.edges
+      // What a bridge over all hidden nodes may use. It leaves out what is not
+      // there at the time of the timeline or outside a neighborhood, and edges
+      // that a filter hides.
+      const gone = new Set<string>()
+      let evidence = edges
+      const bounds = [
+        this.controlFilters.get('timeline'),
+        this.controlFilters.get('neighborhood')
+      ].flat()
 
       for (const filter of enabledFilters) {
         const context = Object.freeze({ sourceVersion, nodes, edges })
@@ -614,6 +601,9 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
             )
           )
           const visibleNodeKeys = new Set(nodes.map((node) => node.key))
+          if (bounds.includes(filter))
+            for (const { key } of context.nodes)
+              if (!visibleNodeKeys.has(key)) gone.add(key)
           edges = Object.freeze(
             edges.filter(
               (edge) =>
@@ -634,6 +624,10 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
               requireBoolean(edgeFilter.predicate(edge, context), edgeFilter.id)
             )
           )
+          if (projection && !projection.edgeIds)
+            evidence = evidence.filter((edge) =>
+              edgeFilter.predicate(edge, context)
+            )
         }
       }
 
@@ -646,16 +640,6 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         )
       }
 
-      const {
-        grouping,
-        projection,
-        edgeAggregation: aggregation
-      } = {
-        grouping: this.grouping,
-        projection: this.projection,
-        edgeAggregation: this.edgeAggregation,
-        ...options
-      }
       if (aggregation !== undefined && projection !== undefined)
         throw new GraphViewAggregationError(
           'unsupported',
@@ -673,7 +657,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
           )
       }
       const aggregated =
-        aggregation === undefined || grouping !== undefined
+        !aggregation || grouping
           ? undefined
           : evaluateEdgeAggregation(
               options.source,
@@ -684,45 +668,44 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
             )
       if (aggregated) edges = aggregated.edges
       const projected =
-        projection === undefined
-          ? undefined
-          : evaluateProjection(options.source, nodes, edges, projection)
+        projection &&
+        evaluateProjection(
+          options.source,
+          nodes,
+          edges,
+          projection,
+          gone,
+          evidence
+        )
       if (projected) edges = projected.edges
       this.groupIndex =
         grouping && indexGroups(options.source, grouping, this.groupIndex)
       const followed =
-        grouping === undefined
-          ? undefined
-          : followMembers(
-              options.source,
-              this.groupIndex!,
-              grouping,
-              this.syntheticPositions,
-              this.memberPlaces
-            )
+        grouping &&
+        followMembers(
+          options.source,
+          this.groupIndex!,
+          grouping,
+          this.syntheticPositions,
+          this.memberPlaces
+        )
       const isPlain = !aggregation && !projection
       const picture =
-        grouping === undefined
-          ? undefined
-          : evaluateGrouping(
-              options.source,
-              nodes,
-              edges,
-              grouping,
-              this.groupIndex!,
-              followed!.positions,
-              aggregation === undefined
-                ? undefined
-                : {
-                    config: aggregation,
-                    guard: aggregationGuard
-                  },
-              projected &&
-                new Map(
-                  projected.provenance.map((path) => [path.visibleKey, path])
-                ),
-              isPlain ? this.lastPicture : undefined
-            )
+        grouping &&
+        evaluateGrouping(
+          options.source,
+          nodes,
+          edges,
+          grouping,
+          this.groupIndex!,
+          followed!.positions,
+          aggregation && { config: aggregation, guard: aggregationGuard },
+          projected &&
+            new Map(
+              projected.provenance.map((path) => [path.visibleKey, path])
+            ),
+          isPlain ? this.lastPicture : undefined
+        )
       const grouped = picture?.view
       if (grouped !== undefined) {
         nodes = grouped.nodes
@@ -831,14 +814,25 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     }
   }
 
-  private rejectReentrant(
-    sourceVersion: number
-  ): GraphViewRefreshResult<NodeData, EdgeData> {
+  private requireFilter(id: string): GraphViewFilter<NodeData, EdgeData> {
+    const filter = this.filters.find((candidate) => candidate.id === id)
+    if (filter === undefined)
+      throw new Error(`Unknown graph view filter ${JSON.stringify(id)}.`)
+    return filter
+  }
+
+  /** Every change starts here. Returns a refusal while a filter runs. */
+  private begin(
+    source: GraphSnapshot<NodeData, EdgeData>
+  ): GraphViewRefreshResult<NodeData, EdgeData> | undefined {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (!this.evaluating) return undefined
     this.evaluationGeneration += 1
     return Object.freeze({
       ok: false,
       lastCommittedSnapshot: this.requireCurrentSnapshot(),
-      attemptedSourceVersion: sourceVersion,
+      attemptedSourceVersion: source.version,
       error: new Error(
         'Graph view evaluation cannot be re-entered from a filter predicate.'
       )
@@ -965,14 +959,12 @@ function createViewSnapshot<NodeData, EdgeData>(
     sourceOnly && sameTopology && isSourceOnlyView(previous)
       ? previous.provenance
       : undefined
-  const projectedByKey =
-    projected === undefined
-      ? undefined
-      : new Map(projected.provenance.map((p) => [p.visibleKey, p]))
-  const aggregatedByKey =
-    aggregated?.provenance === undefined
-      ? undefined
-      : new Map(aggregated.provenance.map((p) => [p.visibleKey, p]))
+  // Where both know an edge, the aggregation speaks for it.
+  const derived = new Map(
+    [...(projected?.provenance ?? []), ...(aggregated?.provenance ?? [])].map(
+      (entry) => [entry.visibleKey, entry]
+    )
+  )
   // Plain source provenance depends only on the visible key, so entries of a
   // plain previous snapshot are reused for keys that kept their position or
   // moved by a few places after nearby insertions or removals.
@@ -983,14 +975,7 @@ function createViewSnapshot<NodeData, EdgeData>(
   const provenance =
     groupedProvenance ??
     reusableProvenance ??
-    createProvenance(
-      frozenNodes,
-      frozenEdges,
-      reusable,
-      projectedByKey === undefined && aggregatedByKey === undefined
-        ? undefined
-        : (key) => aggregatedByKey?.get(key) ?? projectedByKey?.get(key)
-    )
+    createProvenance(frozenNodes, frozenEdges, reusable, derived)
   if (reusableProvenance !== undefined) {
     // Unbuilt lists must not keep the records of an older snapshot alive.
     const cell = provenanceCells.get(reusableProvenance)
@@ -1018,7 +1003,7 @@ function createViewSnapshot<NodeData, EdgeData>(
   const snapshot: GraphViewSnapshot<NodeData, EdgeData> = Object.freeze({
     version: source.version,
     sourceVersion: source.version,
-    ...(identity === undefined ? {} : { view: identity }),
+    ...(identity && { view: identity }),
     nodes: frozenNodes,
     edges: frozenEdges,
     bounds:
@@ -1032,11 +1017,9 @@ function createViewSnapshot<NodeData, EdgeData>(
       return cell.value
     },
     provenance,
-    ...(groups === undefined ? {} : { groups }),
-    ...(projected === undefined ? {} : { projectionReport: projected.report }),
-    ...(aggregated === undefined
-      ? {}
-      : { edgeAggregationReport: aggregated.report })
+    ...(groups && { groups }),
+    ...(projected && { projectionReport: projected.report }),
+    ...(aggregated && { edgeAggregationReport: aggregated.report })
   })
   adjacencyCells.set(snapshot, cell as AdjacencyCell<unknown, unknown>)
   return snapshot
@@ -1089,8 +1072,7 @@ function createProvenance(
   nodes: ProvenanceCell['nodes'],
   edges: ProvenanceCell['edges'],
   reusable: Partial<GraphViewProvenance> | undefined,
-  derivedEdge:
-    ((key: InternalGraphId) => ViewEdgeProvenance | undefined) | undefined
+  derived: ReadonlyMap<InternalGraphId, ViewEdgeProvenance>
 ): GraphViewProvenance {
   const cell: ProvenanceCell = { nodes, edges }
   let previousNodes = reusable?.nodes
@@ -1115,9 +1097,7 @@ function createProvenance(
         cell.builtEdges = Object.freeze(
           cell.edges.map(
             ({ key }, index): ViewEdgeProvenance =>
-              derivedEdge?.(key) ??
-              reuse(key, index) ??
-              sourceEdgeProvenance(key)
+              derived.get(key) ?? reuse(key, index) ?? sourceEdgeProvenance(key)
           )
         )
         previousEdges = undefined
@@ -1193,24 +1173,19 @@ const sameEdgeTopology = (
 export function boundsOfPoints(
   points: readonly (Point | null)[]
 ): GraphBounds | null {
-  let minX = Number.POSITIVE_INFINITY
-  let minY = Number.POSITIVE_INFINITY
-  let maxX = Number.NEGATIVE_INFINITY
-  let maxY = Number.NEGATIVE_INFINITY
-  let hasPosition = false
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
   for (const point of points) {
-    if (point === null) {
-      continue
-    }
-    hasPosition = true
+    if (point === null) continue
     minX = Math.min(minX, point.x)
     minY = Math.min(minY, point.y)
     maxX = Math.max(maxX, point.x)
     maxY = Math.max(maxY, point.y)
   }
-  if (!hasPosition) {
-    return null
-  }
+  // Without any position, the box is still inside out.
+  if (minX > maxX) return null
   return Object.freeze({
     minX,
     minY,
