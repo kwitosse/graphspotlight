@@ -18,7 +18,10 @@ const ACCEPTED = {
   // downloads only those that it uses.
   'size · download · graphspotlight · package analytics': 78,
   // GraphEventTimeline, whose code is in a package of its own (#758).
-  'size · download · graphspotlight · package angular': 43
+  'size · download · graphspotlight · package angular': 43,
+  // The automatic layout crosses fewer edges in this graph (40 instead of 45,
+  // #775) and leaves some of them closer together.
+  'routing · dag-100 · graphspotlight · angularLoss': 0.64
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
