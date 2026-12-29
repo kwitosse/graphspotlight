@@ -109,7 +109,9 @@ window.bench = {
     await frame()
     const before = performance.now()
     adapter = await adapters[library](host, graph, start, options)
-    await frame()
+    // The frame with all nodes and edges, and the next one, which starts when
+    // the browser has painted it.
+    await (adapter.complete ?? frame())
     await frame()
     return performance.now() - before
   },

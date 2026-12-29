@@ -29,6 +29,17 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **New**
 
+- `GraphChanges` shows what changed between two versions of a graph. New, removed and
+  changed nodes and edges get a color and a sign, and removed ones appear pale at their
+  old place. A list names the old and the new values, and a switch shows either version.
+  It is available for React, Vue, Svelte and Angular, and as `attachGraphChanges`. See
+  [the guide](docs/guides/explore.md#changes-between-two-versions).
+- `GraphAnalysis` lets people ask which nodes connect the others, which must not fail or
+  which belong together. The answer colors and sizes the graph, with one sentence that
+  explains it and a list of the first ten. It counts only what filters leave visible.
+  You choose from eight questions in `@graphspotlight/analytics` or add your own. It is
+  available for React, Vue, Svelte and Angular, and as `attachGraphAnalysis`. See
+  [the guide](docs/guides/explore.md#ask-questions-about-the-graph).
 - `GraphTable` shows nodes and edges in a table next to the graph. Both share filters
   and the selection. People sort by a column, move the camera with a double click and
   save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as
@@ -43,6 +54,11 @@ workspace builds. See [project status](docs/project-status.md) and
   that the page stays responsive. See
   [the guide](docs/concepts/graph-data.md#load-a-very-large-graph-without-a-pause).
 - `createInitialLayout()` has the option `viewSize` for the same result in your own code.
+
+**Faster**
+
+- The first picture of a graph on Canvas appears sooner, by about a fifth with 10,000
+  nodes and 20,000 edges.
 
 ## 0.1.0-alpha.8
 

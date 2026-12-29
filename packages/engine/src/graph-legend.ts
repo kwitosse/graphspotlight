@@ -79,6 +79,17 @@ export interface GraphLegendHandle<NodeData = unknown, EdgeData = unknown> {
   update(options: GraphLegendOptions<NodeData, EdgeData>): void
 }
 
+/** What the controls around a legend also use. */
+export interface LegendHandle<NodeData, EdgeData> extends GraphLegendHandle<
+  NodeData,
+  EdgeData
+> {
+  hides(
+    node: GraphNode<NodeData> | null,
+    edge: GraphEdge<EdgeData> | null
+  ): boolean
+}
+
 interface Entry<NodeData, EdgeData> extends GraphLegendItem<
   NodeData,
   EdgeData
@@ -141,7 +152,7 @@ export function attachLegend<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   initialOptions: GraphLegendOptions<NodeData, EdgeData>,
   hasFrame = true
-): GraphLegendHandle<NodeData, EdgeData> {
+): LegendHandle<NodeData, EdgeData> {
   const state = engine['state']
   const document = element.ownerDocument
   const window = document.defaultView!
@@ -699,7 +710,17 @@ export function attachLegend<NodeData, EdgeData>(
     update(next: GraphLegendOptions<NodeData, EdgeData>) {
       options = next
       if (active) refresh()
-    }
+    },
+    hides: (
+      node: GraphNode<NodeData> | null,
+      edge: GraphEdge<EdgeData> | null
+    ) =>
+      active &&
+      hiddenEntries().some(
+        (entry) =>
+          (node !== null && entry.node?.(node)) ||
+          (edge !== null && entry.edge?.(edge))
+      )
   })
 }
 

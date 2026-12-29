@@ -25,6 +25,8 @@ import type {
 } from './edge-crossings.js'
 import type { LabelPlacementContext } from './label-placement.js'
 import {
+  hasEdgeMarkers,
+  plainArrowhead,
   resolveEdgeMarkerGeometries,
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
@@ -190,19 +192,49 @@ export function createSpatialScene<NodeData, EdgeData>(
   )
   const edgeMarkers = geometries.createMarkers()
   const edgeBounds = new ScreenBoxes(snapshot.edges.length)
+  const arrows = snapshot.displayDetail?.arrows ?? true
   snapshot.edges.forEach((edge, index) => {
     const custom = overrides.edgeBounds?.get(edge.key)
     if (custom) {
       edgeBounds.set(index, custom)
       return
     }
-    const geometry = geometries.get(edge.key)!
-    const markers = resolveEdgeMarkerGeometries(
-      edge,
-      geometry,
-      snapshot.displayDetail?.arrows ?? true
-    )
-    if (markers.length > 0) edgeMarkers.set(edge.key, markers)
+    const place = geometries.placeOf(edge.key)!
+    if (geometries.isLine(place)) {
+      const { lines } = geometries
+      const at = place * 4
+      const x = lines[at],
+        y = lines[at + 1],
+        toX = lines[at + 2],
+        toY = lines[at + 3]
+      const padding = edgePadding(edge.style)
+      let minX = Math.min(x, toX) - padding,
+        minY = Math.min(y, toY) - padding,
+        maxX = Math.max(x, toX) + padding,
+        maxY = Math.max(y, toY) + padding
+      let isDone = !hasEdgeMarkers(edge, arrows)
+      if (!isDone) {
+        const tip = { x: toX, y: toY }
+        const back = plainArrowhead(edge, project(edge.sourcePoint), tip)
+        if (back) {
+          const [left, right] = back
+          edgeMarkers.setHead(place, tip, left, right)
+          // The tip is the end of the line, which has more room around it.
+          minX = Math.min(minX, left.x - 1, right.x - 1)
+          minY = Math.min(minY, left.y - 1, right.y - 1)
+          maxX = Math.max(maxX, left.x + 1, right.x + 1)
+          maxY = Math.max(maxY, left.y + 1, right.y + 1)
+          isDone = true
+        }
+      }
+      if (isDone) {
+        edgeBounds.write(index, minX, minY, maxX, maxY)
+        return
+      }
+    }
+    const geometry = geometries.at(place)!
+    const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
+    if (markers.length > 0) edgeMarkers.set(place, markers)
     edgeBounds.set(index, edgeScreenBounds(edge.style, geometry, markers))
   })
   const crossings =
@@ -255,20 +287,20 @@ export function createSpatialScene<NodeData, EdgeData>(
   }
 }
 
+const edgePadding = ({ strokeWidth, haloWidth = 0 }: ResolvedEdgeStyle) =>
+  Math.max(
+    MIN_EDGE_BOUNDS_PADDING,
+    strokeWidth * EDGE_BOUNDS_PADDING_PER_STROKE,
+    strokeWidth / 2 + haloWidth
+  ) + 1
+
 /** Painted extent of an edge, with room for the pointer. */
 export function edgeScreenBounds(
   style: ResolvedEdgeStyle,
   geometry: EdgePathGeometry,
   markers: readonly EdgeMarkerGeometry[]
 ): ScreenBounds {
-  const bounds = edgePathBounds(
-    geometry,
-    Math.max(
-      MIN_EDGE_BOUNDS_PADDING,
-      style.strokeWidth * EDGE_BOUNDS_PADDING_PER_STROKE,
-      style.strokeWidth / 2 + (style.haloWidth ?? 0)
-    ) + 1
-  )
+  const bounds = edgePathBounds(geometry, edgePadding(style))
   for (const marker of markers) {
     bounds.minX = Math.min(bounds.minX, marker.bounds.minX - 1)
     bounds.minY = Math.min(bounds.minY, marker.bounds.minY - 1)

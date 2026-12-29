@@ -43,11 +43,19 @@ test('a complete published mapping passes', () => {
   assert.deepEqual(coverageErrors(map, index), [])
 })
 
-test('the published mapping names stories by place and reads back unchanged', () => {
+test('the published mapping names stories and sources by place and reads back unchanged', () => {
   const { map } = complete()
   map.stories.unshift({ id: 'graphs--first', test: 'first', title: 'First' })
+  const source = 'apps/storybook/src/recipes/store.ts'
+  map.contracts[0].evidence = { story: 'graphs--store', source, line: 3 }
   const packed = packCoverage(map)
   assert.deepEqual(packed.contracts[0].stories, [1])
+  assert.deepEqual(packed.contracts[0].evidence, {
+    story: 1,
+    source: 0,
+    line: 3
+  })
+  assert.deepEqual(packed.sources, [source])
   assert.deepEqual(unpackCoverage(packed), map)
   map.contracts[0].stories.push('graphs--gone')
   assert.throws(() => packCoverage(map), /Unknown story graphs--gone/)

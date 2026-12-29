@@ -14,15 +14,14 @@ const siteLinks = JSON.parse(
 
 // Shared by the two static reading surfaces. Keep generated TypeDoc files in
 // docs/ pristine and apply the product shell only when assembling the site.
-// It is part of thousands of pages, so it is minified: every 100 characters
-// here are about 0.3 MB of the site.
-const readerScript = transformSync(
+// Thousands of pages contain this script, so it is minified.
+const { code: appearanceScript } = transformSync(
   appearanceHead('docs') +
     ';document.documentElement.dataset.theme=document.documentElement.dataset.graphoraTheme',
   { minify: true }
-).code.trim()
+)
 export const readerHead =
-  `<script>${readerScript}</script>` +
+  `<script>${appearanceScript.trim()}</script>` +
   '<link rel="stylesheet" href="/api-appearance.css">' +
   '<script defer src="/api-appearance.js"></script>'
 

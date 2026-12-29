@@ -10,6 +10,9 @@ and download it. This page builds the whole component in React.
 <a href="../../storybook/?path=/story/explore-step-by-step--explore" target="_self">Try
 it in Storybook</a>.
 
+To only open and close the neighbors of a node, you need no code of your own:
+[`GraphExpand`](./explore.md#open-neighbors) does it.
+
 ```bash
 npm install @graphspotlight/react @graphspotlight/core @graphspotlight/adapter-csv
 ```

@@ -66,6 +66,12 @@ export class CameraScene<NodeData, EdgeData> {
       readonly viewport: ViewportState
       readonly shapes: ReadonlyMap<number, EdgePathGeometry>
     }
+    /** Shapes of the edges that changed since, for the latest camera. */
+    changed?: {
+      readonly viewport: ViewportState
+      readonly shift: PlaceShift | undefined
+      readonly shapes: Map<number, KnownShape>
+    }
     margin?: number
     halo?: number
   } | null = null
@@ -172,8 +178,19 @@ export class CameraScene<NodeData, EdgeData> {
         }
       }
     }
-    if (changed.size > 0)
-      reshaped = new Map([...reshaped, ...shapesAt(snapshot, changed)])
+    if (changed.size > 0) {
+      const known = base.changed
+      if (
+        !known ||
+        known.shift !== shift.edges ||
+        !sameCamera(known.viewport, to)
+      )
+        base.changed = { viewport: to, shift: shift.edges, shapes: new Map() }
+      reshaped = new Map([
+        ...reshaped,
+        ...shapesAt(snapshot, changed, base.changed!.shapes)
+      ])
+    }
     const widest = (base.margin ??= widestReach(base.snapshot, base.scene))
     return {
       scene: base.scene,
@@ -205,12 +222,36 @@ function changedEdges(
   return places && differentEdges(before, after, places, shift)
 }
 
+/** A shape and all that it came from, apart from the camera. */
+interface KnownShape {
+  readonly from: readonly unknown[]
+  readonly shape: EdgePathGeometry
+}
+
 function shapesAt(
   snapshot: RenderSnapshot,
-  places: Iterable<number>
+  places: Iterable<number>,
+  known?: Map<number, KnownShape>
 ): ReadonlyMap<number, EdgePathGeometry> {
-  const { shapeAt } = createEdgeShaper(snapshot)
-  return new Map(Array.from(places, (place) => [place, shapeAt(place)]))
+  const { fans, edgeAt, endsAt, shapeAt } = createEdgeShaper(snapshot)
+  const shapes = new Map<number, EdgePathGeometry>()
+  for (const place of places) {
+    const fan = fans?.at(place)
+    const from = [
+      edgeAt(place),
+      ...endsAt(place),
+      fan?.index ?? 0,
+      fan?.count ?? 1,
+      fan?.centerable ?? false
+    ]
+    const last = known?.get(place)
+    const shape = last?.from.every((value, i) => value === from[i])
+      ? last.shape
+      : shapeAt(place)
+    if (shape !== last?.shape) known?.set(place, { from, shape })
+    shapes.set(place, shape)
+  }
+  return shapes
 }
 
 function zoomDependentPlaces(

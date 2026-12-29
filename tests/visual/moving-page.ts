@@ -9,22 +9,23 @@ import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 const host = document.querySelector<HTMLElement>('#graph')!
 const COLUMNS = 100
 let engine: GraphEngine
+let renderer: CanvasGraphRenderer
 let paints = 0
 
-async function open(x: number, zoom: number): Promise<void> {
+async function open(x: number, zoom: number, count = 10_000): Promise<void> {
   await loadLargeGraphTools()
-  const nodes = Array.from({ length: 10_000 }, (_, index) => ({
+  const nodes = Array.from({ length: count }, (_, index) => ({
     id: `n${index}`,
     label: `Node ${index}`,
     position: {
       x: ((index % COLUMNS) - COLUMNS / 2) * 60,
-      y: (Math.floor(index / COLUMNS) - COLUMNS / 2) * 40
+      y: (Math.floor(index / COLUMNS) - count / COLUMNS / 2) * 40
     },
     attributes: {
       [STYLE]: { radius: 8, fill: ['#2563eb', '#f97316', '#16a34a'][index % 3] }
     }
   }))
-  const edges = nodes.slice(1, 3_000).map(({ id }, index) => ({
+  const edges = nodes.slice(1, count * 0.3).map(({ id }, index) => ({
     id: `e${index}`,
     source: `n${index}`,
     target: id
@@ -38,7 +39,7 @@ async function open(x: number, zoom: number): Promise<void> {
   }
   engine = createGraphEngine({
     graph: { nodes, edges },
-    renderer: new CanvasGraphRenderer(),
+    renderer: (renderer = new CanvasGraphRenderer()),
     viewport: {
       width: host.clientWidth,
       height: host.clientHeight,
@@ -55,7 +56,25 @@ const api = {
   open,
   move: (x: number, zoom: number) =>
     engine.setViewport({ center: { x, y: 0 }, zoom }),
-  paints: () => paints
+  /** The clock of the page tells that each frame of a move took this long. */
+  async paintsAt(frameMs: number): Promise<number> {
+    let now = performance.now()
+    performance.now = () => now
+    const before = paints
+    for (let step = 1; step <= 20; step++) {
+      now += frameMs
+      api.move(step * 3, 1)
+      await new Promise(requestAnimationFrame)
+    }
+    delete (performance as { now?: unknown }).now
+    return paints - before
+  },
+  paints: () => paints,
+  /** The drawn names of the nodes n0 to n<count>, in the pixels of the page. */
+  names: (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      renderer.getItemLabels({ type: 'node', id: `n${index}` })
+    ).flat()
 }
 declare global {
   interface Window {

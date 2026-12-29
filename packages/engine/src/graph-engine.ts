@@ -476,6 +476,12 @@ export class GraphEngine<
     changes?: readonly GraphBatchOperation<NodeData, EdgeData>[]
   ): GraphMutationResult {
     assertActive(this.state)
+    const makesRoom = hasMadeRoom(graph)
+    const opened = this.state.openNeighbors?.merge(graph, !!changes)
+    if (opened) {
+      graph = opened.graph
+      changes = undefined
+    }
 
     if (this.state.cameraAnimationActive && !changes) {
       const previous = this.store.snapshot()
@@ -490,12 +496,13 @@ export class GraphEngine<
       // Closed groups only exist in the view.
       ...(view.status === 'current' ? view.snapshot.nodes : [])
     ])
-    const transition = hasMadeRoom(graph)
+    const transition = makesRoom
       ? prepareLayoutTransition(this.state, true)
       : null
     const result = changes
       ? this.store.applyBatch(changes)
       : this.store.loadGraph(this.withPinnedPlaces(graph))
+    opened?.accept()
     transition?.start()
     warnIgnoredFields(graph)
     const { pins } = this.state
