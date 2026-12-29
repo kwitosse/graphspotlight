@@ -59,6 +59,8 @@ Start here when learning how the current GraphSpotlight packages fit together.
   explicit per-visual raster fallback, fonts and standalone document limits.
 - [PDF export](pdf-export.md): vector pages made in the browser, embedded fonts
   and pictures for text that no font can write.
+- [Video export](video-export.md): MP4 or WebM of a moving graph or one run of the
+  timeline, recorded in the browser.
 - [Pictures on a server](../guides/server-images.md): SVG and PNG in Node.js without
   a browser, from the same drawing code.
 - `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
