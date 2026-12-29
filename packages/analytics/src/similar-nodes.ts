@@ -5,6 +5,7 @@ import {
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
 import { readNeighbors } from './neighbors.js'
+import { collectBest, walkSharedNeighbors } from './shared-neighbors.js'
 import { readTopology } from './topology.js'
 
 export interface SimilarNodesOptions {
@@ -104,60 +105,28 @@ export function findSimilarNodes(
       : readNeighbors(graph, direction === 'out' ? 'in' : 'out')
   const degree = (node: number) => own.offsets[node + 1] - own.offsets[node]
 
-  const only = nodeId === undefined ? undefined : positions.get(String(nodeId))
-  const from = nodeId === undefined ? 0 : (only ?? size)
-  const to = only === undefined ? size : only + 1
-  const shared = new Int32Array(size)
-  const met = new Int32Array(size)
-  let pairs: Pair[] = []
-  // The last pair that is still in the result once it is full.
-  let last: Pair | undefined
-  const keepBest = () => {
-    pairs.sort(byRank)
-    pairs = pairs.slice(0, maxPairs)
-    if (pairs.length === maxPairs) last = pairs[maxPairs - 1]
-  }
-  let edgeVisits = 0
-  let status: SimilarNodesResult['status'] = 'complete'
-  for (let first = from; first < to; first += 1) {
-    let visits = 0
-    for (let i = own.offsets[first]; i < own.offsets[first + 1]; i += 1) {
-      const neighbor = own.targets[i]
-      visits += owners.offsets[neighbor + 1] - owners.offsets[neighbor]
+  const found = collectBest(maxPairs, byRank)
+  const { status, edgeVisits } = walkSharedNeighbors(
+    {
+      size,
+      own,
+      owners,
+      only:
+        nodeId === undefined
+          ? undefined
+          : (positions.get(String(nodeId)) ?? -1),
+      maxEdgeVisits
+    },
+    (first, second, shared) => {
+      const similarity = shared / (degree(first) + degree(second) - shared)
+      const pair = { first, second, similarity, shared }
+      if (similarity >= minSimilarity && found.fits(pair)) found.add(pair)
     }
-    if (edgeVisits + visits > maxEdgeVisits) {
-      status = 'edges'
-      break
-    }
-    edgeVisits += visits
-    let count = 0
-    for (let i = own.offsets[first]; i < own.offsets[first + 1]; i += 1) {
-      const neighbor = own.targets[i]
-      const end = owners.offsets[neighbor + 1]
-      for (let j = owners.offsets[neighbor]; j < end; j += 1) {
-        const second = owners.targets[j]
-        if (only === undefined ? second <= first : second === first) continue
-        if (shared[second] === 0) met[count++] = second
-        shared[second] += 1
-      }
-    }
-    for (let i = 0; i < count; i += 1) {
-      const second = met[i]
-      const common = shared[second]
-      shared[second] = 0
-      const similarity = common / (degree(first) + degree(second) - common)
-      if (similarity < minSimilarity) continue
-      const pair = { first, second, similarity, shared: common }
-      if (last !== undefined && byRank(pair, last) > 0) continue
-      pairs.push(pair)
-      if (pairs.length >= 2 * maxPairs + 1000) keepBest()
-    }
-  }
-  keepBest()
+  )
 
   return Object.freeze({
     pairs: Object.freeze(
-      pairs.map(({ first, second, similarity, shared }) =>
+      found.best().map(({ first, second, similarity, shared }) =>
         Object.freeze({
           nodeIds: Object.freeze([
             graph.nodes[first].id,

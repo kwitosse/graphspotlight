@@ -228,6 +228,28 @@ test('a product shows what its buyers bought too', async ({ page }) => {
   await expect.poll(picture).not.toBe(before)
 })
 
+test('a missing border can be added or rejected', async ({ page }) => {
+  const { status, picture } = await open(
+    page,
+    'missing-borders--find-missing-edges'
+  )
+  await expect(status).toHaveText(
+    '29 borders in the data, 5 suggested, 0 rejected'
+  )
+  const before = await picture()
+  await page.getByRole('button', { name: 'Add France and Germany' }).click()
+  await expect(status).toContainText('30 borders in the data')
+  await expect(
+    page.getByRole('heading', { name: 'Is this border missing?' })
+  ).toBeFocused()
+  await expect.poll(picture).not.toBe(before)
+  await page
+    .getByRole('button', { name: /^Reject/ })
+    .first()
+    .click()
+  await expect(status).toContainText('1 rejected')
+})
+
 test('cutting the widest links separates the offices', async ({ page }) => {
   const { status, picture } = await open(page, 'team-links--find-team-links')
   await expect(status).toHaveText('Most routes use the link Jon to Kim')
