@@ -75,7 +75,7 @@ wrapper for that.
 | Edges to groups           | Links to a subgraph                       | `lhead` and `ltail` with `compound=true`      |
 | Shapes                    | Bracket and `@{ shape: … }` forms         | `shape`, `style=rounded`                      |
 | Colors and lines          | `style`, `classDef`, `class`, `linkStyle` | `color`, `fillcolor`, `style`, `penwidth`     |
-| Arrowheads                | Arrow, circle, cross                      | `dir`, `arrowhead`, `arrowtail`               |
+| Arrowheads                | Arrow, circle, cross                      | `dir`, `arrowhead`, `arrowtail`, also hollow  |
 | Links and tooltips        | `click` with an address                   | `URL`, `href`, `tooltip`                      |
 | Positions                 | Mermaid text has none                     | `pos`, for example from `dot -Tdot`           |
 | Your own values           | `class`                                   | Every attribute Graphviz does not use to draw |

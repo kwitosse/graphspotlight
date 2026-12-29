@@ -18,6 +18,8 @@ export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
 export { default as GraphHistory } from './GraphHistory.svelte'
 export { default as GraphLoading } from './GraphLoading.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
+export { default as GraphEdgeContent } from './GraphEdgeContent.svelte'
+export { default as GraphEdgeLine } from './GraphEdgeLine.svelte'
 export { default as GraphGrid } from './GraphGrid.svelte'
 export { default as GraphExpand } from './GraphExpand.svelte'
 export { default as GraphGroupPicker } from './GraphGroupPicker.svelte'
@@ -60,6 +62,8 @@ export type {
   GraphLegendProps,
   GraphLoadingProps,
   GraphMinimapProps,
+  GraphEdgeContentProps,
+  GraphEdgeLineProps,
   GraphGridProps,
   GraphExpandExports,
   GraphExpandProps,
@@ -86,6 +90,8 @@ export type {
   GraphTimelineProps
 } from './props.js'
 export type {
+  GraphEdgeContentItem,
+  GraphEdgeLineItem,
   GraphNodeContent,
   GraphRowPath,
   GraphRowTarget

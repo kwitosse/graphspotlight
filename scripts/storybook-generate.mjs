@@ -1081,6 +1081,49 @@ for (const [file, id, title, description, search] of [
       test: 'graph-popover.spec.ts'
     })
   })
+for (const [file, id, title, description, search] of [
+  [
+    'edge-content.tsx',
+    'edge-content',
+    'Put buttons and fields on edges',
+    'Your own components on the lines, for example a button that inserts a step.',
+    'GraphEdgeContent React custom edge own component HTML on edge label button on edge delete insert node select input badge EdgeLabelRenderer edgeTypes BaseEdge renderEdge at when fixedSize keepLabel minZoom hover'
+  ],
+  [
+    'edge-line.tsx',
+    'edge-line',
+    'Draw your own edges',
+    'Your own SVG components as edges, with HTML on them.',
+    'GraphEdgeLine React custom edge type edgeTypes BaseEdge getBezierPath own component SVG path HTML draw line railway wave animated edge sourcePoint targetPoint middlePoint'
+  ],
+  [
+    'arrowheads.tsx',
+    'arrowheads',
+    'Choose arrowheads',
+    "Crow's feet, UML relations and shapes of your own at the ends of edges.",
+    "arrowhead marker startMarker endMarker crow's foot ER diagram UML class diagram inheritance aggregation composition hollow open arrow custom shape points"
+  ],
+  [
+    'engine-edge-content.ts',
+    'edge-content-without-react',
+    'Own edges without React',
+    'Draw the lines yourself and attach your own elements to them.',
+    'attachGraphEdgeLine attachGraphEdgeContent vanilla JavaScript WebGL custom edge HTML on edge button label render update'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'edge-content.spec.ts'
+    })
+  })
 targets.push({
   relative: 'apps/storybook/src/recipes/graph-pins.tsx',
   verifyTypeEvidence: true,

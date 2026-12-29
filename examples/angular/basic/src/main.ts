@@ -43,6 +43,10 @@ import {
   GraphExpandComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
+  GraphEdgeContentComponent,
+  GraphEdgeDirective,
+  GraphEdgeLineComponent,
+  GraphEdgeLineDirective,
   GraphPatternFinderComponent,
   GraphPopoverComponent,
   GraphRowDirective,
@@ -580,6 +584,19 @@ class Example {
     popover.setInput('side', 'bottom')
     popover.setInput('labels', { close: 'Close popover' })
 
+    // Chooses no edge, because this page has no template for them.
+    const onEdges = outlet.createComponent(GraphEdgeContentComponent)
+    onEdges.setInput('engine', engine)
+    onEdges.setInput('when', () => false)
+    onEdges.setInput('at', 0.25)
+    onEdges.setInput('fixedSize', true)
+    onEdges.setInput('keepLabel', true)
+    onEdges.setInput('minZoom', 0.5)
+    const ownLines = outlet.createComponent(GraphEdgeLineComponent)
+    ownLines.setInput('engine', engine)
+    ownLines.setInput('when', () => false)
+    ownLines.setInput('minZoom', 0.4)
+
     const finder = outlet.createComponent(GraphPathFinderComponent)
     finder.setInput('engine', engine)
     finder.setInput('sourceId', null)
@@ -711,6 +728,8 @@ class Example {
     const { instance: text } = words
     const { instance: wait } = loading
     const { instance: bubble } = popover
+    const { instance: lines } = onEdges
+    const { instance: course } = ownLines
     const { instance: field } = search
     const { instance: list } = filter
     const { instance: panel } = details
@@ -797,6 +816,8 @@ class Example {
           focus.engine() === engine &&
           wait.engine() === engine &&
           bubble.engine() === engine &&
+          lines.engine() === engine &&
+          course.engine() === engine &&
           undo.engine() === engine &&
           look.engine() === engine &&
           sort.engine() === engine &&
@@ -850,6 +871,11 @@ class Example {
           bubble.header() &&
           bubble.fields() &&
           `${bubble.labels()?.close} at the ${bubble.side()}`,
+        lines.when() &&
+          lines.fixedSize() &&
+          lines.keepLabel() &&
+          `content at ${lines.at()} of a line from zoom ${lines.minZoom()}`,
+        course.when() && `own lines from zoom ${course.minZoom()}`,
         `${way.labels()?.title} at ${way.position()}`,
         way.sourceId() === null &&
           way.targetId() === null &&
@@ -949,6 +975,8 @@ class Example {
       () => new GraphNeighborhoodComponent(),
       () => new GraphLoadingComponent(),
       () => new GraphPopoverComponent(),
+      () => new GraphEdgeContentComponent(),
+      () => new GraphEdgeLineComponent(),
       () => new GraphHiddenNoteComponent(),
       () => new GraphStylePickerComponent(),
       () => new GraphGroupPickerComponent(),
@@ -963,6 +991,8 @@ class Example {
       () => new GraphNotesComponent(),
       () => new GraphEventTimelineComponent(),
       () => new GraphNodeDirective(),
+      () => new GraphEdgeDirective(),
+      () => new GraphEdgeLineDirective(),
       () => new GraphRowDirective()
     ])
       try {
@@ -998,6 +1028,12 @@ class Example {
       'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,
       'ɵfac' in GraphLoadingComponent && GraphLoadingComponent.ɵfac,
       'ɵcmp' in GraphPopoverComponent && GraphPopoverComponent.ɵcmp,
+      'ɵcmp' in GraphEdgeLineComponent && GraphEdgeLineComponent.ɵcmp,
+      'ɵfac' in GraphEdgeLineComponent && GraphEdgeLineComponent.ɵfac,
+      'ɵdir' in GraphEdgeLineDirective && GraphEdgeLineDirective.ɵdir,
+      'ɵfac' in GraphEdgeLineDirective && GraphEdgeLineDirective.ɵfac,
+      'ɵcmp' in GraphEdgeContentComponent && GraphEdgeContentComponent.ɵcmp,
+      'ɵfac' in GraphEdgeContentComponent && GraphEdgeContentComponent.ɵfac,
       'ɵfac' in GraphPopoverComponent && GraphPopoverComponent.ɵfac,
       'ɵcmp' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵcmp,
       'ɵfac' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵfac,
@@ -1026,6 +1062,8 @@ class Example {
       'ɵcmp' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵcmp,
       'ɵfac' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
+      'ɵdir' in GraphEdgeDirective && GraphEdgeDirective.ɵdir,
+      'ɵfac' in GraphEdgeDirective && GraphEdgeDirective.ɵfac,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,
       'ɵfac' in GraphRowDirective && GraphRowDirective.ɵfac

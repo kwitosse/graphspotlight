@@ -13,7 +13,10 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
-import { DEFAULT_MIN_NODE_SIZE } from '@graphspotlight/renderer/internal'
+import {
+  DEFAULT_MIN_NODE_SIZE,
+  markerTriangles
+} from '@graphspotlight/renderer/internal'
 
 import type { ColorResolver, RgbaColor } from './color.js'
 
@@ -408,6 +411,13 @@ function appendMarker(
     )
     return
   }
+  if (marker.kind === 'path') {
+    const corners = markerTriangles(marker)
+    out.reserve((corners.length / 2) * EDGE_VERTEX_FLOATS)
+    for (let at = 0; at < corners.length; at += 2)
+      out.push6(corners[at], corners[at + 1], r, g, b, a)
+    return
+  }
   const points: ScreenPoint[] =
     marker.kind === 'circle'
       ? circlePoints(marker.center, marker.radius)
@@ -454,6 +464,11 @@ export class PathFlattener {
   lineTo(x: number, y: number): void {
     if (this.current === null) this.moveTo(x, y)
     else this.current.push(x, y)
+  }
+
+  closePath(): void {
+    const path = this.current
+    if (path) path.push(path[0], path[1])
   }
 
   quadraticCurveTo(cx: number, cy: number, x: number, y: number): void {

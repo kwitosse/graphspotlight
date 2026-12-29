@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { GraphId } from '@graphspotlight/core'
   import type { GraphEngine } from '@graphspotlight/engine'
-  import type { GraphEventTimelineExports, GraphItem, GraphMenuTarget, GraphProps } from '@graphspotlight/svelte'
+  import type { GraphEdgeContentItem, GraphEdgeLineItem, GraphEventTimelineExports, GraphItem, GraphMenuTarget, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { comparedTeams, teamPatterns, sidePatterns, twoPeople, closePatterns, advice, around, aroundPayments, backOrForward, bossNote, callEvents, callTable, inSight, switchView, caption, changedGraph, closeMenu, closePath, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inWords, kindLegend, lastYear, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, pathFinder, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, serviceMap, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePicker, sideQuestions, sideSearch, sideSteps, sinceLastYear, steps, teamGraph, teamNotes, teamQuestions, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail, writeNote } from './graphs'
+  import { comparedTeams, teamPatterns, sidePatterns, twoPeople, closePatterns, advice, around, aroundPayments, backOrForward, bossNote, callEvents, callTable, inSight, switchView, caption, changedGraph, closeMenu, closePath, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inWords, kindLegend, lastYear, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, pathFinder, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, serviceMap, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePicker, sideQuestions, sideSearch, sideSteps, sinceLastYear, steps, teamGraph, teamNotes, teamQuestions, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail, writeNote, callButtons, callLines, withoutCalls } from './graphs'
 
-  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphChanges, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphChanges, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline, GraphEdgeContent, GraphEdgeLine } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -30,6 +30,7 @@
   let shown = $state('None')
   let tour = $state<string | null>(null)
   let called = $state.raw<GraphEngine | null>(null)
+  let removed = $state.raw<readonly GraphId[]>([])
   let onlyPayments = $state(false)
   let search = $state<ReturnType<typeof GraphSearch>>()
   let filter = $state<ReturnType<typeof GraphFilter>>()
@@ -208,6 +209,21 @@
 <button type="button" onclick={() => changes && previousChange(changes)}>One change back</button>
 <button type="button" onclick={() => changes && lastYear(changes)}>How it was last year</button>
 <output aria-label="Changes found">{found}</output>
+
+<h2>Draw own edges with buttons on them</h2>
+{#snippet dashes(edge: GraphEdgeLineItem)}
+  <path d={edge.path} fill="none" stroke={edge.hovered ? '#b91c1c' : '#0f766e'} stroke-width="5" stroke-dasharray="10 5" />
+{/snippet}
+{#snippet remove(edge: GraphEdgeContentItem)}
+  <button type="button" aria-label="Remove {edge.sourceId} to {edge.targetId}" onclick={() => (removed = [...removed, edge.id])}>×</button>
+{/snippet}
+<div class="graph">
+  <Graph {...withoutCalls(removed)}>
+    <GraphEdgeLine {...callLines(dashes)} />
+    <GraphEdgeContent {...callButtons(remove)} />
+  </Graph>
+</div>
+<output aria-label="Removed calls">{removed.join(', ')}</output>
 
 <h2>Find the way and go back</h2>
 <div class="graph">

@@ -172,7 +172,7 @@ const fields = {
   ],
   labelInsets: ['top', 'right', 'bottom', 'left'],
   arrow: ['end', 'size'],
-  marker: ['shape', 'size']
+  marker: ['shape', 'size', 'hollow', 'points']
 } as const
 const CHOICES: Readonly<Record<string, readonly string[] | undefined>> = {
   rotation: ['none', 'along-edge'],
@@ -723,6 +723,10 @@ function equalMarker(
     (a !== undefined &&
       b !== undefined &&
       a.shape === b.shape &&
-      (a.shape === 'none' || a.size === b.size))
+      (a.shape === 'none' ||
+        (a.size === b.size &&
+          a.hollow === b.hollow &&
+          (a.points === b.points ||
+            JSON.stringify(a.points) === JSON.stringify(b.points)))))
   )
 }

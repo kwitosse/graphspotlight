@@ -580,7 +580,14 @@
     ["triangle", "Draw a filled triangular edge marker."],
     ["circle", "Draw a circular edge marker."],
     ["diamond", "Draw a diamond-shaped edge marker."],
-    ["bar", "Draw a transverse bar marker."]
+    ["bar", "Draw a transverse bar marker."],
+    ["open-arrow", "Draw two strokes that meet at the tip."],
+    ["crow-one", "Draw two bars: exactly one row."],
+    ["crow-many", "Draw a crow's foot: many rows."],
+    ["crow-zero-or-one", "Draw a ring and a bar: at most one row."],
+    ["crow-zero-or-many", "Draw a ring and a crow's foot: any number of rows."],
+    ["crow-one-or-many", "Draw a bar and a crow's foot: at least one row."],
+    ["custom", "Draw the shape from the corners in points."]
   ],
   "@graphspotlight/renderer#GraphAnnotationStatus": [
     [

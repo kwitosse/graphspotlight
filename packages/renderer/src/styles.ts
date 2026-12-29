@@ -567,6 +567,14 @@ function arrowSizeFor(strokeWidth: number): number {
   return Math.min(MAX_DEFAULT_ARROW_SIZE, strokeWidth * 3)
 }
 
+/**
+ * The stroke of an edge whose line the app draws below the canvas. It is
+ * invisible, also when the edge is active, but the pointer still finds it.
+ *
+ * @hidden
+ */
+export const OWN_LINE_STROKE = 'rgb(0 0 1 / 0)'
+
 export function resolveEdgeStyle(
   input: ResolveEdgeStyleInput
 ): ResolvedEdgeStyle {
@@ -628,6 +636,8 @@ export function resolveEdgeStyle(
       strokeWidth: overlayWidth(overlay, own, next.strokeWidth)
     }
   }
+  if (input.baseStyle?.stroke === OWN_LINE_STROKE)
+    style = { ...style, stroke: OWN_LINE_STROKE }
   // Faded edges have to stay behind the ones that are thin only by number.
   if (base !== theme.edge && dimmed?.opacity !== undefined)
     style = {

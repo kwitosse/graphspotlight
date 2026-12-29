@@ -315,6 +315,26 @@ for (const framework of ['vue', 'svelte', 'angular'])
   })
 
 for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} own edges with buttons`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Services with buttons on calls"]')
+    const buttons = graph.getByRole('button', { name: /^Remove / })
+    await expect(buttons).toHaveCount(3)
+    const lines = graph.locator('svg path[stroke="#0f766e"]')
+    await expect(lines).toHaveCount(3)
+    const box = (await lines.first().boundingBox())!
+    expect(box.width + box.height).toBeGreaterThan(20)
+    await buttons.and(page.getByLabel('Remove orders to payments')).click()
+    await expect(page.getByLabel('Removed calls')).toHaveText('orders-payments')
+    await expect(buttons).toHaveCount(2)
+    await expect(graph.locator('svg path[stroke-dasharray]')).toHaveCount(2)
+    await expect(graph.getByRole('option')).not.toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} changes between two versions`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(String(error)))

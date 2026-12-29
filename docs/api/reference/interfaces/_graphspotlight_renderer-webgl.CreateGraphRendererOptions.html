@@ -17,7 +17,7 @@
 <ul class="tsd-type-parameter-list">
 <li><span id="nodedata"><span class="tsd-kind-type-parameter">NodeData</span> = <span class="tsd-signature-type">unknown</span></span></li>
 <li><span id="edgedata"><span class="tsd-kind-type-parameter">EdgeData</span> = <span class="tsd-signature-type">unknown</span></span></li></ul></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="54426">
+<section class="tsd-panel tsd-hierarchy" data-refl="54445">
 <h4>Hierarchy (<a href="../hierarchy.html#@graphspotlight/renderer-webgl.CreateGraphRendererOptions">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="_graphspotlight_renderer-webgl.WebGLGraphRendererOptions.html" class="tsd-signature-type tsd-kind-interface">WebGLGraphRendererOptions</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#nodedata">NodeData</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#edgedata">EdgeData</a><span class="tsd-signature-symbol">&gt;</span>
@@ -80,8 +80,9 @@
 <div class="tsd-signature"><span class="tsd-kind-property">visuals</span><span class="tsd-signature-symbol">?:</span> <a href="_graphspotlight_renderer.CanvasVisualsOptions.html" class="tsd-signature-type tsd-kind-interface">CanvasVisualsOptions</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#nodedata">NodeData</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#edgedata">EdgeData</a><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>Own drawings of nodes and edges, as in CanvasGraphRenderer. WebGL paints
 the drawing of a node once and then moves it, see <code>pictureKey</code>. Of edges it
-draws those of <code>createCanvasEdgePatternVisual</code>. Canvas paints the whole
-frame if there are others, or if a drawing moves.</p>
+draws the ready-made styles, such as <code>createFlowEdgeVisual</code>, and those of
+<code>createCanvasEdgePatternVisual</code>. Canvas paints the whole frame if there are
+others, or if the drawing of a node moves.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="_graphspotlight_renderer-webgl.WebGLGraphRendererOptions.html">WebGLGraphRendererOptions</a>.<a href="_graphspotlight_renderer-webgl.WebGLGraphRendererOptions.html#visuals">visuals</a></p></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">

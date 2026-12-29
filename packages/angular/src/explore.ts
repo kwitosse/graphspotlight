@@ -148,7 +148,7 @@ type AnalysisOptions = GraphAnalysisOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-interface Handle<Options> {
+export interface Handle<Options> {
   (): void
   update(options: Options): void
 }

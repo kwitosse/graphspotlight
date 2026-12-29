@@ -14,11 +14,13 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
+  // Components that draw edges and stand on them, and
+  // GraphEventTimeline, whose code is in a package of its own (#758).
+  'size · download · graphspotlight · package angular': 46,
+  'size · download · graphspotlight · package vue': 36,
   // The search for a pattern with four ready-made shapes (#757). An app
   // downloads only those that it uses.
   'size · download · graphspotlight · package analytics': 78,
-  // GraphEventTimeline, whose code is in a package of its own (#758).
-  'size · download · graphspotlight · package angular': 43,
   // The automatic layout crosses fewer edges in this graph (40 instead of 45,
   // #775) and leaves some of them closer together.
   'routing · dag-100 · graphspotlight · angularLoss': 0.64

@@ -108,6 +108,14 @@ import { Roastery, RoasteryTour } from './recipes/graph-popover'
 import popoverSource from './recipes/graph-popover?raw'
 import { LargeNetwork, OwnIndicator, SlowLayout } from './recipes/graph-loading'
 import loadingSource from './recipes/graph-loading?raw'
+import { Arrowheads as ArrowheadDiagrams } from './recipes/arrowheads'
+import arrowheadsSource from './recipes/arrowheads?raw'
+import { RepairProcess } from './recipes/edge-content'
+import edgeContentSource from './recipes/edge-content?raw'
+import { Journeys } from './recipes/edge-line'
+import edgeLineSource from './recipes/edge-line?raw'
+import { mountPipes } from './recipes/engine-edge-content'
+import engineEdgeContentSource from './recipes/engine-edge-content?raw'
 import { mountStations } from './recipes/engine-popover'
 import enginePopoverSource from './recipes/engine-popover?raw'
 import { GroupedServices } from './recipes/graph-groups'
@@ -1146,6 +1154,88 @@ export const PopoverWithoutReact = {
         </button>{' '}
         <output aria-label="Popover state">{state}</output>
         <Source source={enginePopoverSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const EdgeContent = {
+  name: 'Put buttons and fields on edges',
+  render: () => (
+    <Chrome>
+      <h1>Put buttons and fields on edges</h1>
+      <p>
+        Choose who goes which way right on the line. Point at another line, or
+        select it, and a button inserts a step there. The process is invented.
+      </p>
+      <RepairProcess />
+      <Source source={edgeContentSource} />
+    </Chrome>
+  )
+}
+
+export const EdgeLine = {
+  name: 'Draw your own edges',
+  render: () => (
+    <Chrome>
+      <h1>Draw your own edges</h1>
+      <p>
+        Railways and ferries are SVG components of the app, and the times on
+        them are HTML buttons. The graph draws the roads. Drag a town, and
+        everything follows. The map is invented.
+      </p>
+      <Journeys />
+      <Source source={edgeLineSource} />
+    </Chrome>
+  )
+}
+
+export const Arrowheads = {
+  name: 'Choose arrowheads',
+  render: () => (
+    <Chrome>
+      <h1>Choose arrowheads</h1>
+      <p>
+        Crow's feet say how many rows of a table belong together. Hollow and
+        open shapes stand for the relations of UML. A few corners make a shape
+        of your own.
+      </p>
+      <ArrowheadDiagrams />
+      <Source source={arrowheadsSource} />
+    </Chrome>
+  )
+}
+
+export const EdgeContentWithoutReact = {
+  name: 'Own edges without React',
+  render: function EdgeContentWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const pipes = useRef<ReturnType<typeof mountPipes>>()
+    const [state, setState] = useState('5 pipes are open')
+    useEffect(() => {
+      const mounted = mountPipes(surface.current!, setState)
+      pipes.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Own edges without React</h1>
+        <p>
+          Press the button on a pipe to close or open it. The graphics card
+          draws the nodes. The pipes and the buttons are elements of the page.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Water pipes"
+          tabIndex={0}
+          style={{ position: 'relative', height: 400 }}
+        />
+        <button type="button" onClick={() => pipes.current?.showLarge()}>
+          Only the large pipes
+        </button>{' '}
+        <output aria-label="Pipes">{state}</output>
+        <Source source={engineEdgeContentSource} />
       </Chrome>
     )
   }

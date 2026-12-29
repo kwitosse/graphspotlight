@@ -42,10 +42,10 @@ unsupported feature still uses Canvas. WebGL resumes on a supported frame.</li>
 <p>Icons, images and badges from node styles are drawn on the GPU with their nodes.
 With reduced display detail, very close up, or with more than 16,000 different
 pictures, they are drawn on the label overlay, above all nodes.</p>
-<p>Dashes, your own node drawings and edges with <code>createCanvasEdgePatternVisual</code>
-are drawn on the GPU as well. Pass <code>visuals</code> as for <code>CanvasGraphRenderer</code>, and
+<p>Dashes, your own node drawings, the ready-made edge styles such as
+<code>createFlowEdgeVisual</code> and edges with <code>createCanvasEdgePatternVisual</code> are drawn on the GPU as well. Pass <code>visuals</code> as for <code>CanvasGraphRenderer</code>, and
 see <a href="../media/gpu.md#your-own-drawings-with-webgl">your own drawings with WebGL</a>
-for the limits. Other edge drawings and moving ones need Canvas for the whole
+for the limits. Other edge drawings and moving nodes need Canvas for the whole
 frame.</p>
 <p>Use <code>CanvasGraphRenderer</code> for renderer layers, edge flow, style transitions and crossing jumps. The WebGL
 wrapper has no options for these features, even in a Canvas fallback frame.

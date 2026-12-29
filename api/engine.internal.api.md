@@ -55,6 +55,22 @@ interface Card<NodeData> extends GraphNodeContent<NodeData> {
     readonly placed: boolean;
 }
 
+// EdgeContentEntry
+interface EdgeContentEntry<EdgeData = unknown, Item = GraphEdgeContentItem<EdgeData>> {
+    readonly key: string;
+    readonly edge: Item;
+}
+
+// EdgeContentHost
+interface EdgeContentHost<EdgeData = unknown, Item = GraphEdgeContentItem<EdgeData>> {
+    readonly entries: () => readonly EdgeContentEntry<EdgeData, Item>[];
+    attachItem(key: string, element: HTMLElement | SVGGElement): () => void;
+    connect(engine: GraphEngine<never, never>, layer: HTMLElement | SVGSVGElement, options: GraphEdgeContentOptions<EdgeData>): GraphEdgeContentHandle<GraphEdgeContentOptions<EdgeData>>;
+}
+
+// EdgeLineEntry
+type EdgeLineEntry<EdgeData = unknown> = EdgeContentEntry<EdgeData, GraphEdgeLineItem<EdgeData>>;
+
 // FULL_SCREEN_ICON
 const FULL_SCREEN_ICON = "M9.5 6.5 13 3M9 3h4v4M6.5 9.5 3 13M3 9v4h4";
 
@@ -116,6 +132,12 @@ interface GraphRows {
 
 // GroupPick
 type GroupPick = (own: readonly GraphViewGroup[] | undefined) => readonly GraphViewGroup[] | undefined;
+
+// LINE_AREA_STYLE
+const LINE_AREA_STYLE = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1";
+
+// LINE_LAYER_STYLE
+const LINE_LAYER_STYLE = "position:absolute;left:0;top:0;transform-origin:0 0;width:1px;height:1px;overflow:visible";
 
 // MOVE_ICON
 const MOVE_ICON = "M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2";
@@ -229,6 +251,12 @@ function create<Name extends keyof HTMLElementTagNameMap>(document: Document, na
 
 // createClearItems
 function createClearItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, select: (nodes: readonly GraphNode<NodeData>[], edges: readonly GraphEdge<EdgeData>[]) => ClearKeys | null): (view: GraphViewSnapshot<NodeData, EdgeData>) => ClearItems | null;
+
+// createEdgeContentHost
+const createEdgeContentHost: <EdgeData = unknown>(onChange: (entries: readonly EdgeContentEntry<EdgeData>[]) => void) => EdgeContentHost<EdgeData>;
+
+// createEdgeLineHost
+const createEdgeLineHost: <EdgeData = unknown>(onChange: (entries: readonly EdgeLineEntry<EdgeData>[]) => void) => EdgeContentHost<EdgeData, GraphEdgeLineItem<EdgeData>>;
 
 // createFullScreen @internal
 function createFullScreen<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, controls: HTMLElement, onChange: () => void): FullScreen;

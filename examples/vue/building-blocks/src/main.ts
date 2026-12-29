@@ -48,6 +48,8 @@ import {
   GraphGroupPicker,
   GraphLoading,
   GraphNeighborhood,
+  GraphEdgeContent,
+  GraphEdgeLine,
   GraphNotes,
   GraphGrid,
   GraphMinimap,
@@ -61,6 +63,8 @@ import {
   GraphTable,
   GraphTimeline,
   useGraphView,
+  type GraphEdgeContentItem,
+  type GraphEdgeLineItem,
   type GraphContextMenuExpose,
   type GraphExpandExpose,
   type GraphExpandTexts,
@@ -779,6 +783,50 @@ const PopoverGraph = defineComponent(() => {
   ]
 })
 
+const EdgeGraph = defineComponent(() => {
+  const removed = shallowRef<GraphId[]>([])
+  return () => [
+    h('h2', 'Draw own edges with buttons on them'),
+    h(
+      Graph,
+      {
+        graph: {
+          nodes: owned.nodes,
+          edges: owned.edges.filter(({ id }) => !removed.value.includes(id))
+        },
+        ariaLabel: 'Services with buttons on calls',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphEdgeLine, null, {
+          default: ({ edge }: { edge: GraphEdgeLineItem }) =>
+            h('path', {
+              d: edge.path,
+              fill: 'none',
+              stroke: edge.hovered ? '#b91c1c' : '#0f766e',
+              'stroke-width': 5,
+              'stroke-dasharray': '10 5'
+            })
+        }),
+        h(GraphEdgeContent, null, {
+          default: ({ edge }: { edge: GraphEdgeContentItem }) =>
+            h(
+              'button',
+              {
+                type: 'button',
+                'aria-label': `Remove ${edge.sourceId} to ${edge.targetId}`,
+                onClick: () => (removed.value = [...removed.value, edge.id])
+              },
+              '×'
+            )
+        })
+      ]
+    ),
+    h('output', { 'aria-label': 'Removed calls' }, removed.value.join(', '))
+  ]
+})
+
 /** How the services were, before Mail went and the payments got their data. */
 const earlier = {
   nodes: [
@@ -1330,6 +1378,7 @@ createApp(() => [
   h(MachineGraph),
   h(HallGraph),
   h(PopoverGraph),
+  h(EdgeGraph),
   h(PathGraph),
   h(ChangesGraph),
   h(NotesGraph),

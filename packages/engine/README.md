@@ -552,7 +552,8 @@ filter and mark as done.
 `attachGraphExpand(engine, { load })` loads the neighbors of a node when someone opens it,
 and closes them again. `attachGraphNeighborhood(engine, { nodeId, steps, direction })` shows only what is
 within some steps of a node. `attachGraphPopover` keeps an element at a node or
-edge, and `attachGraphLoading` shows a sign while the first layout runs. For an
+edge, `attachGraphEdgeLine` lets you draw edges as SVG, `attachGraphEdgeContent` puts
+elements on them, and `attachGraphLoading` shows a sign while the first layout runs. For an
 element of your own, `engine.getItemPlace({ type: 'node', id })` returns where a
 node and its name are on screen. See
 [search, filter and inspect](../../docs/guides/explore.md#without-a-framework).

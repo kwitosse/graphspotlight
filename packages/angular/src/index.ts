@@ -183,6 +183,8 @@ export {
   type GraphNodeTemplateContext
 } from './node-cards.js'
 export type {
+  GraphEdgeContentItem,
+  GraphEdgeLineItem,
   GraphNodeContent,
   GraphRowPath,
   GraphRowTarget
@@ -195,6 +197,14 @@ export type {
 } from '@graphspotlight/event-timeline'
 export { GraphTimelineComponent } from './timeline.js'
 export type { GraphContextMenuContext } from './explore.js'
+export {
+  GraphEdgeContentComponent,
+  GraphEdgeDirective,
+  GraphEdgeLineComponent,
+  GraphEdgeLineDirective,
+  type GraphEdgeLineTemplateContext,
+  type GraphEdgeTemplateContext
+} from './edge-content.js'
 export {
   GraphChangesComponent,
   GraphAnalysisComponent,

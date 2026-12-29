@@ -75,6 +75,15 @@ export {
   type NodeCardHost
 } from './node-card-host.js'
 export {
+  createEdgeContentHost,
+  createEdgeLineHost,
+  LINE_AREA_STYLE,
+  LINE_LAYER_STYLE,
+  type EdgeContentEntry,
+  type EdgeContentHost,
+  type EdgeLineEntry
+} from './edge-content.js'
+export {
   attachGraphRow,
   type AttachedGraphRow,
   type GraphRowOptions

@@ -244,6 +244,47 @@ interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly data: E | undefined;
 }
 
+// GraphEdgeContent @experimental
+const GraphEdgeContent: Component<GraphEdgeContentProps>;
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeContentProps @experimental
+interface GraphEdgeContentProps extends GraphEdgeContentOptions<any> {
+    readonly children?: Snippet<[
+        GraphEdgeContentItem<any>
+    ]>;
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
+// GraphEdgeLine @experimental
+const GraphEdgeLine: Component<GraphEdgeLineProps>;
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
+// GraphEdgeLineProps @experimental
+interface GraphEdgeLineProps extends GraphEdgeLineOptions<any> {
+    readonly children?: Snippet<[
+        GraphEdgeLineItem<any>
+    ]>;
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
 // GraphEngineContext @experimental
 interface GraphEngineContext {
     readonly current: GraphEngine | null;
