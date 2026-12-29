@@ -362,6 +362,9 @@ script:
 - `<GraphAnalysis :questions="questions" />` offers questions such as which nodes connect
   the others, and shows the answer in the graph. `@answer-change` reports it. A template
   ref gives `ask()` and `getQuestion()`.
+- `<GraphPatternFinder :find="findPatternInSlices" />` finds more places like the selected
+  nodes, or shapes such as triangles. `@match-change` reports them. A template ref gives
+  `open()` and `close()`.
 - `<GraphNotes :notes="notes" />` shows the notes from `createGraphAnnotations()` in the
   graph and in a list. A template ref gives `goTo()` and `add()`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or

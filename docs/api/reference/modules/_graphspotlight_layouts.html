@@ -106,6 +106,8 @@ depend on renderer, interaction, or React packages.</p>
 angle <code>0</code>, and counterclockwise ordering. Multi-node graphs are positioned in
 snapshot order. Empty graphs return no positions and <code>bounds: null</code>; a
 single-node graph is placed at the configured center.</p>
+<p><code>createCircularLayout({ circles: 'parts' })</code> gives each ring of a network a circle of
+its own and puts branches on the outside.</p>
 <p>Layout instances expose normalized <code>options</code> for inspection. The corresponding
 resolved option types are exported as <code>ResolvedCircularLayoutOptions</code>,
 <code>ResolvedForceLayoutOptions</code>, and <code>ResolvedGridLayoutOptions</code>.</p>
