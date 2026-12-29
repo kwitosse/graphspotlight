@@ -3,14 +3,11 @@ import type { GraphEngine } from '@graphspotlight/engine'
 import type { GraphLayout } from '@graphspotlight/layouts'
 import {
   createCircularLayout,
-  createForceLayout,
   createGridLayout,
   createHierarchicalLayout,
   createInitialLayout,
   createRadialLayout
 } from '@graphspotlight/layouts'
-import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
-import LayoutWorker from '@graphspotlight/layouts/force-worker?worker&inline'
 import type { Boxes } from './boxes'
 import type { EdgeData, GraphData, NodeData, Options } from './model'
 
@@ -20,43 +17,6 @@ export type Engine = GraphEngine<NodeData, EdgeData>
 // Beyond this, the picture shows the structure and not each name.
 export const LARGE_NODES = 250
 
-/** Arranges larger graphs in a worker where the notebook allows one. */
-function createForce(count: number): Layout {
-  if (count <= LARGE_NODES) return createInitialLayout<NodeData, EdgeData>()
-  const options = {
-    linkDistance: 50,
-    chargeStrength: -150,
-    collisionRadius: 20,
-    // Fewer steps for many nodes, so that the first picture comes sooner.
-    iterations:
-      count > 3000
-        ? Math.max(60, Math.round(480_000 / count))
-        : count > 600
-          ? 160
-          : 240
-  }
-  return {
-    name: 'force',
-    async run(input, context) {
-      const layout = createBrowserWorkerForceLayout<NodeData, EdgeData>({
-        ...options,
-        workerFactory: () => new LayoutWorker({ name: 'graphspotlight-layout' })
-      })
-      try {
-        return await layout.run(input, context)
-      } catch (error) {
-        if (context?.signal?.aborted) throw error
-        return createForceLayout<NodeData, EdgeData>(options).run(
-          input,
-          context
-        )
-      } finally {
-        layout.dispose()
-      }
-    }
-  }
-}
-
 export function createLayout(
   { nodes, edges }: GraphData,
   { layout, direction, hasSizes }: Options,
@@ -65,7 +25,7 @@ export function createLayout(
   const extra = hasSizes ? 34 : 0
   switch (layout) {
     case 'force':
-      return createForce(nodes.length)
+      return createInitialLayout()
     case 'layers': {
       const across = direction === 'LR' || direction === 'RL'
       if (boxes) {
