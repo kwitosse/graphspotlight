@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:fe75bc2ec71182db071343173435d6b7b5e99ed47431c22cc473892057ebd86b",
+    "revision": "sha256:62719e5b5add09ff60cda068ed30df3375e05b79bb7b01034da3f83d055e08fa",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -56,7 +56,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Geographic graph anchors and scoped MapLibre presentation",
       "manifestPath": "packages/adapter-maplibre/package.json",
-      "manifestSha256": "c756bfe4a8300f0150886de202ec7005b90a0051d07d181f7099b59cd053facf"
+      "manifestSha256": "369386414ccc46305544eb39cdb9e2b6559d108229e4eb3d36eabcd90944936f"
     },
     {
       "name": "@graphspotlight/adapter-neo4j",

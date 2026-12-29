@@ -443,7 +443,7 @@ export default defineConfig({
         items: [
           { text: 'MapLibre overlay', link: '/guides/maplibre-overlay.html' },
           {
-            text: 'Mapbox, deck.gl and other maps',
+            text: 'Leaflet, Mapbox and other maps',
             link: '/guides/other-maps.html'
           },
           {

@@ -1,17 +1,80 @@
 ---
-title: Draw a Graph on Mapbox, deck.gl or Any Web Map
-description: Connect GraphSpotlight to a Mapbox GL JS map, a deck.gl view or your own map with one small interface, and keep the map your app already has.
+title: Draw a Graph on Leaflet, Mapbox, deck.gl or Any Web Map
+description: Put a GraphSpotlight graph on the Leaflet map your app already has, or connect Mapbox GL JS, deck.gl or your own map with one small interface.
 ---
 
-# Draw a graph on Mapbox, deck.gl or another map
+# Draw a graph on Leaflet, Mapbox, deck.gl or another map
 
-Your app already has a map and you want your graph on it. Write one object that
-tells the adapter where the map looks and when it drew. The map stays yours, and
+Your app already has a map and you want your graph on it. The map stays yours, and
 the graph follows each movement in the same frame.
 
-For MapLibre there is a [ready adapter](maplibre-overlay.md).
+- For Leaflet, use `createLeafletAdapter` as shown below.
+- For MapLibre, use its [own adapter](maplibre-overlay.md).
+- For Mapbox and deck.gl, [copy a file](#mapbox-and-deck-gl) from the examples.
+- For any other map, [write one small object](#write-the-connection-for-your-own-map).
 
-## Start from an example
+## Leaflet
+
+```ts
+import * as L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createLeafletAdapter } from '@graphspotlight/adapter-maplibre/leaflet'
+
+interface Office {
+  longitude: number
+  latitude: number
+}
+
+// Add the tile layer of your app to this map.
+const map = L.map('map', { center: [51, 8], zoom: 5 })
+
+// Above the tiles and markers of Leaflet, below its buttons. Clicks go through.
+const overlay = document.createElement('div')
+overlay.style.cssText =
+  'position:absolute;inset:0;z-index:700;pointer-events:none'
+map.getContainer().append(overlay)
+
+const adapter = createLeafletAdapter<Office>({
+  binding: { id: 'offices', read: (node) => node.data }
+})
+const engine = createGraphEngine<Office>({
+  renderer: adapter.renderer,
+  graph: {
+    nodes: [
+      {
+        id: 'hamburg',
+        label: 'Hamburg',
+        data: { longitude: 10, latitude: 53.55 }
+      },
+      {
+        id: 'paris',
+        label: 'Paris',
+        data: { longitude: 2.35, latitude: 48.86 }
+      }
+    ],
+    edges: [{ id: 'line', source: 'hamburg', target: 'paris' }]
+  }
+})
+adapter.attach(engine, map)
+engine.mount(overlay)
+
+adapter.attachInput({
+  surface: overlay,
+  callbacks: () => ({
+    onNodeClick: ({ nodeId }) => console.log('Selected', nodeId)
+  })
+})
+```
+
+The graph stays on its place during Leaflet's zoom animation too. When you remove
+the map, call `engine.destroy()` and `adapter.dispose()` first.
+
+In React, create the adapter in an effect with the map that `useMap()` of
+react-leaflet returns. The [Storybook example](https://graphspotlight.dev/storybook/?path=/story/leaflet-map--draw-on-leaflet)
+shows the graph on a Leaflet map.
+
+## Mapbox and deck.gl
 
 Copy the file for your library into your app:
 
@@ -78,7 +141,7 @@ adapter.attachInput({
 })
 ```
 
-The adapter does the rest like on MapLibre: selection, hover, groups of near
+Every adapter on this page does the rest like on MapLibre: selection, hover, groups of near
 places with `clustering`, `fitGeoBounds`, `focusGeo`, and lines that take the
 short way across the date line.
 
@@ -114,8 +177,10 @@ connects a small map that has no library behind it.
 - The graph is above the whole map. It cannot go between two layers of the map.
 - By default each place is drawn once, in the copy of the world nearest to the
   center. Set `worldPolicy: 'single'` for a map that shows the world only once.
-- The browser tests run with Mapbox GL JS 1.13, the last free version, and with
-  deck.gl 10. The Mapbox file also passes the type check of Mapbox GL JS 3.37.
+- The Leaflet map needs its normal projection, `EPSG:3857`.
+- The browser tests run with Leaflet 1.9, with Mapbox GL JS 1.13, the last free
+  version, and with deck.gl 10. Leaflet 2 is still in beta. We tried
+  2.0.0-beta.6 by hand and it worked. The Mapbox file also passes the type check of Mapbox GL JS 3.37.
   It has not been run there, because that version needs an access token.
 - Mapbox and its tile services have their own terms. GraphSpotlight contains no
   part of them.

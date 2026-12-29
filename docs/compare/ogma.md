@@ -53,7 +53,9 @@ can filter nodes, group elements and combine edges.
 [Visual grouping](https://doc.linkurious.com/ogma/latest/tutorials/grouping/)
 provides a way to draw related elements together, and groups can be nested.
 Version 6.1 added a [geo module](https://doc.linkurious.com/ogma/latest/changelog.html)
-for MapLibre, Mapbox, Google Maps and deck.gl. This comparison covers the
+for MapLibre, Mapbox, Google Maps and deck.gl. GraphSpotlight draws on
+[MapLibre](../guides/maplibre-overlay.md) and
+[Leaflet](../guides/other-maps.md), and has examples for Mapbox and deck.gl. This comparison covers the
 embedded SDK. Linkurious Enterprise is a separate product.
 
 GraphSpotlight’s [composable views](../concepts/composable-views.md) can apply
