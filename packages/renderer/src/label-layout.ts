@@ -1,4 +1,9 @@
-import type { RenderLabel, ResolvedLabelStyle } from './contract.js'
+import type {
+  LabelPart,
+  LabelParts,
+  RenderLabel,
+  ResolvedLabelStyle
+} from './contract.js'
 import type { ViewportPadding } from './viewport.js'
 
 const insetSides = ['top', 'right', 'bottom', 'left'] as const
@@ -54,6 +59,8 @@ export interface LabelTextLine {
   readonly x: number
   /** Alphabetic baseline relative to the block center, in CSS pixels. */
   readonly baseline: number
+  /** Its own look. A line of text can have several of them side by side. */
+  readonly part?: LabelPart
 }
 export interface LabelTextLayout {
   readonly fullText: string
@@ -64,6 +71,24 @@ export interface LabelTextLayout {
   readonly nodeAnchorOffset: number
   readonly direction: 'ltr' | 'rtl'
   readonly truncated: boolean
+}
+
+/**
+ * What `createLabelParts` really returns. The code that lays out parts comes with
+ * it, so that only apps with such labels load it.
+ */
+export interface DrawnLabelParts extends LabelParts {
+  /** Largest size of a part, at least 1. */
+  readonly largest: number
+  /** The same parts without colors. */
+  readonly plain: DrawnLabelParts
+  readonly layout: (
+    style: ResolvedLabelStyle,
+    measure: (text: string, style?: ResolvedLabelStyle) => LabelTextMetrics,
+    scale: number
+  ) => LabelTextLayout
+  /** Attributes of a part in an SVG text. */
+  readonly svg: (part: LabelPart, fontSize: number) => string
 }
 
 const RTL_LETTERS =
@@ -96,6 +121,7 @@ export function emBoxAnchor(
   if (
     textLayout.truncated ||
     textLayout.lines.length !== 1 ||
+    style.parts ||
     style.maxWidth !== undefined ||
     style.maxLines !== undefined ||
     style.lineHeight !== undefined ||
@@ -147,7 +173,7 @@ export function labelStyleBox(style: ResolvedLabelStyle) {
  * their closing marks. Thai, Lao, Khmer and Burmese have none either and break
  * only where a word starts.
  */
-const canBreak = (pair: string, startsWord: boolean) =>
+export const canBreak = (pair: string, startsWord: boolean) =>
   (startsWord || /[\u3040-\u9fff]|^-\n\p{L}/u.test(pair)) &&
   !/^[\p{Ps}\p{Pi}]|\n[\p{Pe}\p{Pf}\p{Po}]/u.test(pair)
 
@@ -155,7 +181,7 @@ const canBreak = (pair: string, startsWord: boolean) =>
 export function layoutLabelText(
   text: string,
   style: ResolvedLabelStyle,
-  measure: (text: string) => LabelTextMetrics
+  measure: (text: string, style?: ResolvedLabelStyle) => LabelTextMetrics
 ): LabelTextLayout {
   return layoutScaledLabelText(text, style, measure, 1)
 }
@@ -163,9 +189,11 @@ export function layoutLabelText(
 export function layoutScaledLabelText(
   text: string,
   style: ResolvedLabelStyle,
-  measure: (text: string) => LabelTextMetrics,
+  measure: (text: string, style?: ResolvedLabelStyle) => LabelTextMetrics,
   metricScale: number
 ): LabelTextLayout {
+  if (style.parts)
+    return (style.parts as DrawnLabelParts).layout(style, measure, metricScale)
   const { maxWidth, maxLines, lineHeight, left, right, top, bottom } =
     labelStyleBox(style)
   const metrics = (value: string) => {

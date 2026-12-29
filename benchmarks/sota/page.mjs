@@ -182,6 +182,15 @@ const TOPICS = [
   ['Memory after loading', 'memory', 'memory']
 ]
 
+/** Areas that were measured again later are listed in `environment.again`. */
+const measuredAgain = ({ again = {} }) =>
+  Object.entries(again)
+    .map(
+      ([area, { date, commit }]) =>
+        ` The tests of ${AREAS[area]} were measured again on ${date.split('T')[0]} at commit \`${commit.slice(0, 8)}\`.`
+    )
+    .join('')
+
 export async function writePage({ environment, metrics, records }, source) {
   const cases = (area) => [
     ...new Set(metrics.filter((m) => m.area === area).map((m) => m.case))
@@ -243,7 +252,7 @@ The authors of GraphSpotlight wrote the tests and ran them. Repeat them with
 your own data before you decide.
 
 Measured on ${date} with the source at commit \`${environment.commit.slice(0, 8)}\`, which
-can be newer than the version on npm.
+can be newer than the version on npm.${measuredAgain(environment)}
 
 ## Who is ahead
 

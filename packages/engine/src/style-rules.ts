@@ -147,6 +147,7 @@ const fields = {
     'endMarker'
   ],
   label: [
+    'parts',
     'fill',
     'priority',
     'fontFamily',
@@ -173,10 +174,24 @@ const fields = {
 } as const
 const CHOICES: Readonly<Record<string, readonly string[] | undefined>> = {
   rotation: ['none', 'along-edge'],
+  direction: ['ltr', 'rtl'],
   pathLabelOverlap: ['avoid', 'allow'],
   placement: ['below', 'inside', 'outside'],
   imageFit: ['cover', 'contain']
 }
+/** They can be zero or more. */
+const NUMBERS = [
+  'radius',
+  'minSize',
+  'strokeWidth',
+  'haloWidth',
+  'cornerRadius',
+  'backgroundPadding',
+  'backgroundStrokeWidth',
+  'fontSize',
+  'size',
+  'opacity'
+]
 function tokens(
   input: unknown,
   kind: keyof typeof fields
@@ -235,34 +250,6 @@ function tokens(
       result[key] = value
       continue
     }
-    if (
-      key === 'direction' ||
-      key === 'ellipsis' ||
-      key === 'priority' ||
-      [
-        'maxWidth',
-        'maxLines',
-        'lineHeight',
-        'backgroundPadding',
-        'backgroundStrokeWidth'
-      ].includes(key)
-    ) {
-      const valid =
-        key === 'direction'
-          ? value === 'ltr' || value === 'rtl'
-          : key === 'ellipsis'
-            ? typeof value === 'string'
-            : typeof value === 'number' &&
-              Number.isFinite(value) &&
-              (key === 'backgroundPadding' || key === 'backgroundStrokeWidth'
-                ? value >= 0
-                : value > 0 || key === 'priority') &&
-              (key !== 'maxLines' ||
-                (Number.isSafeInteger(value) && value <= 256))
-      if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)
-      result[key] = value
-      continue
-    }
     const valid =
       key === 'shape'
         ? kind === 'node'
@@ -270,22 +257,22 @@ function tokens(
           : isBuiltInEdgeShape(value)
         : ['visible', 'curved', 'end'].includes(key)
           ? typeof value === 'boolean'
-          : [
-                'radius',
-                'minSize',
-                'strokeWidth',
-                'haloWidth',
-                'cornerRadius',
-                'backgroundStrokeWidth',
-                'fontSize',
-                'size',
-                'opacity'
-              ].includes(key)
-            ? typeof value === 'number' &&
-              Number.isFinite(value) &&
-              value >= 0 &&
-              (key !== 'opacity' || value <= 1)
-            : typeof value === 'string' && value.trim().length > 0
+          : key === 'ellipsis'
+            ? typeof value === 'string'
+            : key === 'parts'
+              ? typeof (value as { layout?: unknown }).layout === 'function'
+              : key === 'priority'
+                ? Number.isFinite(value)
+                : ['maxWidth', 'maxLines', 'lineHeight'].includes(key)
+                  ? Number.isFinite(value) &&
+                    (value as number) > 0 &&
+                    (key !== 'maxLines' ||
+                      (Number.isSafeInteger(value) && (value as number) <= 256))
+                  : NUMBERS.includes(key)
+                    ? Number.isFinite(value) &&
+                      (value as number) >= 0 &&
+                      (key !== 'opacity' || (value as number) <= 1)
+                    : typeof value === 'string' && value.trim().length > 0
     if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)
     result[key] = value
   }

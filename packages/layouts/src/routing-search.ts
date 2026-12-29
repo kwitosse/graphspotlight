@@ -21,6 +21,8 @@ import {
   straightenEnds,
   type SeparableRoute
 } from './routing-lanes.js'
+import { drawDiagonals, withCorners } from './routing-diagonals.js'
+import { isClearSlant } from './routing-slants.js'
 import type { LineGroups } from './shared-lines.js'
 import type { LayoutEdgeRoute, LayoutPadding, LayoutSize } from './types.js'
 
@@ -303,9 +305,17 @@ export async function routeJobs(
       })
     }
   }
-  placed.forEach(use)
+  // The search only knows right angles.
+  const square =
+    lines === 'octilinear'
+      ? placed.map((route) => ({
+          ...route,
+          points: withCorners(route.points)
+        }))
+      : placed
+  square.forEach(use)
   const shared = new SharedRoutes()
-  for (const { ends, points } of placed) shared.add(ends, points)
+  for (const { ends, points } of square) shared.add(ends, points)
   // Short edges have the fewest ways to go, so they choose first.
   open.sort((a, b) => a.length - b.length)
   const found: (SeparableRoute & {
@@ -365,7 +375,7 @@ export async function routeJobs(
   }
   const separated = await separateRoutes(
     found,
-    placed,
+    square,
     index,
     laneSpacing,
     separate,
@@ -387,5 +397,50 @@ export async function routeJobs(
       kind: 'polyline',
       points: final
     })
+  }
+  if (lines === 'octilinear')
+    await turnAtHalfAngles(found, placed, index, laneSpacing, separate, budget)
+}
+
+async function turnAtHalfAngles(
+  found: readonly { readonly job: RouteJob }[],
+  placed: readonly SeparableRoute[],
+  index: BoxIndex,
+  laneSpacing: number,
+  separate: boolean,
+  budget: RoutingBudget
+): Promise<void> {
+  const jobs = found.flatMap(({ job }) => (job.route ? [job] : []))
+  const work = drawDiagonals(
+    jobs.map(({ edge, source, target, route }) => ({
+      ends: edge,
+      points: route!.points,
+      source,
+      target
+    })),
+    {
+      placed,
+      spacing: laneSpacing,
+      separate,
+      isClear(a, b) {
+        try {
+          return isClearSlant(a, b, [], index, budget)
+        } catch (error) {
+          // Without the checks, the right angle stays.
+          if (error instanceof RoutingWorkLimit) return false
+          throw error
+        }
+      }
+    }
+  )
+  for (;;) {
+    const { done, value } = work.next()
+    if (done) {
+      value.forEach((points, at) => {
+        jobs[at].route = Object.freeze({ ...jobs[at].route!, points })
+      })
+      return
+    }
+    await budget.checkpoint()
   }
 }

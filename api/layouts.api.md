@@ -650,7 +650,7 @@ class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements Grap
 type HierarchicalLayoutDirection = 'BT' | 'LR' | 'RL' | 'TB';
 
 // HierarchicalLayoutEdgeRouting
-type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal';
+type HierarchicalLayoutEdgeRouting = 'direct' | 'octilinear' | 'orthogonal';
 
 // HierarchicalLayoutOptions
 interface HierarchicalLayoutOptions {
@@ -1374,7 +1374,7 @@ interface ObstacleRouterOptions {
     readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined;
     readonly ends?: 'separate' | 'shared';
     readonly sharedLines?: SharedLines;
-    readonly lines?: 'curved' | 'orthogonal';
+    readonly lines?: 'curved' | 'octilinear' | 'orthogonal';
     readonly clearance?: number;
     readonly laneSpacing?: number;
     readonly maxGridPoints?: number;

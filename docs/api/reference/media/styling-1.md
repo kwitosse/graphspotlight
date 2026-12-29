@@ -370,6 +370,81 @@ with Canvas and WebGL.
 
 `engine.getNodeSizes()` lists all nodes with a size of their own.
 
+### Mix styles in one label
+
+A label can have a bold title, a quiet second line and a colored number. Pass a list
+of parts, each with its own `fontWeight`, `color` and `size`. What you leave out
+stays as in the label, and `\n` starts a new line:
+
+```tsx
+import { Graph, type GraphStyleRules } from '@graphspotlight/react'
+import { createLabelParts } from '@graphspotlight/renderer'
+
+const graph = {
+  nodes: [
+    { id: 'emma', label: 'Emma', data: { author: 'Jane Austen', stock: 12 } }
+  ],
+  edges: []
+}
+const styleRules: GraphStyleRules<{ author: string; stock: number }> = {
+  nodes: [
+    {
+      id: 'book',
+      appearance: ({ label, data }) => ({
+        node: { shape: 'rounded-rect', fitLabel: true },
+        label: {
+          parts: createLabelParts([
+            { text: label ?? '', fontWeight: '700', size: 1.3 },
+            { text: `\n${data?.author}`, size: 0.9 },
+            { text: `\n${data?.stock} left`, color: '#0b7566' }
+          ])
+        }
+      })
+    }
+  ]
+}
+
+export function Books() {
+  return <Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
+}
+```
+
+The parts look the same on Canvas, in WebGL, and in PNG, SVG and PDF files. Lines
+wrap at `maxWidth`, and Arabic and Hebrew parts run from right to left. A part is
+always plain text, so your data cannot bring markup into the page.
+
+- `size` is a multiple of the font size of the label, from 0.25 to 4.
+- The node or edge still needs its own `label`. Search, lists and screen readers use
+  that one.
+- Without `fitLabel`, a label inside a node has one line. Set `maxLines` for more.
+- Faded labels show all parts in one color. The same holds while an interaction style
+  gives the label another background.
+
+For a link in a label, set `pickable` in the `labels` option and ask which part was
+clicked:
+
+```tsx
+import { Graph, type RawGraphInput } from '@graphspotlight/react'
+import { labelPartAt } from '@graphspotlight/renderer'
+
+export function Shop({ graph }: { graph: RawGraphInput }) {
+  return (
+    <Graph
+      graph={graph}
+      labels={{ pickable: true }}
+      onNodeClick={({ nodeId, label, screenPoint }) => {
+        if (label && labelPartAt(label, screenPoint)?.text === 'order')
+          console.log('Order', nodeId)
+      }}
+    />
+  )
+}
+```
+
+A part cannot get the keyboard focus. Offer the same action in a menu or a button
+as well.
+<a href="/storybook/?path=/story/book-labels--several-styles" target="_self">Try it in Storybook</a>.
+
 ### Place names around a circle
 
 On a circle, names below the nodes hide each other. With `placement: 'outside'`, each

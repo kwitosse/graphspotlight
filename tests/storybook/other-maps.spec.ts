@@ -66,9 +66,21 @@ const ready = (page: Page) => expect.poll(() => state(page)).toBe('ready ready')
 /** Where the graph and the map itself draw a place, in pixels of the map. */
 const place = (page: Page, longitude: number, latitude: number) =>
   page.evaluate(
-    ([longitude, latitude]) => {
+    async ([longitude, latitude]) => {
       const { adapter } = window.example
-      const graph = adapter.projectGeo({ longitude, latitude })
+      // A map that still glides has no current frame for a moment.
+      const current = () => {
+        try {
+          return adapter.projectGeo({ longitude, latitude })
+        } catch {
+          return undefined
+        }
+      }
+      let graph = current()
+      while (!graph) {
+        await new Promise(requestAnimationFrame)
+        graph = current()
+      }
       const deck = window.map
         .getViewports?.()[0]
         ?.project([longitude, latitude])

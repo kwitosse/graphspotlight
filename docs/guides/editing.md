@@ -440,6 +440,47 @@ and the Alpha.2 reason is `graph-updated`. Use `DiagramToolsOptions` or
 Both apply size and center together as one undo step. A rectangle sized only
 through DOM measurement remains ineligible.
 
+## Right-angled edges
+
+With `rightAngles`, edges have only right angles:
+
+```ts
+import { createObstacleRouter } from '@graphspotlight/layouts'
+import {
+  createPortAnchorResolver,
+  createPortModel
+} from '@graphspotlight/editing'
+
+const ports = createPortModel({ rightAngles: true })
+const engine = createGraphEngine({
+  renderer,
+  graph,
+  edgeAnchors: createPortAnchorResolver(ports)
+})
+```
+
+- **When a node moves**, only the parts at its end change. All others stay in their
+  place.
+- **With ports**, the line leaves a node on the side of its port.
+- `rightAngles` can also be a function that chooses the edges. All others keep their
+  free bends. Bends that were set freely before are drawn with corners.
+
+A line without bends of its own follows the layout or the
+[router](../concepts/obstacle-routing.md). Without a route, it gets one or two
+corners and does not look for nodes in its way. Bends in the `bends` attribute of an
+edge win over every route. Tell the router about them, so that it leads the other
+lines beside them:
+
+```ts
+const router = createObstacleRouter({
+  fixedBends: (id) => {
+    const edge = engine.store.getEdge(id)
+    const bends = edge ? ports.getEdgeBends(edge) : []
+    return bends.length > 0 ? bends : undefined
+  }
+})
+```
+
 ## Align and distribute selected nodes
 
 <a href="../../storybook/?path=/story/node-arrangement--arrange-selected-nodes" target="_self">Run the arrangement story and copy its Canvas guide and keyboard controls</a>.
