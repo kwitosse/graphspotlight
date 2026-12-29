@@ -1098,14 +1098,19 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       snapshot.nodes,
       snapshot.edges
     )
-  else if (plain.length > 1) {
-    const weigh = createLabelWeights(snapshot.nodes, snapshot.edges)
-    queue = sortLabels(plain, (at) => weigh(source[at]))
+  const padding = options.collisionPadding ?? 3
+  const ranges = queue.length ? nameRanges() : undefined
+  if (!index && plain.length > 1) {
+    const known = manyLabels?.knownLabelOrder(source, ranges, plain)
+    if (known) queue = known
+    else {
+      const weigh = createLabelWeights(snapshot.nodes, snapshot.edges)
+      queue = sortLabels(plain, (at) => weigh(source[at]))
+    }
   }
   candidates.sort((a, b) => b.priority - a.priority || a.at - b.at)
   const pathBoxes =
     options.pathLabelOverlap === 'allow' && new Set<LabelRectangle>()
-  const padding = options.collisionPadding ?? 3
   const labels: PositionedRenderLabel[] = []
   const project = createScreenProjector(snapshot.viewport)
   const collisions = new LabelCollisions(
@@ -1391,7 +1396,6 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       label.ownerType === 'node' ? nodeOwner(label.ownerKey) : undefined
     return owner ? nodeLabelSize(owner) * nodeZoom(owner, zoom) : Infinity
   }
-  const ranges = queue.length ? nameRanges() : undefined
   const next = (from: number) =>
     collisions.nextOpen(
       view,

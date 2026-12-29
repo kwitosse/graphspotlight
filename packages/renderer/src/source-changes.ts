@@ -11,6 +11,7 @@ import {
   type RawGraphInput,
   type RawNode
 } from '@graphspotlight/core'
+import { markCheckedGraph } from './large-graphs.js'
 import { areFewChanges } from './record-changes.js'
 
 /** Core reports these operations as a load. An older Core reports a batch. */
@@ -29,6 +30,7 @@ export interface SourceComparison<N, E> {
     readonly edgeKeys: ReadonlySet<string>
   }
   readonly listChanges: typeof listChanges
+  readonly keepPlaces: typeof keepPlaces
 }
 
 /**
@@ -113,8 +115,39 @@ export function compareSource<N, E>(
       nodeKeys,
       edgeKeys
     },
-    listChanges
+    listChanges,
+    keepPlaces
   }
+}
+
+/**
+ * The checked graph with the current places of its nodes, as far as they stay
+ * there. New nodes without a position have none.
+ */
+export function keepPlaces<N, E>(
+  live: GraphSnapshot<N, E>,
+  graph: RawGraphInput<N, E>,
+  retained: ReadonlySet<string>
+): RawGraphInput<N, E> {
+  let byKey: Map<string, GraphNode<N>> | undefined
+  const kept = {
+    ...graph,
+    nodes: graph.nodes.map((raw, place) => {
+      const key = String(raw.id)
+      // Nearly all nodes have the same place in both lists.
+      let node: GraphNode<N> | undefined = live.nodes[place]
+      if (node?.key !== key) {
+        byKey ??= new Map(live.nodes.map((node) => [node.key, node]))
+        node = byKey.get(key)
+      }
+      const position = node?.position
+      return position && (raw.position === undefined || retained.has(key))
+        ? { ...raw, position }
+        : raw
+    })
+  }
+  markCheckedGraph(kept)
+  return kept
 }
 
 /**
@@ -139,7 +172,11 @@ export function listChanges<N, E>(
       hasSameContent(node, raw) &&
       (stays(node, raw) || isSamePoint(node.position, raw.position))
   )
-  const edges = nodes && align(live.edges, rawEdges, isSameEdge)
+  // Finding a place for a new node is up to someone else.
+  const needsPlace = nodes?.different.some(
+    (place) => !nodes.kept[place] && !graph.nodes[place].position
+  )
+  const edges = nodes && !needsPlace && align(live.edges, rawEdges, isSameEdge)
   if (
     !nodes ||
     !edges ||
@@ -155,7 +192,7 @@ export function listChanges<N, E>(
     const node = nodes.kept[place] as GraphNode<N> | undefined
     if (!node) {
       // Removing a node that moved to the end would also remove its edges.
-      if (!raw.position || goneNodes.has(String(raw.id))) return null
+      if (goneNodes.has(String(raw.id))) return null
       operations.push({ type: 'add-node', node: raw })
       continue
     }
@@ -238,8 +275,9 @@ function align<
     const place = kept.length
     const raw = after[place] as Raw | null | undefined
     if (raw && Object.is(raw.id, item.generatedId ? undefined : item.id)) {
-      if (!isSame(item, raw)) different.push(place)
       kept.push(item)
+      if (isSame(item, raw)) continue
+      different.push(place)
     } else removed.push(item)
     if (!areFewChanges(different.length + removed.length, before.length))
       return null

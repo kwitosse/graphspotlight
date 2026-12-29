@@ -10,8 +10,11 @@ import { arePreparedRecords } from './immutable-snapshot.js'
 import {
   differentEdges,
   differentPlaces,
-  eachInOrder
+  eachInOrder,
+  type SnapshotShift
 } from './changed-places.js'
+import { followShift } from './grown-records.js'
+import { placeAfter, type PlaceShift } from './moved-places.js'
 import { areFewChanges, recordChanges } from './record-changes.js'
 import type { ScreenBounds, SpatialScene } from './spatial-scene.js'
 import type { ScreenPoint, ViewportState } from './viewport.js'
@@ -24,8 +27,10 @@ const MAX_SCALE = 8
 /** Edge shapes resolved for one camera, and where another camera puts them. */
 export interface MovedEdges {
   readonly scene: SpatialScene
-  /** Bounds of the edges in `scene`, by their place. */
+  /** Bounds of the edges in `scene`, by their place there. */
   readonly bounds: readonly ScreenBounds[]
+  /** Places in `scene` differ from those now if edges were removed since. */
+  readonly shift: PlaceShift | undefined
   readonly scale: number
   readonly x: number
   readonly y: number
@@ -36,6 +41,23 @@ export interface MovedEdges {
   readonly reshaped: ReadonlyMap<number, EdgePathGeometry>
   /** CSS pixels any stroke or marker can reach beyond its scaled bounds. */
   readonly margin: number
+  /** For partial paints, which look at every edge but draw only few. */
+  readonly packed: () => PackedEdges
+}
+
+/**
+ * The shapes by place in the scene, as plain numbers where possible. Reading them is many
+ * times faster than looking up thousands of keys.
+ */
+export interface PackedEdges {
+  /** Four numbers per place: left, top, right and bottom. */
+  readonly boxes: Float64Array
+  /** Both ends of each straight line. NaN for all other shapes. */
+  readonly lines: Float64Array
+  readonly geometries: readonly (EdgePathGeometry | undefined)[]
+  readonly markers: readonly (readonly EdgeMarkerGeometry[] | undefined)[]
+  /** The widest halo of any edge. */
+  readonly halo: number
 }
 
 const NONE: ReadonlyMap<number, EdgePathGeometry> = new Map()
@@ -49,6 +71,8 @@ export class CameraScene<NodeData, EdgeData> {
   private base: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly scene: SpatialScene
+    /** What was removed since. */
+    shift: SnapshotShift
     bounds?: readonly ScreenBounds[]
     zoomDependent?: readonly number[]
     /** Zoom-dependent shapes for the latest other camera. */
@@ -57,6 +81,7 @@ export class CameraScene<NodeData, EdgeData> {
       readonly shapes: ReadonlyMap<number, EdgePathGeometry>
     }
     margin?: number
+    packed?: PackedEdges
   } | null = null
 
   clear(): void {
@@ -70,7 +95,7 @@ export class CameraScene<NodeData, EdgeData> {
     this.base =
       snapshot.nodes.length + snapshot.edges.length >= MIN_REUSED_ITEMS &&
       arePreparedRecords(snapshot.edges)
-        ? { snapshot, scene }
+        ? { snapshot, scene, shift: {} }
         : null
   }
 
@@ -88,7 +113,7 @@ export class CameraScene<NodeData, EdgeData> {
       !shown ||
       !resolve ||
       !sameCamera(shown.viewport, snapshot.viewport) ||
-      !changedEdges(shown, snapshot)
+      !changedEdges(shown, snapshot, {})
     )
       return moved
     // Many small changes since then. All shapes are resolved again, but the page
@@ -128,7 +153,12 @@ export class CameraScene<NodeData, EdgeData> {
     )
       return null
 
-    const changed = changedEdges(base.snapshot, snapshot)
+    const { nodes, edges } = base.snapshot
+    const shift = (base.shift = {
+      nodes: followShift(nodes, base.shift.nodes, snapshot.nodes),
+      edges: followShift(edges, base.shift.edges, snapshot.edges)
+    })
+    const changed = changedEdges(base.snapshot, snapshot, shift)
     if (!changed || !areFewChanges(changed.size, snapshot.edges.length))
       return null
     let reshaped = NONE
@@ -146,6 +176,14 @@ export class CameraScene<NodeData, EdgeData> {
             shapes: shapesAt({ ...base.snapshot, viewport: to }, places)
           }
         reshaped = base.reshaped.shapes
+        if (shift.edges) {
+          const shapes = new Map<number, EdgePathGeometry>()
+          for (const [from, shape] of reshaped) {
+            const place = placeAfter(shift.edges, from)
+            if (place >= 0) shapes.set(place, shape)
+          }
+          reshaped = shapes
+        }
       }
     }
     if (changed.size > 0)
@@ -154,11 +192,13 @@ export class CameraScene<NodeData, EdgeData> {
     return {
       scene: base.scene,
       bounds: (base.bounds ??= boundsByPlace(base.snapshot, base.scene)),
+      shift: shift.edges,
       scale,
       x,
       y,
       reshaped,
-      margin: widest + strokeWidth(widest) + 1
+      margin: widest + strokeWidth(widest) + 1,
+      packed: () => (base.packed ??= packEdges(base.snapshot, base.scene))
     }
   }
 }
@@ -172,10 +212,11 @@ export function createCameraScene<NodeData, EdgeData>(): CameraScene<
 
 function changedEdges(
   before: RenderSnapshot,
-  after: RenderSnapshot
+  after: RenderSnapshot,
+  shift: SnapshotShift
 ): ReadonlySet<number> | null {
-  const places = differentPlaces(before.nodes, after.nodes)
-  return places && differentEdges(before, after, places)
+  const places = differentPlaces(before.nodes, after.nodes, shift.nodes)
+  return places && differentEdges(before, after, places, shift)
 }
 
 function shapesAt(
@@ -211,6 +252,28 @@ function boundsByPlace(
     result[place] = edgeBounds[index++]
   })
   return result
+}
+
+function packEdges(snapshot: RenderSnapshot, scene: SpatialScene): PackedEdges {
+  const bounds = boundsByPlace(snapshot, scene)
+  const boxes = new Float64Array(bounds.length * 4)
+  const lines = new Float64Array(bounds.length * 4).fill(NaN)
+  const geometries = new Array<EdgePathGeometry | undefined>(bounds.length)
+  const markers = new Array<readonly EdgeMarkerGeometry[] | undefined>(
+    bounds.length
+  )
+  let halo = 0
+  eachInOrder(recordChanges(snapshot.edges), ({ key, style }, place) => {
+    const { minX, minY, maxX, maxY } = bounds[place]
+    boxes.set([minX, minY, maxX, maxY], place * 4)
+    halo = Math.max(halo, style.haloWidth ?? 0)
+    const geometry = (geometries[place] = scene.geometries.get(key))
+    markers[place] = scene.edgeMarkers.get(key)
+    if (geometry?.kind !== 'line') return
+    const { source, target } = geometry
+    lines.set([source.x, source.y, target.x, target.y], place * 4)
+  })
+  return { boxes, lines, geometries, markers, halo }
 }
 
 function sameCamera(a: ViewportState, b: ViewportState): boolean {

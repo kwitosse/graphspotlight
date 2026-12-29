@@ -63,7 +63,9 @@ export {
   type OutsideLabelFrame
 } from './outside-labels.js'
 export type { CardVisual } from './card-contents.js'
+export type { RuleResults, RuleTools } from './rule-memory.js'
 export {
+  isCheckedGraph,
   LARGE_GRAPH_ITEMS,
   largeGraphTools,
   loadLargeGraphTools
@@ -85,6 +87,7 @@ export {
   recordChanges,
   recordPlaces,
   replaceRecords,
+  setEdgeEndPlaces,
   type RecordChanges
 } from './record-changes.js'
 export {

@@ -159,10 +159,9 @@ export const placeMaps = new WeakMap<object, Map<GraphId, number>>()
  */
 export function recordPlaces({
   base
-}: RecordChanges<RenderNode | RenderEdge | RenderLabel>): ReadonlyMap<
-  GraphId,
-  number
-> {
+}: RecordChanges<
+  Pick<RenderNode, 'key'> | Pick<RenderLabel, 'id'>
+>): ReadonlyMap<GraphId, number> {
   let places = placeMaps.get(base)
   if (!places) {
     const found = (places = new Map<GraphId, number>())
@@ -188,8 +187,8 @@ export const edgeEnds = new WeakMap<
  * @hidden
  */
 export function edgeEndPlaces(
-  edges: RecordChanges<RenderEdge>,
-  nodes: RecordChanges<RenderNode>
+  edges: RecordChanges<Pick<RenderEdge, 'sourceKey' | 'targetKey'>>,
+  nodes: RecordChanges<Pick<RenderNode, 'key'>>
 ): Int32Array {
   const cached = edgeEnds.get(edges.base)
   if (cached?.nodes === nodes.base) return cached.ends
@@ -213,6 +212,24 @@ export function edgeEndPlaces(
 }
 
 /**
+ * Tells the ends that the caller knows already, so that nobody looks them up.
+ *
+ * @hidden
+ */
+export function setEdgeEndPlaces(
+  edges: readonly RenderEdge[],
+  nodes: readonly RenderNode[],
+  ends: Int32Array
+): void {
+  edgeEnds.set(edges, { nodes, ends })
+}
+
+const lastEdges = new WeakMap<
+  Int32Array,
+  { readonly nodes: readonly number[]; readonly edges: readonly number[] }
+>()
+
+/**
  * Adds the places of all edges at some nodes, without an index of the edges.
  *
  * @hidden
@@ -224,7 +241,19 @@ export function addEdgesOf(
   result: Set<number>
 ): void {
   if (nodes.length === 0) return
+  // Dragging asks for the same nodes in every frame.
+  const last = lastEdges.get(ends)
+  if (
+    last?.nodes.length === nodes.length &&
+    last.nodes.every((node, index) => node === nodes[index])
+  ) {
+    for (const edge of last.edges) result.add(edge)
+    return
+  }
+  const edges: number[] = []
   const marks = new Uint8Array(nodeCount)
   for (const node of nodes) marks[node] = 1
-  for (let i = 0; i < ends.length; i++) if (marks[ends[i]]) result.add(i >>> 1)
+  for (let i = 0; i < ends.length; i++) if (marks[ends[i]]) edges.push(i >>> 1)
+  for (const edge of edges) result.add(edge)
+  lastEdges.set(ends, { nodes: [...nodes], edges })
 }
