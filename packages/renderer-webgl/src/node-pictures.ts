@@ -183,7 +183,12 @@ export class NodePictures implements ScenePictures {
   ) {
     this.canvas = document.createElement('canvas')
     this.canvas.width = PAGE
-    this.context = required(this.canvas.getContext('2d'), 'picture canvas')
+    // An array texture takes its pixels from main memory. Reading them back from
+    // the graphics card would wait for all frames that it still draws.
+    this.context = required(
+      this.canvas.getContext('2d', { willReadFrequently: true }),
+      'picture canvas'
+    )
     this.table = required(gl.createTexture(), 'picture table')
   }
 
