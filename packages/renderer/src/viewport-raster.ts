@@ -1,4 +1,5 @@
 import type { GraphBackdrop, RenderSnapshot } from './contract.js'
+import type { resolveRenderLabelLayouts } from './label-rendering.js'
 import type { ViewportState } from './viewport.js'
 import { MIN_VIEWPORT_RASTER_ITEMS } from './large-graphs.js'
 import { recordedCanvases } from './recorded-canvases.js'
@@ -22,13 +23,31 @@ const MIN_PICTURE_FRAMES = 3
 /** Paints without a margin after that, until the next try. */
 const FRAMES_WITHOUT_PICTURE = 30
 
+/** The next picture is painted in this many frames, or fewer if it is urgent. */
+const PICTURE_PARTS = 12
+/** It starts once so much of the way to a limit of the shown one is used. */
+const MAX_USED = 0.35
+/** What the next picture may use of its margin to look ahead of the camera. */
+const MAX_LEAD = 0.6
+
+/** One of several steps that paint a picture, as shares of its work. */
+export interface PicturePart {
+  from: number
+  to: number
+  /** What the first part resolves for all of them. */
+  snapshot?: RenderSnapshot
+  labels?: ReturnType<typeof resolveRenderLabelLayouts>
+}
+
 /** Paints the graph for a camera that sees more than the page. */
 export type PaintPicture = (
   context: CanvasRenderingContext2D,
   viewport: ViewportState,
   ratio: number,
   /** Another snapshot than the one to show. */
-  calm?: RenderSnapshot
+  calm?: RenderSnapshot,
+  /** Only this, on top of the parts before. */
+  part?: PicturePart
 ) => void
 
 export interface TopEdges {
@@ -71,12 +90,30 @@ interface Picture {
   shown: RenderSnapshot | null
 }
 
+/** The next picture, while the page still moves the last one. */
+interface PendingPicture extends CanvasContent {
+  readonly snapshot: RenderSnapshot
+  /** How many parts are there. */
+  done: number
+  readonly paint: (parts: number) => void
+}
+
+interface CanvasContent {
+  readonly content: HTMLCanvasElement
+  readonly viewport: ViewportState
+}
+
 /** One bounded copy of the last exact paint, reused across camera-only frames. */
 export class CanvasViewportRaster {
   private bitmap: HTMLCanvasElement | undefined
   private timer: ReturnType<typeof setTimeout> | undefined
   private settle = false
   private picture: Picture | undefined
+  private pending: PendingPicture | undefined
+  /** The canvas of the last picture, for the next one. */
+  private spare: HTMLCanvasElement | undefined
+  /** The camera of the last frame, and what it used of the shown picture. */
+  private last: { viewport: ViewportState; used: number } | undefined
   private framesWithoutPicture = 0
   /** The picture before, while it fades out over the new one. */
   private fading: { stop(): void } | undefined
@@ -189,6 +226,12 @@ export class CanvasViewportRaster {
         Math.abs(previous.viewport.zoom / kept.viewport.zoom - 1) < 0.02)
         ? placeOf(kept, viewport)
         : undefined
+    if (
+      kept &&
+      isCanvas(kept.content) &&
+      this.prepareNext(kept, place, surface, next, ratio, paint)
+    )
+      place = placeOf(this.picture!, viewport)
     if (!place) {
       if (optional) {
         if (this.picture && this.picture.frames < MIN_PICTURE_FRAMES)
@@ -206,6 +249,7 @@ export class CanvasViewportRaster {
     }
     const picture = this.picture!
     picture.frames++
+    this.last = { viewport, used: place.used }
     this.fading?.stop()
     this.put(picture, next, place, true)
     this.repaintAtRest(() => {
@@ -387,6 +431,7 @@ export class CanvasViewportRaster {
       paint(context, wide, 1, top ? calm : undefined)
     )
     if (!vectors) return undefined
+    this.dropCanvases()
     sizeOf(vectors, wide)
     // The browser moves a box without looking at the styles of the shapes.
     const content = ownerDocument.createElement('div')
@@ -424,6 +469,65 @@ export class CanvasViewportRaster {
     }
   }
 
+  /**
+   * Paints a part of the next picture, so that no frame has to wait for all of
+   * it. Shows it and returns true once it is complete.
+   */
+  private prepareNext(
+    picture: Picture,
+    place: Place | undefined,
+    surface: HTMLCanvasElement,
+    next: RenderSnapshot,
+    ratio: number,
+    paint: PaintPicture
+  ): boolean {
+    const { last } = this
+    if (!last) return false
+    if (!this.pending && place && place.used > MAX_USED) {
+      this.pending = this.startPicture(surface, next, ratio, paint, last)
+      if (this.pending) picture.frame.append(this.pending.content)
+    }
+    const { pending } = this
+    if (!pending) return false
+    if (!placeOf(pending, next.viewport)) {
+      // The camera went elsewhere.
+      this.keepSpare(pending.content)
+      this.pending = undefined
+      return false
+    }
+    const framesLeft = place
+      ? Math.max(1, (1 - place.used) / Math.max(1e-6, place.used - last.used))
+      : 1
+    pending.paint(
+      Math.max(1, Math.ceil((PICTURE_PARTS - pending.done) / framesLeft))
+    )
+    if (pending.done < PICTURE_PARTS) return false
+    this.keepSpare(picture.content as HTMLCanvasElement)
+    const { content, viewport, snapshot } = pending
+    content.style.opacity = ''
+    const { frame, shown } = picture
+    this.picture = {
+      ...{ surface, frame, content, viewport, snapshot, shown },
+      frames: 0
+    }
+    this.pending = undefined
+    return true
+  }
+
+  private keepSpare(canvas: HTMLCanvasElement): void {
+    canvas.style.display = 'none'
+    this.spare = canvas
+  }
+
+  private dropCanvases(): void {
+    for (const canvas of [this.pending?.content, this.spare])
+      if (canvas) {
+        canvas.width = canvas.height = 0
+        canvas.remove()
+      }
+    this.pending = this.spare = undefined
+  }
+
   private paintPicture(
     surface: HTMLCanvasElement,
     next: RenderSnapshot,
@@ -431,6 +535,26 @@ export class CanvasViewportRaster {
     paint: PaintPicture
   ): Picture | undefined {
     this.fillSurface()
+    const old = this.picture?.content
+    if (old && isCanvas(old)) this.spare ??= old
+    const picture = this.startPicture(surface, next, ratio, paint)
+    if (!picture) return undefined
+    picture.paint(PICTURE_PARTS)
+    const { content, viewport } = picture
+    content.style.opacity = ''
+    if (old && old !== content && isCanvas(old)) this.keepSpare(old)
+    return this.framed(surface, content, next, viewport)
+  }
+
+  /** An empty picture that nobody sees yet. */
+  private startPicture(
+    surface: HTMLCanvasElement,
+    next: RenderSnapshot,
+    ratio: number,
+    paint: PaintPicture,
+    /** Where the camera comes from, for a picture of where it goes. */
+    from?: { readonly viewport: ViewportState }
+  ): PendingPicture | undefined {
     const { viewport } = next
     const room = Math.sqrt(
       MAX_PICTURE_PIXELS / (surface.width * surface.height)
@@ -440,24 +564,41 @@ export class CanvasViewportRaster {
     // Whole pixels, so that a picture at rest is as sharp as the page.
     const x = Math.floor(surface.width * margin),
       y = Math.floor(surface.height * margin)
-    const old = this.picture?.content
-    const canvas =
-      old && isCanvas(old) ? old : createPictureCanvas(surface.ownerDocument)
+    const canvas = this.spare ?? createPictureCanvas(surface.ownerDocument)
+    this.spare = undefined
     const context = canvas.getContext('2d')
     if (!context) return undefined
     canvas.width = surface.width + 2 * x
     canvas.height = surface.height + 2 * y
     context.fillStyle = this.colorBehind(next)
     context.fillRect(0, 0, canvas.width, canvas.height)
+    const width = viewport.width + (2 * x) / ratio,
+      height = viewport.height + (2 * y) / ratio
     const wide = {
-      ...viewport,
-      width: viewport.width + (2 * x) / ratio,
-      height: viewport.height + (2 * y) / ratio
+      ...(from
+        ? cameraAhead(from.viewport, viewport, width, height)
+        : viewport),
+      width,
+      height
     }
-    paint(context, wide, ratio)
-    canvas.style.width = `${wide.width}px`
-    canvas.style.height = `${wide.height}px`
-    return this.framed(surface, canvas, next, wide)
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
+    // The browser only draws a canvas in time that is part of the page.
+    canvas.style.opacity = '0'
+    canvas.style.display = ''
+    const part: PicturePart = { from: 0, to: 0 }
+    return {
+      content: canvas,
+      viewport: wide,
+      snapshot: next,
+      done: 0,
+      paint(parts) {
+        part.from = part.to
+        this.done = Math.min(PICTURE_PARTS, this.done + parts)
+        part.to = this.done / PICTURE_PARTS
+        paint(context, wide, ratio, undefined, part)
+      }
+    }
   }
 
   private colorBehind({ theme }: RenderSnapshot): string {
@@ -498,6 +639,8 @@ export class CanvasViewportRaster {
 
   clear(): void {
     this.stop()
+    this.dropCanvases()
+    this.last = undefined
     const { picture } = this
     if (!picture) return
     if (isCanvas(picture.content)) {
@@ -624,8 +767,41 @@ function createPictureCanvas(document: Document): HTMLCanvasElement {
   return canvas
 }
 
+/** Where the camera will be soon, if a picture from there shows the page now. */
+function cameraAhead(
+  last: ViewportState,
+  now: ViewportState,
+  width: number,
+  height: number
+): ViewportState {
+  for (let frames = PICTURE_PARTS; frames >= 1; frames /= 2) {
+    const ahead = {
+      ...now,
+      zoom: now.zoom * (now.zoom / last.zoom) ** frames,
+      center: {
+        x: now.center.x + (now.center.x - last.center.x) * frames,
+        y: now.center.y + (now.center.y - last.center.y) * frames
+      }
+    }
+    const place = placeOf({ viewport: { ...ahead, width, height } }, now)
+    if (place && place.used <= MAX_LEAD) return ahead
+  }
+  return now
+}
+
+interface Place {
+  readonly x: number
+  readonly y: number
+  readonly scale: number
+  /** 0 for the camera it was painted for, 1 where it stops to be of use. */
+  readonly used: number
+}
+
 /** Where a picture belongs on the page. Undefined if it does not cover it. */
-function placeOf({ viewport }: Picture, next: ViewportState) {
+function placeOf(
+  { viewport }: Pick<Picture, 'viewport'>,
+  next: ViewportState
+): Place | undefined {
   const scale = next.zoom / viewport.zoom
   if (!(scale <= MAX_PICTURE_SCALE && scale >= 1 / MAX_PICTURE_SCALE))
     return undefined
@@ -636,12 +812,15 @@ function placeOf({ viewport }: Picture, next: ViewportState) {
   const y =
     (next.height - viewport.height * scale) / 2 +
     (viewport.center.y - next.center.y) * next.zoom
-  return x <= 0 &&
-    y <= 0 &&
-    x + viewport.width * scale >= next.width &&
-    y + viewport.height * scale >= next.height
-    ? { x, y, scale }
-    : undefined
+  const roomX = Math.min(-x, x + viewport.width * scale - next.width),
+    roomY = Math.min(-y, y + viewport.height * scale - next.height)
+  if (!(roomX >= 0 && roomY >= 0)) return undefined
+  const used = Math.max(
+    1 - (2 * roomX) / (viewport.width - next.width),
+    1 - (2 * roomY) / (viewport.height - next.height),
+    Math.abs(Math.log(scale)) / Math.log(MAX_PICTURE_SCALE)
+  )
+  return { x, y, scale, used }
 }
 
 function rasterDestination(

@@ -406,6 +406,8 @@ export interface DrawOptions extends CameraPlacement {
    * `EdgeLengths`. Without it, or with 0, all lines are drawn.
    */
   readonly longest?: number
+  /** Of an image that is larger than the page. */
+  readonly pixels?: readonly [number, number]
   /** Factor for the smallest size of nodes. Omitted: 1. */
   readonly crowd?: number
 }
@@ -639,7 +641,8 @@ export class WebGLSceneProgram {
       edges: scene.edgeRuns
     }
     this.upload(scene)
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
+    const { pixels = [gl.drawingBufferWidth, gl.drawingBufferHeight] } = options
+    gl.viewport(0, 0, ...pixels)
     if (from === 0) this.clear(options)
     // Edges come first, so that nodes cover them.
     const edgeInstances = total(edges)
