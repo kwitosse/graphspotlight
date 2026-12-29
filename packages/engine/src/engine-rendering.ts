@@ -41,6 +41,7 @@ import type {
   InteractionStyleInput,
   InteractionStyleMode,
   RenderColorScheme,
+  RenderSnapshot,
   RenderThemeInput,
   GraphRendererFrameCapability,
   GraphRenderFrame,
@@ -61,6 +62,7 @@ import type {
   GraphEngineRenderHandle,
   GraphEngineRenderScheduler
 } from './engine-options.js'
+import { MANY_NODES } from './next-task.js'
 import { createPresentationSnapshot } from './engine-render-snapshot.js'
 import { sameRegionViewport, constrainCamera } from './engine-camera.js'
 import type { GraphViewSnapshot } from './view.js'
@@ -469,6 +471,14 @@ export function scheduleRenderIfMounted<NodeData, EdgeData>(
       // A failed filter leaves nothing current to draw. The last frame stays
       // until refreshView() repairs the view and schedules the next one.
       if (runtime.viewRuntime.getState().status === 'stale') return
+      if (!pending.isPrepared && prepareLargePicture(runtime, pending)) {
+        for (const waiting of pending.reasons)
+          scheduleRenderIfMounted(runtime, waiting, allowFrame)
+        // Something else could have asked for a frame in the meantime.
+        const next = runtime.pendingRender as PendingRender | null
+        if (next) next.isPrepared = true
+        return
+      }
 
       let frame: GraphRenderFrame | undefined
       try {
@@ -523,6 +533,37 @@ export function scheduleRenderIfMounted<NodeData, EdgeData>(
     reason,
     snapshotVersion: runtime.engine.snapshot().version
   })
+}
+
+/**
+ * Computes what the drawing of a large new picture needs, so that it can follow
+ * in the next frame. Both in one go would block the page for longer. Returns
+ * false when there is nothing to gain, and the picture is drawn at once.
+ */
+function prepareLargePicture<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  { reasons }: PendingRender
+): boolean {
+  const renderer = runtime.renderer as
+    | { prepare?: (snapshot: RenderSnapshot<NodeData, EdgeData>) => void }
+    | undefined
+  if (
+    !renderer?.prepare ||
+    !reasons.has('layout') ||
+    runtime.renderScheduler !== defaultRenderScheduler ||
+    runtime.animation !== null ||
+    runtime.simulation !== null ||
+    runtime.layoutTransition !== null ||
+    runtime.engine.viewSnapshot().nodes.length <= MANY_NODES
+  )
+    return false
+  try {
+    renderer.prepare(createPresentationSnapshot(runtime))
+    return true
+  } catch {
+    // Drawing reports the error.
+    return false
+  }
 }
 
 /** Draws these routes instead of those of the layout, until new ones are ready. */
@@ -797,6 +838,8 @@ export interface PendingRender {
   assigned: boolean
   readonly allowFrame: boolean
   readonly reasons: Set<GraphEngineRenderReason>
+  /** The last frame has computed what this one draws. */
+  isPrepared?: boolean
 }
 
 export const defaultRenderScheduler: GraphEngineRenderScheduler = {

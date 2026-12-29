@@ -374,7 +374,8 @@ describe('initial layout', () => {
 
   it.each([
     // Distances and equal forces alone left 1,480 and 460 crossings.
-    ['a large tree', 1000, 0, 300],
+    // Without `placeTree` and `turnBranches` it is 144 in the tree.
+    ['a large tree', 1000, 0, 10],
     ['a graph with links across', 300, 60, 420]
   ])('crosses few edges in %s', async (_, count, extra, limit) => {
     let state = 7
@@ -392,6 +393,17 @@ describe('initial layout', () => {
     const result = await createInitialLayout().run(graphOf(count, links))
     expect(crossings(result, links)).toBeLessThan(limit)
     expect(closest(result)).toBeGreaterThan(50)
+  })
+
+  it('leaves few crossings in trees with thousands of nodes', async () => {
+    // Two or three branches at every node. Merged neighbors alone left 800.
+    const links = Array.from(
+      { length: 2499 },
+      (_, id) => [Math.floor(id / 2.5), id + 1] as const
+    )
+    const result = await createInitialLayout().run(graphOf(2500, links))
+    expect(crossings(result, links)).toBeLessThan(450)
+    expect(closest(result)).toBeGreaterThan(20)
   })
 
   it('unfolds small trees and meshes without crossings', async () => {
