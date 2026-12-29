@@ -17,6 +17,8 @@ interface Answers<A> {
   /** By rule. Undefined for a rule that says nothing about the item. */
   readonly byRule: readonly (Answer<A> | undefined)[]
   readonly merged: A | undefined
+  /** The last evaluation that used it. */
+  usedIn?: object
 }
 
 export interface RuleResults<A> {
@@ -59,7 +61,7 @@ export function askRules<I extends Item, R, A>(
   previous: RuleResults<A> | undefined
 ): RuleResults<A> {
   const before = previous?.memory?.rules === rules ? previous.memory : undefined
-  const known = new Map<string, Answer<A>>()
+  const knownPrints = new Map<string, Answer<A>>()
   let isKnownFilled = false
   /** Answers of the last time and of this one, by what they say. */
   const knownAnswer = (print: string) => {
@@ -67,20 +69,25 @@ export function askRules<I extends Item, R, A>(
       isKnownFilled = true
       for (const { byRule } of before?.byPrint.values() ?? [])
         for (const answer of byRule)
-          if (answer?.print) known.set(answer.print, answer)
+          if (answer?.print) knownPrints.set(answer.print, answer)
     }
-    return known.get(print)
+    return knownPrints.get(print)
   }
   const added = new Map<string, Answers<A>>()
   const used = new Set<Answers<A>>()
   const answers = new Array<Answers<A>>(items.length)
+  const evaluation = {}
   // Items up to here have the same key and the same answers as before.
   let same = 0
   // Items before that are gone since then.
   let gone = 0
   for (let place = 0; place < items.length; place++) {
     const item = items[place]
-    if (before) gone += countGone(before.items, place + gone, item.key)
+    const known = before?.items[place + gone]
+    const isSameItem =
+      known !== undefined && (known === item || known.key === item.key)
+    if (before && !isSameItem)
+      gone += countGone(before.items, place + gone, item.key)
     const old = before?.answers[place + gone]
     let found = old
     let byRule: (Answer<A> | undefined)[] | undefined
@@ -108,7 +115,7 @@ export function askRules<I extends Item, R, A>(
             print === null ? UNKNOWN : value === said ? said : copyPlain(said),
           value
         }
-        if (print !== null) known.set(print, answer)
+        if (print !== null) knownPrints.set(print, answer)
       }
       byRule.push(answer)
     }
@@ -132,14 +139,11 @@ export function askRules<I extends Item, R, A>(
       }
     }
     answers[place] = found
-    if (found !== answers[place - 1]) used.add(found)
-    if (
-      same === place &&
-      gone === 0 &&
-      found === old &&
-      before!.items[place].key === item.key
-    )
-      same++
+    if (found.usedIn !== evaluation) {
+      found.usedIn = evaluation
+      used.add(found)
+    }
+    if (same === place && gone === 0 && found === old && isSameItem) same++
   }
 
   const isGrown = before !== undefined && same === before.items.length
