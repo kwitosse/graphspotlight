@@ -6,7 +6,12 @@ import {
   prepareNode,
   prepareRecords
 } from './immutable-snapshot.js'
-import { growIndexes, recordGrowth } from './grown-records.js'
+import {
+  growIndexes,
+  recordGrowth,
+  recordRemoval,
+  shrinkIndexes
+} from './grown-records.js'
 import { areFewChanges } from './record-changes.js'
 
 interface Items<N, E> {
@@ -81,27 +86,47 @@ export function keepRecords<N, E>(
     ({ ownerType }) => ownerType === 'edge'
   )
   const nodeLabels = firstEdgeLabel < 0 ? labels.length : firstEdgeLabel
+  const isGrown = nodeSteps.removed.length + edgeSteps.removed.length === 0
+  const keptOf = (some: readonly RenderLabel[]) =>
+    removedLabels.length === 0 ? some : some.filter(isKept)
+  const removedLabels: number[] = []
+  if (!isGrown)
+    labels.forEach((label, place) => {
+      if (!isKept(label)) removedLabels.push(place)
+    })
+  const newNodeLabels = labelsOf(newNodes, make.nodeLabel)
   const nextLabels = [
-    ...labels.slice(0, nodeLabels).filter(isKept),
-    ...labelsOf(newNodes, make.nodeLabel),
-    ...labels.slice(nodeLabels).filter(isKept),
+    ...keptOf(labels.slice(0, nodeLabels)),
+    ...newNodeLabels,
+    ...keptOf(labels.slice(nodeLabels)),
     ...labelsOf(newEdges, make.edgeLabel)
   ]
   for (const records of [nextNodes, nextEdges, nextLabels])
     prepareRecords(records)
-  if (nodeSteps.removed.length === 0) recordGrowth(nodes, nextNodes)
-  if (edgeSteps.removed.length === 0) recordGrowth(edges, nextEdges)
-  if (nodeSteps.removed.length + edgeSteps.removed.length === 0)
-    growIndexes({ nodes, edges }, { nodes: nextNodes, edges: nextEdges })
+  recordSteps(nodes, nextNodes, nodeSteps.removed)
+  recordSteps(edges, nextEdges, edgeSteps.removed)
+  const [old, next] = [
+    { nodes, edges },
+    { nodes: nextNodes, edges: nextEdges }
+  ]
+  if (isGrown) growIndexes(old, next)
+  else shrinkIndexes(old, next, nodeSteps.removed, edgeSteps.removed)
   // New names of nodes go in front of those of edges, which then move.
-  const isAppended =
-    nextLabels.length > labels.length &&
-    labels.every((label, place) => label === nextLabels[place])
-  if (isAppended) recordGrowth(labels, nextLabels)
+  if (nodeLabels === labels.length || newNodeLabels.length === 0)
+    recordSteps(labels, nextLabels, removedLabels)
   return {
     records: { nodes: nextNodes, edges: nextEdges, labels: nextLabels },
     items: { nodes: nodeSteps.items, edges: edgeSteps.items }
   }
+}
+
+function recordSteps<T extends object>(
+  before: readonly T[],
+  after: readonly T[],
+  removed: readonly number[]
+): void {
+  if (removed.length > 0) recordRemoval(before, after, removed)
+  else if (after.length > before.length) recordGrowth(before, after)
 }
 
 interface Steps<Item> {
@@ -124,9 +149,14 @@ function findSteps<Item extends { readonly key: string }>(
   let kept = 0
   for (let place = 0; place < before.length; place++) {
     const item = before[place]
+    const next = kept < after.length ? after[kept] : undefined
+    if (item === next) {
+      kept++
+      continue
+    }
     const { key } = item
-    if (kept < after.length && after[kept].key === key) {
-      if (!isSame(item, after[kept])) items[kept] = item
+    if (next?.key === key) {
+      if (!isSame(item, next)) items[kept] = item
       kept++
     } else {
       removed.push(place)

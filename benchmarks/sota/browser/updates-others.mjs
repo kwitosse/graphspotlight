@@ -23,8 +23,15 @@ export function throughProps({ nodes, edges }, show) {
       nodes[place] = { ...nodes[place], data }
       show({ nodes, edges })
     },
-    add(newNodes, newEdges) {
-      nodes = [...nodes, ...newNodes]
+    /** The oldest nodes go, as in a graph that shows the last minutes. */
+    replace(amount, newNodes, newEdges) {
+      if (amount > 0) {
+        const gone = new Set(nodes.slice(0, amount).map(({ id }) => id))
+        edges = edges.filter(
+          ({ source, target }) => !gone.has(source) && !gone.has(target)
+        )
+      }
+      nodes = [...nodes.slice(amount), ...newNodes]
       edges = [...edges, ...newEdges]
       show({ nodes, edges })
     }
@@ -89,7 +96,7 @@ async function reactFlow(graph) {
   return {
     setData: (place, data) =>
       app.setData(place, { ...data, label: graph.nodes[place].label }),
-    add: (nodes, edges) => app.add(nodes.map(toNode), edges.map(toEdge))
+    add: (nodes, edges) => app.replace(0, nodes.map(toNode), edges.map(toEdge))
   }
 }
 

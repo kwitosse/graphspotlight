@@ -23,7 +23,10 @@ import {
 } from '../packages/renderer/src/label-ranges.js'
 import { prepareRecords } from '../packages/renderer/src/immutable-snapshot.js'
 import { sortByWeight } from '../packages/renderer/src/label-order.js'
-import { recordGrowth } from '../packages/renderer/src/grown-records.js'
+import {
+  recordGrowth,
+  recordRemoval
+} from '../packages/renderer/src/grown-records.js'
 import { sortManyByWeight } from '../packages/renderer/src/many-label-order.js'
 import { manyLabelRanges } from '../packages/renderer/src/many-label-ranges.js'
 
@@ -497,6 +500,88 @@ describe('shortcuts for many labels', () => {
         ...start,
         labels: replaceRecords(start.labels, new Map([[7, shown[7]]]))
       }
+      expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
+    }
+  })
+
+  it.each([1, 2, 3, 4])('finds them again while nodes go, %i', (seed) => {
+    const random = generator(seed)
+    const all = graph(1200, seed)
+    let made = 0
+    const edge = (from: string, to: string) =>
+      prepareEdge({
+        id: `e${made}`,
+        key: `e${made++}`,
+        ...ends(random, 1200),
+        source: from,
+        target: to,
+        sourceKey: from,
+        targetKey: to,
+        directed: false,
+        attributes: {},
+        style: { ...DEFAULT_RENDER_THEME.edge, visible: true }
+      })
+    let nodes = frozen(all.nodes.slice(0, 500))
+    let labels = frozen(all.labels.slice(0, 500))
+    let next = 500
+    const anyKey = () => nodes[Math.floor(random() * nodes.length)].key
+    let edges = frozen(
+      Array.from({ length: 900 }, () => edge(anyKey(), anyKey()))
+    )
+    const step = <T extends object>(
+      before: readonly T[],
+      isGone: (item: T) => boolean,
+      more: readonly T[]
+    ) => {
+      const removed = [...before.keys()].filter((at) => isGone(before[at]))
+      const goneAt = new Set(removed)
+      const after = frozen([
+        ...before.filter((_, at) => !goneAt.has(at)),
+        ...more
+      ])
+      if (removed.length > 0) recordRemoval(before, after, removed)
+      else recordGrowth(before, after)
+      return after
+    }
+    for (let round = 0; round < 80; round++) {
+      const gone = new Set(
+        Array.from({ length: Math.floor(random() * 5) }, () =>
+          random() < 0.5 ? nodes[Math.floor(random() * 5)].key : anyKey()
+        )
+      )
+      const added = random() < 0.5 ? Math.floor(random() * 4) : 0
+      nodes = step(
+        nodes,
+        ({ key }) => gone.has(key),
+        all.nodes.slice(next, next + added)
+      )
+      labels = step(
+        labels,
+        ({ ownerKey }) => gone.has(ownerKey),
+        all.labels.slice(next, next + added)
+      )
+      next += added
+      edges = step(
+        edges,
+        ({ sourceKey, targetKey }) =>
+          gone.has(sourceKey) || gone.has(targetKey) || random() < 0.001,
+        Array.from({ length: added }, () => edge(anyKey(), anyKey()))
+      )
+      if (random() < 0.5) {
+        const at = Math.floor(random() * nodes.length)
+        const position = { x: random() * 400, y: random() * 400 }
+        nodes = replaceRecords(
+          nodes,
+          new Map([[at, prepareNode({ ...nodes[at], position })]])
+        )
+        labels = replaceRecords(
+          labels,
+          new Map([[at, prepareLabel({ ...labels[at], position })]])
+        )
+      }
+      // Sometimes nobody asks for a while.
+      if (random() < 0.2) continue
+      const now = { ...all, nodes, labels, edges }
       expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
     }
   })
