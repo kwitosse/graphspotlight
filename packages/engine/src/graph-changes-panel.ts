@@ -119,7 +119,7 @@ export function createChangesPanel<NodeData, EdgeData>(
     texts()[kind] ??
     { added: 'New', removed: 'Removed', changed: 'Changed' }[kind]
   const itemOf = (item: Item) => (item.after ?? item.before)!
-  const nameOf = (item: Item) => tools.itemName(itemOf(item))
+  const nameOf = (item: Item) => tools.listName(itemOf(item))
 
   function readBefore(): Snapshot | null {
     const { before } = options

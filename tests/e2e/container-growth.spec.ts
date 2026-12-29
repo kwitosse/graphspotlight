@@ -78,3 +78,33 @@ test('the canvas still fills a container that grows on its own', async ({
     .toBeCloseTo(before.container + 120, 0)
   expect((await measure(page)).container).toBe(before.container + 120)
 })
+
+test('a graph in a flexible column gets narrower with the window', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1200, height: 700 })
+  await page.goto('/vanilla/interaction/')
+  const graph = page.locator('#graph')
+  await expect(graph).toHaveAttribute('data-ready', 'true')
+  await graph.evaluate((element) => {
+    const grid = document.createElement('div')
+    grid.style.cssText =
+      'position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr'
+    const column = document.createElement('div')
+    document.body.append(grid)
+    grid.append(column, document.createElement('div'))
+    element.style.width = 'auto'
+    column.append(element)
+  })
+  const widthOf = () =>
+    graph.evaluate((element) => {
+      const canvas = element.querySelector('canvas')!
+      return [
+        element.parentElement!.getBoundingClientRect().width,
+        Math.abs(canvas.clientWidth - element.clientWidth)
+      ]
+    })
+  await expect.poll(widthOf).toEqual([600, 0])
+  await page.setViewportSize({ width: 800, height: 700 })
+  await expect.poll(widthOf).toEqual([400, 0])
+})

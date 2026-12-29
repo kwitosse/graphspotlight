@@ -985,8 +985,9 @@ export function attachGraphTable<NodeData, EdgeData>(
     bar.style.cssText =
       'display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;border-bottom:1px solid;'
     bar.style.borderColor = theme.edge.stroke
+    // Wide columns scroll. They never push the graph next to the table aside.
     grid.style.cssText =
-      'position:relative;flex:1 1 320px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:manipulation;'
+      'position:relative;flex:1 1 320px;contain:inline-size;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:manipulation;'
     head.style.cssText = `position:sticky;top:0;z-index:1;min-width:${head.style.minWidth};background:${theme.backgroundColor};`
     body.style.position = 'relative'
     empty.style.cssText = 'padding:12px;'

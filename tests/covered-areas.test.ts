@@ -6,7 +6,7 @@ import {
   type GraphEngine,
   type GraphEngineFitOptions
 } from '@graphspotlight/engine'
-import { keepFitsClearOf } from '@graphspotlight/engine/internal'
+import { keepFitsClearOf, placePanel } from '@graphspotlight/engine/internal'
 import { createViewport, worldToScreen } from '@graphspotlight/renderer'
 
 const size = { width: 800, height: 400 }
@@ -238,5 +238,102 @@ describe('elements above the graph', () => {
     keepFitsClearOf(engine, () => element)
     engine.fitToView(fit)
     expect(covered(engine)).toEqual([])
+  })
+
+  it('finds room when space for one element moves nodes under another', () => {
+    const engine = engineWith(grid)
+    const bar = { left: 300, top: 0, width: 200, height: 60 }
+    const areas = [minimap, bar, { left: 0, top: 0, width: 90, height: 60 }]
+    for (const area of areas) {
+      const element = elementAt(area)
+      keepFitsClearOf(engine, () => element)
+    }
+    engine.fitToView(fit)
+    for (const area of areas) expect(covered(engine, area)).toEqual([])
+  })
+
+  it('covers a node rather than making the graph tiny', () => {
+    const engine = engineWith(grid)
+    const { zoom } = engine.fitToView(fit)
+    const element = elementAt({ left: 0, top: 0, width: 800, height: 230 })
+    keepFitsClearOf(engine, () => element)
+    expect(engine.fitToView(fit).zoom).toBe(zoom)
+  })
+})
+
+describe('fitToView without options', () => {
+  it('shows whole nodes like the fit of a layout', () => {
+    const engine = engineWith(grid)
+    const plain = engine.fitToView()
+    expect(plain).toEqual(engine.fitToView(fit))
+    const top = worldToScreen(plain, { x: 0, y: 0 }).y - 16 * plain.zoom
+    expect(top).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('panels in a corner', () => {
+  /** A panel whose place follows the length that the stack sets. */
+  function panelIn(frame: HTMLElement, width: number, height: number) {
+    const panel = elementAt({ left: 0, top: 0, width: 0, height: 0 })
+    const shift = () =>
+      parseFloat(panel.style.getPropertyValue('--graphspotlight-shift')) || 0
+    const values = {
+      offsetParent: () => frame,
+      offsetTop: () => 12 + shift(),
+      offsetLeft: () => 12,
+      offsetWidth: () => width,
+      offsetHeight: () => height
+    }
+    for (const [name, get] of Object.entries(values))
+      Object.defineProperty(panel, name, { get, configurable: true })
+    vi.spyOn(panel, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(12, 12 + shift(), width, height)
+    )
+    frame.append(panel)
+    return { panel, shift }
+  }
+  function frameOf(height: number) {
+    const frame = document.createElement('div')
+    Object.defineProperty(frame, 'clientHeight', { value: height })
+    return frame
+  }
+
+  it('places them below each other in the order of the document', () => {
+    const frame = frameOf(400)
+    const [first, second, third] = [30, 50, 40].map((height) =>
+      panelIn(frame, 200, height)
+    )
+    const at = () => 'top' as const
+    placePanel(third!.panel, at, null)
+    const leave = placePanel(first!.panel, at, null)
+    placePanel(second!.panel, at, null)
+    expect([first, second, third].map((item) => item!.shift())).toEqual([
+      0, 38, 96
+    ])
+    leave()
+    expect([second, third].map((item) => item!.shift())).toEqual([0, 58])
+  })
+
+  it('leaves a panel in place that would not fit below', () => {
+    const frame = frameOf(200)
+    const [first, second] = [panelIn(frame, 200, 150), panelIn(frame, 200, 90)]
+    for (const { panel } of [first, second])
+      placePanel(panel, () => 'top', null)
+    expect(second.shift()).toBe(0)
+  })
+
+  it('moves a fitted graph out from under them once', async () => {
+    const engine = engineWith(grid)
+    engine.fitToView(fit)
+    const { panel } = panelIn(frameOf(400), 150, 60)
+    const area = { left: 12, top: 12, width: 150, height: 60 }
+    expect(covered(engine, area)).toEqual([0])
+    const leave = placePanel(panel, () => 'top', engine)
+    engine.render()
+    await Promise.resolve()
+    expect(covered(engine, area)).toEqual([])
+    leave()
+    engine.fitToView(fit)
+    expect(covered(engine, area)).toEqual([0])
   })
 })

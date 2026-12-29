@@ -17,7 +17,7 @@ import {
 } from '@graphspotlight/layer-minimap'
 
 import { graphHosts, injectGraphEngine } from './host.js'
-import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
+import { PANEL_STYLES, stackHost, type GraphPanelPosition } from './panel.js'
 
 /**
  * A small overview with the visible area. People drag in it to move the
@@ -58,6 +58,7 @@ export class GraphMinimapComponent {
   private readonly plugin = signal<MinimapPlugin | null>(null)
 
   constructor() {
+    stackHost(this.position)
     effect((onCleanup) => {
       const engine = this.source()
       const container = this.container().nativeElement

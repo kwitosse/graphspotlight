@@ -29,6 +29,25 @@ workspace builds. See [project status](docs/project-status.md) and
 - Dense graphs with long names are larger in a small view. The fit no longer leaves
   room for names beside the outer nodes when that would shrink the graph by more
   than a quarter.
+- Panels in the same corner stand below each other instead of on top of each other, in
+  the order in which you write them. The first picture and every fit keep nodes out
+  from under all panels, not only the minimap. When that would make the graph much
+  smaller, it stays as it was.
+- `fitToView()` without options shows whole nodes with their names, like the automatic
+  layout. Until now, it only looked at the centers of the nodes and cut off those at
+  the border. Pass options such as `{ padding: 0 }` to keep the old fit.
+- A graph in a flexible column, such as `1fr`, gets narrower again with the window.
+  Until now, it could only grow. `GraphTable` and `GraphEventTimeline` no longer push
+  the graph next to them aside.
+- On MapLibre, the graph also shows on a map that repeats the world, which is the
+  default of MapLibre. Until now, it stayed invisible without `worldPolicy` or
+  `renderWorldCopies: false`. When a map cannot show the graph, for example because it
+  is tilted, the console says why.
+- Lists of changes, notes and answers name both ends of an edge that has a name:
+  `Orders → Ledger (HTTP)` instead of `HTTP`.
+- Vue: the slots for own nodes and edges have types that fit the guide, so `vue-tsc`
+  accepts its examples. React, Vue, Svelte and Angular also export the type
+  `GraphEngine`.
 
 **New**
 

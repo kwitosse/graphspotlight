@@ -108,11 +108,16 @@ export function createGeoAdapter<
       >['presentationLimits']
     ),
     geoLayers = layerConfig(config.geoLayerIds as readonly string[] | undefined)
-  const configuredWorldPolicy =
-    config.worldPolicy === undefined ? 'single' : config.worldPolicy
-  if (configuredWorldPolicy !== 'single' && configuredWorldPolicy !== 'nearest')
+  const configuredWorldPolicy = config.worldPolicy as
+    'single' | 'nearest' | undefined
+  if (
+    configuredWorldPolicy !== undefined &&
+    configuredWorldPolicy !== 'single' &&
+    configuredWorldPolicy !== 'nearest'
+  )
     throw new GeoAdapterError('options', 'Invalid geographic world policy.')
-  const worldPolicy: 'single' | 'nearest' = configuredWorldPolicy
+  // Without the option, `attach` takes what the map does.
+  let worldPolicy: 'single' | 'nearest' = configuredWorldPolicy ?? 'single'
   let clustering: ClusterConfig | null = clusterConfig(
       config.clustering as MapLibreAdapterOptions<N, E, T>['clustering']
     ),
@@ -404,7 +409,17 @@ export function createGeoAdapter<
   }
   const suspended = (why: string) => {
     hide()
+    const isNew = status !== 'suspended' || reason !== why
     setState('suspended', why)
+    if (!isNew) return
+    // A map that is just being resized or tilted back needs no advice.
+    setTimeout(() => {
+      if (status !== 'suspended' || reason !== why) return
+      import('./suspend-warning.js').then(
+        ({ warnSuspended }) => warnSuspended(why),
+        () => {}
+      )
+    }, 1000)
   }
   const current = () => {
     if (
@@ -1435,6 +1450,9 @@ export function createGeoAdapter<
       }
       if (versionMismatch(host))
         throw new GeoAdapterError('unsupported', 'map-version')
+      worldPolicy =
+        configuredWorldPolicy ??
+        (host.getRenderWorldCopies() ? 'nearest' : 'single')
       const attempt = ++attachAttempt
       attaching = true
       engine = owner

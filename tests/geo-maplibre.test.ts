@@ -1318,6 +1318,33 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState()).toMatchObject({ status: 'ready', reason: 'ready' })
     f.close()
   })
+  it.each([true, false])(
+    'follows a map that repeats the world or not: %s',
+    (copies) => {
+      const f = fixture({ attach: false })
+      f.map.copies = copies
+      f.geo.attach(f.engine, f.map)
+      f.map.emit('render')
+      expect(f.geo.getState()).toMatchObject({ status: 'ready' })
+      f.close()
+    }
+  )
+  it('says in the console why the graph stays hidden', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const f = fixture()
+    f.map.pitch = 20
+    f.map.emit('move')
+    f.map.emit('render')
+    await vi.waitFor(
+      () =>
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining('the map is tilted')
+        ),
+      { timeout: 4000 }
+    )
+    f.close()
+    warn.mockRestore()
+  })
   it('draws on a style that declares no projection', () => {
     const f = fixture({ loaded: false })
     f.map.getProjection = () => undefined as never

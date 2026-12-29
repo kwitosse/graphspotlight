@@ -30,7 +30,7 @@ export function editGroupName<N, E>(
   const field = create(surface.ownerDocument, 'input')
   field.value = before
   field.setAttribute('aria-label', label)
-  field.style.cssText = `${PANEL_STYLE}position:absolute;z-index:103;width:${WIDTH}px;height:${rowHeight() + 2}px;margin:0;padding:0 8px;visibility:hidden;font-size:${rowHeight() > 40 ? 16 : 13}px;`
+  field.style.cssText = `${PANEL_STYLE}position:absolute;z-index:200;width:${WIDTH}px;height:${rowHeight() + 2}px;margin:0;padding:0 8px;visibility:hidden;font-size:${rowHeight() > 40 ? 16 : 13}px;`
   paintPanel(field, engine.getTheme())
 
   /** A new group appears a moment later, and then moves to its place. */

@@ -972,8 +972,11 @@ export class GraphEngine<
     return zoomToRectangle(this.state, rectangle, options)
   }
 
-  /** Frame the current scene; see {@link GraphEngineFitOptions}. */
-  fitToView(options: GraphEngineFitOptions = {}): ViewportState {
+  /**
+   * Brings the whole graph into view. Without options, it fits whole nodes and
+   * their names with a small margin, at most at zoom 1.25, as after a layout.
+   */
+  fitToView(options?: GraphEngineFitOptions): ViewportState {
     return fitToView(this.state, options)
   }
 

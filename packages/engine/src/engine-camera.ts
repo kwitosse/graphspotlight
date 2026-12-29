@@ -212,7 +212,10 @@ export function zoomToRectangle<NodeData, EdgeData>(
 
 export function fitToView<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  options: GraphEngineFitOptions = {}
+  options = resolveLayoutFit(
+    true,
+    Math.min(runtime.viewport.width, runtime.viewport.height)
+  )
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)

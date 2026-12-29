@@ -13,7 +13,7 @@ import {
   create,
   edgeItem,
   graphSurface,
-  itemName,
+  listName,
   keepAttributes,
   moveCamera,
   nodeName,
@@ -486,7 +486,7 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
           name:
             type === 'node'
               ? nodeName(item as GraphNode)
-              : itemName(edgeItem(item as GraphEdge<EdgeData>, graph)),
+              : listName(edgeItem(item as GraphEdge<EdgeData>, graph)),
           value: format(valueOf(item.key)),
           type,
           ids: [item.id]
