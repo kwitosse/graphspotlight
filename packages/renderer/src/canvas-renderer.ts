@@ -49,6 +49,7 @@ import type { CameraScene } from './camera-scene.js'
 import {
   CARD_LAYER,
   largeGraphTools,
+  MAX_VECTOR_EDGES,
   MIN_CARD_ITEMS,
   MIN_PICTURE_ITEMS,
   MIN_PICTURE_LABELS,
@@ -80,7 +81,11 @@ import {
   freezeRenderSnapshot,
   isPreparedRenderSnapshot
 } from './immutable-snapshot.js'
-import type { CanvasViewportRaster } from './viewport-raster.js'
+import type {
+  CanvasViewportRaster,
+  PaintPicture,
+  PicturePart
+} from './viewport-raster.js'
 import {
   createSpatialScene,
   MIN_NODE_HIT_SIZE,
@@ -142,14 +147,6 @@ import {
 const LABEL_WORK = 2
 type LabelLayouts = ReturnType<typeof resolveRenderLabelLayouts>
 const NO_LABELS: LabelLayouts = { labels: [], placementReport: null }
-
-/** One of several steps that paint a picture, as shares of its work. */
-interface PaintPart {
-  from: number
-  to: number
-  /** Resolved by the first part that needs them. */
-  labels: LabelLayouts | null
-}
 
 const NO_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
 const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
@@ -258,6 +255,8 @@ export class SlimCanvasGraphRenderer<
   private drawings = 0
   private viewportRaster: CanvasViewportRaster | undefined
   private readonly interactionFade: InteractionFade
+  /** The last one with nothing under the pointer. */
+  private calmSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   /** What the canvas shows, or fades to, until the next paint or resize. */
   private shownSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   /** Something besides the snapshot changed, such as a loaded image. */
@@ -510,7 +509,7 @@ export class SlimCanvasGraphRenderer<
   unmount(): void {
     this.cancelLabelRetry()
     this.interactionFade.clear()
-    this.shownSnapshot = null
+    this.shownSnapshot = this.calmSnapshot = null
     this.retryingLabels = false
     this.viewportRaster?.clear()
     this.invalidationVersion++
@@ -619,6 +618,9 @@ export class SlimCanvasGraphRenderer<
     this.assertActive()
     const capability = this.frame
     this.lastSnapshot = snapshot
+    const { hoveredNodeId, hoveredEdgeId } = snapshot.interaction
+    if (hoveredNodeId === null && hoveredEdgeId === null)
+      this.calmSnapshot = snapshot
     const kept = this.lastNativePaint
     if (
       kept?.visuals &&
@@ -630,6 +632,7 @@ export class SlimCanvasGraphRenderer<
       !this.edgeFlow &&
       !this.styleTransitions &&
       !kept.visuals.moving.length &&
+      this.interactionNodeStroke === undefined &&
       !this.visuals.drawsEdges() &&
       !this.layers.hasEnabledLayers('canvas') &&
       largeGraphTools()?.onlyCardContentsChanged(
@@ -652,7 +655,7 @@ export class SlimCanvasGraphRenderer<
       this.applyCanvasSize(ratio)
     const context = this.context,
       surface = this.canvas
-    this.interactionFade.capture(surface, this.shownSnapshot, snapshot)
+    this.interactionFade.prepare(surface, this.shownSnapshot, snapshot)
     const shown = this.shownSnapshot
     this.shownSnapshot = null
     // Own drawings always offer a clock. Whether one moves shows after painting.
@@ -673,30 +676,91 @@ export class SlimCanvasGraphRenderer<
       const raster = (this.viewportRaster ??=
         largeGraphTools()?.createViewportRaster())
       if (raster) raster.backdrop = this.backdrop
-      const repaint = () => this.invalidateLayers()
+      const hasCards = this.layers.isEnabled(CARD_LAYER)
+      const repaint = () => {
+        const { repaintAll } = this
+        this.invalidateLayers()
+        // Nothing changed, so the picture can wait for the next move.
+        this.repaintAll = repaintAll
+      }
+      const paintPicture: PaintPicture = (
+        target,
+        viewport,
+        pixels,
+        shown = snapshot,
+        part
+      ) => {
+        const wide = (part?.snapshot ??
+          freezeRenderSnapshot({
+            ...(shown as typeof snapshot),
+            viewport
+          })) as typeof snapshot
+        if (part) part.snapshot = wide
+        this.paintSnapshot(target, wide, {
+          ratio: pixels,
+          metrics,
+          moveEdges: true,
+          part
+        })
+      }
+      const isSame = (before: RenderSnapshot, after: RenderSnapshot) =>
+        largeGraphTools()!.drawsTheSame(
+          before as typeof snapshot,
+          after as typeof snapshot,
+          drawn.visuals,
+          true
+        )
+      const vectors = () =>
+        hasCards &&
+        !this.backdrop &&
+        snapshot.edges.length <= MAX_VECTOR_EDGES &&
+        !this.visuals.drawsEdges() &&
+        onlyCards(drawn.visuals)
+      // The canvas chooses the names for the page alone.
+      if (raster)
+        raster.top = {
+          calm: this.calmSnapshot,
+          paint: (target, before, viewport) =>
+            this.paintCoveringEdges(
+              target,
+              before as typeof snapshot,
+              freezeRenderSnapshot({ ...snapshot, viewport }),
+              drawn.visuals
+            )
+        }
+      const canHold = () => !largeGraphTools()!.hasNames(snapshot.labels)
+      const held = this.repaintAll ? null : (raster?.shown ?? null)
       if (
-        this.layers.isEnabled(CARD_LAYER) || drawn.wantsMargin
+        held &&
+        vectors() &&
+        canHold() &&
+        raster!.hold(
+          snapshot,
+          paintPicture,
+          isSame,
+          this.interactionFade.fades(surface, held, snapshot)
+            ? this.interactionFade.durationMs
+            : 0
+        )
+      ) {
+        this.layers.drawHtml(snapshot)
+        return
+      }
+      if (
+        hasCards || drawn.wantsMargin
           ? raster?.move(
               surface,
-              drawn.snapshot,
+              raster.shown ?? drawn.snapshot,
               snapshot,
               ratio,
-              (viewport) => {
-                const wide = freezeRenderSnapshot({ ...snapshot, viewport })
-                const part: PaintPart = { from: 0, to: 1, labels: null }
-                return (target, from, to) => {
-                  part.from = from
-                  part.to = to
-                  this.paintSnapshot(target, wide, {
-                    ratio,
-                    metrics,
-                    moveEdges: true,
-                    part
-                  })
-                }
-              },
+              paintPicture,
               repaint,
-              drawn.wantsMargin
+              {
+                optional: drawn.wantsMargin,
+                ...(hasCards && { isSame }),
+                vectors,
+                canHold
+              }
             )
           : raster?.preview(
               surface,
@@ -712,7 +776,8 @@ export class SlimCanvasGraphRenderer<
       }
     }
 
-    this.viewportRaster?.clear()
+    if (this.repaintAll) this.viewportRaster?.clear()
+    else this.viewportRaster?.rest()
     const last = this.lastNativePaint
     const before =
       shown !== null && shown === last?.snapshot && !this.repaintAll
@@ -736,7 +801,9 @@ export class SlimCanvasGraphRenderer<
         live: true,
         frame,
         metrics,
-        before
+        before,
+        beforePaint: (area) =>
+          this.interactionFade.keep(surface, context, area?.region ?? null)
       })
     } catch (error) {
       if (painting) {
@@ -852,7 +919,9 @@ export class SlimCanvasGraphRenderer<
       /** Whether the edges of an earlier camera are good enough. */
       moveEdges?: boolean
       /** Paints only this part, on top of the parts before. */
-      part?: PaintPart
+      part?: PicturePart
+      /** Called while the page still shows its last paint. */
+      beforePaint?: (area: RepaintArea | null) => void
       frame?: GraphRenderFrame
       styleSample?: StylePaintSample | null
       /** What the canvas shows, if all of it can stay that does not change. */
@@ -956,6 +1025,7 @@ export class SlimCanvasGraphRenderer<
         !area?.addLabels(options.before!.labels, earlyLabels.labels)
       )
         area = null
+      options.beforePaint?.(area)
       if (area) context = area.open(page)
       context.setTransform(
         options.ratio,
@@ -1054,6 +1124,7 @@ export class SlimCanvasGraphRenderer<
           arrows,
           strokeWidthOf,
           area,
+          undefined,
           part && isDue
         )
       else
@@ -1096,8 +1167,9 @@ export class SlimCanvasGraphRenderer<
       native.nodes.forEach((node, index) => {
         if (!isDue(edgeCount + index)) return
         if (
-          scene !== null &&
-          !inViewport(scene.nodeBounds[index], width, height)
+          (scene !== null &&
+            !inViewport(scene.nodeBounds[index], width, height)) ||
+          (isCardNode(visuals, node.key) && !hasNodeDecorations(node.style))
         )
           return
         const center = project(node.position)
@@ -1165,6 +1237,31 @@ export class SlimCanvasGraphRenderer<
     } finally {
       page.restore()
     }
+  }
+
+  private paintCoveringEdges(
+    context: CanvasRenderingContext2D,
+    before: RenderSnapshot<NodeData, EdgeData>,
+    after: RenderSnapshot<NodeData, EdgeData>,
+    visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
+  ): void {
+    const tools = largeGraphTools()!
+    const strokeWidthOf = (width: number) =>
+      this.nativeStrokeWidth(width, after.viewport.zoom)
+    const places = tools.coveringEdges(before, after, visuals)
+    const moved = places && this.cameraScene?.move(after, strokeWidthOf)
+    if (!moved) throw new Error('This change needs a new picture.')
+    const painter = new CanvasItemPainter(context)
+    tools.drawMovedEdges(
+      painter,
+      after,
+      moved,
+      after.displayDetail?.arrows ?? true,
+      strokeWidthOf,
+      null,
+      places
+    )
+    painter.end()
   }
 
   getLabelPlacements(): LabelPlacementReport | null {
@@ -2159,6 +2256,15 @@ export class SlimCanvasGraphRenderer<
     }
   }
 }
+
+const isCardNode = <N, E>(
+  visuals: ResolvedCanvasVisuals<N, E> | null,
+  key: string
+) => largeGraphTools()?.isCard(visuals, key) === true
+
+const onlyCards = <N, E>(visuals: ResolvedCanvasVisuals<N, E> | null) =>
+  visuals !== null &&
+  [...visuals.nodes.keys()].every((key) => isCardNode(visuals, key))
 
 function createImageNodeFilter<NodeData>() {
   return createRecordFilter<RenderNode<NodeData>>(

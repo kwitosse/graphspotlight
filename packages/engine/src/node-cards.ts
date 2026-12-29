@@ -86,9 +86,21 @@ export interface NodeContentStore<NodeData> {
 const MOUNT_ALL_UP_TO = 200
 const OVERSCAN = 200
 const STEP_DELAY_MS = 32
+/** Longer than a frame of a slow computer. */
+const MOVE_REST_MS = 100
+/** After the last step of a pan. */
+const LAYER_REST_MS = 200
 /** Large components come one by one, so that the page still answers. */
 const AHEAD_BUDGET_MS = 8
 const AHEAD_STEP = 16
+
+const nearTo =
+  ({ zoom, center, width, height }: GraphLayerContext['viewport']) =>
+  ({ position, size }: RenderNode): boolean =>
+    Math.abs(position.x - center.x) * zoom <
+      width / 2 + OVERSCAN + (size.width / 2) * zoom &&
+    Math.abs(position.y - center.y) * zoom <
+      height / 2 + OVERSCAN + (size.height / 2) * zoom
 
 export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   let cards: readonly Card<NodeData>[] = []
@@ -121,6 +133,74 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   let nextStep: ReturnType<typeof setTimeout> | undefined
   let aheadStep = AHEAD_STEP
 
+  let lastView: GraphLayerContext<NodeData, unknown>['viewport'] | null = null
+  let endOfMove: ReturnType<typeof setTimeout> | undefined
+  /**
+   * In a pan, the browser only has to move a layer of its own. Text in it would
+   * stay blurred in a zoom, and at rest it would only take memory.
+   */
+  const keepLayer = (view: typeof lastView) => {
+    const isPan =
+      view !== null &&
+      lastView !== null &&
+      view.zoom === lastView.zoom &&
+      (view.center.x !== lastView.center.x ||
+        view.center.y !== lastView.center.y)
+    lastView = view ?? lastView
+    if (view === null) return
+    clearTimeout(endOfMove)
+    const layer = isPan ? 'transform' : ''
+    if (element && element.style.willChange !== layer)
+      element.style.willChange = layer
+    if (isPan) endOfMove = setTimeout(() => keepLayer(lastView), LAYER_REST_MS)
+  }
+
+  /** What the cards show, and the nodes that need one when they come into view. */
+  let shown: {
+    readonly snapshot: GraphLayerContext<NodeData, unknown>['snapshot']
+    readonly missing: readonly RenderNode<NodeData>[]
+  } | null = null
+
+  /**
+   * Most frames of a move bring no new card. Then nothing has to look at all
+   * nodes, and the steps that wait for a rest wait for the next one.
+   */
+  const onlyMoved = (context: GraphLayerContext<NodeData, unknown>) => {
+    const { snapshot, viewport } = context
+    const last = shown?.snapshot
+    if (
+      !last ||
+      last.nodes !== snapshot.nodes ||
+      last.interaction !== snapshot.interaction ||
+      (last.viewport.zoom === viewport.zoom &&
+        last.viewport.center.x === viewport.center.x &&
+        last.viewport.center.y === viewport.center.y) ||
+      last.viewport.width !== viewport.width ||
+      last.viewport.height !== viewport.height ||
+      shown!.missing.some(nearTo(viewport))
+    )
+      return false
+    planStep(context, MOVE_REST_MS)
+    return true
+  }
+
+  const planStep = (
+    context: GraphLayerContext<NodeData, unknown>,
+    delay: number
+  ) => {
+    nextStep = setTimeout(() => {
+      const start = performance.now()
+      update(context, true)
+      // The framework has written the cards by then.
+      queueMicrotask(() => {
+        aheadStep =
+          performance.now() - start > AHEAD_BUDGET_MS
+            ? Math.max(1, aheadStep >> 1)
+            : Math.min(AHEAD_STEP, aheadStep * 2)
+      })
+    }, delay)
+  }
+
   const update = (
     context: GraphLayerContext<NodeData, unknown>,
     isResting = false
@@ -128,15 +208,13 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     const { snapshot, viewport } = context
     clearTimeout(nextStep)
     const { zoom, center, width, height } = viewport
+    keepLayer(isResting ? null : viewport)
     transform = `matrix(${zoom},0,0,${zoom},${width / 2 - center.x * zoom},${height / 2 - center.y * zoom})`
     if (element) element.style.transform = transform
+    if (!isResting && onlyMoved(context)) return
     const { interaction } = snapshot
     const selected = new Set(interaction.selectedNodeIds.map(String))
-    const near = (node: RenderNode<NodeData>) =>
-      Math.abs(node.position.x - center.x) * zoom <
-        width / 2 + OVERSCAN + (node.size.width / 2) * zoom &&
-      Math.abs(node.position.y - center.y) * zoom <
-        height / 2 + OVERSCAN + (node.size.height / 2) * zoom
+    const near = nearTo(viewport)
     const own = snapshot.nodes.filter(
       (node) => node.style.visible && !isGroupViewNode(node.key)
     )
@@ -162,18 +240,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     shownNodes = snapshot.nodes
     // The next frame of a movement comes before that. At rest, only the cards
     // are missing, so the canvas needs no paint.
-    if (step && !step.isDone)
-      nextStep = setTimeout(() => {
-        const start = performance.now()
-        update(context, true)
-        // The framework has written the cards by then.
-        queueMicrotask(() => {
-          aheadStep =
-            performance.now() - start > AHEAD_BUDGET_MS
-              ? Math.max(1, aheadStep >> 1)
-              : Math.min(AHEAD_STEP, aheadStep * 2)
-        })
-      }, STEP_DELAY_MS)
+    if (step && !step.isDone) planStep(context, STEP_DELAY_MS)
+    const hidden = new Set<RenderNode<NodeData>>()
     publish(
       (step?.shown ?? wanted).map((node) => {
         const next: Card<NodeData> = {
@@ -198,8 +266,10 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
           old &&
           !isWanted.has(node) &&
           (old.x !== next.x || old.y !== next.y)
-        )
+        ) {
           Object.assign(next, { x: old.x, y: old.y, placed: false })
+          hidden.add(node)
+        }
         return old &&
           (Object.keys(next) as (keyof typeof next)[]).every(
             (name) => old[name] === next[name]
@@ -208,6 +278,11 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
           : next
       })
     )
+    const mounted = new Set(step?.shown ?? wanted)
+    shown = {
+      snapshot,
+      missing: own.filter((node) => !mounted.has(node) || hidden.has(node))
+    }
   }
 
   return {
@@ -314,6 +389,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       return () => {
         keptMeasurements.delete(nextEngine)
         clearTimeout(nextStep)
+        clearTimeout(endOfMove)
         handle.dispose()
         if (engine !== nextEngine) return
         engine = null

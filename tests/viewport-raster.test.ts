@@ -10,7 +10,7 @@ import {
 } from '@graphspotlight/renderer'
 import {
   CanvasViewportRaster,
-  type PaintPicture
+  type PicturePart
 } from '../packages/renderer/src/viewport-raster.js'
 
 function fixture(count = 50_000) {
@@ -129,7 +129,8 @@ describe('dense Canvas viewport preview', () => {
 describe('a picture that moves with the elements of an app', () => {
   const setup = () => {
     vi.useFakeTimers()
-    const element = () => ({
+    const element = (tag: string) => ({
+      isFrame: tag === 'div',
       style: {} as Record<string, string>,
       width: 0,
       height: 0,
@@ -149,8 +150,8 @@ describe('a picture that moves with the elements of an app', () => {
       height: 200,
       style: {} as Record<string, string>,
       ownerDocument: {
-        createElement: () => {
-          made.push(element())
+        createElement: (tag: string) => {
+          made.push(element(tag))
           return made.at(-1)
         }
       },
@@ -165,20 +166,32 @@ describe('a picture that moves with the elements of an app', () => {
       unknown,
       { viewport: ViewportState; done: number; steps: number }
     >()
-    const paint = vi.fn((viewport: ViewportState) => {
-      const picture = { viewport, done: 0, steps: 0 }
-      return ({ canvas }: { canvas: unknown }, from: number, to: number) => {
+    let starts = 0
+    const paint = vi.fn(
+      (
+        { canvas }: CanvasRenderingContext2D,
+        viewport: ViewportState,
+        _ratio: number,
+        _calm?: RenderSnapshot,
+        part?: PicturePart
+      ) => {
+        const { from, to } = part!
+        if (from === 0) starts++
+        const picture =
+          from === 0 ? { viewport, done: 0, steps: 0 } : pictures.get(canvas)!
         expect(from).toBe(picture.done)
         expect(to).toBeGreaterThan(from)
         picture.done = to
         picture.steps++
         pictures.set(canvas, picture)
       }
-    })
+    )
+    const started = () => starts
     /** What the page shows: a complete picture, and where it is. */
     const shown = () => {
       const visible = made.filter(
-        (canvas) => canvas.style.maxWidth && canvas.style.opacity === ''
+        ({ isFrame, style }) =>
+          !isFrame && style.opacity === '' && style.display !== 'none'
       )
       expect(visible).toHaveLength(1)
       const picture = pictures.get(visible[0])!
@@ -214,17 +227,27 @@ describe('a picture that moves with the elements of an app', () => {
         snapshot,
         { ...snapshot, viewport },
         2,
-        paint as unknown as PaintPicture,
+        paint,
         repaint,
-        optional
+        { optional }
       )
       return { moved, viewport }
     }
-    return { surface, made, raster, paint, repaint, move, shown, expectRight }
+    return {
+      surface,
+      frame: () => made.find((part) => part.isFrame)!,
+      picture: () => made.find((part) => !part.isFrame)!,
+      raster,
+      started,
+      repaint,
+      move,
+      shown,
+      expectRight
+    }
   }
 
   it('puts every point where the camera shows it', () => {
-    const { paint, move, expectRight } = setup()
+    const { started, move, expectRight } = setup()
     for (const [x, y, zoom] of [
       [3.3, 1.7, 1],
       [8.4, -4.9, 1],
@@ -236,7 +259,7 @@ describe('a picture that moves with the elements of an app', () => {
       expectRight(viewport)
     }
     // Only the jump at the end leaves the first picture.
-    expect(paint).toHaveBeenCalledTimes(2)
+    expect(started()).toBe(2)
   })
 
   it.each([
@@ -244,17 +267,16 @@ describe('a picture that moves with the elements of an app', () => {
     ['zooming out', (n: number) => [0, 0, 1.012 ** -n]],
     ['panning', (n: number) => [n * 1.5, n * -0.4, 1]]
   ])('paints the next picture in small parts while %s', (_, camera) => {
-    const { paint, move, shown, expectRight } = setup()
+    const { started, move, shown, expectRight } = setup()
     for (let frame = 1; frame < 150; frame++) {
       const [x, y, zoom] = camera(frame)
       const { moved, viewport } = move(x, y, zoom)
       expect(moved).toBe(true)
       expectRight(viewport)
       // All but the first, which nothing announced.
-      if (paint.mock.calls.length > 2)
-        expect(shown().steps).toBeGreaterThanOrEqual(6)
+      if (started() > 2) expect(shown().steps).toBeGreaterThanOrEqual(6)
     }
-    expect(paint.mock.calls.length).toBeGreaterThan(3)
+    expect(started()).toBeGreaterThan(3)
   })
 
   it('stays right when the camera turns around or jumps', () => {
@@ -271,7 +293,7 @@ describe('a picture that moves with the elements of an app', () => {
   })
 
   it('gives way to an exact picture at rest', () => {
-    const { surface, made, raster, repaint, move } = setup()
+    const { surface, frame, picture, raster, repaint, move } = setup()
     move(5, 0, 1)
     expect(surface.style.opacity).toBe('0')
     vi.advanceTimersByTime(100)
@@ -283,11 +305,11 @@ describe('a picture that moves with the elements of an app', () => {
     expect(move(9, 0, 1).moved).toBe(false)
     raster.clear()
     expect(surface.style.opacity).toBe('')
-    expect(made[0].parentNode).toBeNull()
-    expect(made[1].width).toBe(0)
+    expect(frame().parentNode).toBeNull()
+    expect(picture().width).toBe(0)
   })
   it('paints only the page for a while when the camera leaves pictures at once', () => {
-    const { raster, paint, move: tryMove } = setup()
+    const { raster, started, move: tryMove } = setup()
     const move = (x: number) => {
       const { moved } = tryMove(x, 0, 1, true)
       // The renderer paints the page itself then.
@@ -298,10 +320,10 @@ describe('a picture that moves with the elements of an app', () => {
     // The next frame is already somewhere else.
     expect(move(400)).toBe(false)
     expect(move(410)).toBe(false)
-    expect(paint).toHaveBeenCalledTimes(1)
+    expect(started()).toBe(1)
     let frames = 0
     while (!move(410 + frames) && frames < 100) frames++
     expect(frames).toBeLessThan(40)
-    expect(paint).toHaveBeenCalledTimes(2)
+    expect(started()).toBe(2)
   })
 })
