@@ -227,6 +227,8 @@ export function mountAnnotationLedger(
 
   const showOnly = (type: GraphAnnotationAnchor['type']) => {
     layer.setFilter(({ anchor }) => anchor.type === type)
+    // The resolution is the one of the last picture.
+    engine.render()
     inspect({
       drawn: layer
         .getResolution()
