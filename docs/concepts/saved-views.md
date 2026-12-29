@@ -56,7 +56,7 @@ evaluate code from JSON or use Function/toString serialization. Unknown codec ID
 layout IDs and malformed config are errors, not instructions to guess behavior.
 Opaque callback closures are not frozen by configuration getters.
 
-Pass a note registry as `annotations` to store arrows, boxes and notes with the
+Pass a note registry as `annotations` to store drawings, arrows, boxes and notes with the
 view, see [save notes with the view](annotations.md#save-notes-with-the-view).
 
 For direct persistence use `captureSavedView`, `parseSavedView` and

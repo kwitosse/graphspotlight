@@ -11,7 +11,10 @@ import type {
 } from './layers.js'
 import { textRuler } from './canvas-tools.js'
 import { fontVersion } from './font-loads.js'
-import type { GraphSvgPrimitive } from './svg-primitives.js'
+import type {
+  GraphSvgPathCommand,
+  GraphSvgPrimitive
+} from './svg-primitives.js'
 import { resolveEdgeGeometries } from './edge-geometry.js'
 import { nodeExtent } from './node-shapes.js'
 import { parseOpaqueColor, readableInk } from './opaque-color.js'
@@ -24,7 +27,8 @@ import {
   screenToWorld,
   worldToScreen,
   type ScreenPoint,
-  type ViewportState
+  type ViewportState,
+  type WorldPoint
 } from './viewport.js'
 import {
   annotationColor,
@@ -63,7 +67,7 @@ export interface GraphAnnotationStyle {
   readonly maxLines?: number
   readonly padding?: number
   readonly direction?: 'ltr' | 'rtl'
-  /** Color of boxes and arrows without a color of their own. */
+  /** Color of shapes without a color of their own. */
   readonly shapeColor?: string
 }
 export type GraphAnnotationMeasure = (
@@ -77,10 +81,18 @@ export type GraphAnnotationStatus =
   | 'stale-source'
   | 'invalid-geometry'
   | 'offscreen'
-/** A box or an arrow in CSS pixels. */
+/** The shape of an annotation in CSS pixels. */
 export type ResolvedGraphAnnotationShape =
   | {
       readonly type: 'box'
+      readonly x: number
+      readonly y: number
+      readonly width: number
+      readonly height: number
+    }
+  /** The box around the ellipse. */
+  | {
+      readonly type: 'ellipse'
       readonly x: number
       readonly y: number
       readonly width: number
@@ -91,6 +103,28 @@ export type ResolvedGraphAnnotationShape =
       readonly from: ScreenPoint
       readonly to: ScreenPoint
     }
+  | { readonly type: 'freehand'; readonly points: readonly ScreenPoint[] }
+  | { readonly type: 'polygon'; readonly points: readonly ScreenPoint[] }
+  | {
+      readonly type: 'distance'
+      readonly from: ScreenPoint
+      readonly to: ScreenPoint
+      /** In graph units, whatever the zoom. */
+      readonly length: number
+    }
+/** What a distance on the graph measures. */
+export interface GraphAnnotationDistance {
+  /** In graph units. */
+  readonly length: number
+  /** The places in the graph. The center of a node counts. */
+  readonly from: WorldPoint
+  readonly to: WorldPoint
+  readonly annotation: GraphAnnotation
+}
+/** Turns a distance into text, for example in meters or kilometers. */
+export type GraphAnnotationDistanceFormat = (
+  distance: GraphAnnotationDistance
+) => string
 export interface ResolvedGraphAnnotation {
   readonly annotation: GraphAnnotation
   readonly status: GraphAnnotationStatus
@@ -119,6 +153,11 @@ const ARROW_LENGTH = 11
 const ARROW_HALF_WIDTH = 5
 /** Room between an arrow and the node it points at, in CSS pixels. */
 const ARROW_GAP = 4
+/** Half the length of the line across each end of a distance. */
+const DISTANCE_END = 6
+
+const formatLength: GraphAnnotationDistanceFormat = ({ length }) =>
+  String(Math.round(length * 10) / 10)
 
 function labelStyle(input: GraphAnnotationStyle = {}): ResolvedLabelStyle {
   const data = annotationRecord(
@@ -235,37 +274,135 @@ function annotationExtent(
 ) {
   const xs = [center.x - width / 2, center.x + width / 2]
   const ys = [center.y - height / 2, center.y + height / 2]
-  if (shape?.type === 'box') {
+  if (shape && 'width' in shape) {
     xs.push(shape.x, shape.x + shape.width)
     ys.push(shape.y, shape.y + shape.height)
   } else if (shape) {
-    xs.push(shape.from.x, shape.to.x)
-    ys.push(shape.from.y, shape.to.y)
+    const points = 'points' in shape ? shape.points : [shape.from, shape.to]
+    for (const { x, y } of points) {
+      xs.push(x)
+      ys.push(y)
+    }
   }
-  return {
-    left: Math.min(...xs),
-    right: Math.max(...xs),
-    top: Math.min(...ys),
-    bottom: Math.max(...ys)
-  }
+  // A long drawing has too many points for the arguments of Math.min.
+  const least = (values: readonly number[]) =>
+    values.reduce((a, b) => Math.min(a, b))
+  const most = (values: readonly number[]) =>
+    values.reduce((a, b) => Math.max(a, b))
+  return { left: least(xs), right: most(xs), top: least(ys), bottom: most(ys) }
 }
 
-/** The lines of a box or an arrow, for the Canvas and the SVG alike. */
+/**
+ * Where the text of a drawing stands: on the line, at its highest place above
+ * the middle of the whole drawing.
+ */
+function topOf(points: readonly ScreenPoint[], isClosed: boolean): ScreenPoint {
+  let left = Infinity
+  let right = -Infinity
+  for (const { x } of points) {
+    left = Math.min(left, x)
+    right = Math.max(right, x)
+  }
+  const middle = (left + right) / 2
+  let top = Infinity
+  points.forEach((to, index) => {
+    const from = points[index - 1] ?? (isClosed ? points.at(-1)! : to)
+    if (Math.min(from.x, to.x) > middle || Math.max(from.x, to.x) < middle)
+      return
+    top = Math.min(
+      top,
+      from.x === to.x
+        ? Math.min(from.y, to.y)
+        : from.y + ((to.y - from.y) * (middle - from.x)) / (to.x - from.x)
+    )
+  })
+  return { x: middle, y: top }
+}
+
+/** Smooth, although a pointer only reports points: they pull at the curve. */
+function freehandPath(
+  points: readonly ScreenPoint[]
+): readonly GraphSvgPathCommand[] {
+  const commands: GraphSvgPathCommand[] = [['M', points[0]!.x, points[0]!.y]]
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const { x, y } = points[index]!
+    const next = points[index + 1]!
+    commands.push(['Q', x, y, (x + next.x) / 2, (y + next.y) / 2])
+  }
+  const last = points.at(-1)!
+  commands.push(['L', last.x, last.y])
+  return commands
+}
+
+/** The lines of a shape, for the Canvas and the SVG alike. */
 function shapePrimitives(
   shape: ResolvedGraphAnnotationShape,
   color: string
 ): readonly GraphSvgPrimitive[] {
-  if (shape.type === 'box') {
+  const area = { fill: color, opacity: 0.08 } as const
+  const border = {
+    fill: 'none',
+    stroke: color,
+    strokeWidth: SHAPE_WIDTH,
+    strokeLineCap: 'round',
+    strokeLineJoin: 'round'
+  } as const
+  if ('width' in shape) {
     const { x, y, width, height } = shape
-    const box = { type: 'rect', x, y, width, height, rx: 6 } as const
+    if (shape.type === 'box') {
+      const box = { type: 'rect', x, y, width, height, rx: 6 } as const
+      return [
+        { ...box, ...area },
+        { ...box, fill: 'none', stroke: color, strokeWidth: SHAPE_WIDTH }
+      ]
+    }
+    const [rx, ry] = [width / 2, height / 2]
+    const ellipse = {
+      type: 'ellipse',
+      cx: x + rx,
+      cy: y + ry,
+      rx,
+      ry
+    } as const
     return [
-      { ...box, fill: color, opacity: 0.08 },
-      { ...box, fill: 'none', stroke: color, strokeWidth: SHAPE_WIDTH }
+      { ...ellipse, ...area },
+      { ...ellipse, ...border }
+    ]
+  }
+  if ('points' in shape) {
+    if (shape.type === 'freehand')
+      return [{ type: 'path', commands: freehandPath(shape.points), ...border }]
+    const polygon = {
+      type: 'polygon',
+      points: shape.points.map(({ x, y }) => [x, y] as const)
+    } as const
+    return [
+      { ...polygon, ...area },
+      { ...polygon, ...border }
     ]
   }
   const { from, to } = shape
-  const length = Math.hypot(to.x - from.x, to.y - from.y)
+  // Two ends in one place have no direction.
+  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
   const [dx, dy] = [(to.x - from.x) / length, (to.y - from.y) / length]
+  if (shape.type === 'distance') {
+    const across = ({ x, y }: ScreenPoint): GraphSvgPathCommand[] => [
+      ['M', x - dy * DISTANCE_END, y + dx * DISTANCE_END],
+      ['L', x + dy * DISTANCE_END, y - dx * DISTANCE_END]
+    ]
+    return [
+      {
+        type: 'path',
+        commands: [
+          ['M', from.x, from.y],
+          ['L', to.x, to.y],
+          ...across(from),
+          ...across(to)
+        ],
+        ...border
+      }
+    ]
+  }
   const head = Math.min(ARROW_LENGTH, length)
   const half = (ARROW_HALF_WIDTH * head) / ARROW_LENGTH
   const base = { x: to.x - dx * head, y: to.y - dy * head }
@@ -300,7 +437,9 @@ function drawShape(
   context.fillStyle = color
   context.strokeStyle = color
   context.lineWidth = SHAPE_WIDTH
+  context.lineCap = 'round'
   for (const part of shapePrimitives(shape, color)) {
+    context.lineJoin = part.strokeLineJoin ?? 'miter'
     context.beginPath()
     if (part.type === 'rect')
       context.roundRect(
@@ -310,10 +449,22 @@ function drawShape(
         part.height,
         Math.min(6, part.width / 2, part.height / 2)
       )
+    else if (part.type === 'ellipse')
+      context.ellipse(part.cx, part.cy, part.rx, part.ry, 0, 0, 2 * Math.PI)
     else if (part.type === 'line') {
-      context.lineCap = 'round'
       context.moveTo(part.x1, part.y1)
       context.lineTo(part.x2, part.y2)
+    } else if (part.type === 'path') {
+      for (const command of part.commands)
+        if (command[0] === 'M') context.moveTo(command[1], command[2])
+        else if (command[0] === 'L') context.lineTo(command[1], command[2])
+        else if (command[0] === 'Q')
+          context.quadraticCurveTo(
+            command[1],
+            command[2],
+            command[3],
+            command[4]
+          )
     } else if (part.type === 'polygon') {
       for (const [x, y] of part.points) context.lineTo(x, y)
       context.closePath()
@@ -342,7 +493,8 @@ function resolve(
   snapshot: RenderSnapshot,
   context: GraphAnnotationContext,
   state: GraphAnnotationsState,
-  layout: (annotation: GraphAnnotation) => LabelTextLayout
+  layout: (annotation: GraphAnnotation, text: string) => LabelTextLayout,
+  formatDistance: GraphAnnotationDistanceFormat
 ): GraphAnnotationResolution {
   const sourceNodes = new Set(context.source.nodes.map((node) => node.key)),
     sourceEdges = new Set(context.source.edges.map((edge) => edge.key))
@@ -374,13 +526,16 @@ function resolve(
   ): {
     readonly status: GraphAnnotationStatus
     readonly point: ScreenPoint | null
+    /** The same place in the graph. */
+    readonly place?: WorldPoint
     /** Half the size of an anchor node in CSS pixels. */
     readonly extent?: ScreenPoint
   } => {
     if (anchor.type === 'world')
       return {
         status: 'visible',
-        point: worldToScreen(snapshot.viewport, anchor.position)
+        point: worldToScreen(snapshot.viewport, anchor.position),
+        place: anchor.position
       }
     const key = String(anchor.id),
       isNode = anchor.type === 'node'
@@ -403,6 +558,7 @@ function resolve(
       return {
         status: 'visible',
         point: worldToScreen(snapshot.viewport, node.position),
+        place: node.position,
         extent: { x: extent.x * zoom, y: extent.y * zoom }
       }
     }
@@ -413,7 +569,13 @@ function resolve(
     } catch {
       // The status below reports it.
     }
-    return { status: point ? 'visible' : 'invalid-geometry', point }
+    return point
+      ? {
+          status: 'visible',
+          point,
+          place: screenToWorld(snapshot.viewport, point)
+        }
+      : { status: 'invalid-geometry', point }
   }
   const annotations = state.annotations.map(
     (annotation): ResolvedGraphAnnotation => {
@@ -434,29 +596,48 @@ function resolve(
       const { zoom } = snapshot.viewport
       let shape: ResolvedGraphAnnotationShape | null = null
       let middle = point
-      if (annotation.shape?.type === 'box') {
-        const width = annotation.shape.size.width * zoom
-        const height = annotation.shape.size.height * zoom
+      let { text } = annotation
+      const drawing = annotation.shape
+      if (drawing?.type === 'box' || drawing?.type === 'ellipse') {
+        const width = drawing.size.width * zoom
+        const height = drawing.size.height * zoom
         middle = { x: point.x, y: point.y - height / 2 }
         shape = {
-          type: 'box',
+          type: drawing.type,
           x: point.x - width / 2,
           y: middle.y,
           width,
           height
         }
-      } else if (annotation.shape?.type === 'arrow') {
-        const end = locate(annotation.shape.to)
+      } else if (drawing && 'points' in drawing) {
+        const points = drawing.points.map(({ x, y }) =>
+          Object.freeze({ x: point.x + x * zoom, y: point.y + y * zoom })
+        )
+        if (!points.every(validPoint)) return unresolved('invalid-geometry')
+        shape = { type: drawing.type, points: Object.freeze(points) }
+        middle = topOf(points, drawing.type === 'polygon')
+      } else if (drawing) {
+        const end = locate(drawing.to)
         if (end.status !== 'visible') return unresolved(end.status)
         if (end.point === null || !validPoint(end.point))
           return unresolved('invalid-geometry')
-        const ends = betweenNodes(
-          { point, extent: start.extent },
-          { point: end.point, extent: end.extent }
-        )
-        shape = ends && { type: 'arrow', ...ends }
+        const isDistance = drawing.type === 'distance'
+        // A distance goes from center to center, because that is what it measures.
+        const ends = isDistance
+          ? { from: Object.freeze(point), to: Object.freeze(end.point) }
+          : betweenNodes(
+              { point, extent: start.extent },
+              { point: end.point, extent: end.extent }
+            )
+        if (isDistance) {
+          const [from, to] = [start.place!, end.place!]
+          const length = Math.hypot(to.x - from.x, to.y - from.y)
+          shape = { type: 'distance', ...ends!, length }
+          const measured = formatDistance({ length, from, to, annotation })
+          text = text ? `${text}\n${measured}` : measured
+        } else shape = ends && { type: 'arrow', ...ends }
         // An arrow comes out of its text, and between two nodes it carries it.
-        if (start.extent) {
+        if (start.extent || isDistance) {
           const [from, to] = ends ? [ends.from, ends.to] : [point, end.point]
           middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
         }
@@ -466,7 +647,7 @@ function resolve(
         y: middle.y + (annotation.screenOffset?.y ?? 0)
       }
       if (!validPoint(center)) return unresolved('invalid-geometry')
-      const textLayout = layout(annotation)
+      const textLayout = layout(annotation, text)
       if (
         !Number.isFinite(textLayout.width) ||
         !Number.isFinite(textLayout.height) ||
@@ -514,11 +695,17 @@ export function resolveGraphAnnotations(
   context: GraphAnnotationContext,
   state: GraphAnnotationsState,
   measureText: GraphAnnotationMeasure,
-  options: GraphAnnotationStyle = {}
+  options: GraphAnnotationStyle = {},
+  formatDistance: GraphAnnotationDistanceFormat = formatLength
 ): GraphAnnotationResolution {
   const style = labelStyle(options)
-  return resolve(snapshot, context, state, (annotation) =>
-    layoutLabelText(annotation.text, style, (text) => measureText(text, style))
+  return resolve(
+    snapshot,
+    context,
+    state,
+    (_, text) =>
+      layoutLabelText(text, style, (line) => measureText(line, style)),
+    formatDistance
   )
 }
 
@@ -535,9 +722,14 @@ export function createGraphAnnotationLayer(options: {
   readonly style?: GraphAnnotationStyle
   /**
    * Whether `fitToView({ extent: 'rendered' })` and the export of a whole graph
-   * make room for notes, boxes and arrows. Defaults to false.
+   * make room for all annotations. Defaults to false.
    */
   readonly makeRoom?: boolean
+  /**
+   * The text of a distance. Without it, the length in graph units appears. On a
+   * map, calculate the distance from both places.
+   */
+  readonly formatDistance?: GraphAnnotationDistanceFormat
 }): GraphAnnotationLayer {
   const style = labelStyle(options.style)
   const shapeColor = options.style?.shapeColor ?? SHAPE_COLOR
@@ -546,12 +738,15 @@ export function createGraphAnnotationLayer(options: {
     !options.id.trim() ||
     typeof options.sourceContext !== 'function' ||
     (options.measureText !== undefined &&
-      typeof options.measureText !== 'function')
+      typeof options.measureText !== 'function') ||
+    (options.formatDistance !== undefined &&
+      typeof options.formatDistance !== 'function')
   )
     throw new TypeError(
-      'Annotation layers require an ID and a source context. A text measurer must be a function.'
+      'Annotation layers require an ID and a source context. measureText and formatDistance must be functions.'
     )
   const { registry, sourceContext, measureText = createTextMeasure() } = options
+  const { formatDistance = formatLength } = options
   let cache = new Map<string, { text: string; layout: LabelTextLayout }>(),
     measuredFonts = fontVersion(),
     disposed = false
@@ -568,27 +763,34 @@ export function createGraphAnnotationLayer(options: {
     const ids = new Set(state.annotations.map((annotation) => annotation.id))
     for (const id of capturedCache.keys())
       if (!ids.has(id)) capturedCache.delete(id)
-    return resolve(snapshot, context, state, (annotation) => {
-      let value = capturedCache.get(annotation.id)
-      if (!value || value.text !== annotation.text) {
-        value = {
-          text: annotation.text,
-          layout: layoutLabelText(annotation.text, style, (text) =>
-            measureText(text, style)
-          )
+    return resolve(
+      snapshot,
+      context,
+      state,
+      (annotation, text) => {
+        let value = capturedCache.get(annotation.id)
+        if (!value || value.text !== text) {
+          value = {
+            text,
+            layout: layoutLabelText(text, style, (line) =>
+              measureText(line, style)
+            )
+          }
+          capturedCache.set(annotation.id, value)
         }
-        capturedCache.set(annotation.id, value)
-      }
-      return value.layout
-    })
+        return value.layout
+      },
+      formatDistance
+    )
   }
-  /** Boxes and arrows keep the paper of the layer below their text. */
+  /** Shapes keep the paper of the layer below their text. */
   const paper = ({ shape, color }: GraphAnnotation) => {
     if (shape || color === undefined)
       return { fill: style.backgroundFill!, ink: style.fill }
     return { fill: color, ink: readableInk(parseOpaqueColor(color)) }
   }
-  const hasText = ({ shape, text }: GraphAnnotation) => !shape || text !== ''
+  const hasText = ({ shape, text }: GraphAnnotation) =>
+    !shape || shape.type === 'distance' || text !== ''
   const roomOf = (layer: GraphLayerContext) =>
     resolution(layer.snapshot).annotations.flatMap((item) => {
       if (item.status !== 'visible' && item.status !== 'offscreen') return []
@@ -597,9 +799,11 @@ export function createGraphAnnotationLayer(options: {
       // The shape zooms, while the text keeps its size on screen.
       const box = shape
         ? annotationExtent(
-            shape.type === 'box'
+            'width' in shape
               ? { x: shape.x, y: shape.y }
-              : { x: shape.from.x, y: shape.from.y },
+              : 'points' in shape
+                ? shape.points[0]!
+                : shape.from,
             { ...textLayout!, width: 0, height: 0 },
             shape
           )
@@ -610,6 +814,7 @@ export function createGraphAnnotationLayer(options: {
         top: item.anchor!.y,
         bottom: item.anchor!.y
       }
+      const line = shape?.type === 'distance' ? DISTANCE_END : SHAPE_WIDTH
       const from = screenToWorld(layer.viewport, {
         x: inner.left,
         y: inner.top
@@ -625,10 +830,10 @@ export function createGraphAnnotationLayer(options: {
           width: to.x - from.x,
           height: to.y - from.y,
           margin: {
-            top: Math.max(SHAPE_WIDTH, inner.top - around.top),
-            right: Math.max(SHAPE_WIDTH, around.right - inner.right),
-            bottom: Math.max(SHAPE_WIDTH, around.bottom - inner.bottom),
-            left: Math.max(SHAPE_WIDTH, inner.left - around.left)
+            top: Math.max(line, inner.top - around.top),
+            right: Math.max(line, around.right - inner.right),
+            bottom: Math.max(line, around.bottom - inner.bottom),
+            left: Math.max(line, inner.left - around.left)
           }
         }
       ]
