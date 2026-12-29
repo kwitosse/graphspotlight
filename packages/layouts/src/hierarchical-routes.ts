@@ -142,14 +142,16 @@ export function collectFrames(
 /** Number of frames that a segment touches. */
 function countFrames(frames: readonly Frame[], a: Spot, b: Spot): number {
   let count = 0
+  const first = Math.min(a.along, b.along)
+  const last = Math.max(a.along, b.along)
+  const left = Math.min(a.across, b.across)
+  const right = Math.max(a.across, b.across)
   for (const { start, end, low, high } of frames) {
-    const from = Math.max(start, Math.min(a.along, b.along))
-    const to = Math.min(end, Math.max(a.along, b.along))
-    if (from > to) continue
-    const [one, other] =
-      a.along === b.along
-        ? [a.across, b.across]
-        : [acrossAt(a, b, from), acrossAt(a, b, to)]
+    // Most frames are far away from the segment.
+    if (start > last || end < first || low >= right || high <= left) continue
+    const isLevel = first === last
+    const one = isLevel ? left : acrossAt(a, b, Math.max(start, first))
+    const other = isLevel ? right : acrossAt(a, b, Math.min(end, last))
     if (Math.min(one, other) < high && Math.max(one, other) > low) count += 1
   }
   return count
@@ -538,6 +540,13 @@ export function* routeRankedEdges(
     path: readonly Spot[],
     { source, target, blocked, frames }: RouteJob
   ): Spot[] | undefined {
+    // No line between two points of the path gets out of its box.
+    let [low, high] = [Infinity, -Infinity]
+    for (const { across } of path) {
+      low = Math.min(low, across)
+      high = Math.max(high, across)
+    }
+    const near = frames.filter((frame) => frame.low < high && frame.high > low)
     // The cheapest way to each point, over straight lines that are clear.
     const costs = [0]
     const before = [-1]
@@ -553,7 +562,7 @@ export function* routeRankedEdges(
         if (
           cost < best &&
           (other === at - 1 ||
-            (countFrames(frames, path[other], path[at]) === 0 &&
+            (countFrames(near, path[other], path[at]) === 0 &&
               countBlocking(ranks, path[other], path[at], source, target) ===
                 0))
         ) {
@@ -572,7 +581,7 @@ export function* routeRankedEdges(
         stillBlocked +=
           countBlocking(bodyRanks, path[at - 1], path[at], source, target) *
             NODE_HIT +
-          countFrames(frames, path[at - 1], path[at])
+          countFrames(near, path[at - 1], path[at])
     }
     route.reverse()
     return route.length < 3 || stillBlocked >= blocked ? undefined : route

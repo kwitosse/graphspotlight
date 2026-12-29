@@ -1,3 +1,4 @@
+import { createGroupUnits, type OrderTree } from './hierarchical-group-order.js'
 import { isDue, type Work } from './slices.js'
 
 /** What the search for an order needs to know about a layered graph. */
@@ -11,6 +12,63 @@ export interface Layers {
   readonly edges: readonly (readonly [number, number, number])[]
   /** A smaller number comes first where the crossings do not decide. */
   readonly wanted: ArrayLike<number>
+}
+
+/** What the search for an order shares with the one for whole groups. */
+export interface SiftingCore {
+  readonly size: number
+  /** The nodes of each block, from top to bottom. */
+  readonly blocks: readonly (readonly number[])[]
+  readonly blockOf: Int32Array
+  readonly isLong: Uint8Array
+  readonly isPlace: ArrayLike<number | boolean>
+  readonly rank: Int32Array
+  readonly rankStart: Int32Array
+  readonly down: Links
+  /** The blocks from left to right, and where each one is. */
+  readonly order: Int32Array
+  readonly column: Int32Array
+  /** The nodes rank after rank, and where each one is. */
+  readonly line: Int32Array
+  readonly place: Int32Array
+  /** What a block gains by passing another one, see `createSifting`. */
+  readonly row: Int32Array
+  readonly index: Int32Array
+  readonly change: Float64Array
+  readonly insideDown: Float64Array
+  /** Has to run before a look at the row of a block. */
+  readonly prepare: (block: number) => void
+  readonly moveTo: (block: number, to: number) => void
+  readonly count: (work: number) => void
+  readonly anyOf: <Item>(items: ArrayLike<Item>) => Item
+  /** Lets a unit and the groups around it look for a better place again. */
+  readonly reopen: (unit: number) => void
+}
+
+/** Moves blocks and whole groups. Groups have the numbers after all blocks. */
+export interface SiftingUnits {
+  readonly unitCount: number
+  /** The group around each unit, and -1 for the space around all groups. */
+  readonly around: Int32Array
+  /** Puts all blocks into an order that is close to these places. */
+  readonly arrange: (middle: Float64Array) => void
+  /** Has to run after blocks moved in another way. */
+  readonly restore: () => void
+  /** Moves a unit to its best place. Returns the change in crossings. */
+  readonly improve: (unit: number) => number
+  /** Moves a block or a group around it to any place. */
+  readonly movePast: (block: number) => number
+  /** The edges through a group they do not belong to: both ends and a block. */
+  readonly findPasses: () => number[][]
+  /** What these edges cost. */
+  readonly passCost: () => number
+  /** The place among all blocks for a node that only is in a rank left out. */
+  readonly placeBetween: (
+    owner: number,
+    above: number,
+    below: number,
+    gap: number
+  ) => number
 }
 
 const MAX_STARTS = 12
@@ -51,8 +109,19 @@ const MAX_SWEEP_WORK = 2_000_000
 const MAX_SIFT_WORK = 15_000_000
 /** Numbers that the search may remember between its steps. */
 const MAX_CELLS = 2_000_000
+/** Up to so many of them, the search copies all to get back to them. */
+const MAX_COPIED = 20_000
 /** From this length on, the sorting of the browser is faster. */
 const LONG_LIST = 64
+/** With open groups, the search with whole groups finds more than new starts. */
+const GROUP_STARTS = 4
+/** Above this many nodes and bends, there are as many starts as without. */
+const GROUP_LARGE_SIZE = 2_000
+const GROUP_FIRST_SHAKES = 20
+const GROUP_SHAKES = 100
+const GROUP_SHAKE_WORK = 600_000
+/** An edge through a foreign group is shaken as often as so many gaps. */
+const PASS_SPOTS = 3
 
 /**
  * Finds an order for every rank in which few edges cross.
@@ -71,6 +140,27 @@ export function* findOrder(
   layers: Layers,
   maxCells = MAX_CELLS
 ): Work<number[][]> {
+  return (yield* search(layers, maxCells)) as number[][]
+}
+
+/**
+ * The same for a graph with open groups. Returns a number for each node. The
+ * nodes of a group and all parts of a long edge follow each other, so sorting
+ * by these numbers gives one order for all ranks.
+ */
+export function* findGroupOrder(
+  layers: Layers,
+  tree: OrderTree,
+  maxCells = MAX_CELLS
+): Work<Float64Array> {
+  return (yield* search(layers, maxCells, tree)) as Float64Array
+}
+
+function* search(
+  layers: Layers,
+  maxCells: number,
+  tree?: OrderTree
+): Work<number[][] | Float64Array> {
   const levels = yield* createLevels(layers)
   if (isDue()) yield
   const { count, rankCount, rank, rankStart, up, down } = levels
@@ -91,24 +181,35 @@ export function* findOrder(
   const crossingsAbove = new Float64Array(rankCount)
   const sums = new Float64Array(size + 1)
   const patience = size > LARGE_SIZE ? LARGE_PATIENCE : PATIENCE
+  const maxStarts = tree && size <= GROUP_LARGE_SIZE ? GROUP_STARTS : MAX_STARTS
   let work = 0
   let random = 1
 
   const starts: { order: Int32Array; crossings: number }[] = []
   /** Crossings of the last start that would be a finalist so far. */
   let toBeat = Infinity
-  for (let start = 0; start < MAX_STARTS; start++) {
+  for (let start = 0; start < maxStarts; start++) {
     const found = yield* sweep(start)
-    if (found.crossings === 0) return withPlaces(found.order)
+    if (found.crossings === 0 && !tree) return withPlaces(found.order)
     starts.push(found)
     starts.sort((a, b) => a.crossings - b.crossings)
     toBeat = starts[FINALISTS - 1]?.crossings ?? Infinity
     // One more start costs about as much as the ones so far.
     if (work + work / (start + 1) > MAX_SWEEP_WORK) break
   }
-  const sift = createSifting(levels, starts[0].order, maxCells)
+  const { sift, units, core } = createSifting(
+    levels,
+    starts[0].order,
+    maxCells,
+    tree && {
+      ...tree,
+      first: tree.first.map((at) => (levels.isHalved ? at >> 1 : at)),
+      last: tree.last.map((at) => (levels.isHalved ? at >> 1 : at))
+    }
+  )
   if (isDue()) yield
   const finalists = starts.slice(0, FINALISTS)
+  if (units) return yield* withGroups(units)
   let best = starts[0]
   for (const finalist of finalists) {
     if (!(yield* sift(finalist.order, FIRST_SHAKES, FIRST_SHARE))) break
@@ -123,6 +224,68 @@ export function* findOrder(
   const crossings = countCrossings(order)
   if (crossings < best.crossings) best = { order, crossings }
   return withPlaces(best.order)
+
+  /** The groups stay together, and few edges should run through them. */
+  function* withGroups(units: SiftingUnits): Work<Float64Array> {
+    let fewest = Infinity
+    let best = core.order
+    const cost = () => countCrossings(core.line) + units.passCost()
+    const keep = () => {
+      rememberAll(core.line)
+      const crossings = cost()
+      if (crossings >= fewest) return
+      fewest = crossings
+      best = core.order.slice()
+    }
+    for (const { order } of finalists) {
+      const isDone = !(yield* sift(order, GROUP_FIRST_SHAKES, FIRST_SHARE))
+      keep()
+      if (isDone || fewest === 0) break
+    }
+    if (fewest > 0) {
+      yield* sift(best, GROUP_SHAKES, 1, true)
+      keep()
+    }
+    core.order.set(best)
+    core.order.forEach((block, at) => (core.column[block] = at))
+    units.restore()
+    return withLeftOut(units)
+  }
+
+  /** Adds the nodes that `createLevels` left out, between the others. */
+  function withLeftOut(units: SiftingUnits): Float64Array {
+    const found = new Float64Array(count)
+    const above = new Int32Array(count)
+    const below = new Int32Array(count)
+    for (const [from, to] of layers.edges) {
+      above[to] = from
+      below[from] = to
+    }
+    const { ownerOf } = tree!
+    const { blockOf, column: columns, size: blockCount } = core
+    for (let node = 0; node < count; node++) {
+      if (levels.isActive[node]) {
+        found[node] = columns[blockOf[node]]
+        continue
+      }
+      const [from, to] = [above[node], below[node]]
+      const own = [from, to].find(
+        (end) => layers.isPlace[end] && ownerOf[end] === ownerOf[node]
+      )
+      const [a, b] = [columns[blockOf[from]], columns[blockOf[to]]]
+      found[node] =
+        own !== undefined
+          ? columns[blockOf[own]]
+          : units.placeBetween(
+              ownerOf[node],
+              blockOf[from],
+              blockOf[to],
+              rank[from]
+            ) +
+            ((a * blockCount + b) / (blockCount * blockCount) - 0.5) / 2
+    }
+    return found
+  }
 
   /** Half of the starts follow the edges down, the others follow them up. */
   function* sweep(
@@ -474,7 +637,7 @@ export function* findOrder(
 }
 
 /** The neighbors of a node are at `start[node]` up to `start[node + 1]`. */
-interface Links {
+export interface Links {
   readonly start: Int32Array
   readonly others: Int32Array
   readonly weights: Float64Array
@@ -565,8 +728,19 @@ function* createLevels(layers: Layers): Work<Levels> {
 function createSifting(
   { count, rankCount, rank, rankStart, isPlace, up, down }: Levels,
   anyOrder: Int32Array,
-  maxCells: number
-): (order: Int32Array, shakes: number, share: number) => Work<boolean> {
+  maxCells: number,
+  tree?: OrderTree
+): {
+  /** With `areBlocks`, the order is one of all blocks and not of the nodes. */
+  readonly sift: (
+    order: Int32Array,
+    shakes: number,
+    share: number,
+    areBlocks?: boolean
+  ) => Work<boolean>
+  readonly core: SiftingCore
+  readonly units: SiftingUnits | undefined
+} {
   // A block is a node, or all places of a long edge. It takes one column.
   const blockOf = new Int32Array(count).fill(-1)
   const blocks: number[][] = []
@@ -576,7 +750,7 @@ function createSifting(
     if (isPlace[first])
       for (
         let next = down.others[down.start[first]];
-        isPlace[next];
+        isPlace[next] && (!tree || tree.ownerOf[next] === tree.ownerOf[first]);
         next = down.others[down.start[next]]
       )
         block.push(next)
@@ -614,17 +788,17 @@ function createSifting(
     firstGap[other] <= rank[bottom[block]] &&
     lastGap[other] >= rank[top[block]] - 1
 
-  /** Blocks that have to look for a better place, one bit for each. */
-  const open = new Int32Array((size + 31) >> 5)
+  /** Blocks and groups that have to look for a better place, one bit each. */
+  const unitCount = size + (tree?.parentOf.length ?? 0)
+  const open = new Int32Array((unitCount + 31) >> 5)
   /** The blocks for which a move in a rank can matter. */
   const touched = Array.from({ length: rankCount }, () => open.slice())
+  const touch = (unit: number, from: number, to: number) => {
+    for (let at = Math.max(0, from - 1); at <= to + 1 && at < rankCount; at++)
+      touched[at][unit >> 5] |= 1 << (unit & 31)
+  }
   for (let block = 0; block < size; block++)
-    for (
-      let at = Math.max(0, rank[top[block]] - 1);
-      at <= Math.min(rankCount - 1, rank[bottom[block]] + 1);
-      at++
-    )
-      touched[at][block >> 5] |= 1 << (block & 31)
+    touch(block, rank[top[block]], rank[bottom[block]])
 
   const order = new Int32Array(size)
   const column = new Int32Array(size)
@@ -679,6 +853,7 @@ function createSifting(
   const before = new Float64Array(widest + 1)
   /** Moves since the last state that was worth keeping. */
   const moves: number[] = []
+  let isShaking = false
 
   let work = 0
   let random = 1
@@ -687,7 +862,38 @@ function createSifting(
     return items[random % items.length]
   }
 
-  return function* (ranks, shakes, share) {
+  const core: SiftingCore = {
+    size,
+    blocks,
+    blockOf,
+    isLong,
+    isPlace,
+    rank,
+    rankStart,
+    down,
+    order,
+    column,
+    line,
+    place,
+    row,
+    index,
+    change,
+    insideDown,
+    prepare: (block) => {
+      if (!isKept) fillRow(block)
+    },
+    moveTo,
+    count: (more) => {
+      work += more
+    },
+    anyOf,
+    reopen
+  }
+  const units = tree && createGroupUnits(tree, core)
+  const improveUnit = units ? units.improve : improve
+  return { sift, core, units }
+
+  function arrange(ranks: Int32Array): void {
     const middle = new Float64Array(size)
     for (let at = 0; at < rankCount; at++) {
       const width = rankStart[at + 1] - rankStart[at]
@@ -696,8 +902,22 @@ function createSifting(
         middle[block] += (slot + 0.5) / width / blocks[block].length
       }
     }
+    if (units) {
+      units.arrange(middle)
+      return
+    }
     order.forEach((_, at) => (order[at] = at))
     order.sort((a, b) => middle[a] - middle[b] || a - b)
+  }
+
+  function* sift(
+    ranks: Int32Array,
+    shakes: number,
+    share: number,
+    areBlocks = false
+  ): Work<boolean> {
+    if (areBlocks) order.set(ranks)
+    else arrange(ranks)
     const next = rankStart.slice()
     order.forEach((block, at) => {
       column[block] = at
@@ -711,14 +931,22 @@ function createSifting(
       straightUp[node] = pullOf(up, node)
       straightDown[node] = pullOf(down, node)
     }
-    for (let block = 0; block < size; block++) {
+    units?.restore()
+    for (let unit = 0; unit < unitCount; unit++) {
       if (isDue()) yield
-      if (isKept) fillRow(block)
-      open[block >> 5] |= 1 << (block & 31)
+      if (isKept && unit < size) fillRow(unit)
     }
+    // Whole groups first. Else their nodes settle in an order of the groups
+    // that is not good yet.
+    if (units) {
+      openFrom(size)
+      yield* settle(1, size)
+    }
+    openFrom(0)
     yield* settle()
     yield* shake(shakes, share)
-    ranks.set(line)
+    isShaking = false
+    if (!units) ranks.set(line)
     return work <= MAX_SIFT_WORK
   }
 
@@ -784,10 +1012,15 @@ function createSifting(
     work += width
   }
 
+  function openFrom(first: number): void {
+    for (let unit = first; unit < unitCount; unit++)
+      open[unit >> 5] |= 1 << (unit & 31)
+  }
+
   /** Moves blocks as long as that helps. Returns the change in crossings. */
-  function* settle(): Work<number> {
+  function* settle(rounds = MAX_SIFTS, first = 0): Work<number> {
     let total = 0
-    for (let round = 0; round < MAX_SIFTS; round++) {
+    for (let round = 0; round < rounds; round++) {
       const before = total
       for (let word = 0; word < open.length; word++)
         // A move can open blocks before this one. They wait for the next round.
@@ -795,7 +1028,8 @@ function createSifting(
           if (work > MAX_SIFT_WORK) return total
           if (isDue()) yield
           const bit = 31 - Math.clz32(rest & -rest)
-          total += improve(32 * word + bit)
+          const unit = 32 * word + bit
+          if (unit >= first) total += improveUnit(unit)
           open[word] &= ~(1 << bit)
           rest = bit === 31 ? 0 : open[word] & (-1 << (bit + 1))
         }
@@ -810,10 +1044,31 @@ function createSifting(
    * back.
    */
   function* shake(shakes: number, share: number): Work {
-    const more = Math.min(MOST_SHAKES, Math.max(1, SMALL_SIZE / size))
+    const more =
+      tree && share === 1
+        ? 1
+        : Math.min(MOST_SHAKES, Math.max(1, SMALL_SIZE / size))
     const limit =
-      work + share * Math.min(MAX_SHAKE_WORK, SHAKE_WORK * size * more)
+      work +
+      share *
+        Math.min(
+          tree ? GROUP_SHAKE_WORK : MAX_SHAKE_WORK,
+          SHAKE_WORK * size * more
+        )
+    isShaking = true
     const kept = open.slice()
+    // With open groups, a copy of few numbers is quicker than all moves back.
+    const states = [
+      order,
+      column,
+      line,
+      place,
+      straightUp,
+      straightDown,
+      change
+    ]
+    const copies =
+      tree && change.length <= MAX_COPIED ? states.map((s) => s.slice()) : []
     let spots = findCrossings()
     for (
       let fails = 0;
@@ -822,24 +1077,29 @@ function createSifting(
       if (isDue()) yield
       const { crossed, near } = anyOf(spots)
       moves.length = 0
-      let change = 0
+      let changed = 0
       for (let count = 0; count < SHAKEN; count++)
-        change += movePast(anyOf(count < AIMED ? crossed : near), anyOf(near))
-      change += yield* settle()
+        changed += units
+          ? units.movePast(anyOf(crossed))
+          : movePast(anyOf(count < AIMED ? crossed : near), anyOf(near))
+      changed += yield* settle()
       work += size
       fails++
-      if (change <= 0) {
+      if (changed <= 0) {
         kept.set(open)
-        if (change === 0) continue
+        copies.forEach((copy, at) => copy.set(states[at]))
+        if (changed === 0) continue
         fails = 0
         spots = findCrossings()
         continue
       }
-      while (moves.length > 0) {
+      copies.forEach((copy, at) => states[at].set(copy))
+      while (copies.length === 0 && moves.length > 0) {
         const to = moves.pop()!
         moveTo(moves.pop()!, to)
         moves.length -= 2
       }
+      units?.restore()
       open.set(kept)
     }
   }
@@ -877,6 +1137,8 @@ function createSifting(
       }
       if (crossed.size > 0) spots.push({ crossed: [...crossed], near })
     })
+    for (const crossed of units?.findPasses() ?? [])
+      for (let i = 0; i < PASS_SPOTS; i++) spots.push({ crossed, near: order })
     work += up.others.length
     return spots
   }
@@ -994,15 +1256,26 @@ function createSifting(
       }
       line[slot] = node
       place[node] = slot
+      if (tree && isKept) continue
       const blocks = touched[at]
       for (let word = 0; word < open.length; word++) open[word] |= blocks[word]
     }
+    if (tree && !isKept && !isShaking) openFrom(size)
     for (let at = old; at !== to; at += step) {
       order[at] = order[at + step]
       column[order[at]] = at
     }
     order[to] = block
     column[block] = to
+  }
+
+  /** With groups, only those look again for which a number changed. */
+  function reopen(unit: number): void {
+    const { around } = units!
+    // A shake changes little for the groups around, and to look at a whole
+    // group again takes long.
+    for (let at = unit; at !== size; at = isShaking ? size : size + around[at])
+      open[at >> 5] |= 1 << (at & 31)
   }
 
   /** A node passes the other end of some of its edges. */
@@ -1025,6 +1298,7 @@ function createSifting(
       if (!isKept) continue
       for (const long of straight[gap]) {
         const from = row[blockOf[long]]
+        if (tree) reopen(blockOf[long])
         change[from + blockOf[node]] -= turned * insideDown[long]
         change[from + blockOf[others[link]]] += turned * insideDown[long]
       }
@@ -1045,10 +1319,12 @@ function createSifting(
     for (let link = start[node]; link < start[node + 1]; link++) {
       const own = others[link]
       const weight = 2 * step * weights[link]
+      if (tree) reopen(blockOf[own])
       for (let far = first; far < end; far++) {
         const otherEnd = others[far]
         if (own === otherEnd) continue
         const turned = weight * weights[far]
+        if (tree) reopen(blockOf[otherEnd])
         if (inside[node] === 0) change[cellOf(blockOf[own], otherEnd)] -= turned
         if (inside[other] === 0)
           change[cellOf(blockOf[otherEnd], own)] += turned

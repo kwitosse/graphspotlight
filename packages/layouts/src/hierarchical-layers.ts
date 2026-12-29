@@ -4,9 +4,12 @@ import type { graphlib } from '@dagrejs/dagre'
 import { placeAcross } from './hierarchical-across.js'
 import {
   BOX_GAP,
+  findOwners,
   placeGroups,
+  type GroupOwners,
   type GroupLayerOptions
 } from './hierarchical-group-layers.js'
+import type { OrderTree } from './hierarchical-group-order.js'
 import type { GroupBranch } from './hierarchical-groups.js'
 import { guessPlaces } from './hierarchical-order.js'
 import { isDue, type Work } from './slices.js'
@@ -49,8 +52,11 @@ export interface LayerEdge {
 export interface LayerSteps {
   /** Gives every node a `rank`. */
   readonly rank: (graph: graphlib.Graph) => Work
-  /** Gives every node its place in the rank as `order`. */
-  readonly order: (graph: graphlib.Graph) => Work
+  /**
+   * Gives every node its place in the rank as `order`. With `tree`, it can also
+   * give them one order for all ranks and return `true`.
+   */
+  readonly order: (graph: graphlib.Graph, tree?: OrderTree) => Work<boolean>
   /** Open groups, each of which gets a box of its own. */
   readonly groups?: LayerGroups | undefined
   /**
@@ -73,8 +79,9 @@ export interface LayerWay {
 
 export interface LayerGroups extends Pick<
   GroupLayerOptions,
-  'tree' | 'nodeKey' | 'previousPlace' | 'order'
+  'nodeKey' | 'previousPlace' | 'order'
 > {
+  readonly tree: GroupBranch
   /** Whether groups may move to other ranks to get out of the way of edges. */
   readonly apart: boolean
 }
@@ -151,12 +158,15 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
   if (isDue()) yield
   const layered = asGraph(all, links)
   if (isDue()) yield
-  yield* steps.order(layered)
-  if (isDue()) yield
   const { groups } = steps
+  const owners = groups && findOwners(all, ways, groups.tree, groups.nodeKey)
+  if (isDue()) yield
+  const isOrdered = yield* steps.order(layered, owners && toTree(owners))
+  if (isDue()) yield
   if (groups !== undefined)
-    yield* placeGroups(all, links, ways, {
+    yield* placeGroups(all, links, ways, owners!, {
       ...groups,
+      isOrdered,
       nodeGap: nodesep,
       edgeGap: edgesep,
       sides: horizontal ? ['top', 'bottom'] : ['left', 'right'],
@@ -273,6 +283,19 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
 }
 
 const NO_ROOM = { before: 0, after: 0 }
+
+/** The groups as numbers, for the search. */
+function toTree({ branches, owner }: GroupOwners): OrderTree {
+  const numbers = new Map(branches.map((branch, at) => [branch, at]))
+  return {
+    ownerOf: Int32Array.from(owner, (branch) => numbers.get(branch)!),
+    parentOf: Int32Array.from(branches, ({ parent }) =>
+      parent ? numbers.get(parent)! : -1
+    ),
+    first: Int32Array.from(branches, ({ first }) => first),
+    last: Int32Array.from(branches, ({ last }) => last)
+  }
+}
 
 /** The space that the borders of groups take before and after each rank. */
 function roomForGroups(
