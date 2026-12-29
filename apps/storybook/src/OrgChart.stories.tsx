@@ -33,6 +33,7 @@ export const ArrangeACompany = {
           <Choice
             label="Arrangement"
             options={[
+              { value: 'auto', label: 'Automatic' },
               { value: 'stacked', label: 'Stacked' },
               { value: 'columns', label: 'Stacked, 4 per column' },
               { value: 'row', label: 'One row' },
