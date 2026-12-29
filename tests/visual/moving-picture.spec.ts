@@ -139,6 +139,8 @@ for (const [action, zoom, tolerance] of [
     // Which names win a place can differ at the border of the page.
     expect(pairs.length).toBeGreaterThan(expected.length * 0.6)
     for (const [a, b] of pairs) {
+      // At the border, only a page at rest moves names to where they fit.
+      if (a.left < 4 || a.right > 636) continue
       expect(Math.abs((a.left + a.right - b.left - b.right) / 2)).toBeLessThan(
         tolerance
       )
