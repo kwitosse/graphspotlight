@@ -33,7 +33,7 @@ export class NumberedKeys {
     if (ids.length === 0) return undefined
     const firstId = normalizeGraphId(ids[0]!)
     let end = firstId.length
-    while (end > 0 && isDigit(firstId.charCodeAt(end - 1) - ZERO)) end -= 1
+    while (end > 0 && /\d/.test(firstId[end - 1]!)) end -= 1
     const prefix = firstId.slice(0, end)
     let low = Infinity
     let high = -1
@@ -64,8 +64,6 @@ export class NumberedKeys {
   }
 }
 
-const isDigit = (value: number) => value >= 0 && value <= 9
-
 /** The number behind the prefix, or -1 if the id does not have this form. */
 function numberAfter(prefix: string, id: GraphId): number {
   if (typeof id === 'number' && prefix === '')
@@ -83,7 +81,7 @@ function numberAfter(prefix: string, id: GraphId): number {
   let number = 0
   for (let at = from; at < key.length; at += 1) {
     const digit = key.charCodeAt(at) - ZERO
-    if (!isDigit(digit)) return -1
+    if (digit < 0 || digit > 9) return -1
     number = number * 10 + digit
   }
   return number
