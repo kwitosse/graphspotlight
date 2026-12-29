@@ -333,6 +333,9 @@ const layout = createOrthogonalLayout({ nodeGap: 40, edgeGap: 12 })
 - All edges are horizontal and vertical. None runs through another node.
 - Each edge has a line of its own. Where many edges run between two nodes, the
   space between the nodes grows.
+- Seven or more leaves of one node stand in rows, and their edges share the line
+  between the rows. Three or more ways between the same two nodes stand side by side.
+  This needs a `nodeGap` of 8 or more.
 - Cards can have any size. The engine measures them first.
 - Open [groups](../concepts/nested-groups.md) keep apart, and edges go around the
   groups that they have no end in.

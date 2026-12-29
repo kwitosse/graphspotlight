@@ -41,6 +41,30 @@ test('opens neighbors in parts, closes them and goes back', async ({
   expect(errors).toEqual([])
 })
 
+test('keeps the keyboard at the node until all neighbors are there', async ({
+  page
+}) => {
+  const errors = await open(page, 'open-neighbors')
+  await page.getByLabel('Buttons on all nodes').check()
+  const show = page.getByRole('button', { name: /^Show.* Ada Moreau/ })
+  const hide = page.getByRole('button', { name: 'Hide neighbors: Ada Moreau' })
+  await show.focus()
+  while ((await hide.count()) === 0 || (await show.count()) > 0) {
+    await expect(show).toBeFocused()
+    const before = await show.textContent()
+    await page.keyboard.press('Enter')
+    await expect(show.filter({ hasText: before! })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Stop/ })).toHaveCount(0)
+  }
+  await expect(hide).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByText('63 neighbors of Ada Moreau hidden')
+  ).toBeAttached()
+  await expect(show).toBeFocused()
+  expect(errors).toEqual([])
+})
+
 test('says that loading failed and tries again', async ({ page }) => {
   const errors = await open(page, 'open-neighbors')
   await page.getByLabel('Without a connection').check()

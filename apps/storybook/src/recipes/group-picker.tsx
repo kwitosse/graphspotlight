@@ -72,12 +72,19 @@ export function CompanyInGroups() {
       ariaLabel="Company"
       style={{ width: '100%', height: 620 }}
     >
-      <GraphPanel position="top-left" style={{ display: 'grid', gap: 8 }}>
+      <GraphPanel
+        position="top-left"
+        style={{ display: 'grid', gap: 8, justifyItems: 'start' }}
+      >
         <GraphSearch position="static" openGroups />
+        <GraphHistory position="static" />
         <GraphGroupPicker position="static" fields={fields} />
       </GraphPanel>
-      <GraphStylePicker fields={fields} defaultColorBy="Team" />
-      <GraphHistory />
+      <GraphStylePicker
+        position="bottom-right"
+        fields={fields}
+        defaultColorBy="Team"
+      />
       <GraphContextMenu
         items={(target, engine) => getGroupMenuItems(engine, target)}
       />
@@ -128,7 +135,8 @@ export function CompanyInGerman() {
       openAll: 'Alle öffnen',
       closeAll: 'Alle schließen',
       ownGroups: (count) => `${count} eigene`,
-      ungroup: 'Auflösen'
+      ungroup: 'Auflösen',
+      result: (count, closed) => `${count} Gruppen, ${closed} geschlossen`
     },
     onGroupingChange: (grouping) =>
       localStorage.setItem(KEY, JSON.stringify(grouping))

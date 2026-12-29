@@ -253,6 +253,7 @@ export function createEdgeBadges<NodeData = unknown, EdgeData = unknown>({
   return {
     id,
     type: 'canvas',
+    fitsMaps: true,
     order: 'decoration',
     coordinates: 'screen',
     draw(context, { snapshot }) {

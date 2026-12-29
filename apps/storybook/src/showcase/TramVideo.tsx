@@ -74,14 +74,13 @@ export function TramVideo() {
     setRecording(null)
   }
 
-  if (!canRecordGraph())
-    return <p className="status">This browser cannot record a video.</p>
+  const canRecord = view !== null && canRecordGraph()
   return (
     <>
       <div className="toolbar">
         <button
           type="button"
-          disabled={!view || recording !== null}
+          disabled={!canRecord || recording !== null}
           onClick={() => void record({ timeline: true })}
         >
           Record all years
@@ -93,7 +92,7 @@ export function TramVideo() {
         ) : (
           <button
             type="button"
-            disabled={!view}
+            disabled={!canRecord}
             onClick={() => void record({ durationMs: 60_000 })}
           >
             Record what I do
@@ -109,11 +108,13 @@ export function TramVideo() {
       </div>
       <p className="status" role="status">
         {problem ||
-          (recording
-            ? 'Recording.'
-            : film
-              ? describe(film.video)
-              : 'Record how the tram grew.')}
+          (view && !canRecord
+            ? 'This browser cannot record a video.'
+            : recording
+              ? 'Recording.'
+              : film
+                ? describe(film.video)
+                : 'Record how the tram grew.')}
       </p>
       <Graph
         className="surface"

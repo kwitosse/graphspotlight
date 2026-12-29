@@ -1,5 +1,4 @@
 import path from 'node:path'
-import { Worker } from 'node:worker_threads'
 import * as vscode from 'vscode'
 import {
   isIgnored,
@@ -9,7 +8,7 @@ import {
 import { createGit, listFiles, readChanges } from './git'
 import type { FromView, Scope, Target, ToView } from './messages'
 import { folderFor, type Read, type Request } from './project'
-import type { FromWorker } from './worker'
+import { ProjectReader } from './reader'
 
 /** The part of the built-in Git extension that is used here. */
 interface GitExtension {
@@ -25,7 +24,7 @@ interface GitExtension {
 export class ProjectPanel {
   readonly #folder: vscode.WorkspaceFolder
   readonly #panel: vscode.WebviewPanel
-  readonly #worker: Worker
+  readonly #reader: ProjectReader
   readonly #parts: vscode.Disposable[] = []
   readonly onDidDispose: vscode.Event<void>
 
@@ -47,11 +46,10 @@ export class ProjectPanel {
     nonce: string
   ) {
     this.#folder = folder
-    this.#worker = new Worker(
+    this.#reader = new ProjectReader(
       context.asAbsolutePath(path.join('dist', 'worker.js')),
-      { workerData: { root: folder.uri.fsPath } }
+      folder.uri.fsPath
     )
-    this.#worker.on('error', (error) => this.#fail(String(error)))
     const files = vscode.Uri.joinPath(context.extensionUri, 'dist', 'view')
     this.#panel = vscode.window.createWebviewPanel(
       'graphspotlight.project',
@@ -257,25 +255,9 @@ export class ProjectPanel {
   }
 
   #ask(run: number, request: Request): Promise<Read | null> {
-    return new Promise((done, fail) => {
-      const listen = (message: FromWorker) => {
-        if (message.id !== run) return
-        if (message.type === 'progress') {
-          if (run === this.#run && !this.#read)
-            this.#send({
-              type: 'reading',
-              name: this.#folder.name,
-              read: message.read,
-              all: message.all
-            })
-          return
-        }
-        this.#worker.off('message', listen)
-        if (message.type === 'done') done(message.result)
-        else fail(new Error(message.text))
-      }
-      this.#worker.on('message', listen)
-      this.#worker.postMessage({ id: run, request })
+    return this.#reader.read(request, (read, all) => {
+      if (run === this.#run && !this.#read)
+        this.#send({ type: 'reading', name: this.#folder.name, read, all })
     })
   }
 
@@ -295,7 +277,7 @@ export class ProjectPanel {
   #close() {
     this.#disposed = true
     clearTimeout(this.#timer)
-    void this.#worker.terminate()
+    this.#reader.close()
     for (const part of this.#parts) part.dispose()
   }
 }

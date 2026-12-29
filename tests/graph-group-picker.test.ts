@@ -155,6 +155,30 @@ const run = (id: string, label: string) => {
 }
 
 describe('attachGraphGroupPicker', () => {
+  it('says what a choice did', async () => {
+    const said = () => element.querySelector('[role="status"]')!.textContent
+    const picker = attach({ defaultGrouping: { groupBy: ['region'] } })
+    await settle()
+    // Nobody asked for this one.
+    expect(said()).toBe('')
+    choose(0, 'Team')
+    await settle()
+    expect(said()).toBe('2 groups, all open')
+    button('Close all').click()
+    await settle()
+    expect(said()).toBe('2 groups, all closed')
+    picker.update({
+      fields,
+      labels: { result: (count, closed) => `${count} Gruppen, ${closed} zu` }
+    })
+    button('Open all').click()
+    await settle()
+    expect(said()).toBe('2 Gruppen, 0 zu')
+    choose(0, '')
+    await settle()
+    expect(said()).toBe('0 Gruppen, 0 zu')
+  })
+
   it('groups by one field, then by a second one, and brings the graph back', async () => {
     const before = places()
     const onGroupingChange = vi.fn()

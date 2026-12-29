@@ -3,6 +3,8 @@
 See how the files of your project depend on each other, and what a change could
 reach. Everything stays on your computer.
 
+![An edited file next to the graph of the files that could notice the change](https://raw.githubusercontent.com/kwitosse/graphspotlight/main/apps/vscode/listing/changes.jpg)
+
 - **Your changes first.** Run _Show What My Changes Could Reach_ and see which
   files could notice your uncommitted work, or everything since your main
   branch, step by step.
@@ -18,6 +20,8 @@ reach. Everything stays on your computer.
 
 It reads TypeScript, JavaScript, Vue, Svelte, Astro, Python, Go, Rust, Java,
 Kotlin, PHP, Ruby, C and C++, without setup.
+
+![A project with 1,966 files, drawn as circles inside their folders](https://raw.githubusercontent.com/kwitosse/graphspotlight/main/apps/vscode/listing/project.jpg)
 
 ## Commands
 

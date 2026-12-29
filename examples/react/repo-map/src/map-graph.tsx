@@ -402,6 +402,8 @@ export function MapGraph({
         fitToViewOnLayout={false}
         rendererFactory={createRenderer}
         theme={theme}
+        // A drag moves the map. Files stay inside their folders.
+        interactive={{ drag: false }}
         // A click needs no focus ring around the whole graph.
         focusOnPointerDown={false}
         styleRules={styleRules}

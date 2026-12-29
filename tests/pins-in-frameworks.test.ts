@@ -145,17 +145,19 @@ describe.each(mounts)('pins in %s', (_name, mountGraph) => {
         () => {}
       )
       await graph.update({ layout: undefined })
-      await settle()
       const reach = (ids: readonly string[], axis: 'x' | 'y') => {
         const values = ids.map((id) => placeOf(graph, id)[axis])
         return [Math.min(...values), Math.max(...values)] as const
       }
-      const apart = (['x', 'y'] as const).some((axis) => {
-        const one = reach(['a', 'c', 'e'], axis)
-        const two = reach(['b', 'd', 'f'], axis)
-        return one[1] + 60 < two[0] || two[1] + 60 < one[0]
-      })
-      expect(apart).toBe(true)
+      // The layout may take a while on a busy computer.
+      await vi.waitFor(() => {
+        const apart = (['x', 'y'] as const).some((axis) => {
+          const one = reach(['a', 'c', 'e'], axis)
+          const two = reach(['b', 'd', 'f'], axis)
+          return one[1] + 60 < two[0] || two[1] + 60 < one[0]
+        })
+        expect(apart).toBe(true)
+      }, 5000)
     }
   )
 })

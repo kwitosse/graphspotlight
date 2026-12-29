@@ -70,6 +70,11 @@ const api = {
     return paints - before
   },
   paints: () => paints,
+  hover: (id: string | null) =>
+    engine.setInteractionState({ hoveredNodeId: id }),
+  /** Moves a node while the camera rests. */
+  put: (id: string, x: number, y: number) =>
+    engine.updateNodePosition(id, { x, y }),
   /** The drawn names of the nodes n0 to n<count>, in the pixels of the page. */
   names: (count: number) =>
     Array.from({ length: count }, (_, index) =>

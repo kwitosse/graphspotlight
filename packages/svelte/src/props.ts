@@ -33,6 +33,7 @@ import type {
   GraphItem,
   GraphItemControlOptions,
   GraphLoadingOptions,
+  GraphMenuTarget,
   GraphNeighborhoodFocus,
   GraphNeighborhoodOptions,
   GraphNodeContent,
@@ -88,6 +89,7 @@ import type {
   CanvasVisualsOptions,
   GraphImageExport,
   GraphImageExportOptions,
+  GraphItemRef,
   GraphSvgExport,
   GraphSvgExportOptions,
   GraphRenderer,
@@ -632,12 +634,31 @@ export interface GraphDetailsProps extends Omit<
 }
 
 /** @experimental */
-export interface GraphContextMenuProps extends GraphContextMenuOptions<
-  any,
-  any
+export interface GraphContextMenuProps extends Omit<
+  GraphContextMenuOptions<any, any>,
+  'content' | 'onOpenChange' | 'onError'
 > {
+  /** Your own content above the entries. */
+  readonly children?: Snippet<[GraphMenuTarget<any, any>, () => void]>
+  /** What the menu has opened for, and null when it closes. */
+  readonly onopenChange?: (target: GraphMenuTarget<any, any> | null) => void
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
+}
+
+/**
+ * What `bind:this` on a `GraphContextMenu` gives.
+ *
+ * @experimental
+ */
+export interface GraphContextMenuExports {
+  /**
+   * Opens the menu for a node or an edge, or for the background with `null`. With
+   * `anchor`, such as a button, the menu opens at this element, and a second call
+   * closes it. Returns false when no menu is open afterwards.
+   */
+  open(item: GraphItemRef | null, anchor?: Element): boolean
+  close(): void
 }
 
 /** @experimental */

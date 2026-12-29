@@ -31,6 +31,14 @@ const FORCES = {
   startAlpha: 0.1,
   finalAlpha: 0.01
 }
+/** How much of its length a link keeps that was there before. */
+const KEPT_LENGTH = 0.5
+/**
+ * Many leaves stand in rows around their neighbor. Pulled closer together, they
+ * would cover each other's lines.
+ */
+const KEPT_LEAF_LENGTH = 0.9
+const MANY_LEAVES = 15
 /** Only pushes nodes apart that touch. */
 const SEPARATION = {
   startAlpha: 1,
@@ -175,10 +183,21 @@ export function* updateLocally(
   )
   const source = new Uint32Array(links.length)
   const target = new Uint32Array(links.length)
+  const wanted = lengths.slice()
   for (const [link, ends] of links.entries()) {
     if (link % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
     source[link] = ends[0]
     target[link] = ends[1]
+    const from = places[ends[0]]
+    const to = places[ends[1]]
+    if (!from || !to) continue
+    const drawn = Math.hypot(from.x - to.x, from.y - to.y)
+    const [few, many] = ends
+      .map((node) => neighbors.offsets[node + 1]! - neighbors.offsets[node]!)
+      .sort((a, b) => a - b)
+    const isLeaf = few === 1 && many! > MANY_LEAVES
+    wanted[link]! +=
+      (isLeaf ? KEPT_LEAF_LENGTH : KEPT_LENGTH) * (drawn - lengths[link]!)
   }
   yield* applyFlatForces(
     bodies,
@@ -186,7 +205,7 @@ export function* updateLocally(
       source,
       target,
       weight: new Float64Array(links.length).fill(1),
-      length: lengths
+      length: wanted
     },
     {
       ...FORCES,

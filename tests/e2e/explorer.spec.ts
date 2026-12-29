@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import workspace from '../../examples/react/explorer/src/workspace-dependencies.json' with { type: 'json' }
 
 async function openExplorer(page: Page) {
   await page.goto('/react/explorer/')
@@ -263,7 +264,7 @@ test('traces paths, reports filtered and missing paths, and highlights neighborh
   await expect(page.locator('.highlight-result li')).toHaveText([
     'Storefront',
     'API Gateway',
-    'Identity',
+    'Orders',
     'PostgreSQL'
   ])
   await page.getByText('Trace a path', { exact: true }).click()
@@ -343,7 +344,7 @@ test('real workspace showcase follows declared manifests through layout and rese
   await openExplorer(page)
   await page.getByRole('link', { name: 'Real workspace showcase' }).click()
   await expect(page.getByLabel('Dataset provenance')).toContainText(
-    '25 actual packages · 61 declared dependencies · MIT'
+    `${workspace.packages.length} actual packages · ${workspace.dependencies.length} declared dependencies · MIT`
   )
   await expect(page.getByLabel('Dataset provenance')).toContainText(
     /sha256:[a-f0-9]{64}/
@@ -395,7 +396,7 @@ test('real workspace showcase follows declared manifests through layout and rese
   ).toHaveValue('')
   await expect(page.getByLabel('Layout', { exact: true })).toHaveValue('force')
   await expect(page.locator('.canvas-footer')).toContainText(
-    '25 components · 61 connections'
+    `${workspace.packages.length} components · ${workspace.dependencies.length} connections`
   )
   await expect(
     page.getByRole('heading', { name: 'Follow a dependency' })

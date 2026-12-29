@@ -19,6 +19,7 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphContextMenuHandle,
   type GraphChangesHandle,
   type GraphChangesOptions,
   type GraphChangesVersion,
@@ -40,6 +41,8 @@ import {
   type GraphItem,
   type GraphItemControlOptions,
   type GraphLoadingOptions,
+  type GraphMenuItem as EngineMenuItem,
+  type GraphMenuTarget,
   type GraphNeighborhoodOptions,
   type GraphPathFinderHandle,
   type GraphNotesHandle,
@@ -48,10 +51,15 @@ import {
   type GraphPopoverOptions,
   type GraphSearchControlOptions,
   type GraphStylePickerOptions,
+  type GraphSubmenu as EngineSubmenu,
   type GraphTableOptions
 } from '@graphspotlight/engine'
+import { fitIcon, mapMenuEntries } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
-import type { GraphAnnotationAnchor } from '@graphspotlight/renderer'
+import type {
+  GraphAnnotationAnchor,
+  GraphItemRef
+} from '@graphspotlight/renderer'
 
 import { selectionProposals } from './companion.js'
 import { GraphPanel, type GraphPanelPosition } from './controls.js'
@@ -450,29 +458,189 @@ export function GraphDetails<NodeData = unknown, EdgeData = unknown>({
   )
 }
 
+/** Like the entry of the engine. `icon` also takes an element, such as `<Bin />`. */
+export interface GraphMenuItem extends Omit<EngineMenuItem, 'icon'> {
+  readonly icon?: EngineMenuItem['icon'] | React.ReactElement
+}
+
+/** An entry that opens more entries. A function loads them when it opens. */
+export interface GraphSubmenu extends Omit<EngineSubmenu, 'icon' | 'items'> {
+  readonly icon?: EngineMenuItem['icon'] | React.ReactElement
+  readonly items:
+    | readonly GraphMenuEntry[]
+    | (() => readonly GraphMenuEntry[] | Promise<readonly GraphMenuEntry[]>)
+}
+
+/** `separator` draws a line. Empty entries are left out. */
+export type GraphMenuEntry =
+  GraphMenuItem | GraphSubmenu | 'separator' | false | null | undefined
+
 export interface GraphContextMenuProps<
   NodeData = unknown,
   EdgeData = unknown
-> extends GraphContextMenuOptions<NodeData, EdgeData> {
+> extends Omit<
+  GraphContextMenuOptions<NodeData, EdgeData>,
+  'items' | 'content' | 'onError'
+> {
+  /**
+   * The entries for a node, an edge or the background. Without entries, the
+   * browser shows its own menu. Pass the engine on to `getHideMenuItems`. A
+   * promise shows a sign until the entries are there. A key press in the graph
+   * also calls it, to find the `shortcut` of an entry.
+   */
+  readonly items?: (
+    target: GraphMenuTarget<NodeData, EdgeData>,
+    engine: GraphEngine<NodeData, EdgeData>
+  ) => readonly GraphMenuEntry[] | Promise<readonly GraphMenuEntry[]>
+  /** Your own content above the entries. Return null for none. */
+  readonly children?: (
+    target: GraphMenuTarget<NodeData, EdgeData>,
+    close: () => void
+  ) => React.ReactNode
   /** Only needed outside `Graph`: the view passed to `onReady`. */
   readonly view?: GraphRef<NodeData, EdgeData> | null
 }
 
+export interface GraphContextMenuRef {
+  /**
+   * Opens the menu for a node or an edge, or for the background with `null`. With
+   * `anchor`, such as a button, the menu opens at this element, and a second call
+   * closes it. Returns false when no menu is open afterwards.
+   */
+  open(item: GraphItemRef | null, anchor?: Element): boolean
+  close(): void
+}
+
+export type GraphContextMenuComponent = <
+  NodeData = unknown,
+  EdgeData = unknown
+>(
+  props: GraphContextMenuProps<NodeData, EdgeData> &
+    React.RefAttributes<GraphContextMenuRef>
+) => React.ReactElement | null
+
+/** An icon of the app and the place for it in the menu. */
+interface MenuIcon {
+  readonly id: number
+  readonly icon: React.ReactElement
+  readonly place: HTMLElement
+}
+let menuIcons = 0
+
+/**
+ * An icon that React draws. Its place belongs to the engine, so only the outer
+ * element stays with React, and it never misses one.
+ */
+function DrawnIcon({ icon, place }: Omit<MenuIcon, 'id'>): React.ReactElement {
+  const host = React.useRef<HTMLSpanElement>(null)
+  // Once, because a later render must not bring back an icon that is gone.
+  React.useLayoutEffect(() => {
+    const element = host.current!
+    place.append(element)
+    return () => element.remove()
+  }, [place])
+  React.useLayoutEffect(() => fitIcon(host.current!))
+  return React.createElement(
+    'div',
+    null,
+    React.createElement(
+      'span',
+      { ref: host, style: { display: 'contents' } },
+      icon
+    )
+  )
+}
+const drawMenuIcons = (icons: readonly MenuIcon[]) =>
+  icons.map(({ id, icon, place }) =>
+    React.createElement(DrawnIcon, { key: id, icon, place })
+  )
+
+function GraphContextMenuInner<NodeData, EdgeData>(
+  {
+    view,
+    items,
+    children,
+    ...options
+  }: GraphContextMenuProps<NodeData, EdgeData>,
+  ref: React.ForwardedRef<GraphContextMenuRef>
+): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  const [target, setTarget] = React.useState<GraphMenuTarget<
+    NodeData,
+    EdgeData
+  > | null>(null)
+  const [icons, setIcons] = React.useState<readonly MenuIcon[]>([])
+  const close = () => handle.current?.close()
+
+  const drawIcon = (icon: React.ReactElement) => (place: HTMLElement) => {
+    const id = ++menuIcons
+    setIcons((all) => [...all, { id, icon, place }])
+    return () => setIcons((all) => all.filter((other) => other.id !== id))
+  }
+  const handle: React.RefObject<GraphContextMenuHandle<NodeData, EdgeData>> =
+    useControl<
+      NodeData,
+      EdgeData,
+      GraphContextMenuOptions<NodeData, EdgeData>,
+      GraphContextMenuHandle<NodeData, EdgeData>
+    >(
+      view,
+      {
+        ...options,
+        items:
+          items &&
+          ((target, engine) =>
+            mapMenuEntries(items(target, engine), (item) =>
+              React.isValidElement(item.icon)
+                ? { ...item, icon: drawIcon(item.icon) }
+                : item
+            )),
+        content:
+          children &&
+          ((target) => {
+            const content = children(target, close)
+            if (content === null || content === undefined || content === false)
+              return null
+            setTarget(target)
+            return element.current
+          }),
+        onOpenChange(target) {
+          if (target === null) setTarget(null)
+          options.onOpenChange?.(target)
+        }
+      },
+      attachGraphContextMenu
+    )
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      open: (item, anchor) => handle.current?.open(item, anchor) ?? false,
+      close: () => handle.current?.close()
+    }),
+    []
+  )
+  // The menu takes the inner elements in while it is open. React only removes the
+  // outer ones, so it never misses one.
+  return React.createElement(
+    'div',
+    { hidden: true },
+    React.createElement(
+      'div',
+      { key: 'content', ref: element },
+      target && children?.(target, close)
+    ),
+    drawMenuIcons(icons)
+  )
+}
+
 /**
  * Opens your entries on a right click, a long press, the menu key or Shift+F10.
- * Put it inside `Graph`. Use either this or `onContextMenu`.
+ * Entries can have an icon, a shortcut, a check mark and a submenu. Put it inside
+ * `Graph`. Use either this or `onContextMenu`.
  */
-export function GraphContextMenu<NodeData = unknown, EdgeData = unknown>({
-  view,
-  ...options
-}: GraphContextMenuProps<NodeData, EdgeData>): null {
-  useControl<NodeData, EdgeData, GraphContextMenuOptions<NodeData, EdgeData>>(
-    view,
-    options,
-    attachGraphContextMenu
-  )
-  return null
-}
+export const GraphContextMenu = /* @__PURE__ */ React.forwardRef(
+  GraphContextMenuInner
+) as GraphContextMenuComponent
 
 export interface GraphNeighborhoodProps<
   NodeData = unknown,

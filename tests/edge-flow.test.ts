@@ -480,6 +480,43 @@ describe('bounded directed flow presentation', () => {
     runtime.unmount()
     engine.destroy()
   })
+  it('spends its dots where a long edge is in view', () => {
+    const { engine, snapshot, make } = harness(),
+      { runtime } = make({ maxDotsPerEdge: 8, spacing: 48, speed: 0 })
+    const picture = snapshot()
+    const along = (edge: (typeof picture.edges)[number], y = 0) => ({
+      ...edge,
+      route: [
+        { x: -90000, y },
+        { x: 90000, y }
+      ],
+      sourcePoint: { x: -90000, y },
+      targetPoint: { x: 90000, y }
+    })
+    const flow = (y: number) => {
+      const next = {
+        ...picture,
+        edges: picture.edges.map((edge) => along(edge, y))
+      }
+      return runtime.resolve(next, createSpatialScene(next), undefined)
+    }
+    const { dots } = flow(0)
+    // One of the eight waits just before the picture to move in.
+    expect(dots).toHaveLength(7)
+    for (const { x } of dots.map((dot) =>
+      'point' in dot ? dot.point : dot
+    ) as {
+      x: number
+    }[]) {
+      expect(x).toBeGreaterThan(-60)
+      expect(x).toBeLessThan(460)
+    }
+    const outside = flow(5000)
+    expect(outside.dots).toEqual([])
+    expect(outside.omissions).toHaveProperty('offscreen')
+    runtime.unmount()
+    engine.destroy()
+  })
   it('bounds dots/path work and rejects malformed policy without evaluating getters', () => {
     const { engine, snapshot, make } = harness(),
       { runtime } = make({ maxDots: 1, maxDotsPerEdge: 1 })

@@ -104,10 +104,15 @@ Cleanup removes owned listeners/DOM/observers and never calls map.remove.</p>
 topology routes/curves/layout label centers suspend Geo. Synthetic items are
 explicitly omitted with reasons;
 no arbitrary group anchor is inferred. Layers must be explicitly authorized for
-presentation CSS coordinates through geoLayerIds. Missing optional renderer
+presentation CSS coordinates through geoLayerIds, or say <code>fitsMaps: true</code> themselves.
+While a layer draws, <code>projectGeo</code> answers for the picture being drawn. Missing optional renderer
 capabilities remain missing, and dynamic functions preserve their real receivers.
 Active Geo graph-only image/SVG export rejects (a graph-only image is not a map
 export). Use <code>exportComposite()</code> for map+graph images (see below).</p>
+<p><code>edgeRoute: (edge) =&gt; edge.data?.way</code> draws an edge along a list of
+<code>[longitude, latitude]</code> pairs. <code>getState().routeIssues</code> names routes with mistakes,
+and <code>presentationLimits.maxRoutePoints</code> (1M, at most 5M) limits all points
+together. See <a href="../media/other-maps.md#edges-along-their-real-route">Edges along their real route</a>.</p>
 <p>See the <a href="../media/maplibre-overlay.md">integration guide</a> and the
 <a href="../media/README.md">geographic example workspace</a>.
 After building the package, run
