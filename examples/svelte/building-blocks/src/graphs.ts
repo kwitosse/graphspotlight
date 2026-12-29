@@ -18,6 +18,7 @@ import {
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
+  GraphGrid,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
@@ -39,6 +40,7 @@ import {
   type GraphLegendSection,
   type GraphFilterExports,
   type GraphFilterProps,
+  type GraphGridProps,
   type GraphHiddenNoteProps,
   type GraphHistoryExports,
   type GraphHistoryProps,
@@ -74,6 +76,7 @@ export const parts = {
   GraphDetails,
   GraphFilter,
   GraphHiddenNote,
+  GraphGrid,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
@@ -563,6 +566,11 @@ export const aroundPayments: GraphNeighborhoodProps = {
   steps: 2,
   direction: 'in'
 }
+export const sideGrid = (engine: GraphEngine | null): GraphGridProps => ({
+  engine,
+  pattern: 'lines',
+  size: 40
+})
 export const sideNeighborhood = (
   engine: GraphEngine | null,
   isOpen: boolean

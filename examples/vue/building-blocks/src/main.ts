@@ -23,6 +23,7 @@ import {
   GraphHistory,
   GraphLoading,
   GraphNeighborhood,
+  GraphGrid,
   GraphMinimap,
   GraphPanel,
   GraphPathFinder,
@@ -134,6 +135,7 @@ const ServiceMap = defineComponent(() => {
         style: 'height: 26rem'
       },
       () => [
+        h(GraphGrid, { size: 24 }),
         h(GraphPanel, null, () => h(CenterButton)),
         h(GraphControls, { showMove: true }),
         h(GraphMinimap, { label: 'Service overview' })

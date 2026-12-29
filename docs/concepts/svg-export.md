@@ -86,6 +86,9 @@ Icons and badges from [node styles](../guides/styling.md#add-icons-images-and-ba
 are exported as vectors. Node style images are embedded as PNG, up to 512 pixels
 wide or high, and listed in `rasterVisualIds`. An image that cannot be embedded is listed in `omittedVisuals`.
 
+The grid of [`GraphGrid`](../guides/editing.md#show-a-grid-behind-the-graph) is left out
+unless you pass `backdrop: true`. It is then part of the file as vectors.
+
 Image primitives accept only embedded base64 PNG/JPEG/WebP/GIF with validated
 header dimensions. Repeated payloads share one definition within the SVG and
 count once toward the embedded raster pixel limit. Each placement still counts

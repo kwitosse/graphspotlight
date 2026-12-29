@@ -37,6 +37,12 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(
       page.getByRole('group', { name: 'Service overview', exact: true })
     ).toHaveCount(1)
+    // The grid lies behind the graph.
+    await expect(
+      grouped
+        .locator('canvas[aria-hidden]:not([data-graphora-renderer])')
+        .first()
+    ).toBeVisible()
     await button('Go to Web').click()
 
     // Two clicks move a node, for people who cannot drag.

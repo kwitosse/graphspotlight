@@ -54,6 +54,7 @@
   "geo-anchors": "layout",
   "geo-saved-state": "layout",
   "graph-drawing": "edit",
+  "graph-grid": "visuals",
   "graph-lens": "explore",
   "graph-patterns": "explore",
   "graph-query": "explore",

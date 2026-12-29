@@ -24,6 +24,7 @@ import {
   GraphHistoryComponent,
   GraphLoadingComponent,
   GraphMinimapComponent,
+  GraphGridComponent,
   GraphNeighborhoodComponent,
   GraphNodeDirective,
   GraphPanelComponent,
@@ -521,6 +522,13 @@ class Example {
     around.setInput('others', 'fade')
     around.setInput('fitToView', false)
 
+    const grid = outlet.createComponent(GraphGridComponent)
+    grid.setInput('engine', engine)
+    grid.setInput('pattern', 'dots')
+    grid.setInput('size', { x: 40, y: 20 })
+    grid.setInput('color', '#64748b')
+    grid.setInput('opacity', 0.5)
+    grid.setInput('thickness', 2)
     const loading = outlet.createComponent(GraphLoadingComponent)
     loading.setInput('engine', engine)
     loading.setInput('delayMs', 500)
@@ -600,6 +608,7 @@ class Example {
     const { instance: actions } = menu
     const { instance: focus } = around
     const { instance: undo } = note
+    const { instance: paper } = grid
     const { instance: look } = picker
     field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
     list.hiddenChange.subscribe((hidden) =>
@@ -649,6 +658,7 @@ class Example {
           way.engine() === engine &&
           past.engine() === engine &&
           text.engine() === engine &&
+          paper.engine() === engine &&
           rows.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
@@ -676,6 +686,7 @@ class Example {
         } entry`,
         `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
         focus.nodeId() === null && !focus.fitToView() && 'no focus yet',
+        `${paper.pattern()} ${JSON.stringify(paper.size())} apart in ${paper.color()}, ${paper.thickness()} px, ${paper.opacity()} strong`,
         `${wait.labels()?.loading} after ${wait.delayMs()} ms, with a way out after ${wait.cancelAfterMs()} ms`,
         bubble.nodeId() === null &&
           bubble.edgeId() === null &&
@@ -740,6 +751,7 @@ class Example {
       () => new GraphFilterComponent(),
       () => new GraphDetailsComponent(),
       () => new GraphContextMenuComponent(),
+      () => new GraphGridComponent(),
       () => new GraphNeighborhoodComponent(),
       () => new GraphLoadingComponent(),
       () => new GraphPopoverComponent(),
@@ -778,6 +790,8 @@ class Example {
       'ɵfac' in GraphDetailsComponent && GraphDetailsComponent.ɵfac,
       'ɵcmp' in GraphContextMenuComponent && GraphContextMenuComponent.ɵcmp,
       'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac,
+      'ɵcmp' in GraphGridComponent && GraphGridComponent.ɵcmp,
+      'ɵfac' in GraphGridComponent && GraphGridComponent.ɵfac,
       'ɵcmp' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵcmp,
       'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac,
       'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,

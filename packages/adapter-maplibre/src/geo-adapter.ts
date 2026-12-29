@@ -903,6 +903,8 @@ export function createGeoAdapter<
   ])
   const frameCache = new WeakMap<object, GraphRendererFrameCapability>()
   const overrides: Record<string, unknown> = {
+    // The map itself lies behind the graph.
+    setBackdrop: undefined,
     mount: (container: HTMLElement) => {
       if (rendererDestroyed)
         throw new GeoAdapterError('state', 'Renderer destroyed.')

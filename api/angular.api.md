@@ -630,6 +630,50 @@ type GraphFilterRange = readonly [
 // GraphFilterRanges
 type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
 
+// GraphGridComponent @experimental
+class GraphGridComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly pattern: import("@angular/core").InputSignal<"dots" | "lines" | undefined>;
+    readonly size: import("@angular/core").InputSignal<Readonly<import("@graphspotlight/core").Point> | number | undefined>;
+    readonly color: import("@angular/core").InputSignal<string | undefined>;
+    readonly opacity: import("@angular/core").InputSignal<number | undefined>;
+    readonly thickness: import("@angular/core").InputSignal<number | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphGridComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphGridComponent, "graphspotlight-grid", never, {
+        "color": {
+            "alias": "color";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "opacity": {
+            "alias": "opacity";
+            "isSignal": true;
+            "required": false;
+        };
+        "pattern": {
+            "alias": "pattern";
+            "isSignal": true;
+            "required": false;
+        };
+        "size": {
+            "alias": "size";
+            "isSignal": true;
+            "required": false;
+        };
+        "thickness": {
+            "alias": "thickness";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
 // GraphHiddenItems
 type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
@@ -785,6 +829,7 @@ interface GraphImageExportOptions {
     readonly padding?: number;
     readonly backgroundColor?: string;
     readonly layers?: 'all' | 'none' | readonly string[];
+    readonly backdrop?: boolean;
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
@@ -1555,7 +1600,7 @@ interface GraphSvgExport {
 }
 
 // GraphSvgExportOptions
-interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop' | 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
     readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;

@@ -197,6 +197,7 @@ export {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphGridComponent,
   GraphNeighborhoodComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,

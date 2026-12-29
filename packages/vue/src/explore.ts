@@ -13,6 +13,7 @@ import {
   attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphGrid,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -34,6 +35,7 @@ import {
   type GraphFilterOptions,
   type GraphFilterRanges,
   type GraphFilterTexts,
+  type GraphGridOptions,
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
@@ -921,6 +923,47 @@ export const GraphLoading = /* @__PURE__ */ defineComponent({
       h('div', [
         h('div', { ref: host, style: 'visibility:hidden' }, slots.default?.())
       ])
+  }
+})
+
+/**
+ * A grid of dots or lines behind the graph. It moves and scales with the camera
+ * and stays calm while people zoom. Exports leave it out unless they get
+ * `backdrop: true`. Put it in the slot of `Graph`. Works with Canvas and WebGL.
+ *
+ * @experimental
+ */
+export const GraphGrid = /* @__PURE__ */ defineComponent({
+  name: 'GraphGrid',
+  props: {
+    ...viewProp,
+    /** Defaults to `dots`. */
+    pattern: { type: String as PropType<GraphGridOptions['pattern']> },
+    /**
+     * Distance in graph units, or one for each direction, as in
+     * `snapDrag: { grid }`. Defaults to 20.
+     */
+    size: { type: [Number, Object] as PropType<GraphGridOptions['size']> },
+    /** Defaults to the color of edges in the theme. */
+    color: { type: String },
+    /** From 0 to 1. */
+    opacity: { type: Number },
+    /** Diameter of a dot or width of a line in CSS pixels. */
+    thickness: { type: Number }
+  },
+  setup(props) {
+    const { host } = useControl<GraphGridOptions, Handle<GraphGridOptions>>(
+      props,
+      () => ({
+        pattern: props.pattern,
+        size: props.size,
+        color: props.color,
+        opacity: props.opacity,
+        thickness: props.thickness
+      }),
+      (engine, options) => attachGraphGrid(engine, options)
+    )
+    return () => h('div', { ref: host, hidden: true })
   }
 })
 

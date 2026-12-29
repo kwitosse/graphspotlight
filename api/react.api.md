@@ -160,6 +160,14 @@ interface GraphFollowNewNodesOptions {
     readonly maxZoom?: number;
 }
 
+// GraphGrid
+function GraphGrid<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphGridProps<NodeData, EdgeData>): null;
+
+// GraphGridProps
+interface GraphGridProps<NodeData = unknown, EdgeData = unknown> extends GraphGridOptions {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
 // GraphGroupBackground
 interface GraphGroupBackground {
     readonly padding?: number;
@@ -250,6 +258,7 @@ interface GraphImageExportOptions {
     readonly padding?: number;
     readonly backgroundColor?: string;
     readonly layers?: 'all' | 'none' | readonly string[];
+    readonly backdrop?: boolean;
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
@@ -799,7 +808,7 @@ interface GraphSvgExport {
 }
 
 // GraphSvgExportOptions
-interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop' | 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
     readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;

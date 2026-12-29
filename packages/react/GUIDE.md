@@ -76,6 +76,9 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
   `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.
   Angular has `graphspotlight-neighborhood`.
+- For a grid of dots or lines behind the graph, put `GraphGrid` inside `Graph`, with the
+  same `size` as `snapDrag: { grid }`. Do not draw it with CSS: it would not follow the
+  camera. Angular has `graphspotlight-grid`.
 - To show your own content at a node or edge, put `GraphPopover` inside `Graph`,
   with a function `(item) => …` as child. It opens for the selected item, or for
   `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
