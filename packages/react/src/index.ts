@@ -113,6 +113,15 @@ export type {
   GraphTableValue,
   GraphViewProjection
 } from '@graphspotlight/engine'
+export { GraphEventTimeline } from './event-timeline.js'
+export type {
+  GraphEventTimelineProps,
+  GraphEventTimelineRef
+} from './event-timeline.js'
+export type {
+  GraphEventTimelineSort,
+  GraphEventTimelineTexts
+} from '@graphspotlight/event-timeline'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
 export type {

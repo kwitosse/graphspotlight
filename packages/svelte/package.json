@@ -22,6 +22,7 @@
   "dependencies": {
     "@graphspotlight/core": "workspace:*",
     "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/event-timeline": "workspace:*",
     "@graphspotlight/interactions": "workspace:*",
     "@graphspotlight/layer-minimap": "workspace:*",
     "@graphspotlight/layouts": "workspace:*",

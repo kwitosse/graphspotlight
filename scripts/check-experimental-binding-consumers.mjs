@@ -29,6 +29,7 @@ try {
     'renderer',
     'layouts',
     'interactions',
+    'event-timeline',
     'layer-minimap',
     'angular',
     'svelte'

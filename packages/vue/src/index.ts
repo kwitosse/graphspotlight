@@ -96,6 +96,12 @@ export type {
   GraphSearchExpose,
   GraphStylePickerExpose
 } from './explore.js'
+export { GraphEventTimeline } from './event-timeline.js'
+export type { GraphEventTimelineExpose } from './event-timeline.js'
+export type {
+  GraphEventTimelineSort,
+  GraphEventTimelineTexts
+} from '@graphspotlight/event-timeline'
 export { GraphResultList } from './result-list.js'
 export type {
   ExplorationTarget,

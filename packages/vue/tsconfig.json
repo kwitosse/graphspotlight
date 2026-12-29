@@ -13,6 +13,7 @@
     { "path": "../renderer" },
     { "path": "../layouts" },
     { "path": "../interactions" },
+    { "path": "../event-timeline" },
     { "path": "../layer-minimap" }
   ]
 }

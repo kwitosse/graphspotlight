@@ -107,14 +107,18 @@ export function setClearItems<NodeData, EdgeData>(
   state.engine.invalidateRender()
 }
 
-/** What every control keeps clear, or null when nothing fades. */
+/**
+ * What every control keeps clear, or null when nothing fades. `except` leaves
+ * out one control, which wants to know what the others do.
+ */
 export function findClearItems<NodeData, EdgeData>(
   state: EngineState<NodeData, EdgeData>,
-  view: GraphViewSnapshot<NodeData, EdgeData>
+  view: GraphViewSnapshot<NodeData, EdgeData>,
+  except?: GraphFilterControl
 ): ClearItems | null {
   let clear: ClearItems | null = null
-  for (const find of state.clearItems.values()) {
-    const next = find(view)
+  for (const [control, find] of state.clearItems) {
+    const next = control === except ? null : find(view)
     if (!next) continue
     if (!clear) {
       clear = next

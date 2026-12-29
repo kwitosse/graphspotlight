@@ -105,7 +105,7 @@ interface Handle<Options> {
  * Connects a control of the engine with the lifetime of a component. Call it in
  * a field or constructor.
  */
-function useControl<Options, Attached extends Handle<Options>>(
+export function useControl<Options, Attached extends Handle<Options>>(
   engine: Signal<Engine | null | undefined>,
   options: () => Options,
   attach: (engine: Engine, options: Options) => Attached
@@ -153,7 +153,7 @@ function useControl<Options, Attached extends Handle<Options>>(
 }
 
 /** Runs a listener where Angular notices what it changes. */
-function inZone(): (run: () => void) => void {
+export function inZone(): (run: () => void) => void {
   const zone = inject(NgZone)
   return (run) => zone.run(run)
 }

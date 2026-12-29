@@ -15,6 +15,7 @@
       "@graphspotlight/core",
       "@graphspotlight/editing",
       "@graphspotlight/engine",
+      "@graphspotlight/event-timeline",
       "@graphspotlight/export-browser",
       "@graphspotlight/interactions",
       "@graphspotlight/layer-density",

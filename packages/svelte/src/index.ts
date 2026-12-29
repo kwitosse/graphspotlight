@@ -10,6 +10,7 @@ export { default as GraphLegend } from './GraphLegend.svelte'
 export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDescription } from './GraphDescription.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
+export { default as GraphEventTimeline } from './GraphEventTimeline.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
 export { default as GraphHistory } from './GraphHistory.svelte'
@@ -26,6 +27,14 @@ export { default as GraphStylePicker } from './GraphStylePicker.svelte'
 export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
+export type {
+  GraphEventTimelineExports,
+  GraphEventTimelineProps
+} from './event-timeline-props.js'
+export type {
+  GraphEventTimelineSort,
+  GraphEventTimelineTexts
+} from '@graphspotlight/event-timeline'
 export type {
   GraphContextMenuProps,
   GraphControlsProps,

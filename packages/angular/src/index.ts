@@ -188,6 +188,11 @@ export type {
   GraphRowTarget
 } from '@graphspotlight/engine'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
+export { GraphEventTimelineComponent } from './event-timeline.js'
+export type {
+  GraphEventTimelineSort,
+  GraphEventTimelineTexts
+} from '@graphspotlight/event-timeline'
 export { GraphTimelineComponent } from './timeline.js'
 export {
   GraphContextMenuComponent,

@@ -68,3 +68,22 @@ export {
   type AttachedGraphRow,
   type GraphRowOptions
 } from './graph-row.js'
+// For the packages with controls of their own.
+export {
+  create,
+  keepAttributes,
+  matches,
+  moveCamera,
+  nodeName,
+  paintPanel,
+  PANEL_STYLE,
+  rowHeight,
+  showItem
+} from './graph-items.js'
+export {
+  createClearItems,
+  findClearItems,
+  setClearItems
+} from './clear-items.js'
+export { createSpanSlider } from './timeline-span.js'
+export { readItemColors } from './item-colors.js'
