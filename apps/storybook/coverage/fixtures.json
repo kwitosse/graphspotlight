@@ -147,6 +147,7 @@
   "style-scales": "visuals",
   "svg-export": "integration",
   "theme-presets": "visuals",
+  "auto-layout": "layout",
   "tidy-layout": "layout",
   "timeline-steps": "explore",
   "transitive-reduction": "explore",

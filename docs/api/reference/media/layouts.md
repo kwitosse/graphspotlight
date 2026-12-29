@@ -185,6 +185,47 @@ For companies, use [the org chart layout](../concepts/structural-layouts.md#orga
 and for families [the family tree layout](../concepts/structural-layouts.md#family-trees).
 For trees on rings, [give each subtree its own wedge](../concepts/structural-layouts.md#one-wedge-for-each-subtree).
 
+## Let the graph choose between layers and the usual picture
+
+Data with a clear direction, such as a process or an org chart, is often easier to
+read in layers. But layers get wide, and a wide picture hides names.
+`createAutoLayout()` tries both and takes the layers only when they cost nothing:
+
+```tsx
+import { createAutoLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
+
+const layout = createAutoLayout({
+  onReport: ({ arrangement, reason }) => console.log(arrangement, reason)
+})
+
+export const Steps = () => <Graph graph={graph} layout={layout} />
+```
+
+It works the same in Vue, Svelte, Angular and with `engine.runLayout()`. `layout.report`
+also says what the last run chose:
+
+| `reason`                     | Result                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `direction`                  | Layers, from left to right or from top to bottom, whichever fits the view. |
+| `names`, `zoom`, `crossings` | No layers. They would hide names, get too small or cross many more edges.  |
+| `cycles`                     | No layers. At least half of the nodes are in cycles.                       |
+| `no-direction`               | No layers. Most edges have `directed: false`.                              |
+| `size`                       | No layers. The graph has more than 100 nodes, or no edges.                 |
+| `pinned`                     | No layers. They could not leave pinned nodes in place.                     |
+| `groups`                     | Layers, because they keep the boxes of open groups apart.                  |
+| `previous`                   | The same as before the data changed.                                       |
+
+When data changes, the arrangement stays and nodes keep close to their places. A graph
+in which most nodes are new gets a new choice, as does one that grows beyond 100
+nodes. `layers` takes options of the hierarchical layout, for example
+`{ layers: { direction: 'TB' } }`. The layout never picks a circle, rings or a tree of its
+own: in 95 real graphs, none of them was clearly better than both others.
+[How we measured that](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/first-picture/README.md).
+
+Without a `layout`, graphs still get the usual picture described below.
+<a href="/storybook/?path=/story/let-it-choose--layers-or-not" target="_self">Try it in Storybook</a>.
+
 ## Use the automatic first layout yourself
 
 A graph without positions and without a layout is arranged automatically. The
