@@ -2,7 +2,6 @@
 '@graphspotlight/layouts': minor
 ---
 
-`createHierarchicalLayout` crosses fewer edges, about a fifth to a third fewer
-in most graphs. Long edges move as a whole when the layout looks for the best
-order, and they keep their own way where a shorter line would cross others.
-Graphs that cross no edges look as before.
+Graphs with few links per node have about a third fewer crossings in the
+automatic and in the orthogonal layout. Such new pictures take longer: at 120
+nodes about 0.2 seconds instead of 0.05. The page stays responsive meanwhile.

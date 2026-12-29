@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest'
+import { createGraphStore, type Point } from '@graphspotlight/core'
+import {
+  createInitialLayout,
+  createOrthogonalLayout,
+  type GraphLayout
+} from '@graphspotlight/layouts'
+
+type Links = readonly (readonly [number, number])[]
+
+/** A random tree with some extra links. */
+function sparse(nodes: number, links: number, seed: number): Links {
+  let state = seed
+  const below = (limit: number) => {
+    state = (state * 1_664_525 + 1_013_904_223) % 2 ** 32
+    return Math.floor((state / 2 ** 32) * limit)
+  }
+  const found = new Map<string, readonly [number, number]>()
+  const add = (a: number, b: number) => {
+    if (a !== b) found.set(`${Math.min(a, b)}-${Math.max(a, b)}`, [a, b])
+  }
+  for (let node = 1; node < nodes; node++) add(below(node), node)
+  while (found.size < links) add(below(nodes), below(nodes))
+  return [...found.values()]
+}
+
+async function run(layout: GraphLayout, nodes: number, links: Links) {
+  const graph = createGraphStore({
+    nodes: Array.from({ length: nodes }, (_, id) => ({ id })),
+    edges: links.map(([source, target], id) => ({ id, source, target }))
+  }).snapshot()
+  const result = await layout.run(graph, {
+    output: { edgeRoutes: 'if-supported', labelPlacements: 'ignore' }
+  })
+  const points = result.positions.map(({ position }) => position)
+  const routes = new Map(
+    result.edgeRoutes?.mode === 'replace'
+      ? result.edgeRoutes.items.map(({ id, points }) => [Number(id), points])
+      : []
+  )
+  return {
+    points,
+    lines: links.map(
+      ([a, b], link) => routes.get(link) ?? [points[a]!, points[b]!]
+    )
+  }
+}
+
+/** Crossings of links that share no node. */
+function crossings(lines: readonly (readonly Point[])[], links: Links): number {
+  const side = (a: Point, b: Point, c: Point) =>
+    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+  const pieces = lines.flatMap((line, link) =>
+    line.slice(1).map((to, index) => ({ link, from: line[index]!, to }))
+  )
+  return pieces.flatMap((one, index) =>
+    pieces
+      .slice(0, index)
+      .filter(
+        (other) =>
+          one.link !== other.link &&
+          !links[one.link]!.some((end) => links[other.link]!.includes(end)) &&
+          side(one.from, one.to, other.from) *
+            side(one.from, one.to, other.to) <
+            0 &&
+          side(other.from, other.to, one.from) *
+            side(other.from, other.to, one.to) <
+            0
+      )
+  ).length
+}
+
+async function meanCrossings(
+  layout: () => GraphLayout,
+  nodes: number,
+  count: number
+): Promise<number> {
+  const seeds = [21, 22, 23, 24, 25, 26]
+  let sum = 0
+  for (const seed of seeds) {
+    const links = sparse(nodes, count, seed)
+    const { lines } = await run(layout(), nodes, links)
+    sum += crossings(lines, links)
+  }
+  return sum / seeds.length
+}
+
+describe('crossings in graphs with few links', () => {
+  it.each([
+    [60, 75, 13],
+    [90, 110, 23]
+  ])(
+    'draws %i nodes and %i links with few crossings',
+    async (nodes, links, most) => {
+      expect(
+        await meanCrossings(() => createInitialLayout(), nodes, links)
+      ).toBeLessThan(most)
+    }
+  )
+
+  it('does the same with right angles', async () => {
+    expect(
+      await meanCrossings(() => createOrthogonalLayout(), 60, 75)
+    ).toBeLessThan(11)
+  })
+
+  it('draws the same graph the same way', async () => {
+    const links = sparse(60, 75, 5)
+    const first = await run(createInitialLayout(), 60, links)
+    const second = await run(createInitialLayout(), 60, links)
+    expect(first.points).toEqual(second.points)
+  })
+})
