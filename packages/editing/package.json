@@ -38,6 +38,7 @@
   "dependencies": {
     "@graphspotlight/core": "workspace:*",
     "@graphspotlight/renderer": "workspace:*",
-    "@graphspotlight/engine": "workspace:*"
+    "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/layouts": "workspace:*"
   }
 }

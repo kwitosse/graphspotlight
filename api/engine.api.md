@@ -2004,6 +2004,17 @@ class GraphViewUnavailableError extends Error {
 // GraphViewportChangeSource
 type GraphViewportChangeSource = 'app' | 'layout' | 'user';
 
+// LaneTableLayerOptions
+interface LaneTableLayerOptions {
+    readonly id?: string;
+    readonly layout: Pick<LaneTableLayout, 'getGeometry'>;
+    readonly fill?: LaneStyle<string>;
+    readonly headerFill?: LaneStyle<string>;
+    readonly stroke?: string;
+    readonly color?: string;
+    readonly fontSize?: number;
+}
+
 // LayoutAbortError
 interface LayoutAbortError extends Error {
     readonly name: 'AbortError';
@@ -2595,6 +2606,9 @@ function createGroupControlLayer<N = unknown, E = unknown>(options: {
     readonly snapshot: () => GraphViewSnapshot<N, E>;
 }): HtmlGraphLayer<N, E>;
 
+// createLaneTableLayer
+function createLaneTableLayer<N = unknown, E = unknown>(options: LaneTableLayerOptions): CanvasGraphLayer<N, E>;
+
 // createLayoutUpdateController
 function createLayoutUpdateController<N = unknown, E = unknown>(engine: GraphEngine<N, E>, options?: LayoutUpdateOptions): LayoutUpdateController;
 
@@ -2714,6 +2728,9 @@ interface GraphTableColumnBase {
     readonly id?: string;
     readonly width?: number;
 }
+
+// LaneStyle
+type LaneStyle<Value> = ((lane: PlacedLane) => Value) | Value;
 
 // RegionStyle
 type RegionStyle<Value> = ((region: LayoutRegion) => Value) | Value;

@@ -12,9 +12,8 @@ import {
 } from './arrange.js'
 import type { TreeLayoutDirection } from '../tree.js'
 import {
-  addPassages,
   flowRanks,
-  placeInRanks,
+  placeInBands,
   rankCenters,
   routeThroughRanks
 } from './ranks.js'
@@ -60,43 +59,24 @@ export function createSwimlaneLayout<N = unknown, E = unknown>(
     const members = ranks.map((): number[] => [])
     rankOf.forEach((rank, node) => members[rank]!.push(node))
 
-    const wide = addPassages(members, links, axis.acrossSize, lanes.of)
-    const band = wide.band!
-    const order = placeInRanks(
-      wide.members,
-      wide.links,
-      wide.size,
+    const bands = placeInBands(
+      members,
+      links,
+      axis.acrossSize,
       nodeGap,
-      band
+      lanes.of,
+      lanes.ids.length
     )
-    // Every lane is as deep as its fullest step.
-    const depth = new Float64Array(lanes.ids.length)
-    const cells = wide.members.map((row) => {
-      const cell = lanes.ids.map((): number[] => [])
-      for (const node of [...row].sort((a, b) => order[a]! - order[b]!))
-        cell[band[node]!]!.push(node)
-      return cell.map((inside, index) => {
-        let size = -nodeGap
-        for (const node of inside) size += wide.size[node]! + nodeGap
-        depth[index] = Math.max(depth[index]!, size)
-        return { inside, size }
-      })
-    })
     const top: number[] = []
     let bottom = 0
+    const { depth, passages } = bands
     depth.forEach((size) => {
       top.push(bottom)
       bottom += size + lanePadding * 2
     })
-    const across = new Float64Array(wide.size.length)
-    for (const cell of cells)
-      cell.forEach(({ inside, size }, index) => {
-        let at = top[index]! + lanePadding + (depth[index]! - size) / 2
-        for (const node of inside) {
-          across[node] = at + wide.size[node]! / 2
-          at += wide.size[node]! + nodeGap
-        }
-      })
+    const across = bands.spread(
+      top.map((start, index) => start + lanePadding + depth[index]! / 2)
+    )
     const centers = rankCenters(members, axis.alongSize, stepGap)
     nodes.forEach((_, node) =>
       axis.put(node, centers[rankOf[node]!]!.center, across[node]!)
@@ -117,14 +97,6 @@ export function createSwimlaneLayout<N = unknown, E = unknown>(
         depth: 0
       })
     )
-    routeThroughRanks(
-      draft,
-      rankOf,
-      centers,
-      across,
-      wide.passages,
-      axis,
-      stepGap
-    )
+    routeThroughRanks(draft, rankOf, centers, across, passages, axis, stepGap)
   })
 }

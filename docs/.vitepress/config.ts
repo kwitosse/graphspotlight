@@ -416,6 +416,10 @@ export default defineConfig({
         items: [
           { text: 'Edit nodes and edges', link: '/guides/editing.html' },
           {
+            text: 'Change lanes and tables',
+            link: '/guides/lane-tables.html'
+          },
+          {
             text: 'Resize a selection',
             link: '/concepts/selection-resize.html'
           },

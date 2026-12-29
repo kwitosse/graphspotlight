@@ -5,7 +5,8 @@ default: nothing changes until you install the extension.
 
 **Stability:** experimental. The API can change in any release.
 
-Depends on `@graphspotlight/core`, `@graphspotlight/renderer` and `@graphspotlight/engine`.
+Depends on `@graphspotlight/core`, `@graphspotlight/renderer`, `@graphspotlight/engine` and
+`@graphspotlight/layouts`.
 
 ```ts
 import {
@@ -55,6 +56,9 @@ editor with undo and redo.
 
 Headless APIs: `validateConnection`, `planReconnect`, `planCreateEdge`,
 `planDeleteEdges` and `commitEdgeEdit` (one atomic, version-checked batch).
+
+Lanes: `attachLaneEditing` lets people move, resize, rename, add and remove the rows
+and columns of a [lane table](../../docs/guides/lane-tables.md).
 
 Example: `examples/vanilla/edge-editing`.
 

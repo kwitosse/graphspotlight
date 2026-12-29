@@ -275,6 +275,9 @@ function fitNodeToLabel(text: string, shape: ResolvedNodeStyle['shape'], fit: No
 // fitSceneExtents @hidden
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
 
+// fitText
+function fitText(text: string, space: number, size: number, weight: number, family: string): string;
+
 // fitWorldRectangle
 function fitWorldRectangle(viewport: ViewportState, rectangle: WorldRectangle, options?: FitBoundsOptions): ViewportState;
 

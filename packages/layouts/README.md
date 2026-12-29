@@ -96,6 +96,10 @@ See [circles inside circles](../../docs/concepts/structural-layouts.md#circles-i
 [diagram layouts](../../docs/concepts/diagram-layouts.md). `createFlowVisuals` from
 `@graphspotlight/engine` draws the bands of the last two.
 
+`createLaneTableLayout` places nodes in the rows and columns of a `createLaneTable`,
+which people can change with `attachLaneEditing` from `@graphspotlight/editing`. See
+[lane tables](../../docs/guides/lane-tables.md).
+
 ## Public Contract
 
 Layouts consume immutable graph snapshots from `@graphspotlight/core` and return plain
