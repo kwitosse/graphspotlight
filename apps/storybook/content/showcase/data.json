@@ -24,6 +24,14 @@
     "search": "resize handles rectangle snap grid floor plan createDiagramTools node size Größe ändern"
   },
   {
+    "id": "zoo-walk--draw-and-measure",
+    "file": "ZooWalk",
+    "task": "edit",
+    "title": "Draw and measure on a graph",
+    "description": "Draw lines, areas and arrows on a graph with a mouse, pen or finger, change them, and measure distances.",
+    "search": "draw drawing freehand pen touch polygon ellipse arrow distance measure ruler undo whiteboard annotation move resize delete drawing attachGraphDrawing createEditHistory"
+  },
+  {
     "id": "edit-with-keys--handles-by-keyboard",
     "file": "EditWithKeys",
     "task": "edit",
@@ -126,5 +134,13 @@
     "title": "Print a wide graph on two pages",
     "description": "Split a wide graph into two sheets with the same scale.",
     "search": "print poster paper tile multiple pages svg export viewport drucken"
+  },
+  {
+    "id": "mark-picture--add-watermark",
+    "file": "MarkPicture",
+    "task": "data",
+    "title": "Mark an exported picture",
+    "description": "Write a word across an exported SVG or PNG, or a small note into its corner.",
+    "search": "watermark export image SVG PNG PDF draft copyright source stamp addWatermark Wasserzeichen"
   }
 ]

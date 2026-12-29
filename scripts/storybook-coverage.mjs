@@ -50,7 +50,10 @@ export function coverageErrors(map, index) {
     const { id, stories: destinations } = row
     if (!covered(row)) errors.push('Missing public contract ' + id)
     for (const destination of destinations) {
-      if (!stories.get(destination)?.references?.includes(id))
+      const story = stories.get(destination)
+      // The published map leaves the references out, because they only repeat
+      // the stories of each contract.
+      if (!story || story.references?.includes(id) === false)
         errors.push('Invalid contract mapping ' + id + ' → ' + destination)
     }
   }

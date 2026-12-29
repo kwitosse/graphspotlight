@@ -368,6 +368,17 @@ interface EdgeAutoPanOptions {
     readonly speedPxPerSecond?: number;
 }
 
+// EdgeBadge
+type EdgeBadge = Omit<NodeBadge, 'position'>;
+
+// EdgeBadgesOptions
+interface EdgeBadgesOptions<EdgeData = unknown> {
+    readonly badges: (edge: RenderEdge<EdgeData>) => readonly EdgeBadge[] | null | undefined;
+    readonly at?: ((edge: RenderEdge<EdgeData>) => number) | number;
+    readonly size?: number;
+    readonly id?: string;
+}
+
 // EdgeBundle
 interface EdgeBundle {
     readonly id: string;
@@ -836,9 +847,21 @@ interface GraphAnnotationContext {
     readonly view: GraphAnnotationView;
 }
 
+// GraphAnnotationDistance
+interface GraphAnnotationDistance {
+    readonly length: number;
+    readonly from: WorldPoint;
+    readonly to: WorldPoint;
+    readonly annotation: GraphAnnotation;
+}
+
+// GraphAnnotationDistanceFormat
+type GraphAnnotationDistanceFormat = (distance: GraphAnnotationDistance) => string;
+
 // GraphAnnotationLayer
 interface GraphAnnotationLayer extends CanvasGraphLayer {
     invalidateMeasurements(): void;
+    getResolution(): GraphAnnotationResolution | null;
 }
 
 // GraphAnnotationLimits
@@ -877,14 +900,26 @@ interface GraphAnnotationResolution {
 
 // GraphAnnotationShape
 type GraphAnnotationShape = {
+    readonly points: readonly WorldPoint[];
+    readonly type: 'freehand' | 'polygon';
+} | {
     readonly size: {
         readonly height: number;
         readonly width: number;
     };
     readonly type: 'box';
 } | {
+    readonly size: {
+        readonly height: number;
+        readonly width: number;
+    };
+    readonly type: 'ellipse';
+} | {
     readonly to: GraphAnnotationAnchor;
     readonly type: 'arrow';
+} | {
+    readonly to: GraphAnnotationAnchor;
+    readonly type: 'distance';
 };
 
 // GraphAnnotationStatus
@@ -2034,6 +2069,11 @@ interface ResolvedGraphAnnotation {
 // ResolvedGraphAnnotationShape
 type ResolvedGraphAnnotationShape = {
     readonly from: ScreenPoint;
+    readonly length: number;
+    readonly to: ScreenPoint;
+    readonly type: 'distance';
+} | {
+    readonly from: ScreenPoint;
     readonly to: ScreenPoint;
     readonly type: 'arrow';
 } | {
@@ -2042,6 +2082,18 @@ type ResolvedGraphAnnotationShape = {
     readonly width: number;
     readonly x: number;
     readonly y: number;
+} | {
+    readonly height: number;
+    readonly type: 'ellipse';
+    readonly width: number;
+    readonly x: number;
+    readonly y: number;
+} | {
+    readonly points: readonly ScreenPoint[];
+    readonly type: 'freehand';
+} | {
+    readonly points: readonly ScreenPoint[];
+    readonly type: 'polygon';
 };
 
 // ResolvedGraphRegionLimits
@@ -2312,6 +2364,19 @@ interface VisualPalette {
 // VisualStatus
 type VisualStatus = 'critical' | 'good' | 'warning';
 
+// WatermarkOptions
+interface WatermarkOptions {
+    readonly text: string;
+    readonly position?: WatermarkPosition;
+    readonly color?: string;
+    readonly opacity?: number;
+    readonly fontSize?: number;
+    readonly fontFamily?: string;
+}
+
+// WatermarkPosition
+type WatermarkPosition = 'bottom-left' | 'bottom-right' | 'center' | 'top-left' | 'top-right';
+
 // WaterpipeEdgeOptions
 interface WaterpipeEdgeOptions<NodeData = unknown, EdgeData = unknown> {
     readonly utilization: ((edge: RenderEdge<EdgeData>) => number | undefined) | keyof EdgeData;
@@ -2356,6 +2421,10 @@ interface WorldRectangle {
 interface WorldStrokeOptions {
     readonly minPixels?: number;
 }
+
+// addWatermark
+function addWatermark(exported: GraphSvgExport, options: WatermarkOptions): GraphSvgExport;
+function addWatermark(exported: GraphImageExport, options: WatermarkOptions): Promise<GraphImageExport>;
 
 // clampViewportZoom
 function clampViewportZoom(viewport: ViewportState): ViewportState;
@@ -2418,6 +2487,9 @@ function createCometEdgeVisual<N = unknown, E = unknown>(options?: CometEdgeVisu
 // createDoubleEdgeVisual
 function createDoubleEdgeVisual<N = unknown, E = unknown>(options?: DoubleEdgeVisualOptions<E>): CanvasEdgeVisual<N, E>;
 
+// createEdgeBadges
+function createEdgeBadges<NodeData = unknown, EdgeData = unknown>({ badges, at, size, id }: EdgeBadgesOptions<EdgeData>): CanvasGraphLayer<NodeData, EdgeData>;
+
 // createEdgeBundles
 function createEdgeBundles<N, E>(snapshot: RenderSnapshot<N, E>, options?: EdgeBundlingOptions): EdgeBundlingResult<N, E>;
 
@@ -2450,6 +2522,7 @@ function createGradientEdgeVisual<N = unknown, E = unknown>(options?: GradientEd
 
 // createGraphAnnotationLayer
 function createGraphAnnotationLayer(options: {
+    readonly formatDistance?: GraphAnnotationDistanceFormat;
     readonly id: string;
     readonly makeRoom?: boolean;
     readonly measureText?: GraphAnnotationMeasure;
@@ -2647,7 +2720,7 @@ function resolveEdgeMarkerGeometries(edge: RenderEdge, geometry: EdgePathGeometr
 function resolveEdgeStyle(input: ResolveEdgeStyleInput): ResolvedEdgeStyle;
 
 // resolveGraphAnnotations
-function resolveGraphAnnotations(snapshot: RenderSnapshot, context: GraphAnnotationContext, state: GraphAnnotationsState, measureText: GraphAnnotationMeasure, options?: GraphAnnotationStyle): GraphAnnotationResolution;
+function resolveGraphAnnotations(snapshot: RenderSnapshot, context: GraphAnnotationContext, state: GraphAnnotationsState, measureText: GraphAnnotationMeasure, options?: GraphAnnotationStyle, formatDistance?: GraphAnnotationDistanceFormat): GraphAnnotationResolution;
 
 // resolveGraphItemAnchor
 function resolveGraphItemAnchor<NodeData, EdgeData>(renderer: Pick<GraphRenderer<NodeData, EdgeData>, 'getItemAnchor' | 'getItemAnchorResult'>, item: GraphItemRef, viewport: ViewportState, snapshot?: RenderSnapshot<NodeData, EdgeData>): GraphItemAnchorResult;

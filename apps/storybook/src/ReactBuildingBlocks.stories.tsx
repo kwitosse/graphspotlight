@@ -26,6 +26,13 @@ import { LargeTransfers, Transfers } from './recipes/filter-range'
 import filterRangeSource from './recipes/filter-range?raw'
 import { NetworkWithoutCameras, OfficeNetwork } from './recipes/hide-nodes'
 import hideNodesSource from './recipes/hide-nodes?raw'
+import {
+  SharedStreetsAndPhones,
+  StreetsInsideMembers
+} from './recipes/shared-values'
+import sharedValuesSource from './recipes/shared-values?raw'
+import { mountDishes } from './recipes/engine-shared-values'
+import engineSharedValuesSource from './recipes/engine-shared-values?raw'
 import { PaperMap, PaperMapInGerman } from './recipes/style-picker'
 import stylePickerSource from './recipes/style-picker?raw'
 import { mountLakes } from './recipes/engine-narrow-down'
@@ -150,6 +157,85 @@ export const HideNodes = {
       <Source source={hideNodesSource} />
     </Chrome>
   )
+}
+
+export const SharedValues = {
+  name: 'Show shared values as nodes',
+  render: () => (
+    <Chrome>
+      <h1>Show shared values as nodes</h1>
+      <p>
+        Who lives at the same address or uses the same phone number? Turn these
+        values into nodes, then hide them again and connect the members
+        directly. The club is invented.
+      </p>
+      <SharedStreetsAndPhones />
+      <h2>Merge nodes into their neighbors</h2>
+      <p>
+        Here the streets arrive as nodes and go into the members. The data
+        itself stays as it is.
+      </p>
+      <StreetsInsideMembers />
+      <Source source={sharedValuesSource} />
+    </Chrome>
+  )
+}
+
+export const SharedValuesWithoutReact = {
+  name: 'Show shared values without React',
+  render: function SharedValuesWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const dishes = useRef<ReturnType<typeof mountDishes>>()
+    const [shown, setShown] = useState('')
+    const read = () =>
+      setShown(
+        `${dishes.current!.names()}. Connections: ${dishes.current!.connections()}`
+      )
+    useEffect(() => {
+      const mounted = mountDishes(host.current!)
+      dishes.current = mounted
+      read()
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Show shared values without React</h1>
+        <p>
+          Which of these invented dishes need the same ingredients? What only
+          one dish needs stays out.
+        </p>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Dishes"
+          style={{ position: 'relative', height: 400 }}
+        />
+        {(
+          [
+            ['Show ingredients', 'showIngredients'],
+            ['Select tomato', 'selectTomato'],
+            ['Connect dishes directly', 'connectDishes'],
+            ['Merge ingredients', 'merge'],
+            ['Only dishes', 'showDishes']
+          ] as const
+        ).map(([label, action]) => (
+          <button
+            key={action}
+            type="button"
+            style={{ marginRight: 8 }}
+            onClick={() => {
+              dishes.current![action]()
+              read()
+            }}
+          >
+            {label}
+          </button>
+        ))}
+        <p role="status">{shown}</p>
+        <Source source={engineSharedValuesSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const StylePicker = {

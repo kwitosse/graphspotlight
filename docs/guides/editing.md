@@ -281,6 +281,10 @@ undoable in the current graph, apply them through `history.apply(label, operatio
 An undo or redo called by a store listener while the current restore is
 publishing returns `busy`.
 
+`history.recordChange(label, { undo, redo })` adds a change outside the graph data,
+for example to a [drawing](../concepts/annotations.md#draw-with-a-mouse-a-pen-or-a-finger).
+Return `false` from `undo` or `redo` when something else has changed it since.
+
 ## Assign selected nodes to a group
 
 <a href="../../storybook/?path=/story/group-selection--assign-selection" target="_self">Run the group assignment recipe</a>.

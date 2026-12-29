@@ -74,6 +74,7 @@ export type {
 export { bindHistoryKeys, createEditHistory } from './history.js'
 export type {
   EditHistory,
+  EditHistoryChange,
   EditHistoryEntry,
   EditHistoryOptions,
   EditHistoryResult,

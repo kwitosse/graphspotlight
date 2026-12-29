@@ -97,6 +97,19 @@ interface CreateLayoutGeometryOptions {
     readonly padding?: LayoutPadding | number;
 }
 
+// DisabledItems
+interface DisabledItems<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: DisabledItemsOptions<NodeData, EdgeData>): void;
+}
+
+// DisabledItemsOptions
+interface DisabledItemsOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly node?: (node: GraphNode<NodeData>) => boolean;
+    readonly edge?: (edge: GraphEdge<EdgeData>) => boolean;
+    readonly fade?: boolean;
+}
+
 // EdgeAggregationContext
 interface EdgeAggregationContext<N = unknown, E = unknown> {
     readonly sourceVersion: number;
@@ -205,6 +218,7 @@ interface GraphControlTexts extends GraphMoveTexts {
     readonly zoomIn?: string;
     readonly zoomOut?: string;
     readonly fitToView?: string;
+    readonly fullScreen?: string;
 }
 
 // GraphControlsHandle
@@ -219,6 +233,7 @@ interface GraphControlsOptions {
     readonly showZoom?: boolean;
     readonly showFitToView?: boolean;
     readonly showMove?: boolean;
+    readonly showFullScreen?: boolean;
     readonly fitOptions?: GraphEngineFitOptions;
     readonly labels?: GraphControlTexts;
     readonly onViewportChange?: (viewport: ViewportState) => void;
@@ -1097,6 +1112,13 @@ interface GraphLegendTexts {
     readonly to?: string;
 }
 
+// GraphLensOptions
+interface GraphLensOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly magnification?: number;
+    readonly size?: number;
+    readonly renderer?: GraphRenderer<NodeData, EdgeData>;
+}
+
 // GraphLoadingHandle
 interface GraphLoadingHandle {
     (): void;
@@ -1784,9 +1806,9 @@ type GraphViewPickResult<NodeData = unknown, EdgeData = unknown> = (EdgePickResu
 // GraphViewProjection
 interface GraphViewProjection {
     readonly id: string;
-    readonly terminalNodeIds: readonly GraphId[];
-    readonly viaNodeIds: readonly GraphId[];
-    readonly edgeIds: readonly GraphId[];
+    readonly terminalNodeIds?: readonly GraphId[];
+    readonly viaNodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
     readonly maxHops?: number;
     readonly maxFanout?: number;
     readonly maxVisits?: number;
@@ -2281,6 +2303,12 @@ interface SemanticZoomState {
     readonly error?: unknown;
 }
 
+// ShowOtherEndOptions
+interface ShowOtherEndOptions extends GraphItemControlOptions {
+    readonly from?: Point;
+    readonly select?: boolean;
+}
+
 // SourceViewEdgeProvenance
 interface SourceViewEdgeProvenance {
     readonly kind: 'source';
@@ -2337,6 +2365,9 @@ type ViewNodeProvenance = SourceViewNodeProvenance | {
     readonly visibleKey: string;
 };
 
+// attachDisabledItems
+function attachDisabledItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: DisabledItemsOptions<NodeData, EdgeData>): DisabledItems<NodeData, EdgeData>;
+
 // attachGraphContextMenu
 function attachGraphContextMenu<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphContextMenuOptions<NodeData, EdgeData>): GraphContextMenuHandle<NodeData, EdgeData>;
 
@@ -2361,6 +2392,9 @@ function attachGraphHistory<NodeData, EdgeData>(element: HTMLElement, engine: Gr
 // attachGraphLegend
 function attachGraphLegend<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphLegendOptions<NodeData, EdgeData>): GraphLegendHandle<NodeData, EdgeData>;
 
+// attachGraphLens
+function attachGraphLens<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options?: GraphLensOptions<NodeData, EdgeData>): () => void;
+
 // attachGraphLoading
 function attachGraphLoading<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphLoadingOptions): GraphLoadingHandle;
 
@@ -2381,6 +2415,9 @@ function attachGraphStylePicker<NodeData, EdgeData>(element: HTMLElement, engine
 
 // attachGraphTimeline
 function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
+
+// bridgeHiddenNodes
+const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
 // captureSavedView
 function captureSavedView<N, E>(engine: GraphEngine<N, E>, options?: SavedViewOptions<N, E> & {
@@ -2508,6 +2545,9 @@ const projectionViewEdgeId: (projectionId: string, sourceKey: string, targetKey:
 
 // restoreSavedView
 function restoreSavedView<N, E>(engine: GraphEngine<N, E>, input: unknown, options?: SavedViewOptions<N, E>): SavedViewRestoreResult;
+
+// showOtherEnd
+function showOtherEnd<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, edgeId: GraphId, options?: ShowOtherEndOptions): GraphNode<NodeData> | null;
 
 // startInitialLayout
 function startInitialLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { rearrange, ...options }?: GraphEngineScopedLayoutOptions & {

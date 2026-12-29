@@ -1,3 +1,5 @@
+import type { Point } from './types.js'
+
 export type PlainValueInspection<Value> =
   | { readonly ok: true; readonly values: readonly Value[] }
   | { readonly ok: false; readonly reason: string }
@@ -6,6 +8,15 @@ export interface PlainObjectEntry {
   readonly key: string
   readonly value: unknown
 }
+
+export function isRecord(
+  value: unknown
+): value is Record<PropertyKey, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export const isPoint = (value: unknown): value is Point =>
+  isRecord(value) && Number.isFinite(value.x) && Number.isFinite(value.y)
 
 export function inspectPlainArray(
   array: readonly unknown[]

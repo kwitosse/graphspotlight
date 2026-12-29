@@ -454,6 +454,8 @@ export type {
   GraphAnnotationStyle,
   GraphAnnotationMeasure,
   GraphAnnotationStatus,
+  GraphAnnotationDistance,
+  GraphAnnotationDistanceFormat,
   ResolvedGraphAnnotation,
   ResolvedGraphAnnotationShape,
   GraphAnnotationResolution,
@@ -476,3 +478,14 @@ export type {
 export { type WorldStrokeOptions } from './world-strokes.js'
 
 export { createAtlasTheme, type AtlasTheme } from './atlas.js'
+
+export {
+  createEdgeBadges,
+  type EdgeBadge,
+  type EdgeBadgesOptions
+} from './edge-badges.js'
+export {
+  addWatermark,
+  type WatermarkOptions,
+  type WatermarkPosition
+} from './watermark.js'

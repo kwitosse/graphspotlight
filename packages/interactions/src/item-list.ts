@@ -5,7 +5,8 @@ import type {
 } from '@graphspotlight/renderer'
 import {
   worldToScreen,
-  CARD_ATTRIBUTE
+  CARD_ATTRIBUTE,
+  skippedItems
 } from '@graphspotlight/renderer/internal'
 import type { ExplorationHost } from './exploration.js'
 import {
@@ -242,7 +243,8 @@ export function attachGraphItemList<NodeData, EdgeData>(
   function readSnapshot() {
     const view = host.getViewState()
     // Keep the last rows while the app resolves a filter error.
-    return view.status === 'current' ? view.snapshot : source
+    if (view.status !== 'current') return source
+    return skippedItems.get(host)?.leaveOut(view.snapshot) ?? view.snapshot
   }
   const count = () => snapshot.nodes.length + snapshot.edges.length
   const policy = () => bindings.policy?.() ?? {}
@@ -329,13 +331,8 @@ export function attachGraphItemList<NodeData, EdgeData>(
     if (texts.connectionDescription)
       return texts.connectionDescription(connection)
     if (texts.itemLabel) return undefined
-    const { label, position, count, missing } = connection
-    if (position > 0) return `Connection ${position} of ${count} of ${label}`
-    if (missing)
-      return `${label} has no ${missing === 'out' ? 'outgoing' : 'incoming'} connections`
-    return count === 0
-      ? 'No connections'
-      : `${count} ${count === 1 ? 'connection' : 'connections'}`
+    // Whoever asks for a text has loaded the paths before.
+    return paths!.describeConnection(connection)
   }
 
   /** Only for the focused item, because it takes a pass over all edges. */

@@ -8,6 +8,11 @@ hops.
 
 **Reveal this path** restores West relay (numeric ID `7`) and its original transfers. East relay stays hidden. The same virtual link can now show the alternate path through East relay. **Show all originals** clears the filter and the limit. The store retains its original IDs, directions and parallel edges throughout.
 
+This recipe names every node and edge that may take part, because it shows the
+evidence. If you only want to hide nodes and keep the connections,
+[`bridgeHiddenNodes()`](./shared-values.md#hide-nodes-and-connect-their-neighbors) is
+enough.
+
 ## Reuse the recipe
 
 Copy the Storybook example into a React TypeScript app as `hidden-relay-bridges.tsx`. It imports React and the public `@graphspotlight/core`, `@graphspotlight/engine` and `@graphspotlight/renderer` packages. Render `<RelayBridgeExplorer />`. The source and virtual connection lists provide the same evidence by keyboard as the graph does visually.

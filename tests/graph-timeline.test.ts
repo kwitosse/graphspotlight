@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RawGraph } from '@graphspotlight/core'
 import {
   attachGraphTimeline,
+  bridgeHiddenNodes,
   createGraphEngine,
   startInitialLayout,
   type GraphEngine,
@@ -119,6 +120,24 @@ describe('attachGraphTimeline', () => {
     timeline = attachGraphTimeline(element, engine, options)
   }
   afterEach(() => engine.destroy())
+
+  it('does not bridge over items that are not there at the moment', () => {
+    attach()
+    const engineEdges = () => engine.viewSnapshot().edges.length
+    engine.setViewFilters([
+      { id: 'x', kind: 'node-filter', predicate: ({ id }) => id !== 'ada' }
+    ])
+    engine.setViewProjection(bridgeHiddenNodes())
+    timeline.setTime(2005)
+    // ada-cy only starts in 2008, so nothing leads to cy yet.
+    expect(engineEdges()).toBe(0)
+    engine.store.addEdge({ id: 'bo-ada', source: 'bo', target: 'ada' })
+    timeline.setTime(2008)
+    expect(engineEdges()).toBe(0)
+    timeline.setTime(2005)
+    engine.store.addEdge({ id: 'ada-office', source: 'ada', target: 'office' })
+    expect(engineEdges()).toBe(1)
+  })
 
   it('shows the items of one moment', () => {
     attach()

@@ -1,5 +1,6 @@
 import { computed, createApp, h, ref, shallowRef } from 'vue'
 import {
+  bridgeHiddenNodes,
   Graph,
   GraphResultList,
   type ExplorationTarget,
@@ -111,6 +112,8 @@ export function mountServiceSearch(host: HTMLElement) {
           ref: view as never,
           graph,
           viewFilters: onlyShop.value ? shopOnly : noFilter,
+          // Services that are linked through hidden ones stay connected.
+          viewProjection: bridgeHiddenNodes(),
           ariaLabel: 'Service map',
           style: 'height: 300px'
         })
