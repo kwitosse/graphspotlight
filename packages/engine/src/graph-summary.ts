@@ -32,6 +32,8 @@ export function createDescription<NodeData, EdgeData>(
   getOptions: () => GraphDescriptionOptions,
   { shown, findReadingDirection }: DescriptionParts
 ) {
+  // The graph can go away while this file loads.
+  if (engine['state'].destroyed) return undefined
   const surface = engine['state'].mountOwner?.container
   const element =
     shown?.element ??

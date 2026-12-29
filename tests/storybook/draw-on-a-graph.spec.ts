@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pictureSettled } from '../e2e/support/paint.js'
 
 test.use({
   viewport: { width: 1280, height: 900 },
@@ -21,14 +22,15 @@ async function open(page: Page) {
     /** A point given in percent of the graph. */
     at: (x: number, y: number) =>
       [box.x + (box.width * x) / 100, box.y + (box.height * y) / 100] as const,
+    settled: () => pictureSettled(canvas),
     picture: () =>
       canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
   }
 }
 
 test('draws with the mouse, and undo takes the line back', async ({ page }) => {
-  const { at, picture, undo, redo } = await open(page)
-  const before = await picture()
+  const { at, picture, settled, undo, redo } = await open(page)
+  const before = await settled()
   await page.mouse.move(...at(10, 80))
   await page.mouse.down()
   await page.mouse.move(...at(50, 90), { steps: 8 })
@@ -55,7 +57,7 @@ test('draws an area corner by corner', async ({ page }) => {
 })
 
 test('moves, reshapes and deletes a drawing', async ({ page }) => {
-  const { at, choose, picture, undo } = await open(page)
+  const { at, choose, picture, settled, undo } = await open(page)
   const remove = page.getByRole('button', { name: 'Delete' })
   const drag = async (
     from: readonly [number, number],
@@ -66,10 +68,10 @@ test('moves, reshapes and deletes a drawing', async ({ page }) => {
     await page.mouse.move(...to, { steps: 4 })
     await page.mouse.up()
   }
-  const empty = await picture()
+  const empty = await settled()
   await choose('Ellipse')
   await drag(at(5, 5), at(25, 25))
-  const drawn = await picture()
+  const drawn = await settled()
   await choose('Change')
   await expect(remove).toBeDisabled()
   // At the left end of the ellipse, then at its lower right corner.
@@ -77,7 +79,7 @@ test('moves, reshapes and deletes a drawing', async ({ page }) => {
   await expect(remove).toBeEnabled()
   await expect(page.locator('.surface svg rect')).toHaveCount(4)
   await expect.poll(picture).not.toBe(drawn)
-  const moved = await picture()
+  const moved = await settled()
   await drag(at(30, 30), at(35, 35))
   await expect.poll(picture).not.toBe(moved)
   await page.keyboard.press('Delete')

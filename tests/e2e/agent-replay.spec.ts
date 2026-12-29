@@ -116,7 +116,9 @@ test('plays an own session as plain text without a link', async ({ page }) => {
   const dialog = page.getByRole('dialog')
   const input = dialog.locator('input[type=file]')
   page.on('request', (request) => {
-    if (/^https?:/.test(request.url())) requests.push(request.url())
+    // The page can still load parts of its own code.
+    if (/^https?:/.test(request.url()) && request.resourceType() !== 'script')
+      requests.push(request.url())
   })
   await input.setInputFiles({
     name: 'notes.jsonl',

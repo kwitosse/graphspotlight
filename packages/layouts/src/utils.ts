@@ -18,6 +18,25 @@ function adjacentFloat(value: number, upward: boolean): number {
   return floatBits.getFloat64(0)
 }
 
+/**
+ * The bounds after a move. Their size is computed again from the moved sides,
+ * because rounding can change it and the engine rejects bounds that disagree.
+ */
+export function moveBounds(bounds: GraphBounds, by: Point): GraphBounds {
+  const minX = bounds.minX + by.x
+  const minY = bounds.minY + by.y
+  const maxX = bounds.maxX + by.x
+  const maxY = bounds.maxY + by.y
+  return Object.freeze({
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY
+  })
+}
+
 export function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
   if (points.length === 0) {
     return null

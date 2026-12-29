@@ -78,10 +78,19 @@ test('gives a short video when it stops at once', async ({ page }) => {
   expectColor(film.colors[0][0], RED)
 })
 
-test('keeps what it has when the graph goes away', async ({ page }) => {
-  const film = await page.evaluate(() => window.recordings.destroyed())
-  expectColor(film.colors[0][0], RED)
-})
+for (const after of [120, 500])
+  test(`keeps what it has when the graph goes away after ${after} ms`, async ({
+    page
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const film = await page.evaluate(
+      (after) => window.recordings.destroyed(after),
+      after
+    )
+    expectColor(film.colors[0][0], RED)
+    expect(errors).toEqual([])
+  })
 
 test('says why it cannot record images of other websites', async ({ page }) => {
   await page.route('http://other.test/picture.png', (route) =>
