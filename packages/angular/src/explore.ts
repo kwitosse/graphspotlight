@@ -937,6 +937,8 @@ export class GraphLoadingComponent {
   readonly engine = input<Engine | null>()
   /** Milliseconds before it appears. Defaults to 300. */
   readonly delayMs = input<number>()
+  /** Milliseconds until a button offers the faster automatic layout. */
+  readonly cancelAfterMs = input<number>()
   /** Translate the text. */
   readonly labels = input<GraphLoadingTexts>()
 
@@ -946,7 +948,11 @@ export class GraphLoadingComponent {
   constructor() {
     useControl<GraphLoadingOptions, GraphLoadingHandle>(
       this.engine,
-      () => ({ delayMs: this.delayMs(), labels: this.labels() }),
+      () => ({
+        delayMs: this.delayMs(),
+        cancelAfterMs: this.cancelAfterMs(),
+        labels: this.labels()
+      }),
       (engine, options) =>
         attachGraphLoading(this.element().nativeElement, engine, options)
     )

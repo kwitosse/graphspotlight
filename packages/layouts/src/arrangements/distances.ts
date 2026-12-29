@@ -1,3 +1,4 @@
+import { arrangeByMerging } from '../multilevel-positions.js'
 import { arrangeByDistance } from '../distance-positions.js'
 import { applyClusterForces } from '../flat-forces.js'
 import {
@@ -87,9 +88,17 @@ export interface ForceAtlasLayoutOptions<
   readonly gravity?: number
   /** Draws clusters tighter, with more space between them. Default false. */
   readonly linLog?: boolean
-  /** Default 200. */
+  /**
+   * Default 200, or 50 for more than 5,000 nodes, which start from a better
+   * arrangement.
+   */
   readonly iterations?: number
 }
+
+/** From here on, a better start replaces most of the steps. */
+const LARGE_NODE_COUNT = 5_000
+const LARGE_ITERATIONS = 50
+const LARGE_CHARGE = -30
 
 /** The forces expect nodes that are about this wide. The result is scaled. */
 const UNITS_PER_NODE = 10
@@ -106,13 +115,14 @@ export function createForceAtlasLayout<N = unknown, E = unknown>(
   if (options.linkDistance !== undefined)
     gap(options.linkDistance, 'linkDistance')
   const gravity = gap(options.gravity ?? 1, 'gravity')
-  const iterations = options.iterations ?? 200
+  const { iterations = 200 } = options
   if (!Number.isSafeInteger(iterations) || iterations < 1)
     throw new RangeError('iterations must be a whole number of at least 1.')
   return steppedArrangement(
     { name: 'force-atlas', options },
     function* (draft: Draft<N, E>) {
       const { links, x, y, width, height } = draft
+      const isLarge = x.length > LARGE_NODE_COUNT
       const weight =
         readDistances(links, options.weight) ??
         new Float64Array(links.length).fill(1)
@@ -121,7 +131,21 @@ export function createForceAtlasLayout<N = unknown, E = unknown>(
       const start = yield* arrangeByDistance(
         x.length,
         links.map(({ source, target }) => [source, target] as const),
-        UNITS_PER_NODE * 2
+        UNITS_PER_NODE * 2,
+        undefined,
+        // Merging neighbors finds the overall shape of a large graph sooner.
+        isLarge
+          ? (part, neighbors, atX, atY) =>
+              arrangeByMerging(
+                part,
+                neighbors,
+                new Float64Array(x.length),
+                UNITS_PER_NODE * 2,
+                LARGE_CHARGE,
+                atX,
+                atY
+              )
+          : undefined
       )
       start.forEach((point, node) => {
         x[node] = point.x
@@ -135,7 +159,8 @@ export function createForceAtlasLayout<N = unknown, E = unknown>(
           weight
         },
         {
-          iterations,
+          iterations:
+            options.iterations ?? (isLarge ? LARGE_ITERATIONS : iterations),
           gravity,
           linLog: options.linLog ?? false
         }

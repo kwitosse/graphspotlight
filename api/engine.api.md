@@ -1141,12 +1141,14 @@ interface GraphLoadingHandle {
 // GraphLoadingOptions
 interface GraphLoadingOptions {
     readonly delayMs?: number;
+    readonly cancelAfterMs?: number;
     readonly labels?: GraphLoadingTexts;
 }
 
 // GraphLoadingTexts
 interface GraphLoadingTexts {
     readonly loading?: string;
+    readonly cancel?: string;
 }
 
 // GraphMenuEntry

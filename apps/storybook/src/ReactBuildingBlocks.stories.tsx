@@ -63,7 +63,7 @@ import { Orchestra } from './recipes/outside-names'
 import outsideSource from './recipes/outside-names?raw'
 import { Roastery, RoasteryTour } from './recipes/graph-popover'
 import popoverSource from './recipes/graph-popover?raw'
-import { LargeNetwork, OwnIndicator } from './recipes/graph-loading'
+import { LargeNetwork, OwnIndicator, SlowLayout } from './recipes/graph-loading'
 import loadingSource from './recipes/graph-loading?raw'
 import { mountStations } from './recipes/engine-popover'
 import enginePopoverSource from './recipes/engine-popover?raw'
@@ -502,6 +502,12 @@ export const Loading = {
         people that something is happening.
       </p>
       <LargeNetwork />
+      <h2>With a way out of a slow layout</h2>
+      <p>
+        A layout in layers needs longer for 4,000 steps. After a second, a
+        button offers the faster automatic layout.
+      </p>
+      <SlowLayout />
       <h2>With your own content</h2>
       <OwnIndicator />
       <Source source={loadingSource} />

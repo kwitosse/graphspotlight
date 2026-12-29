@@ -752,6 +752,19 @@ It appears after 300 ms, so small graphs do not flicker. `delayMs` changes that.
 own children replace the sign and the text. Later layouts do not show it, because
 the graph stays visible. While your data loads, show your own message.
 
+If you chose a slow layout, `cancelAfterMs` offers a way out. After that time, a
+button stops your layout and lets the automatic layout place the nodes, which takes
+a few seconds even for 100,000. `labels.cancel` translates its text, "Use a faster
+layout":
+
+```tsx
+<Graph graph={graph} layout={layout} style={{ height: 480 }}>
+  <GraphLoading cancelAfterMs={3000} />
+</Graph>
+```
+
+In your own code, `const run = engine.startLayout(layout)` gives you `run.cancel()`.
+
 A custom layout that keeps the page busy also keeps the sign from appearing.
 <a href="../../storybook/?path=/story/react-building-blocks--loading" target="_self">See
 it with 3,000 nodes</a>.
