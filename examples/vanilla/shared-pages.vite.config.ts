@@ -47,7 +47,6 @@ const examples = [
   'what-if'
 ]
 const assets = '_shared'
-const elkNotice = 'third-party/elkjs-0.12.1'
 const root = fileURLToPath(new URL('./', import.meta.url))
 let output: string
 
@@ -67,18 +66,15 @@ export default mergeConfig(base, {
         for (const name of [...examples, assets])
           await rm(path.join(output, name), { recursive: true, force: true })
       },
+      // All pages share the notices beside their folders.
+      transformIndexHtml: (html) =>
+        html.replaceAll('"./third-party/', '"../third-party/'),
       async closeBundle() {
         for (const name of examples) {
           const files = path.join(root, name, 'public')
           if (existsSync(files))
             await cp(files, path.join(output, name), { recursive: true })
         }
-        // The ELK page links its notice beside itself.
-        await cp(
-          path.join(output, elkNotice),
-          path.join(output, 'elk-layout', elkNotice),
-          { recursive: true }
-        )
       }
     }
   ],

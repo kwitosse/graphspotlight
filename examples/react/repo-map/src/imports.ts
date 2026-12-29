@@ -23,13 +23,14 @@ export function findImports(
 ): Import[] {
   const readers = createReaders(files, settings)
   const all = new Map<string, Found[]>()
-  for (const [source, text] of files)
+  for (const [source, text] of files) {
+    const reader = readers.get(extensionOf(source))
+    const items = typeof reader === 'function' ? reader(source, text) : []
     all.set(
       source,
-      (readers.get(extensionOf(source))?.(source, text) ?? []).filter(
-        ({ target }) => target !== source && files.has(target)
-      )
+      items.filter(({ target }) => target !== source && files.has(target))
     )
+  }
   const origins = throughIndex ? createOrigins(files, all) : null
   const imports: Import[] = []
   for (const [source, items] of all) {
@@ -297,7 +298,7 @@ function scriptReader(files: Texts, settings: Texts): Reader {
       if (!fits) continue
       const middle = name.slice(start.length, name.length - (end?.length ?? 0))
       for (const target of targets) {
-        const file = find(join(target.replace('*', () => middle)))
+        const file = find(join(target.replaceAll('*', () => middle)))
         if (file) return file
       }
     }
