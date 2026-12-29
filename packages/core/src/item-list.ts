@@ -175,6 +175,12 @@ export abstract class ItemList<Item extends ListedItem> {
     return found?.key === key ? found : undefined
   }
 
+  /** Makes finding items faster, at the cost of a map. */
+  prepareLookups(): void {
+    this.byKey()
+    this.ordered = false
+  }
+
   private byKey(): Map<InternalGraphId, Item> {
     if (this.records === undefined) {
       this.records = new Map()
@@ -197,8 +203,10 @@ export class ItemDraft<Item extends ListedItem> {
   constructor(private readonly list: ItemList<Item>) {}
 
   get(key: InternalGraphId): Item | undefined {
-    const added = this.added.get(key)
-    if (added !== undefined || this.removed.has(key)) return added
+    if (this.added.size > 0 || this.removed.size > 0) {
+      const added = this.added.get(key)
+      if (added !== undefined || this.removed.has(key)) return added
+    }
     return this.changed.get(key) ?? this.list.find(key)
   }
 
@@ -212,7 +220,8 @@ export class ItemDraft<Item extends ListedItem> {
   }
 
   replace(item: Item): void {
-    ;(this.added.has(item.key) ? this.added : this.changed).set(item.key, item)
+    const isNew = this.added.size > 0 && this.added.has(item.key)
+    ;(isNew ? this.added : this.changed).set(item.key, item)
   }
 
   remove(key: InternalGraphId): void {

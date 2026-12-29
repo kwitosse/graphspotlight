@@ -440,7 +440,9 @@ export function evaluateGrouping<N, E>(
     let from = shownBy[ends[2 * at]],
       to = shownBy[ends[2 * at + 1]]
     if (from === to && from >= visibleCount) {
-      internalEdges[from - visibleCount]?.push(...evidence(edge))
+      const list = internalEdges[from - visibleCount]
+      if (projected) list?.push(...evidence(edge))
+      else list?.push(edge.key)
       continue
     }
     if (from < visibleCount && to < visibleCount) {

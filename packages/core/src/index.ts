@@ -10,6 +10,7 @@ export {
 } from './edge-groups.js'
 export { GraphError } from './errors.js'
 export { createGraphStore, GraphStore } from './graph-store.js'
+export { prepareGraph } from './prepare-graph.js'
 export { skipInvalidEdges, validateRawGraph } from './validate.js'
 export type { SkipInvalidEdgesResult, SkippedEdge } from './validate.js'
 export {
