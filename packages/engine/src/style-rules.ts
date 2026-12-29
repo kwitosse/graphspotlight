@@ -26,7 +26,9 @@ import {
   normalizeNodeBadges,
   normalizeStrokeDash,
   rememberLabelTokens,
-  rejectUnknownKeys
+  rejectUnknownKeys,
+  type RuleResults,
+  type RuleTools
 } from '@graphspotlight/renderer/internal'
 
 export interface NodeAppearance {
@@ -86,8 +88,8 @@ export interface EvaluatedStyles {
   readonly edges: ReadonlyMap<string, EdgeAppearance>
   readonly shared?: SharedAppearances
   readonly evaluated?: {
-    readonly nodes?: Evaluation<NodeAppearance>
-    readonly edges?: Evaluation<EdgeAppearance>
+    readonly nodes?: RuleResults<NodeAppearance>
+    readonly edges?: RuleResults<EdgeAppearance>
   }
 }
 
@@ -453,26 +455,6 @@ function mergeAppearance<A extends NodeAppearance | EdgeAppearance>(
 /** Styling fewer items again takes about a millisecond. */
 const MIN_REMEMBERED_ITEMS = 256
 
-/**
- * Appearances by what the rules returned. After a change to the graph all rules
- * run again, but nearly always say the same as before. Then nothing has to be
- * checked, merged and compared again.
- */
-interface AppearanceMemo<A> {
-  readonly rules: readonly unknown[]
-  /** Checked results of a callback. */
-  readonly values: Map<string, A>
-  /** What all rules for one item add up to. */
-  readonly merged: Map<string, A>
-}
-
-interface Evaluation<A> {
-  readonly byKey: ReadonlyMap<string, A>
-  /** The same in the order of the records. */
-  readonly list: readonly (A | undefined)[]
-  readonly memo: AppearanceMemo<A>
-}
-
 function evaluate<
   Record extends { id: GraphId; key: string },
   A extends NodeAppearance | EdgeAppearance
@@ -483,28 +465,18 @@ function evaluate<
   normalize: (value: unknown) => A,
   checkCurrent: () => void,
   share: (value: A) => A,
-  previous: Evaluation<A> | undefined
-): Evaluation<A> | undefined {
+  previous: RuleResults<A> | undefined
+): RuleResults<A> | undefined {
   if (rules.length === 0) return undefined
-  const known = previous?.memo.rules === rules ? previous.memo : undefined
-  const printPlain =
-    records.length < MIN_REMEMBERED_ITEMS
-      ? undefined
-      : largeGraphTools()?.printPlain
-  // Keeps only what this evaluation uses, so old appearances do not pile up.
-  const memo: AppearanceMemo<A> = {
-    rules,
-    values: new Map(),
-    merged: new Map()
-  }
-  const byKey = new Map<string, A>()
-  const list: (A | undefined)[] = []
-  const parts: A[] = []
-  for (const record of records) {
-    parts.length = 0
-    let print: string | null = printPlain ? '' : null
-    for (let index = 0; index < rules.length; index++) {
-      const rule = rules[index]
+  type Rule = GraphStyleRule<Record, A>
+  const failure = (rule: Rule, record: Record, cause: unknown) =>
+    new GraphStyleEvaluationError(
+      `Style rule ${JSON.stringify(rule.id)} failed for ${kind} ${JSON.stringify(record.id)}.`,
+      { ruleId: rule.id, itemType: kind, itemId: record.id },
+      cause
+    )
+  const tools: RuleTools<Record, Rule, A> = {
+    ask(rule, record) {
       try {
         if (rule.when) {
           const matches = rule.when(record)
@@ -513,51 +485,47 @@ function evaluate<
             throw new TypeError(
               'Predicate must return a boolean synchronously.'
             )
-          if (!matches) continue
+          if (!matches) return null
         }
-        if (typeof rule.appearance !== 'function') {
-          parts.push(rule.appearance)
-          if (print !== null) print += `|${index}`
-          continue
-        }
-        const candidate = (
+        if (typeof rule.appearance !== 'function') return rule.appearance
+        const result = (
           rule.appearance as (item: Record) => A | null | undefined
         )(record)
         checkCurrent()
-        if (candidate == null) continue
-        const text = printPlain ? printPlain(candidate) : null
-        let value =
-          text === null
-            ? undefined
-            : (memo.values.get(text) ?? known?.values.get(text))
-        value ??= normalize(candidate)
-        if (text !== null) memo.values.set(text, value)
-        parts.push(value)
-        print = print === null || text === null ? null : `${print}|${text}`
+        return result
       } catch (cause) {
-        throw new GraphStyleEvaluationError(
-          `Style rule ${JSON.stringify(rule.id)} failed for ${kind} ${JSON.stringify(record.id)}.`,
-          { ruleId: rule.id, itemType: kind, itemId: record.id },
-          cause
-        )
+        throw failure(rule, record, cause)
       }
-    }
-    if (parts.length === 0) {
-      list.push(undefined)
-      continue
-    }
-    let merged =
-      print === null
-        ? undefined
-        : (memo.merged.get(print) ?? known?.merged.get(print))
-    merged ??= share(
-      parts.reduce<A | undefined>(mergeAppearance, undefined) as A
-    )
-    if (print !== null) memo.merged.set(print, merged)
-    byKey.set(record.key, merged)
-    list.push(merged)
+    },
+    check(rule, record, result) {
+      if (typeof rule.appearance !== 'function') return result as A
+      try {
+        return normalize(result)
+      } catch (cause) {
+        throw failure(rule, record, cause)
+      }
+    },
+    merge: (values) =>
+      share(values.reduce<A | undefined>(mergeAppearance, undefined) as A)
   }
-  return { byKey, list, memo }
+  const askRules =
+    records.length < MIN_REMEMBERED_ITEMS
+      ? undefined
+      : largeGraphTools()?.askRules
+  if (askRules) return askRules(records, rules, tools, previous)
+  const byKey = new Map<string, A>()
+  const list = records.map((record) => {
+    const values: A[] = []
+    for (const rule of rules) {
+      const result = tools.ask(rule, record)
+      if (result != null) values.push(tools.check(rule, record, result))
+    }
+    if (values.length === 0) return undefined
+    const merged = tools.merge(values)
+    byKey.set(record.key, merged)
+    return merged
+  })
+  return { byKey, list }
 }
 export function evaluateStyleRules<N, E>(
   snapshot: GraphSnapshot<N, E>,
@@ -622,8 +590,10 @@ export function collectRestyled(
   places: Set<number>
 ): void {
   const old = before.evaluated?.[kind]?.list
-  const next = after.evaluated?.[kind]?.list
-  if (old === next) return
+  const now = after.evaluated?.[kind]
+  const next = now?.list
+  // The records of appended items are new, so they have their looks already.
+  if (old === next || (old && old === now?.grownFrom)) return
   for (let place = 0; place < records.length; place++)
     if (
       aligned

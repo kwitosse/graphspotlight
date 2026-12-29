@@ -238,8 +238,9 @@ function align<
     const place = kept.length
     const raw = after[place] as Raw | null | undefined
     if (raw && Object.is(raw.id, item.generatedId ? undefined : item.id)) {
-      if (!isSame(item, raw)) different.push(place)
       kept.push(item)
+      if (isSame(item, raw)) continue
+      different.push(place)
     } else removed.push(item)
     if (!areFewChanges(different.length + removed.length, before.length))
       return null

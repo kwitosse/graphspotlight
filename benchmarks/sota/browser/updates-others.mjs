@@ -27,6 +27,15 @@ export function throughProps({ nodes, edges }, show) {
       nodes = [...nodes, ...newNodes]
       edges = [...edges, ...newEdges]
       show({ nodes, edges })
+    },
+    /** The oldest nodes go, as in a graph that shows the last minutes. */
+    remove(amount) {
+      const gone = new Set(nodes.slice(0, amount).map(({ id }) => id))
+      nodes = nodes.slice(amount)
+      edges = edges.filter(
+        ({ source, target }) => !gone.has(source) && !gone.has(target)
+      )
+      show({ nodes, edges })
     }
   }
 }

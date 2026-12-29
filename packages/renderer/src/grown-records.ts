@@ -90,10 +90,16 @@ export function growIndexes(before: GraphRecords, after: GraphRecords): void {
 
   const counts = added.length > 0 && edgeCounts.get(edges)
   if (counts) {
-    const next = new Map(counts)
+    // Copies only what changed since the counts were made.
+    const more = new Map(counts.more)
+    const next = {
+      all: counts.all,
+      more,
+      get: (key: string) => more.get(key) ?? counts.all.get(key)
+    }
     for (const { sourceKey, targetKey } of added)
       for (const key of new Set([sourceKey, targetKey]))
-        next.set(key, (next.get(key) ?? 0) + 1)
+        more.set(key, (next.get(key) ?? 0) + 1)
     edgeCounts.set(after.edges, next)
   }
 }

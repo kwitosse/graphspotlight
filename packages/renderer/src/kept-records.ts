@@ -81,22 +81,27 @@ export function keepRecords<N, E>(
     ({ ownerType }) => ownerType === 'edge'
   )
   const nodeLabels = firstEdgeLabel < 0 ? labels.length : firstEdgeLabel
+  const isGrown = nodeSteps.removed.length + edgeSteps.removed.length === 0
+  const keptOf = (some: readonly RenderLabel[]) =>
+    isGrown ? some : some.filter(isKept)
+  const newNodeLabels = labelsOf(newNodes, make.nodeLabel)
   const nextLabels = [
-    ...labels.slice(0, nodeLabels).filter(isKept),
-    ...labelsOf(newNodes, make.nodeLabel),
-    ...labels.slice(nodeLabels).filter(isKept),
+    ...keptOf(labels.slice(0, nodeLabels)),
+    ...newNodeLabels,
+    ...keptOf(labels.slice(nodeLabels)),
     ...labelsOf(newEdges, make.edgeLabel)
   ]
   for (const records of [nextNodes, nextEdges, nextLabels])
     prepareRecords(records)
   if (nodeSteps.removed.length === 0) recordGrowth(nodes, nextNodes)
   if (edgeSteps.removed.length === 0) recordGrowth(edges, nextEdges)
-  if (nodeSteps.removed.length + edgeSteps.removed.length === 0)
+  if (isGrown)
     growIndexes({ nodes, edges }, { nodes: nextNodes, edges: nextEdges })
   // New names of nodes go in front of those of edges, which then move.
   const isAppended =
+    isGrown &&
     nextLabels.length > labels.length &&
-    labels.every((label, place) => label === nextLabels[place])
+    (nodeLabels === labels.length || newNodeLabels.length === 0)
   if (isAppended) recordGrowth(labels, nextLabels)
   return {
     records: { nodes: nextNodes, edges: nextEdges, labels: nextLabels },
@@ -124,9 +129,14 @@ function findSteps<Item extends { readonly key: string }>(
   let kept = 0
   for (let place = 0; place < before.length; place++) {
     const item = before[place]
+    const next = kept < after.length ? after[kept] : undefined
+    if (item === next) {
+      kept++
+      continue
+    }
     const { key } = item
-    if (kept < after.length && after[kept].key === key) {
-      if (!isSame(item, after[kept])) items[kept] = item
+    if (next?.key === key) {
+      if (!isSame(item, next)) items[kept] = item
       kept++
     } else {
       removed.push(place)

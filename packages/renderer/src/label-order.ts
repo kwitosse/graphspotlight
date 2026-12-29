@@ -15,7 +15,12 @@ export interface LabelWeight {
   readonly edges: number
 }
 
-type EdgeCounts = ReadonlyMap<string, number>
+interface EdgeCounts {
+  readonly all: ReadonlyMap<string, number>
+  /** Newer counts of nodes with appended edges. */
+  readonly more?: ReadonlyMap<string, number>
+  get(key: string): number | undefined
+}
 export const edgeCounts = new WeakMap<object, EdgeCounts>()
 
 function countEdges(edges: readonly RenderEdge[]): EdgeCounts {
@@ -29,7 +34,7 @@ function countEdges(edges: readonly RenderEdge[]): EdgeCounts {
     if (targetKey !== sourceKey)
       result.set(targetKey, (result.get(targetKey) ?? 0) + 1)
   }
-  counts = result
+  counts = { all: result, get: (key) => result.get(key) }
   if (arePreparedRecords(base)) edgeCounts.set(base, counts)
   return counts
 }

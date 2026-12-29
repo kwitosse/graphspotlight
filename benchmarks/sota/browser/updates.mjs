@@ -62,7 +62,15 @@ const adapters = {
         engine.store.applyBatch([
           ...nodes.map((node) => ({ type: 'add-node', node })),
           ...edges.map((edge) => ({ type: 'add-edge', edge }))
-        ])
+        ]),
+      // The edges go with their nodes.
+      remove: (amount) =>
+        engine.store.applyBatch(
+          engine.store
+            .snapshot()
+            .nodes.slice(0, amount)
+            .map(({ id }) => ({ type: 'remove-node', id }))
+        )
     }
   },
   'graphspotlight-react'(graph) {
@@ -110,18 +118,22 @@ const actions = {
     const place = (changes++ * 37) % count
     app.setData(place, { state: changes % COLORS.length })
   },
-  add: () => addNodes(NEW_NODES)
+  add: () => addNodes(NEW_NODES),
+  /** The graph has to find the places. */
+  addUnplaced: () => addNodes(NEW_NODES, false),
+  remove: () => app.remove(NEW_NODES)
 }
 
 /** Each new node has an edge to an old one and stands beside it. */
-function addNodes(amount) {
+function addNodes(amount, hasPlace = true) {
   const nodes = []
   const edges = []
   for (let i = 0; i < amount; i++) {
     const index = count + added++
     const neighbor = (index * 7) % count
     const { x, y } = places[neighbor]
-    nodes.push(nodeAt(index, x + 30, y + 12))
+    const { position, ...node } = nodeAt(index, x + 30, y + 12)
+    nodes.push(hasPlace ? { ...node, position } : node)
     edges.push({
       id: `new${index}`,
       source: `n${index}`,

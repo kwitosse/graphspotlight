@@ -46,6 +46,7 @@ export class RepaintArea {
   private envelope: ScreenBounds = EMPTY
   /** The marked tiles as few rectangles, in tiles. */
   private rectangles: ScreenBounds[] | null = null
+  private packed: Float64Array | null = null
 
   constructor(
     width: number,
@@ -59,7 +60,7 @@ export class RepaintArea {
   }
 
   add(bounds: ScreenBounds): void {
-    this.sums = this.rectangles = null
+    this.sums = this.rectangles = this.packed = null
     this.visitBox(bounds, (row, from, to) => {
       this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
       return false
@@ -68,7 +69,7 @@ export class RepaintArea {
 
   /** A straight line that reaches this far to each side. */
   addLine(a: ScreenPoint, b: ScreenPoint, reach: number): void {
-    this.sums = this.rectangles = null
+    this.sums = this.rectangles = this.packed = null
     this.visitLine(a, b, reach, (row, from, to) => {
       this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
       return false
@@ -81,28 +82,57 @@ export class RepaintArea {
   }
 
   touchesLine(a: ScreenPoint, b: ScreenPoint, reach: number): boolean {
+    return this.touchesSegment(a.x, a.y, b.x, b.y, reach)
+  }
+
+  /** The same without objects, for thousands of lines in a row. */
+  touchesSegment(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    reach: number
+  ): boolean {
     this.sums ??= this.sumRows()
     const rectangles = (this.rectangles ??= this.mergeTiles())
     if (rectangles.length > MAX_TESTED_RECTANGLES)
-      return this.visitLine(a, b, reach, this.isMarked)
-    const { side } = this
-    const dx = Math.abs(b.x - a.x),
-      dy = Math.abs(b.y - a.y)
-    const centerX = (a.x + b.x) / 2,
-      centerY = (a.y + b.y) / 2
-    for (const box of rectangles) {
-      const halfX = ((box.maxX - box.minX) * side) / 2 + reach,
-        halfY = ((box.maxY - box.minY) * side) / 2 + reach
-      const x = box.minX * side + halfX - reach - centerX,
-        y = box.minY * side + halfY - reach - centerY
+      return this.visitLine(
+        { x: x1, y: y1 },
+        { x: x2, y: y2 },
+        reach,
+        this.isMarked
+      )
+    const boxes = (this.packed ??= this.packRectangles(rectangles))
+    const dx = Math.abs(x2 - x1) / 2,
+      dy = Math.abs(y2 - y1) / 2
+    const centerX = (x1 + x2) / 2,
+      centerY = (y1 + y2) / 2
+    for (let at = 0; at < boxes.length; at += 4) {
+      const x = boxes[at] - centerX,
+        halfX = boxes[at + 2] + reach
+      if (Math.abs(x) > halfX + dx) continue
+      const y = boxes[at + 1] - centerY,
+        halfY = boxes[at + 3] + reach
       if (
-        Math.abs(x) <= halfX + dx / 2 &&
-        Math.abs(y) <= halfY + dy / 2 &&
-        Math.abs((b.x - a.x) * y - (b.y - a.y) * x) <= dx * halfY + dy * halfX
+        Math.abs(y) <= halfY + dy &&
+        Math.abs((x2 - x1) * y - (y2 - y1) * x) <= 2 * (dx * halfY + dy * halfX)
       )
         return true
     }
     return false
+  }
+
+  /** The middle of each rectangle and half its sides, in CSS pixels. */
+  private packRectangles(rectangles: readonly ScreenBounds[]): Float64Array {
+    const { side } = this
+    return Float64Array.from(
+      rectangles.flatMap(({ minX, minY, maxX, maxY }) => [
+        ((minX + maxX) * side) / 2,
+        ((minY + maxY) * side) / 2,
+        ((maxX - minX) * side) / 2,
+        ((maxY - minY) * side) / 2
+      ])
+    )
   }
 
   /** A quick test that most items of a large graph fail. */

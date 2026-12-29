@@ -227,6 +227,42 @@ function compareAll(
   return { boxes, order, zooms: compareNearby(order, boxes) }
 }
 
+/** Just below 1, so that rounding never hides two boxes that touch. */
+const ALMOST = 1 - 1e-9
+
+/** Quickly tells for most pairs that they do not overlap at this zoom. */
+function canTouch(
+  boxes: Float64Array,
+  a: number,
+  b: number,
+  zoom: number
+): boolean {
+  const from = a * RANGE_FIELDS,
+    to = b * RANGE_FIELDS
+  return (
+    boxes[from + 3] + boxes[to + 3] >=
+    Math.abs(boxes[from] - boxes[to]) * zoom * ALMOST
+  )
+}
+
+/**
+ * These places by weight, as `sortManyByWeight` sorts them, if the ranges of the
+ * same labels were asked for last and only these have a box.
+ */
+export function knownLabelOrder(
+  labels: readonly RenderLabel[],
+  zooms: Float64Array | undefined,
+  places: readonly number[]
+): ArrayLike<number> | null {
+  const ranges = known.get(rootChanges(labels).base)?.ranges
+  return ranges &&
+    ranges.zooms === zooms &&
+    ranges.order.length === places.length &&
+    places.every((at) => !Number.isNaN(ranges.boxes[at * RANGE_FIELDS]))
+    ? ranges.order
+    : null
+}
+
 /** The new ranges, or null if too many labels depend on the changed ones. */
 function compareChanged(
   before: Ranges,
@@ -253,6 +289,7 @@ function compareChanged(
     for (const other of above)
       if (
         before.zooms[other] < own &&
+        canTouch(before.boxes, at, other, own) &&
         touchZoom(before.boxes, at * RANGE_FIELDS, other * RANGE_FIELDS, 0) ===
           own
       )
@@ -297,15 +334,17 @@ function compareChanged(
     const at = own * RANGE_FIELDS
     let zoom = 0
     for (let j = 0; j < i; j++) {
-      const touch = touchZoom(boxes, at, all[j] * RANGE_FIELDS, zoom)
-      if (touch > zooms[all[j]]) zoom = touch
+      const other = all[j]
+      if (!canTouch(boxes, own, other, Math.max(zoom, zooms[other]))) continue
+      const touch = touchZoom(boxes, at, other * RANGE_FIELDS, zoom)
+      if (touch > zooms[other]) zoom = touch
     }
     const old = zooms[own]
     zooms[own] = zoom
     if (zoom === old && !isChanged[own]) continue
     for (let j = i + 1; j < all.length; j++) {
       const other = all[j]
-      if (again[other]) continue
+      if (again[other] || !canTouch(boxes, own, other, zooms[other])) continue
       const touch = touchZoom(boxes, at, other * RANGE_FIELDS, 0)
       if (touch === 0) continue
       // It has to wait for this one now, or no longer has to.

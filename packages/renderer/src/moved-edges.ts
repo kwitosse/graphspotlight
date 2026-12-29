@@ -47,14 +47,47 @@ export function drawMovedEdges(
   })
   // The marked part of the page, in the coordinates of the old shapes.
   const near = area?.envelopeAt(moved)
+  // Most edges have the same width as the one before.
+  let lastWidth = NaN
+  let lastPainted = 0
+  const paintedWidth = (width: number): number => {
+    if (width !== lastWidth) {
+      lastPainted = width > 0 ? strokeWidthOf(width) : width
+      lastWidth = width
+    }
+    return lastPainted
+  }
+  /** A quick test for a partial paint. A few edges pass it for nothing. */
+  let canShow: ((place: number) => boolean) | undefined
+  if (area && near) {
+    const { boxes, lines, halo } = moved.packed()
+    const reach = moved.margin + halo
+    canShow = (place) => {
+      const at = place * 4
+      return (
+        boxes[at] <= near.maxX &&
+        boxes[at + 1] <= near.maxY &&
+        boxes[at + 2] >= near.minX &&
+        boxes[at + 3] >= near.minY &&
+        (Number.isNaN(lines[at]) ||
+          area.touchesSegment(
+            lines[at] * scale + moved.x,
+            lines[at + 1] * scale + moved.y,
+            lines[at + 2] * scale + moved.x,
+            lines[at + 3] * scale + moved.y,
+            reach
+          ))
+      )
+    }
+  }
   painter.move(moved)
   eachInOrder(recordChanges(snapshot.edges), (edge, place) => {
     // Old bounds say nothing about edges that change shape with the zoom.
     const geometry = reshaped.get(place)
+    if (!geometry && canShow && !canShow(place)) return
     if (!geometry && !view.shows(moved.bounds[place])) return
     const { style } = edge
     if (!style.visible || style.opacity <= 0) return
-    if (!geometry && near && !overlap(moved.bounds[place], near)) return
     if (geometry) {
       const painted = withStroke(edge, strokeWidthOf)
       const { strokeWidth } = painted.style
@@ -80,7 +113,7 @@ export function drawMovedEdges(
       )
         return
       const markers = scene.edgeMarkers.get(edge.key) ?? NO_MARKERS
-      const { strokeWidth } = withStroke(edge, strokeWidthOf).style
+      const strokeWidth = paintedWidth(style.strokeWidth)
       // Heads far from the marked part need no paint either.
       const shown = area
         ? markers.filter((marker) => {
@@ -126,12 +159,6 @@ export function drawMovedEdges(
     }
   })
   painter.move(null)
-}
-
-function overlap(a: ScreenBounds, b: ScreenBounds): boolean {
-  return (
-    a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY
-  )
 }
 
 function movedBounds(
