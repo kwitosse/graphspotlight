@@ -57,6 +57,24 @@
       "chapter": "analysis"
     },
     {
+      "story": "react-building-blocks--event-timeline",
+      "title": "Events next to the graph",
+      "text": "See when each edge happened, from years down to seconds.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--find-pattern",
+      "title": "More places like this",
+      "text": "Select a few nodes and find the same structure elsewhere.",
+      "chapter": "analysis"
+    },
+    {
+      "story": "react-building-blocks--notes",
+      "title": "Notes on the graph",
+      "text": "Write a note, sort the list and mark it as done.",
+      "chapter": "interaction"
+    },
+    {
       "story": "react-building-blocks--table",
       "title": "A table next to the graph",
       "text": "Sort and select rows. The graph follows, and the other way round.",
@@ -81,6 +99,152 @@
       "story": "video--save-a-video",
       "title": "A timeline and a video of it",
       "text": "Play how a graph grew and save it as an MP4 or WebM file."
+    }
+  ],
+  "more": [
+    {
+      "story": "react-building-blocks--toolbar",
+      "title": "A toolbar at the selection",
+      "text": "Show buttons right at what people select.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--context-menu",
+      "title": "A rich context menu",
+      "text": "Give entries icons, shortcuts, check marks and submenus.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--explore",
+      "title": "Search, filter and inspect",
+      "text": "Go to a node by its name, switch values off and read details.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--controls-and-minimap",
+      "title": "Zoom buttons and a minimap",
+      "text": "Move through a large graph with an overview.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--filter-range",
+      "title": "Filter by amount or date",
+      "text": "Move two handles to keep a range of values.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--hide-nodes",
+      "title": "Hide nodes",
+      "text": "Hide what is in the way, or show only a selection.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--neighborhood",
+      "title": "Focus on a neighborhood",
+      "text": "Show only what is within a few steps of a node.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--find-path",
+      "title": "Find the path between two nodes",
+      "text": "Choose two nodes and see how they are connected.",
+      "chapter": "analysis"
+    },
+    {
+      "story": "react-building-blocks--exploration-history",
+      "title": "Go back while exploring",
+      "text": "Undo and repeat every step of an exploration.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--describe-graph",
+      "title": "Describe the graph in words",
+      "text": "Put a summary next to the picture, also for screen readers.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--popover",
+      "title": "A popover at a node",
+      "text": "Show your own content beside a node or an edge.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--shared-values",
+      "title": "Shared values as nodes",
+      "text": "Turn an address or a phone number that several nodes share into a node.",
+      "chapter": "analysis"
+    },
+    {
+      "story": "react-building-blocks--style-picker",
+      "title": "Color and size by data",
+      "text": "Let people choose which field colors the graph.",
+      "chapter": "nodes-edges"
+    },
+    {
+      "story": "react-building-blocks--legend",
+      "title": "A legend",
+      "text": "Explain colors, sizes and lines.",
+      "chapter": "nodes-edges"
+    },
+    {
+      "story": "react-building-blocks--edge-line",
+      "title": "Your own edges",
+      "text": "Draw lines with your own components.",
+      "chapter": "nodes-edges"
+    },
+    {
+      "story": "react-building-blocks--edge-content",
+      "title": "Buttons and fields on edges",
+      "text": "Put a button, a badge or a field on a line.",
+      "chapter": "nodes-edges"
+    },
+    {
+      "story": "react-building-blocks--arrowheads",
+      "title": "Arrowheads",
+      "text": "Use open and hollow arrows for UML and crow’s feet for data models.",
+      "chapter": "nodes-edges"
+    },
+    {
+      "story": "react-building-blocks--timeline",
+      "title": "Play how a graph changed",
+      "text": "Move through time with a slider.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--live-timeline",
+      "title": "Follow live events",
+      "text": "Let the timeline grow while new events arrive.",
+      "chapter": "interaction"
+    },
+    {
+      "story": "react-building-blocks--timeline-span",
+      "title": "Compare two time ranges",
+      "text": "Select a range and see what was different before.",
+      "chapter": "analysis"
+    },
+    {
+      "story": "react-building-blocks--pins",
+      "title": "Pin nodes",
+      "text": "Keep nodes in place and make room for new ones.",
+      "chapter": "layouts"
+    },
+    {
+      "story": "react-building-blocks--collapsible-tree",
+      "title": "Open and close a tree",
+      "text": "Show one more level at a time.",
+      "chapter": "groups"
+    },
+    {
+      "story": "react-building-blocks--move-without-dragging",
+      "title": "Move nodes without dragging",
+      "text": "Use buttons or keys, also on a phone.",
+      "chapter": "data"
+    },
+    {
+      "story": "map-routes--follow-a-route",
+      "title": "Map edges along their real route",
+      "text": "Lines follow a road or a shipping lane at every zoom.",
+      "chapter": "maps-3d"
     }
   ]
 }

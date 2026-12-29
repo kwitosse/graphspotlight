@@ -587,7 +587,7 @@ test('pictures of diagrams and tools fit their mode and step aside for a search'
   await page.goto('/gallery/')
   for (const [id, pictures] of [
     ['diagrams', 6],
-    ['tools', 9]
+    ['tools', 12]
   ] as const) {
     const section = page.locator('#' + id)
     await expect(section.getByRole('article')).toHaveCount(pictures)

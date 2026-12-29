@@ -176,6 +176,8 @@ function templateSection(templates: readonly Template[]): string {
   return `<section id="templates" class="gallery-part" aria-labelledby="templates-title"><header class="part-head"><h2 id="templates-title">Templates</h2><p>Start from a finished graph and put your own data in.</p></header><div class="showcase-grid">${cards.join('')}</div></section>`
 }
 
+type Listed = { story: string; title: string; text: string; chapter?: string }
+
 type Story = {
   id: string
   title: string
@@ -220,14 +222,15 @@ function pictureGrid(
 }
 
 // The search shows these below the examples. Without a search they stay hidden.
-// A picture names its chapter when its story is not in the content folder.
+// Stories outside of the content folder are in pictures.json with a chapter.
 function storyList(): string {
-  const tools = pictures.tools.flatMap(({ story, title, text, chapter }) =>
+  const listed: readonly Listed[] = [...pictures.tools, ...pictures.more]
+  const extra = listed.flatMap(({ story, title, text, chapter }) =>
     chapter
       ? [{ id: story, title, description: text, search: '', chapter }]
       : []
   )
-  return [...tools, ...readStories()]
+  return [...extra, ...readStories()]
     .map(
       ({ id, title, description, search, chapter }) =>
         `<li data-story="${escapeHtml(id)}" data-task="${chapter}" data-keywords="${escapeHtml(search ?? '')}"><a href="${storyHref(id)}">${escapeHtml(title)}</a><span>${escapeHtml(description)}</span></li>`

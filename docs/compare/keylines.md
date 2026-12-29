@@ -17,10 +17,10 @@ GraphSpotlight covers many of the same tasks as open source, but is much younger
 | Drawing                 | Canvas, [WebGL experimental](../guides/gpu.md)                                                     | WebGL, with Canvas as fallback                                  |
 | Layouts                 | [Included](../guides/layouts.md)                                                                   | Organic, sequential, radial, structural, lens                   |
 | Groups                  | [Nested groups that open and close](../concepts/nested-groups.md)                                  | Combos that open and close                                      |
-| Time                    | [Timeline](../guides/timeline.md)                                                                  | Time bar. KronoGraph, a separate product, draws whole timelines |
+| Time                    | [Timeline, and a row of events per node](../guides/timeline.md)                                    | Time bar. KronoGraph, a separate product, draws whole timelines |
 | Maps                    | [MapLibre](../guides/maplibre-overlay.md), [Leaflet and others](../guides/other-maps.md)           | Leaflet. MapWeave is a separate product                         |
 | Analysis                | [Paths, communities, centrality](../guides/analytics.md)                                           | Paths, clusters, centrality                                     |
-| Notes on the graph      | [Annotations](../concepts/annotations.md)                                                          | Annotations                                                     |
+| Notes on the graph      | [Annotations](../concepts/annotations.md), and a [list of notes](../guides/explore.md#notes)       | Annotations                                                     |
 | Search, filter, details | [Ready-made](../guides/explore.md)                                                                 | Functions to filter. You build the controls                     |
 | Export                  | PNG, JPEG, SVG, [PDF](../concepts/pdf-export.md), [on a server](../guides/server-images.md)        | PNG, JPEG, SVG, PDF                                             |
 | Frameworks              | React. [Vue](../concepts/vue.md), [Svelte and Angular](../concepts/svelte-angular.md) experimental | ReGraph for React, KeyLines for everything else                 |
