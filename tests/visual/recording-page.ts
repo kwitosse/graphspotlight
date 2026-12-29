@@ -165,10 +165,10 @@ const recordings = {
     const { engine } = show('canvas')
     return look(await recordGraph(engine).stop(), [0.5], [[100, 150]])
   },
-  async destroyed() {
+  async destroyed(after: number) {
     const { engine } = show('canvas')
     const recording = recordGraph(engine)
-    await pause(500)
+    await pause(after)
     engine.destroy()
     return look(await recording.finished, [0.1], [[100, 150]])
   },

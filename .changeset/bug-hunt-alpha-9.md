@@ -13,4 +13,4 @@ with "Layout result bounds are inconsistent".
 
 Lane editing: people can take back the title of a lane that had a size but no title,
 and the editing ends together with its graph. A table can be scrolled after its graph
-is gone.
+is gone. A graph can also go away while it is recorded as a video.
