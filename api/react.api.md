@@ -808,6 +808,37 @@ interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroun
     readonly includeLabelPlacementBudget?: boolean;
 }
 
+// GraphTable
+function GraphTable<NodeData = unknown, EdgeData = unknown>({ view, className, style, ...options }: GraphTableProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphTableEdgeColumn
+interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
+    readonly value: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => string;
+}
+
+// GraphTableNodeColumn
+interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase {
+    readonly value: (node: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (node: GraphNode<NodeData>) => string;
+}
+
+// GraphTableProps
+interface GraphTableProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphTableOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly view: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphTableSort
+interface GraphTableSort {
+    readonly column: string;
+    readonly direction?: 'ascending' | 'descending';
+}
+
+// GraphTableValue
+type GraphTableValue = SingleValue | readonly SingleValue[] | null | undefined;
+
 // GraphTime
 type GraphTime = Date | number;
 
@@ -985,6 +1016,16 @@ type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: Gra
 // GraphPathFinderComponent
 type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;
 
+// GraphTableColumnBase
+interface GraphTableColumnBase {
+    readonly label: string;
+    readonly id?: string;
+    readonly width?: number;
+}
+
 // GraphTimelineComponent
 type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;
+
+// SingleValue
+type SingleValue = Date | boolean | number | string;
 ```

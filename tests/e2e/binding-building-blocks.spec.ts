@@ -282,8 +282,16 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(
       graph.getByRole('option', { name: 'Payments data', exact: true })
     ).toBeAttached()
+    // The table shows what stays clear, and all calls once the path is closed.
+    const calls = page.getByRole('grid', { name: 'Calls' })
+    await expect(calls.getByRole('rowheader')).toHaveCount(3)
     await press('Close the path')
     await expect(finder).toHaveCount(0)
+    await expect(calls.getByRole('rowheader')).toHaveCount(4)
+    await calls.getByRole('rowheader', { name: 'Web' }).click()
+    await expect(
+      calls.getByRole('row', { selected: true }).getByRole('rowheader')
+    ).toHaveText('Web')
 
     await press('Only around the web')
     await expect(graph).toHaveAccessibleDescription('2 services with 1 calls')

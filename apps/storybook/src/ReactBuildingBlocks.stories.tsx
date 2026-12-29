@@ -51,6 +51,10 @@ import { RiverInWords, RiverWithCaption } from './recipes/describe-graph'
 import describeSource from './recipes/describe-graph?raw'
 import { mountTrails } from './recipes/engine-paths-and-history'
 import enginePathsSource from './recipes/engine-paths-and-history?raw'
+import { DeliveriesInGerman, SuppliersWithTable } from './recipes/graph-table'
+import tableSource from './recipes/graph-table?raw'
+import { mountOrchestra } from './recipes/engine-table'
+import engineTableSource from './recipes/engine-table?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
@@ -366,6 +370,70 @@ export const FindPath = {
       <Source source={findPathSource} />
     </Chrome>
   )
+}
+
+export const Table = {
+  name: 'Show a table next to the graph',
+  render: () => (
+    <Chrome>
+      <h1>Show a table next to the graph</h1>
+      <p>
+        Select rows or nodes, and the other side follows. A double click on a
+        row moves the graph there. The filter narrows both. The suppliers are
+        invented.
+      </p>
+      <SuppliersWithTable />
+      <h2>In German, with your own columns</h2>
+      <p>
+        Italy is a closed group. Its three suppliers are still in the table, and
+        a double click on one of them opens the group.
+      </p>
+      <DeliveriesInGerman />
+      <Source source={tableSource} />
+    </Chrome>
+  )
+}
+
+export const TableWithoutReact = {
+  name: 'A table without React',
+  render: function TableWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const table = useRef<HTMLDivElement>(null)
+    const orchestra = useRef<ReturnType<typeof mountOrchestra>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountOrchestra(surface.current!, table.current!, setState)
+      orchestra.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>A table without React</h1>
+        <p>
+          Give the engine an empty element. The table fills the element around
+          it.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Orchestra"
+          tabIndex={0}
+          style={{ position: 'relative', height: 320 }}
+        />
+        <div style={{ height: 320, margin: '12px 0' }}>
+          <div ref={table} />
+        </div>
+        <button type="button" onClick={() => orchestra.current?.onlySoloists()}>
+          Only soloists
+        </button>{' '}
+        <button type="button" onClick={() => orchestra.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineTableSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const ExplorationHistory = {

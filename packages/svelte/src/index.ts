@@ -22,6 +22,7 @@ export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphRow } from './GraphRow.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphStylePicker } from './GraphStylePicker.svelte'
+export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
@@ -50,6 +51,7 @@ export type {
   GraphSearchProps,
   GraphStylePickerExports,
   GraphStylePickerProps,
+  GraphTableProps,
   GraphTimelineExports,
   GraphTimelineProps
 } from './props.js'
@@ -82,7 +84,11 @@ export type {
   GraphPopoverSide,
   GraphStyleChoice,
   GraphStyleField,
-  GraphSummary
+  GraphSummary,
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
