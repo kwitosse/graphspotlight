@@ -44,6 +44,7 @@
   "engine-position-memory": "data",
   "engine-view": "explore",
   "exploration": "explore",
+  "family-tree-layout": "layout",
   "find-paths": "explore",
   "finished-visuals": "visuals",
   "first-impression": "visuals",

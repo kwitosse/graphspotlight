@@ -91,7 +91,7 @@ See [circles inside circles](../../docs/concepts/structural-layouts.md#circles-i
 `createForceAtlasLayout`, `createOrganicLayout`, `createClusterLayout`, `createTreemapLayout`,
 `createHiveLayout`, `createArcLayout`, `createSpiralLayout`,
 `createHoneycombLayout`, `createMindMapLayout`, `createBalloonLayout`,
-`createIndentedLayout`, `createOrgChartLayout`, `createDendrogramLayout`,
+`createIndentedLayout`, `createOrgChartLayout`, `createFamilyTreeLayout`, `createDendrogramLayout`,
 `createFishboneLayout`, `createSankeyLayout` and `createChordLayout`. See
 [diagram layouts](../../docs/concepts/diagram-layouts.md). `createFlowVisuals` from
 `@graphspotlight/engine` draws the bands of the last two.

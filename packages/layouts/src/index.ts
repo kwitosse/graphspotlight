@@ -402,6 +402,8 @@ export type {
   OrganicLayoutOptions,
   OrganicShape
 } from './arrangements/organic.js'
+export { createFamilyTreeLayout } from './arrangements/family-tree.js'
+export type { FamilyTreeLayoutOptions } from './arrangements/family-tree.js'
 export { createOrgChartLayout } from './arrangements/org-chart.js'
 export type {
   OrgChartLayoutOptions,

@@ -1641,6 +1641,9 @@ Here, edges point from the manager to the person. If they point the other way, n
 the manager with `parentId`. Each team can have
 [its own shape](https://graphspotlight.dev/docs/concepts/structural-layouts.html#organization-charts).
 
+For a family with partners, children and siblings, use
+[`createFamilyTreeLayout`](https://graphspotlight.dev/docs/concepts/structural-layouts.html#family-trees).
+
 A strict tree gives every node at most one parent. If a person has two managers,
 or the graph has a cycle, the layout fails and names the edge. Pass
 `mode: 'spanning'` to draw such a graph. It places each node below one of its
