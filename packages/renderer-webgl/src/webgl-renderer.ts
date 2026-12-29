@@ -12,6 +12,8 @@ import {
   type GraphItemLabel,
   type GraphItemRef,
   type GraphRenderer,
+  type GraphRendererFrameCapability,
+  type GraphRenderFrame,
   type GraphSvgExport,
   type GraphSvgExportOptions,
   type LabelPickResult,
@@ -33,6 +35,8 @@ import {
   hasNodeDecorations,
   itemLabels,
   observeFontLoads,
+  PresentationEnvironment,
+  recordChanges,
   usesFont,
   type GraphPickFilter
 } from '@graphspotlight/renderer/internal'
@@ -104,8 +108,9 @@ export interface WebGLGraphRendererOptions<
   /**
    * Own drawings of nodes and edges, as in CanvasGraphRenderer. WebGL paints
    * the drawing of a node once and then moves it, see `pictureKey`. Of edges it
-   * draws those of `createCanvasEdgePatternVisual`. Canvas paints the whole
-   * frame if there are others, or if a drawing moves.
+   * draws the ready-made styles, such as `createFlowEdgeVisual`, and those of
+   * `createCanvasEdgePatternVisual`. Canvas paints the whole frame if there are
+   * others, or if the drawing of a node moves.
    */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   /** Called when the painting backend changes (for example after context loss). */
@@ -144,6 +149,12 @@ const FAST_IMAGE_PARTS = 4
 const MOVING_IMAGE_PARTS = 12
 /** Shapes that depend on the zoom wait for its end, up to this difference. */
 const MAX_ZOOM_DRIFT = 2
+/** With more edge styles than this, they stretch until the zoom ends. */
+const MANY_DRAWN_EDGES = 300
+/** The longest step a moving drawing makes in one frame. */
+const MAX_MOTION_STEP_MS = 100
+/** Edge styles with more parts than this are painted by Canvas. */
+const MAX_DRAWN_PARTS = 1_000_000
 
 const NO_CHANGES: SceneChanges = {
   complete: true,
@@ -177,6 +188,8 @@ export class WebGLGraphRenderer<
   /** What Canvas has to paint, down to this zoom. */
   private canvasOnly:
     { snapshot: RenderSnapshot<NodeData, EdgeData>; zoom: number } | undefined
+  /** Edges whose styles have too many parts, from this zoom on. */
+  private tooManyParts: { edges: readonly unknown[]; zoom: number } | undefined
   private readonly colors: ColorResolver
   private container: HTMLElement | null = null
   private root: HTMLDivElement | null = null
@@ -225,6 +238,17 @@ export class WebGLGraphRenderer<
   private pictures: NodePictures | null | undefined
   private loadingPictures = false
   private picturesRest = false
+  /** Exists while there are own drawings, because some may move. */
+  private motion: GraphRendererFrameCapability | undefined
+  private motionTime = 0
+  /** The clock of the last frame. Null before motion starts. */
+  private lastFrameTime: number | null = null
+  private environment: PresentationEnvironment | null = null
+  /** Placed labels of the last frame, while only drawings move. */
+  private labelLayout: {
+    readonly snapshot: RenderSnapshot<NodeData, EdgeData>
+    readonly layout: ReturnType<CanvasLabelPainter['layout']>
+  } | null = null
   private pictureTimer: ReturnType<typeof setTimeout> | undefined
   /** Paints images, icons and badges on the canvas under the labels. */
   private readonly decorations: NodeDecorations
@@ -260,6 +284,7 @@ export class WebGLGraphRenderer<
     )
     this.colors = createColorResolver()
     this.visuals = options.visuals ?? {}
+    this.motion = this.createMotion()
     // Shared with the Canvas renderer, so that an export has the same images.
     this.ownImages = options.images
       ? null
@@ -279,6 +304,53 @@ export class WebGLGraphRenderer<
     this.canvasRenderer.setInvalidationHandler(() => {
       if (!this.invalidatingLabels) this.invalidate()
     })
+  }
+
+  /** Asks for frames while a drawing in view moves. */
+  get frame(): GraphRendererFrameCapability | undefined {
+    return this.motion
+  }
+
+  private createMotion(): GraphRendererFrameCapability | undefined {
+    this.lastFrameTime = null
+    if (!this.visuals.node && !this.visuals.edge) return undefined
+    let failed = false
+    return Object.freeze({
+      needsFrame: () => {
+        if (failed || !this.report) return false
+        if (this.report.backend === 'canvas')
+          return this.canvasRenderer.frame?.needsFrame() ?? false
+        if (!this.lastSnapshot || !this.scene?.isMoving(this.lastSnapshot))
+          return false
+        if (!this.environment) {
+          this.environment = new PresentationEnvironment(() =>
+            this.invalidate()
+          )
+          this.environment.setEnabled(true)
+          this.environment.mount(this.root!.ownerDocument)
+        }
+        return this.mayMove()
+      },
+      onError: (cause: unknown) => {
+        failed = true
+        this.canvasRenderer.frame?.onError(cause)
+      }
+    })
+  }
+
+  private mayMove(): boolean {
+    return !this.environment?.hidden && !this.environment?.reduced
+  }
+
+  /** A hidden tab or a stalled page must not make the motion jump. */
+  private advance(frame: GraphRenderFrame | undefined): void {
+    if (!frame) return
+    if (this.lastFrameTime !== null && this.environment && this.mayMove())
+      this.motionTime += Math.min(
+        MAX_MOTION_STEP_MS,
+        Math.max(0, frame.timeMs - this.lastFrameTime)
+      )
+    this.lastFrameTime = frame.timeMs
   }
 
   private invalidate(): void {
@@ -304,6 +376,7 @@ export class WebGLGraphRenderer<
     this.assertActive()
     this.canvasRenderer.setVisuals(visuals)
     this.visuals = visuals
+    this.motion = this.createMotion()
     this.dropPictures()
     this.invalidate()
   }
@@ -316,7 +389,7 @@ export class WebGLGraphRenderer<
   }
 
   private dropPictures(): void {
-    this.canvasOnly = undefined
+    this.canvasOnly = this.tooManyParts = undefined
     if (!this.pictures) return
     this.pictures = undefined
     this.scene = null
@@ -344,6 +417,7 @@ export class WebGLGraphRenderer<
     this.assertActive()
     this.labelPainter?.clear()
     this.labelSprites?.clear()
+    this.labelLayout = null
     this.pictures?.repaint()
     // Its own request for a frame would only repeat the one below.
     this.invalidatingLabels = true
@@ -427,6 +501,9 @@ export class WebGLGraphRenderer<
   }
 
   unmount(): void {
+    this.environment?.unmount()
+    this.environment = null
+    this.labelLayout = null
     this.cancelLabelRetry()
     this.stopObservingFonts?.()
     this.stopObservingFonts = null
@@ -504,8 +581,12 @@ export class WebGLGraphRenderer<
     }
   }
 
-  render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
+  render(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    frame?: GraphRenderFrame
+  ): void {
     this.assertActive()
+    this.advance(frame)
     this.lastSnapshot = snapshot
     this.labelPlacements = null
     this.drawnLabels = []
@@ -521,9 +602,9 @@ export class WebGLGraphRenderer<
       const painted = this.paintWebGL(snapshot, ratio)
       report =
         typeof painted === 'string'
-          ? this.paintCanvas(snapshot, painted)
+          ? this.paintCanvas(snapshot, painted, frame)
           : painted
-    } else report = this.paintCanvas(snapshot, reason)
+    } else report = this.paintCanvas(snapshot, reason, frame)
     this.report = Object.freeze(report)
     this.retryLabelsWhenIdle()
     if (previous !== report.backend) this.options.onBackendChange?.(this.report)
@@ -623,13 +704,16 @@ export class WebGLGraphRenderer<
     const ownDrawings = !!(this.visuals.node || this.visuals.edge)
     if (decorated.length > 0 || ownDrawings) this.startPictures(program)
     if (ownDrawings && !this.drawsVisuals(snapshot)) return 'custom-visual'
+    if (this.pictures) this.pictures.time = this.motionTime
     let scene = this.scene?.accepts(records) ? this.scene : null
     // Small scenes are painted completely anyway.
     const large = this.busy || program.instances > LARGE_SCENE
     const update = scene?.update(
       records,
       large,
-      !large || this.resting || scene.zoomDrift(viewport) > MAX_ZOOM_DRIFT
+      (!large && scene.drawnEdges <= MANY_DRAWN_EDGES) ||
+        this.resting ||
+        scene.zoomDrift(viewport) > MAX_ZOOM_DRIFT
     )
     let reusedBuffers = true
     if (!scene || !update) {
@@ -651,6 +735,13 @@ export class WebGLGraphRenderer<
     } else if (update.nodes.length > 0 || update.edges.length > 0) {
       program.setScene(scene, update)
       reusedBuffers = false
+    }
+    if (this.visuals.edge && scene.edgeCount > MAX_DRAWN_PARTS) {
+      this.tooManyParts = {
+        edges: recordChanges(records.edges).base,
+        zoom: viewport.zoom
+      }
+      return 'custom-visual'
     }
     const { pictures } = this
     const hasPatterns = pictures?.hasPatterns === true
@@ -724,9 +815,13 @@ export class WebGLGraphRenderer<
     viewport,
     displayDetail: detail
   }: RenderSnapshot<NodeData, EdgeData>): boolean {
-    const { canvasOnly } = this
+    const { canvasOnly, tooManyParts } = this
     return (
       !!this.pictures &&
+      !(
+        tooManyParts?.edges === recordChanges(edges).base &&
+        viewport.zoom >= tooManyParts.zoom
+      ) &&
       !(
         canvasOnly?.snapshot.nodes === nodes &&
         canvasOnly.snapshot.edges === edges &&
@@ -833,6 +928,8 @@ export class WebGLGraphRenderer<
     if (!lines || !this.busy) {
       this.clearCameraFrames()
       program.draw({ ...camera, ...look })
+      if (scene.zoomDrift(this.lastSnapshot!.viewport) !== 1)
+        this.paintWhenResting()
       return
     }
     // The last image is of use only if nothing but the camera changed.
@@ -1020,13 +1117,18 @@ export class WebGLGraphRenderer<
       ? (this.scaleNativeEdges?.(snapshot.edges, viewport.zoom) ??
         snapshot.edges)
       : snapshot.edges
-    const layouts = painter.layout(
-      edges === snapshot.edges ? snapshot : { ...snapshot, edges },
-      this.retryingLabels
-        ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
-        : this.labelOptions,
-      usesEdges ? resolveEdgeGeometries(snapshot) : NO_GEOMETRIES
-    )
+    const known = this.labelLayout
+    const layouts =
+      known?.snapshot === snapshot && !this.retryingLabels
+        ? known.layout
+        : painter.layout(
+            edges === snapshot.edges ? snapshot : { ...snapshot, edges },
+            this.retryingLabels
+              ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
+              : this.labelOptions,
+            usesEdges ? resolveEdgeGeometries(snapshot) : NO_GEOMETRIES
+          )
+    this.labelLayout = { snapshot, layout: layouts }
     this.labelPlacements = layouts.placementReport
     this.drawnLabels = layouts.labels
     const visible = painter.visible(
@@ -1077,12 +1179,13 @@ export class WebGLGraphRenderer<
 
   private paintCanvas(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    reason: WebGLFallbackReason
+    reason: WebGLFallbackReason,
+    frame?: GraphRenderFrame
   ): WebGLFrameReport {
     this.showBackend('canvas')
     this.clearCameraFrames()
     this.scene = null
-    this.canvasRenderer.render(snapshot)
+    this.canvasRenderer.render(snapshot, frame)
     return {
       backend: 'canvas',
       fallbackReason: reason,

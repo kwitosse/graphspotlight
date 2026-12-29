@@ -466,6 +466,11 @@ export class PathFlattener {
     else this.current.push(x, y)
   }
 
+  closePath(): void {
+    const path = this.current
+    if (path) path.push(path[0], path[1])
+  }
+
   quadraticCurveTo(cx: number, cy: number, x: number, y: number): void {
     const path = this.current
     if (path === null) {

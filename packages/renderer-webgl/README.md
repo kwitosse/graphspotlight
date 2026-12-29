@@ -38,10 +38,10 @@ Icons, images and badges from node styles are drawn on the GPU with their nodes.
 With reduced display detail, very close up, or with more than 16,000 different
 pictures, they are drawn on the label overlay, above all nodes.
 
-Dashes, your own node drawings and edges with `createCanvasEdgePatternVisual`
-are drawn on the GPU as well. Pass `visuals` as for `CanvasGraphRenderer`, and
+Dashes, your own node drawings, the ready-made edge styles such as
+`createFlowEdgeVisual` and edges with `createCanvasEdgePatternVisual` are drawn on the GPU as well. Pass `visuals` as for `CanvasGraphRenderer`, and
 see [your own drawings with WebGL](../../docs/guides/gpu.md#your-own-drawings-with-webgl)
-for the limits. Other edge drawings and moving ones need Canvas for the whole
+for the limits. Other edge drawings and moving nodes need Canvas for the whole
 frame.
 
 Use `CanvasGraphRenderer` for renderer layers, edge flow, style transitions and crossing jumps. The WebGL

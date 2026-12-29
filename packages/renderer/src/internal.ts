@@ -31,7 +31,13 @@ export {
 } from './node-decorations.js'
 export { markerTriangles } from './marker-shapes.js'
 export { edgePatternOf } from './edge-pattern.js'
+export {
+  edgeDrawerOf,
+  type EdgeDrawer,
+  type EdgeDrawing
+} from './edge-drawer.js'
 export { resolveEdgeDash } from './edge-decorations.js'
+export { PresentationEnvironment } from './presentation-environment.js'
 export { NODE_IMAGE_LIMITS } from './node-images.js'
 export { iconReach } from './node-icons.js'
 export {

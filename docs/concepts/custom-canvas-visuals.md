@@ -195,7 +195,8 @@ on it. Arrows and the glow of the style stay. SVG exports need the raster policy
 for these edges.
 
 The [WebGL renderer](../guides/gpu.md#your-own-drawings-with-webgl) draws this
-kind of edge on the graphics card, and also your own node drawings. Give a node
+kind of edge on the graphics card, and also the ready-made edge styles and your
+own node drawings. Give a node
 visual a `pictureKey` there, so that equal nodes share a picture.
 
 ## Your own edges
