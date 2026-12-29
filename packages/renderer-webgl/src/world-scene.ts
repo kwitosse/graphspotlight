@@ -1125,9 +1125,12 @@ function createEdgeWriter(
       } else strokePaths(style.strokeWidth, 1)
     }
     for (const marker of markers) {
-      if (marker.kind === 'path') {
-        const { tip, direction } = marker
-        const corners = markerTriangles(marker)
+      if (marker.kind === 'path' || marker.kind === 'segment') {
+        const { tip } = marker
+        const { direction, corners } =
+          marker.kind === 'path'
+            ? { direction: marker.direction, corners: markerTriangles(marker) }
+            : barTriangles(marker, painted)
         const angle = Math.atan2(direction.y, direction.x)
         // Behind the tip and beside it, as the shader counts.
         let size = 0
@@ -1164,22 +1167,6 @@ function createEdgeWriter(
             b,
             a
           )
-        continue
-      }
-      if (marker.kind === 'segment') {
-        // Bars are as thick as the painted stroke, and at least one pixel.
-        const thickness =
-          minWorldStroke === null
-            ? marker.strokeWidth
-            : Math.max(1, minWorldStroke, style.strokeWidth * zoom)
-        stroke(
-          marker.source.x,
-          marker.source.y,
-          marker.target.x,
-          marker.target.y,
-          thickness,
-          EDGE_KIND.capStart | EDGE_KIND.capEnd | EDGE_KIND.fixedWidth
-        )
         continue
       }
       const { tip } = marker
@@ -1227,6 +1214,35 @@ function hasDrawnMarker({ startMarker, endMarker }: ResolvedEdgeStyle) {
   return isDrawn(startMarker) || isDrawn(endMarker)
 }
 
+/** Bars are as thick as the painted stroke, and at least one pixel. */
+function barTriangles(
+  { source, target }: Extract<EdgeMarkerGeometry, { kind: 'segment' }>,
+  painted: number
+): { direction: ScreenPoint; corners: number[] } {
+  const strokeWidth = Math.max(1, painted)
+  const length = Math.hypot(target.x - source.x, target.y - source.y) || 1
+  const x = (target.x - source.x) / length,
+    y = (target.y - source.y) / length
+  // Square ends, where Canvas has round ones.
+  const cap = strokeWidth / 2
+  return {
+    direction: { x: -y, y: x },
+    corners: markerTriangles({
+      filled: false,
+      strokeWidth,
+      lines: [
+        {
+          closed: false,
+          points: [
+            { x: source.x - x * cap, y: source.y - y * cap },
+            { x: target.x + x * cap, y: target.y + y * cap }
+          ]
+        }
+      ]
+    })
+  }
+}
+
 /** The shader can shorten a line by this much. */
 const MAX_TRIM = (TRIM_RANGE - 1) / TRIM_STEPS
 
@@ -1242,8 +1258,13 @@ function isZoomDependent(
   // Their lines are as thick as the edge.
   return (
     minWorldStroke !== null ||
-    Math.max(style.startMarker?.size ?? 0, style.endMarker?.size ?? 0) * 4 >
-      MAX_TRIM
+    [style.startMarker, style.endMarker].some(
+      (marker) =>
+        marker !== undefined &&
+        marker.size *
+          Math.max(1, ...(marker.points ?? []).map(([back]) => back)) >
+          MAX_TRIM - style.strokeWidth
+    )
   )
 }
 

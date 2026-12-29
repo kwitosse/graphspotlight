@@ -879,6 +879,13 @@ for (const [file, id, title, description, search] of [
     'GraphEdgeLine React custom edge type edgeTypes BaseEdge getBezierPath own component SVG path HTML draw line railway wave animated edge sourcePoint targetPoint middlePoint'
   ],
   [
+    'arrowheads.tsx',
+    'arrowheads',
+    'Choose arrowheads',
+    "Crow's feet, UML relations and shapes of your own at the ends of edges.",
+    "arrowhead marker startMarker endMarker crow's foot ER diagram UML class diagram inheritance aggregation composition hollow open arrow custom shape points"
+  ],
+  [
     'engine-edge-content.ts',
     'edge-content-without-react',
     'Own edges without React',

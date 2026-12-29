@@ -484,9 +484,12 @@ export function resolveEdgeMarkerGeometries(
     }
     const drawing = markerDrawing(marker, edge.style.strokeWidth)
     if (drawing) {
+      const { filled, strokeWidth, depth } = drawing
       value = {
         ...common,
-        ...drawing,
+        filled,
+        strokeWidth,
+        depth,
         kind: 'path',
         direction: Object.freeze({ ...direction }),
         lines: Object.freeze(
@@ -533,7 +536,10 @@ export function resolveEdgeMarkerGeometries(
         )
       }
     }
-    const bounds = markerBounds(value)
+    const bounds = markerBounds(
+      value,
+      drawing?.corners?.map(([back, side]) => behind(back, side))
+    )
     result.push(
       Object.freeze({
         ...value,
@@ -630,7 +636,8 @@ function unitDirection(
 }
 
 function markerBounds(
-  marker: Omit<EdgeMarkerBase, 'bounds'> & EdgeMarkerPrimitive
+  marker: Omit<EdgeMarkerBase, 'bounds'> & EdgeMarkerPrimitive,
+  corners?: readonly ScreenPoint[]
 ): EdgeMarkerBounds {
   let bounds: EdgeMarkerBounds
   if ('center' in marker)
@@ -641,15 +648,14 @@ function markerBounds(
       maxY: marker.center.y + marker.radius
     }
   else if ('points' in marker || 'lines' in marker) {
-    // Sharp corners of a stroke reach a little farther than its half width.
-    const pad = 'points' in marker || marker.filled ? 0 : marker.strokeWidth
+    const pad = 'points' in marker || corners ? 0 : marker.strokeWidth
     let minX = Infinity
     let minY = Infinity
     let maxX = -Infinity
     let maxY = -Infinity
     for (const point of 'points' in marker
       ? marker.points
-      : marker.lines.flatMap(({ points }) => points)) {
+      : (corners ?? marker.lines.flatMap(({ points }) => points))) {
       minX = Math.min(minX, point.x)
       minY = Math.min(minY, point.y)
       maxX = Math.max(maxX, point.x)

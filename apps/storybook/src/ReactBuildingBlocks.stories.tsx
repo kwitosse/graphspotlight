@@ -69,6 +69,8 @@ import { Roastery, RoasteryTour } from './recipes/graph-popover'
 import popoverSource from './recipes/graph-popover?raw'
 import { LargeNetwork, OwnIndicator, SlowLayout } from './recipes/graph-loading'
 import loadingSource from './recipes/graph-loading?raw'
+import { Arrowheads as ArrowheadDiagrams } from './recipes/arrowheads'
+import arrowheadsSource from './recipes/arrowheads?raw'
 import { RepairProcess } from './recipes/edge-content'
 import edgeContentSource from './recipes/edge-content?raw'
 import { Journeys } from './recipes/edge-line'
@@ -657,6 +659,22 @@ export const EdgeLine = {
       </p>
       <Journeys />
       <Source source={edgeLineSource} />
+    </Chrome>
+  )
+}
+
+export const Arrowheads = {
+  name: 'Choose arrowheads',
+  render: () => (
+    <Chrome>
+      <h1>Choose arrowheads</h1>
+      <p>
+        Crow's feet say how many rows of a table belong together. Hollow and
+        open shapes stand for the relations of UML. A few corners make a shape
+        of your own.
+      </p>
+      <ArrowheadDiagrams />
+      <Source source={arrowheadsSource} />
     </Chrome>
   )
 }

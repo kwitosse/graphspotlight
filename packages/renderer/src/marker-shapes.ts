@@ -15,6 +15,8 @@ export interface MarkerDrawing {
   readonly strokeWidth: number
   /** The line of the edge ends this far behind the tip. */
   readonly depth: number
+  /** Corners that a stroke reaches with its miters. */
+  readonly corners?: readonly MarkerPoint[]
 }
 
 /** Half the angle of an open arrow. */
@@ -123,7 +125,8 @@ export function markerDrawing(
     strokeWidth,
     // In the middle of the outline, which hides the end of the line.
     depth: depthAlongLine(drawn),
-    lines: [{ points: drawn, closed: true }]
+    lines: [{ points: drawn, closed: true }],
+    corners: points
   }
 }
 
