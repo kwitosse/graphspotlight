@@ -256,7 +256,6 @@ describe('shared lines in the router', () => {
           })
         }
       )
-      engine.mount({} as HTMLElement)
       engine.render()
       const paths = [...resolveEdgeGeometries(drawn!).entries()]
       expect(paths).toHaveLength(10)
