@@ -64,7 +64,7 @@ const manifests = new Map(
 function readScript(file: string): string {
   const text = readFileSync(file, 'utf8')
   if (!file.endsWith('.svelte')) return text
-  return [...text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
+  return [...text.matchAll(/<script[^>]*>([\s\S]*?)<\/script[^>]*>/gi)]
     .map((match) => match[1])
     .join('\n')
 }
