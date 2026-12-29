@@ -104,12 +104,13 @@ export function differentEdges(
     if (old || now)
       for (let place = 0; place < after.edges.length; place++) {
         const from = placeBefore(shift, place)
+        if (from < 0 || from >= before.edges.length) continue
+        const was = old?.at(from)
+        const is = now?.at(place)
         if (
-          from >= 0 &&
-          from < before.edges.length &&
-          ((now?.count[place] ?? 1) !== (old?.count[from] ?? 1) ||
-            (now?.index[place] ?? 0) !== (old?.index[from] ?? 0) ||
-            (now?.centerable[place] ?? 0) !== (old?.centerable[from] ?? 0))
+          (is?.count ?? 1) !== (was?.count ?? 1) ||
+          (is?.index ?? 0) !== (was?.index ?? 0) ||
+          (is?.centerable ?? false) !== (was?.centerable ?? false)
         )
           places.add(place)
       }

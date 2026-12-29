@@ -1,6 +1,7 @@
 import type { RenderSnapshot } from './contract.js'
 import { MIN_REUSED_ITEMS } from './large-graphs.js'
 import type { EdgeMarkerGeometry } from './edge-decorations.js'
+import { ScreenBoxes } from './packed-edges.js'
 import {
   createEdgeShaper,
   isZoomDependentEdge,
@@ -16,7 +17,7 @@ import {
 import { followShift } from './grown-records.js'
 import { placeAfter, type PlaceShift } from './moved-places.js'
 import { areFewChanges, recordChanges } from './record-changes.js'
-import type { ScreenBounds, SpatialScene } from './spatial-scene.js'
+import type { SpatialScene } from './spatial-scene.js'
 import type { ScreenPoint, ViewportState } from './viewport.js'
 
 // Canvas coordinates are 32-bit floats. These limits keep the error of a moved
@@ -28,7 +29,7 @@ const MAX_SCALE = 8
 export interface MovedEdges {
   readonly scene: SpatialScene
   /** Bounds of the edges in `scene`, by their place there. */
-  readonly bounds: readonly ScreenBounds[]
+  readonly bounds: ScreenBoxes
   /** Places in `scene` differ from those now if edges were removed since. */
   readonly shift: PlaceShift | undefined
   readonly scale: number
@@ -41,23 +42,8 @@ export interface MovedEdges {
   readonly reshaped: ReadonlyMap<number, EdgePathGeometry>
   /** CSS pixels any stroke or marker can reach beyond its scaled bounds. */
   readonly margin: number
-  /** For partial paints, which look at every edge but draw only few. */
-  readonly packed: () => PackedEdges
-}
-
-/**
- * The shapes by place in the scene, as plain numbers where possible. Reading them is many
- * times faster than looking up thousands of keys.
- */
-export interface PackedEdges {
-  /** Four numbers per place: left, top, right and bottom. */
-  readonly boxes: Float64Array
-  /** Both ends of each straight line. NaN for all other shapes. */
-  readonly lines: Float64Array
-  readonly geometries: readonly (EdgePathGeometry | undefined)[]
-  readonly markers: readonly (readonly EdgeMarkerGeometry[] | undefined)[]
   /** The widest halo of any edge. */
-  readonly halo: number
+  readonly halo: () => number
 }
 
 const NONE: ReadonlyMap<number, EdgePathGeometry> = new Map()
@@ -73,7 +59,7 @@ export class CameraScene<NodeData, EdgeData> {
     readonly scene: SpatialScene
     /** What was removed since. */
     shift: SnapshotShift
-    bounds?: readonly ScreenBounds[]
+    bounds?: ScreenBoxes
     zoomDependent?: readonly number[]
     /** Zoom-dependent shapes for the latest other camera. */
     reshaped?: {
@@ -81,7 +67,7 @@ export class CameraScene<NodeData, EdgeData> {
       readonly shapes: ReadonlyMap<number, EdgePathGeometry>
     }
     margin?: number
-    packed?: PackedEdges
+    halo?: number
   } | null = null
 
   clear(): void {
@@ -198,7 +184,7 @@ export class CameraScene<NodeData, EdgeData> {
       y,
       reshaped,
       margin: widest + strokeWidth(widest) + 1,
-      packed: () => (base.packed ??= packEdges(base.snapshot, base.scene))
+      halo: () => (base.halo ??= widestHalo(base.snapshot))
     }
   }
 }
@@ -233,8 +219,7 @@ function zoomDependentPlaces(
 ): readonly number[] {
   const places: number[] = []
   eachInOrder(recordChanges(snapshot.edges), (edge, place) => {
-    if (isZoomDependentEdge(edge, geometries.get(edge.key)?.kind))
-      places.push(place)
+    if (isZoomDependentEdge(edge, geometries.kindAt(place))) places.push(place)
   })
   return places
 }
@@ -243,37 +228,23 @@ function zoomDependentPlaces(
 function boundsByPlace(
   snapshot: RenderSnapshot,
   { edgeBounds }: SpatialScene
-): readonly ScreenBounds[] {
+): ScreenBoxes {
   const changes = recordChanges(snapshot.edges)
   if (changes.raised.length === 0) return edgeBounds
-  const result = new Array<ScreenBounds>(edgeBounds.length)
+  const result = new ScreenBoxes(edgeBounds.length)
   let index = 0
   eachInOrder(changes, (_, place) => {
-    result[place] = edgeBounds[index++]
+    result.set(place, edgeBounds.at(index++))
   })
   return result
 }
 
-function packEdges(snapshot: RenderSnapshot, scene: SpatialScene): PackedEdges {
-  const bounds = boundsByPlace(snapshot, scene)
-  const boxes = new Float64Array(bounds.length * 4)
-  const lines = new Float64Array(bounds.length * 4).fill(NaN)
-  const geometries = new Array<EdgePathGeometry | undefined>(bounds.length)
-  const markers = new Array<readonly EdgeMarkerGeometry[] | undefined>(
-    bounds.length
-  )
-  let halo = 0
-  eachInOrder(recordChanges(snapshot.edges), ({ key, style }, place) => {
-    const { minX, minY, maxX, maxY } = bounds[place]
-    boxes.set([minX, minY, maxX, maxY], place * 4)
-    halo = Math.max(halo, style.haloWidth ?? 0)
-    const geometry = (geometries[place] = scene.geometries.get(key))
-    markers[place] = scene.edgeMarkers.get(key)
-    if (geometry?.kind !== 'line') return
-    const { source, target } = geometry
-    lines.set([source.x, source.y, target.x, target.y], place * 4)
-  })
-  return { boxes, lines, geometries, markers, halo }
+function widestHalo({ edges }: RenderSnapshot): number {
+  let widest = 0
+  for (const { style } of edges)
+    if (style.haloWidth !== undefined && style.haloWidth > widest)
+      widest = style.haloWidth
+  return widest
 }
 
 function sameCamera(a: ViewportState, b: ViewportState): boolean {
@@ -318,12 +289,13 @@ export class MovedViewport {
     this.maxY = (height + margin - y) / scale
   }
 
-  shows(bounds: ScreenBounds): boolean {
+  shows({ sides }: ScreenBoxes, index: number): boolean {
+    const at = index * 4
     return (
-      bounds.maxX >= this.minX &&
-      bounds.maxY >= this.minY &&
-      bounds.minX <= this.maxX &&
-      bounds.minY <= this.maxY
+      sides[at + 2] >= this.minX &&
+      sides[at + 3] >= this.minY &&
+      sides[at] <= this.maxX &&
+      sides[at + 1] <= this.maxY
     )
   }
 

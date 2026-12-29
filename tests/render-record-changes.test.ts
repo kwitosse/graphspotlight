@@ -143,10 +143,12 @@ describe('render record changes', () => {
     })
     expect(endsAt(2).map((end) => end?.radius)).toEqual([10, 30])
     // Edges between the same two nodes share a fan.
-    expect([...fans!.count]).toEqual([1, 2, 2])
-    expect([...fans!.index]).toEqual([0, 0, 1])
-    expect([...fans!.order]).toEqual([0, 1, 2])
-    expect([...fans!.centerable]).toEqual([0, 0, 0])
+    expect([0, 1, 2].map((place) => fans!.at(place))).toEqual([
+      { index: 0, count: 1, centerable: false },
+      { index: 0, count: 2, centerable: false },
+      { index: 1, count: 2, centerable: false }
+    ])
+    expect([...fans!.order]).toEqual([1, 2])
     // Parallel edges bend by a fixed number of pixels.
     expect(isZoomDependentEdge(edgeAt(0), shapeAt(0).kind)).toBe(false)
     expect(isZoomDependentEdge(edgeAt(1), shapeAt(1).kind)).toBe(true)
