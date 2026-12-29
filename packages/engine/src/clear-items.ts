@@ -24,7 +24,7 @@ const NOTHING: readonly GraphId[] = Object.freeze(['\0graphspotlight-nothing'])
 /** The nodes and edges of the data behind a view, also those in closed groups. */
 export function visibleSource<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
-  { provenance }: GraphViewSnapshot<NodeData, EdgeData>
+  { provenance }: Pick<GraphViewSnapshot, 'provenance'>
 ): {
   readonly nodes: readonly GraphNode<NodeData>[]
   readonly edges: readonly GraphEdge<EdgeData>[]

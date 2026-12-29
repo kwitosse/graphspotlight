@@ -89,17 +89,27 @@ function isSame(
 }
 
 /**
- * Lets nodes make room in a prepared graph, except for those that are pinned,
- * dragged or placed by the application.
+ * What else counts when new nodes of the application get their places. Nodes
+ * can make room, except for those that are pinned, dragged or placed by it.
+ * Also knows the groups that a person chose and the neighbors they opened.
  */
 export function roomOptions<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   graph: RawGraphInput<NodeData, EdgeData>,
   makeRoom: boolean | undefined
-): Pick<GraphPositionGroups, 'makeRoom' | 'fixedNodeIds'> {
-  if (!makeRoom) return {}
+): Pick<
+  GraphPositionGroups,
+  'makeRoom' | 'fixedNodeIds' | 'otherNodes' | 'groups'
+> {
+  const { grouping, openNeighbors } = engine['state']
+  const otherNodes = openNeighbors?.getNodes()
+  // New nodes join the groups that a person chose.
+  const groups = grouping?.forGraph(graph)
+  const chosen = { otherNodes, ...(groups && { groups }) }
+  if (!makeRoom) return chosen
   const { draggingNodeId } = engine.getInteractionState()
   return {
+    ...chosen,
     makeRoom,
     fixedNodeIds: [
       ...engine.getPinnedNodeIds(),

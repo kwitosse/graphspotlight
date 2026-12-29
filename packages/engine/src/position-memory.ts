@@ -3,6 +3,7 @@ import {
   validateRawGraph,
   type GraphAttributeValue,
   type GraphId,
+  type GraphNode,
   type GraphSnapshot,
   type Point,
   type RawGraph,
@@ -72,6 +73,11 @@ export interface GraphPositionGroups {
    * a position in the graph.
    */
   readonly fixedNodeIds?: readonly GraphId[] | undefined
+  /**
+   * Nodes with a position that are in the picture, but not in this graph. New
+   * nodes keep clear of them.
+   */
+  readonly otherNodes?: readonly GraphNode[] | undefined
 }
 
 export interface GraphPositionMemory {
@@ -195,7 +201,13 @@ export function createGraphPositionMemory(
       rewritten.clear()
     },
     prepare(graph, options = {}) {
-      const { groups, view, makeRoom = false, fixedNodeIds } = options
+      const {
+        groups,
+        view,
+        makeRoom = false,
+        fixedNodeIds,
+        otherNodes = []
+      } = options
       // Validate all nodes and edges before publishing anything to memory.
       if (!isCheckedGraph(graph)) validateRawGraph(graph)
       const hidden = hiddenNodeKeys(captured, view)
@@ -261,6 +273,7 @@ export function createGraphPositionMemory(
         graph.nodes.length < LARGE_GRAPH_ITEMS ||
         groups ||
         makeRoom ||
+        otherNodes.length > 0 ||
         hidden.size > 0
       )
         knownPlaces = undefined
@@ -283,15 +296,30 @@ export function createGraphPositionMemory(
       const { resolved, pendingKeys, pendingNodes, rooms, occupied } = state
       const neighbors = neighborKeys(state.edges, pendingKeys)
       const roomOf = (key: string) => rooms.get(key) ?? {}
-      const closedGroups =
-        groups && membershipOf
+      /** What the graph does not contain itself. */
+      const extra = [
+        ...(groups && membershipOf
           ? closedGroupPlaces(groups, membershipOf, resolved, view)
-          : []
+          : []),
+        ...otherNodes.flatMap(({ id, key, label, attributes, position }) =>
+          position && !resolved.has(key)
+            ? {
+                point: position,
+                room: {
+                  size:
+                    getSourceNodeSize(attributes) ??
+                    measured.get(normalizedKey(id)),
+                  label: label ? labelRoom(label) : undefined
+                }
+              }
+            : []
+        )
+      ]
       const occupy = () => {
         // In a fixed order, so that a search does not depend on the data's order.
         for (const key of [...resolved.keys()].sort())
           occupied.add(resolved.get(key)!, roomOf(key), key)
-        for (const { point, room } of closedGroups) occupied.add(point, room)
+        for (const { point, room } of extra) occupied.add(point, room)
       }
       if (pendingKeys.size > 0 && !knownPlaces) occupy()
       const edgesAt = (key: string, point: Point): readonly AsideLine[] =>
@@ -359,8 +387,8 @@ export function createGraphPositionMemory(
               ? []
               : asideNode(other, { x, y }, roomOf(other), fixed.has(other))
           ),
-          ...closedGroups.map(({ point, room }, index) =>
-            asideNode(`\0closed:${index}`, point, room, true)
+          ...extra.map(({ point, room }, index) =>
+            asideNode(`\0extra:${index}`, point, room, true)
           )
         ]
         const made = findRoom({

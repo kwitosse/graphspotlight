@@ -450,6 +450,9 @@ function prepareNode<N>(node: RenderNode<N>): RenderNode<N>;
 // prepareOwnEdges
 function prepareOwnEdges(edges: readonly RenderEdge[]): void;
 
+// prepareRecords
+function prepareRecords(records: readonly unknown[]): void;
+
 // raiseFontVersion
 function raiseFontVersion(): void;
 

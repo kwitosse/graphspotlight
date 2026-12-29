@@ -50,6 +50,13 @@ export function* readTopologyInTurns({
   return topology
 }
 
+/** Fills the cache in turns, so that `readTopology` finds it there. */
+export function* prepareTopology(input: TopologyInput): Work {
+  if (!Object.isFrozen(input.nodes) || !Object.isFrozen(input.edges)) return
+  yield* readTopologyInTurns(input)
+  yield
+}
+
 function* createTopology({ nodes, edges }: TopologyInput): Work<Topology> {
   const size = nodes.length
   const positions = new Map<string, number>()

@@ -8,6 +8,10 @@ description: See which nodes and edges were added, removed or changed between tw
 Compare two snapshots to see added, removed and changed items. Position changes
 are reported separately.
 
+To show the differences to people, with marks in the graph, a list and a switch between
+both versions, use [`GraphChanges`](../guides/explore.md#changes-between-two-versions).
+The function on this page is for your own code.
+
 Retain two source snapshots and compare them without mutating either graph:
 
 ```ts
