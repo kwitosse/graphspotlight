@@ -76,7 +76,10 @@ async function look(
   const context = canvas.getContext('2d')!
   const colors: Color[][] = []
   for (const moment of moments) {
-    const seeked = new Promise((resolve) => (player.onseeked = resolve))
+    // `seeked` alone can come before the player shows the new picture.
+    const seeked = new Promise((resolve) =>
+      player.requestVideoFrameCallback(resolve)
+    )
     player.currentTime = Math.max(0.001, moment * (video.durationMs / 1000))
     await seeked
     context.drawImage(player, 0, 0, VIEW.width, VIEW.height)

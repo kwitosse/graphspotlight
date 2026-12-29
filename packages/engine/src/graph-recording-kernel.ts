@@ -109,10 +109,11 @@ export async function record<NodeData, EdgeData>(
     const run = timeline?.run?.()
     if (timeline && !run)
       throw new Error('The timeline has no moments to record.')
-    engine.invalidateRender()
-    // The first frame draws the graph, the second one is sure to follow it.
+    // The timeline and everything else that waits for a frame come first.
     await nextFrame(window)
     await nextFrame(window)
+    // Draws at once, also on a busy machine. A video must not start black.
+    engine.render()
     if (!usesWebgl()) draw()
     try {
       context.getImageData(0, 0, 1, 1)
