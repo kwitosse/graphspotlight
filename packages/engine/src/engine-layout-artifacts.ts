@@ -10,6 +10,7 @@ import {
 } from './layout-geometry.js'
 import type {
   CustomLayoutNodePosition,
+  LayoutNodePosition,
   CustomLayoutResult,
   LayoutGeometrySnapshot,
   LayoutLabelGeometry,
@@ -275,11 +276,15 @@ export function applyLayoutResult<NodeData, EdgeData>(
     runtime.renderSuppressionDepth += 1
     runtime.viewportGeneration++
     runtime.viewport = constrainCamera(runtime, nextViewport)
-    runtime.outward = outwardAfter(
+    const { arranged } = runtime
+    runtime.arranged = arrangedAfter(
       runtime,
       result,
       result.positions.length < snapshotBefore.nodes.length
     )
+    // Also nodes that stay in place get another size or name.
+    if (arranged.size + runtime.arranged.size > 0)
+      runtime.renderSnapshotCache = null
     // A result for some of the nodes, such as an insertion, is no new layout.
     if (result.positions.length === snapshotBefore.nodes.length)
       clearLayoutArtifacts(runtime)
@@ -392,16 +397,16 @@ export function applyLayoutResult<NodeData, EdgeData>(
   })
 }
 
-/** The directions of names once this result applies. */
-export function outwardAfter<NodeData, EdgeData>(
+/** The directions of names and the sizes of nodes once this result applies. */
+export function arrangedAfter<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   { positions }: LayoutResult,
   partial: boolean
-): ReadonlyMap<string, number> {
-  const next = new Map(partial ? runtime.outward : [])
-  for (const { key, outward } of positions)
-    if (outward === undefined) next.delete(key)
-    else next.set(key, outward)
+): ReadonlyMap<string, LayoutNodePosition> {
+  const next = new Map(partial ? runtime.arranged : [])
+  for (const node of positions)
+    if (node.outward === undefined && !node.nodeSize) next.delete(node.key)
+    else next.set(node.key, node)
   return next
 }
 
@@ -612,11 +617,13 @@ export function validateLayoutResultForView<NodeData, EdgeData>(
   }
   validateLayoutBounds(result.bounds)
   if (
-    result.positions.some(
-      (node) => node?.outward !== undefined && !Number.isFinite(node.outward)
+    result.positions.some((node) =>
+      [node?.outward, node?.nodeSize?.width, node?.nodeSize?.height].some(
+        (value) => value !== undefined && !Number.isFinite(value)
+      )
     )
   )
-    throw new TypeError('The outward angle of a node must be finite.')
+    throw new TypeError('outward and nodeSize of a node must be finite.')
   const seenKeys = new Set<InternalGraphId>()
   const nodesByKey = new Map(snapshot.nodes.map((node) => [node.key, node]))
 

@@ -45,6 +45,7 @@
   "finished-visuals": "visuals",
   "first-impression": "visuals",
   "fit-label-sizes": "visuals",
+  "flow-diagrams": "layout",
   "force-layout": "layout",
   "geo-anchors": "layout",
   "geo-saved-state": "layout",
