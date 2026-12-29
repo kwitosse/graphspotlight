@@ -30,34 +30,44 @@ const compact: Plugin = {
 }
 
 // Notebooks load one file, so the layouts are part of it.
-export default defineConfig({
-  root: fileURLToPath(new URL('.', import.meta.url)),
-  plugins: [bundleNotices(), compact],
-  resolve: {
-    alias: [
-      {
-        find: /^@graphspotlight\/layouts\/runtime$/,
-        replacement: dist('layouts/dist/runtime.js')
-      },
-      {
-        find: /^@graphspotlight\/([a-z-]+)\/(internal|pdf)$/,
-        replacement: dist('$1/dist/$2.js')
-      },
-      {
-        find: /^@graphspotlight\/([a-z-]+)$/,
-        replacement: dist('$1/dist/index.js')
-      }
-    ]
-  },
-  build: {
-    outDir: '../src/graphspotlight/static',
-    emptyOutDir: true,
-    target: 'es2022',
-    lib: {
-      entry: 'src/widget.ts',
-      formats: ['es'],
-      fileName: () => 'widget.js'
+// One build for each file: pnpm python:build
+export default defineConfig(({ mode }) => {
+  const name = mode === 'production' ? 'widget' : mode
+  return {
+    root: fileURLToPath(new URL('.', import.meta.url)),
+    plugins: [bundleNotices(), compact],
+    resolve: {
+      alias: [
+        {
+          find: /^@graphspotlight\/layouts\/runtime$/,
+          replacement: dist('layouts/dist/runtime.js')
+        },
+        {
+          find: /^@graphspotlight\/([a-z-]+)\/(internal|pdf)$/,
+          replacement: dist('$1/dist/$2.js')
+        },
+        {
+          find: '@graphspotlight/adapter-maplibre/leaflet',
+          replacement: dist('adapter-maplibre/dist/leaflet.js')
+        },
+        {
+          find: /^@graphspotlight\/([a-z-]+)$/,
+          replacement: dist('$1/dist/index.js')
+        }
+      ]
     },
-    rollupOptions: { output: { inlineDynamicImports: true } }
+    build: {
+      outDir: `../src/graphspotlight/static/${name}`,
+      emptyOutDir: true,
+      target: 'es2022',
+      lib: {
+        entry: `src/${name}.ts`,
+        formats: ['es'],
+        fileName: () => 'view.js'
+      },
+      rollupOptions: {
+        output: { inlineDynamicImports: true, assetFileNames: 'view[extname]' }
+      }
+    }
   }
 })

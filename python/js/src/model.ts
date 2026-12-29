@@ -60,6 +60,10 @@ export interface NodeData {
   /** Values that a ready-made look draws, by its option. */
   readonly style?: Values
   readonly shape?: BuiltInNodeShape
+  /** Longitude and latitude, or x, y and z. */
+  readonly place?: readonly number[]
+  /** The plane of a 3D view. */
+  readonly layer?: string
   /** Attributes in the order of the columns. */
   readonly values?: readonly ColumnValue[]
   /** Attributes to compare with an earlier version. */
@@ -77,6 +81,8 @@ export interface EdgeData {
   readonly values?: readonly ColumnValue[]
   /** Attributes to compare with an earlier version. */
   readonly fields?: Values
+  /** The way on a map, as longitudes and latitudes. */
+  readonly route?: readonly (readonly [number, number])[]
 }
 
 export interface GraphData {
@@ -128,6 +134,12 @@ export type ColorScale =
       readonly other: string | null
     }
 
+/** What the depth of a 3D view means. */
+export type Space =
+  | { readonly axes: readonly [string, string, string]; readonly unit: string }
+  /** From bottom to top. */
+  | { readonly layers: readonly string[] }
+
 export interface Options {
   readonly layout: LayoutName
   readonly direction: 'TB' | 'BT' | 'LR' | 'RL'
@@ -153,6 +165,9 @@ export interface Options {
   readonly highlightNeighbors: boolean
   readonly wheelZoom: boolean
   readonly toolbar: boolean
+  readonly space?: Space
+  /** A web address with {x}, {y} and {z}. Without it, the map needs no network. */
+  readonly tiles?: { readonly url: string; readonly attribution: string } | null
   /** Adds the path finder and a menu that hides and shows items. */
   readonly explore?: boolean
   readonly minimap?: boolean

@@ -29,7 +29,7 @@ class Columns:
             for name, parts in self._read("filters", spec)
         ]
 
-    def table(self, spec: Any, labels: Mapping[str, list[str]]) -> dict[str, list[int]] | None:
+    def table(self, spec: Any, names: list[str]) -> dict[str, list[int]] | None:
         """The columns next to the labels. ``True`` takes all that fit in a cell."""
         if spec is None or spec is False:
             return None
@@ -38,8 +38,9 @@ class Columns:
             for part, resolver in self._resolvers.items():
                 for name in resolver.names:
                     values = _read_column(resolver, name)
-                    # The table already starts with the labels.
-                    if _fits(values) and [_style.text(value) for value in values] != labels[part]:
+                    # The table already starts with the names of the nodes.
+                    is_name = part == "nodes" and [_style.text(value) for value in values] == names
+                    if _fits(values) and not is_name:
                         shown[part].append(self._add(part, name))
             return shown
         for name, parts in self._read("table", spec):

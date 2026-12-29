@@ -165,3 +165,8 @@ def test_pictures_only_go_where_python_said(tmp_path):
     assert not list(tmp_path.iterdir())
     view._on_message(view, {"type": "saved", "id": 0, "data": "data:;base64,PHN2Zz4="}, [])
     assert (tmp_path / "graph.svg").read_text() == "<svg>"
+
+
+def test_the_table_keeps_the_label_of_edges_as_a_column():
+    view = Graph([{"source": "a", "target": "b", "cost": 3}], edge_label="cost", table=True)
+    assert view._options["columns"]["edges"] == [{"label": "cost", "kind": "number"}]

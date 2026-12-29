@@ -40,7 +40,7 @@ test = ["pytest>=8", "networkx>=3", "pandas>=2", "igraph>=0.11"]
 
 [tool.hatch.build]
 # Built from js/ by `pnpm python:build` and not part of the repository.
-artifacts = ["src/graphspotlight/static/*"]
+artifacts = ["src/graphspotlight/static/**"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/graphspotlight"]
