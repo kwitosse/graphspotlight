@@ -410,6 +410,15 @@ export class TakenPlaces {
     return sum
   }
 
+  isTouching(node: number, x: number, y: number): boolean {
+    return this.around(x, y).some(
+      (other) =>
+        other !== node &&
+        Math.hypot(this.x[other]! - x, this.y[other]! - y) <
+          this.radii[node]! + this.radii[other]!
+    )
+  }
+
   private around(x: number, y: number): number[] {
     const found: number[] = []
     for (let down = -1; down <= 1; down++)

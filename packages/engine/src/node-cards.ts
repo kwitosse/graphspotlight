@@ -249,7 +249,6 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       elements = next
       if (!engine) return
       rows?.measure()
-      const ids = new Map(cards.map(({ key, id }) => [key, id]))
       const known = new Map(
         engine
           .getNodeMeasurements()
@@ -257,7 +256,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       )
       const updates: { id: GraphId; width: number; height: number }[] = []
       for (const [key, card] of elements) {
-        const id = ids.get(key)
+        // The app can remove a node before the framework removes its card.
+        const id = engine.store.getNode(key)?.id
         const old = known.get(key)
         if (old && !resized?.has(card)) continue
         // Offsets are free of the camera zoom. A hidden page has no sizes.

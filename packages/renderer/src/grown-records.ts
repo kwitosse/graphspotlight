@@ -1,11 +1,20 @@
 import type { RenderEdge, RenderNode } from './contract.js'
-import { arePreparedRecords } from './immutable-snapshot.js'
-import { edgeCounts } from './label-order.js'
+import { arePreparedRecords, prepareRecords } from './immutable-snapshot.js'
+import { edgeCounts, type EdgeCounts } from './label-order.js'
+import {
+  joinShifts,
+  placeAfter,
+  placesLeft,
+  recordShift,
+  shiftTo,
+  type PlaceShift
+} from './moved-places.js'
 import {
   areFewChanges,
   edgeEnds,
   placeMaps,
   recordChanges,
+  recordPlaces,
   type RecordChanges
 } from './record-changes.js'
 
@@ -44,6 +53,37 @@ export function recordGrowth<T extends object>(
   })
   // One older base is enough. A chain of them would never be freed.
   if (startsOver) growths.delete(base)
+}
+
+/**
+ * Remembers that frozen records are those of `before` without the ones at some
+ * places, and perhaps with others appended.
+ */
+export function recordRemoval<T extends object>(
+  before: readonly T[],
+  after: readonly T[],
+  removed: readonly number[]
+): void {
+  const { base, changed, raised } = rootChanges(before)
+  if (raised.length > 0 || !arePreparedRecords(before)) return
+  const old = placesLeft(before.length, removed)
+  const left: T[] = []
+  for (const place of old) if (place < base.length) left.push(base[place])
+  prepareRecords(left)
+  const shift = { from: base, base: left, old, removed }
+  const all = new Map<number, T>()
+  for (const [place, record] of changed) {
+    const next = placeAfter(shift, place)
+    if (next >= 0) all.set(next, record)
+  }
+  for (let place = old.length; place < after.length; place++)
+    all.set(place, after[place])
+  growths.set(after, {
+    from: { base: left, changed: all, raised: [] },
+    startsOver: !areFewChanges(all.size, left.length)
+  })
+  growths.delete(base)
+  recordShift(shift)
 }
 
 interface GraphRecords {
@@ -89,13 +129,72 @@ export function growIndexes(before: GraphRecords, after: GraphRecords): void {
   }
 
   const counts = added.length > 0 && edgeCounts.get(edges)
-  if (counts) {
-    const next = new Map(counts)
-    for (const { sourceKey, targetKey } of added)
-      for (const key of new Set([sourceKey, targetKey]))
-        next.set(key, (next.get(key) ?? 0) + 1)
-    edgeCounts.set(after.edges, next)
+  if (counts) edgeCounts.set(after.edges, withCounts(counts, added, []))
+}
+
+/**
+ * The same for a graph that lost items, too. Its nodes have other places, so
+ * their map is made again.
+ */
+export function shrinkIndexes(
+  before: GraphRecords,
+  after: GraphRecords,
+  removedNodes: readonly number[],
+  removedEdges: readonly number[]
+): void {
+  const nodes = recordChanges(before.nodes).base
+  const edges = recordChanges(before.edges).base
+  const known = edgeEnds.get(edges)
+  const keptEdges = placesLeft(edges.length, removedEdges)
+  const added = after.edges.slice(keptEdges.length)
+  if (known?.nodes === nodes) {
+    const places = recordPlaces(recordChanges(after.nodes))
+    // The new place by the old one, also for keys without a node.
+    const next = new Int32Array(nodes.length).fill(-1)
+    placesLeft(nodes.length, removedNodes).forEach(
+      (place, at) => (next[place] = at)
+    )
+    const ends = new Int32Array(after.edges.length * 2)
+    let at = 0
+    for (const place of keptEdges) {
+      ends[at++] = next[known.ends[place * 2]] ?? -1
+      ends[at++] = next[known.ends[place * 2 + 1]] ?? -1
+    }
+    for (const { sourceKey, targetKey } of added) {
+      ends[at++] = places.get(sourceKey) ?? -1
+      ends[at++] = places.get(targetKey) ?? -1
+    }
+    if (!ends.includes(-1))
+      edgeEnds.set(after.edges, { nodes: after.nodes, ends })
   }
+  const counts = edgeCounts.get(edges)
+  if (counts)
+    edgeCounts.set(
+      after.edges,
+      withCounts(
+        counts,
+        added,
+        removedEdges.map((place) => edges[place])
+      )
+    )
+}
+
+/** Copies only what changed since the counts were made. */
+function withCounts(
+  { all, more: before }: EdgeCounts,
+  added: readonly RenderEdge[],
+  removed: readonly RenderEdge[]
+): EdgeCounts {
+  const more = new Map(before)
+  const next = newerCounts(all, more)
+  for (const [edges, step] of [
+    [added, 1],
+    [removed, -1]
+  ] as const)
+    for (const { sourceKey, targetKey } of edges)
+      for (const key of new Set([sourceKey, targetKey]))
+        more.set(key, (next.get(key) ?? 0) + step)
+  return next
 }
 
 /** Like `recordChanges`, but from the base before items were appended. */
@@ -105,16 +204,54 @@ export function rootChanges<T>(records: readonly T[]): RecordChanges<T> {
   return growth && !growth.startsOver ? fromOlder(growth, own) : own
 }
 
-/** Both arrays from one base, or null if they have none in common. */
+/** Two arrays from one base, or from two with a known shift between them. */
+export interface CommonChanges<T> {
+  readonly old: RecordChanges<T>
+  readonly now: RecordChanges<T>
+  /** Then places in both differ. */
+  readonly shift?: PlaceShift | undefined
+}
+
+/**
+ * How two arrays are related, or null if they have no base in common. `known`
+ * is the sum of several shifts, see `followShift`.
+ */
 export function commonChanges<T>(
   before: readonly T[],
-  after: readonly T[]
-): readonly [RecordChanges<T>, RecordChanges<T>] | null {
+  after: readonly T[],
+  known?: PlaceShift
+): CommonChanges<T> | null {
   const old = rootChanges(before)
-  const now = rootChanges(after)
-  if (old.base === now.base) return [old, now]
+  for (const now of formsOf(after)) {
+    if (old.base === now.base) return { old, now }
+    const shift = known?.base === now.base ? known : shiftTo(now.base)
+    if (shift?.from === old.base) return { old, now, shift }
+  }
+  return null
+}
+
+/**
+ * The shift from an array to a later one, if only one removal came since
+ * `known`, which leads from the same array to one in between.
+ */
+export function followShift(
+  before: readonly unknown[],
+  known: PlaceShift | undefined,
+  after: readonly unknown[]
+): PlaceShift | undefined {
+  const from = known?.base ?? rootChanges(before).base
+  for (const { base } of formsOf(after)) {
+    if (base === from) return known
+    const next = shiftTo(base)
+    if (next?.from === from) return joinShifts(known, next)
+  }
+  return known
+}
+
+function formsOf<T>(records: readonly T[]): readonly RecordChanges<T>[] {
+  const now = rootChanges(records)
   const growth = growths.get(now.base)
-  return growth?.from.base === old.base ? [old, fromOlder(growth, now)] : null
+  return growth ? [now, fromOlder(growth, now)] : [now]
 }
 
 function fromOlder<T>(growth: Growth, own: RecordChanges<T>): RecordChanges<T> {
@@ -125,4 +262,12 @@ function fromOlder<T>(growth: Growth, own: RecordChanges<T>): RecordChanges<T> {
       own.changed.size > 0 ? new Map([...changed, ...own.changed]) : changed,
     raised: own.raised
   }
+}
+
+/** Apart from the rest, so that its function does not keep older graphs alive. */
+function newerCounts(
+  all: ReadonlyMap<string, number>,
+  more: ReadonlyMap<string, number>
+) {
+  return { all, more, get: (key: string) => more.get(key) ?? all.get(key) }
 }

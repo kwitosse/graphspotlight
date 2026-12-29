@@ -892,7 +892,8 @@ export class SlimCanvasGraphRenderer<
       )
 
     const earlyVisuals = moved && this.visuals.prepare(snapshot, NO_GEOMETRIES)
-    context.save()
+    const page = context
+    page.save()
     try {
       let area: RepaintArea | null =
         moved &&
@@ -922,7 +923,7 @@ export class SlimCanvasGraphRenderer<
         !area?.addLabels(options.before!.labels, earlyLabels.labels)
       )
         area = null
-      area?.clip(context)
+      if (area) context = area.open(page)
       context.setTransform(
         options.ratio,
         0,
@@ -1098,6 +1099,7 @@ export class SlimCanvasGraphRenderer<
         behind
       )
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
+      area?.close(page)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
       return {
         placements: report,
@@ -1118,7 +1120,7 @@ export class SlimCanvasGraphRenderer<
       report = null
       throw error
     } finally {
-      context.restore()
+      page.restore()
     }
   }
 
@@ -1824,6 +1826,15 @@ export class SlimCanvasGraphRenderer<
         ? labels.filter(({ ownerType, ownerKey }) => !skip(ownerType, ownerKey))
         : labels
     )
+  }
+
+  /**
+   * Computes the shapes of a picture that is about to be drawn.
+   *
+   * @internal
+   */
+  prepare(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
+    this.spatialScene(snapshot)
   }
 
   /** @internal */

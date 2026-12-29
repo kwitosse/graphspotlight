@@ -381,7 +381,8 @@ export interface ResolvedNodeStyle {
   /**
    * Smallest width or height, whichever is larger, in CSS pixels when the
    * graph is zoomed out. The outline gets thinner on very small nodes.
-   * Omitted: 4. `0` turns both off.
+   * Omitted: 4. `0` turns both off. WebGL uses less where more than 100,000
+   * items would cover everything.
    */
   readonly minSize?: number
   /**

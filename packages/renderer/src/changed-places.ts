@@ -2,6 +2,7 @@ import { addIncidentEdges } from './incident-edges.js'
 import type { RenderSnapshot } from './contract.js'
 import { createEdgeShaper } from './edge-geometry.js'
 import { commonChanges } from './grown-records.js'
+import { placeAfter, placeBefore, type PlaceShift } from './moved-places.js'
 import { sameNodeBody } from './node-shapes.js'
 import {
   edgeEndPlaces,
@@ -21,49 +22,72 @@ export function eachInOrder<T>(
 }
 
 /**
- * Places whose records or whose order differ, also of appended ones. Null if
- * the arrays come from different bases.
+ * Places in `after` whose records or whose order differ, also of appended ones.
+ * Null if the arrays have no base in common. Removed records have no place, see
+ * `commonChanges`.
  */
 export function differentPlaces<T>(
   before: readonly T[],
-  after: readonly T[]
+  after: readonly T[],
+  known?: PlaceShift
 ): Set<number> | null {
-  const common = before === after ? null : commonChanges(before, after)
-  if (!common) return before === after ? new Set() : null
-  const [old, now] = common
-  const { base } = now
+  if (before === after) return new Set()
+  const common = commonChanges(before, after, known)
+  if (!common) return null
+  const { old, now, shift } = common
   const places = new Set<number>()
-  for (const place of [...old.changed.keys(), ...now.changed.keys()])
-    if (
-      (old.changed.get(place) ?? base[place]) !==
-      (now.changed.get(place) ?? base[place])
-    )
+  const compare = (place: number) => {
+    const from = placeBefore(shift, place)
+    // An item can also be new since `before`.
+    const record =
+      from < 0 || from >= before.length
+        ? undefined
+        : (old.changed.get(from) ?? old.base[from])
+    if (record !== (now.changed.get(place) ?? now.base[place]))
       places.add(place)
+  }
+  for (const place of now.changed.keys()) compare(place)
+  for (const from of old.changed.keys()) {
+    const place = placeAfter(shift, from)
+    if (place >= 0) compare(place)
+  }
+  const raised = old.raised
+    .map((place) => placeAfter(shift, place))
+    .filter((place) => place >= 0)
   if (
-    old.raised.length !== now.raised.length ||
-    old.raised.some((place, index) => place !== now.raised[index])
+    raised.length !== now.raised.length ||
+    raised.some((place, index) => place !== now.raised[index])
   )
-    for (const place of [...old.raised, ...now.raised]) places.add(place)
+    for (const place of [...raised, ...now.raised]) places.add(place)
   return places
+}
+
+/** The shifts of nodes and edges between two snapshots, if known. */
+export interface SnapshotShift {
+  readonly nodes?: PlaceShift | undefined
+  readonly edges?: PlaceShift | undefined
 }
 
 /**
  * Edges that look different between two states of a graph. A larger or
- * differently shaped node also moves the ends of its edges, and a new edge can
- * push those between the same two nodes aside.
+ * differently shaped node also moves the ends of its edges, and a new or removed
+ * edge can push those between the same two nodes aside.
  */
 export function differentEdges(
   before: RenderSnapshot,
   after: RenderSnapshot,
-  nodePlaces: ReadonlySet<number>
+  nodePlaces: ReadonlySet<number>,
+  known: SnapshotShift = {}
 ): Set<number> | null {
-  const places = differentPlaces(before.edges, after.edges)
+  const places = differentPlaces(before.edges, after.edges, known.edges)
   if (!places) return null
   const oldNodes = recordChanges(before.nodes)
   const nodes = recordChanges(after.nodes)
   const edges = recordChanges(after.edges)
+  const nodeShift = commonChanges(before.nodes, after.nodes, known.nodes)?.shift
   for (const place of nodePlaces) {
-    const old = oldNodes.changed.get(place) ?? oldNodes.base[place]
+    const from = placeBefore(nodeShift, place)
+    const old = oldNodes.changed.get(from) ?? oldNodes.base[from]
     const now = nodes.changed.get(place) ?? nodes.base[place]
     if (old && old !== now && !sameNodeBody(old, now))
       addIncidentEdges(
@@ -73,17 +97,22 @@ export function differentEdges(
         places
       )
   }
-  if (before.edges.length !== after.edges.length) {
+  const shift = commonChanges(before.edges, after.edges, known.edges)?.shift
+  if (shift || before.edges.length !== after.edges.length) {
     const old = createEdgeShaper(before).fans
     const now = createEdgeShaper(after).fans
-    if (now)
-      for (let place = 0; place < before.edges.length; place++)
+    if (old || now)
+      for (let place = 0; place < after.edges.length; place++) {
+        const from = placeBefore(shift, place)
         if (
-          now.count[place] !== (old?.count[place] ?? 1) ||
-          now.index[place] !== (old?.index[place] ?? 0) ||
-          now.centerable[place] !== (old?.centerable[place] ?? 0)
+          from >= 0 &&
+          from < before.edges.length &&
+          ((now?.count[place] ?? 1) !== (old?.count[from] ?? 1) ||
+            (now?.index[place] ?? 0) !== (old?.index[from] ?? 0) ||
+            (now?.centerable[place] ?? 0) !== (old?.centerable[from] ?? 0))
         )
           places.add(place)
+      }
   }
   return places
 }

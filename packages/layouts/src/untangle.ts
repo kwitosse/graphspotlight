@@ -129,9 +129,19 @@ interface Piece {
   crossings: number
 }
 
+export interface BranchOptions {
+  /** How many nodes a piece may have. */
+  readonly largest: number
+  /** In how many directions it may point. */
+  readonly turns: number
+  /** No node may touch another one afterwards that did not before. */
+  readonly keepsApart: boolean
+}
+
 /**
  * Moves pieces that hang on one node, and small separate parts, to places
- * where their links cross fewer others. The worst pieces come first.
+ * where their links cross fewer others. The worst pieces come first. Returns
+ * whether another round would find nothing to do.
  */
 export function* untangle({
   neighbors: { offsets, targets },
@@ -141,7 +151,8 @@ export function* untangle({
   usual,
   most,
   taken,
-  mobility
+  mobility,
+  branches
 }: {
   readonly neighbors: Neighbors
   readonly links: readonly (readonly [number, number])[]
@@ -154,8 +165,11 @@ export function* untangle({
   readonly taken: TakenPlaces
   /** Pieces with a node that rests (0) stay. Moved nodes get 1. */
   readonly mobility: Float64Array
-}): Generator<void, void> {
-  const pieces = yield* findPieces(offsets, targets, links, mobility)
+  /** Moves only pieces that hang on a node. */
+  readonly branches?: BranchOptions
+}): Generator<void, boolean> {
+  const pieces = yield* findPieces(offsets, targets, links, mobility, branches)
+  if (pieces.length === 0) return true
   yield
   // No piece gets farther than this from the nodes that may move.
   const margin = FARTHEST * usual
@@ -190,6 +204,7 @@ export function* untangle({
   pieces.sort(
     (a, b) => b.crossings / b.nodes.length - a.crossings / a.nodes.length
   )
+  const turns = branches?.turns ?? TURNS
   const moved = new Set<number>()
   let room = most
   let tries = TRIES_PER_MOVE * most
@@ -197,16 +212,20 @@ export function* untangle({
     if (piece.crossings === 0 || room <= 0 || tries <= 0) break
     if (piece.nodes.some((node) => moved.has(node))) continue
     tries--
-    if (tries % TRIES_PER_TURN === 0) yield
+    if (branches || tries % TRIES_PER_TURN === 0) yield
     const { nodes, anchor, root } = piece
     for (const link of piece.links) grid.remove(link)
-    const cost = (cos: number, sin: number, toX: number, toY: number) => {
-      const place = (node: number): Point => {
+    // Otherwise a branch would make way for its own earlier place.
+    if (branches) for (const node of nodes) taken.remove(node)
+    const placeOf =
+      (cos: number, sin: number, toX: number, toY: number) =>
+      (node: number): Point => {
         if (node === anchor) return { x: x[node]!, y: y[node]! }
         const dx = x[node]! - x[root]!
         const dy = y[node]! - y[root]!
         return { x: toX + dx * cos - dy * sin, y: toY + dx * sin + dy * cos }
       }
+    const cost = (place: (node: number) => Point) => {
       let sum = 0
       for (const link of piece.links) {
         const [a, b] = links[link]!
@@ -221,12 +240,21 @@ export function* untangle({
       }
       return sum + (0.3 * crowd) / nodes.length
     }
-    const before = cost(1, 0, x[root]!, y[root]!)
+    const before = cost(placeOf(1, 0, x[root]!, y[root]!))
     let lowest = before
     let best: { cos: number; sin: number; x: number; y: number } | undefined
     const attempt = (cos: number, sin: number, toX: number, toY: number) => {
-      const next = cost(cos, sin, toX, toY)
+      const place = placeOf(cos, sin, toX, toY)
+      const next = cost(place)
       if (next >= lowest) return
+      if (
+        branches?.keepsApart &&
+        nodes.some((node) => {
+          const { x: atX, y: atY } = place(node)
+          return taken.isTouching(node, atX, atY)
+        })
+      )
+        return
       lowest = next
       best = { cos, sin, x: toX, y: toY }
     }
@@ -235,8 +263,8 @@ export function* untangle({
       const dy = y[root]! - y[anchor]!
       const length = Math.hypot(dx, dy) || 1
       for (const reach of REACHES)
-        for (let turn = 0; turn < TURNS; turn++) {
-          const angle = (turn / TURNS) * 2 * Math.PI
+        for (let turn = 0; turn < turns; turn++) {
+          const angle = (turn / turns) * 2 * Math.PI
           const cos = Math.cos(angle)
           const sin = Math.sin(angle)
           const share = (reach * Math.min(length, usual * 1.2)) / length
@@ -282,17 +310,19 @@ export function* untangle({
       for (const node of nodes) {
         const dx = x[node]! - fromX
         const dy = y[node]! - fromY
-        taken.remove(node)
+        if (!branches) taken.remove(node)
         x[node] = toX + dx * cos - dy * sin
         y[node] = toY + dx * sin + dy * cos
-        taken.add(node)
+        if (!branches) taken.add(node)
         mobility[node] = 1
         moved.add(node)
       }
       room -= nodes.length
     }
+    if (branches) for (const node of nodes) taken.add(node)
     for (const link of piece.links) grid.add(link)
   }
+  return moved.size === 0
 }
 
 /** Finds the pieces of which all nodes may move. */
@@ -300,8 +330,10 @@ function* findPieces(
   offsets: Uint32Array,
   targets: Uint32Array,
   links: readonly (readonly [number, number])[],
-  mobility: Float64Array
+  mobility: Float64Array,
+  branches: BranchOptions | undefined
 ): Generator<void, Piece[]> {
+  const largest = branches?.largest ?? LARGEST_PIECE
   const count = mobility.length
   const at = new Map<number, number[]>()
   for (const [link, ends] of links.entries()) {
@@ -340,7 +372,7 @@ function* findPieces(
     if (--degree[anchor]! === 1) order.push(anchor)
     const below = hanging.get(root) ?? []
     const nodes =
-      below && below.length < LARGEST_PIECE && mobility[root]! > 0
+      below && below.length < largest && mobility[root]! > 0
         ? [root, ...below]
         : false
     if (nodes)
@@ -348,6 +380,7 @@ function* findPieces(
     const others = hanging.get(anchor) ?? []
     hanging.set(anchor, nodes && others && [...others, ...nodes])
   }
+  if (branches) return pieces
   const visited = new Uint8Array(count)
   for (const node of at.keys()) {
     if (++steps % ITEMS_PER_TURN === 0) yield

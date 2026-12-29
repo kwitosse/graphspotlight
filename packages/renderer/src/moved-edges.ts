@@ -7,6 +7,7 @@ import {
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
 import type { CanvasItemPainter } from './item-painter.js'
+import { placeAfter, placeBefore } from './moved-places.js'
 import { recordChanges } from './record-changes.js'
 import type { RepaintArea } from './repaint-area.js'
 import { edgeScreenBounds, type ScreenBounds } from './spatial-scene.js'
@@ -47,14 +48,25 @@ export function drawMovedEdges(
   })
   // The marked part of the page, in the coordinates of the old shapes.
   const near = area?.envelopeAt(moved)
+  const packed = near && moved.packed()
+  // Most edges have the same width as the one before.
+  let lastWidth = NaN
+  let lastPainted = 0
+  const paintedWidth = (width: number): number => {
+    if (width !== lastWidth) {
+      lastPainted = width > 0 ? strokeWidthOf(width) : width
+      lastWidth = width
+    }
+    return lastPainted
+  }
   painter.move(moved)
-  eachInOrder(recordChanges(snapshot.edges), (edge, place) => {
+  const draw = (edge: RenderEdge, place: number): void => {
     // Old bounds say nothing about edges that change shape with the zoom.
     const geometry = reshaped.get(place)
-    if (!geometry && !view.shows(moved.bounds[place])) return
+    const from = placeBefore(moved.shift, place)
+    if (!geometry && !view.shows(moved.bounds[from])) return
     const { style } = edge
     if (!style.visible || style.opacity <= 0) return
-    if (!geometry && near && !overlap(moved.bounds[place], near)) return
     if (geometry) {
       const painted = withStroke(edge, strokeWidthOf)
       const { strokeWidth } = painted.style
@@ -73,14 +85,18 @@ export function drawMovedEdges(
       )
       painter.move(moved)
     } else {
-      const geometry = scene.geometries.get(edge.key)!
+      const geometry = packed
+        ? packed.geometries[from]!
+        : scene.geometries.get(edge.key)!
       if (
         geometry.kind === 'line' &&
         !view.crosses(geometry.source, geometry.target)
       )
         return
-      const markers = scene.edgeMarkers.get(edge.key) ?? NO_MARKERS
-      const { strokeWidth } = withStroke(edge, strokeWidthOf).style
+      const markers =
+        (packed ? packed.markers[from] : scene.edgeMarkers.get(edge.key)) ??
+        NO_MARKERS
+      const strokeWidth = paintedWidth(style.strokeWidth)
       // Heads far from the marked part need no paint either.
       const shown = area
         ? markers.filter((marker) => {
@@ -105,7 +121,7 @@ export function drawMovedEdges(
               toPage(geometry.target),
               strokeWidth / 2 + (style.haloWidth ?? 0) + 1
             )
-          : area.touches(movedBounds(moved, place)))
+          : area.touches(movedBounds(moved, from)))
       )
         return
       painter.edge(
@@ -124,14 +140,53 @@ export function drawMovedEdges(
         true
       )
     }
-  })
+  }
+  const edges = recordChanges(snapshot.edges)
+  if (area && near) {
+    const last = new Set(edges.raised)
+    const visit = (place: number) =>
+      draw(edges.changed.get(place) ?? edges.base[place], place)
+    for (const place of placesNear(moved, area, near))
+      if (!last.has(place)) visit(place)
+    edges.raised.forEach(visit)
+  } else eachInOrder(edges, draw)
   painter.move(null)
 }
 
-function overlap(a: ScreenBounds, b: ScreenBounds): boolean {
-  return (
-    a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY
-  )
+/**
+ * Rising places of the edges that may touch the marked part of the page, and of
+ * all with a new shape. A partial paint draws few of thousands, so this reads
+ * only numbers.
+ */
+function placesNear(
+  moved: MovedEdges,
+  area: RepaintArea,
+  near: ScreenBounds
+): readonly number[] {
+  const { scale, x, y, reshaped } = moved
+  const { boxes, lines, halo } = moved.packed()
+  const reach = moved.margin + halo
+  const places = [...reshaped.keys()]
+  for (let at = 0; at < boxes.length; at += 4)
+    if (
+      boxes[at] <= near.maxX &&
+      boxes[at + 1] <= near.maxY &&
+      boxes[at + 2] >= near.minX &&
+      boxes[at + 3] >= near.minY &&
+      // Other shapes than lines are looked at more closely later.
+      (Number.isNaN(lines[at]) ||
+        area.mayTouchLine(
+          lines[at] * scale + x,
+          lines[at + 1] * scale + y,
+          lines[at + 2] * scale + x,
+          lines[at + 3] * scale + y,
+          reach
+        ))
+    ) {
+      const place = placeAfter(moved.shift, at / 4)
+      if (place >= 0 && !reshaped.has(place)) places.push(place)
+    }
+  return places.sort((a, b) => a - b)
 }
 
 function movedBounds(

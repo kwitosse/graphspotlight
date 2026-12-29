@@ -152,6 +152,8 @@ export function attachGraphControls<NodeData, EdgeData>(
 
   let shown: readonly unknown[] = []
   const refresh = () => {
+    // Moving nodes ends when the engine is destroyed, and reports that here.
+    if (!active) return []
     const theme = engine.getTheme()
     const { zoom, minZoom, maxZoom } = engine.getViewport()
     const atMinimum = zoom <= minZoom

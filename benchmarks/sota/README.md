@@ -83,7 +83,8 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
   depends on the changes, so there are six series.
 - `updates` changes a graph in every frame. `graphspotlight` calls the engine,
   `graphspotlight-react` and `graphspotlight-vue` pass a new graph as a prop, in
-  which all other items are the same objects. A change that costs more than twice
+  which all other items are the same objects. "add 5 without a place" leaves the
+  search for a free spot to the graph. A change that costs more than twice
   as much through a prop is a fault.
 - `memory` counts JavaScript objects, elements of the page and arrays. "heap" is
   only the first of them.
@@ -137,4 +138,5 @@ node benchmarks/sota/compare.mjs base.json head.json
 
 This fails when a value that is the same on every computer gets more than 5 %
 worse, or a time more than 25 %. Pull requests run it with both versions on the
-same machine. For a time closer than that, use a quiet computer.
+same machine. For a time closer than that, use a quiet computer. If a package
+has to grow by more, `ACCEPTED` in `compare.mjs` names its new size and why.

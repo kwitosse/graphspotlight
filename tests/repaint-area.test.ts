@@ -11,7 +11,7 @@ const box = (minX: number, minY: number, maxX: number, maxY: number) => ({
 
 function clipOf(area: RepaintArea): number[][] {
   const rects: number[][] = []
-  area.clip({
+  area.open({
     setTransform() {},
     beginPath() {},
     clip() {},
@@ -81,6 +81,8 @@ describe('RepaintArea', () => {
         const a = point(),
           b = point()
         const found = area.touchesLine(a, b, 3)
+        // The quick test before it must not lose any.
+        if (found) expect(area.mayTouchLine(a.x, a.y, b.x, b.y, 3)).toBe(true)
         if (found) hits++
         else
           for (const { x, y } of pointsOf(a, b, 3))
