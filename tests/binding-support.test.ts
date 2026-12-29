@@ -11,8 +11,6 @@ import {
 } from '@graphspotlight/engine'
 import {
   createGraphInputController,
-  createGraphInputEvents,
-  resolveGraphInputPolicy,
   type GraphCanvasClickEvent,
   type GraphContextMenuRequest,
   type GraphDomInputOptions,
@@ -22,6 +20,10 @@ import {
   type GraphNodeDragEvent,
   type GraphPointerEventBase
 } from '@graphspotlight/interactions'
+import {
+  createGraphInputEvents,
+  resolveGraphInputPolicy
+} from '@graphspotlight/interactions/internal'
 import { createGraphSourceUpdates } from '@graphspotlight/interactions/internal'
 import { createViewport, screenToWorld } from '@graphspotlight/renderer'
 

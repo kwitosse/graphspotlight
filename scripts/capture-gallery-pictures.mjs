@@ -30,9 +30,9 @@ for (let index = 0; index < args.length; index += 1) {
 const pictures = JSON.parse(
   await readFile(new URL('pictures.json', root), 'utf8')
 )
-const stories = Object.values(pictures)
-  .flat()
-  .map(({ story }) => story)
+const stories = [...pictures.diagrams, ...pictures.tools].map(
+  ({ story }) => story
+)
 const unknown = ids.filter((id) => !stories.includes(id))
 if (unknown.length)
   throw new Error('Not in examples/gallery/pictures.json: ' + unknown.join())
@@ -53,6 +53,9 @@ const widths = {
   'orthogonal-layout--shop-tables': 760,
   'react-building-blocks--analysis': 860,
   'react-building-blocks--changes': 900,
+  'react-building-blocks--event-timeline': 900,
+  'react-building-blocks--find-pattern': 860,
+  'react-building-blocks--notes': 860,
   'react-building-blocks--group-picker': 900,
   'react-building-blocks--open-neighbors': 760,
   'react-building-blocks--table': 960,
@@ -64,6 +67,9 @@ const widths = {
 const steps = {
   'react-building-blocks--analysis': async () => {},
   'react-building-blocks--changes': async () => {},
+  'react-building-blocks--find-pattern': (page) =>
+    page.getByRole('button', { name: 'Find more like this' }).first().click(),
+  'react-building-blocks--notes': async () => {},
   'react-building-blocks--group-picker': (page) =>
     page
       .locator('select', { hasText: 'Team' })
@@ -72,6 +78,12 @@ const steps = {
   'react-building-blocks--open-neighbors': (page) =>
     page.getByRole('button', { name: 'What did Ben write?' }).click()
 }
+
+// Stories that show something else next to the graph.
+const besideGraph = [
+  'react-building-blocks--event-timeline',
+  'react-building-blocks--table'
+]
 
 const browser = await chromium.launch({
   executablePath: process.env.GRAPHORA_CHROMIUM || undefined
@@ -115,7 +127,7 @@ for (const story of ids.length ? ids : stories)
             )
               graph = graph.parentElement
             graph.style.cssText +=
-              ';position:fixed;inset:0;z-index:9;height:100vh;background:Canvas'
+              ';position:fixed;inset:0;z-index:2147483647;height:100vh;background:Canvas'
           })
         await page.waitForTimeout(500)
         await page
@@ -125,9 +137,9 @@ for (const story of ids.length ? ids : stories)
         await page.mouse.move(0, 0)
         await page.waitForTimeout(1000)
       }
-      // This story has text around its table: scroll its first view into the
+      // These stories have text around their view: scroll its first view into the
       // middle and hide the rest.
-      if (story === 'react-building-blocks--table')
+      if (besideGraph.includes(story))
         await page
           .locator('canvas')
           .first()

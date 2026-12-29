@@ -5,7 +5,7 @@ import {
 } from '@graphspotlight/renderer/internal'
 
 import type { EngineState } from './engine-state.js'
-import { getEvaluatedStyles } from './engine-rendering.js'
+import { getEvaluatedStyles } from './evaluated-styles.js'
 import type { GraphViewSnapshot } from './view.js'
 
 /**

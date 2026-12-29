@@ -38,6 +38,10 @@ export default defineConfig({
         /index\.js$/,
         'browser.js'
       ),
+      '@graphspotlight/layouts/internal': packageEntry('layouts').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
       '@graphspotlight/layouts/runtime': packageEntry('layouts').replace(
         /index\.js$/,
         'runtime.js'

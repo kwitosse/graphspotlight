@@ -96,7 +96,7 @@ h1 {
   .graph {
     height: min(max(420px, var(--wanted, 0px)), 620px, var(--most, 620px));
   }
-  .graphspotlight-bar input {
+  .graphspotlight-search {
     flex: 1;
   }
   .graphspotlight-bar :is(.graphspotlight-count, [aria-label='Arrange again']) {
@@ -162,9 +162,4 @@ h1 {
   .details button {
     min-height: 44px;
   }
-}
-
-/* The colors explain themselves. */
-.graphspotlight-legend strong:empty {
-  display: none;
 }

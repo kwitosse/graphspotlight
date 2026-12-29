@@ -1,7 +1,8 @@
 import type { GraphBounds, GraphId } from '@graphspotlight/core'
 import {
   freezeLayoutGeometryProvenance,
-  freezeLayoutGeometrySnapshot
+  freezeLayoutGeometrySnapshot,
+  sameProvenance
 } from './geometry.js'
 import { obstacleBounds, rectanglesOverlap } from './no-overlap.js'
 import { clearSegment, ownNodes, type RoutingBudget } from './routing-grid.js'
@@ -479,16 +480,4 @@ function samePoint(
   b: { x: number; y: number }
 ): boolean {
   return a.x === b.x && a.y === b.y
-}
-function sameProvenance(
-  a: LayoutGeometryProvenance,
-  b: LayoutGeometryProvenance
-): boolean {
-  return (
-    a.graphVersion === b.graphVersion &&
-    a.styleRevision === b.styleRevision &&
-    a.metricsRevision === b.metricsRevision &&
-    a.view?.id === b.view?.id &&
-    a.view?.version === b.view?.version
-  )
 }

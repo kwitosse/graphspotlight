@@ -344,7 +344,8 @@ CPU-only app ships no Worker files.
 `@graphspotlight/layouts/runtime` holds the few exports that the engine and the
 framework bindings need at startup. They import them there, so that bundlers can
 load the force layout and the obstacle router later. Applications use the root
-entry, which exports the same names.
+entry, which exports almost the same names. `@graphspotlight/layouts/internal`
+holds helpers for the engine that can change in any release.
 
 `createBrowserWorkerForceLayout` supplies GraphSpotlight's runnable browser module
 Worker and force-layout entrypoint. It resolves the Worker from

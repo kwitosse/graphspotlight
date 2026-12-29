@@ -22,6 +22,7 @@ import {
   normalizeGroupStyle,
   type GraphGroupStyle
 } from './group-style.js'
+import { groupViewNodeId } from './group-node-id.js'
 import type { ProjectionViewEdgeProvenance } from './projection.js'
 import {
   aggregationAttribute,
@@ -47,6 +48,8 @@ import {
   reservedKeys,
   type GroupIndex
 } from './group-index.js'
+
+export { groupViewNodeId, isGroupViewNode } from './group-node-id.js'
 
 export interface GraphViewGroup {
   readonly id: string
@@ -87,16 +90,6 @@ export interface GraphViewGroupSnapshot {
   readonly visibleNodeKeys: readonly string[]
 }
 const emptyEdgeAttributes: Readonly<GraphAttributes> = Object.freeze({})
-
-/** The id of the node that stands for a closed view group. */
-export const groupViewNodeId = (id: string): string =>
-  JSON.stringify(['graphora', 'group', id])
-
-const GROUP_NODE_PREFIX = '["graphora","group",'
-
-/** Whether a node key stands for a closed group instead of a source node. */
-export const isGroupViewNode = (key: string): boolean =>
-  key.startsWith(GROUP_NODE_PREFIX)
 
 /** The ids of all nodes in a group and in the groups inside it. */
 export function groupMemberIds(

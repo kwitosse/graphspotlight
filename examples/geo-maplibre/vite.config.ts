@@ -50,6 +50,9 @@ export default defineConfig({
       '@graphspotlight/renderer/pdf': fileURLToPath(
         new URL('../../packages/renderer/dist/pdf.js', import.meta.url)
       ),
+      '@graphspotlight/layouts/internal': fileURLToPath(
+        new URL('../../packages/layouts/dist/internal.js', import.meta.url)
+      ),
       '@graphspotlight/layouts/runtime': fileURLToPath(
         new URL('../../packages/layouts/dist/runtime.js', import.meta.url)
       ),

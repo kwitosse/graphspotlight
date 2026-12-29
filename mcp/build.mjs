@@ -19,8 +19,8 @@ const resolve = {
       replacement: packages('layouts/dist/runtime.js')
     },
     {
-      find: /^@graphspotlight\/([a-z-]+)\/internal$/,
-      replacement: packages('$1/dist/internal.js')
+      find: /^@graphspotlight\/([a-z-]+)\/(internal|pdf)$/,
+      replacement: packages('$1/dist/$2.js')
     },
     {
       find: /^@graphspotlight\/([a-z-]+)$/,

@@ -4,16 +4,18 @@ import {
   DEFAULT_RENDER_THEME,
   GRAPHORA_DARK_THEME,
   GRAPHORA_STYLE_ATTRIBUTE,
-  HALO_OPACITY,
   renderColorScheme,
   resolveEdgeGeometries,
   resolveEdgeMarkerGeometries,
-  strokedEdgeGeometry,
-  trimsEdgeStroke,
   type RenderColorScheme,
   type BuiltInEdgeShape,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import {
+  HALO_OPACITY,
+  strokedEdgeGeometry,
+  trimsEdgeStroke
+} from '@graphspotlight/renderer/internal'
 
 function edgeWithArrow(strokeWidth: number, shape: BuiltInEdgeShape = 'line') {
   let snapshot: RenderSnapshot | undefined

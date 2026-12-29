@@ -6,6 +6,20 @@ import { openGroups } from '../graphs.mjs'
 export { createGraphStore, layouts }
 export * as analytics from '../../../packages/analytics/dist/index.js'
 
+/**
+ * What the engine uses to route edges again. The benchmarks also run against
+ * older builds, where the layouts package itself exports it.
+ */
+export const { rerouteEdges, resolveObstacleRouterOptions } = {
+  ...layouts,
+  ...(await import('../../../packages/layouts/dist/runtime.js')),
+  ...(await import('../../../packages/layouts/dist/internal.js').catch(
+    (error) => {
+      if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error
+    }
+  ))
+}
+
 export function createStore(graph, positions) {
   return createGraphStore({
     nodes: graph.nodes.map(({ id, group }) => ({

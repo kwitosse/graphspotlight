@@ -1,6 +1,6 @@
 import type { GraphBounds, Point } from '@graphspotlight/core'
 
-import { freezeLayoutGeometrySnapshot } from './geometry.js'
+import { freezeLayoutGeometrySnapshot, sameProvenance } from './geometry.js'
 import type {
   LayoutGeometrySnapshot,
   LayoutInput,
@@ -268,7 +268,7 @@ export function resolveMeasuredNodes<NodeData, EdgeData>(
   }
   if (
     candidate.provenance !== undefined &&
-    !provenanceEquals(candidate.provenance, geometry.provenance)
+    !sameProvenance(candidate.provenance, geometry.provenance)
   ) {
     throw new Error(
       `${subject} candidate provenance does not match its geometry.`
@@ -556,19 +556,6 @@ function normalizeMeasuredNoOverlapOptions(
     )
   }
   return Object.freeze({ maxIterations, maxPairChecks })
-}
-
-function provenanceEquals(
-  first: LayoutGeometrySnapshot['provenance'],
-  second: LayoutGeometrySnapshot['provenance']
-): boolean {
-  return (
-    first.graphVersion === second.graphVersion &&
-    first.styleRevision === second.styleRevision &&
-    first.metricsRevision === second.metricsRevision &&
-    first.view?.id === second.view?.id &&
-    first.view?.version === second.view?.version
-  )
 }
 
 function readSnapshotView<NodeData, EdgeData>(

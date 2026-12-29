@@ -17,8 +17,8 @@ data. GraphSpotlight then takes over layout, drawing and selection.
   GraphSpotlight, nodes can be
   [your own React components](../concepts/react.md#draw-nodes-with-your-own-components),
   too, but an exported image leaves them out.
-- You depend on its ready-made parts, such as `NodeResizer` or `NodeToolbar`, or
-  style everything with CSS.
+- You depend on its ready-made parts for editing, such as `NodeResizer`, or style
+  everything with CSS.
 - You need a stable release. GraphSpotlight is a public alpha.
 
 ## What maps to what
@@ -46,6 +46,7 @@ data. GraphSpotlight then takes over layout, drawing and selection.
 | `<Background>`                                 | [`<GraphGrid />`](../guides/editing.md#show-a-grid-behind-the-graph) inside `Graph`                                                                                                               |
 | `<MiniMap>`                                    | `<GraphMinimap />` inside `Graph`                                                                                                                                                                 |
 | `<Controls>`, `<Panel>`                        | [`<GraphControls />`, `<GraphPanel>`](../concepts/react.md#zoom-buttons-minimap-and-your-own-content)                                                                                             |
+| `<NodeToolbar>`                                | [`<GraphToolbar>`](../guides/explore.md#toolbar-at-the-selection), which also works for edges and several nodes                                                                                   |
 | Tab moves between nodes, arrows move them      | [Built-in item list](../concepts/accessibility-and-input.md#built-in-item-list): Tab once, then arrows move between items                                                                         |
 
 Open details from `onSelectionChange`. It also reports selection by keyboard,

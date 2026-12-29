@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import type { GraphBounds } from '@graphspotlight/core'
 import {
   fitWorldRectangle,
-  DEFAULT_VIEWPORT_STATE,
   clampZoom,
   createViewport,
   fitBounds,
@@ -14,7 +13,10 @@ import {
   zoomAt,
   type ViewportState
 } from '@graphspotlight/renderer'
-import { fitSceneExtents } from '@graphspotlight/renderer/internal'
+import {
+  DEFAULT_VIEWPORT_STATE,
+  fitSceneExtents
+} from '@graphspotlight/renderer/internal'
 
 function expectPointCloseTo(
   actual: { readonly x: number; readonly y: number },

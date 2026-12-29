@@ -19,7 +19,7 @@ import {
 } from '@graphspotlight/renderer/internal'
 import type { EngineState } from './engine-state.js'
 import type { GraphNodeMeasurement } from './node-measurements.js'
-import { getEvaluatedStyles } from './engine-rendering.js'
+import { getEvaluatedStyles } from './evaluated-styles.js'
 import { EMPTY_EVALUATED_STYLES, type EvaluatedStyles } from './style-rules.js'
 
 interface FittedNode {

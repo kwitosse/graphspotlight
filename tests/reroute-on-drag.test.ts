@@ -8,11 +8,13 @@ import {
 } from '@graphspotlight/engine'
 import {
   createHierarchicalLayout,
-  createObstacleRouter,
-  isRightAngledPicture,
-  rerouteEdges,
-  resolveObstacleRouterOptions
+  createObstacleRouter
 } from '@graphspotlight/layouts'
+import { resolveObstacleRouterOptions } from '@graphspotlight/layouts/runtime'
+import {
+  isRightAngledPicture,
+  rerouteEdges
+} from '@graphspotlight/layouts/internal'
 import type { RenderSnapshot } from '@graphspotlight/renderer'
 
 /** `a` to `b` leads around the wall. `c` to `d` has a free line below. */

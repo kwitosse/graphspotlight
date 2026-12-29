@@ -1,27 +1,29 @@
 import type { GraphId, Point } from '@graphspotlight/core'
+import type {
+  CustomGraphLayout,
+  CustomLayoutResult,
+  LayoutEdgeRoute,
+  LayoutInput,
+  LayoutPadding,
+  LayoutRunContext
+} from '@graphspotlight/layouts'
 import {
   isRightAngledPicture,
-  rerouteEdges,
-  type CustomGraphLayout,
-  type CustomLayoutResult,
-  type LayoutEdgeRoute,
-  type LayoutInput,
-  type LayoutPadding,
-  type LayoutRunContext
-} from '@graphspotlight/layouts'
+  rerouteEdges
+} from '@graphspotlight/layouts/internal'
 import { resolveObstacleRouterOptions } from '@graphspotlight/layouts/runtime'
 
 import { visibleNodeKeys } from './engine-camera.js'
 import {
   completeLayoutResult,
-  currentLayoutArtifacts,
   validateLayoutNodePosition
-} from './engine-layout-artifacts.js'
+} from './layout-result.js'
+import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
 import type { EngineState } from './engine-state.js'
 import { findFreeMove, type Obstacle, type PlaceBox } from './free-place.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { PartLayout } from './part-layout.js'
-import { asideNodes } from './pins.js'
+import { asideNodes } from './held-pins.js'
 import type { AsideGroup, AsideNode } from './push-aside.js'
 import type { RerouteHistory } from './reroute-edges.js'
 import type { GraphViewSnapshot } from './view.js'

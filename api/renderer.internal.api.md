@@ -48,6 +48,9 @@ const DEFAULT_MIN_NODE_SIZE = 4;
 // DEFAULT_RENDER_THEME
 const DEFAULT_RENDER_THEME: ResolvedTheme;
 
+// DEFAULT_VIEWPORT_STATE
+const DEFAULT_VIEWPORT_STATE: ViewportState;
+
 // DecorationTarget
 interface DecorationTarget {
     icon(icon: string, x: number, y: number, size: number, color: string): void;
@@ -108,6 +111,9 @@ const GRAPHORA_STYLE_ATTRIBUTE = "graphora:style";
 
 // GraphPickFilter
 type GraphPickFilter = (type: RenderItemKind, key: string) => boolean;
+
+// HALO_OPACITY
+const HALO_OPACITY = 0.24;
 
 // LARGE_GRAPH_ITEMS
 const LARGE_GRAPH_ITEMS = 256;
@@ -512,6 +518,12 @@ function parseGraphAnnotations(input: unknown, options?: GraphAnnotationLimits):
 // parseOpaqueColor
 function parseOpaqueColor(value: string): OpaqueRgb | null;
 
+// pathAnchorCandidates
+function pathAnchorCandidates(points: readonly ScreenPoint[], size: RenderSize, gap: number, anchor: EdgeLabelPathAnchor, allowCheck?: () => boolean, inside?: ScreenPoint): readonly ScreenPoint[];
+
+// pickRenderLabel
+function pickRenderLabel<NodeData, EdgeData>(point: ScreenPoint, snapshot: RenderSnapshot<NodeData, EdgeData>, labels: readonly PositionedRenderLabel[]): LabelPickResult<NodeData, EdgeData> | null;
+
 // placeRenderLabels
 function placeRenderLabels<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, measure: LabelBoundsMeasurer, options?: LabelPlacementOptions, context?: LabelPlacementContext): LabelPlacementReport;
 
@@ -607,6 +619,9 @@ function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
 // sameNumbers
 function sameNumbers(a: readonly number[], b: readonly number[]): boolean;
 
+// samplePath
+function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[];
+
 // screenToWorld
 function screenToWorld(viewport: ViewportState, point: ScreenPoint): WorldPoint;
 
@@ -637,6 +652,9 @@ function standardFontName(families: readonly string[], weight: number): Standard
 // standardFontWidth
 function standardFontWidth(name: StandardFontName, code: number): number;
 
+// strokedEdgeGeometry
+function strokedEdgeGeometry(geometry: EdgePathGeometry, markers: readonly EdgeMarkerGeometry[], strokeWidth: number, scale?: number, opacity?: number): EdgePathGeometry;
+
 // textDirection @hidden
 function textDirection(text: string, wanted?: 'ltr' | 'rtl'): 'ltr' | 'rtl';
 
@@ -648,6 +666,9 @@ function traceSmoothRings(context: Pick<CanvasRenderingContext2D, 'closePath' | 
 
 // translucentTrim @hidden
 function translucentTrim(strokeWidth: number, marker: EdgeMarkerGeometry): number;
+
+// trimsEdgeStroke
+function trimsEdgeStroke(strokeWidth: number, marker: EdgeMarkerGeometry): boolean;
 
 // unknownKey
 function unknownKey(subject: string, input: object, allowed: readonly string[]): string | undefined;

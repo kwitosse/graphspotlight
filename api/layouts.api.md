@@ -2191,20 +2191,11 @@ function isLayoutAbortError(error: unknown): error is LayoutAbortError;
 // isLayoutWorkerResponse
 function isLayoutWorkerResponse(value: unknown): value is LayoutWorkerResponseMessage;
 
-// isRightAngledPicture @internal
-function isRightAngledPicture(nodes: readonly ReroutePlace[], edges: readonly RerouteEdge[], routes: readonly LayoutEdgeRoute[]): boolean;
-
 // isSameLayoutConfiguration
 function isSameLayoutConfiguration(a: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined, b: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined): boolean;
 
 // packCircles
 function packCircles(items: readonly CirclePackItem[], options?: CirclePackSpacing): readonly PackedCircle[];
-
-// rerouteEdges @internal
-function rerouteEdges({ nodes, edges, routes, movedKeys, earlier: before, rightAngled, options, check }: RerouteInput): Promise<RerouteResult>;
-
-// resolveObstacleRouterOptions @internal
-function resolveObstacleRouterOptions(options?: ObstacleRouterOptions): ResolvedObstacleRouterOptions;
 
 // serveLayoutWorker
 function serveLayoutWorker(scope: LayoutWorkerScope, handler: LayoutWorkerHandler): () => void;
@@ -2227,56 +2218,8 @@ interface Box {
 // LaneValue
 type LaneValue = number | string | null | undefined;
 
-// LineGroups
-interface LineGroups {
-    readonly sourceGroup?: string | undefined;
-    readonly targetGroup?: string | undefined;
-}
-
 // OptionalRouterOption
 type OptionalRouterOption = 'ends' | 'fixedBends' | 'lines' | 'portSides' | 'sharedLines';
-
-// RerouteEdge @internal
-interface RerouteEdge extends RoutingEnds {
-    readonly id: GraphId;
-    readonly key: string;
-}
-
-// RerouteInput @internal
-interface RerouteInput {
-    readonly nodes: readonly RerouteNode[];
-    readonly edges: readonly RerouteEdge[];
-    readonly routes: readonly LayoutEdgeRoute[];
-    readonly movedKeys: ReadonlySet<string>;
-    readonly earlier: ReadonlyMap<string, LayoutEdgeRoute | null>;
-    readonly rightAngled: boolean;
-    readonly options: ResolvedObstacleRouterOptions;
-    readonly check: () => void;
-}
-
-// RerouteNode @internal
-interface RerouteNode extends ReroutePlace {
-    readonly size: LayoutSize;
-    readonly padding: LayoutPadding;
-}
-
-// ReroutePlace @internal
-interface ReroutePlace {
-    readonly key: string;
-    readonly position: Point;
-}
-
-// RerouteResult @internal
-interface RerouteResult {
-    readonly routes: readonly LayoutEdgeRoute[];
-    readonly earlier: ReadonlyMap<string, LayoutEdgeRoute | null>;
-}
-
-// RoutingEnds
-interface RoutingEnds extends LineGroups {
-    readonly sourceKey: string;
-    readonly targetKey: string;
-}
 
 // SHAPE_NAMES
 const SHAPE_NAMES: readonly [

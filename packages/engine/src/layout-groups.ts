@@ -8,7 +8,7 @@ import {
   groupLevels,
   GROUP_PADDING,
   NESTED_GROUP_PADDING
-} from './group-layer.js'
+} from './group-boxes.js'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
 import type { GraphViewSnapshot } from './view.js'
 

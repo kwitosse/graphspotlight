@@ -28,6 +28,9 @@
       "@graphspotlight/renderer/internal": [
         "../../packages/renderer/dist/internal.d.ts"
       ],
+      "@graphspotlight/layouts/internal": [
+        "../../packages/layouts/dist/internal.d.ts"
+      ],
       "@graphspotlight/layouts/runtime": [
         "../../packages/layouts/dist/runtime.d.ts"
       ],
