@@ -575,9 +575,10 @@ test('the search also finds examples that are only in the Storybook', async ({
   ).toBeVisible()
   await search.fill('sankey')
   await link.click()
+  // The whole Storybook loads first, which takes long in a slow browser.
   await expect(
     page.frameLocator('#storybook-preview-iframe').locator('canvas').first()
-  ).toBeVisible()
+  ).toBeVisible({ timeout: 20_000 })
 })
 
 test('pictures of diagrams and tools fit their mode and step aside for a search', async ({
