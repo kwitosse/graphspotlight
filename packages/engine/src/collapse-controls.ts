@@ -28,8 +28,9 @@ export interface CollapseControl<Id> {
   readonly align: 'start' | 'center'
 }
 
-// Smaller nodes would disappear below their own control.
-const MIN_NODE_PIXELS = 5
+// Half the size of a node, 6 pixels across. Many smaller nodes would leave no
+// room for their buttons. A phone shows a small graph with nodes of 8 pixels.
+const MIN_NODE_PIXELS = 3
 const MAX_CONTROLS = 300
 // Keeps the click target large enough for touch around a small sign.
 export const TARGET_PIXELS = 24

@@ -3,11 +3,11 @@ import { createGroupControlLayer } from '@graphspotlight/engine'
 import { describe, expect, it } from 'vitest'
 
 /** The button of the closed group `b`, next to the open group `a`. */
-function closedButton(x: number, y: number): string {
-  const node = (key: string, at: { x: number; y: number }) => ({
+function closedButton(x: number, y: number, size = 20): string {
+  const node = (key: string, at: { x: number; y: number }, size = 20) => ({
     key,
     position: at,
-    size: { width: 20, height: 20 },
+    size: { width: size, height: size },
     style: { visible: true, opacity: 1, shape: 'ellipse' }
   })
   const group = (id: string, collapsed: boolean, key: string) => ({
@@ -30,7 +30,7 @@ function closedButton(x: number, y: number): string {
   layer.mount(root, {
     viewport: { width: 400, height: 400, zoom: 1 },
     snapshot: {
-      nodes: [node('one', { x: 100, y: 100 }), node(closed, { x, y })],
+      nodes: [node('one', { x: 100, y: 100 }), node(closed, { x, y }, size)],
       theme: { label: {}, edge: {}, backgroundColor: 'white' }
     },
     worldToScreen: (point: object) => point
@@ -52,5 +52,9 @@ describe('buttons of groups next to each other', () => {
   it('leaves buttons alone that are apart or far over each other', () => {
     expect(closedButton(40, 97)).toContain('translate(57px,80px)')
     expect(closedButton(70, 93)).toContain('translate(87px,76px)')
+  })
+
+  it('keeps the button of a node as small as on a phone', () => {
+    expect(closedButton(200, 200, 8)).toContain('translate(214px,186px)')
   })
 })
