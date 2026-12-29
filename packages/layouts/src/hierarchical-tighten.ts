@@ -153,6 +153,8 @@ export function* tighten(
     }
     stops[at] = edge
   }
+  /** How far the last move went. */
+  let slid = 0
   /**
    * Moves the branch in one direction as long as that makes the edges shorter,
    * or as long as it costs nothing with `isFree`. Returns the edge that has no
@@ -187,7 +189,8 @@ export function* tighten(
           continue
         }
       }
-      for (const node of branch) x[node] += direction * stopAt[edge]
+      slid = direction * stopAt[edge]
+      for (const node of branch) x[node] += slid
       return edge
     }
     return -1
@@ -267,21 +270,48 @@ export function* tighten(
       edgeUp[below] = edge
       attach(below, node)
     }
-  /** Collects a node and everything that hangs on it. */
-  const collectBelow = (top: number): void => {
+  /** Whether the branch is what hangs on the moved node, or all the rest. */
+  let isBelow = true
+  const rest: number[] = []
+  /**
+   * Collects the smaller one of two parts: everything that hangs on a node, and
+   * all other nodes. Moving one to the right is the same as moving the other
+   * one to the left. Both grow in turns, so this ends with the smaller one.
+   */
+  const collectSmaller = (top: number, above: number): void => {
     for (const node of branch) inside[node] = 0
     branch.length = 0
+    rest.length = 0
     branch.push(top)
+    rest.push(above)
     inside[top] = 1
-    for (let at = 0; at < branch.length; at += 1)
-      for (
-        let below = firstBelow[branch[at]];
-        below !== -1;
-        below = next[below]
-      ) {
-        inside[below] = 1
-        branch.push(below)
+    inside[above] = 2
+    for (let at = 0; ; at += 1) {
+      isBelow = at === branch.length
+      if (isBelow || at === rest.length) break
+      for (let node = firstBelow[branch[at]]; node !== -1; node = next[node]) {
+        inside[node] = 1
+        branch.push(node)
       }
+      const node = rest[at]
+      for (let below = firstBelow[node]; below !== -1; below = next[below]) {
+        if (inside[below]) continue
+        inside[below] = 2
+        rest.push(below)
+      }
+      const edge = edgeUp[node]
+      if (edge === -1 || inside[otherEnd(edge, node)]) continue
+      inside[otherEnd(edge, node)] = 2
+      rest.push(otherEnd(edge, node))
+    }
+    if (!isBelow) {
+      for (const node of branch) inside[node] = 0
+      branch.length = 0
+      for (const node of rest) {
+        inside[node] = 1
+        branch.push(node)
+      }
+    } else for (const node of rest) inside[node] = 0
   }
   for (let at = count - 1; at > 0; at -= 1)
     sum[otherEnd(edgeUp[branch[at]], branch[at])] += sum[branch[at]]
@@ -295,19 +325,25 @@ export function* tighten(
     return direction === free ? direction * sum[node] : Infinity
   }
 
+  const start = x[0]
+  /** The first node keeps its place, whichever part moved. */
+  const moveBack = (): void => {
+    const by = start - x[0]
+    if (by !== 0) for (let node = 0; node < count; node += 1) x[node] += by
+  }
   const limit = Math.min(MAX_WORK, (count + edgeCount) * WORK_PER_ITEM)
   /** Moves a branch and hangs it up where it gets stuck. */
   const move = (top: number, direction: number, slope: number): number => {
     const leaving = edgeUp[top]
     const above = otherEnd(leaving, top)
-    collectBelow(top)
     inTree[leaving] = 0
     detach(top, above)
+    collectSmaller(top, above)
     addUp(above, -sum[top])
     edgeUp[top] = -1
     if (isLink(leaving))
       setSide(leaving, from[leaving] === top ? direction : -direction)
-    const entering = slide(direction, slope, false)
+    const entering = slide(isBelow ? direction : -direction, slope, false)
     if (entering === -1) return -1
     hold(entering)
     hang(entering)
@@ -315,7 +351,7 @@ export function* tighten(
   }
   /** Turns the way from the old top of the branch to its new one around. */
   const hang = (entering: number): void => {
-    const isFrom = inside[from[entering]] === 1
+    const isFrom = (inside[from[entering]] === 1) === isBelow
     let node = isFrom ? from[entering] : to[entering]
     let edge = entering
     let below = 0
@@ -361,7 +397,10 @@ export function* tighten(
     }
     if (top === -1) break
     work += count
-    if (move(top, sum[top] < 0 ? 1 : -1, steepest) === -1) return
+    if (move(top, sum[top] < 0 ? 1 : -1, steepest) === -1) {
+      moveBack()
+      return
+    }
   }
 
   // Many places can be equally good. The middle of them looks balanced.
@@ -376,15 +415,17 @@ export function* tighten(
       )
         continue
       if (isDue()) yield
-      const start = x[node]
       const entering = move(node, direction, 0)
-      if (entering === -1) return
+      if (entering === -1) {
+        moveBack()
+        return
+      }
       // It hangs on an edge with room now, which must not move once more.
       isLoose[entering] = 1
-      const back = (start - x[node]) / 2
-      for (const member of branch) x[member] += back
+      for (const member of branch) x[member] -= slid / 2
       break
     }
+  moveBack()
 }
 
 function incidence(count: number, from: Int32Array, to: Int32Array) {

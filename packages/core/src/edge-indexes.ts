@@ -5,7 +5,14 @@ import type { GraphEdge, InternalGraphId } from './types.js'
 export type EdgeListIndex =
   'outgoing' | 'incoming' | 'incident' | 'directedPair' | 'undirectedPair'
 
-type EdgeLists = Map<string, InternalGraphId[]>
+/**
+ * Edges with the node at their other end, by key: one after the other in a list
+ * while there are few, and in a map once an edge leaves a long list.
+ */
+type Links = InternalGraphId[] | Map<InternalGraphId, InternalGraphId>
+type EdgeLists = Map<string, Links>
+
+const MAX_SEARCHED = 64
 
 const lookupKey: Record<EdgeListIndex, (edge: GraphEdge) => string> = {
   outgoing: (edge) => edge.sourceKey,
@@ -16,27 +23,54 @@ const lookupKey: Record<EdgeListIndex, (edge: GraphEdge) => string> = {
     createUndirectedPairKey(edge.sourceKey, edge.targetKey)
 }
 
-function add(lists: EdgeLists, key: string, edgeKey: InternalGraphId): void {
-  const existing = lists.get(key)
-  if (existing === undefined) lists.set(key, [edgeKey])
-  else existing.push(edgeKey)
+function add(lists: EdgeLists, key: string, edge: GraphEdge): void {
+  const other = edge.sourceKey === key ? edge.targetKey : edge.sourceKey
+  const links = lists.get(key)
+  if (links === undefined) lists.set(key, [edge.key, other])
+  else if (Array.isArray(links)) links.push(edge.key, other)
+  else links.set(edge.key, other)
 }
 
-/** The lists of an index that contain an edge. */
-function listKeys(index: EdgeListIndex, edge: GraphEdge): readonly string[] {
-  const key = lookupKey[index](edge)
-  return index === 'incident' && edge.sourceKey !== edge.targetKey
-    ? [key, edge.targetKey]
-    : [key]
+/** Takes the same time for a node with few and with many edges. */
+function drop(lists: EdgeLists, key: string, edge: GraphEdge): void {
+  let links = lists.get(key)
+  if (Array.isArray(links)) {
+    if (links.length <= MAX_SEARCHED) {
+      for (let at = 0; at < links.length; at += 2)
+        if (links[at] === edge.key) {
+          links.splice(at, 2)
+          break
+        }
+      if (links.length === 0) lists.delete(key)
+      return
+    }
+    links = asMap(links)
+    lists.set(key, links)
+  }
+  links?.delete(edge.key)
+  if (links?.size === 0) lists.delete(key)
 }
 
-function addEdge(
-  lists: EdgeLists,
+function asMap(
+  links: readonly InternalGraphId[]
+): Map<InternalGraphId, InternalGraphId> {
+  const map = new Map<InternalGraphId, InternalGraphId>()
+  for (let at = 0; at < links.length; at += 2) map.set(links[at], links[at + 1])
+  return map
+}
+
+/** Runs once for each list of an index that contains the edge. */
+function forEachList(
   index: EdgeListIndex,
-  edge: GraphEdge
+  edge: GraphEdge,
+  visit: (key: string) => void
 ): void {
-  for (const key of listKeys(index, edge)) add(lists, key, edge.key)
+  visit(lookupKey[index](edge))
+  if (index === 'incident' && edge.sourceKey !== edge.targetKey)
+    visit(edge.targetKey)
 }
+
+const NO_KEYS: readonly InternalGraphId[] = Object.freeze([])
 
 /**
  * Edge lookups of one graph, in edge order. Drawing a graph needs none of them,
@@ -48,43 +82,65 @@ export class EdgeIndexes<EdgeData> {
 
   constructor(private readonly edges: ItemList<GraphEdge<EdgeData>>) {}
 
+  /** The keys of the edges in a list. */
   keys(index: EdgeListIndex, key: string): readonly InternalGraphId[] {
+    const links = this.read(index).get(key)
+    if (links === undefined) return NO_KEYS
+    return Array.isArray(links)
+      ? links.filter((_, at) => at % 2 === 0)
+      : [...links.keys()]
+  }
+
+  /** The key of the node at the other end of each edge in a list. */
+  forEachOther(
+    index: EdgeListIndex,
+    key: string,
+    visit: (key: InternalGraphId) => void
+  ): void {
+    const links = this.read(index).get(key)
+    if (Array.isArray(links))
+      for (let at = 1; at < links.length; at += 2) visit(links[at])
+    else links?.forEach(visit)
+  }
+
+  private read(index: EdgeListIndex): EdgeLists {
     let lists = this.lists.get(index)
     if (lists === undefined) {
-      lists = new Map()
-      for (const edge of this.edges.read()) addEdge(lists, index, edge)
-      this.lists.set(index, lists)
+      const next: EdgeLists = new Map()
+      for (const edge of this.edges.read())
+        forEachList(index, edge, (key) => add(next, key, edge))
+      this.lists.set(index, next)
+      lists = next
+      // Whoever asks for edges by node goes on to look each of them up.
+      this.edges.prepareLookups()
     }
-    return lists.get(key) ?? []
+    return lists
   }
 
   append(edge: GraphEdge<EdgeData>): void {
-    for (const [index, lists] of this.lists) addEdge(lists, index, edge)
+    for (const [index, lists] of this.lists)
+      forEachList(index, edge, (key) => add(lists, key, edge))
   }
 
   remove(edges: readonly GraphEdge<EdgeData>[]): void {
-    const removed = new Set(edges.map((edge) => edge.key))
-    for (const [index, lists] of this.lists) {
-      const keys = new Set(edges.flatMap((edge) => listKeys(index, edge)))
-      for (const key of keys) {
-        const next = lists.get(key)?.filter((edge) => !removed.has(edge))
-        if (next === undefined || next.length === 0) lists.delete(key)
-        else lists.set(key, next)
-      }
-    }
+    for (const [index, lists] of this.lists)
+      for (const edge of edges)
+        forEachList(index, edge, (key) => drop(lists, key, edge))
   }
 
   /** Moves an edge between lists. It keeps its place in edge order. */
   rewire(before: GraphEdge<EdgeData>, after: GraphEdge<EdgeData>): void {
     this.remove([before])
     for (const [index, lists] of this.lists)
-      for (const key of listKeys(index, after)) {
-        const list = lists.get(key) ?? []
-        const next = list.findIndex(
-          (other) => this.edges.find(other)!.index > after.index
-        )
-        list.splice(next === -1 ? list.length : next, 0, after.key)
-        lists.set(key, list)
-      }
+      forEachList(index, after, (key) => {
+        const links = lists.get(key) ?? []
+        const edges = (
+          Array.isArray(links) ? [...asMap(links).keys()] : [...links.keys()]
+        ).map((other) => this.edges.find(other)!)
+        const next = edges.findIndex((other) => other.index > after.index)
+        edges.splice(next === -1 ? edges.length : next, 0, after)
+        lists.delete(key)
+        for (const edge of edges) add(lists, key, edge)
+      })
   }
 }
