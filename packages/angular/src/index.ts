@@ -225,7 +225,8 @@ export {
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
-  GraphTableComponent
+  GraphTableComponent,
+  GraphToolbarComponent
 } from './explore.js'
 export {
   bridgeHiddenNodes,

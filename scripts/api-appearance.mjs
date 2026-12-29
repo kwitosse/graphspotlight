@@ -14,14 +14,15 @@ const siteLinks = JSON.parse(
 
 // Shared by the two static reading surfaces. Keep generated TypeDoc files in
 // docs/ pristine and apply the product shell only when assembling the site.
-// Thousands of pages contain this script, so it is minified.
+// Thousands of pages need this script, so they share one file. It blocks, because
+// a page must have its colors before it shows.
 const { code: appearanceScript } = transformSync(
   appearanceHead('docs') +
     ';document.documentElement.dataset.theme=document.documentElement.dataset.graphoraTheme',
   { minify: true }
 )
 export const readerHead =
-  `<script>${appearanceScript.trim()}</script>` +
+  '<script src="/api-appearance-head.js"></script>' +
   '<link rel="stylesheet" href="/api-appearance.css">' +
   '<script defer src="/api-appearance.js"></script>'
 
@@ -120,6 +121,10 @@ export async function applyApiAppearance(siteRoot) {
   await writeFile(
     path.join(siteRoot, 'api-appearance.js'),
     bundle.outputFiles[0].contents
+  )
+  await writeFile(
+    path.join(siteRoot, 'api-appearance-head.js'),
+    appearanceScript
   )
   await writeFile(
     path.join(siteRoot, 'api-appearance.css'),

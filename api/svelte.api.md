@@ -992,7 +992,7 @@ interface GraphPopoverProps extends Omit<GraphPopoverOptions<any, any>, 'onClose
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
+type GraphPopoverSide = GraphSide;
 
 // GraphProps @experimental
 interface GraphProps {
@@ -1307,6 +1307,19 @@ interface GraphTimelineProps extends Omit<GraphTimelineOptions<any, any>, 'onErr
     readonly onplayingChange?: (playing: boolean) => void;
 }
 
+// GraphToolbar @experimental
+const GraphToolbar: Component<GraphToolbarProps>;
+
+// GraphToolbarProps @experimental
+interface GraphToolbarProps extends Omit<GraphToolbarOptions<any, any>, 'onError' | 'onItemsChange'> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly class?: string;
+    readonly children?: Snippet<[
+        readonly GraphItem<any, any>[]
+    ]>;
+    readonly onitemsChange?: (items: readonly GraphItem<any, any>[]) => void;
+}
+
 // GraphTooltipContent
 type GraphTooltipContent<N = unknown, E = unknown> = (item: GraphTooltipItem<N, E>) => Node | string | null | undefined;
 
@@ -1435,6 +1448,9 @@ interface GraphMenuRow {
     readonly description?: string;
     readonly disabled?: boolean;
 }
+
+// GraphSide
+type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {

@@ -2242,7 +2242,7 @@ class GraphPopoverComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
     readonly nodeId: import("@angular/core").InputSignal<GraphId | null | undefined>;
     readonly edgeId: import("@angular/core").InputSignal<GraphId | null | undefined>;
-    readonly side: import("@angular/core").InputSignal<GraphPopoverSide>;
+    readonly side: import("@angular/core").InputSignal<import("packages/engine/dist/place-beside.js").GraphSide>;
     readonly header: import("@angular/core").InputSignal<boolean>;
     readonly fields: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphPopoverTexts | undefined>;
@@ -2295,7 +2295,7 @@ class GraphPopoverComponent {
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
+type GraphPopoverSide = GraphSide;
 
 // GraphRegionEvent
 interface GraphRegionEvent {
@@ -2775,6 +2775,55 @@ class GraphTimelineComponent {
     }, never, never, true, never>;
 }
 
+// GraphToolbarComponent @experimental
+class GraphToolbarComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly items: import("@angular/core").InputSignal<((items: readonly GraphItem<any, any>[], engine: GraphEngine<any, any>) => readonly GraphMenuEntry[]) | undefined>;
+    readonly nodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly edgeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly side: import("@angular/core").InputSignal<import("packages/engine/dist/place-beside.js").GraphSide>;
+    readonly labels: import("@angular/core").InputSignal<GraphToolbarTexts<unknown, unknown> | undefined>;
+    readonly itemsChange: import("@angular/core").OutputEmitterRef<readonly Item[]>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphToolbarComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphToolbarComponent, "graphspotlight-toolbar", never, {
+        "edgeIds": {
+            "alias": "edgeIds";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "items": {
+            "alias": "items";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "nodeIds": {
+            "alias": "nodeIds";
+            "isSignal": true;
+            "required": false;
+        };
+        "side": {
+            "alias": "side";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "itemsChange": "itemsChange";
+    }, never, [
+        "*"
+    ], true, never>;
+}
+
 // GraphTooltipContent
 type GraphTooltipContent<N = unknown, E = unknown> = (item: GraphTooltipItem<N, E>) => Node | string | null | undefined;
 
@@ -2906,6 +2955,9 @@ interface GraphMenuRow {
     readonly description?: string;
     readonly disabled?: boolean;
 }
+
+// GraphSide
+type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {

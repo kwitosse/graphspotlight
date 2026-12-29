@@ -62,6 +62,7 @@ import {
   GraphStylePicker,
   GraphTable,
   GraphTimeline,
+  GraphToolbar,
   useGraphView,
   type GraphEdgeContentItem,
   type GraphEdgeLineItem,
@@ -783,6 +784,63 @@ const PopoverGraph = defineComponent(() => {
   ]
 })
 
+const ToolbarGraph = defineComponent(() => {
+  const last = shallowRef('None')
+  const marked = shallowRef<readonly GraphId[]>()
+  const labelsOf = (items: readonly GraphItem[]) =>
+    items
+      .map((item) => (item.type === 'node' ? item.node.label : item.edge.id))
+      .join(', ')
+  const buttons = (items: readonly GraphItem[]): GraphMenuEntry[] => [
+    {
+      label: 'Restart',
+      icon: h('b', '↻'),
+      onSelect: () => (last.value = `Restarted ${labelsOf(items)}`)
+    },
+    {
+      label: 'More',
+      items: [{ label: 'Leave', onSelect: () => (marked.value = []) }]
+    }
+  ]
+  return () => [
+    h('h2', 'Show a toolbar at the selection'),
+    h(
+      Graph,
+      {
+        graph: owned,
+        ariaLabel: 'Services with a toolbar',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        // Without `nodeIds` it belongs to everything that is selected.
+        h(
+          GraphToolbar,
+          {
+            items: buttons,
+            nodeIds: marked.value,
+            ...(marked.value?.length && { edgeIds: ['orders-payments'] }),
+            side: 'bottom',
+            labels: { toolbar: (items) => `Change ${labelsOf(items)}` },
+            onItemsChange: (items: readonly GraphItem[]) =>
+              items.length === 0 && (last.value = 'Closed')
+          },
+          {
+            default: ({ items }: { items: readonly GraphItem[] }) =>
+              items.length > 1 ? `${items.length} services` : null
+          }
+        )
+      ]
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => (marked.value = ['orders', 'ledger']) },
+      'Mark two services'
+    ),
+    h('output', { 'aria-label': 'Toolbar says' }, last.value)
+  ]
+})
+
 const EdgeGraph = defineComponent(() => {
   const removed = shallowRef<GraphId[]>([])
   return () => [
@@ -1378,6 +1436,7 @@ createApp(() => [
   h(MachineGraph),
   h(HallGraph),
   h(PopoverGraph),
+  h(ToolbarGraph),
   h(EdgeGraph),
   h(PathGraph),
   h(ChangesGraph),

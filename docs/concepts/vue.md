@@ -367,6 +367,8 @@ script:
   `open()` and `close()`.
 - `<GraphNotes :notes="notes" />` shows the notes from `createGraphAnnotations()` in the
   graph and in a list. A template ref gives `goTo()` and `add()`.
+- `<GraphToolbar :items="buttons">` shows buttons at everything that is selected, with
+  the same entries as `GraphContextMenu`.
 - `<GraphEventTimeline :view="view" />` shows
   [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).
   It emits `rangeChange` and `pinnedChange`.
