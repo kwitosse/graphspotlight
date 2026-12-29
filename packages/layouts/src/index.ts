@@ -42,6 +42,13 @@ export { createLayoutAbortError, isLayoutAbortError } from './abort-error.js'
 export type { LayoutAbortError, LayoutAbortReason } from './abort-error.js'
 export { createInitialLayout } from './initial.js'
 export type { InitialLayoutOptions } from './initial.js'
+export { createAutoLayout } from './auto.js'
+export type {
+  AutoLayout,
+  AutoLayoutOptions,
+  AutoLayoutReason,
+  AutoLayoutReport
+} from './auto.js'
 export { createTidyLayout } from './tidy.js'
 export type { TidyLayout, TidyLayoutOptions, TidyLayoutReport } from './tidy.js'
 export { createGroupedLayout } from './grouped.js'

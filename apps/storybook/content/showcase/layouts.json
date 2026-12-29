@@ -8,6 +8,14 @@
     "search": "layout tree radial rings circular force compare animate transition layoutOptions morph smooth"
   },
   {
+    "id": "let-it-choose--layers-or-not",
+    "file": "LetItChoose",
+    "task": "layout",
+    "title": "Let the graph choose its layout",
+    "description": "Data with a clear direction gets layers when that hides no names, and you can read why.",
+    "search": "automatic auto layout createAutoLayout choose pick best layered hierarchical organic force direction cycles undirected report reason first picture"
+  },
+  {
     "id": "arrange-part--arrange-selected-nodes-only",
     "file": "ArrangePart",
     "task": "layout",

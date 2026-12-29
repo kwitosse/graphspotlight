@@ -226,6 +226,11 @@ export interface LayoutRunContext {
    * the other nodes around them.
    */
   readonly fixedNodes?: readonly LayoutNodePosition[]
+  /**
+   * The room for the picture in CSS pixels, without the margin that a fit
+   * leaves. Left out while the host has no size, and for a part of the graph.
+   */
+  readonly viewSize?: LayoutSize
   readonly output?: LayoutOutputRequest
   /** Engine-owned only for opt-in layouts; never serialize to a Worker. */
   readonly signal?: AbortSignal
