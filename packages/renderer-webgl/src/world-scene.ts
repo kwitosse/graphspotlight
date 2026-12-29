@@ -17,6 +17,7 @@ import {
   addEdgesOf,
   createEdgeShaper,
   edgeEndPlaces,
+  hasNodeDecorations,
   isZoomDependentEdge,
   recordChanges,
   sameNodeBody,
@@ -28,6 +29,7 @@ import {
   hasDash,
   NODE_INSTANCE_FLOATS,
   nodeInstanceCount,
+  packOpacity,
   PathFlattener,
   writeNodeInstance
 } from './scene.js'
@@ -104,6 +106,21 @@ export interface SceneChanges {
   complete: boolean
   readonly nodes: Map<number, Float32Array>
   readonly edges: Map<number, Float32Array>
+}
+
+/** What a node shows besides its body. */
+export interface NodeParts {
+  /** Shape code of the picture that fills the body, or 0. */
+  readonly bodyPicture: number
+  /** Instances without the position of the node. */
+  readonly floats: Float32Array
+  readonly count: number
+}
+
+/** Icons, images and badges. Without it, they are not part of the scene. */
+export interface ScenePictures {
+  accepts(theme: RenderSnapshot['theme']): boolean
+  partsOf(node: RenderNode): NodeParts
 }
 
 const NO_UPDATE: WorldSceneUpdate = Object.freeze({ nodes: [], edges: [] })
@@ -250,7 +267,8 @@ export class WorldScene {
     snapshot: RenderSnapshot,
     private readonly colors: ColorResolver,
     /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
-    minWorldStroke: number | null = null
+    minWorldStroke: number | null = null,
+    private readonly pictures: ScenePictures | null = null
   ) {
     this.origin = snapshot.viewport.center
     this.zoom = snapshot.viewport.zoom
@@ -273,7 +291,7 @@ export class WorldScene {
       nodes.changed.get(place) ?? nodes.base[place]
     for (let place = 0; place < count; place++)
       nodeStarts[place + 1] =
-        nodeStarts[place] + nodeInstanceCount(nodeAt(place))
+        nodeStarts[place] + this.countInstances(nodeAt(place))
     this.nodeCount = nodeStarts[count]
     this.nodes = new Float32Array(this.nodeCount * NODE_INSTANCE_FLOATS)
     for (let place = 0; place < count; place++)
@@ -367,6 +385,7 @@ export class WorldScene {
       recordChanges(snapshot.nodes).base === this.nodeBase &&
       recordChanges(snapshot.edges).base === this.edgeBase &&
       snapshot.theme.parallelEdges === this.parallelEdges &&
+      this.pictures?.accepts(snapshot.theme) !== false &&
       (snapshot.displayDetail?.arrows ?? true) === this.arrows &&
       originCovers(this.origin, snapshot.viewport)
     )
@@ -436,7 +455,7 @@ export class WorldScene {
         to = nodeStarts[place + 1]
       let count = 0
       if (!hidden.has(place)) {
-        count = nodeInstanceCount(nodeAt(place))
+        count = this.countInstances(nodeAt(place))
         if (count > to - from) {
           moved.push(place)
           count = 0
@@ -452,8 +471,9 @@ export class WorldScene {
     if (moved.length > MAX_MOVED) return null
     moved.sort((a, b) => a - b)
     const last = [...moved, ...raised]
-    // Every node has at most two instances.
-    const size = (tail + last.length * 2) * NODE_INSTANCE_FLOATS
+    let size = tail
+    for (const place of last) size += this.countInstances(nodeAt(place))
+    size *= NODE_INSTANCE_FLOATS
     if (size > this.nodes.length) {
       const next = new Float32Array(size + 64 * NODE_INSTANCE_FLOATS)
       next.set(this.nodes)
@@ -614,16 +634,46 @@ export class WorldScene {
     return null
   }
 
+  private partsOf(node: RenderNode): NodeParts | undefined {
+    return this.pictures && hasNodeDecorations(node.style)
+      ? this.pictures.partsOf(node)
+      : undefined
+  }
+
+  private countInstances(node: RenderNode): number {
+    const count = nodeInstanceCount(node)
+    return count && count + (this.partsOf(node)?.count ?? 0)
+  }
+
   private writeNode(from: number, node: RenderNode): number {
-    return writeNodeInstance(
-      this.nodes,
+    const { nodes, origin } = this
+    const count = writeNodeInstance(
+      nodes,
       from,
       node,
       this.colors,
       1,
-      -this.origin.x,
-      -this.origin.y
+      -origin.x,
+      -origin.y
     )
+    const parts = count > 0 && this.partsOf(node)
+    if (!parts) return count
+    const start = (from + count) * NODE_INSTANCE_FLOATS
+    if (parts.bodyPicture > 0) {
+      const body = start - NODE_INSTANCE_FLOATS
+      nodes[body + 4] += parts.bodyPicture
+      nodes[body + 6] = packOpacity(
+        nodes[body + 6],
+        Math.min(1, node.style.opacity)
+      )
+    }
+    nodes.set(parts.floats, start)
+    for (let part = 0; part < parts.count; part++) {
+      const at = start + part * NODE_INSTANCE_FLOATS
+      nodes[at] = node.position.x - origin.x
+      nodes[at + 1] = node.position.y - origin.y
+    }
+    return count + parts.count
   }
 }
 

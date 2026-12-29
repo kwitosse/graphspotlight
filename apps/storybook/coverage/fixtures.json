@@ -151,6 +151,7 @@
   "storybook-layout-contracts": "layout",
   "style-rules": "visuals",
   "style-scales": "visuals",
+  "suggested-edges": "explore",
   "svg-export": "integration",
   "theme-presets": "visuals",
   "auto-layout": "layout",

@@ -153,6 +153,12 @@ renderer.addLayer(
 Hidden nodes are left out.
 <a href="../../storybook/?path=/story/group-outlines--draw-outlines" target="_self">Try it with a food web</a>.
 
+## Show suggested edges
+
+`createSuggestedEdgeLayer` draws dashed arcs with a question mark between pairs of
+nodes. They are not edges of the graph, so nobody can take them for data. The guide
+shows [how to find such pairs](../guides/analytics.md#suggest-missing-edges).
+
 ## Name clusters from far away
 
 When a graph is zoomed out, one large name over each cluster says more than many

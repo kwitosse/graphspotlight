@@ -16,6 +16,7 @@
     "mcp:build": "pnpm --filter @graphspotlight/mcp build",
     "mcp:check": "node mcp/check.mjs",
     "mcp:bundle": "pnpm mcp:build && node mcp/bundle.mjs",
+    "check": "node scripts/check.mjs",
     "clean": "tsc -b --clean && rimraf \"packages/*/dist\"",
     "api:check": "node scripts/api-snapshot.mjs --check",
     "api:update": "pnpm build && node scripts/api-snapshot.mjs",

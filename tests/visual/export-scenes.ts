@@ -4,6 +4,7 @@ import type { RawNode } from '@graphspotlight/core'
 import {
   createGroupBackgroundLayer,
   createOutlineLayer,
+  createSuggestedEdgeLayer,
   type GraphEngine,
   type GraphEngineOptions
 } from '@graphspotlight/engine'
@@ -328,6 +329,9 @@ export const exportScenes: Record<ExportSceneName, ExportScene> = {
             style: { color: '#7c3aed' }
           }
         ]
+      }),
+      createSuggestedEdgeLayer({
+        suggestions: [{ nodeIds: ['a', 'e'] }, { nodeIds: ['c', 'd'] }]
       }),
       createGroupBackgroundLayer({
         labels: true,
