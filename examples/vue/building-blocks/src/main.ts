@@ -1,3 +1,4 @@
+import { connectNodes } from '@graphspotlight/analytics'
 import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
@@ -659,9 +660,10 @@ const PathGraph = defineComponent(() => {
         h(GraphPathFinder, {
           ref: finder,
           openGroups: true,
+          connect: connectNodes,
           labels: pathTexts,
-          onPathChange: ({ path: found }: GraphPathFinderChange) =>
-            (path.value = found?.nodeIds.join(' > ') ?? 'None')
+          onPathChange: ({ path: found, connection }: GraphPathFinderChange) =>
+            (path.value = (found ?? connection)?.nodeIds.join(' > ') ?? 'None')
         }),
         h(GraphHistory, {
           ref: history,
@@ -696,6 +698,19 @@ const PathGraph = defineComponent(() => {
           finder.value?.open({ sourceId: 'web', targetId: 'payments-db' })
       },
       'From the web to the payments data'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          finder.value?.open({
+            sourceId: 'web',
+            targetId: 'orders-db',
+            moreIds: ['payments-db']
+          })
+      },
+      'From the web to both databases'
     ),
     h(
       'button',

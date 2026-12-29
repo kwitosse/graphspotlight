@@ -29,6 +29,8 @@ Vanilla/React builder.
   [weighted routes](#weighted-routes-and-dependency-diagnostics) for a cheapest route, or
   <a href="../concepts/graph-investigations.html#inspect-a-closed-dependency-route" target="_self">cycle evidence</a>
   for representative closed routes with original edge IDs. Visit and per-component limits can leave route evidence partial.
+- **See what connects several nodes.** [connectNodes](#find-what-connects-several-nodes)
+  finds the smallest set of edges between more than two nodes.
 - **Find islands or mutual dependencies.** Use [weak components](#count-degrees-and-find-components)
   for connected islands regardless of direction, or [dependency diagnostics](#weighted-routes-and-dependency-diagnostics)
   for mutual reachability. Both scan the supplied snapshot, so bound its size before running them synchronously.
@@ -648,6 +650,51 @@ highlighted. Paths with fewer steps come first. No path visits a node twice.
 - With `direction: 'in'`, the path runs against the edges, so the time has to go
   down.
 - It returns `null` when a node is missing.
+
+## Find what connects several nodes
+
+<a href="../../storybook/?path=/story/connect-villages--connect-all-villages" target="_self">Try it with villages in Storybook</a>.
+
+`findPaths` answers how two nodes are connected. `connectNodes` does it for any number,
+for example for five people in an investigation. It returns the smallest set of edges
+that connects all of them:
+
+```ts
+import { connectNodes } from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+
+const snapshot = createGraphStore({
+  nodes: [{ id: 'emma' }, { id: 'noah' }, { id: 'mia' }, { id: 'phone' }],
+  edges: [
+    { source: 'emma', target: 'phone' },
+    { source: 'noah', target: 'phone' },
+    { source: 'mia', target: 'phone' },
+    { source: 'emma', target: 'noah' }
+  ]
+}).snapshot()
+
+const result = connectNodes(snapshot, ['emma', 'noah', 'mia'])
+const highlight = {
+  highlightedNodeIds: result?.nodeIds,
+  highlightedEdgeIds: result?.edgeIds
+}
+```
+
+| Option       |     Default | What it does                                                                                    |
+| ------------ | ----------: | ----------------------------------------------------------------------------------------------- |
+| `weight`     |           1 | What an edge costs, a number from 0. The answer then has the least sum.                         |
+| `direction`  |      `both` | `out` leads from the first node to all others, `in` from all others to it. `both` ignores this. |
+| `edgeFilter` |           – | Leaves out edges, for example those before a certain day.                                       |
+| `maxSteps`   | 100,000,000 | Work to spend on the best answer, about a second.                                               |
+
+- `parts` lists the chosen nodes that are connected with each other. More than one part
+  means that nothing connects them all.
+- `isBest` is true when no smaller answer exists. With the default `maxSteps` this is so
+  for up to 7 nodes in a graph with 10,000 nodes and 50,000 edges. With more nodes, the
+  function takes a quick way. Without a direction, its answer is less than twice as large
+  as the best one, and mostly only a little larger.
+- Several answers can be equally good. The function returns one of them.
+- It returns `null` when a chosen node is not in the graph.
 
 ## Find critical paths and activity slack
 

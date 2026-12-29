@@ -363,6 +363,11 @@ export type {
 export { findPaths } from './find-paths.js'
 export type { FindPathsOptions, FindPathsResult } from './find-paths.js'
 
+export { connectNodes } from './connect-nodes.js'
+export type {
+  ConnectNodesOptions,
+  ConnectNodesResult
+} from './connect-nodes.js'
 export { findBackbone } from './backbone.js'
 export type { BackboneOptions, BackboneResult } from './backbone.js'
 

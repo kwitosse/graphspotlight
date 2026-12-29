@@ -346,6 +346,26 @@ class GraphComponent {
     ], true, never>;
 }
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenuComponent @experimental
 class GraphContextMenuComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
@@ -1188,6 +1208,8 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderComponent @experimental
@@ -1196,6 +1218,8 @@ class GraphPathFinderComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
     readonly sourceId: import("@angular/core").InputSignal<GraphId | null | undefined>;
     readonly targetId: import("@angular/core").InputSignal<GraphId | null | undefined>;
+    readonly moreIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly connect: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphConnectNodes<any> | undefined>;
     readonly direction: import("@angular/core").InputSignal<GraphNeighborhoodDirection | undefined>;
     readonly weight: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => number) | undefined>;
     readonly formatWeight: import("@angular/core").InputSignal<((weight: number) => string) | undefined>;
@@ -1207,12 +1231,18 @@ class GraphPathFinderComponent {
     readonly labels: import("@angular/core").InputSignal<GraphPathFinderTexts | undefined>;
     readonly pathChange: import("@angular/core").OutputEmitterRef<GraphPathFinderChange>;
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;
     close(): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphPathFinderComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphPathFinderComponent, "graphspotlight-path-finder", never, {
+        "connect": {
+            "alias": "connect";
+            "isSignal": true;
+            "required": false;
+        };
         "defaultOpen": {
             "alias": "defaultOpen";
             "isSignal": true;
@@ -1250,6 +1280,11 @@ class GraphPathFinderComponent {
         };
         "maxSteps": {
             "alias": "maxSteps";
+            "isSignal": true;
+            "required": false;
+        };
+        "moreIds": {
+            "alias": "moreIds";
             "isSignal": true;
             "required": false;
         };

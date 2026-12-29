@@ -5,6 +5,7 @@ import {
   provideZonelessChangeDetection,
   signal
 } from '@angular/core'
+import { connectNodes } from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   getHideMenuItems,
@@ -505,6 +506,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         <graphspotlight-path-finder
           #finder
           [openGroups]="true"
+          [connect]="connectNodes"
           [labels]="{ title: 'How are they connected?' }"
           (pathChange)="reportPath($event)"
         />
@@ -533,6 +535,18 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
       (click)="finder.open({ sourceId: 'web', targetId: 'payments-db' })"
     >
       From the web to the payments data
+    </button>
+    <button
+      type="button"
+      (click)="
+        finder.open({
+          sourceId: 'web',
+          targetId: 'orders-db',
+          moreIds: ['payments-db']
+        })
+      "
+    >
+      From the web to both databases
     </button>
     <button type="button" (click)="finder.close()">Close the path</button>
     <button type="button" (click)="focused.set('web')">
@@ -601,8 +615,10 @@ class Example {
   readonly inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
     `${nodeCount} services with ${edgeCount} calls`
 
-  reportPath({ path }: GraphPathFinderChange): void {
-    this.path.set(path?.nodeIds.join(' > ') ?? 'None')
+  readonly connectNodes = connectNodes
+
+  reportPath({ path, connection }: GraphPathFinderChange): void {
+    this.path.set((path ?? connection)?.nodeIds.join(' > ') ?? 'None')
   }
   reportStep({ steps, current }: GraphHistoryState): void {
     this.step.set(steps[current]?.name ?? 'Start')

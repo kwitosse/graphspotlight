@@ -21,6 +21,8 @@
   const options = (source: GraphEngine): GraphPathFinderOptions => ({
     sourceId: props.sourceId,
     targetId: props.targetId,
+    moreIds: props.moreIds,
+    connect: props.connect,
     direction: props.direction,
     weight: props.weight,
     formatWeight: props.formatWeight,
@@ -64,6 +66,7 @@
   export function open(ends?: {
     readonly sourceId?: GraphId | null
     readonly targetId?: GraphId | null
+    readonly moreIds?: readonly GraphId[]
   }): void {
     handle?.open(ends)
   }

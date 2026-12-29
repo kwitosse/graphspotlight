@@ -40,6 +40,26 @@ interface GraphCompanionProps<NodeData = unknown, EdgeData = unknown> {
 // GraphComponent
 type GraphComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphProps<NodeData, EdgeData> & React.RefAttributes<GraphRef<NodeData, EdgeData>>) => React.ReactElement | null;
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenu
 function GraphContextMenu<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphContextMenuProps<NodeData, EdgeData>): null;
 
@@ -513,6 +533,8 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderProps
@@ -526,6 +548,7 @@ interface GraphPathFinderProps<NodeData = unknown, EdgeData = unknown> extends O
 // GraphPathFinderRef
 interface GraphPathFinderRef {
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;

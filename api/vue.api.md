@@ -389,6 +389,26 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenu @experimental
 const GraphContextMenu: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     items: {
@@ -1340,6 +1360,9 @@ interface GraphPath {
 
 // GraphPathFinder @experimental
 const GraphPathFinder: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    connect: {
+        type: PropType<PathOptions["connect"]>;
+    };
     defaultOpen: {
         default: boolean;
         type: BooleanConstructor;
@@ -1362,6 +1385,9 @@ const GraphPathFinder: import("vue").DefineComponent<import("vue").ExtractPropTy
     };
     maxSteps: {
         type: NumberConstructor;
+    };
+    moreIds: {
+        type: PropType<readonly GraphId[]>;
     };
     openGroups: {
         default: boolean;
@@ -1388,6 +1414,9 @@ const GraphPathFinder: import("vue").DefineComponent<import("vue").ExtractPropTy
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     pathChange: (_change: GraphPathFinderChange) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    connect: {
+        type: PropType<PathOptions["connect"]>;
+    };
     defaultOpen: {
         default: boolean;
         type: BooleanConstructor;
@@ -1410,6 +1439,9 @@ const GraphPathFinder: import("vue").DefineComponent<import("vue").ExtractPropTy
     };
     maxSteps: {
         type: NumberConstructor;
+    };
+    moreIds: {
+        type: PropType<readonly GraphId[]>;
     };
     openGroups: {
         default: boolean;
@@ -1445,11 +1477,14 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderExpose @experimental
 interface GraphPathFinderExpose {
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;

@@ -225,6 +225,8 @@ export type {
   GraphNeighborhoodFocus,
   GraphNoPathReason,
   GraphPath,
+  GraphConnection,
+  GraphConnectNodes,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
