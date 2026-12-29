@@ -64,6 +64,14 @@
     "search": "background grid dots lines raster snap snapDrag align GraphGrid attachGraphGrid backdrop pattern paper Raster Hintergrund Punkte Linien"
   },
   {
+    "id": "video--save-a-video",
+    "file": "TramVideo",
+    "task": "integration",
+    "title": "Save a video",
+    "description": "Record one run of the timeline, or everything that happens until you stop, as an MP4 or WebM file.",
+    "search": "video record recording film clip animation export mp4 webm movie screen capture timeline recordGraph Video aufnehmen speichern Film"
+  },
+  {
     "id": "arrow-keys--move-between-nodes",
     "file": "ArrowKeys",
     "task": "edit",

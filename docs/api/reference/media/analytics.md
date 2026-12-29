@@ -29,6 +29,8 @@ Vanilla/React builder.
   [weighted routes](#weighted-routes-and-dependency-diagnostics) for a cheapest route, or
   <a href="../concepts/graph-investigations.html#inspect-a-closed-dependency-route" target="_self">cycle evidence</a>
   for representative closed routes with original edge IDs. Visit and per-component limits can leave route evidence partial.
+- **See what connects several nodes.** [connectNodes](#find-what-connects-several-nodes)
+  finds the smallest set of edges between more than two nodes.
 - **Find islands or mutual dependencies.** Use [weak components](#count-degrees-and-find-components)
   for connected islands regardless of direction, or [dependency diagnostics](#weighted-routes-and-dependency-diagnostics)
   for mutual reachability. Both scan the supplied snapshot, so bound its size before running them synchronously.
@@ -38,6 +40,8 @@ Vanilla/React builder.
   They need no tuning for most graphs, and `createAnalysisStyles` turns the result into colors, sizes and a legend.
 - **Find similar nodes.** [findSimilarNodes](#find-nodes-with-similar-neighbors)
   compares neighbors, for example products with the same buyers.
+- **Find gaps in the data.** [suggestEdges](#suggest-missing-edges) names pairs that
+  probably lack an edge, and a layer shows them as dashed lines.
 - **See who is well connected.** [eigenvectorCentrality and analyzeClustering](#find-nodes-with-important-neighbors)
   tell whose neighbors are important, and whose neighbors know each other.
 - **Find what holds groups together.** [estimateEdgeBetweenness](#find-the-edges-that-link-groups)
@@ -160,6 +164,53 @@ comes first. Without `nodeId`, all pairs of the graph compete.
 The work grows with the square of the number of neighbors, so comparing all pairs
 in a graph with very large hubs takes long. When `status` is `edges`, the budget
 ended the search and better pairs may be missing. With `nodeId`, it stays fast.
+
+## Suggest missing edges
+
+<a href="../../storybook/?path=/story/missing-borders--find-missing-edges" target="_self">Find the borders that are missing on a map</a>.
+
+```ts
+import { suggestEdges } from '@graphspotlight/analytics'
+import { createSuggestedEdgeLayer } from '@graphspotlight/engine'
+
+const { suggestions } = suggestEdges(snapshot)
+for (const { nodeIds, sharedNodeIds } of suggestions)
+  console.log(nodeIds.join(' and '), 'share', sharedNodeIds.join(', '))
+
+renderer.addLayer(createSuggestedEdgeLayer({ suggestions }))
+```
+
+`suggestEdges` returns pairs of nodes that have no edge but share more neighbors
+than nodes with as many neighbors would share by chance. The best comes first, and
+`sharedNodeIds` is the reason you can show to people. A shared neighbor with few
+neighbors of its own counts more than a hub that everybody knows (Adamic-Adar
+index). The score only orders the suggestions of one result. It is not a
+probability.
+
+- `nodeId` asks for the gaps of one node.
+- `canConnect` says which pairs make sense, for example only two people. Use it
+  also to leave out pairs that someone has rejected.
+- `minShared` is 2 and `maxSuggestions` is 20 by default.
+- Direction and repeated edges are ignored, so a suggestion has no direction.
+
+**A suggestion is a guess.** We removed a tenth of the friendships in the karate
+club network at random, 200 times, and asked for as many suggestions. 17 of 100
+removed friendships came back. Random pairs would have found fewer than 2. The method
+works where neighbors tend to know each other. In a graph with
+[two sides](#check-whether-a-graph-has-two-sides), such as customers and products,
+two nodes that share a neighbor are always on the same side. It can then point out
+two accounts with the same phone and address, but not a missing purchase.
+
+**The dashed lines are not data.** `createSuggestedEdgeLayer` draws them as arcs with
+a question mark. They are not in the graph, so layouts, clicks, filters, saved views
+and data exports do not know them. Pictures of the graph show them. Pass a function
+as `suggestions` when they change, and add a real edge to the graph once someone has
+confirmed it. The layer is not read by screen readers, so list the suggestions as
+text too. In React, add the layer in
+[`rendererFactory`](../concepts/custom-layers.md).
+
+The work grows as for [similar nodes](#find-nodes-with-similar-neighbors). When
+`status` is `edges`, the budget ended the search.
 
 ## Find nodes with important neighbors
 
@@ -648,6 +699,51 @@ highlighted. Paths with fewer steps come first. No path visits a node twice.
 - With `direction: 'in'`, the path runs against the edges, so the time has to go
   down.
 - It returns `null` when a node is missing.
+
+## Find what connects several nodes
+
+<a href="../../storybook/?path=/story/connect-villages--connect-all-villages" target="_self">Try it with villages in Storybook</a>.
+
+`findPaths` answers how two nodes are connected. `connectNodes` does it for any number,
+for example for five people in an investigation. It returns the smallest set of edges
+that connects all of them:
+
+```ts
+import { connectNodes } from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+
+const snapshot = createGraphStore({
+  nodes: [{ id: 'emma' }, { id: 'noah' }, { id: 'mia' }, { id: 'phone' }],
+  edges: [
+    { source: 'emma', target: 'phone' },
+    { source: 'noah', target: 'phone' },
+    { source: 'mia', target: 'phone' },
+    { source: 'emma', target: 'noah' }
+  ]
+}).snapshot()
+
+const result = connectNodes(snapshot, ['emma', 'noah', 'mia'])
+const highlight = {
+  highlightedNodeIds: result?.nodeIds,
+  highlightedEdgeIds: result?.edgeIds
+}
+```
+
+| Option       |     Default | What it does                                                                                    |
+| ------------ | ----------: | ----------------------------------------------------------------------------------------------- |
+| `weight`     |           1 | What an edge costs, a number from 0. The answer then has the least sum.                         |
+| `direction`  |      `both` | `out` leads from the first node to all others, `in` from all others to it. `both` ignores this. |
+| `edgeFilter` |           – | Leaves out edges, for example those before a certain day.                                       |
+| `maxSteps`   | 100,000,000 | Work to spend on the best answer, about a second.                                               |
+
+- `parts` lists the chosen nodes that are connected with each other. More than one part
+  means that nothing connects them all.
+- `isBest` is true when no smaller answer exists. With the default `maxSteps` this is so
+  for up to 7 nodes in a graph with 10,000 nodes and 50,000 edges. With more nodes, the
+  function takes a quick way. Without a direction, its answer is less than twice as large
+  as the best one, and mostly only a little larger.
+- Several answers can be equally good. The function returns one of them.
+- It returns `null` when a chosen node is not in the graph.
 
 ## Find critical paths and activity slack
 

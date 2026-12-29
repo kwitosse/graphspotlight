@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphId } from '@graphspotlight/core'
+import type { GraphEdge, GraphId, GraphSnapshot } from '@graphspotlight/core'
 
 import type { GraphEngine } from './graph-engine.js'
 import {
@@ -43,12 +43,44 @@ export interface GraphPath {
   readonly weight: number
 }
 
+/** What connects more than two nodes. */
+export interface GraphConnection {
+  /** The chosen nodes and those between them. */
+  readonly nodeIds: readonly GraphId[]
+  readonly edgeIds: readonly GraphId[]
+  /** Sum of the weights, or the number of edges without `weight`. */
+  readonly weight: number
+  /** The chosen nodes in parts. A single part means that all are connected. */
+  readonly parts: readonly (readonly GraphId[])[]
+}
+
 export interface GraphPathFinderChange {
   readonly sourceId: GraphId | null
   readonly targetId: GraphId | null
-  /** The path in the graph, or null without one. */
+  /** The path in the graph, or null without one or with more than two nodes. */
   readonly path: GraphPath | null
+  /** The nodes after the first two. Only there with more than two. */
+  readonly moreIds?: readonly GraphId[]
+  /** What connects them all. Only there with more than two nodes. */
+  readonly connection?: GraphConnection | null
 }
+
+/** `connectNodes` of `@graphspotlight/analytics`, or a function like it. */
+export type GraphConnectNodes<EdgeData = unknown> = (
+  graph: GraphSnapshot<unknown, EdgeData>,
+  nodeIds: readonly GraphId[],
+  options: {
+    readonly direction: GraphNeighborhoodDirection
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number
+    /** Work to spend on the best answer. */
+    readonly maxSteps: number
+  }
+) => {
+  readonly nodeIds: readonly GraphId[]
+  readonly edgeIds: readonly GraphId[]
+  readonly totalWeight: number
+  readonly parts: readonly (readonly GraphId[])[]
+} | null
 
 /** Why there is no path. */
 export type GraphNoPathReason =
@@ -71,6 +103,14 @@ export interface GraphPathFinderTexts {
   /** Asks for a node. Defaults to `Click a node or type its name.` */
   readonly choose?: string
   readonly swap?: string
+  /** Adds a field for one more node. Defaults to `Add a node`. */
+  readonly add?: string
+  /** Takes a field away. Defaults to `Remove`. */
+  readonly remove?: string
+  /** Heads the nodes that nobody chose. Defaults to `In between`. */
+  readonly between?: string
+  /** Tells which chosen nodes nothing connects with the first one. */
+  readonly apart?: (first: string, others: readonly string[]) => string
   readonly close?: string
   readonly previous?: string
   readonly next?: string
@@ -104,6 +144,14 @@ export interface GraphPathFinderOptions<
   readonly sourceId?: GraphId | null
   /** The end, like `sourceId`. */
   readonly targetId?: GraphId | null
+  /** More nodes to connect with these two. Needs `connect`. */
+  readonly moreIds?: readonly GraphId[]
+  /**
+   * Lets people choose more than two nodes. Pass `connectNodes` of
+   * `@graphspotlight/analytics`. The panel then shows a small set of edges that
+   * connects them all.
+   */
+  readonly connect?: GraphConnectNodes<EdgeData>
   /**
    * `out` follows the edges in their direction, `in` against it. Edges without a
    * direction count both ways. Defaults to `both`.
@@ -147,6 +195,7 @@ export interface GraphPathFinderHandle<EdgeData = unknown> {
   open(ends?: {
     readonly sourceId?: GraphId | null
     readonly targetId?: GraphId | null
+    readonly moreIds?: readonly GraphId[]
   }): void
   close(): void
 }
@@ -154,7 +203,8 @@ export interface GraphPathFinderHandle<EdgeData = unknown> {
 /** What the history of the graph keeps of the path finder. */
 export interface PathPart {
   readonly isOpen: boolean
-  readonly ends: readonly [source: GraphId | null, target: GraphId | null]
+  /** The source, the target and more nodes. */
+  readonly ends: readonly (GraphId | null)[]
   /** The place of the path among its alternatives. */
   readonly index: number
 }
@@ -227,8 +277,13 @@ export function attachGraphPathFinder<NodeData, EdgeData>(
 
   const endsOf = ({
     sourceId = null,
-    targetId = null
-  }: GraphPathFinderOptions<EdgeData>): PathPart['ends'] => [sourceId, targetId]
+    targetId = null,
+    moreIds = []
+  }: GraphPathFinderOptions<EdgeData>): PathPart['ends'] => [
+    sourceId,
+    targetId,
+    ...moreIds
+  ]
   const isSet = (ends: PathPart['ends']) => ends.some((id) => id !== null)
   const host = {
     options: initialOptions,
@@ -317,7 +372,10 @@ export function attachGraphPathFinder<NodeData, EdgeData>(
         host.options = next
         if (!active) return
         // What people chose stays until the app asks for something else.
-        if (ends.some((id, index) => id !== before[index]))
+        if (
+          ends.length !== before.length ||
+          ends.some((id, index) => id !== before[index])
+        )
           host.change({
             ends,
             index: 0,
@@ -327,14 +385,16 @@ export function attachGraphPathFinder<NodeData, EdgeData>(
       },
       open({
         sourceId,
-        targetId
-      }: { sourceId?: GraphId | null; targetId?: GraphId | null } = {}) {
-        const [source, target] = host.part.ends
+        targetId,
+        moreIds
+      }: Parameters<GraphPathFinderHandle['open']>[0] = {}) {
+        const [source = null, target = null, ...more] = host.part.ends
         host.change({
           isOpen: true,
           ends: [
             sourceId === undefined ? source : sourceId,
-            targetId === undefined ? target : targetId
+            targetId === undefined ? target : targetId,
+            ...(moreIds ?? more)
           ],
           index: 0
         })

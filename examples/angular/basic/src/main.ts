@@ -10,6 +10,7 @@ import {
   ViewContainerRef
 } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
+import { connectNodes } from '@graphspotlight/analytics'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
 import {
@@ -561,6 +562,8 @@ class Example {
     finder.setInput('engine', engine)
     finder.setInput('sourceId', null)
     finder.setInput('targetId', null)
+    finder.setInput('moreIds', [])
+    finder.setInput('connect', connectNodes)
     finder.setInput('direction', 'out')
     finder.setInput('weight', () => 2)
     finder.setInput('formatWeight', (sum: number) => `${sum} ms`)
@@ -640,7 +643,7 @@ class Example {
       this.explored.set(`Focus on ${nodeId ?? 'nothing'}`)
     )
     // Closed again at once, because this page shows only that it is there.
-    way.open({ sourceId: null, targetId: null })
+    way.open({ sourceId: null, targetId: null, moreIds: [] })
     way.close()
     this.search = field
     this.filter = list
@@ -696,6 +699,8 @@ class Example {
         `${way.labels()?.title} at ${way.position()}`,
         way.sourceId() === null &&
           way.targetId() === null &&
+          way.moreIds()?.length === 0 &&
+          way.connect() === connectNodes &&
           !way.defaultOpen() &&
           !way.openGroups() &&
           !way.fitToView() &&
