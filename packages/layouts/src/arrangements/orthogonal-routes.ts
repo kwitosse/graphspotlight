@@ -9,6 +9,7 @@ import {
   type RoutingBudget
 } from '../routing-grid.js'
 import type { SeparableRoute } from '../routing-lanes.js'
+import type { RouteJob } from '../routing-job.js'
 import {
   createRouteJob,
   createRoutingBox,
@@ -16,8 +17,7 @@ import {
   limitsFor,
   pairOf,
   readRoutedEdge,
-  routeJobs,
-  type RouteJob
+  routeJobs
 } from '../routing-search.js'
 import type { Draft } from './arrange.js'
 import type { CellLink } from './cells.js'
