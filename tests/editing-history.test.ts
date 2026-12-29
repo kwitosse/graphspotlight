@@ -7,6 +7,7 @@ import {
 import {
   createEdgeEditing,
   createEditHistory,
+  type EditHistoryChange,
   type EditHistoryState,
   planDeleteEdges,
   planReconnect
@@ -750,5 +751,58 @@ describe('edit history', () => {
     store.updateNodePosition('c', { x: 500, y: 0 })
     step.end()
     expect(history.getState().undoCount).toBe(0)
+  })
+})
+
+describe('changes outside the graph data', () => {
+  it('undoes them in order with the graph', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    let title = 'new'
+    const change: EditHistoryChange = {
+      undo: () => void (title = 'old'),
+      redo: () => void (title = 'new')
+    }
+    expect(history.recordChange('Rename', change)?.change).toBe(change)
+    history.apply('Remove', [{ type: 'remove-edge', id: 'ab' }])
+    history.undo()
+    expect([title, store.getEdge('ab')?.id]).toEqual(['new', 'ab'])
+    expect(history.undo()).toMatchObject({
+      ok: true,
+      label: 'Rename',
+      result: { operationCount: 0 }
+    })
+    expect(title).toBe('old')
+    expect(history.redo().ok).toBe(true)
+    expect(title).toBe('new')
+    history.dispose()
+  })
+
+  it('drops a step that something else has overwritten', () => {
+    const history = createEditHistory(createGraphStore(fixture()))
+    history.recordChange('Rename', { undo: () => false, redo: () => true })
+    expect(history.undo()).toEqual({
+      ok: false,
+      reason: 'conflict',
+      message: 'Rename changed after this step.'
+    })
+    expect(history.getState()).toMatchObject({ canUndo: false, canRedo: false })
+    history.dispose()
+  })
+
+  it('keeps the step when the change throws, and waits for an open edit', () => {
+    const history = createEditHistory(createGraphStore(fixture()))
+    const fail = () => {
+      throw new Error('Offline')
+    }
+    history.recordChange('Rename', { undo: fail, redo: fail })
+    expect(() => history.undo()).toThrow('Offline')
+    expect(history.getState().undoLabel).toBe('Rename')
+    const open = history.begin('Drag')
+    expect(
+      history.recordChange('Rename', { undo: fail, redo: fail })
+    ).toBeNull()
+    open.end()
+    history.dispose()
   })
 })

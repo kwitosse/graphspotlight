@@ -6,7 +6,8 @@ export const EXPORT_SCENE_NAMES = [
   'overview',
   'groups',
   'cards',
-  'edge-styles'
+  'edge-styles',
+  'drawings'
 ] as const
 export type ExportSceneName = (typeof EXPORT_SCENE_NAMES)[number]
 
@@ -14,5 +15,6 @@ export type ExportSceneName = (typeof EXPORT_SCENE_NAMES)[number]
 export const CANVAS_ONLY: readonly ExportSceneName[] = [
   'groups',
   'cards',
-  'edge-styles'
+  'edge-styles',
+  'drawings'
 ]

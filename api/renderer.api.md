@@ -847,6 +847,17 @@ interface GraphAnnotationContext {
     readonly view: GraphAnnotationView;
 }
 
+// GraphAnnotationDistance
+interface GraphAnnotationDistance {
+    readonly length: number;
+    readonly from: WorldPoint;
+    readonly to: WorldPoint;
+    readonly annotation: GraphAnnotation;
+}
+
+// GraphAnnotationDistanceFormat
+type GraphAnnotationDistanceFormat = (distance: GraphAnnotationDistance) => string;
+
 // GraphAnnotationLayer
 interface GraphAnnotationLayer extends CanvasGraphLayer {
     invalidateMeasurements(): void;
@@ -888,14 +899,26 @@ interface GraphAnnotationResolution {
 
 // GraphAnnotationShape
 type GraphAnnotationShape = {
+    readonly points: readonly WorldPoint[];
+    readonly type: 'freehand' | 'polygon';
+} | {
     readonly size: {
         readonly height: number;
         readonly width: number;
     };
     readonly type: 'box';
 } | {
+    readonly size: {
+        readonly height: number;
+        readonly width: number;
+    };
+    readonly type: 'ellipse';
+} | {
     readonly to: GraphAnnotationAnchor;
     readonly type: 'arrow';
+} | {
+    readonly to: GraphAnnotationAnchor;
+    readonly type: 'distance';
 };
 
 // GraphAnnotationStatus
@@ -2045,6 +2068,11 @@ interface ResolvedGraphAnnotation {
 // ResolvedGraphAnnotationShape
 type ResolvedGraphAnnotationShape = {
     readonly from: ScreenPoint;
+    readonly length: number;
+    readonly to: ScreenPoint;
+    readonly type: 'distance';
+} | {
+    readonly from: ScreenPoint;
     readonly to: ScreenPoint;
     readonly type: 'arrow';
 } | {
@@ -2053,6 +2081,18 @@ type ResolvedGraphAnnotationShape = {
     readonly width: number;
     readonly x: number;
     readonly y: number;
+} | {
+    readonly height: number;
+    readonly type: 'ellipse';
+    readonly width: number;
+    readonly x: number;
+    readonly y: number;
+} | {
+    readonly points: readonly ScreenPoint[];
+    readonly type: 'freehand';
+} | {
+    readonly points: readonly ScreenPoint[];
+    readonly type: 'polygon';
 };
 
 // ResolvedGraphRegionLimits
@@ -2481,6 +2521,7 @@ function createGradientEdgeVisual<N = unknown, E = unknown>(options?: GradientEd
 
 // createGraphAnnotationLayer
 function createGraphAnnotationLayer(options: {
+    readonly formatDistance?: GraphAnnotationDistanceFormat;
     readonly id: string;
     readonly makeRoom?: boolean;
     readonly measureText?: GraphAnnotationMeasure;
@@ -2678,7 +2719,7 @@ function resolveEdgeMarkerGeometries(edge: RenderEdge, geometry: EdgePathGeometr
 function resolveEdgeStyle(input: ResolveEdgeStyleInput): ResolvedEdgeStyle;
 
 // resolveGraphAnnotations
-function resolveGraphAnnotations(snapshot: RenderSnapshot, context: GraphAnnotationContext, state: GraphAnnotationsState, measureText: GraphAnnotationMeasure, options?: GraphAnnotationStyle): GraphAnnotationResolution;
+function resolveGraphAnnotations(snapshot: RenderSnapshot, context: GraphAnnotationContext, state: GraphAnnotationsState, measureText: GraphAnnotationMeasure, options?: GraphAnnotationStyle, formatDistance?: GraphAnnotationDistanceFormat): GraphAnnotationResolution;
 
 // resolveGraphItemAnchor
 function resolveGraphItemAnchor<NodeData, EdgeData>(renderer: Pick<GraphRenderer<NodeData, EdgeData>, 'getItemAnchor' | 'getItemAnchorResult'>, item: GraphItemRef, viewport: ViewportState, snapshot?: RenderSnapshot<NodeData, EdgeData>): GraphItemAnchorResult;

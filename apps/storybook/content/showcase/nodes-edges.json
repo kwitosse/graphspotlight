@@ -80,6 +80,14 @@
     "search": "annotation arrow callout box highlight comment markup note SavedView createGraphAnnotationLayer"
   },
   {
+    "id": "festival--mark-and-measure",
+    "file": "FestivalGround",
+    "task": "visuals",
+    "title": "Mark areas and measure distances",
+    "description": "Draw ellipses, areas and lines on a graph, and show how far two nodes are apart.",
+    "search": "annotation drawing freehand polygon ellipse area distance measure meters ruler floor plan map formatDistance createGraphAnnotationLayer"
+  },
+  {
     "id": "color-themes--pick-colors",
     "file": "ColorThemes",
     "task": "visuals",

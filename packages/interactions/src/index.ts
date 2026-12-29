@@ -246,6 +246,15 @@ export type {
 export { attachGraphCompanion } from './companion.js'
 export { attachGraphAnnotationEditor } from './annotation-editor.js'
 export type { GraphAnnotationEditorOptions } from './annotation-editor.js'
+export { attachGraphDrawing } from './graph-drawing.js'
+export type {
+  GraphDrawing,
+  GraphDrawingChange,
+  GraphDrawingHost,
+  GraphDrawingOptions,
+  GraphDrawingState,
+  GraphDrawingTool
+} from './graph-drawing.js'
 export { attachGraphItemList } from './item-list.js'
 export type {
   GraphItemListBindings,
