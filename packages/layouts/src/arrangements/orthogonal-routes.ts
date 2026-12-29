@@ -21,6 +21,7 @@ import {
 } from '../routing-search.js'
 import type { Draft } from './arrange.js'
 import type { CellLink } from './cells.js'
+import { routeInShape } from './orthogonal-shapes.js'
 import {
   levelsOf,
   middleOf,
@@ -40,10 +41,18 @@ export async function routeLevels(
   options: ResolvedObstacleRouterOptions,
   signal: AbortSignal | undefined
 ): Promise<readonly (readonly Point[])[]> {
-  const { nodes, links, boxes } = draft
+  const { nodes, links, boxes, x, y } = draft
   const homes: Level[] = []
   for (const level of levels)
     for (const { node } of level.items) if (node >= 0) homes[node] = level
+  const routes: (readonly Point[])[] = []
+  const bodyOf = (node: number): Point => {
+    const { padding } = boxes[node]!
+    return {
+      x: x[node]! + (padding.left - padding.right) / 2,
+      y: y[node]! + (padding.top - padding.bottom) / 2
+    }
+  }
   const boxOf = ({ node, level, x, y, width, height }: Item): RoutingBox => {
     const { size, padding } =
       node < 0 ? { size: { width, height }, padding: NO_PADDING } : boxes[node]!
@@ -61,6 +70,61 @@ export async function routeLevels(
       options.clearance
     )
   }
+  /** The ends of a shape, with all that is beside them as closed boxes. */
+  const shapeBoxes = ({ shape, items, parts }: Level): RoutingBox[] => {
+    const { clearance } = options
+    const { trunk, moved, box } = parts[0]!
+    const [across, breadth, length] =
+      trunk === 'x'
+        ? (['y', 'height', 'width'] as const)
+        : (['x', 'width', 'height'] as const)
+    const ends = items
+      .filter(({ node }) => shape!.ends.includes(node))
+      .sort((a, b) => a[across] - b[across])
+    /** An area by its stretch along the shared lines and across them. */
+    const close = (from: number, to: number, low: number, high: number) => {
+      // Nothing is beside an end that is wider than all ways.
+      if (to <= from || high <= low) return []
+      const middle = { along: (from + to) / 2, across: (low + high) / 2 }
+      return [
+        createRoutingBox(
+          {
+            key: ` ${ends[0]!.node} ${from}`,
+            position:
+              trunk === 'x'
+                ? { x: middle.along, y: middle.across }
+                : { x: middle.across, y: middle.along },
+            size:
+              trunk === 'x'
+                ? { width: to - from, height: high - low }
+                : { width: high - low, height: to - from },
+            padding: NO_PADDING
+          },
+          clearance
+        )
+      ]
+    }
+    const along = trunk!
+    const start = moved[along]
+    const top = moved[across]
+    const from = Math.min(...ends.map((end) => end[along] - end[length] / 2))
+    const to = Math.max(...ends.map((end) => end[along] + end[length] / 2))
+    const areas = [
+      ...close(start, from - clearance, top, top + box[breadth]),
+      ...close(to + clearance, start + box[length], top, top + box[breadth])
+    ]
+    const [upper, lower] = ends
+    if (lower)
+      areas.push(
+        ...close(
+          from,
+          to,
+          upper![across] + upper![breadth] / 2 + clearance,
+          lower[across] - lower[breadth] / 2 - clearance
+        )
+      )
+    return [...ends.map(boxOf), ...areas]
+  }
   const siblings = new Map<string, string[]>()
   /** Links with the same groups around their ends have the same obstacles. */
   const batches = new Map<
@@ -68,6 +132,14 @@ export async function routeLevels(
     { open: Set<Level>; depth: number; links: number[] }
   >()
   links.forEach(({ source, target, edge }, index) => {
+    const { shape, parts } = homes[source]!
+    if (shape && homes[source] === homes[target]) {
+      const isEnd = shape.ends.includes(source)
+      const [end, other] = isEnd ? [source, target] : [target, source]
+      const points = routeInShape(bodyOf(end), bodyOf(other), parts[0]!.trunk!)
+      routes[index] = isEnd ? points : points.reverse()
+      return
+    }
     const pair = pairOf(edge)
     const keys = siblings.get(pair)
     if (keys) keys.push(edge.key)
@@ -88,14 +160,17 @@ export async function routeLevels(
     }
   })
   const budget = createBudget(options, links.length, signal)
-  const routes: (readonly Point[])[] = []
   const placed: SeparableRoute[] = []
   // Links inside a group have the fewest ways to go, so they choose first.
   for (const { open, links: members } of [...batches.values()].sort(
     (a, b) => b.depth - a.depth
   )) {
-    const obstacles = [...open].flatMap(({ items }) =>
-      items.filter(({ level }) => !level || !open.has(level)).map(boxOf)
+    const obstacles = [...open].flatMap((level) =>
+      level.shape
+        ? shapeBoxes(level)
+        : level.items
+            .filter((item) => !item.level || !open.has(item.level))
+            .map(boxOf)
     )
     const byKey = new Map(obstacles.map((box) => [box.key, box]))
     const jobs = members.map((index): RouteJob & { index: number } => {
