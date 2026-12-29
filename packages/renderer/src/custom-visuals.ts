@@ -97,6 +97,12 @@ export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
       'node' | 'snapshot'
     >
   ): CanvasNodeBodyPaint
+  /**
+   * Nodes with the same text look the same, apart from their style and bounds.
+   * `WebGLGraphRenderer` then draws them once for all. Without it, every node
+   * has a drawing of its own there. `CanvasGraphRenderer` ignores it.
+   */
+  pictureKey?(node: RenderNode<NodeData>): string
   /** Repaint continuously while a node with this visual is in view. */
   readonly animated?: boolean
   /** Pure safe primitives in the same local coordinates as draw. */

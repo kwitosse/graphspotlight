@@ -58,7 +58,7 @@ async function mount(
   }
   const renderer =
     backend === 'webgl'
-      ? createGraphRenderer<Service, Call>({ renderer: 'webgl' })
+      ? createGraphRenderer<Service, Call>({ renderer: 'webgl', visuals })
       : new CanvasGraphRenderer<Service, Call>({ visuals })
   const engine = createGraphEngine<Service, Call>({
     theme,

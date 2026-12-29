@@ -64,9 +64,9 @@ describe('@graphspotlight/renderer-webgl', () => {
     expect(detectUnsupportedFeatures(current())).toEqual(['edge-dash'])
   })
 
-  it('keeps custom visuals and style transitions explicit to the Canvas renderer, without a label transition channel', () => {
+  it('keeps style transitions explicit to the Canvas renderer, without a label transition channel', () => {
     const webgl = new WebGLGraphRenderer({ disableWebGL: true })
-    expect(webgl).not.toHaveProperty('setVisuals')
+    expect(typeof webgl.setVisuals).toBe('function')
     expect(webgl).not.toHaveProperty('setStyleTransitions')
     expect(webgl).not.toHaveProperty('frame')
     webgl.destroy()
@@ -93,25 +93,29 @@ describe('@graphspotlight/renderer-webgl', () => {
     )
   })
 
-  it('hands custom visuals to the Canvas renderer', () => {
-    const asked: unknown[] = []
-    const renderer = createGraphRenderer({
-      visuals: {
-        node: ({ id }) => {
-          asked.push(id)
-          return null
+  it.each(['canvas', 'webgl'] as const)(
+    'uses custom visuals to find the node under the pointer, %s',
+    (preference) => {
+      const asked: unknown[] = []
+      const renderer = createGraphRenderer({
+        renderer: preference,
+        visuals: {
+          node: ({ id }) => {
+            asked.push(id)
+            return null
+          }
         }
-      }
-    })
-    const { current } = capture({
-      nodes: [
-        { id: 'a', position: { x: 0, y: 0 } },
-        { id: 'b', position: { x: 50, y: 0 } }
-      ]
-    })
-    renderer.pick({ x: 200, y: 150 }, current())
-    expect(new Set(asked)).toEqual(new Set(['a', 'b']))
-  })
+      })
+      const { current } = capture({
+        nodes: [
+          { id: 'a', position: { x: 0, y: 0 } },
+          { id: 'b', position: { x: 50, y: 0 } }
+        ]
+      })
+      renderer.pick({ x: 200, y: 150 }, current())
+      expect(new Set(asked)).toEqual(new Set(['a', 'b']))
+    }
+  )
 
   it('publishes an explicit capability matrix', () => {
     const features = WEBGL_RENDERER_CAPABILITIES.map((entry) => entry.feature)
@@ -120,8 +124,7 @@ describe('@graphspotlight/renderer-webgl', () => {
     expect(features).toContain('image and SVG export')
     expect(features).toContain('no WebGL2 or context loss')
     expect(WEBGL_RENDERER_CAPABILITIES).toContainEqual({
-      feature:
-        'custom visuals, layers, edge flow, style transitions, crossings',
+      feature: 'layers, edge flow, style transitions, crossings',
       support: 'canvas-fallback',
       note: 'not offered by WebGLGraphRenderer; use CanvasGraphRenderer'
     })

@@ -2689,6 +2689,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/own-shapes-on-gpu.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'own-shapes-on-gpu--draw-own-shapes',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Draw your own shapes with WebGL',
+    description:
+      'Draw your own node shapes, edge patterns and dashes on the graphics card.',
+    search:
+      'custom node shape edge pattern dash webgl gpu texture pictureKey createCanvasEdgePatternVisual large graph fast export',
+    test: 'own-shapes-on-gpu.spec.ts#own-shapes-on-gpu'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/scaled-edge-art.ts',
   verifyTypeEvidence: true,
   story: claim({

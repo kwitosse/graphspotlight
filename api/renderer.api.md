@@ -62,6 +62,13 @@ type BuiltInEdgeShape = 'curve' | 'curve-horizontal' | 'curve-vertical' | 'line'
 // BuiltInNodeShape
 type BuiltInNodeShape = 'circle' | 'diamond' | 'ellipse' | 'hexagon' | 'octagon' | 'pentagon' | 'pill' | 'rounded-rect' | 'square' | 'triangle';
 
+// CanvasEdgePattern
+interface CanvasEdgePattern<EdgeData = unknown> {
+    readonly length: number;
+    readonly width: number;
+    draw(context: CanvasRenderingContext2D, edge: RenderEdge<EdgeData>): void;
+}
+
 // CanvasEdgeVisual
 interface CanvasEdgeVisual<NodeData = unknown, EdgeData = unknown> {
     readonly animated?: boolean;
@@ -217,6 +224,7 @@ interface CanvasNodeBodyPaint {
 interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
     readonly measuredBody?: 'replace';
     body?(visual: Pick<CanvasNodeVisualContext<NodeData, EdgeData>, 'node' | 'snapshot'>): CanvasNodeBodyPaint;
+    pictureKey?(node: RenderNode<NodeData>): string;
     readonly animated?: boolean;
     svg?(visual: CanvasNodeVisualContext<NodeData, EdgeData>, frame?: CanvasVisualFrame): readonly GraphSvgPrimitive[];
     exportStatus?(): CanvasVisualExportStatus;
@@ -2471,6 +2479,9 @@ function createAvatarVisual<N = unknown, E = unknown>(options?: AvatarVisualOpti
 
 // createBarsVisual
 function createBarsVisual<N = unknown, E = unknown>(options: BarsVisualOptions<N>): CanvasNodeVisual<N, E>;
+
+// createCanvasEdgePatternVisual
+function createCanvasEdgePatternVisual<NodeData = unknown, EdgeData = unknown>(pattern: CanvasEdgePattern<EdgeData>): CanvasEdgeVisual<NodeData, EdgeData>;
 
 // createCanvasEdgeStrokeVisual
 function createCanvasEdgeStrokeVisual<NodeData = unknown, EdgeData = unknown>(strokeWidth: number, draw: CanvasEdgeVisual<NodeData, EdgeData>['draw']): CanvasEdgeVisual<NodeData, EdgeData>;
