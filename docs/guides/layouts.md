@@ -45,7 +45,7 @@ to check the copied recipe against installed SDK archives.
 | Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                                                                                                        | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
 | Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                                                                                                            | Parents need the computed radius in their style. Edges do not influence positions.                           |
 | Draw a well-known diagram                    | Swimlanes, timeline, mind map, fishbone, treemap, clusters, Sankey, chord, arc diagram and fifteen more, see [diagram layouts](../concepts/diagram-layouts.md)                                                 | Lanes and areas do not follow a dragged node.                                                                |
-| Compare a stable inventory                   | Grid for rows and columns, Circular for a ring                                                                                                                                                                 | Both follow input order. Neither optimizes crossings.                                                        |
+| Compare a stable inventory                   | Grid for rows and columns, Circular for a ring or [one circle per part](#one-circle-per-part)                                                                                                                  | Both follow input order. Neither optimizes crossings.                                                        |
 | Inspect relationship clusters                | Seeded Force or the optional Force Worker                                                                                                                                                                      | Force distances are approximate. Measure crowding separately.                                                |
 | Line up some nodes of a network              | [Organic with rules](#rules-for-a-network): rows, columns, left of, above, types together                                                                                                                      | Rules can add crossings. Pinned nodes and open groups are not considered.                                    |
 | Keep a reader's mental map through edits     | Hierarchical with `keepOrder` for a full new arrangement in the known order, Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
@@ -162,7 +162,8 @@ In React and Vue, pass the same object as `layoutOptions`.
 - Force uses the sizes only when a node has its own size, for example a
   `graphora:nodeSize` attribute, or when you set `measureNodes`.
 - Your own layouts get sizes only with `measureNodes`.
-- The hierarchical and tree layouts also leave room for the names under the nodes.
+- The hierarchical and tree layouts, and Circular with `circles: 'parts'`, also leave
+  room for the names under the nodes.
 - If you call `layout.run()` yourself, pass the sizes as `geometry`.
 
 The distances you set are minimums:
@@ -364,6 +365,31 @@ measurement.
 Use the hierarchical layout when the direction matters, and for flows that split
 and join again. It draws those with no or few crossings: none in four of six
 flows with 15 to 120 steps, and 4 and 10 in the other two.
+
+## One circle per part
+
+`createCircularLayout` places all nodes on one circle. Many networks consist of
+several rings that hang together at single links, and one circle hides them. With
+`circles: 'parts'`, each ring gets a circle of its own:
+
+```ts
+import { createCircularLayout } from '@graphspotlight/layouts'
+
+const layout = createCircularLayout({ circles: 'parts' })
+```
+
+- A part is a set of nodes that stays connected when any one of them is removed.
+  So a link between two circles, or a node on two of them, is a weak spot of the
+  network.
+- Branches stand on the outside of the circles.
+- The circles are as small as their nodes allow, so `radius` cannot be set. Without
+  a `startAngle`, the picture turns until it fits a view best.
+- In a circle with many links, a line can pass behind the nodes between its two ends.
+
+In an example with 68 nodes, three rings and five small trees, 11 pairs of lines
+cross, all of them inside a ring. On one circle, it is 115.
+
+<a href="/storybook/?path=/story/network-rings--circle-per-ring" target="_self">Try it in Storybook</a>.
 
 ## Rules for a network
 

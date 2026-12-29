@@ -38,6 +38,9 @@ workspace builds. See [project status](docs/project-status.md) and
   available for React, Vue, Svelte and Angular, and as `attachGraphPatternFinder`.
   `findPattern` gives the same answer in code. See
   [the guide](docs/guides/explore.md#find-more-places-like-this).
+- `createCircularLayout({ circles: 'parts' })` gives each ring of a network a circle of
+  its own and puts branches on the outside, so rings and weak spots are easy to see. See
+  [the guide](docs/guides/layouts.md#one-circle-per-part).
 - `GraphNotes` lists all notes on a graph. Notes can have a type with a name and a color,
   an author, a time and a state, open or done. People filter and sort them, write new
   ones, go to their place and shrink them to a badge with their number. It is available

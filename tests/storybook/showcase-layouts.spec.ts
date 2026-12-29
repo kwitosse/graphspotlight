@@ -395,3 +395,14 @@ test('a lasso and a layout arrange only the selected people', async ({
   await expect(status).toHaveText('One step back.')
   expect(await pixels()).not.toBe(start)
 })
+
+test('each ring of a network gets a circle', async ({ page }) => {
+  const { pixels, status } = await open(page, 'network-rings--circle-per-ring')
+  await expect(status).toContainText('Each ring is a circle')
+  const parts = await pixels()
+  await page
+    .getByRole('radio', { name: 'One circle', exact: true })
+    .check({ force: true })
+  await expect(status).toContainText('share one circle')
+  await expect.poll(async () => (await pixels()) === parts).toBe(false)
+})
