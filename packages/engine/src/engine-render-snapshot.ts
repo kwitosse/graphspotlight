@@ -42,7 +42,7 @@ import {
 import { fadeEverything, findClearItems } from './clear-items.js'
 import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
 import { getEvaluatedStyles } from './engine-rendering.js'
-import { changedPlaces } from './group-index.js'
+import { changedPlaces, readLoadedEdgeEnds } from './group-index.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import {
@@ -192,7 +192,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   const nodes = snapshot.nodes.map((node) =>
     createNodeRecord(runtime, node, interaction, styles, nodeStyles)
   )
-  const ends = findEdgeEnds(runtime, snapshot)
+  const ends = findEdgeEnds(snapshot)
   const routes = new Map(
     runtime.previewPositions === null &&
       runtime.animationPositions === null &&
@@ -215,7 +215,8 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   )
   const edgeProvenance = cache.edgeProvenance(
     isSource ? NO_PROVENANCE : snapshot.provenance.edges,
-    () => runtime.engine.store.snapshot().edges
+    () => runtime.engine.store.snapshot().edges,
+    (key) => runtime.engine.store.getEdge(key)
   )
   const boxes = createEdgeBoxes(runtime, snapshot, nodes)
   const edgeStyles: SharedStyles<ResolvedEdgeStyle> | undefined = shared
@@ -274,23 +275,9 @@ const lookUp = <Value>(
   key: string
 ): Value | undefined => (map.size > 0 ? map.get(key) : undefined)
 
-/** Shared with Core only, which looks up both ends of an edge as it loads. */
-const loadedEdgeEnds = Symbol.for('@graphspotlight/internal/edge-ends')
-
-function findEdgeEnds<NodeData, EdgeData>(
-  { engine }: EngineState<NodeData, EdgeData>,
-  { nodes, edges }: GraphViewSnapshot<NodeData, EdgeData>
-): Int32Array {
-  const store = engine.store as unknown as {
-    [loadedEdgeEnds]?: (
-      ...items: readonly (readonly object[])[]
-    ) => Int32Array | undefined
-  }
-  return (
-    store[loadedEdgeEnds]?.(nodes, edges) ??
-    edgeEndPlaces(recordChanges(edges), recordChanges(nodes))
-  )
-}
+const findEdgeEnds = ({ nodes, edges }: GraphViewSnapshot): Int32Array =>
+  readLoadedEdgeEnds(nodes, edges) ??
+  edgeEndPlaces(recordChanges(edges), recordChanges(nodes))
 
 /** The styles of items with the same input in one snapshot. */
 type SharedStyles<Style> = Map<unknown, Style>

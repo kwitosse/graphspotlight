@@ -50,6 +50,9 @@ workspace builds. See [project status](docs/project-status.md) and
 - `createFamilyTreeLayout` draws family trees. Partners stand side by side with their
   children below, and siblings in order of birth. Several partners and related partners
   work, too. See [the guide](docs/concepts/structural-layouts.md#family-trees).
+- `prepareGraph(graph)` reads a very large graph in short steps before you show it, so
+  that the page stays responsive. See
+  [the guide](docs/concepts/graph-data.md#load-a-very-large-graph-without-a-pause).
 - `createInitialLayout()` has the option `viewSize` for the same result in your own code.
 
 ## 0.1.0-alpha.8
