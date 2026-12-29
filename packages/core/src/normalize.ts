@@ -14,10 +14,42 @@ import type {
   RawNode
 } from './types.js'
 
+const NO_ATTRIBUTES: Readonly<GraphAttributes> = Object.freeze({})
+
 function readonlyAttributes(
   attributes: GraphAttributes | undefined
 ): Readonly<GraphAttributes> {
-  return Object.freeze({ ...(attributes ?? {}) })
+  return attributes ? Object.freeze({ ...attributes }) : NO_ATTRIBUTES
+}
+
+/** Gives items that follow each other with the same attributes one copy. */
+function sharedAttributes(): typeof readonlyAttributes {
+  let last: GraphAttributes | undefined
+  let copy = NO_ATTRIBUTES
+  return (attributes) => {
+    if (attributes !== last) {
+      last = attributes
+      copy = readonlyAttributes(attributes)
+    }
+    return copy
+  }
+}
+
+const loadedEdgeEnds = new WeakMap<
+  object,
+  { readonly nodes: object; readonly ends: Int32Array }
+>()
+
+/**
+ * The places of the source and the target of each edge, two per edge, for the
+ * lists of a graph that was loaded and not changed since.
+ */
+export function edgeEndsOf(
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[]
+): Int32Array | undefined {
+  const known = loadedEdgeEnds.get(edges)
+  return known?.nodes === nodes ? known.ends : undefined
 }
 
 function readonlyPoint(point: Point): Point {
@@ -34,7 +66,8 @@ export interface GraphStoreState<NodeData = unknown, EdgeData = unknown> {
 
 export function createGraphNode<NodeData = unknown>(
   rawNode: RawNode<NodeData>,
-  index: number
+  index: number,
+  copyAttributes = readonlyAttributes
 ): GraphNode<NodeData> {
   const key = normalizeGraphId(rawNode.id)
   const position = rawNode.position ? readonlyPoint(rawNode.position) : null
@@ -44,7 +77,7 @@ export function createGraphNode<NodeData = unknown>(
     key,
     data: rawNode.data,
     label: rawNode.label,
-    attributes: readonlyAttributes(rawNode.attributes),
+    attributes: copyAttributes(rawNode.attributes),
     position,
     needsLayout: position === null,
     index
@@ -60,10 +93,11 @@ export interface CreateGraphEdgeOptions {
 export function createGraphEdge<EdgeData = unknown>(
   rawEdge: RawEdge<EdgeData>,
   index: number,
-  options: CreateGraphEdgeOptions = {}
+  options: CreateGraphEdgeOptions = {},
+  copyAttributes = readonlyAttributes,
+  sourceKey = normalizeGraphId(rawEdge.source),
+  targetKey = normalizeGraphId(rawEdge.target)
 ): GraphEdge<EdgeData> {
-  const sourceKey = normalizeGraphId(rawEdge.source)
-  const targetKey = normalizeGraphId(rawEdge.target)
   const generatedId = options.generatedId ?? rawEdge.id === undefined
   const id =
     options.id ??
@@ -78,14 +112,15 @@ export function createGraphEdge<EdgeData = unknown>(
   return Object.freeze({
     id,
     key,
-    source: rawEdge.source,
-    target: rawEdge.target,
+    // The text of the key, so that nothing keeps a second copy of it.
+    source: rawEdge.source === sourceKey ? sourceKey : rawEdge.source,
+    target: rawEdge.target === targetKey ? targetKey : rawEdge.target,
     sourceKey,
     targetKey,
     data: rawEdge.data,
     label: rawEdge.label,
     directed: rawEdge.directed ?? true,
-    attributes: readonlyAttributes(rawEdge.attributes),
+    attributes: copyAttributes(rawEdge.attributes),
     generatedId,
     index
   })
@@ -199,33 +234,53 @@ export function matchesRawGraph<NodeData, EdgeData>(
   )
 }
 
+const NO_OPTIONS: CreateGraphEdgeOptions = Object.freeze({})
+
 /** Validates the graph and normalizes it in the same pass. */
 export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
   graph: RawGraphInput<NodeData, EdgeData>
 ): GraphStoreState<NodeData, EdgeData> {
   const nodes: GraphNode<NodeData>[] = []
   const edges: GraphEdge<EdgeData>[] = []
+  const ends = new Int32Array((graph?.edges?.length ?? 0) * 2)
+  const copyAttributes = sharedAttributes()
   const byKey = readRawGraph(
     graph,
     (rawNode, index) => {
-      const node = createGraphNode(rawNode as RawNode<NodeData>, index)
+      const node = createGraphNode(
+        rawNode as RawNode<NodeData>,
+        index,
+        copyAttributes
+      )
       nodes.push(node)
       return node
     },
-    (rawEdge, index) => {
-      const edge = createGraphEdge(rawEdge as RawEdge<EdgeData>, index)
+    (rawEdge, index, source, target) => {
+      const edge = createGraphEdge(
+        rawEdge as RawEdge<EdgeData>,
+        index,
+        NO_OPTIONS,
+        copyAttributes,
+        source.key,
+        target.key
+      )
+      ends[index * 2] = source.index
+      ends[index * 2 + 1] = target.index
       edges.push(edge)
       return edge
     }
   )
 
-  return createGraphStoreState(
+  const state = createGraphStoreState(
     // The copies drop the spare capacity that push reserved.
     new NodeList([...nodes], byKey.nodes),
     new EdgeList(
       [...edges],
       // Validation knows explicit edge ids only.
-      byKey.edges.size === edges.length ? byKey.edges : undefined
+      byKey.edges?.size === edges.length ? byKey.edges : undefined,
+      byKey.edges === undefined
     )
   )
+  loadedEdgeEnds.set(state.edges.read(), { nodes: state.nodes.read(), ends })
+  return state
 }

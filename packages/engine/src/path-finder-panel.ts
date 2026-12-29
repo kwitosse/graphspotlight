@@ -135,6 +135,8 @@ export function createPathPanel<NodeData, EdgeData>(
           if (item.type === 'node') take(end, item.node.id)
         },
         leave(input) {
+          // A field also loses the focus when an app removes the closed graph.
+          if (state.destroyed) return
           if (input.value === '' && part.ends[end] != null) take(end, null)
           else input.value = nameOf(part.ends[end])
           paintFields()

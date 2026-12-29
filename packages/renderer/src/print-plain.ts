@@ -27,3 +27,44 @@ export function printPlain(value: unknown, depth = 0): string | null {
   }
   return `${text}}`
 }
+
+/** A copy of a value that `printPlain` can print. */
+export function copyPlain(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value
+  if (Array.isArray(value)) return value.map(copyPlain)
+  return Object.fromEntries(
+    Object.entries(value).map(([key, part]) => [key, copyPlain(part)])
+  )
+}
+
+/**
+ * Whether a value is equal to a copy from `copyPlain`. A wrong no only costs
+ * time, for example for NaN.
+ */
+export function isSamePlain(value: unknown, copy: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return value === copy
+  if (typeof copy !== 'object' || copy === null) return false
+  if (Array.isArray(value) || Array.isArray(copy))
+    return (
+      Array.isArray(value) &&
+      Array.isArray(copy) &&
+      value.length === copy.length &&
+      copy.every((part, index) => isSamePlain(value[index], part))
+    )
+  const prototype = Object.getPrototypeOf(value)
+  if (prototype !== Object.prototype && prototype !== null) return false
+  const keys = Object.keys(value)
+  let count = 0
+  for (const key in copy) {
+    count++
+    if (
+      !isSamePlain(
+        (value as Record<string, unknown>)[key],
+        (copy as Record<string, unknown>)[key]
+      ) ||
+      !Object.hasOwn(value, key)
+    )
+      return false
+  }
+  return count === keys.length
+}

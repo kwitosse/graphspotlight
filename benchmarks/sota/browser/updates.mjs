@@ -58,8 +58,13 @@ const adapters = {
       engine: () => engine,
       setData: (place, data) =>
         engine.store.updateNodeData(graph.nodes[place].id, data),
-      add: (nodes, edges) =>
+      // The edges go with their nodes.
+      replace: (amount, nodes, edges) =>
         engine.store.applyBatch([
+          ...Array.from({ length: amount }, (_, index) => ({
+            type: 'remove-node',
+            id: `n${removed + index}`
+          })),
           ...nodes.map((node) => ({ type: 'add-node', node })),
           ...edges.map((edge) => ({ type: 'add-edge', edge }))
         ])
@@ -97,6 +102,8 @@ let places
 let count
 let changes = 0
 let added = 0
+/** The oldest nodes go first. */
+let removed = 0
 
 const nodeAt = (index, x, y) => ({
   id: `n${index}`,
@@ -110,35 +117,52 @@ const actions = {
     const place = (changes++ * 37) % count
     app.setData(place, { state: changes % COLORS.length })
   },
-  add: () => addNodes(NEW_NODES)
+  add: () => addNodes(NEW_NODES),
+  /** The graph has to find the places. */
+  addUnplaced: () => addNodes(NEW_NODES, false),
+  remove: () => replaceNodes(NEW_NODES, 0),
+  /** As in a graph that shows the last minutes. */
+  replace: () => replaceNodes(NEW_NODES, NEW_NODES)
+}
+
+function replaceNodes(old, amount) {
+  addNodes(amount, true, old)
+  removed += old
 }
 
 /** Each new node has an edge to an old one and stands beside it. */
-function addNodes(amount) {
+function addNodes(amount, hasPlace = true, old = 0) {
   const nodes = []
   const edges = []
   for (let i = 0; i < amount; i++) {
     const index = count + added++
-    const neighbor = (index * 7) % count
+    const first = removed + old
+    const neighbor = first + ((index * 7) % (count + added - 1 - first))
     const { x, y } = places[neighbor]
-    nodes.push(nodeAt(index, x + 30, y + 12))
+    const { position, ...node } = nodeAt(index, x + 30, y + 12)
+    places.push(position)
+    nodes.push(hasPlace ? { ...node, position } : node)
     edges.push({
       id: `new${index}`,
       source: `n${index}`,
       target: `n${neighbor}`
     })
   }
-  app.add(nodes, edges)
+  if (app.replace) app.replace(old, nodes, edges)
+  else app.add(nodes, edges)
 }
 
 window.bench = {
   /** Resolves when the graph stands still and all on-demand code is there. */
-  async mount(library, nodes) {
+  async mount(library, nodes, spacing = 1) {
     count = nodes
     const load = createLoadGraph(nodes)
-    places = load.nodes
+    places = load.nodes.map(({ x, y }) => ({
+      x: x * spacing,
+      y: y * spacing
+    }))
     app = await adapters[library]({
-      nodes: load.nodes.map(({ x, y }, index) => nodeAt(index, x, y)),
+      nodes: places.map(({ x, y }, index) => nodeAt(index, x, y)),
       edges: load.edges
     })
     await pause(1500)
@@ -147,8 +171,9 @@ window.bench = {
    * Adds one node after the other, at this many per second, as live data does.
    * Returns the number of nodes and the time between frames, how long pointer
    * events waited, and how many of the first nodes did not keep their place.
+   * With `isWindow`, the oldest nodes go when new ones come.
    */
-  async stream(perSecond, seconds) {
+  async stream(perSecond, seconds, isWindow = false) {
     const start = performance.now()
     const frames = []
     const delays = []
@@ -167,7 +192,7 @@ window.bench = {
     let last = start
     while (last - start < seconds * 1000) {
       const due = Math.floor(((performance.now() - start) / 1000) * perSecond)
-      if (due > sent) addNodes(due - sent)
+      if (due > sent) replaceNodes(isWindow ? due - sent : 0, due - sent)
       sent = due
       const now = await frame()
       frames.push(now - last)
@@ -177,6 +202,7 @@ window.bench = {
       checkAt = now + 1000
       for (const { id, position } of first) {
         const at = store.getNode(id)?.position
+        if (!position || (isWindow && !at)) continue
         if (at?.x !== position.x || at.y !== position.y) moved.add(id)
       }
     }

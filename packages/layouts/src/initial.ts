@@ -9,6 +9,7 @@ import {
   type SimulationNodeDatum
 } from 'd3-force'
 
+import { placeTree, turnBranches } from './branches.js'
 import { compact, scaleOf } from './compact.js'
 import {
   arrangeByDistance,
@@ -70,6 +71,12 @@ const MIN_TICKS = 8
 const ITEMS_PER_TURN = 8192
 /** Beyond this size, a faster method with other results takes over. */
 const LARGE_NODE_COUNT = 2000
+/** A graph with fewer links per node than this is close to a tree. */
+const TREE_DENSITY = 1.1
+/** Larger trees start from merged neighbors, which takes less time. */
+const FULL_TREE_NODES = 5000
+/** The neighbors of such a node would start on top of each other. */
+const CROWDED_NODE = 200
 const FULL_LARGE_TICK_NODES = 25_000
 const MIN_LARGE_TICKS = 20
 /** Only the last steps have to keep nodes from touching. */
@@ -586,6 +593,13 @@ function* arrange(
           : (part, neighbors, x, y) => unfold(part, neighbors, x, y, usual)
       )
 
+  // Between many circles, turned branches cross as many lines as before.
+  const turnsBranches =
+    !placed &&
+    !previous &&
+    pins.size === 0 &&
+    links.length < nodes.length * TREE_DENSITY
+  if (turnsBranches) yield* turnBranchesOf(start, links, radii, usual, false)
   const center = pins.size > 0 ? moveToPins(start, pins, placed) : ORIGIN
   // The other nodes have to find their way around the pinned ones.
   const settles = !placed && pins.size === 0
@@ -630,7 +644,23 @@ function* arrange(
     simulation.tick()
     yield
   }
-  return { points: bodies.map(({ x, y }) => ({ x: x!, y: y! })) }
+  const points = bodies.map(({ x, y }) => ({ x: x!, y: y! }))
+  if (turnsBranches) yield* turnBranchesOf(points, links, radii, usual, true)
+  return { points }
+}
+
+function* turnBranchesOf(
+  points: Point[],
+  links: readonly (readonly [number, number])[],
+  radii: readonly number[],
+  usual: number,
+  keepsApart: boolean
+): Generator<void, void> {
+  const x = Float64Array.from(points, (point) => point.x)
+  const y = Float64Array.from(points, (point) => point.y)
+  yield* turnBranches(links, radii, usual, x, y, keepsApart)
+  for (const index of points.keys())
+    points[index] = { x: x[index]!, y: y[index]! }
 }
 
 /**
@@ -647,6 +677,7 @@ function* unfold(
 ): Generator<void, void> {
   // So few nodes have no crossing to lose.
   if (nodes.length < 4) return
+  placeTree(nodes, { offsets, targets }, usual, x, y)
   const places = new Map(nodes.map((node, place) => [node, place]))
   const mass = new Float64Array(nodes.length)
   const source: number[] = []
@@ -721,23 +752,32 @@ function* arrangeLarge(
 ): Generator<void, Point[]> {
   const count = nodes.length
   const placed = isUsefulStart(nodes)
+  const usual = START_STRETCH * (averageOf(distances) || linkDistance)
   const start = placed
     ? yield* placeNearNeighbors(nodes, links)
     : yield* arrangeByDistance(
         count,
         links,
-        START_STRETCH * (averageOf(distances) || linkDistance),
+        usual,
         previous,
         (part, neighbors, x, y) =>
-          arrangeByMerging(
-            part,
-            neighbors,
-            radii,
-            LINK_GAP,
-            chargeStrength,
-            x,
-            y
-          )
+          part.length <= FULL_TREE_NODES &&
+          part.every(
+            (node) =>
+              neighbors.offsets[node + 1]! - neighbors.offsets[node]! <
+              CROWDED_NODE
+          ) &&
+          placeTree(part, neighbors, usual, x, y)
+            ? unfold(part, neighbors, x, y, usual)
+            : arrangeByMerging(
+                part,
+                neighbors,
+                radii,
+                LINK_GAP,
+                chargeStrength,
+                x,
+                y
+              )
       )
   yield
   const x = Float64Array.from(start, (point) => point.x)

@@ -1,7 +1,7 @@
 import type { Point, RawEdge } from '@graphspotlight/core'
 import type { NodeRoom, OccupiedPlaces } from './occupied-places.js'
 
-type Axis = 'x' | 'y'
+export type Axis = 'x' | 'y'
 
 /** Where the arrows of a picture point, and how far they usually go. */
 export interface ReadingDirection {
@@ -51,8 +51,20 @@ export function findReadingDirection(
   return best
 }
 
+export interface Arrow {
+  readonly from: Point
+  readonly to: Point
+  readonly source: string
+  readonly target: string
+}
+
 export interface DirectedGrowthInput {
+  /** All edges, or with `arrows` at least those of new nodes. */
   readonly edges: readonly RawEdge<unknown>[]
+  /** The direction, if someone knows it. */
+  readonly direction?: ReadingDirection | null | undefined
+  /** At least the arrows between placed nodes at the neighbors of new ones. */
+  readonly arrows?: readonly Arrow[] | undefined
   readonly neighbors: ReadonlyMap<string, ReadonlySet<string>>
   /** Known places. `place` adds to them. */
   readonly placed: ReadonlyMap<string, Point>
@@ -80,8 +92,7 @@ export function createDirectedGrowth(
   input: DirectedGrowthInput
 ): ((from?: string) => void) | null {
   const { neighbors, placed, pending, occupied } = input
-  const arrows: { from: Point; to: Point; source: string; target: string }[] =
-    []
+  const arrows: Arrow[] = [...(input.arrows ?? [])]
   const sources = new Map<string, Set<string>>()
   const targets = new Map<string, Set<string>>()
   for (const edge of input.edges) {
@@ -94,7 +105,10 @@ export function createDirectedGrowth(
     if (!to) append(sources, target, source)
     if (!from) append(targets, source, target)
   }
-  const direction = findReadingDirection(arrows)
+  const direction =
+    input.direction === undefined
+      ? findReadingDirection(arrows)
+      : input.direction
   if (!direction) return null
 
   const { axis, sign, step } = direction

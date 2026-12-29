@@ -158,6 +158,21 @@ interface RecordChanges<T> {
     readonly raised: readonly number[];
 }
 
+// RuleResults
+interface RuleResults<A> {
+    readonly byKey: ReadonlyMap<string, A>;
+    readonly list: readonly (A | undefined)[];
+    readonly grownFrom?: readonly (A | undefined)[] | undefined;
+    readonly memory?: RuleMemory<A>;
+}
+
+// RuleTools
+interface RuleTools<I, R, A> {
+    ask(rule: R, item: I): unknown;
+    check(rule: R, item: I, answer: unknown): A;
+    merge(values: readonly A[]): A;
+}
+
 // SceneExtentItem @hidden
 interface SceneExtentItem {
     readonly center: WorldPoint;
@@ -281,7 +296,7 @@ function drawLabels(context: CanvasRenderingContext2D, labels: Iterable<Position
 function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): GraphItemAnchor | undefined;
 
 // edgeEndPlaces @hidden
-function edgeEndPlaces(edges: RecordChanges<RenderEdge>, nodes: RecordChanges<RenderNode>): Int32Array;
+function edgeEndPlaces(edges: RecordChanges<Pick<RenderEdge, 'sourceKey' | 'targetKey'>>, nodes: RecordChanges<Pick<RenderNode, 'key'>>): Int32Array;
 
 // edgePatternOf
 function edgePatternOf(visual: object): CanvasEdgePattern<unknown> | undefined;
@@ -348,6 +363,9 @@ function isBuiltInNodeShape(value: unknown): value is BuiltInNodeShape;
 
 // isCardTarget
 function isCardTarget(surface: HTMLElement, element: Element | null): boolean;
+
+// isCheckedGraph
+function isCheckedGraph(graph: object): boolean;
 
 // isFittedSize
 function isFittedSize(size: RenderSize): boolean;
@@ -416,7 +434,7 @@ function parseOpaqueColor(value: string): OpaqueRgb | null;
 function placeRenderLabels<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, measure: LabelBoundsMeasurer, options?: LabelPlacementOptions, context?: LabelPlacementContext): LabelPlacementReport;
 
 // prepareEdge @hidden
-function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E>;
+function prepareEdge<E>(edge: RenderEdge<E>, frozen?: ResolvedEdgeStyle): RenderEdge<E>;
 
 // prepareLabel @hidden
 function prepareLabel(label: RenderLabel): RenderLabel;
@@ -434,7 +452,7 @@ function raiseRecords<T extends object>(records: readonly T[], places: readonly 
 function recordChanges<T>(records: readonly T[]): RecordChanges<T>;
 
 // recordPlaces @hidden
-function recordPlaces({ base }: RecordChanges<RenderEdge | RenderLabel | RenderNode>): ReadonlyMap<GraphId, number>;
+function recordPlaces({ base }: RecordChanges<Pick<RenderLabel, 'id'> | Pick<RenderNode, 'key'>>): ReadonlyMap<GraphId, number>;
 
 // rejectUnknownKeys
 function rejectUnknownKeys(subject: string, input: object, allowed: readonly string[]): void;
@@ -501,6 +519,9 @@ function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number):
 // setCanvasTools
 function setCanvasTools(tools: CanvasTools | null): void;
 
+// setEdgeEndPlaces @hidden
+function setEdgeEndPlaces(edges: readonly RenderEdge[], nodes: readonly RenderNode[], ends: Int32Array): void;
+
 // setViewport
 function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;
 
@@ -553,6 +574,20 @@ function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: num
 ## Used by the exports, but not exported
 
 ```ts
+// Answer
+interface Answer<A> {
+    readonly print: string | null;
+    readonly said: unknown;
+    readonly value: A;
+}
+
+// Answers
+interface Answers<A> {
+    readonly print: string | null;
+    readonly byRule: readonly (Answer<A> | undefined)[];
+    readonly merged: A | undefined;
+}
+
 // Bytes
 type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -579,6 +614,11 @@ interface FontProgram {
     readonly entry: 'FontFile2' | 'FontFile3';
 }
 
+// Item
+type Item = {
+    readonly key: string;
+};
+
 // LargeGraphTools
 type LargeGraphTools = typeof import('./large-graph-tools.js');
 
@@ -595,6 +635,14 @@ class NodeImages {
 
 // PolygonShape
 type PolygonShape = 'hexagon' | 'octagon' | 'pentagon' | 'triangle';
+
+// RuleMemory
+interface RuleMemory<A> {
+    readonly rules: readonly unknown[];
+    readonly items: readonly Item[];
+    readonly answers: readonly Answers<A>[];
+    readonly byPrint: ReadonlyMap<string, Answers<A>>;
+}
 
 // StandardFontName
 type StandardFontName = 'Courier' | 'Courier-Bold' | 'Helvetica' | 'Helvetica-Bold' | 'Times-Bold' | 'Times-Roman';

@@ -10,8 +10,17 @@ export interface CameraPlacement {
 /** Paints a share of the scene into the bound framebuffer. */
 export type PaintPart = (
   camera: CameraPlacement,
-  part: { readonly from: number; readonly to: number }
+  part: { readonly from: number; readonly to: number },
+  longest: number
 ) => void
+
+/** How to paint the next image. */
+export interface ImagePlan {
+  /** Work for the graphics card, see `PART_WORK`. */
+  readonly work: number
+  /** See `DrawOptions`. With 0, the image shows everything. */
+  readonly longest: number
+}
 
 const VERTEX = `#version 300 es
 in vec2 aCorner;
@@ -34,9 +43,17 @@ interface Image {
   readonly framebuffer: WebGLFramebuffer
 }
 
-const FIRST_PARTS = 8
-const MAX_PARTS = 32
-/** Slower frames than this get smaller parts. */
+const MIN_PARTS = 8
+const MAX_PARTS = 512
+/**
+ * Work for one part, about 4 ms on a laptop of 2025. The unit is a CSS pixel of
+ * line, on a screen with two device pixels for each.
+ */
+const PART_WORK = 2_000_000
+const MIN_PART_WORK = PART_WORK / 16
+/** Parts get larger up to this factor while nothing moves. */
+const REST_FACTOR = 3
+/** After two slower frames than this in a row, parts get smaller. */
 const SLOW_FRAME_MS = 22
 /** A longer pause belongs to the application, not to a slow frame. */
 const PAUSE_MS = 250
@@ -58,9 +75,19 @@ export class CameraFrames {
   private width = 0
   private height = 0
   private shown: CameraPlacement | null = null
-  private next: { camera: CameraPlacement; done: number } | null = null
-  private parts = FIRST_PARTS
+  /** Whether the shown image has all lines. */
+  private complete = false
+  private next: {
+    readonly camera: CameraPlacement
+    readonly longest: number
+    done: number
+  } | null = null
+  /** What one frame has time for. Less on a slower graphics card. */
+  partWork = PART_WORK
   private lastFrame = -Infinity
+  private wasSlow = false
+  /** Grows from frame to frame while the camera rests. */
+  private restFactor = 1
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.program = linkProgram(
@@ -86,7 +113,7 @@ export class CameraFrames {
   }
 
   /** Remembers what was just painted on the canvas as a complete image. */
-  capture(camera: CameraPlacement): void {
+  capture(camera: CameraPlacement, complete: boolean): void {
     const { gl } = this
     this.next = null
     this.shown = null
@@ -96,6 +123,7 @@ export class CameraFrames {
     gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, this.width, this.height)
     gl.bindTexture(gl.TEXTURE_2D, null)
     this.shown = camera
+    this.complete = complete
   }
 
   /** Forgets the images, for example because the scene changed. */
@@ -113,47 +141,86 @@ export class CameraFrames {
     size: { readonly width: number; readonly height: number },
     background: readonly [number, number, number, number],
     now: number,
+    plan: ImagePlan,
     paintPart: PaintPart
   ): boolean {
-    const { gl } = this
-    if (
-      !this.shown ||
-      this.width !== gl.drawingBufferWidth ||
-      this.height !== gl.drawingBufferHeight ||
-      !covers(this.shown, camera, size)
-    )
-      return false
-    const pause = now - this.lastFrame
-    this.lastFrame = now
-    if (pause > SLOW_FRAME_MS && pause < PAUSE_MS)
-      this.parts = Math.min(MAX_PARTS, Math.ceil(this.parts * 1.25))
-    this.paintNext(camera, paintPart)
-
-    this.present(this.shown, camera, size, background)
+    if (!this.covers(camera, size)) return false
+    // An image with all lines takes too long while the camera moves.
+    if (plan.longest > 0 && this.next?.longest === 0) this.next = null
+    this.pace(now)
+    this.restFactor = 1
+    this.paintNext(camera, plan, paintPart)
+    this.present(this.shown!, camera, size, background)
     return true
   }
 
-  /** Whether a complete image of exactly this view exists. */
+  /**
+   * Paints a part of the image with all lines, but nothing on the canvas.
+   * Returns true once it is there.
+   */
+  refine(
+    camera: CameraPlacement,
+    now: number,
+    work: number,
+    paintPart: PaintPart
+  ): boolean {
+    const { next } = this
+    if (next && (next.longest !== 0 || !sameCamera(next.camera, camera)))
+      this.next = null
+    this.pace(now)
+    if (this.wasSlow) this.restFactor = Math.max(1, this.restFactor * 0.7)
+    else this.restFactor = Math.min(REST_FACTOR, this.restFactor * 1.05)
+    this.paintNext(
+      camera,
+      { work: work / this.restFactor, longest: 0 },
+      paintPart
+    )
+    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null)
+    return this.next === null
+  }
+
+  /** Forgets the unfinished image, because items look different now. */
+  restart(): void {
+    this.next = null
+  }
+
+  /** Whether the last image shows enough of this view. */
+  covers(
+    camera: CameraPlacement,
+    size: { readonly width: number; readonly height: number }
+  ): boolean {
+    const { gl, shown } = this
+    return (
+      shown !== null &&
+      this.width === gl.drawingBufferWidth &&
+      this.height === gl.drawingBufferHeight &&
+      covers(shown, camera, size)
+    )
+  }
+
+  /** Whether an image of exactly this view exists. */
   shows(camera: CameraPlacement): boolean {
     const { gl, shown } = this
     return (
       shown !== null &&
       this.width === gl.drawingBufferWidth &&
       this.height === gl.drawingBufferHeight &&
-      shown.scale === camera.scale &&
-      shown.offsetX === camera.offsetX &&
-      shown.offsetY === camera.offsetY
+      sameCamera(shown, camera)
     )
   }
 
-  /** Paints the complete image of this view. */
+  /** Whether that image has all lines, too. */
+  isComplete(camera: CameraPlacement): boolean {
+    return this.complete && this.shows(camera)
+  }
+
+  /** Paints the last image under this camera. */
   show(
     camera: CameraPlacement,
     size: { readonly width: number; readonly height: number },
     background: readonly [number, number, number, number]
   ): void {
-    this.next = null
-    this.present(camera, camera, size, background)
+    this.present(this.shown!, camera, size, background)
   }
 
   dispose(): void {
@@ -196,15 +263,30 @@ export class CameraFrames {
     gl.bindTexture(gl.TEXTURE_2D, null)
   }
 
-  private paintNext(camera: CameraPlacement, paintPart: PaintPart): void {
+  /** One slow frame has many reasons. Two in a row had too much to paint. */
+  private pace(now: number): void {
+    const pause = now - this.lastFrame
+    this.lastFrame = now
+    const isSlow = pause > SLOW_FRAME_MS && pause < PAUSE_MS
+    if (isSlow && this.wasSlow)
+      this.partWork = Math.max(MIN_PART_WORK, this.partWork * 0.8)
+    this.wasSlow = isSlow
+  }
+
+  private paintNext(
+    camera: CameraPlacement,
+    { work, longest }: ImagePlan,
+    paintPart: PaintPart
+  ): void {
     const { gl, samples } = this
-    const next = (this.next ??= { camera, done: 0 })
+    const next = (this.next ??= { camera, longest, done: 0 })
+    const parts = Math.min(MAX_PARTS, Math.max(MIN_PARTS, work / this.partWork))
     gl.bindFramebuffer(gl.FRAMEBUFFER, samples!.target)
     const from = next.done
-    next.done = Math.min(1, from + 1 / this.parts)
+    next.done = Math.min(1, from + 1 / parts)
     // Rounding must not leave a last part of nearly nothing.
     if (next.done > 1 - 1e-6) next.done = 1
-    paintPart(next.camera, { from, to: next.done })
+    paintPart(next.camera, { from, to: next.done }, next.longest)
     if (next.done < 1) return
     const [shown, spare] = this.images!
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, samples!.target)
@@ -223,6 +305,7 @@ export class CameraFrames {
     )
     this.images = [spare, shown]
     this.shown = next.camera
+    this.complete = next.longest === 0
     this.next = null
   }
 
@@ -300,6 +383,12 @@ export class CameraFrames {
     this.samples = null
     this.reset()
   }
+}
+
+function sameCamera(a: CameraPlacement, b: CameraPlacement): boolean {
+  return (
+    a.scale === b.scale && a.offsetX === b.offsetX && a.offsetY === b.offsetY
+  )
 }
 
 /** The rectangle of an image taken at `from`, under the camera `to`. */

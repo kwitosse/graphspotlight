@@ -18,12 +18,13 @@ import {
   createGraphEdge,
   createGraphNode,
   createGraphStoreState,
+  edgeEndsOf,
   matchesRawGraph,
   normalizeRawGraph,
   type GraphStoreState
 } from './normalize.js'
 import type { EdgeListIndex } from './edge-indexes.js'
-import { ItemDraft } from './item-list.js'
+import { changedPlaces, ItemDraft } from './item-list.js'
 import { GraphError, type GraphIssue } from './errors.js'
 import type {
   AttributeUpdateMode,
@@ -68,6 +69,8 @@ const subscribeStoreCommit = Symbol.for(
 
 const loadAsBatch = Symbol.for('@graphspotlight/internal/load-as-batch')
 const prepareLoad = Symbol.for('@graphspotlight/internal/prepare-load')
+const edgeEnds = Symbol.for('@graphspotlight/internal/edge-ends')
+const listChanges = Symbol.for('@graphspotlight/internal/changed-places')
 
 let preparedLoad:
   | {
@@ -446,6 +449,8 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       }
     })
     Object.defineProperty(this, prepareLoad, { value: prepareGraphLoad })
+    Object.defineProperty(this.prototype, edgeEnds, { value: edgeEndsOf })
+    Object.defineProperty(this, listChanges, { value: changedPlaces })
   }
 
   constructor(graph?: RawGraphInput<NodeData, EdgeData>) {
