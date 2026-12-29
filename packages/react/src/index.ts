@@ -50,6 +50,7 @@ export {
   GraphDescription,
   GraphDetails,
   GraphFilter,
+  GraphGrid,
   GraphHiddenNote,
   GraphHistory,
   GraphLoading,
@@ -57,13 +58,15 @@ export {
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
-  GraphStylePicker
+  GraphStylePicker,
+  GraphTable
 } from './explore.js'
 export type {
   GraphContextMenuProps,
   GraphDescriptionProps,
   GraphDetailsProps,
   GraphFilterProps,
+  GraphGridProps,
   GraphHiddenNoteProps,
   GraphHistoryProps,
   GraphHistoryRef,
@@ -73,7 +76,8 @@ export type {
   GraphPathFinderRef,
   GraphPopoverProps,
   GraphSearchProps,
-  GraphStylePickerProps
+  GraphStylePickerProps,
+  GraphTableProps
 } from './explore.js'
 export type { SkippedEdge } from '@graphspotlight/core'
 export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
@@ -101,6 +105,10 @@ export type {
   GraphStyleChoice,
   GraphStyleField,
   GraphSummary,
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue,
   GraphViewProjection
 } from '@graphspotlight/engine'
 export { GraphTimeline } from './timeline.js'
@@ -1373,7 +1381,6 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
               preserve ? 'preserve' : 'replace'
             )
           : undefined
-      if (updated === 'applied') cards.keepSizes()
       const interruptsLayout =
         updated === 'applied' && runtime.layoutRun !== null
       // The new graph ends this run. That is not a failure to report.

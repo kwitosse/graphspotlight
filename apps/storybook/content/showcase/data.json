@@ -48,6 +48,14 @@
     "search": "keyboard accessible editor WCAG 2.1.1 createHandleKeys screen reader handles without mouse Tastatur bedienen"
   },
   {
+    "id": "move-lines--right-angled-lines",
+    "file": "MoveLines",
+    "task": "edit",
+    "title": "Move parts of a line and keep right angles",
+    "description": "Drag a straight part, and the parts beside it follow.",
+    "search": "orthogonal edge editing segment right-angled bends Manhattan elbow rechtwinklige Kanten verschieben"
+  },
+  {
     "id": "rename-pages--rename-by-double-click",
     "file": "RenamePages",
     "task": "edit",

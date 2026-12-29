@@ -1,6 +1,11 @@
-import { emBoxAnchor, type LabelTextLayout } from './label-layout.js'
+import {
+  emBoxAnchor,
+  type LabelTextLayout,
+  type DrawnLabelParts
+} from './label-layout.js'
 import type { GraphId } from '@graphspotlight/core'
 import type {
+  GraphBackdrop,
   GraphImageExportOptions,
   RenderEdge,
   RenderLabel,
@@ -73,6 +78,7 @@ export interface GraphSvgExportOptions extends Pick<
   | 'padding'
   | 'backgroundColor'
   | 'layers'
+  | 'backdrop'
   | 'maxDimension'
   | 'maxPixels'
 > {
@@ -210,6 +216,7 @@ export function paintSvgSnapshot<N, E>(input: {
   images: NodeImages
   layers: CanvasLayerRuntime<N, E>
   layerIds: ReadonlySet<string>
+  backdrop: GraphBackdrop | null
   options: GraphSvgExportOptions
   detail: RasterDetail
   rasterize: (
@@ -288,6 +295,7 @@ export function paintSvgSnapshot<N, E>(input: {
     ])
     raster.push(Object.freeze(reference))
   }
+  if (input.backdrop) writer.primitives(input.backdrop.svg(snapshot))
   layer('background')
   for (const edge of input.edges) {
     if (!edge.style.visible || edge.style.opacity <= 0) continue
@@ -598,7 +606,7 @@ export function paintSvgSnapshot<N, E>(input: {
       drawn -= layout.nodeAnchorOffset
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + (drawn ?? line.baseline)) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
+        `<tspan${(style.parts as DrawnLabelParts | undefined)?.svg(line.part!, fontSize) ?? ''} x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + (drawn ?? line.baseline)) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)

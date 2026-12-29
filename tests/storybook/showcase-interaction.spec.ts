@@ -155,6 +155,36 @@ test('a lens follows the mouse and lets clicks through', async ({ page }) => {
   await expect(lens).toHaveCount(0)
 })
 
+test('a grid lies behind the graph and nodes land on it', async ({ page }) => {
+  const surface = await open(page, 'background-grid--place-on-a-grid')
+  const grid = surface.locator('canvas[aria-hidden]').first()
+  const picture = () =>
+    grid.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  await expect(grid).toBeVisible()
+  // The drawing comes later and is positioned as well, so it lies on top.
+  await expect(surface.locator('canvas[data-graphora-renderer]')).toHaveCSS(
+    'position',
+    'relative'
+  )
+  const dots = await picture()
+  await page.getByRole('radio', { name: 'Lines' }).check()
+  await expect.poll(picture).not.toBe(dots)
+  const lines = await picture()
+  await page.getByRole('radio', { name: '40 cm' }).check()
+  await expect.poll(picture).not.toBe(lines)
+  const { x, y, width, height } = (await surface.boundingBox())!
+  const before = await picture()
+  await page.mouse.move(x + width / 2, y + height - 20)
+  await page.mouse.wheel(0, 200)
+  await expect.poll(picture).not.toBe(before)
+
+  await page.getByRole('button', { name: 'Create a picture' }).click()
+  const image = page.getByRole('img', { name: 'Picture of the garden' })
+  await expect(image).toBeVisible()
+  await page.getByRole('radio', { name: 'No grid' }).check()
+  await expect(grid).toHaveCount(0)
+})
+
 test('arrow keys walk to the closest god', async ({ page }) => {
   const surface = await open(page, 'arrow-keys--move-between-nodes')
   await expect(status(page)).toHaveText('Zeus stands for the sky.')

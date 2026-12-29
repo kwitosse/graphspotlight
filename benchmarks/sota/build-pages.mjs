@@ -9,6 +9,8 @@ import * as esbuild from 'esbuild'
 const here = fileURLToPath(new URL('.', import.meta.url))
 const packages = path.resolve(here, '../../packages')
 
+const reactAt = (name) => path.resolve(here, '../../node_modules', name)
+
 /** Finds the built packages of a checkout. */
 export const workspacePackages = (packages) => ({
   name: 'workspace-packages',
@@ -38,12 +40,15 @@ export async function buildPages(outdir) {
     format: 'esm',
     minify: true,
     target: 'es2022',
+    loader: { '.css': 'text' },
     define: {
       'process.env.NODE_ENV': '"production"',
       __VUE_OPTIONS_API__: 'false',
       __VUE_PROD_DEVTOOLS__: 'false',
       __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false'
     },
+    // React Flow brings its own copy, and two of them do not work together.
+    alias: { react: reactAt('react'), 'react-dom': reactAt('react-dom') },
     plugins: [workspacePackages(packages)],
     logLevel: 'error'
   })

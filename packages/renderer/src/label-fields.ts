@@ -1,5 +1,5 @@
 import type { RenderLabel, RenderNode } from './contract.js'
-import { labelStyleBox } from './label-layout.js'
+import { labelStyleBox, type DrawnLabelParts } from './label-layout.js'
 import { isOutside } from './outside-labels.js'
 import { nodeLabelSize } from './label-order.js'
 import { SIZE_FIELD } from './label-scan.js'
@@ -29,8 +29,11 @@ export function readLabelFields(
   values: Float64Array,
   at: number
 ): boolean {
-  const { style, text, position } = label
+  const { style, position } = label
   const { fontSize } = style
+  const parts = style.parts as DrawnLabelParts | undefined
+  const text = parts?.text ?? label.text
+  const largest = parts?.largest ?? 1
   let box: ReturnType<typeof labelStyleBox>
   try {
     box = labelStyleBox(style)
@@ -45,10 +48,12 @@ export function readLabelFields(
     wraps || lines > 1 ? textWidth((style.ellipsis ?? '').slice(0, 1024)) : 0
   const border = style.backgroundStrokeWidth ?? 1
   const width =
-    textWidth(text) + ellipsis + (box.left + box.right + border) / fontSize
+    (textWidth(text) + ellipsis) * largest +
+    (box.left + box.right + border) / fontSize
   const height =
-    GLYPH_HEIGHT +
-    (lines * box.lineHeight + box.top + box.bottom + border) / fontSize
+    GLYPH_HEIGHT * largest +
+    (lines * box.lineHeight * largest + box.top + box.bottom + border) /
+      fontSize
   if (!Number.isFinite(position.x + position.y + width + height)) return false
   values[at] = position.x
   values[at + 1] = position.y

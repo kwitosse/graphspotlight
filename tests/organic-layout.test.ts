@@ -309,3 +309,205 @@ describe('organic layout', () => {
     await expect(running).rejects.toMatchObject({ name: 'AbortError' })
   })
 })
+
+describe('shapes in the organic layout', () => {
+  const graphOf = (
+    edges: readonly (readonly [string, string])[]
+  ): RawGraph<Item> => ({
+    nodes: [...new Set(edges.flat())].map((id) => ({ id })),
+    edges: edges.map(([source, target]) => ({ source, target }))
+  })
+  const star = (hub: string, count: number) =>
+    Array.from({ length: count }, (_, index) => [hub, hub + index] as const)
+  const circle = (name: string, count: number) =>
+    Array.from(
+      { length: count },
+      (_, index) => [name + index, name + ((index + 1) % count)] as const
+    )
+  const spread = (values: readonly number[]) =>
+    Math.max(...values) - Math.min(...values)
+  const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+  /** Angles between neighboring leaves, all the way around. */
+  const steps = (hub: Point, leaves: readonly Point[]) => {
+    const angles = leaves
+      .map(({ x, y }) => Math.atan2(y - hub.y, x - hub.x))
+      .sort((a, b) => a - b)
+    return angles.map((angle, index) =>
+      index === 0
+        ? angle + 2 * Math.PI - angles.at(-1)!
+        : angle - angles[index - 1]!
+    )
+  }
+
+  it('puts the leaves of a hub on an even circle', async () => {
+    const at = await run(graphOf(star('hub', 12)), {})
+    const leaves = Array.from({ length: 12 }, (_, index) => at('hub' + index))
+    expect(
+      spread(leaves.map((leaf) => distance(leaf, at('hub'))))
+    ).toBeLessThan(1e-6)
+    expect(spread(steps(at('hub'), leaves))).toBeLessThan(1e-6)
+  })
+
+  it('leaves room for the other links of a hub', async () => {
+    const at = await run(
+      graphOf([...star('a', 9), ...star('b', 6), ['a', 'b']]),
+      {}
+    )
+    const leaves = Array.from({ length: 9 }, (_, index) => at('a' + index))
+    const all = steps(at('a'), [...leaves, at('b')])
+    // The hubs move apart sideways last, so the angle to the other one can change.
+    expect(Math.min(...all)).toBeGreaterThan(0.3)
+    expect(spread(leaves.map((leaf) => distance(leaf, at('a'))))).toBeLessThan(
+      1e-6
+    )
+  })
+
+  it('makes a ring round, with everything else outside', async () => {
+    const at = await run(
+      graphOf([
+        ...circle('r', 10),
+        ['r2', 'x'],
+        ['x', 'y'],
+        ['r7', 'z'],
+        ...star('r5', 5).map(([hub, leaf]) => [hub, 'leaf ' + leaf] as const)
+      ]),
+      {}
+    )
+    const ring = Array.from({ length: 10 }, (_, index) => at('r' + index))
+    const middle = {
+      x: ring.reduce((sum, { x }) => sum + x / 10, 0),
+      y: ring.reduce((sum, { y }) => sum + y / 10, 0)
+    }
+    const radius = distance(ring[0]!, middle)
+    expect(spread(ring.map((node) => distance(node, middle)))).toBeLessThan(
+      1e-6
+    )
+    for (const id of ['x', 'y', 'z', 'leaf r50', 'leaf r52', 'leaf r54'])
+      expect(distance(at(id), middle)).toBeGreaterThan(radius)
+  })
+
+  it('draws a chain as an even curve', async () => {
+    const at = await run(
+      graphOf([
+        ...circle('a', 3),
+        ...circle('b', 3),
+        ['a0', 'c1'],
+        ['c1', 'c2'],
+        ['c2', 'c3'],
+        ['c3', 'c4'],
+        ['c4', 'b0']
+      ]),
+      {}
+    )
+    const path = ['a0', 'c1', 'c2', 'c3', 'c4', 'b0'].map(at)
+    const lengths = path
+      .slice(1)
+      .map((point, index) => distance(point, path[index]!))
+    expect(spread(lengths)).toBeLessThan(0.01)
+    // It turns by the same angle at every node.
+    const turns = path.slice(2).map((point, index) => {
+      const [a, b] = [path[index]!, path[index + 1]!]
+      return Math.sin(
+        Math.atan2(point.y - b.y, point.x - b.x) -
+          Math.atan2(b.y - a.y, b.x - a.x)
+      )
+    })
+    expect(spread(turns)).toBeLessThan(0.01)
+  })
+
+  it('sorts the leaves by a value', async () => {
+    const kinds = ['b', 'a', 'c', 'a', 'b', 'c', 'a', 'b', 'c', 'b']
+    const graph: RawGraph<Item> = {
+      nodes: [
+        { id: 'hub' },
+        ...kinds.map((kind, index) => ({ id: 'hub' + index, data: { kind } }))
+      ],
+      edges: star('hub', kinds.length).map(([source, target]) => ({
+        source,
+        target
+      }))
+    }
+    for (const options of [
+      { leafOrder: 'kind' },
+      { together: 'kind' }
+    ] as const) {
+      const at = await run(graph, options)
+      // Clockwise from the top.
+      const order = kinds
+        .map((kind, index) => {
+          const { x, y } = at('hub' + index)
+          const angle = Math.atan2(x - at('hub').x, at('hub').y - y)
+          return { kind, turn: angle < -1e-6 ? angle + 2 * Math.PI : angle }
+        })
+        .sort((a, b) => a.turn - b.turn)
+      expect(order.map(({ kind }) => kind).join('')).toBe('aaabbbbccc')
+    }
+  })
+
+  it('changes nothing without a shape, or when it is off', async () => {
+    const grid: [string, string][] = []
+    for (let row = 0; row < 5; row++)
+      for (let column = 0; column < 5; column++) {
+        if (column < 4) grid.push([`${row} ${column}`, `${row} ${column + 1}`])
+        if (row < 4) grid.push([`${row} ${column}`, `${row + 1} ${column}`])
+      }
+    const positions = async (
+      edges: readonly (readonly [string, string])[],
+      options: OrganicLayoutOptions<Item>
+    ) =>
+      (await createOrganicLayout<Item>(options).run(snapshotOf(graphOf(edges))))
+        .positions
+    expect(await positions(grid, {})).toEqual(
+      await positions(grid, { shapes: false })
+    )
+    const hub = star('hub', 7)
+    expect(await positions(hub, { shapes: ['rings', 'chains'] })).toEqual(
+      await positions(hub, { shapes: false })
+    )
+    expect(await positions(hub, { shapes: ['stars'] })).not.toEqual(
+      await positions(hub, { shapes: false })
+    )
+    expect(() =>
+      createOrganicLayout({ shapes: ['star'] as unknown as ['stars'] })
+    ).toThrow('shapes must be one of: stars, chains, rings')
+  })
+
+  it('keeps cards apart and rules true around shapes', async () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const next = random(seed * 11)
+      const count = 20 + Math.floor(next() * 60)
+      const edges: [string, string][] = []
+      // Few nodes get most links, so that there are hubs, chains and rings.
+      for (let node = 1; node < count; node++)
+        edges.push([`${Math.floor(next() ** 2.5 * node)}`, `${node}`])
+      for (let link = 0; link < seed % 6; link++)
+        edges.push([
+          `${Math.floor(next() * count)}`,
+          `${Math.floor(next() * count)}`
+        ])
+      const snapshot = snapshotOf(graphOf(edges))
+      const geometry = measure(snapshot, seed)
+      const rows = seed % 2 === 0 ? [['0', '1', '2', '3']] : []
+      const result = await createOrganicLayout<Item>({ rows, nodeGap: 12 }).run(
+        snapshot,
+        { geometry }
+      )
+      expect(leastGap(result, geometry)).toBeGreaterThan(11.99)
+      const at = pointsOf(result)
+      for (const id of rows.flat()) expect(at(id).y).toBeCloseTo(at('0').y, 6)
+    }
+  })
+
+  it('handles a graph without links, and only one chain or ring', async () => {
+    for (const graph of [
+      { nodes: [{ id: 1 }, { id: 2 }], edges: [] },
+      graphOf(circle('r', 5)),
+      graphOf(circle('r', 9).slice(1)),
+      graphOf([...circle('r', 5), ...star('r0', 40)])
+    ])
+      for (const { position } of (
+        await createOrganicLayout<Item>().run(snapshotOf(graph))
+      ).positions)
+        expect(Number.isFinite(position.x + position.y)).toBe(true)
+  })
+})

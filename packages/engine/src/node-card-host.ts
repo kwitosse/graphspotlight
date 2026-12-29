@@ -25,8 +25,6 @@ export interface NodeCardHost<NodeData = unknown> {
   attachLayer(layer: HTMLElement): () => void
   /** Places and measures the element of a card until the returned function runs. */
   attachCard(key: string, element: HTMLElement): () => void
-  /** Call it before a layout of a new graph. */
-  keepSizes(): void
   updateRows(props: RowProps): void
   /** The graph was clicked. Null when it was not a node. */
   click(nodeId: GraphId | null): void
@@ -109,7 +107,6 @@ export function createNodeCardHost<NodeData = unknown>(
 
   return {
     cards: () => contents,
-    keepSizes: store.keepSizes,
     updateRows: store.updateRows,
     click: store.click,
     nodesSelected: (ids) => store.currentRows()?.nodesSelected(ids),

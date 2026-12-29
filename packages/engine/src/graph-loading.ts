@@ -1,10 +1,15 @@
 import { prefersReducedMotion } from './animation.js'
+import { placeAfterFailure } from './binding-props.js'
+import { cancelLayoutRun } from './engine-layout.js'
 import type { GraphEngine } from './graph-engine.js'
+import { drawingsIn } from './initial-layout.js'
 import { create, keepAttributes } from './graph-items.js'
 
 export interface GraphLoadingTexts {
   /** Defaults to `Arranging the graph`. */
   readonly loading?: string
+  /** On the button of `cancelAfterMs`. Defaults to `Use a faster layout`. */
+  readonly cancel?: string
 }
 
 export interface GraphLoadingOptions {
@@ -13,6 +18,14 @@ export interface GraphLoadingOptions {
    * quick. Defaults to 300.
    */
   readonly delayMs?: number
+  /**
+   * Offers a way out when your layout takes longer than this many milliseconds:
+   * a button that stops it and lets the automatic layout place the nodes, which
+   * takes a few seconds for 100,000. There is no button without this option, and
+   * none while the automatic layout itself runs. A layout that blocks the page
+   * also blocks the button.
+   */
+  readonly cancelAfterMs?: number
   /** Translate the text. */
   readonly labels?: GraphLoadingTexts
 }
@@ -45,6 +58,9 @@ export function attachGraphLoading<NodeData, EdgeData>(
   let parts: readonly HTMLElement[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
   let check: ReturnType<typeof setTimeout> | undefined
+  let cancelTimer: ReturnType<typeof setTimeout> | undefined
+  let button: HTMLButtonElement | undefined
+  let hidden: readonly HTMLElement[] = []
 
   const isWaiting = (): boolean =>
     active &&
@@ -82,7 +98,58 @@ export function attachGraphLoading<NodeData, EdgeData>(
       })
   }
 
+  /** Whether a layout of the app runs, and not the automatic one. */
+  const canCancel = (): boolean =>
+    isWaiting() &&
+    runtime.concealment === null &&
+    options.cancelAfterMs !== undefined
+
+  function showButton(): void {
+    cancelTimer = undefined
+    if (!canCancel()) return
+    button = create(
+      document,
+      'button',
+      'pointer-events:auto;cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:6px;padding:4px 10px;min-height:28px;',
+      cancelTextOf(options)
+    )
+    button.type = 'button'
+    button.addEventListener('click', () => {
+      for (const run of [...runtime.activeLayoutRuns.values()])
+        cancelLayoutRun(runtime, run, 'cancelled')
+      placeAfterFailure(engine)
+    })
+    element.style.visibility = 'visible'
+    element.append(button)
+  }
+
+  function refreshButton(): void {
+    if (canCancel()) {
+      if (!button) cancelTimer ??= setTimeout(showButton, options.cancelAfterMs)
+      return
+    }
+    clearTimeout(cancelTimer)
+    cancelTimer = undefined
+    button?.remove()
+    button = undefined
+  }
+
+  /** Until your layout is done, all nodes lie on one point. */
+  function refreshDrawing(): void {
+    const hides = isWaiting() && runtime.concealment === null
+    if (hides === hidden.length > 0) return
+    if (!hides) {
+      for (const drawing of hidden) drawing.style.visibility = ''
+      hidden = []
+      return
+    }
+    hidden = drawingsIn(runtime.mountOwner?.container)
+    for (const drawing of hidden) drawing.style.visibility = 'hidden'
+  }
+
   function refresh(): void {
+    refreshButton()
+    refreshDrawing()
     if (isWaiting()) {
       if (element.style.visibility === 'hidden')
         timer ??= setTimeout(show, options.delayMs ?? 300)
@@ -124,6 +191,9 @@ export function attachGraphLoading<NodeData, EdgeData>(
         const [, text] = parts
         if (text && text.textContent !== textOf(next))
           text.textContent = textOf(next)
+        if (button && button.textContent !== cancelTextOf(next))
+          button.textContent = cancelTextOf(next)
+        refreshButton()
       }
     }
   )
@@ -131,3 +201,6 @@ export function attachGraphLoading<NodeData, EdgeData>(
 
 const textOf = ({ labels }: GraphLoadingOptions): string =>
   labels?.loading ?? 'Arranging the graph'
+
+const cancelTextOf = ({ labels }: GraphLoadingOptions): string =>
+  labels?.cancel ?? 'Use a faster layout'

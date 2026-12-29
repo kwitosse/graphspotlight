@@ -12,6 +12,7 @@ import type {
   GraphLayout,
   LayoutCapabilities,
   LayoutEdgeRoute,
+  LayoutGroup,
   LayoutInput,
   LayoutNodeGeometry,
   LayoutResult,
@@ -102,8 +103,10 @@ export interface Draft<N, E> {
   readonly nodes: readonly GraphNode<N>[]
   /** All edges between two different nodes. */
   readonly links: readonly Link<E>[]
-  /** Sizes and paddings, for layouts that line up the nodes without padding. */
+  /** The measured size and padding of each node. */
   readonly boxes: readonly LayoutNodeGeometry[]
+  /** The open groups. Empty for layouts without `groups`. */
+  readonly groups: readonly LayoutGroup[]
   /** All edges that lead from a node back to itself. */
   readonly loops: readonly Link<E>[]
   /** Sizes with padding. */
@@ -139,6 +142,8 @@ interface ArrangementSettings {
   readonly options: ArrangementOptions
   /** True for layouts that bend edges. */
   readonly routes?: boolean
+  /** True for layouts that keep open groups apart. */
+  readonly groups?: boolean
   /** Keeps the coordinates that `place` wrote instead of centering them. */
   readonly keepsOrigin?: boolean
   /** Calls `place` for a graph without nodes too, for areas that stay visible. */
@@ -146,7 +151,7 @@ interface ArrangementSettings {
 }
 
 function prepare<N, E>(
-  { name, routes }: ArrangementSettings,
+  { name, routes, groups }: ArrangementSettings,
   snapshot: LayoutInput<N, E>,
   context: LayoutRunContext | undefined
 ) {
@@ -190,6 +195,7 @@ function prepare<N, E>(
     nodes,
     links,
     boxes,
+    groups: (groups && context?.groups) || [],
     loops,
     width: Float64Array.from(
       boxes,
@@ -340,7 +346,7 @@ function finish<N, E>(
 }
 
 function describe(settings: ArrangementSettings) {
-  const { name, options, routes } = settings
+  const { name, options, routes, groups } = settings
   gap(options.nodeGap ?? 0, 'nodeGap')
   if (options.center && !Number.isFinite(options.center.x + options.center.y))
     throw new RangeError('center needs finite numbers.')
@@ -359,6 +365,7 @@ function describe(settings: ArrangementSettings) {
       nodeGeometry: 'optional',
       edgeRoutes: routes === true,
       ...(routes ? { edgeRoutesByDefault: true } : {}),
+      ...(groups ? { groups: true, measuresNodes: true } : {}),
       labelPlacements: false
     }) satisfies LayoutCapabilities as LayoutCapabilities
   }
@@ -392,7 +399,10 @@ export function arrangement<N, E>(
 /** The same for a function that takes long and yields often. */
 export function steppedArrangement<N, E>(
   given: ArrangementSettings,
-  place: (draft: Draft<N, E>) => Generator<void, void>
+  place: (
+    draft: Draft<N, E>,
+    signal?: AbortSignal
+  ) => Generator<void, void> | AsyncGenerator<void, void>
 ): SteppedLayout<N, E> {
   const { settings, capabilities, ...shared } = describe(given)
   return Object.freeze({
@@ -401,9 +411,11 @@ export function steppedArrangement<N, E>(
     async run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext) {
       const work = prepare(settings, snapshot, context)
       if (work.draft.nodes.length > 0) {
-        const steps = place(work.draft)
+        const steps = place(work.draft, context?.signal)
         let turn = performance.now()
-        while (!steps.next().done) {
+        for (;;) {
+          const step = steps.next()
+          if ((step instanceof Promise ? await step : step).done) break
           if (performance.now() - turn < TURN_MS) continue
           await new Promise<void>((resolve) => setTimeout(resolve, 0))
           if (context?.signal?.aborted)
@@ -476,7 +488,7 @@ export function sortedBy<N>(
 }
 
 /** Numbers before texts, and missing values last. */
-function compareValues(a: unknown, b: unknown): number {
+export function compareValues(a: unknown, b: unknown): number {
   const missing = Number(a == null) - Number(b == null)
   if (missing !== 0 || a == null) return missing
   if (typeof a === 'number' && typeof b === 'number') return a - b

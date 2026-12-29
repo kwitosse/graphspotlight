@@ -197,11 +197,13 @@ export {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphGridComponent,
   GraphNeighborhoodComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
-  GraphStylePickerComponent
+  GraphStylePickerComponent,
+  GraphTableComponent
 } from './explore.js'
 export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
 export type {
@@ -227,7 +229,11 @@ export type {
   GraphPopoverSide,
   GraphStyleChoice,
   GraphStyleField,
-  GraphSummary
+  GraphSummary,
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,
@@ -1324,7 +1330,6 @@ export class GraphComponent {
           this.rearrange = false
         }
         this.appliedGraph = graph
-        this.cardHost.keepSizes()
         if (this.updatePresentation(engine)) needsLayout = true
         this.structure.takeCollapseChange()
         this.collapse = undefined

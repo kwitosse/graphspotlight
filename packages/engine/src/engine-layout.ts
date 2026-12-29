@@ -15,7 +15,8 @@ import { getSourceNodeSize } from '@graphspotlight/core'
 import {
   hasRoomFor,
   reportLayoutFit,
-  validateFitOptions
+  validateFitOptions,
+  visibleSize
 } from './engine-camera.js'
 import { fitBounds, fontVersion } from '@graphspotlight/renderer/internal'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
@@ -364,6 +365,7 @@ export async function executeLayout<NodeData, EdgeData>(
     ? runtime.arrangedTogether.pictureBefore(layout.name, snapshot.nodes)
     : undefined
   const fixedNodes = pinnedPlaces(runtime, snapshot)
+  const viewSize = part ? undefined : visibleSize(runtime)
   const context: LayoutRunContext = Object.freeze({
     ...(geometry === undefined || geometry === null ? {} : { geometry }),
     ...(groups && { groups }),
@@ -371,6 +373,7 @@ export async function executeLayout<NodeData, EdgeData>(
     ...(previousPositions && { previousPositions }),
     ...(closedGroups && { closedGroups }),
     ...(fixedNodes && { fixedNodes }),
+    ...(viewSize && { viewSize }),
     output: Object.freeze(output),
     ...(abortController && { signal: abortController.signal })
   })

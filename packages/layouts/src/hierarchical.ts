@@ -30,6 +30,7 @@ import {
   type BoxDetails,
   type GroupDirections
 } from './hierarchical-directions.js'
+import { withDiagonals } from './hierarchical-diagonals.js'
 import {
   createGroupTree,
   separateGroups,
@@ -43,13 +44,29 @@ import {
   foldLeaves,
   foldPrevious
 } from './hierarchical-leaves.js'
-import { orderRanks } from './hierarchical-order.js'
+import { guessPlaces, orderRanks } from './hierarchical-order.js'
 import {
   routeOrthogonalEdges,
   type OrthogonalRoutes
 } from './hierarchical-orthogonal.js'
 import { groupFrames } from './hierarchical-groups.js'
-import { packParts, type PackablePart } from './hierarchical-packing.js'
+import { packParts } from './hierarchical-packing.js'
+import {
+  placeAroundPins,
+  planPins,
+  type PinnedPlace,
+  type PinPlacement
+} from './hierarchical-pins.js'
+import {
+  arrangeHeld,
+  findPins,
+  moveToPins,
+  moveWithPins,
+  type ArrangedPart,
+  type Part,
+  type PinnedNodes,
+  type PinnedPart
+} from './hierarchical-held.js'
 import {
   edgesLeadingBack,
   placeLikeBefore,
@@ -70,6 +87,12 @@ import {
   type HierarchicalRuleOptions,
   type NodeRules
 } from './hierarchical-rules.js'
+import {
+  groupEdges,
+  normalizeSharedLines,
+  type LineGroups,
+  type SharedLines
+} from './shared-lines.js'
 import { isDue, runAtOnce, runInSlices, type Work } from './slices.js'
 
 export const DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION = 'TB'
@@ -104,8 +127,10 @@ const DIRECTIONS: readonly string[] = ['TB', 'BT', 'LR', 'RL']
 /**
  * `'direct'` draws a straight line where no node is in the way. `'orthogonal'`
  * draws right angles only, and edges from or to one node share a line.
+ * `'octilinear'` does the same, with lines at 45 degrees instead of corners.
  */
-export type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal'
+export type HierarchicalLayoutEdgeRouting =
+  'direct' | 'orthogonal' | 'octilinear'
 
 export interface HierarchicalLayoutOptions {
   readonly direction?: HierarchicalLayoutDirection
@@ -120,8 +145,16 @@ export interface HierarchicalLayoutOptions {
   readonly rankSpacing?: number
   readonly nodeSpacing?: number
   readonly edgeSpacing?: number
-  /** Default `'direct'`. */
+  /** Default `'direct'`, and `'orthogonal'` with `sharedLines`. */
   readonly edgeRouting?: HierarchicalLayoutEdgeRouting
+  /**
+   * Leads edges along one line as early as possible where they end at the same
+   * node (`'target'`), or as long as possible where they start (`'source'`).
+   * Lists of edges give a node several lines, for example one per kind of edge.
+   * Each edge still has a part of its own. Of parallel edges, only the first one
+   * joins the line. Needs right angles.
+   */
+  readonly sharedLines?: SharedLines
   /**
    * Arranges parts of the graph that no edge connects in rows, so that the
    * picture fits a screen. `false` places all of them side by side. Default
@@ -191,6 +224,7 @@ export interface ResolvedHierarchicalLayoutOptions {
   readonly nodeSpacing: number
   readonly edgeSpacing: number
   readonly edgeRouting: HierarchicalLayoutEdgeRouting
+  readonly sharedLines?: SharedLines
   readonly packComponents: boolean
   readonly keepOrder: boolean
   readonly center: Point
@@ -228,7 +262,7 @@ export class HierarchicalLayout<
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
   ): LayoutResult {
-    return runAtOnce(this.work(snapshot, context))
+    return runAtOnce(this.around(snapshot, context))
   }
 
   /**
@@ -243,10 +277,42 @@ export class HierarchicalLayout<
     if (this.run !== HierarchicalLayout.prototype.run)
       return this.run(snapshot, context)
     return runInSlices(
-      this.work(snapshot, context),
+      this.around(snapshot, context),
       context?.signal,
       'The hierarchical layout was cancelled.'
     )
+  }
+
+  /** Arranges the graph around the pinned nodes, if there are any. */
+  private *around(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): Work<LayoutResult> {
+    const usual = yield* this.work(snapshot, context)
+    const pins = findPins(snapshot, context?.fixedNodes ?? [])
+    if (pins.size === 0) return usual
+    // The picture as it is may already fit, at least at another place.
+    const moved = moveToPins(usual, pins)
+    // The engine moves open groups to their pinned nodes.
+    if (moved || context?.groups?.length) return moved ?? usual
+    const { maxLayersPerRow } = this.options
+    const layout =
+      maxLayersPerRow === undefined
+        ? this
+        : new HierarchicalLayout({
+            ...this.options,
+            maxLayersPerRow: undefined
+          })
+    const guide =
+      layout === this ? usual : yield* layout.work(snapshot, context)
+    return yield* layout.place(snapshot, context, undefined, {
+      places: pins,
+      guide: readPreviousPicture(
+        guide.positions,
+        snapshot.nodes,
+        this.options.direction
+      )!
+    })
   }
 
   private *work(
@@ -293,7 +359,8 @@ export class HierarchicalLayout<
   private *place(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext,
-    details?: BoxDetails
+    details?: BoxDetails,
+    pinned?: PinnedNodes
   ): Work<LayoutResult> {
     const geometrySnapshot =
       context?.geometry === undefined
@@ -362,33 +429,49 @@ export class HierarchicalLayout<
       : undefined
 
     const rules = resolveRules(this.options, snapshot.nodes)
+    const lines = groupEdges(snapshot.edges, this.options.sharedLines)
 
     // Edges only connect nodes of one part, so each part gets its own picture.
     const parts =
       groups === undefined && this.options.packComponents
         ? connectedParts(snapshot, rules?.together)
         : [snapshot]
+    const arrange = (part: Part, pins?: PinnedPart) =>
+      this.arrange(
+        part,
+        boxes,
+        labels.edges,
+        spreadsFans ? labels.nameHeights : undefined,
+        groups,
+        previous,
+        rules,
+        lines,
+        geometrySnapshot === undefined,
+        routeRequest !== 'ignore',
+        details,
+        pins
+      )
+    const isHeld = ({ nodes }: Part) =>
+      pinned !== undefined && nodes.some(({ key }) => pinned.places.has(key))
     const arranged: ArrangedPart[] = []
     for (const part of parts) {
       if (isDue()) yield
-      arranged.push(
-        yield* this.arrange(
-          part,
-          boxes,
-          labels.edges,
-          spreadsFans ? labels.nameHeights : undefined,
-          groups,
-          previous,
-          rules,
-          geometrySnapshot === undefined,
-          routeRequest !== 'ignore',
-          details
-        )
-      )
+      if (!isHeld(part)) arranged.push((yield* arrange(part))!)
     }
     if (isDue()) yield
     const partGap = (this.options.nodeSpacing + this.options.rankSpacing) / 2
-    if (previous !== undefined) placeLikeBefore(arranged, previous, partGap)
+    if (pinned !== undefined) {
+      const held = yield* arrangeHeld(
+        parts.filter(isHeld),
+        { ...pinned, labels },
+        arrange,
+        partGap / 4,
+        horizontal ? 'y' : 'x'
+      )
+      arranged.push(...held)
+      placeLikeBefore(arranged, previous ?? moveWithPins(pinned), partGap, held)
+    } else if (previous !== undefined)
+      placeLikeBefore(arranged, previous, partGap)
     else if (arranged.length > 1) packParts(arranged, partGap)
     const centers = new Map<string, Point>()
     const routes = new Map<string, readonly Point[]>()
@@ -423,14 +506,13 @@ export class HierarchicalLayout<
     }
 
     // A picture that follows another one stays where that one was.
-    const offsetX =
-      previous === undefined
-        ? this.options.center.x - (dagreBounds.minX + dagreBounds.maxX) / 2
-        : 0
-    const offsetY =
-      previous === undefined
-        ? this.options.center.y - (dagreBounds.minY + dagreBounds.maxY) / 2
-        : 0
+    const isPlaced = previous !== undefined || pinned !== undefined
+    const offsetX = !isPlaced
+      ? this.options.center.x - (dagreBounds.minX + dagreBounds.maxX) / 2
+      : 0
+    const offsetY = !isPlaced
+      ? this.options.center.y - (dagreBounds.minY + dagreBounds.maxY) / 2
+      : 0
     const positions = snapshot.nodes.map(({ id, key }): LayoutNodePosition => {
       const { x, y } = centers.get(key)!
       return { id, key, position: { x: x + offsetX, y: y + offsetY } }
@@ -484,16 +566,22 @@ export class HierarchicalLayout<
     allGroups: GroupBranch | undefined,
     allPrevious: PreviousPicture | undefined,
     rules: NodeRules | undefined,
+    lines: ReadonlyMap<string, LineGroups>,
     isUnmeasured: boolean,
     wantsRoutes: boolean,
-    details: BoxDetails | undefined
-  ): Work<ArrangedPart> {
+    details: BoxDetails | undefined,
+    pinned: PinnedPart | undefined
+  ): Work<ArrangedPart | undefined> {
     const { direction, rankSpacing, nodeSpacing, edgeSpacing } = this.options
     const { maxLeavesPerLayer, maxLayersPerRow } = this.options
     const horizontal = direction === 'LR' || direction === 'RL'
     const forward = direction === 'LR' || direction === 'TB' ? 1 : -1
 
-    const bound = new Set(rules?.together.flat())
+    const pins = pinned?.places
+    const bound = new Set([
+      ...(rules?.together.flat() ?? []),
+      ...(pins?.keys() ?? [])
+    ])
     const blocks =
       maxLeavesPerLayer === undefined
         ? []
@@ -543,15 +631,86 @@ export class HierarchicalLayout<
       last: inPart(rules.last)
     }
     // The places in rows do not tell which way a cycle ran.
+    const guide =
+      hasBlocks && pinned ? foldPrevious(pinned.guide, blocks) : pinned?.guide
+    // The usual layers come back with the usual cycles.
     const cycles =
-      maxLayersPerRow === undefined || groups !== undefined
+      (pinned?.keepsLayers ? undefined : guide) ??
+      (maxLayersPerRow === undefined || groups !== undefined
         ? previous
-        : undefined
+        : undefined)
     const directed = rules && directEdges(nodes, edges, rules, cycles)
-    const leadsBack =
+    let leadsBack: ReadonlySet<(typeof edges)[number]> | undefined =
       directed?.back ?? (cycles && edgesLeadingBack(nodes, edges, cycles))
-    const isLevel = (edge: (typeof edges)[number]) =>
-      directed?.level.has(edge) ?? false
+    let level = directed?.level
+    const mainSteps = new Set(
+      rules?.mainPath.slice(1).flatMap((targetKey, index) => {
+        const sourceKey = rules.mainPath[index]
+        return [
+          directedPair({ sourceKey, targetKey }),
+          directedPair({ sourceKey: targetKey, targetKey: sourceKey })
+        ]
+      })
+    )
+    /** The middle of the box around a node, by its place in the layers. */
+    const pinPlaces = new Map<string, PinnedPlace>()
+    for (const { key } of pins ? nodes : []) {
+      const pin = pins!.get(key)
+      if (pin === undefined) continue
+      const { aside, down } = boxes.get(key)!
+      const x = pin.x - aside / 2
+      const y = pin.y - down / 2
+      pinPlaces.set(key, {
+        along: (horizontal ? x : y) * forward,
+        across: horizontal ? y : x
+      })
+    }
+    /** Room for the names below the nodes, and a little more. */
+    let leastGap = rankSpacing / 4
+    if (pinned && !horizontal)
+      leastGap += nodes.reduce(
+        (most, { key }) =>
+          Math.max(most, pinned.labels.nameHeights.get(key) ?? 0),
+        0
+      )
+    const plan =
+      pinned && !pinned.keepsLayers
+        ? yield* planPins({
+            keys: nodes.map(({ key }) => key),
+            pins: pinPlaces,
+            lengthOf: (key) => {
+              const { body, padding, width, height } = boxes.get(key)!
+              return horizontal
+                ? Math.max(
+                    width,
+                    body.width + padding.left + padding.right,
+                    (pinned.labels.names.get(key) ?? 0) + NAME_GAP
+                  )
+                : height
+            },
+            labelLength: edges.reduce((most, { key }) => {
+              const size = labels.get(key)
+              return size
+                ? Math.max(most, horizontal ? size.width : size.height)
+                : most
+            }, 0),
+            leastGap,
+            layerGap: rankSpacing,
+            isCareful: pinned.isCareful ?? false,
+            edges,
+            weightOf: (edge) =>
+              mainSteps.has(directedPair(edge)) ? MAIN_PATH_WEIGHT : 1,
+            layerOf: rules?.layerOf ?? ((key) => key),
+            first: rules?.first,
+            last: rules?.last,
+            back: leadsBack ?? new Set<(typeof edges)[number]>()
+          })
+        : undefined
+    if (plan) {
+      leadsBack = plan.back
+      level = plan.level
+    }
+    const isLevel = (edge: (typeof edges)[number]) => level?.has(edge) ?? false
     const graph = new graphlib.Graph({
       multigraph: true
     })
@@ -584,15 +743,6 @@ export class HierarchicalLayout<
         points?: readonly Point[]
       }
     >()
-    const mainSteps = new Set(
-      rules?.mainPath.slice(1).flatMap((targetKey, index) => {
-        const sourceKey = rules.mainPath[index]
-        return [
-          directedPair({ sourceKey, targetKey }),
-          directedPair({ sourceKey: targetKey, targetKey: sourceKey })
-        ]
-      })
-    )
     const fans = countLabeledEdges(edges, labels)
     if (isDue()) yield
     /**
@@ -662,13 +812,24 @@ export class HierarchicalLayout<
       nodes.map(({ key }, index) => [dagreKey(key), index])
     )
     const inputIndex = (key: string) => inputIndexes.get(key)
+    const wished =
+      guide &&
+      wishNear(
+        nodes,
+        edges,
+        guide,
+        pinPlaces,
+        boxes,
+        horizontal ? 'down' : 'aside'
+      )
     const previousPlaces =
-      previous &&
-      new Map(nodes.map(({ key }) => [dagreKey(key), previous.across(key)]))
+      (plan && wished) ??
+      (previous &&
+        new Map(nodes.map(({ key }) => [dagreKey(key), previous.across(key)])))
     const previousPlace =
       previousPlaces && ((key: string) => previousPlaces.get(key))
-    const orderRules = rules && {
-      order: rules.order
+    const orderRules = (rules || level?.size) && {
+      order: (rules?.order ?? [])
         .map((list) => list.flatMap((key) => inPart(key) ?? []))
         .filter((list) => list.length > 1),
       level: edges
@@ -678,17 +839,46 @@ export class HierarchicalLayout<
             [dagreKey(sourceKey), dagreKey(targetKey)] as const
         )
     }
+    let placement: PinPlacement | undefined
     if (nodes.length > 1)
       yield* layoutLayers(graph, {
-        rank: (ranked) => rankInTurns(ranked, rankRules),
+        *rank(ranked) {
+          if (plan)
+            for (const key of ranked.nodes())
+              ranked.node(key).rank = plan.rankOf.get(nodeOf.get(key)!) ?? 0
+          else yield* rankInTurns(ranked, rankRules)
+        },
         order: (ranked) =>
-          orderRanks(ranked, inputIndex, previousPlace, orderRules),
+          orderRanks(
+            ranked,
+            inputIndex,
+            previousPlace,
+            orderRules || undefined,
+            plan && ((key) => pinPlaces.has(nodeOf.get(key)!))
+          ),
+        place:
+          wished &&
+          function* (layers, ways) {
+            placement = yield* placeAroundPins(layers, ways, {
+              pins: new Map(
+                [...pinPlaces].map(([key, pin]) => [dagreKey(key), pin])
+              ),
+              layers: plan?.layers,
+              leastGap,
+              isCareful: pinned!.isCareful ?? false,
+              wished: (key) => wished.get(key)!,
+              layerGap: rankSpacing,
+              nodeGap: nodeSpacing,
+              edgeGap: edgeSpacing,
+              pullsStraight: mainSteps.size > 0
+            })
+          },
         groups: groups && {
           tree: groups,
           apart: nodes.every(({ key }) => !setsLayer(key)),
           nodeKey: (key) => nodeOf.get(key)!,
           previousPlace,
-          order: orderRules?.order
+          order: orderRules ? orderRules.order : undefined
         }
       })
     else {
@@ -697,10 +887,11 @@ export class HierarchicalLayout<
       only.y = only.height / 2
     }
 
+    if (wished && nodes.length > 1 && placement === undefined) return undefined
     if (isDue()) yield
     const mainPath =
       rules?.mainPath.filter((key) => inPart(key) !== undefined) ?? []
-    const isMoved = mainPath.length > 1
+    const isMoved = mainPath.length > 1 && !pinned
     if (isMoved)
       separateGroups(
         groups ?? {
@@ -744,7 +935,10 @@ export class HierarchicalLayout<
         const { aside, down } = boxes.get(key)!
         return [
           key,
-          { x: position.x + aside / 2, y: position.y + down / 2 }
+          pins?.get(key) ?? {
+            x: position.x + aside / 2,
+            y: position.y + down / 2
+          }
         ] as const
       })
     )
@@ -788,6 +982,7 @@ export class HierarchicalLayout<
           targetKey,
           points: pointsOf(edge),
           isMain: mainSteps.has(directedPair(edge)),
+          ...lines.get(key),
           sourcePort: acrossOf(sourceKey, ports?.source),
           targetPort: acrossOf(targetKey, ports?.target)
         }
@@ -806,12 +1001,13 @@ export class HierarchicalLayout<
           }))
         )
       }
-      const isOrthogonal = this.options.edgeRouting === 'orthogonal'
+      const isOrthogonal = this.options.edgeRouting !== 'direct'
       const routeOptions = {
         horizontal,
         rankSpacing,
         edgeSpacing,
         moved: isMoved,
+        fixed: pinned !== undefined,
         frames: groups && groupFrames(groups, rankedBoxes, details?.rooms)
       }
       const route = function* (
@@ -858,6 +1054,17 @@ export class HierarchicalLayout<
           )
         }
       }
+      if (this.options.edgeRouting === 'octilinear')
+        routes = yield* withDiagonals(
+          routes,
+          rankedEdges,
+          rankedBoxes.map(({ key, bodySize }) => ({
+            key,
+            center: centers.get(key)!,
+            size: bodySize
+          })),
+          edgeSpacing
+        )
       // Edges arrive at the top, where a renderer draws its own loops.
       if (!horizontal)
         routes = new Map([
@@ -932,7 +1139,8 @@ export class HierarchicalLayout<
       centers,
       routes,
       box: { x: left, y: top, width: right - left, height: bottom - top },
-      moved: { x: 0, y: 0 }
+      moved: { x: 0, y: 0 },
+      ...(placement && { placement })
     }
   }
 }
@@ -947,11 +1155,38 @@ interface NodeBox {
   readonly down: number
 }
 
-type Part = Pick<LayoutInput, 'nodes' | 'edges'>
-
-interface ArrangedPart extends PackablePart {
-  readonly centers: ReadonlyMap<string, Point>
-  readonly routes: ReadonlyMap<string, readonly Point[]>
+/**
+ * Where every node would like to be across the layers: as far from where it was
+ * without pins as the pinned nodes near it.
+ */
+function wishNear(
+  nodes: readonly { readonly key: string }[],
+  edges: readonly { readonly sourceKey: string; readonly targetKey: string }[],
+  guide: PreviousPicture,
+  pins: ReadonlyMap<string, PinnedPlace>,
+  boxes: ReadonlyMap<string, NodeBox>,
+  side: 'aside' | 'down'
+): ReadonlyMap<string, number> {
+  const moved = guessPlaces(
+    {
+      nodes: () => nodes.map(({ key }) => key),
+      edges: () =>
+        edges.map(({ sourceKey, targetKey }) => ({
+          v: sourceKey,
+          w: targetKey
+        }))
+    } as unknown as graphlib.Graph,
+    (key) => {
+      const pin = pins.get(key)
+      return pin && pin.across + boxes.get(key)![side] / 2 - guide.across(key)!
+    }
+  )
+  return new Map(
+    nodes.map(({ key }) => [
+      dagreKey(key),
+      guide.across(key)! - boxes.get(key)![side] / 2 + (moved.get(key) ?? 0)
+    ])
+  )
 }
 
 function channelKey(blockKey: string, channel: number): string {
@@ -1228,12 +1463,21 @@ function normalizeHierarchicalLayoutOptions(
   }
 
   const groupDirections = normalizeGroupDirections(options.groupDirections)
-  const edgeRouting = options.edgeRouting ?? 'direct'
-  if (edgeRouting !== 'direct' && edgeRouting !== 'orthogonal') {
+  const sharedLines = normalizeSharedLines(
+    options.sharedLines,
+    'Hierarchical layout'
+  )
+  const edgeRouting =
+    options.edgeRouting ?? (sharedLines ? 'orthogonal' : 'direct')
+  if (!['direct', 'orthogonal', 'octilinear'].includes(edgeRouting)) {
     throw new TypeError(
-      'Hierarchical layout edgeRouting must be "direct" or "orthogonal".'
+      'Hierarchical layout edgeRouting must be "direct", "orthogonal" or "octilinear".'
     )
   }
+  if (sharedLines && edgeRouting === 'direct')
+    throw new TypeError(
+      'Hierarchical layout sharedLines needs edgeRouting "orthogonal" or "octilinear".'
+    )
   const packComponents = options.packComponents ?? true
   if (typeof packComponents !== 'boolean') {
     throw new TypeError('Hierarchical layout packComponents must be a boolean.')
@@ -1260,6 +1504,7 @@ function normalizeHierarchicalLayoutOptions(
     nodeSpacing,
     edgeSpacing,
     edgeRouting,
+    ...(sharedLines && { sharedLines }),
     packComponents,
     keepOrder,
     ...rules,

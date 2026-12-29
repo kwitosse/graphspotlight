@@ -141,9 +141,9 @@ export function fitNodeToLabel(
     const { lines, height } = layoutLabelText(
       text,
       fittedLabelStyle(style, fit),
-      (line) => measure(line, style)
+      (line, own = style) => measure(line, own)
     )
-    for (const line of lines) x = Math.max(x, line.width / 2)
+    for (const line of lines) x = Math.max(x, line.width / 2 + Math.abs(line.x))
     y = Math.max(y, height / 2)
   }
   const { padding } = fit

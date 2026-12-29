@@ -20,9 +20,10 @@ function createRandom(seed: number): (limit: number) => number {
   }
 }
 
-function createInput(seed: number) {
+function createInput(seed: number, sizes?: readonly number[]) {
   const random = createRandom(seed)
-  const rows = Array.from({ length: 2 + random(7) }, () => 1 + random(8))
+  const rows =
+    sizes ?? Array.from({ length: 2 + random(7) }, () => 1 + random(8))
   const starts = rows.map((_, at) =>
     rows.slice(0, at).reduce((sum, size) => sum + size, 0)
   )
@@ -119,5 +120,14 @@ describe('tighten', () => {
       expect(lengthOf(input, x), `seed ${String(seed)}`).toBeCloseTo(best, 5)
     }
     expect(compared).toBeGreaterThan(300)
+  })
+
+  it('finds them in a wide picture too, where large parts wait', () => {
+    const { x, ...input } = createInput(7, [3000, 3000])
+    runAtOnce(tighten(input, x))
+    for (const { left, right, distance } of input.gaps)
+      expect(x[right]! - x[left]!).toBeGreaterThan(distance - 1e-6)
+    const length = lengthOf(input, x)
+    expect(length / shortest(input)).toBeLessThan(1.001)
   })
 })

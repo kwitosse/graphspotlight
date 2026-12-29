@@ -194,38 +194,17 @@ const force = {
       return { positions: new Map(nodes.map(({ id, x, y }) => [id, { x, y }])) }
     }
   },
-  async cytoscape(graph) {
-    const { default: cytoscape } = await import('cytoscape')
-    const start = startPositions(graph)
-    return () => {
-      const cy = cytoscape({
-        headless: true,
-        styleEnabled: true,
-        elements: [
-          ...graph.nodes.map(({ id }, index) => ({
-            data: { id },
-            position: { ...start[index] }
-          })),
-          ...graph.edges.map(({ source, target }, index) => ({
-            data: { id: `e${index}`, source, target }
-          }))
-        ],
-        style: [{ selector: 'node', style: { ...graph.size } }]
-      })
-      cy.layout({
-        name: 'cose',
-        animate: false,
-        randomize: false,
-        fit: false
-      }).run()
-      const positions = new Map(
-        cy.nodes().map((node) => [node.id(), { ...node.position() }])
-      )
-      cy.destroy()
-      return { positions }
-    }
+  cytoscape: cytoscape({ name: 'cose', randomize: false }),
+  fcose: cytoscape({ name: 'fcose' }),
+  /** Takes the wanted length of an edge, as `neato` and `sfdp` do. */
+  async 'elk-stress'(graph) {
+    return elkWithoutLayers(graph, {
+      'elk.algorithm': 'stress',
+      'elk.stress.desiredEdgeLength': '160'
+    })
   },
   graphviz: graphviz('neato'),
+  'graphviz-sfdp': graphviz('sfdp'),
   async g6(graph) {
     const { ForceAtlas2Layout } = await import('@antv/layout')
     const start = startPositions(graph)
@@ -248,6 +227,66 @@ const force = {
   }
 }
 
+/** One of the layouts of Cytoscape.js. fCoSE makes its own start. */
+function cytoscape(options) {
+  return async (graph) => {
+    const [{ default: create }, { default: fcose }] = await Promise.all([
+      import('cytoscape'),
+      import('cytoscape-fcose')
+    ])
+    create.use(fcose)
+    const start = startPositions(graph)
+    return () => {
+      const cy = create({
+        headless: true,
+        styleEnabled: true,
+        elements: [
+          ...graph.nodes.map(({ id }, index) => ({
+            data: { id },
+            position: { ...start[index] }
+          })),
+          ...graph.edges.map(({ source, target }, index) => ({
+            data: { id: `e${index}`, source, target }
+          }))
+        ],
+        style: [{ selector: 'node', style: { ...graph.size } }]
+      })
+      cy.layout({ animate: false, fit: false, ...options }).run()
+      const positions = new Map(
+        cy.nodes().map((node) => [node.id(), { ...node.position() }])
+      )
+      cy.destroy()
+      return { positions }
+    }
+  }
+}
+
+/** ELK with straight edges, so only the places of the nodes count. */
+async function elkWithoutLayers(graph, layoutOptions) {
+  const { default: ELK } = await import('elkjs/lib/elk.bundled.js')
+  const elk = new ELK()
+  return async () => {
+    const result = await elk.layout({
+      id: 'root',
+      layoutOptions,
+      children: graph.nodes.map(({ id }) => ({ id, ...graph.size })),
+      edges: graph.edges.map(({ source, target }, index) => ({
+        id: `e${index}`,
+        sources: [source],
+        targets: [target]
+      }))
+    })
+    return {
+      positions: new Map(
+        result.children.map(({ id, x, y }) => [
+          id,
+          { x: x + graph.size.width / 2, y: y + graph.size.height / 2 }
+        ])
+      )
+    }
+  }
+}
+
 /** Graphviz as WebAssembly, with sizes in inches and the y axis turned. */
 function graphviz(engine) {
   return async (graph) => {
@@ -261,7 +300,8 @@ function graphviz(engine) {
         ranksep: 80 / 72,
         splines: engine === 'dot' ? 'polyline' : 'line',
         // The WebAssembly build lacks the triangulation to remove overlaps.
-        ...(engine === 'neato' ? { overlap: true } : {})
+        ...(engine === 'neato' ? { overlap: true } : {}),
+        ...(engine === 'sfdp' ? { overlap: 'prism', K: 160 / 72 } : {})
       },
       nodeAttributes: {
         shape: 'box',
@@ -328,30 +368,11 @@ function graphviz(engine) {
 const tree = {
   graphspotlight: own(() => layouts.createTreeLayout()),
   dagre: layered.dagre,
-  async elk(graph) {
-    const { default: ELK } = await import('elkjs/lib/elk.bundled.js')
-    const elk = new ELK()
-    return async () => {
-      const result = await elk.layout({
-        id: 'root',
-        layoutOptions: { 'elk.algorithm': 'mrtree', 'elk.direction': 'DOWN' },
-        children: graph.nodes.map(({ id }) => ({ id, ...graph.size })),
-        edges: graph.edges.map(({ source, target }, index) => ({
-          id: `e${index}`,
-          sources: [source],
-          targets: [target]
-        }))
-      })
-      return {
-        positions: new Map(
-          result.children.map(({ id, x, y }) => [
-            id,
-            { x: x + graph.size.width / 2, y: y + graph.size.height / 2 }
-          ])
-        )
-      }
-    }
-  }
+  elk: (graph) =>
+    elkWithoutLayers(graph, {
+      'elk.algorithm': 'mrtree',
+      'elk.direction': 'DOWN'
+    })
 }
 
 export const families = { layered, grouped, force, tree }

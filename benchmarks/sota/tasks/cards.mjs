@@ -6,13 +6,16 @@ export const run = (options) => withBrowser('cards', options, work)
 
 const FRAMES = 30
 
-async function work(browser, url, { nodes }) {
+async function work(browser, url, { library, nodes }) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   const errors = []
   page.on('pageerror', ({ message }) => errors.push(message))
   await page.goto(url)
   await page.waitForFunction(() => window.bench)
-  await page.evaluate((count) => window.bench.mount(count), nodes)
+  await page.evaluate(
+    ([name, count]) => window.bench.mount(name, count),
+    [library, nodes]
+  )
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
   const busy = async () => {

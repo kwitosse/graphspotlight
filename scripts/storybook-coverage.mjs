@@ -17,6 +17,38 @@ export function covered({ kind, stories, typeValues, evidence }) {
   )
 }
 
+/**
+ * The published file names the stories of a contract by their place in its list
+ * of stories. The long ids, repeated for every contract, took about 7 MB.
+ */
+export function packCoverage(map) {
+  const places = new Map(map.stories.map(({ id }, place) => [id, place]))
+  return {
+    ...map,
+    contracts: map.contracts.map((row) => ({
+      ...row,
+      stories: row.stories.map((id) => {
+        if (!places.has(id)) throw new Error('Unknown story ' + id)
+        return places.get(id)
+      })
+    }))
+  }
+}
+
+export function unpackCoverage(map) {
+  return {
+    ...map,
+    contracts: map.contracts.map((row) => ({
+      ...row,
+      stories: row.stories.map((place) => {
+        const story = map.stories[place]
+        if (!story) throw new Error('Unknown story ' + place + ' for ' + row.id)
+        return story.id
+      })
+    }))
+  }
+}
+
 export function typeValueErrors(contracts, expected) {
   const errors = []
   for (const row of contracts) {
@@ -263,7 +295,9 @@ async function run() {
   const directory = path.join(root, 'dist/site/storybook')
   const siteOutput = path.dirname(directory)
   const [map, index, revision] = await Promise.all([
-    readFile(path.join(directory, 'coverage.json'), 'utf8').then(JSON.parse),
+    readFile(path.join(directory, 'coverage.json'), 'utf8').then((text) =>
+      unpackCoverage(JSON.parse(text))
+    ),
     readFile(path.join(directory, 'index.json'), 'utf8').then(JSON.parse),
     readFile(path.join(siteOutput, 'revision.txt'), 'utf8').then((value) =>
       value.trim()

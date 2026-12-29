@@ -7,6 +7,7 @@ import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import { resolveMeasuredNodes } from './no-overlap.js'
 import { BoxIndex, validRoute } from './routing-grid.js'
 import type { SeparableRoute } from './routing-lanes.js'
+import { isClearPath } from './routing-slants.js'
 import {
   attemptRoute,
   createRouteJob,
@@ -19,6 +20,7 @@ import {
   routeJobs,
   type RouteJob
 } from './routing-search.js'
+import { groupEdges, normalizeSharedLines } from './shared-lines.js'
 import type {
   GraphLayout,
   LayoutEdgeRoute,
@@ -76,8 +78,16 @@ export class ObstacleRouter<
   private diagnostics: ObstacleRoutingDiagnostics | null = null
 
   constructor(options: ObstacleRouterOptions = {}) {
-    this.options = resolveObstacleRouterOptions(options)
-    this.given = { ...options }
+    const { lines, sharedLines } = options
+    if (![undefined, 'orthogonal', 'curved', 'octilinear'].includes(lines))
+      throw new TypeError('lines must be orthogonal, curved or octilinear.')
+    this.given = {
+      ...options,
+      ...(sharedLines && {
+        sharedLines: normalizeSharedLines(sharedLines, 'Router')
+      })
+    }
+    this.options = resolveObstacleRouterOptions(this.given)
   }
 
   getDiagnostics(): ObstacleRoutingDiagnostics | null {
@@ -156,8 +166,9 @@ export class ObstacleRouter<
       throw new RangeError('Routing coordinate span is not finite.')
     const index = new BoxIndex(boxes)
     const byKey = new Map(boxes.map((box) => [box.key, box]))
+    const lines = groupEdges(snapshot.edges, this.options.sharedLines)
     const edges = snapshot.edges
-      .map((edge) => readRoutedEdge(edge, this.options))
+      .map((edge) => readRoutedEdge(edge, this.options, lines.get(edge.key)))
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
     const fixed = new Map<string, LayoutEdgeRoute>()
     const groups = new Map<string, string[]>()
@@ -203,7 +214,9 @@ export class ObstacleRouter<
           source,
           target,
           edge.sourceSide,
-          edge.targetSide
+          edge.targetSide,
+          edge.sourceGroup,
+          edge.targetGroup
         ])
       })
     }
@@ -224,8 +237,12 @@ export class ObstacleRouter<
         cached.siblings === job.siblings
       )
         await attemptRoute(job, budget, () => {
-          if (!validRoute(cached.route.points, source, target, index, budget))
-            return
+          const { points } = cached.route
+          const fits =
+            (this.options.lines ?? 'orthogonal') === 'orthogonal'
+              ? validRoute
+              : isClearPath
+          if (!fits(points, source, target, index, budget)) return
           job.route = cached.route
           job.status = 'reused'
           placed.push({ ends: edge, points: cached.route.points })

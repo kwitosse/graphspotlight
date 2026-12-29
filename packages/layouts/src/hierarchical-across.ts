@@ -89,13 +89,13 @@ export function* placeAcross<Node extends PlacedNode>(
 }
 
 /** How much an edge resists a bend: at a node, next to one, and in between. */
-const STRAIGHTNESS = [1, 2, 6]
+export const STRAIGHTNESS = [1, 2, 6]
 
 /**
  * The middle of four pictures looks calm, but gets wide in a graph with many
  * edges. The shortest edges replace it where they are at most this long.
  */
-const WORTH_IT = 2 / 3
+export const WORTH_IT = 2 / 3
 
 /** Moves the nodes closer together when that makes the edges much shorter. */
 function* shorten(

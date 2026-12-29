@@ -44,6 +44,7 @@ const ACTIVE_STATES = [
 ] as const
 /** Fields of a label style that change how much room the text needs. */
 const TEXT_FIELDS = [
+  'parts',
   'fontFamily',
   'fontSize',
   'fontWeight',

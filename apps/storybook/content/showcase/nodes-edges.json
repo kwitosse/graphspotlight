@@ -208,6 +208,14 @@
     "search": "edge bundling createEdgeBundlingRenderer setEdgeBundling hairball flights"
   },
   {
+    "id": "book-labels--several-styles",
+    "file": "BookLabels",
+    "task": "visuals",
+    "title": "Mix styles in one label",
+    "description": "A bold title, a quiet second line and a colored number in the same label.",
+    "search": "createLabelParts labelPartAt rich text label bold weight color size link formatted multi-style label parts Beschriftung fett Link"
+  },
+  {
     "id": "pipe-routing--keep-clear",
     "file": "GardenPipes",
     "task": "visuals",
@@ -222,6 +230,14 @@
     "title": "Give each edge its own line",
     "description": "Compare shared lines near a node with a line for each edge.",
     "search": "obstacle routing createObstacleRouter ends separate shared overlap parallel trace edges"
+  },
+  {
+    "id": "pipe-routing--join-lines",
+    "file": "OneLine",
+    "task": "visuals",
+    "title": "Join edges into one line",
+    "description": "Lead edges to the same node along one line, at 45 degrees, or in soft curves around nodes.",
+    "search": "sharedLines shared line edge grouping bus trunk curved octilinear diagonal 45 degrees metro map lines createObstacleRouter spline obstacle Kanten bündeln gemeinsame Linie Kurven"
   },
   {
     "id": "ferry-routes--mark-and-turn-off",

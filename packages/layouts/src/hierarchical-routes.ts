@@ -1,4 +1,5 @@
 import type { Point } from '@graphspotlight/core'
+import type { LineGroups } from './shared-lines.js'
 import { isDue, type Work } from './slices.js'
 
 /** World units between a route and a node, unless the spacing is smaller. */
@@ -41,7 +42,7 @@ export interface RankedBox {
   readonly isGroup?: boolean
 }
 
-export interface RankedEdge {
+export interface RankedEdge extends LineGroups {
   readonly key: string
   readonly sourceKey: string
   readonly targetKey: string
@@ -68,6 +69,8 @@ export interface RankedRouteOptions {
   readonly edgeSpacing: number
   /** The nodes are no longer where Dagre put them, so its points are useless. */
   readonly moved?: boolean
+  /** No node may move to make room for lines, because some are pinned. */
+  readonly fixed?: boolean
 }
 
 /** A point by its position along the rank direction and across it. */

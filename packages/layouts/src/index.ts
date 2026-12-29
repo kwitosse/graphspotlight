@@ -42,6 +42,13 @@ export { createLayoutAbortError, isLayoutAbortError } from './abort-error.js'
 export type { LayoutAbortError, LayoutAbortReason } from './abort-error.js'
 export { createInitialLayout } from './initial.js'
 export type { InitialLayoutOptions } from './initial.js'
+export { createAutoLayout } from './auto.js'
+export type {
+  AutoLayout,
+  AutoLayoutOptions,
+  AutoLayoutReason,
+  AutoLayoutReport
+} from './auto.js'
 export { createTidyLayout } from './tidy.js'
 export type { TidyLayout, TidyLayoutOptions, TidyLayoutReport } from './tidy.js'
 export { createGroupedLayout } from './grouped.js'
@@ -165,7 +172,7 @@ export type {
   ResolvedHierarchicalLayoutOptions
 } from './hierarchical.js'
 export { findLayoutRuleConflicts } from './rule-conflicts.js'
-export type { LayoutRuleConflict } from './rule-conflicts.js'
+export type { LayoutPins, LayoutRuleConflict } from './rule-conflicts.js'
 
 export {
   DEFAULT_MEASURED_NO_OVERLAP_ITERATIONS,
@@ -267,6 +274,7 @@ export type {
   PackedComponent
 } from './component-packing.js'
 
+export type { SharedLine, SharedLines } from './shared-lines.js'
 export { ObstacleRouter, createObstacleRouter } from './obstacle-router.js'
 export { isRightAngledPicture, rerouteEdges } from './reroute.js'
 export { resolveObstacleRouterOptions } from './obstacle-router-options.js'
@@ -404,7 +412,12 @@ export type {
   FishboneLayoutOptions
 } from './arrangements/trees.js'
 export { createOrganicLayout } from './arrangements/organic.js'
-export type { OrganicLayoutOptions } from './arrangements/organic.js'
+export type {
+  OrganicLayoutOptions,
+  OrganicShape
+} from './arrangements/organic.js'
+export { createFamilyTreeLayout } from './arrangements/family-tree.js'
+export type { FamilyTreeLayoutOptions } from './arrangements/family-tree.js'
 export { createOrgChartLayout } from './arrangements/org-chart.js'
 export type {
   OrgChartLayoutOptions,
@@ -418,6 +431,8 @@ export type {
   ClusterLayoutOptions,
   TreemapLayoutOptions
 } from './arrangements/groups.js'
+export { createOrthogonalLayout } from './arrangements/orthogonal.js'
+export type { OrthogonalLayoutOptions } from './arrangements/orthogonal.js'
 export { createSankeyLayout } from './arrangements/flows.js'
 export type {
   FlowArc,

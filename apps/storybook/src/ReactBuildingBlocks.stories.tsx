@@ -51,6 +51,10 @@ import { RiverInWords, RiverWithCaption } from './recipes/describe-graph'
 import describeSource from './recipes/describe-graph?raw'
 import { mountTrails } from './recipes/engine-paths-and-history'
 import enginePathsSource from './recipes/engine-paths-and-history?raw'
+import { DeliveriesInGerman, SuppliersWithTable } from './recipes/graph-table'
+import tableSource from './recipes/graph-table?raw'
+import { mountOrchestra } from './recipes/engine-table'
+import engineTableSource from './recipes/engine-table?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
@@ -63,7 +67,7 @@ import { Orchestra } from './recipes/outside-names'
 import outsideSource from './recipes/outside-names?raw'
 import { Roastery, RoasteryTour } from './recipes/graph-popover'
 import popoverSource from './recipes/graph-popover?raw'
-import { LargeNetwork, OwnIndicator } from './recipes/graph-loading'
+import { LargeNetwork, OwnIndicator, SlowLayout } from './recipes/graph-loading'
 import loadingSource from './recipes/graph-loading?raw'
 import { mountStations } from './recipes/engine-popover'
 import enginePopoverSource from './recipes/engine-popover?raw'
@@ -368,6 +372,70 @@ export const FindPath = {
   )
 }
 
+export const Table = {
+  name: 'Show a table next to the graph',
+  render: () => (
+    <Chrome>
+      <h1>Show a table next to the graph</h1>
+      <p>
+        Select rows or nodes, and the other side follows. A double click on a
+        row moves the graph there. The filter narrows both. The suppliers are
+        invented.
+      </p>
+      <SuppliersWithTable />
+      <h2>In German, with your own columns</h2>
+      <p>
+        Italy is a closed group. Its three suppliers are still in the table, and
+        a double click on one of them opens the group.
+      </p>
+      <DeliveriesInGerman />
+      <Source source={tableSource} />
+    </Chrome>
+  )
+}
+
+export const TableWithoutReact = {
+  name: 'A table without React',
+  render: function TableWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const table = useRef<HTMLDivElement>(null)
+    const orchestra = useRef<ReturnType<typeof mountOrchestra>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountOrchestra(surface.current!, table.current!, setState)
+      orchestra.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>A table without React</h1>
+        <p>
+          Give the engine an empty element. The table fills the element around
+          it.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Orchestra"
+          tabIndex={0}
+          style={{ position: 'relative', height: 320 }}
+        />
+        <div style={{ height: 320, margin: '12px 0' }}>
+          <div ref={table} />
+        </div>
+        <button type="button" onClick={() => orchestra.current?.onlySoloists()}>
+          Only soloists
+        </button>{' '}
+        <button type="button" onClick={() => orchestra.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineTableSource} />
+      </Chrome>
+    )
+  }
+}
+
 export const ExplorationHistory = {
   name: 'Go back while exploring',
   render: () => (
@@ -502,6 +570,12 @@ export const Loading = {
         people that something is happening.
       </p>
       <LargeNetwork />
+      <h2>With a way out of a slow layout</h2>
+      <p>
+        A layout in layers needs longer for 4,000 steps. After a second, a
+        button offers the faster automatic layout.
+      </p>
+      <SlowLayout />
       <h2>With your own content</h2>
       <OwnIndicator />
       <Source source={loadingSource} />
@@ -554,8 +628,9 @@ export const Pins = {
       <h1>Pin nodes and make room for new ones</h1>
       <p>
         Drag a node to pin it. Right-click it to pin or unpin it. A pinned node
-        keeps its place when you arrange the graph again. The bakery is
-        invented.
+        keeps its place when you arrange the graph again, and the others are
+        arranged around it. Drag Eggs to the right of Sponge, and a line below
+        the graph names the contradiction. The bakery is invented.
       </p>
       <Bakery />
       <h2>Make room</h2>

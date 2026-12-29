@@ -104,7 +104,7 @@ Select one node or edge, for example with the
 | A letter               | goes to the next possible end of the edge whose name starts with it |
 | Enter or Space         | confirms. The whole change is one undo step                         |
 | Escape                 | cancels                                                             |
-| Delete or Backspace    | removes the bend                                                    |
+| Delete or Backspace    | removes the bend, or your changes of a right-angled line            |
 
 Only ends that your connection rules allow come up, the closest ones first.
 Going on with Tab keeps the change. A screen reader hears the name of each handle,
@@ -346,6 +346,41 @@ option is set.
 
 <a href="../../storybook/?path=/story/line-up-nodes--line-up-nodes" target="_self">Try the options in Storybook</a>.
 
+### Show a grid behind the graph
+
+`GraphGrid` draws dots or lines behind the graph. They move and scale with the camera.
+When people zoom out, every second dot fades away, so the grid stays calm. Give it the
+same distance as `snapDrag`, and nodes land on what people see:
+
+```tsx
+import { Graph, GraphGrid, type RawGraph } from '@graphspotlight/react'
+
+export function FloorPlan({ graph }: { graph: RawGraph }) {
+  return (
+    <Graph graph={graph} interactive={{ snapDrag: { grid: 40 } }}>
+      <GraphGrid pattern="lines" size={40} />
+    </Graph>
+  )
+}
+```
+
+| Option      | What it does                                       | Default                   |
+| ----------- | -------------------------------------------------- | ------------------------- |
+| `pattern`   | `'dots'` or `'lines'`                              | `'dots'`                  |
+| `size`      | distance in graph units, `20` or `{x,y}`           | `20`                      |
+| `color`     | color of the dots or lines                         | edge color of the theme   |
+| `opacity`   | from 0 to 1                                        | `0.55` dots, `0.22` lines |
+| `thickness` | diameter of a dot or width of a line in CSS pixels | `2` dots, `1` lines       |
+
+It is also in the Vue, Svelte and Angular packages. Without a framework, call
+`attachGraphGrid(engine, options)` once the graph is on the page. The function that it
+returns takes the grid away, and its `update(options)` changes it.
+
+The grid works with the Canvas and the WebGL renderer, but not on maps. Your own renderer
+needs a `setBackdrop` method. Pictures leave the grid out. To
+include it, pass `backdrop: true` to `exportImage`, `exportSvg` or `exportGraphPdf`.
+<a href="../../storybook/?path=/story/background-grid--place-on-a-grid" target="_self">Try it in Storybook</a>.
+
 ### Place a prepared subgraph with a preview
 
 <a href="../../storybook/?path=/story/prepared-subgraph-placement--place-relay-kit" target="_self">Open the relay kit recipe</a>.
@@ -441,6 +476,63 @@ and the Alpha.2 reason is `graph-updated`. Use `DiagramToolsOptions` or
 
 Both apply size and center together as one undo step. A rectangle sized only
 through DOM measurement remains ineligible.
+
+## Right-angled edges
+
+<a href="../../storybook/?path=/story/move-lines--right-angled-lines" target="_self">Try it and copy the code</a>.
+
+With `rightAngles`, edges have only right angles. Select one, and each straight part
+has a bar. Drag it sideways, and the parts beside it get longer or shorter:
+
+```ts
+import { createObstacleRouter } from '@graphspotlight/layouts'
+import {
+  createDiagramTools,
+  createPortAnchorResolver,
+  createPortModel
+} from '@graphspotlight/editing'
+
+const ports = createPortModel({ rightAngles: true })
+const engine = createGraphEngine({
+  renderer,
+  graph,
+  edgeAnchors: createPortAnchorResolver(ports)
+})
+const tools = createDiagramTools({ renderer, container: host, ports, history })
+```
+
+- **When a node moves**, only the parts at its end change. All others stay in their
+  place.
+- **At a node**, the line keeps its place. If you move the part that ends there, a
+  short piece stays between the node and the new corner.
+- **With ports**, the line leaves a node on the side of its port.
+- **Without a mouse**, `createHandleKeys` puts each part in the Tab order. The arrow
+  keys move it.
+- `rightAngles` can also be a function that chooses the edges. All others keep their
+  free bends. Bends that were set freely before are drawn with corners.
+
+The bends are in the `bends` attribute of the edge, so undo and saved graphs contain
+them.
+
+### Who decides: the person or the router
+
+A line that nobody has touched follows the layout or the
+[router](../concepts/obstacle-routing.md). Without a route, it gets one or two
+corners and does not look for nodes in its way. As soon as someone moves a part, the
+line belongs to that person, and no later route replaces it. A double-click on a bar,
+or Delete with the keyboard, gives it back.
+
+Tell the router about these lines, so that it leads the others beside them:
+
+```ts
+const router = createObstacleRouter({
+  fixedBends: (id) => {
+    const edge = engine.store.getEdge(id)
+    const bends = edge ? ports.getEdgeBends(edge) : []
+    return bends.length > 0 ? bends : undefined
+  }
+})
+```
 
 ## Align and distribute selected nodes
 

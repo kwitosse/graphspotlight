@@ -1,7 +1,7 @@
 # @graphspotlight/layouts
 
 Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circle pack, circular,
-grid and constrained DAG layouts, and 23 diagram layouts such as swimlanes, timeline,
+grid and constrained DAG layouts, and 24 diagram layouts such as swimlanes, timeline,
 mind map, treemap, Sankey and chord. They run in the browser and in Node.js.
 
 **Stability:** stable candidate, one of the six core packages. The API can still
@@ -85,13 +85,13 @@ from a `parentId` function. `getDiagnostics().circles` has the radius to draw ea
 node with. `packCircles` returns centers and radii for plain data without a graph.
 See [circles inside circles](../../docs/concepts/structural-layouts.md#circles-inside-circles).
 
-23 more factories draw well-known diagrams: `createColumnsLayout`,
+24 more factories draw well-known diagrams: `createColumnsLayout`,
 `createSwimlaneLayout`, `createLineageLayout`, `createSnakeLayout`,
-`createTimelineLayout`, `createScatterLayout`, `createStressLayout`,
+`createTimelineLayout`, `createScatterLayout`, `createStressLayout`, `createOrthogonalLayout`,
 `createForceAtlasLayout`, `createOrganicLayout`, `createClusterLayout`, `createTreemapLayout`,
 `createHiveLayout`, `createArcLayout`, `createSpiralLayout`,
 `createHoneycombLayout`, `createMindMapLayout`, `createBalloonLayout`,
-`createIndentedLayout`, `createOrgChartLayout`, `createDendrogramLayout`,
+`createIndentedLayout`, `createOrgChartLayout`, `createFamilyTreeLayout`, `createDendrogramLayout`,
 `createFishboneLayout`, `createSankeyLayout` and `createChordLayout`. See
 [diagram layouts](../../docs/concepts/diagram-layouts.md). `createFlowVisuals` from
 `@graphspotlight/engine` draws the bands of the last two.
@@ -270,6 +270,12 @@ route/label updates are rejected. No minimum-area packing guarantee is made.
 The measured-layout example includes **Overlap separate groups** and **Pack separate groups**.
 Run `pnpm component-packing:diagnostic -- --nodes 2000` for a deterministic fixture.
 
+`createAutoLayout()` chooses between the hierarchical layout and
+`createInitialLayout()`. It arranges a graph of up to 100 nodes both ways and takes
+the layers when the edges have a clear direction and no names get lost. `report` says
+what it chose and why. See
+[the guide](../../docs/guides/layouts.md#let-the-graph-choose-between-layers-and-the-usual-picture).
+
 The hierarchical layout places directed dependency graphs and DAGs in layers,
 with the method of Dagre. Nodes move closer together where that makes the edges
 much shorter. Every open group gets a box of its own. A group ends before
@@ -304,7 +310,10 @@ body center correctly relative to the padded rectangle.
 - `rankSpacing`: distance between ranks, default `80`
 - `nodeSpacing`: distance between nodes within a rank, default `50`
 - `edgeSpacing`: distance between edges that pass a layer, default `20`
-- `edgeRouting`: `'direct'` (default) or `'orthogonal'`
+- `edgeRouting`: `'direct'` (default), `'orthogonal'`, or `'octilinear'` for lines
+  at 45 degrees instead of corners
+- `sharedLines`: leads edges with the same `'source'`, the same `'target'`,
+  `'both'`, or lists of edges along one line. Turns on right angles
 - `packComponents`: arranges unconnected parts in rows, default `true`. Has no
   effect in a graph with open groups
 - `center`: world-space center of the returned node positions, default
@@ -346,7 +355,7 @@ Worker requests preserve the optional `LayoutRunContext`, and browser responses
 validate and freeze geometry provenance plus the reserved route/label result
 schema. All boundary values must remain structured-clone-safe plain data.
 
-## Obstacle-aware orthogonal routing
+## Obstacle-aware routing
 
 `createObstacleRouter(options)` / `ObstacleRouter` implements a cancellable,
 measured, route-only layout stage. Set complete geometry and explicitly request
@@ -355,6 +364,9 @@ per-edge success/reuse/fallback and bounded work. `cancel()` aborts active work;
 `dispose()` also releases cached paths. Direct `run` contexts accept an optional
 AbortSignal. See [the concept and example](../../docs/concepts/obstacle-routing.md)
 for defaults, selective rerouting after drag, parallel lanes, loops and limits.
+With `sharedLines`, edges to or from the same node run along one line.
+`lines: 'curved'` leads them in soft curves around the nodes, and
+`lines: 'octilinear'` replaces corners by lines at 45 degrees.
 
 ## Author application-owned layouts
 

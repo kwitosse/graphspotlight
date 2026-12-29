@@ -24,6 +24,7 @@ import {
   GraphHistoryComponent,
   GraphLoadingComponent,
   GraphMinimapComponent,
+  GraphGridComponent,
   GraphNeighborhoodComponent,
   GraphNodeDirective,
   GraphPanelComponent,
@@ -32,6 +33,7 @@ import {
   GraphRowDirective,
   GraphSearchComponent,
   GraphStylePickerComponent,
+  GraphTableComponent,
   GraphTimelineComponent,
   bridgeHiddenNodes,
   type GraphCenterOptions
@@ -520,9 +522,17 @@ class Example {
     around.setInput('others', 'fade')
     around.setInput('fitToView', false)
 
+    const grid = outlet.createComponent(GraphGridComponent)
+    grid.setInput('engine', engine)
+    grid.setInput('pattern', 'dots')
+    grid.setInput('size', { x: 40, y: 20 })
+    grid.setInput('color', '#64748b')
+    grid.setInput('opacity', 0.5)
+    grid.setInput('thickness', 2)
     const loading = outlet.createComponent(GraphLoadingComponent)
     loading.setInput('engine', engine)
     loading.setInput('delayMs', 500)
+    loading.setInput('cancelAfterMs', 5_000)
     loading.setInput('labels', { loading: 'Arranging the services' })
     const note = outlet.createComponent(GraphHiddenNoteComponent)
     note.setInput('engine', engine)
@@ -573,7 +583,21 @@ class Example {
       ({ nodeCount }: { nodeCount: number }) => `${nodeCount} services in words`
     )
 
+    const table = outlet.createComponent(GraphTableComponent)
+    table.setInput('engine', engine)
+    table.setInput('nodeColumns', [
+      { label: 'Service', value: (node: { label?: string }) => node.label }
+    ])
+    table.setInput('edgeColumns', false)
+    table.setInput('defaultItems', 'nodes')
+    table.setInput('defaultSort', { column: 'Service' })
+    table.setInput('zoom', 1.5)
+    table.setInput('openGroups', false)
+    table.setInput('fileName', 'services.csv')
+    table.setInput('labels', { nodes: 'All services' })
+
     const { instance: way } = finder
+    const { instance: rows } = table
     const { instance: past } = history
     const { instance: text } = words
     const { instance: wait } = loading
@@ -584,6 +608,7 @@ class Example {
     const { instance: actions } = menu
     const { instance: focus } = around
     const { instance: undo } = note
+    const { instance: paper } = grid
     const { instance: look } = picker
     field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
     list.hiddenChange.subscribe((hidden) =>
@@ -633,6 +658,8 @@ class Example {
           way.engine() === engine &&
           past.engine() === engine &&
           text.engine() === engine &&
+          paper.engine() === engine &&
+          rows.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -659,7 +686,8 @@ class Example {
         } entry`,
         `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
         focus.nodeId() === null && !focus.fitToView() && 'no focus yet',
-        `${wait.labels()?.loading} after ${wait.delayMs()} ms`,
+        `${paper.pattern()} ${JSON.stringify(paper.size())} apart in ${paper.color()}, ${paper.thickness()} px, ${paper.opacity()} strong`,
+        `${wait.labels()?.loading} after ${wait.delayMs()} ms, with a way out after ${wait.cancelAfterMs()} ms`,
         bubble.nodeId() === null &&
           bubble.edgeId() === null &&
           bubble.header() &&
@@ -677,7 +705,11 @@ class Example {
         !past.keys() &&
           `${past.maxSteps()} steps of ${past.parts()?.join(' and ')}, ${past.defaultState()?.steps.length} stored`,
         !past.back() && !past.forward() && 'nothing to go back to',
-        text.text() && `description at ${text.position()}`
+        text.text() && `description at ${text.position()}`,
+        rows.nodeColumns() &&
+          rows.edgeColumns() === false &&
+          !rows.openGroups() &&
+          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -719,6 +751,7 @@ class Example {
       () => new GraphFilterComponent(),
       () => new GraphDetailsComponent(),
       () => new GraphContextMenuComponent(),
+      () => new GraphGridComponent(),
       () => new GraphNeighborhoodComponent(),
       () => new GraphLoadingComponent(),
       () => new GraphPopoverComponent(),
@@ -727,6 +760,7 @@ class Example {
       () => new GraphPathFinderComponent(),
       () => new GraphHistoryComponent(),
       () => new GraphDescriptionComponent(),
+      () => new GraphTableComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
     ])
@@ -756,6 +790,8 @@ class Example {
       'ɵfac' in GraphDetailsComponent && GraphDetailsComponent.ɵfac,
       'ɵcmp' in GraphContextMenuComponent && GraphContextMenuComponent.ɵcmp,
       'ɵfac' in GraphContextMenuComponent && GraphContextMenuComponent.ɵfac,
+      'ɵcmp' in GraphGridComponent && GraphGridComponent.ɵcmp,
+      'ɵfac' in GraphGridComponent && GraphGridComponent.ɵfac,
       'ɵcmp' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵcmp,
       'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac,
       'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,
@@ -772,6 +808,8 @@ class Example {
       'ɵfac' in GraphHistoryComponent && GraphHistoryComponent.ɵfac,
       'ɵcmp' in GraphDescriptionComponent && GraphDescriptionComponent.ɵcmp,
       'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac,
+      'ɵcmp' in GraphTableComponent && GraphTableComponent.ɵcmp,
+      'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,

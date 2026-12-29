@@ -18,6 +18,7 @@ import {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphGridComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
@@ -25,6 +26,7 @@ import {
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
+  GraphTableComponent,
   GraphTimelineComponent,
   injectGraphEngine,
   type GraphContextMenuEvent,
@@ -278,6 +280,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
     GraphLoadingComponent,
+    GraphGridComponent,
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
     GraphPanelComponent,
@@ -285,6 +288,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphPopoverComponent,
     GraphSearchComponent,
     GraphStylePickerComponent,
+    GraphTableComponent,
     GraphTimelineComponent
   ],
   template: `
@@ -300,6 +304,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
       >
         <graphspotlight-panel><center-button /></graphspotlight-panel>
         <graphspotlight-controls [showMove]="true" [showFullScreen]="true" />
+        <graphspotlight-grid [size]="24" />
         <graphspotlight-minimap label="Service overview" />
       </graphspotlight-graph>
     </div>
@@ -512,6 +517,17 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </div>
     <!-- The description can also stand below the graph. -->
     <graphspotlight-description [engine]="connected()" [text]="inShort" />
+    <div class="graph table">
+      <graphspotlight-table
+        [engine]="connected()"
+        [openGroups]="true"
+        defaultItems="edges"
+        [defaultSort]="{ column: 'to' }"
+        [zoom]="1.2"
+        fileName="calls.csv"
+        [labels]="{ nodes: 'Services', edges: 'Calls' }"
+      />
+    </div>
     <button
       type="button"
       (click)="finder.open({ sourceId: 'web', targetId: 'payments-db' })"
@@ -572,6 +588,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
+    '.table { height: 16rem; }',
     '.outside { position: relative; height: 3.5rem; }',
     '.overview { height: 8rem; }'
   ]

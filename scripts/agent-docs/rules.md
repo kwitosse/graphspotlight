@@ -62,12 +62,18 @@
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
+  from `onReady`, in a parent with a height. It sorts, shares the selection and saves
+  CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put
   `GraphNeighborhood nodeId={nodeId} steps={2} direction="out"` inside `Graph`.
   `nodeId={null}` ends it. Do not collect the nodes for `viewFilters` yourself.
   Angular has `graphspotlight-neighborhood`.
+- For a grid of dots or lines behind the graph, put `GraphGrid` inside `Graph`, with the
+  same `size` as `snapDrag: { grid }`. Do not draw it with CSS: it would not follow the
+  camera. Angular has `graphspotlight-grid`.
 - To show your own content at a node or edge, put `GraphPopover` inside `Graph`,
   with a function `(item) => …` as child. It opens for the selected item, or for
   `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph

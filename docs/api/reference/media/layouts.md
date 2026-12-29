@@ -44,16 +44,17 @@ to check the copied recipe against installed SDK archives.
 | Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                                                                                                 | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
 | Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                                                                                                        | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
 | Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                                                                                                            | Parents need the computed radius in their style. Edges do not influence positions.                           |
-| Draw a well-known diagram                    | Swimlanes, timeline, mind map, fishbone, treemap, clusters, Sankey, chord, arc diagram and fourteen more, see [diagram layouts](../concepts/diagram-layouts.md)                                                | Lanes and areas do not follow a dragged node.                                                                |
+| Draw a well-known diagram                    | Swimlanes, timeline, mind map, fishbone, treemap, clusters, Sankey, chord, arc diagram and fifteen more, see [diagram layouts](../concepts/diagram-layouts.md)                                                 | Lanes and areas do not follow a dragged node.                                                                |
 | Compare a stable inventory                   | Grid for rows and columns, Circular for a ring                                                                                                                                                                 | Both follow input order. Neither optimizes crossings.                                                        |
 | Inspect relationship clusters                | Seeded Force or the optional Force Worker                                                                                                                                                                      | Force distances are approximate. Measure crowding separately.                                                |
 | Line up some nodes of a network              | [Organic with rules](#rules-for-a-network): rows, columns, left of, above, types together                                                                                                                      | Rules can add crossings. Pinned nodes and open groups are not considered.                                    |
 | Keep a reader's mental map through edits     | Hierarchical with `keepOrder` for a full new arrangement in the known order, Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
+| Draw a schema or a plan with right angles    | [Orthogonal](#right-angles-without-a-direction)                                                                                                                                                                | Nodes do not follow the direction of edges. Changed data can give a new picture.                             |
 | Route between existing cards                 | Obstacle Router after placement                                                                                                                                                                                | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
 | Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                                                                                                   | Requires separate elkjs and Worker assets. Ports, compound groups and exact pins reject on preflight.        |
 
 With open [groups](../concepts/nested-groups.md#layouts-and-open-groups), use the
-hierarchical layout, the automatic one or the ELK adapter. All three keep the
+hierarchical layout, the automatic one, the orthogonal one or the ELK adapter. All four keep the
 group boxes apart. The other built-in layouts ignore groups. In a pipeline, a repair or packing stage
 moves nodes without regard to groups. In the hierarchical layout, a group ends
 before anything begins that its edges lead to, so edges rarely pass through a
@@ -180,8 +181,50 @@ padding remains between them. In a circle, nodes kept by
 Force takes about four times as long with measured nodes. For thousands of cards,
 use the [Web Worker](#run-custom-and-incremental-layouts-in-a-worker).
 
-For companies, use [the org chart layout](../concepts/structural-layouts.md#organization-charts).
+For companies, use [the org chart layout](../concepts/structural-layouts.md#organization-charts),
+and for families [the family tree layout](../concepts/structural-layouts.md#family-trees).
 For trees on rings, [give each subtree its own wedge](../concepts/structural-layouts.md#one-wedge-for-each-subtree).
+
+## Let the graph choose between layers and the usual picture
+
+Data with a clear direction, such as a process or an org chart, is often easier to
+read in layers. But layers get wide, and a wide picture hides names.
+`createAutoLayout()` tries both and takes the layers only when they cost nothing:
+
+```tsx
+import { createAutoLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
+
+const layout = createAutoLayout({
+  onReport: ({ arrangement, reason }) => console.log(arrangement, reason)
+})
+
+export const Steps = () => <Graph graph={graph} layout={layout} />
+```
+
+It works the same in Vue, Svelte, Angular and with `engine.runLayout()`. `layout.report`
+also says what the last run chose:
+
+| `reason`                     | Result                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `direction`                  | Layers, from left to right or from top to bottom, whichever fits the view. |
+| `names`, `zoom`, `crossings` | No layers. They would hide names, get too small or cross many more edges.  |
+| `cycles`                     | No layers. At least half of the nodes are in cycles.                       |
+| `no-direction`               | No layers. Most edges have `directed: false`.                              |
+| `size`                       | No layers. The graph has more than 100 nodes, or no edges.                 |
+| `pinned`                     | No layers. They could not leave pinned nodes in place.                     |
+| `groups`                     | Layers, because they keep the boxes of open groups apart.                  |
+| `previous`                   | The same as before the data changed.                                       |
+
+When data changes, the arrangement stays and nodes keep close to their places. A graph
+in which most nodes are new gets a new choice, as does one that grows beyond 100
+nodes. `layers` takes options of the hierarchical layout, for example
+`{ layers: { direction: 'TB' } }`. The layout never picks a circle, rings or a tree of its
+own: in 95 real graphs, none of them was clearly better than both others.
+[How we measured that](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/first-picture/README.md).
+
+Without a `layout`, graphs still get the usual picture described below.
+<a href="/storybook/?path=/story/let-it-choose--layers-or-not" target="_self">Try it in Storybook</a>.
 
 ## Use the automatic first layout yourself
 
@@ -275,6 +318,50 @@ responding. It needs no worker file. Above 2,000 nodes it merges neighbors into
 a smaller graph, arranges that, and undoes the merges step by step. At that
 size, existing positions only count when at least a tenth of the nodes have one.
 
+## Right angles without a direction
+
+Edges in a database schema, a class diagram or a network plan often have no main
+direction. Layers then make the picture wide and its lines long.
+`createOrthogonalLayout` puts linked nodes side by side instead, in any direction:
+
+```ts
+import { createOrthogonalLayout } from '@graphspotlight/layouts'
+
+const layout = createOrthogonalLayout({ nodeGap: 40, edgeGap: 12 })
+```
+
+- All edges are horizontal and vertical. None runs through another node.
+- Each edge has a line of its own. Where many edges run between two nodes, the
+  space between the nodes grows.
+- Cards can have any size. The engine measures them first.
+- Open [groups](../concepts/nested-groups.md) keep apart, and edges go around the
+  groups that they have no end in.
+- The layout works in short steps, so the page keeps responding. In our measurement,
+  68 nodes took about half a second and 2,000 nodes about four seconds.
+- It does not read pinned nodes, edge labels or earlier positions, so changed data
+  can lead to a new picture. After a drag, the edges of the moved node become
+  straight lines. [Turn on `rerouteOnDrag`](../concepts/obstacle-routing.md) to keep
+  their right angles.
+
+<a href="/storybook/?path=/story/orthogonal-layout--shop-tables" target="_self">Compare it with layers in Storybook</a>.
+
+This is the database schema of AdventureWorks, with 68 tables and 86 foreign keys:
+
+| Way to right angles                           | Crossings | Bends per edge | Area per node |
+| --------------------------------------------- | --------: | -------------: | ------------: |
+| Hierarchical with `edgeRouting: 'orthogonal'` |        51 |           1.88 |          20.1 |
+| Automatic layout, then the obstacle router    |        13 |           0.95 |          13.9 |
+| `createOrthogonalLayout`                      |        12 |           0.59 |          14.1 |
+
+Area is counted in node areas. In nine graphs with 60 to 120 nodes, it had about as
+many crossings as the second way, but fewer bends in all of them and a
+smaller picture in eight. `node benchmarks/sota/orthogonal.mjs` repeats the
+measurement.
+
+Use the hierarchical layout when the direction matters, and for flows that split
+and join again. It draws those with no or few crossings: none in four of six
+flows with 15 to 120 steps, and 4 and 10 in the other two.
+
 ## Rules for a network
 
 `createOrganicLayout` arranges a network much like the automatic layout, and
@@ -297,8 +384,10 @@ const layout = createOrganicLayout<{ kind: string }>({
 | `leftToRight` | Each node of a list is left of the next one, at any height      |
 | `topToBottom` | Each node of a list is above the next one, anywhere to the side |
 | `together`    | Nodes with the same value in this field stay close              |
+| `shapes`      | Which [patterns](#stars-chains-and-rings) get a clear shape     |
+| `leafOrder`   | The order of the leaves around their hub                        |
 
-- Every option except `together` takes lists of node IDs. A row has no order of its own. To
+- The first four options take lists of node IDs. A row has no order of its own. To
   sort it, name the same nodes in `leftToRight`. Lists that share a node share its line.
 - Rows, columns and order always hold, and nodes never overlap.
 - `together` is a wish. It draws no box, the other rules win, and nodes without a
@@ -313,6 +402,43 @@ const layout = createOrganicLayout<{ kind: string }>({
 
 <a href="/storybook/?path=/story/organic-rules--line-up-in-a-network" target="_self">Turn the rules on and off in Storybook</a>.
 
+### Stars, chains and rings
+
+Real networks contain hubs with many leaves, long chains and rings.
+`createOrganicLayout` finds them and gives each a clear shape:
+
+- **Stars:** four or more nodes that only link to one hub stand evenly around it,
+  with room for the other links of the hub. More than 24 links take two or more circles.
+- **Chains:** three or more nodes in a row follow an even curve or a straight line.
+  If something is in the way, the chain keeps its course and only loses its kinks.
+- **Rings:** four or more nodes in a circle stand on one, and everything that hangs on
+  them stays outside.
+
+This is on by default and changes nothing in a graph without such patterns. Sort the
+leaves of each hub by type or by a number with `leafOrder`:
+
+```ts
+import { createOrganicLayout } from '@graphspotlight/layouts'
+
+const layout = createOrganicLayout<{ kind: string }>({
+  shapes: ['stars', 'rings'], // Leave out to get chains, too. false turns all off.
+  leafOrder: 'kind'
+})
+```
+
+- Leaves go around their hub clockwise. Without `leafOrder`, `together` sorts them.
+- Nodes that `rows`, `columns`, `leftToRight` or `topToBottom` name are never part of a shape.
+- A hub that has more links into the network than leaves is no star, and a ring needs
+  room outside for what hangs on it. Such parts look as they did without shapes.
+- Up to 1,000 edges, the layout tries up to four pictures and keeps the one with the fewest
+  crossings. Large stars need more space than a dense heap of leaves.
+
+<a href="/storybook/?path=/story/organic-shapes--office-network" target="_self">Turn the shapes on and off in Storybook</a>.
+
+In nine graphs with 64 to 157 nodes, shapes added no crossings, and in one they took one
+away. In a mix of 53 graphs they took 40 to 50 % more time. `node benchmarks/sota/organic-rules.mjs` repeats
+the count.
+
 ### What rules cost
 
 Rules can add crossings. We measured nine graphs with 64 to 157 nodes and gave the
@@ -320,9 +446,9 @@ rules to their busiest nodes, which are the hardest to move:
 
 | Rules                                             | Typical change of crossings |
 | ------------------------------------------------- | --------------------------: |
-| Five nodes on one line                            |                       +23 % |
-| A row of four and a column of four                |                       +23 % |
-| Four from left to right, three from top to bottom |                        +5 % |
+| Five nodes on one line                            |                       +25 % |
+| A row of four and a column of four                |                       +29 % |
+| Four from left to right, three from top to bottom |                        +7 % |
 
 `together` depends on your data. If most edges stay within a type, it adds almost no
 crossings. If most lead from one type to another, it can add several times as many:
@@ -490,6 +616,45 @@ With `maxLayersPerRow` or `groupDirections`, only the main path is checked.
 The picture can have more crossings than one without rules. An edge label inside a layer gets no extra room.
 <a href="/storybook/?path=/story/layer-rules--set-rules" target="_self">Try the rules in Storybook</a>.
 
+### Pinned nodes in the hierarchical layout
+
+The layout arranges the other nodes around [pinned ones](./common-tasks.md#pin-nodes-so-that-they-stay-in-place).
+A pinned node takes its layer along, its neighbors move with it, and nothing covers
+it. When the pins still fit the usual picture, the picture looks the same as without them.
+
+Pins win over everything else. When a node is pinned above one that leads to it, the
+edge runs backward. Ask for such contradictions after a run:
+
+```ts
+import { findLayoutRuleConflicts } from '@graphspotlight/layouts'
+
+const { nodes, edges } = engine.snapshot()
+const positions = nodes.flatMap(({ id, key, position }) =>
+  position ? [{ id, key, position }] : []
+)
+const pins = { pinnedNodeIds: engine.getPinnedNodeIds(), edges }
+for (const { nodeIds, message } of findLayoutRuleConflicts(
+  layout.options,
+  positions,
+  pins
+))
+  console.warn(nodeIds, message)
+```
+
+It names two pinned nodes that are in the wrong order, that leave no room for the
+nodes between them, or that contradict `sameLayer`, `firstLayer` or `lastLayer`.
+Edges of a cycle do not count.
+
+- Two pinned nodes can cover each other. The layout never moves them.
+- With open groups, the layout runs as usual. The picture is then moved to the
+  pins, and nodes that would be covered move aside.
+- `maxLayersPerRow` has no effect when the pins do not fit the usual picture.
+  With it or `groupDirections`, contradictions of pins are not reported.
+- A main path stays straight only as far as the pins allow.
+- A run takes about twice as long when the pins do not fit the usual picture.
+
+<a href="/storybook/?path=/story/react-building-blocks--pins" target="_self">Drag and pin nodes in Storybook</a>.
+
 ### Long chains and many leaves
 
 ```ts
@@ -524,6 +689,38 @@ const layout = createHierarchicalLayout({ edgeRouting: 'orthogonal' })
 All edges then run with right angles, and edges from or to the same node share a
 line until they branch off. Edges without a direction and edges in a cycle work
 too. The default `'direct'` draws a straight line where no node is in the way.
+`'octilinear'` does the same as `'orthogonal'`, with lines at 45 degrees instead of
+corners.
+
+If your graph has no main direction, see
+[right angles without a direction](#right-angles-without-a-direction).
+
+### One line for several edges
+
+Right-angled edges to the same node already share the last stretch. With
+`sharedLines`, they join earlier and run along one line through several layers:
+
+```ts
+const layout = createHierarchicalLayout({ sharedLines: 'target' })
+```
+
+`'target'` joins edges that end at the same node, `'source'` keeps edges together
+that start at the same node, and `'both'` does both. A list gives a node several
+lines, each with its own place at the node:
+
+```ts
+const layout = createHierarchicalLayout({
+  sharedLines: [
+    { end: 'target', edges: ['read-1', 'read-2'] },
+    { end: 'target', edges: ['write-1', 'write-2'] }
+  ]
+})
+```
+
+The option turns on right angles. Every edge keeps a part of its own, where hover
+and click find it. Of parallel edges between the same two nodes, only the first one
+joins. An edge does not make a long detour for a shared line. For nodes that you
+place yourself, [the router has the same option](../concepts/obstacle-routing.md#one-line-for-several-edges).
 
 ### Edge labels
 

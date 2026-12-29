@@ -60,6 +60,7 @@ both as well, with a keyboard mode that you turn on.
 | `Curve.JumpOver`                               | [`crossings: { enabled: true }`](../concepts/styling.md#crossing-jumps) on the renderer                                                                        |
 | `LayeredDigraphLayout`                         | `createHierarchicalLayout()`. `direction: 0` is `'LR'`, `90` is `'TB'`, `180` is `'RL'`, `270` is `'BT'`.                                                      |
 | `TreeLayout`                                   | `createTreeLayout()`, or [`createOrgChartLayout()`](../concepts/structural-layouts.md#organization-charts) for assistants and a shape per branch               |
+| The genogram and family tree samples           | [`createFamilyTreeLayout()`](../concepts/structural-layouts.md#family-trees)                                                                                   |
 | `ForceDirectedLayout`                          | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                              |
 | `CircularLayout`, `GridLayout`                 | Circular and grid [layouts](../guides/layouts.md)                                                                                                              |
 | `Group.layout`, one layout for each group      | One layout places all nodes. The hierarchical one takes a [direction per group](../concepts/nested-groups.md#turn-a-group).                                    |

@@ -3,8 +3,10 @@ import type { GraphId, GraphNode } from '@graphspotlight/core'
 import { arrangeByDistance } from '../distance-positions.js'
 import { applyClusterForces } from '../flat-forces.js'
 import {
+  compareValues,
   countLinks,
   gap,
+  oneOf,
   readField,
   steppedArrangement,
   type ArrangementOptions,
@@ -20,6 +22,19 @@ import {
   separateByRules,
   type Axis
 } from './line-rules.js'
+import {
+  keepShapes,
+  offsetsOf,
+  straightenChains,
+  type ShapeInput
+} from './shape-places.js'
+import {
+  findShapes,
+  SHAPE_NAMES,
+  NO_SHAPES,
+  type ShapeName,
+  type Shapes
+} from './shapes.js'
 
 export interface OrganicLayoutOptions<N = unknown> extends ArrangementOptions {
   /** The nodes of each list stand on one horizontal line, in any order. */
@@ -37,12 +52,29 @@ export interface OrganicLayoutOptions<N = unknown> extends ArrangementOptions {
   readonly together?: NodeField<N, string | number | null | undefined>
   /** Length of an average edge. Default: from the sizes of the nodes. */
   readonly linkDistance?: number
+  /**
+   * Which patterns get a clear shape: leaves stand evenly around their hub
+   * (`'stars'`), nodes in a row follow an even curve (`'chains'`), and nodes in a
+   * circle stand on one (`'rings'`). `true` stands for all, which is the default.
+   * Nodes that `rows`, `columns`, `leftToRight` or `topToBottom` name stay out.
+   */
+  readonly shapes?: boolean | readonly OrganicShape[]
+  /**
+   * The order of the leaves around their hub, clockwise. Equal values stay side
+   * by side. Default: the value of `together`, or no order.
+   */
+  readonly leafOrder?: NodeField<N, string | number | null | undefined>
 }
+
+/** A pattern that the organic layout can draw as a clear shape. */
+export type OrganicShape = ShapeName
 
 /** The forces have no lengths of their own. They expect links about this long. */
 const FORCE_LENGTH = 20
 const FREE_ROUNDS = 200
 const RULED_ROUNDS = 150
+/** How often the size of shapes is checked again. */
+const ROUNDS_PER_CHECK = 10
 /** Strong enough that parts without links between them stay in one picture. */
 const GRAVITY = 2
 /** Nodes per chunk of the forces, which decides how often they pause. */
@@ -55,6 +87,9 @@ const TURNS = 16
 const TRIALS = 6
 /** Comparing more links with each other would take too long. */
 const MAX_COMPARED_LINKS = 1000
+/** With more space, shapes get in the way of fewer links. */
+const TURN_PER_GROWTH = 3
+const GROWTHS = [1, 1.15, 1.3, 1.5]
 /** The picture covers at least so many times the area of its nodes. */
 const LEAST_ROOM = 6
 
@@ -81,8 +116,8 @@ const GROUP_PUSH = 0.5
 /**
  * Creates a force layout that follows rules: chosen nodes stand on one line, some
  * nodes are left of or above others, and nodes of one type stay together. The
- * other nodes arrange themselves around them. Without rules, it looks much like
- * the automatic layout.
+ * other nodes arrange themselves around them. Hubs with their leaves, chains and
+ * rings get clear shapes. Without all that, it looks much like the automatic layout.
  *
  * The rules for lines and order always hold, and nodes never overlap. Rules that
  * contradict each other throw an error here. IDs that are not in the graph have
@@ -94,10 +129,21 @@ export function createOrganicLayout<N = unknown, E = unknown>(
   const nodeGap = options.nodeGap ?? 16
   if (options.linkDistance !== undefined)
     gap(options.linkDistance, 'linkDistance')
+  const { shapes: wanted = true } = options
+  const shapeNames =
+    wanted === true ? SHAPE_NAMES : wanted === false ? [] : [...wanted]
+  for (const name of shapeNames) oneOf(name, SHAPE_NAMES, 'shapes')
   const rules = normalizeLineRules(options)
   const hasRules = Object.values(rules).some((lists) => lists.length > 0)
   return steppedArrangement(
-    { name: 'organic', options: { ...options, ...rules } },
+    {
+      name: 'organic',
+      options: {
+        ...options,
+        ...rules,
+        shapes: shapeNames
+      } as ArrangementOptions
+    },
     function* (draft: Draft<N, E>) {
       const { nodes, boxes, x, y } = draft
       // With the same padding on both sides, the middle of a box is the middle
@@ -116,6 +162,12 @@ export function createOrganicLayout<N = unknown, E = unknown>(
         lists.map((ids) =>
           ids.map((id) => draft.indexOf(id)).filter((node) => node >= 0)
         )
+      const ruled = new Set(
+        known(Object.values(rules).flat()).flatMap((list) => list)
+      )
+      const shapes = findShapes(nodes.length, draft.links, shapeNames, (node) =>
+        ruled.has(node)
+      )
       const axisFor = (
         lines: readonly (readonly GraphId[])[],
         sequences: readonly (readonly GraphId[])[],
@@ -135,8 +187,6 @@ export function createOrganicLayout<N = unknown, E = unknown>(
           }
         return axis
       }
-      const across = axisFor(rules.columns, rules.leftToRight, width)
-      const down = axisFor(rules.rows, rules.topToBottom, height)
       const groups =
         options.together === undefined
           ? undefined
@@ -145,31 +195,76 @@ export function createOrganicLayout<N = unknown, E = unknown>(
       yield* placeByDistance(draft, groups)
       yield* applyForces(draft, groups, FREE_ROUNDS)
       const size = findSize(draft, groups, options, width, height, nodeGap)
-      if (hasRules) {
+      const usual = options.linkDistance ?? linkLengthFor(width, height)
+      const ranks = leafRanks(nodes, options.leafOrder ?? options.together)
+      /** Arranges the nodes again with shapes and rules, then moves them apart. */
+      function* complete(size: number, shapes: Shapes): Generator<void, void> {
+        const across = axisFor(rules.columns, rules.leftToRight, width)
+        const down = axisFor(rules.rows, rules.topToBottom, height)
+        const radii = new Map<string, number>()
+        const input = { x, y, width, height, nodeGap, usual, radii, ...ranks }
+        let rounds = 0
         const keepRules = () => {
-          applyAxis(across, x, 1 / size, RULE_SPACE)
-          applyAxis(down, y, 1 / size, RULE_SPACE)
+          if (hasRules) {
+            applyAxis(across, x, 1 / size, RULE_SPACE)
+            applyAxis(down, y, 1 / size, RULE_SPACE)
+          }
+          if (shapes.bodies.length > 0) {
+            if (rounds++ % ROUNDS_PER_CHECK === 0) radii.clear()
+            keepShapes(shapes, input, size)
+          }
         }
-        let best: { crossings: number; x: Float64Array; y: Float64Array }
-        const pictures = yield* turn(x, y, keepRules)
-        const trials = draft.links.length > MAX_COMPARED_LINKS ? 1 : TRIALS
-        for (const [index, picture] of pictures.slice(0, trials).entries()) {
-          x.set(picture.x)
-          y.set(picture.y)
+        if (hasRules) {
+          const pictures = yield* turn(x, y, keepRules)
+          yield* pickBest(
+            draft,
+            pictures.map(
+              (picture) =>
+                function* () {
+                  x.set(picture.x)
+                  y.set(picture.y)
+                  yield* applyForces(draft, groups, RULED_ROUNDS, keepRules)
+                }
+            )
+          )
+        } else if (shapes.bodies.length > 0)
           yield* applyForces(draft, groups, RULED_ROUNDS, keepRules)
-          const crossings = trials > 1 ? countCrossings(draft) : 0
-          if (index === 0 || crossings < best!.crossings)
-            best = { crossings, x: x.slice(), y: y.slice() }
-          yield
+        keepRules()
+        for (let node = 0; node < nodes.length; node++) {
+          x[node]! *= size
+          y[node]! *= size
         }
-        x.set(best!.x)
-        y.set(best!.y)
+        yield* separate(shapes, across, down, input)
+        yield* straightenChains(shapes.chains, draft.links, input)
       }
-      for (let node = 0; node < nodes.length; node++) {
-        x[node]! *= size
-        y[node]! *= size
+      const start = { x: x.slice(), y: y.slice() }
+      const attempt = (growth: number, wanted: Shapes) =>
+        function* () {
+          // Another angle helps as well, because nodes move apart sideways.
+          const cos = Math.cos(TURN_PER_GROWTH * (growth - 1))
+          const sin = Math.sin(TURN_PER_GROWTH * (growth - 1))
+          for (let node = 0; node < x.length; node++) {
+            x[node] = start.x[node]! * cos - start.y[node]! * sin
+            y[node] = start.x[node]! * sin + start.y[node]! * cos
+          }
+          yield* complete(size * growth, wanted)
+        }
+      let most = 0
+      if (
+        shapes.bodies.length > 0 &&
+        !hasRules &&
+        draft.links.length <= MAX_COMPARED_LINKS
+      ) {
+        yield* attempt(1, NO_SHAPES)()
+        most = countCrossings(draft)
       }
-      yield* separateByRules(across, down, { x, y, width, height }, nodeGap)
+      yield* pickBest(
+        draft,
+        (hasRules || shapes.bodies.length === 0 ? [1] : GROWTHS).map((growth) =>
+          attempt(growth, shapes)
+        ),
+        most
+      )
       // A draft holds the middles of nodes with their real padding.
       for (const [node, { padding }] of boxes.entries()) {
         x[node]! += (padding.right - padding.left) / 2
@@ -177,6 +272,91 @@ export function createOrganicLayout<N = unknown, E = unknown>(
       }
     }
   )
+}
+
+/** Keeps the picture with the fewest crossings, or the first with few enough. */
+function* pickBest(
+  draft: Draft<unknown, unknown>,
+  attempts: readonly (() => Generator<void, void>)[],
+  enough = 0
+): Generator<void, void> {
+  const { links, x, y } = draft
+  let best: { crossings: number; x: Float64Array; y: Float64Array } | undefined
+  for (const attempt of attempts) {
+    yield* attempt()
+    if (attempts.length === 1 || links.length > MAX_COMPARED_LINKS) return
+    const crossings = countCrossings(draft)
+    if (!best || crossings < best.crossings)
+      best = { crossings, x: x.slice(), y: y.slice() }
+    if (crossings <= enough) break
+    yield
+  }
+  x.set(best!.x)
+  y.set(best!.y)
+}
+
+/** Moves overlapping nodes apart, and every shape as a whole. */
+function* separate(
+  shapes: Shapes,
+  across: Axis,
+  down: Axis,
+  input: ShapeInput
+): Generator<void, void> {
+  const { x, y, nodeGap } = input
+  // The first node of a shape stands for all of it, and the others for nothing.
+  const width = input.width.slice()
+  const height = input.height.slice()
+  const middles = { x: x.slice(), y: y.slice() }
+  const boxes = shapes.bodies.map((body) => {
+    const offsets = offsetsOf(body, shapes, input)
+    const [first, ...others] = body.members
+    let left = Infinity
+    let right = -Infinity
+    let top = Infinity
+    let bottom = -Infinity
+    for (const [index, node] of body.members.entries()) {
+      left = Math.min(left, offsets.x[index]! - width[node]! / 2)
+      right = Math.max(right, offsets.x[index]! + width[node]! / 2)
+      top = Math.min(top, offsets.y[index]! - height[node]! / 2)
+      bottom = Math.max(bottom, offsets.y[index]! + height[node]! / 2)
+    }
+    const middleX = (left + right) / 2 - offsets.x[0]!
+    const middleY = (top + bottom) / 2 - offsets.y[0]!
+    middles.x[first!]! += middleX
+    middles.y[first!]! += middleY
+    width[first!] = right - left
+    height[first!] = bottom - top
+    for (const node of others) width[node] = height[node] = -Infinity
+    return { body, offsets, middleX, middleY }
+  })
+  yield* separateByRules(across, down, { ...middles, width, height }, nodeGap)
+  const isMember = new Set(shapes.bodies.flatMap(({ members }) => members))
+  for (let node = 0; node < x.length; node++)
+    if (!isMember.has(node)) {
+      x[node] = middles.x[node]!
+      y[node] = middles.y[node]!
+    }
+  for (const { body, offsets, middleX, middleY } of boxes) {
+    const first = body.members[0]!
+    const fromX = middles.x[first]! - middleX - offsets.x[0]!
+    const fromY = middles.y[first]! - middleY - offsets.y[0]!
+    for (const [index, node] of body.members.entries()) {
+      x[node] = fromX + offsets.x[index]!
+      y[node] = fromY + offsets.y[index]!
+    }
+  }
+}
+
+/** Numbers that sort the leaves of a hub. Nodes without a value come last. */
+function leafRanks<N>(
+  nodes: readonly GraphNode<N>[],
+  field: NodeField<N, string | number | null | undefined> | undefined
+): Pick<ShapeInput, 'rank'> {
+  if (field === undefined) return {}
+  const values = readField(nodes, field)
+  const sorted = [...new Set(values)].sort(compareValues)
+  const places = new Map(sorted.map((value, index) => [value, index]))
+  return { rank: values.map((value) => places.get(value)!) }
 }
 
 function findGroups<N>(
@@ -319,6 +499,14 @@ function gather(
   }
 }
 
+/** A usual link length for nodes of these sizes. */
+function linkLengthFor(width: Float64Array, height: Float64Array): number {
+  let diagonal = 0
+  for (let node = 0; node < width.length; node++)
+    diagonal += Math.hypot(width[node]!, height[node]!) / width.length
+  return diagonal * 1.5 + 44
+}
+
 /** How much larger the picture has to be than the forces made it. */
 function findSize<N, E>(
   { links, x, y }: Draft<N, E>,
@@ -336,17 +524,16 @@ function findSize<N, E>(
       length +=
         Math.hypot(x[source]! - x[target]!, y[source]! - y[target]!) /
         links.length
-  let diagonal = 0
   let room = 0
   let middleX = 0
   let middleY = 0
   for (let node = 0; node < count; node++) {
-    diagonal += Math.hypot(width[node]!, height[node]!) / count
     room += (width[node]! + nodeGap) * (height[node]! + nodeGap)
     middleX += x[node]! / count
     middleY += y[node]! / count
   }
-  const size = (linkDistance ?? diagonal * 1.5 + 44) / (length || FORCE_LENGTH)
+  const size =
+    (linkDistance ?? linkLengthFor(width, height)) / (length || FORCE_LENGTH)
   if (linkDistance !== undefined) return Math.max(size, 1e-3)
   let spread = 0
   for (let node = 0; node < count; node++)
@@ -392,7 +579,7 @@ function* turn(
     pictures.push({ ...turned, moved })
     yield
   }
-  return pictures.sort((a, b) => a.moved - b.moved)
+  return pictures.sort((a, b) => a.moved - b.moved).slice(0, TRIALS)
 }
 
 function countCrossings({ links, x, y }: Draft<unknown, unknown>): number {

@@ -29,6 +29,16 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **New**
 
+- `GraphTable` shows nodes and edges in a table next to the graph. Both share filters
+  and the selection. People sort by a column, move the camera with a double click and
+  save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as
+  `attachGraphTable`. See [the guide](docs/guides/explore.md#table-next-to-the-graph).
+- The hierarchical layout arranges the other nodes around pinned ones. Until now, it
+  ran as usual and nodes in the way moved aside, so edges could run in the wrong
+  direction. `findLayoutRuleConflicts()` names pins that contradict the edges.
+- `createFamilyTreeLayout` draws family trees. Partners stand side by side with their
+  children below, and siblings in order of birth. Several partners and related partners
+  work, too. See [the guide](docs/concepts/structural-layouts.md#family-trees).
 - `createInitialLayout()` has the option `viewSize` for the same result in your own code.
 
 ## 0.1.0-alpha.8

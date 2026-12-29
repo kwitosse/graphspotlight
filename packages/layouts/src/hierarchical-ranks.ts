@@ -20,7 +20,12 @@ export interface RankRules {
  * objects. With groups, that takes many seconds for 1,000 nodes. Here one walk
  * over the nodes is enough for a step.
  */
-export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
+export function* rankInTurns(
+  graph: graphlib.Graph,
+  rules?: RankRules,
+  /** Ranks that keep all edges long enough, for a graph with cycles. */
+  start?: (key: string) => number
+): Work {
   /** Nodes that have to share a rank count as one. */
   const keyOf = (key: string): string =>
     rules?.isNode(key) ? rules.layerOf(key) : key
@@ -75,7 +80,7 @@ export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
     edgesOf[target].push(edge)
   }
 
-  const rank = longestPaths()
+  const rank = start ? Float64Array.from(keys, start) : longestPaths()
   const slack = (edge: number): number =>
     rank[to[edge]] - rank[from[edge]] - minLength[edge]
 
@@ -83,58 +88,88 @@ export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
   const treeEdgesOf = keys.map((): number[] => [])
   yield* growTree()
 
-  const walk = new Int32Array(count)
-  /** Place of a node in the walk. Its subtree follows, up to its end. */
-  const start = new Int32Array(count)
-  const end = new Int32Array(count)
-  const edgeToParent = new Int32Array(count)
+  const edgeToParent = new Int32Array(count).fill(-1)
+  const parent = new Int32Array(count).fill(-1)
+  // The children of a node, linked to each other.
+  const firstChild = new Int32Array(count).fill(-1)
+  const nextChild = new Int32Array(count).fill(-1)
+  const previousChild = new Int32Array(count).fill(-1)
+  // The edges that begin or end at a node, all in one list.
+  const starting = listEdges(count, from)
+  const ending = listEdges(count, to)
+  /** What flows out of the subtree of a node. */
   const outflow = new Float64Array(count)
+  /** Marks the subtree of the current step. */
+  const mark = new Int32Array(count)
+  const subtree = new Int32Array(count)
+  // The steepest step of each block of nodes. Few blocks change in a step.
+  const best = new Int32Array(Math.ceil(count / BLOCK))
+  const bestGain = new Float64Array(best.length)
+  const isStale = new Uint8Array(best.length)
+  hangUp()
   let idleSteps = 0
-  for (;;) {
+  for (let step = 1; ; step++) {
     if (isDue()) yield
-    walkTree()
+    // Sums of fractions drift a little when they only change step by step.
+    if (step % FRESH_SUMS_AFTER === 0) sumUp()
     // The steepest step usually needs the fewest steps. After many steps that
     // move nothing, only the first one is sure not to run in a circle.
     const careful = idleSteps > count
     let child = -1
     let steepest = 0
-    for (let node = 0; node < count; node++) {
-      const edge = edgeToParent[node]
-      if (edge < 0) continue
-      const gain = from[edge] === node ? -outflow[node] : outflow[node]
-      if (careful) {
-        if (gain > 0 && (child < 0 || edge < edgeToParent[child])) child = node
-      } else if (gain > steepest) {
-        steepest = gain
-        child = node
+    if (careful) {
+      for (let node = 0; node < count; node++)
+        if (
+          gainOf(node) > 0 &&
+          (child < 0 || edgeToParent[node] < edgeToParent[child])
+        )
+          child = node
+    } else
+      for (let block = 0; block < best.length; block++) {
+        if (isStale[block]) readBlock(block)
+        if (bestGain[block] <= steepest) continue
+        steepest = bestGain[block]
+        child = best[block]
       }
-    }
     if (child < 0) break
 
     const leaving = edgeToParent[child]
     const upward = from[leaving] === child
-    const inside = (node: number): boolean =>
-      start[node] >= start[child] && start[node] < end[child]
+    // It has to connect both sides in the opposite direction.
+    const [near, far] = upward ? [to, from] : [from, to]
+    let size = 0
+    mark[child] = step
+    subtree[size++] = child
+    for (let at = 0; at < size; at++)
+      for (
+        let below = firstChild[subtree[at]];
+        below >= 0;
+        below = nextChild[below]
+      ) {
+        mark[below] = step
+        subtree[size++] = below
+      }
+    const { offsets, edges } = upward ? ending : starting
     let entering = -1
     let smallest = Infinity
-    for (let edge = 0; edge < from.length; edge++) {
-      // It has to connect both sides in the opposite direction.
-      const [near, far] = upward ? [to, from] : [from, to]
-      if (!inside(near[edge]) || inside(far[edge])) continue
-      const room = slack(edge)
-      if (room < smallest) {
-        smallest = room
-        entering = edge
+    for (let at = 0; at < size; at++) {
+      const node = subtree[at]
+      for (let place = offsets[node]; place < offsets[node + 1]; place++) {
+        const edge = edges[place]
+        if (mark[far[edge]] === step) continue
+        const room = slack(edge)
+        if (room < smallest || (room === smallest && edge < entering)) {
+          smallest = room
+          entering = edge
+        }
       }
     }
     if (entering < 0) break
     idleSteps = smallest > 0 ? 0 : idleSteps + 1
-    for (let at = start[child]; at < end[child]; at++)
-      rank[walk[at]] += upward ? -smallest : smallest
-    for (const node of [from[leaving], to[leaving]])
-      treeEdgesOf[node].splice(treeEdgesOf[node].indexOf(leaving), 1)
-    treeEdgesOf[from[entering]].push(entering)
-    treeEdgesOf[to[entering]].push(entering)
+    if (smallest > 0)
+      for (let at = 0; at < size; at++)
+        rank[subtree[at]] += upward ? -smallest : smallest
+    hangElsewhere(child, near[entering], far[entering], entering)
   }
   for (const key of allKeys)
     graph.node(key).rank = rank[indexes.get(keyOf(key))!]
@@ -158,69 +193,227 @@ export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
   /** Connects all nodes. Moves the tree so far to reach the closest node. */
   function* growTree(): Work {
     const reached = new Uint8Array(count)
-    const members: number[] = []
+    /** Edges that leave the tree and edges that enter it, by their slack. */
+    const leaves = createEdgeQueue(from.length)
+    const enters = createEdgeQueue(from.length)
+    // The whole tree moves at once: the ranks of its nodes are without `moved`.
+    let moved = 0
+    let size = 0
     const add = (first: number): void => {
       reached[first] = 1
       const open = [first]
       while (open.length > 0) {
         const node = open.pop()!
-        members.push(node)
+        size++
         for (const edge of edgesOf[node]) {
-          const other = from[edge] === node ? to[edge] : from[edge]
-          if (reached[other] || slack(edge) !== 0) continue
+          const isSource = from[edge] === node
+          const other = isSource ? to[edge] : from[edge]
+          if (reached[other]) continue
+          // Both nodes still have their real rank.
+          const room = slack(edge)
+          if (room !== 0) {
+            if (isSource) leaves.add(edge, room + moved)
+            else enters.add(edge, room - moved)
+            continue
+          }
           reached[other] = 1
           treeEdgesOf[node].push(edge)
           treeEdgesOf[other].push(edge)
           open.push(other)
         }
+        rank[node] -= moved
       }
     }
+    const isInside = (edge: number): boolean =>
+      reached[from[edge]] === 1 && reached[to[edge]] === 1
     add(0)
-    while (members.length < count) {
+    while (size < count) {
       if (isDue()) yield
-      let closest = -1
-      for (let edge = 0; edge < from.length; edge++)
-        if (
-          reached[from[edge]] !== reached[to[edge]] &&
-          (closest < 0 || slack(edge) < slack(closest))
-        )
-          closest = edge
-      if (closest < 0) throw new Error('The graph to rank is not connected.')
-      const sourceReached = reached[from[closest]] === 1
-      const by = sourceReached ? slack(closest) : -slack(closest)
-      for (const node of members) rank[node] += by
+      while (leaves.size() > 0 && isInside(leaves.first())) leaves.removeFirst()
+      while (enters.size() > 0 && isInside(enters.first())) enters.removeFirst()
+      const ahead = leaves.size() > 0 ? leaves.least() - moved : Infinity
+      const behind = enters.size() > 0 ? enters.least() + moved : Infinity
+      if (ahead === Infinity && behind === Infinity)
+        throw new Error('The graph to rank is not connected.')
+      const isAhead =
+        ahead < behind || (ahead === behind && leaves.first() < enters.first())
+      const closest = isAhead ? leaves.first() : enters.first()
+      moved += isAhead ? ahead : -behind
       treeEdgesOf[from[closest]].push(closest)
       treeEdgesOf[to[closest]].push(closest)
-      add(sourceReached ? to[closest] : from[closest])
+      add(isAhead ? to[closest] : from[closest])
+    }
+    for (let node = 0; node < count; node++) rank[node] += moved
+  }
+
+  /** How much shorter all edges get when the subtree of a node moves. */
+  function gainOf(node: number): number {
+    const edge = edgeToParent[node]
+    if (edge < 0) return 0
+    return from[edge] === node ? -outflow[node] : outflow[node]
+  }
+
+  function readBlock(block: number): void {
+    isStale[block] = 0
+    bestGain[block] = 0
+    const last = Math.min(count, (block + 1) * BLOCK)
+    for (let node = block * BLOCK; node < last; node++) {
+      const gain = gainOf(node)
+      if (gain <= bestGain[block]) continue
+      bestGain[block] = gain
+      best[block] = node
     }
   }
 
-  /** Visits the tree from its root and sums up the flow of every subtree. */
-  function walkTree(): void {
-    edgeToParent[0] = -1
-    const open = [0]
-    let visited = 0
-    while (open.length > 0) {
-      const node = open.pop()!
-      start[node] = visited
-      walk[visited++] = node
+  /** Hangs the whole tree on the first node. */
+  function hangUp(): void {
+    subtree[0] = 0
+    let visited = 1
+    for (let at = 0; at < count; at++) {
+      const node = subtree[at]
       for (const edge of treeEdgesOf[node]) {
         if (edge === edgeToParent[node]) continue
         const child = from[edge] === node ? to[edge] : from[edge]
         edgeToParent[child] = edge
-        open.push(child)
+        attach(child, node)
+        subtree[visited++] = child
       }
     }
+    sumUp()
+  }
+
+  /** Sums up the flow of every subtree. */
+  function sumUp(): void {
+    subtree[0] = 0
+    let visited = 1
+    for (let at = 0; at < visited; at++)
+      for (
+        let child = firstChild[subtree[at]];
+        child >= 0;
+        child = nextChild[child]
+      )
+        subtree[visited++] = child
+    isStale.fill(1)
     outflow.set(flow)
-    end.fill(0)
-    for (let at = count - 1; at >= 0; at--) {
-      const node = walk[at]
-      end[node] = Math.max(end[node], at + 1)
-      const edge = edgeToParent[node]
-      if (edge < 0) continue
-      const parent = from[edge] === node ? to[edge] : from[edge]
-      outflow[parent] += outflow[node]
-      end[parent] = Math.max(end[parent], end[node])
+    for (let at = count - 1; at > 0; at--) {
+      const node = subtree[at]
+      outflow[parent[node]] += outflow[node]
+    }
+  }
+
+  function change(node: number, value: number): void {
+    outflow[node] = value
+    isStale[(node / BLOCK) | 0] = 1
+  }
+
+  function attach(node: number, above: number): void {
+    const next = firstChild[above]
+    parent[node] = above
+    previousChild[node] = -1
+    nextChild[node] = next
+    if (next >= 0) previousChild[next] = node
+    firstChild[above] = node
+  }
+
+  function detach(node: number): void {
+    const before = previousChild[node]
+    const after = nextChild[node]
+    if (before >= 0) nextChild[before] = after
+    else firstChild[parent[node]] = after
+    if (after >= 0) previousChild[after] = before
+  }
+
+  /**
+   * Takes a subtree off its parent and hangs it on another node, by its node
+   * `inner`. Only the way between both places changes.
+   */
+  function hangElsewhere(
+    top: number,
+    inner: number,
+    outer: number,
+    edge: number
+  ): void {
+    const all = outflow[top]
+    for (let node = parent[top]; node >= 0; node = parent[node])
+      change(node, outflow[node] - all)
+    for (let node = outer; node >= 0; node = parent[node])
+      change(node, outflow[node] + all)
+    // Between the two nodes, parents become children.
+    let node = inner
+    let above = outer
+    let way = edge
+    let below = 0
+    for (;;) {
+      const next = parent[node]
+      const old = edgeToParent[node]
+      const own = outflow[node]
+      detach(node)
+      attach(node, above)
+      edgeToParent[node] = way
+      change(node, all - below)
+      if (node === top) break
+      above = node
+      way = old
+      below = own
+      node = next
+    }
+  }
+}
+
+/** Edges by the node at one of their ends. */
+function listEdges(count: number, ends: readonly number[]) {
+  const offsets = new Int32Array(count + 1)
+  for (const node of ends) offsets[node + 1]++
+  for (let node = 0; node < count; node++) offsets[node + 1] += offsets[node]
+  const next = offsets.slice(0, count)
+  const edges = new Int32Array(ends.length)
+  ends.forEach((node, edge) => {
+    edges[next[node]++] = edge
+  })
+  return { offsets, edges }
+}
+
+/** Nodes whose steepest step is found together. */
+const BLOCK = 128
+
+/** Steps after which the flows are summed up again. */
+const FRESH_SUMS_AFTER = 4_096
+
+/** Edges by a value, then by their number. The least one is first. */
+function createEdgeQueue(room: number) {
+  const values = new Float64Array(room)
+  const heap: number[] = []
+  const isBefore = (a: number, b: number) =>
+    values[a] < values[b] || (values[a] === values[b] && a < b)
+  return {
+    size: () => heap.length,
+    first: () => heap[0],
+    least: () => values[heap[0]],
+    add(edge: number, value: number): void {
+      values[edge] = value
+      let at = heap.length
+      while (at > 0) {
+        const parent = (at - 1) >> 1
+        if (!isBefore(edge, heap[parent])) break
+        heap[at] = heap[parent]
+        at = parent
+      }
+      heap[at] = edge
+    },
+    removeFirst(): void {
+      const edge = heap.pop()!
+      if (heap.length === 0) return
+      let at = 0
+      for (;;) {
+        let child = 2 * at + 1
+        if (child >= heap.length) break
+        if (child + 1 < heap.length && isBefore(heap[child + 1], heap[child]))
+          child++
+        if (!isBefore(heap[child], edge)) break
+        heap[at] = heap[child]
+        at = child
+      }
+      heap[at] = edge
     }
   }
 }

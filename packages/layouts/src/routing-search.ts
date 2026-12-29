@@ -12,13 +12,18 @@ import {
   type BoxIndex,
   type RoutingBox,
   type RoutingBudget,
-  type RoutingEnds
+  type RoutingEnds,
+  type SharedRoute
 } from './routing-grid.js'
+import { routeCurves } from './routing-curves.js'
 import {
   separateRoutes,
   straightenEnds,
   type SeparableRoute
 } from './routing-lanes.js'
+import { drawDiagonals, withCorners } from './routing-diagonals.js'
+import { isClearSlant } from './routing-slants.js'
+import type { LineGroups } from './shared-lines.js'
 import type { LayoutEdgeRoute, LayoutPadding, LayoutSize } from './types.js'
 
 const sideNames: readonly ObstaclePortSide[] = [
@@ -69,7 +74,8 @@ export interface RouteJob {
 /** The edge with its fixed sides, which the application may choose. */
 export function readRoutedEdge(
   { id, key, sourceKey, targetKey }: Omit<RoutedEdge, `${string}Side`>,
-  { portSides }: Pick<ResolvedObstacleRouterOptions, 'portSides'>
+  { portSides }: Pick<ResolvedObstacleRouterOptions, 'portSides'>,
+  groups?: LineGroups
 ): RoutedEdge {
   const sides = portSides?.(id)
   return {
@@ -78,7 +84,8 @@ export function readRoutedEdge(
     id,
     key,
     sourceKey,
-    targetKey
+    targetKey,
+    ...groups
   }
 }
 
@@ -229,6 +236,41 @@ export async function attemptRoute(
   }
 }
 
+/** The routes of each shared line so far. */
+class SharedRoutes {
+  private readonly lines = new Map<string, SharedRoute[]>()
+
+  /** The routes that this edge can join. */
+  of(ends: RoutingEnds, end: 'source' | 'target'): readonly SharedRoute[] {
+    const group = ends[`${end}Group`]
+    return (group !== undefined && this.lines.get(group)) || []
+  }
+
+  add(ends: RoutingEnds, points: readonly Point[]): void {
+    for (const [group, way] of [
+      [ends.sourceGroup, [...points].reverse()],
+      [ends.targetGroup, points]
+    ] as const) {
+      if (group === undefined) continue
+      const lines = this.lines.get(group) ?? []
+      this.lines.set(group, lines)
+      let common = 0
+      for (const { points: other } of lines) {
+        let same = 0
+        while (
+          same < Math.min(other.length, way.length) &&
+          other[other.length - 1 - same].x === way[way.length - 1 - same].x &&
+          other[other.length - 1 - same].y === way[way.length - 1 - same].y
+        )
+          same++
+        common = Math.max(common, same)
+      }
+      // Behind the first common corner, others have the same way already.
+      lines.push({ points: way, own: way.length - Math.max(1, common) })
+    }
+  }
+}
+
 /**
  * Finds a way for each of these edges around the boxes. Routes that are already
  * `placed` stay where they are, and the new ones keep a distance from them.
@@ -239,10 +281,13 @@ export async function routeJobs(
   index: BoxIndex,
   {
     laneSpacing,
-    ends
-  }: Pick<ResolvedObstacleRouterOptions, 'laneSpacing' | 'ends'>,
+    ends,
+    lines
+  }: Pick<ResolvedObstacleRouterOptions, 'laneSpacing' | 'ends' | 'lines'>,
   budget: RoutingBudget
 ): Promise<void> {
+  if (lines === 'curved')
+    return routeCurves(open, placed, index, laneSpacing, budget)
   const separate = ends === 'separate' && laneSpacing > 0
   const used = new UsedLines(index)
   const use = ({ ends, points, sourceRoom, targetRoom }: SeparableRoute) => {
@@ -260,7 +305,17 @@ export async function routeJobs(
       })
     }
   }
-  placed.forEach(use)
+  // The search only knows right angles.
+  const square =
+    lines === 'octilinear'
+      ? placed.map((route) => ({
+          ...route,
+          points: withCorners(route.points)
+        }))
+      : placed
+  square.forEach(use)
+  const shared = new SharedRoutes()
+  for (const { ends, points } of square) shared.add(ends, points)
   // Short edges have the fewest ways to go, so they choose first.
   open.sort((a, b) => a.length - b.length)
   const found: (SeparableRoute & {
@@ -275,6 +330,9 @@ export async function routeJobs(
       const points = await searchRoute({
         source,
         target,
+        ends: edge,
+        sourceLines: shared.of(edge, 'source'),
+        targetLines: shared.of(edge, 'target'),
         boxes: index,
         used,
         separate,
@@ -296,7 +354,13 @@ export async function routeJobs(
         direct: points,
         points: separate
           ? straightenEnds(
-              { ends: edge, points, sourceRoom, targetRoom },
+              {
+                ends: edge,
+                points,
+                // A shared line keeps its place until all of its edges have it.
+                sourceRoom: edge.sourceGroup ? undefined : sourceRoom,
+                targetRoom: edge.targetGroup ? undefined : targetRoom
+              },
               index,
               budget
             )
@@ -305,12 +369,13 @@ export async function routeJobs(
         targetRoom
       }
       use(route)
+      shared.add(edge, route.points)
       found.push(route)
     })
   }
   const separated = await separateRoutes(
     found,
-    placed,
+    square,
     index,
     laneSpacing,
     separate,
@@ -332,5 +397,50 @@ export async function routeJobs(
       kind: 'polyline',
       points: final
     })
+  }
+  if (lines === 'octilinear')
+    await turnAtHalfAngles(found, placed, index, laneSpacing, separate, budget)
+}
+
+async function turnAtHalfAngles(
+  found: readonly { readonly job: RouteJob }[],
+  placed: readonly SeparableRoute[],
+  index: BoxIndex,
+  laneSpacing: number,
+  separate: boolean,
+  budget: RoutingBudget
+): Promise<void> {
+  const jobs = found.flatMap(({ job }) => (job.route ? [job] : []))
+  const work = drawDiagonals(
+    jobs.map(({ edge, source, target, route }) => ({
+      ends: edge,
+      points: route!.points,
+      source,
+      target
+    })),
+    {
+      placed,
+      spacing: laneSpacing,
+      separate,
+      isClear(a, b) {
+        try {
+          return isClearSlant(a, b, [], index, budget)
+        } catch (error) {
+          // Without the checks, the right angle stays.
+          if (error instanceof RoutingWorkLimit) return false
+          throw error
+        }
+      }
+    }
+  )
+  for (;;) {
+    const { done, value } = work.next()
+    if (done) {
+      value.forEach((points, at) => {
+        jobs[at].route = Object.freeze({ ...jobs[at].route!, points })
+      })
+      return
+    }
+    await budget.checkpoint()
   }
 }

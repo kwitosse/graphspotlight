@@ -1,4 +1,5 @@
 import type { GraphLayerBounds } from './layers.js'
+import type { GraphSvgPrimitive } from './svg-primitives.js'
 import type { DisplayDetailDecision } from './display-detail.js'
 import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
 import type { EdgeCrossingReport } from './edge-crossings.js'
@@ -33,6 +34,12 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   /** Engine-owned redraw scheduling for renderer extensions. */
   setInvalidationHandler?(handler: (() => void) | null): void
   resize(size: ViewportSize): void
+  /**
+   * Leaves out the background color on the page, so that something behind the
+   * graph shows through, and keeps it for exports with `backdrop: true`. `null`
+   * brings the color back.
+   */
+  setBackdrop?(backdrop: GraphBackdrop | null): void
   render(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     frame?: GraphRenderFrame
@@ -91,6 +98,14 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   ): LabelPickResult<NodeData, EdgeData> | null
 }
 
+/** What lies behind the whole graph, such as a grid. */
+export interface GraphBackdrop {
+  /** Paints it for an exported bitmap, in CSS pixels of the viewport. */
+  draw(context: CanvasRenderingContext2D, snapshot: RenderSnapshot): void
+  /** Describes it for an exported SVG or PDF. */
+  svg(snapshot: RenderSnapshot): readonly GraphSvgPrimitive[]
+}
+
 export interface GraphRenderFrame {
   readonly timeMs: number
 }
@@ -131,6 +146,11 @@ export interface GraphImageExportOptions {
   readonly padding?: number
   readonly backgroundColor?: string
   readonly layers?: 'all' | 'none' | readonly string[]
+  /**
+   * Includes what lies behind the graph, such as the grid of `attachGraphGrid`.
+   * Defaults to false.
+   */
+  readonly backdrop?: boolean
   readonly assets?: 'fallback' | 'error'
   readonly maxDimension?: number
   readonly maxPixels?: number
@@ -475,7 +495,33 @@ export interface ResolvedEdgeMarkerStyle {
   readonly size: number
 }
 
+/** A stretch of a label text with a style of its own. */
+export interface LabelPart {
+  readonly text: string
+  /** Omitted: as the label. */
+  readonly fontWeight?: string
+  /**
+   * Omitted: as the label. It does not apply to faded labels, and while an
+   * interaction style gives the label another background.
+   */
+  readonly color?: string
+  /** How many times the font size of the label, from 0.25 to 4. Omitted: 1. */
+  readonly size?: number
+}
+
+/** The result of `createLabelParts`. */
+export interface LabelParts {
+  /** The texts of all parts together. */
+  readonly text: string
+  readonly parts: readonly LabelPart[]
+}
+
 export interface ResolvedLabelStyle {
+  /**
+   * Several weights, colors and sizes in one label, from `createLabelParts`.
+   * Their text is drawn instead of the label.
+   */
+  readonly parts?: LabelParts
   /**
    * Node labels only. `inside` centers the text in the body, cuts what does
    * not fit with an ellipsis and hides the text while the body is too small.

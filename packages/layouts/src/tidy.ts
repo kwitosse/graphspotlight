@@ -85,7 +85,7 @@ export function createTidyLayout<NodeData = unknown, EdgeData = unknown>(
         })
       const count = (result: LayoutResult) =>
         runInSlices(
-          countCrossings(snapshot, result),
+          countCrossings(snapshot.edges, result),
           signal,
           'Tidying up was cancelled.'
         )
@@ -259,8 +259,8 @@ interface Segment {
 }
 
 /** Counts crossings of edges that share no node, in all and at each node. */
-function* countCrossings(
-  { edges }: LayoutInput,
+export function* countCrossings(
+  edges: LayoutInput['edges'],
   result: LayoutResult
 ): Work<{
   readonly total: number

@@ -18,6 +18,7 @@ import {
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
+  GraphGrid,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
@@ -26,6 +27,7 @@ import {
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
+  GraphTable,
   GraphTimeline,
   type GraphContextMenuProps,
   type GraphControlsProps,
@@ -38,6 +40,7 @@ import {
   type GraphLegendSection,
   type GraphFilterExports,
   type GraphFilterProps,
+  type GraphGridProps,
   type GraphHiddenNoteProps,
   type GraphHistoryExports,
   type GraphHistoryProps,
@@ -57,6 +60,7 @@ import {
   type GraphProps,
   type GraphStylePickerExports,
   type GraphStylePickerProps,
+  type GraphTableProps,
   type GraphTimelineExports,
   type GraphTimelineProps
 } from '@graphspotlight/svelte'
@@ -72,6 +76,7 @@ export const parts = {
   GraphDetails,
   GraphFilter,
   GraphHiddenNote,
+  GraphGrid,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
@@ -79,6 +84,7 @@ export const parts = {
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
+  GraphTable,
   GraphTimeline
 }
 
@@ -560,6 +566,11 @@ export const aroundPayments: GraphNeighborhoodProps = {
   steps: 2,
   direction: 'in'
 }
+export const sideGrid = (engine: GraphEngine | null): GraphGridProps => ({
+  engine,
+  pattern: 'lines',
+  size: 40
+})
 export const sideNeighborhood = (
   engine: GraphEngine | null,
   isOpen: boolean
@@ -617,6 +628,17 @@ export const inWords = (engine: GraphEngine | null): GraphDescriptionProps => ({
   engine,
   position: 'static',
   text: inShort
+})
+export const callTable = (engine: GraphEngine | null): GraphTableProps => ({
+  engine,
+  openGroups: true,
+  defaultItems: 'edges',
+  defaultSort: { column: 'to' },
+  zoom: 1.2,
+  fileName: 'calls.csv',
+  class: 'calls',
+  style: 'font-weight: 400',
+  labels: { nodes: 'Services', edges: 'Calls' }
 })
 /** The controls also work next to the graph, with its engine. */
 export const sidePath = (engine: GraphEngine | null): GraphPathFinderProps => ({

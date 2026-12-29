@@ -13,7 +13,7 @@ import { isDue, type Work } from './slices.js'
 import type { LayoutPadding } from './types.js'
 
 /** A node of the picture, or a place that an edge takes on its way. */
-interface LayerNode {
+export interface LayerNode {
   readonly key: string
   width: number
   height: number
@@ -27,14 +27,14 @@ interface LayerNode {
   readonly room?: LayoutPadding | undefined
 }
 
-interface EdgeLabel {
+export interface EdgeLabel {
   readonly weight: number
   readonly width?: number
   readonly height?: number
   points?: readonly Point[]
 }
 
-interface LayerEdge {
+export interface LayerEdge {
   readonly v: string
   readonly w: string
   readonly source: LayerNode
@@ -53,6 +53,22 @@ export interface LayerSteps {
   readonly order: (graph: graphlib.Graph) => Work
   /** Open groups, each of which gets a box of its own. */
   readonly groups?: LayerGroups | undefined
+  /**
+   * Gives every node its `x` and `y` around pinned nodes. The picture then stays
+   * where these places are.
+   */
+  readonly place?: PlaceLayers | undefined
+}
+
+/** `ways` tell which places in the layers belong to which edge. */
+export type PlaceLayers = (
+  layers: readonly (readonly LayerNode[])[],
+  ways: readonly LayerWay[]
+) => Work
+
+export interface LayerWay {
+  readonly edge: LayerEdge
+  readonly places: readonly LayerNode[]
 }
 
 export interface LayerGroups extends Pick<
@@ -148,6 +164,7 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
         groups.previousPlace && guessPlaces(layered, groups.previousPlace)
     })
   const layers = toLayers(all)
+  yield* steps.place?.(layers, ways) ?? []
   const loopPlaces = insertLoops(layers, loops)
 
   const rooms =
@@ -167,24 +184,27 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
   let y = 0
   /** Where the last box ends that a group has closed before. */
   let end = -Infinity
-  layers.forEach((layer, rank) => {
-    let height = 0
-    for (const node of layer) height = Math.max(height, node.height)
-    const { before, after } = rooms?.[rank] ?? NO_ROOM
-    if (before > 0) y = Math.max(y, end + BOX_GAP + before)
-    for (const node of layer) node.y = y + height / 2
-    y += height
-    if (after > 0) end = Math.max(end, y + after)
-    y += ranksep / 2
-  })
-  if (groups === undefined)
+  if (steps.place === undefined)
+    layers.forEach((layer, rank) => {
+      let height = 0
+      for (const node of layer) height = Math.max(height, node.height)
+      const { before, after } = rooms?.[rank] ?? NO_ROOM
+      if (before > 0) y = Math.max(y, end + BOX_GAP + before)
+      for (const node of layer) node.y = y + height / 2
+      y += height
+      if (after > 0) end = Math.max(end, y + after)
+      y += ranksep / 2
+    })
+  if (groups === undefined && steps.place === undefined)
     yield* placeAcross(layers, links, {
       nodeGap: nodesep,
       edgeGap: edgesep
     })
   else
-    for (const { place, owner } of loopPlaces)
+    for (const { place, owner } of loopPlaces) {
       place.x = owner.x + owner.width / 2 + LOOP_ROOM
+      place.y = owner.y
+    }
   if (isDue()) yield
 
   // Back to the direction of the picture, with the left upper corner at zero.
@@ -208,6 +228,7 @@ export function* layoutLayers(graph: graphlib.Graph, steps: LayerSteps): Work {
   )
   for (const node of places) if (hasSize(node)) include(node)
   for (const { place } of loopPlaces) include(place, LOOP_ROOM, 0)
+  if (steps.place) left = top = 0
   const move = ({ x, y }: Point) => ({ x: x - left, y: y - top })
 
   for (const [node, middle] of boxes) {

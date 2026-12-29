@@ -1767,7 +1767,6 @@ export const Graph = /* @__PURE__ */ defineComponent({
                   preserve ? 'preserve' : 'replace'
                 )
               : undefined
-          if (updated === 'applied') cardHost.keepSizes()
           const interruptsLayout =
             updated === 'applied' && current.layoutRun !== null
           // The new graph ends this run. That is not a failure to report.

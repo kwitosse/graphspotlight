@@ -90,12 +90,13 @@ interface DiagramToolEvent {
 
 // DiagramToolHandle @experimental
 interface DiagramToolHandle {
-    readonly kind: 'bend' | 'bend-add' | 'resize';
+    readonly kind: 'bend' | 'bend-add' | 'resize' | 'segment';
     readonly itemType: 'edge' | 'node';
     readonly id: GraphId;
     readonly corner?: ResizeCorner;
     readonly resizeHandle?: RectangleResizeHandle;
     readonly index?: number;
+    readonly direction?: 'horizontal' | 'vertical';
     readonly point: ScreenPoint;
 }
 
@@ -474,7 +475,7 @@ interface HandleKeysOptions<N = unknown, E = unknown> {
 
 // KeyHandle @experimental
 interface KeyHandle {
-    readonly kind: 'bend' | 'bend-add' | 'edge-end' | 'resize';
+    readonly kind: 'bend' | 'bend-add' | 'edge-end' | 'resize' | 'segment';
     readonly itemType: 'edge' | 'node';
     readonly id: GraphId;
     readonly name: string;
@@ -692,6 +693,7 @@ interface PortModel<NodeData = unknown> {
     readonly sourceAttribute: string;
     readonly targetAttribute: string;
     readonly bendsAttribute: string;
+    hasRightAngles?(edge: RuledEdge): boolean;
     getPortPosition?(node: RenderNode<NodeData>, port: ResolvedPort): WorldPoint | undefined;
     getEdgeBends(edge: Pick<GraphEdge, 'attributes'>): readonly WorldPoint[];
     getPorts(node: PortOwner<NodeData>): readonly ResolvedPort[];
@@ -708,6 +710,7 @@ interface PortModelOptions<NodeData = unknown> {
     readonly sourceAttribute?: string;
     readonly targetAttribute?: string;
     readonly bendsAttribute?: string;
+    readonly rightAngles?: ((edge: RuledEdge) => boolean) | boolean;
     readonly getPorts?: (node: PortOwner<NodeData>) => readonly PortDefinition[] | undefined;
     readonly getPortPosition?: (node: RenderNode<NodeData>, port: ResolvedPort) => WorldPoint | undefined;
 }
@@ -878,4 +881,7 @@ interface ItemChange<T> {
 
 // LaneId
 type LaneId = TableLane['id'];
+
+// RuledEdge
+type RuledEdge = Pick<GraphEdge, 'attributes' | 'data' | 'id' | 'label'>;
 ```

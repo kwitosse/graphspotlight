@@ -42,6 +42,8 @@ Vanilla/React builder.
   tell whose neighbors are important, and whose neighbors know each other.
 - **Find what holds groups together.** [estimateEdgeBetweenness](#find-the-edges-that-link-groups)
   ranks the edges between groups.
+- **Read a graph with too many edges.** [findBackbone](#thin-out-a-dense-graph) picks the
+  edges that show its structure.
 - **Check for two sides.** [analyzeBipartite](#check-whether-a-graph-has-two-sides) separates
   customers from products, or shows why that is not possible.
 - **Compare communities or find dense cores.** Use the <a href="./community-comparison.html" target="_self">community comparison</a>
@@ -224,6 +226,57 @@ the only connection.
 It works like `estimateBetweenness`: it searches from 256 random nodes by default,
 and the result is exact when `samples` reaches the number of nodes. Use the estimate
 for the top of the list only.
+
+## Thin out a dense graph
+
+<a href="../../storybook/?path=/story/thin-out--show-backbone" target="_self">Try it with 900 lines in Storybook</a>.
+
+With many edges per node, a graph becomes a ball of lines. `findBackbone` picks the edges
+that show its structure, and a [view filter](../concepts/composable-views.md) hides the
+others. The data does not change:
+
+```tsx
+import { useMemo } from 'react'
+import { findBackbone } from '@graphspotlight/analytics'
+import { createGraphStore, type RawGraph } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+
+export function Backbone({ graph }: { graph: RawGraph }) {
+  const { viewFilters, hidden } = useMemo(() => {
+    const result = findBackbone(createGraphStore(graph).snapshot())
+    const kept = new Set(result.keptEdgeIds)
+    return {
+      hidden: result.hiddenEdgeIds.length,
+      viewFilters: [
+        {
+          id: 'backbone',
+          kind: 'edge-filter' as const,
+          predicate: ({ id }: { id: string | number }) => kept.has(id)
+        }
+      ]
+    }
+  }, [graph])
+  return (
+    <>
+      <Graph graph={graph} viewFilters={viewFilters} style={{ height: 400 }} />
+      <p>{hidden} less important edges are hidden.</p>
+    </>
+  )
+}
+```
+
+| Option     |      Default | What it does                                                                                          |
+| ---------- | -----------: | ----------------------------------------------------------------------------------------------------- |
+| `maxEdges` | two per node | Most edges to keep. More stay when they are needed to hold parts together.                            |
+| `weight`   |            – | How much an edge matters, a number from 0. Without it, edges between nodes with common neighbors win. |
+
+- Every node keeps its most important edges first. Quiet parts of the graph stay
+  visible next to busy ones, and whatever is connected stays connected.
+- Edges between the same two nodes stay or go together. Loops always stay.
+- Always say in the picture that edges are hidden. Somebody could read a missing line as
+  "not connected".
+- A graph with 10,000 nodes and 50,000 edges takes about 0.1 seconds in our cloud
+  computer.
 
 ## Check whether a graph has two sides
 

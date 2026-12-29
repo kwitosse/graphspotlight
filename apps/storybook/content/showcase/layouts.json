@@ -8,6 +8,14 @@
     "search": "layout tree radial rings circular force compare animate transition layoutOptions morph smooth"
   },
   {
+    "id": "let-it-choose--layers-or-not",
+    "file": "LetItChoose",
+    "task": "layout",
+    "title": "Let the graph choose its layout",
+    "description": "Data with a clear direction gets layers when that hides no names, and you can read why.",
+    "search": "automatic auto layout createAutoLayout choose pick best layered hierarchical organic force direction cycles undirected report reason first picture"
+  },
+  {
     "id": "arrange-part--arrange-selected-nodes-only",
     "file": "ArrangePart",
     "task": "layout",
@@ -224,6 +232,14 @@
     "search": "org chart organization assistant staff team columns stacked createOrgChartLayout placementOf TeamPlacement"
   },
   {
+    "id": "family-tree-layout--two-marriages",
+    "file": "FamilyGenerations",
+    "task": "layout",
+    "title": "Draw a family tree",
+    "description": "Partners stand side by side, with the children of each marriage below.",
+    "search": "family tree genealogy ancestors descendants parents children siblings partners marriage pedigree createFamilyTreeLayout FamilyTreeLayoutOptions born parentIds"
+  },
+  {
     "id": "dendrogram-layout--animal-families",
     "file": "AnimalDendrogram",
     "task": "layout",
@@ -248,12 +264,28 @@
     "search": "cluster group circles communities teams createClusterLayout createRegionLayer"
   },
   {
+    "id": "orthogonal-layout--shop-tables",
+    "file": "ShopSchema",
+    "task": "layout",
+    "title": "Draw a schema with right angles",
+    "description": "Place linked tables side by side and lead right-angled lines around the others.",
+    "search": "orthogonal layout right angles rectilinear database schema ERD class diagram UML network plan groups createOrthogonalLayout"
+  },
+  {
     "id": "organic-rules--line-up-in-a-network",
     "file": "OrganicRules",
     "task": "layout",
     "title": "Set rules for a network",
     "description": "Put nodes on one line, some above others, and keep each kind together.",
     "search": "organic force layout constraints rules align row column left right above below group by type createOrganicLayout"
+  },
+  {
+    "id": "organic-shapes--office-network",
+    "file": "OrganicShapes",
+    "task": "layout",
+    "title": "Draw stars, chains and rings clearly",
+    "description": "Give hubs, chains and rings in a network an even shape, and sort the leaves by type.",
+    "search": "organic force layout star hub leaves fan chain ring circle cycle shapes leafOrder substructures createOrganicLayout"
   },
   {
     "id": "treemap-layout--phone-storage",

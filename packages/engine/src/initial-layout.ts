@@ -106,23 +106,13 @@ export function startInitialLayout<NodeData, EdgeData>(
             groupKey: groupViewNodeId
           },
           // A part need not have the shape of the view.
-          options.nodeIds ? undefined : visibleSize(),
+          options.nodeIds ? undefined : context?.viewSize,
           options.compactness
         )
         .run(input, context)
     }
   }
   state.arrangedTogether.automaticLayout = layout
-  /** The room that the fit leaves, or nothing while the host has no size. */
-  const visibleSize = () => {
-    if (awaitsHostSize(state)) return undefined
-    const { width, height } = engine.getViewport()
-    const room = {
-      width: width - 2 * FIT_PADDING,
-      height: height - 2 * FIT_PADDING
-    }
-    return room.width > 0 && room.height > 0 ? room : undefined
-  }
   const start = (
     startOptions: GraphEngineScopedLayoutOptions
   ): GraphEngineLayoutHandle | undefined => {
@@ -328,6 +318,13 @@ function isCutOff<NodeData, EdgeData>(
   })
 }
 
+/** The elements a renderer draws on, without those of the application. */
+export const drawingsIn = (host: Element | undefined): HTMLElement[] =>
+  Array.from(host?.children ?? []).filter(
+    (child): child is HTMLElement =>
+      child.tagName === 'CANVAS' || child.hasAttribute('data-graphora-renderer')
+  )
+
 /**
  * Hides the drawing while the layout loads, because every node still sits at
  * the origin. Elements the application added to the host stay visible.
@@ -335,11 +332,7 @@ function isCutOff<NodeData, EdgeData>(
 function concealGraph<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): () => void {
-  const host = runtime.mountOwner?.container
-  const drawing = Array.from(host?.children ?? []).filter(
-    (child): child is HTMLElement =>
-      child.tagName === 'CANVAS' || child.hasAttribute('data-graphora-renderer')
-  )
+  const drawing = drawingsIn(runtime.mountOwner?.container)
   const owner = (runtime.concealment = {
     skipped: runtime.concealment?.skipped === true
   })

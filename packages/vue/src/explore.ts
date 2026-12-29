@@ -13,6 +13,7 @@ import {
   attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphGrid,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -21,6 +22,7 @@ import {
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
+  attachGraphTable,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
@@ -33,6 +35,7 @@ import {
   type GraphFilterOptions,
   type GraphFilterRanges,
   type GraphFilterTexts,
+  type GraphGridOptions,
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
@@ -61,7 +64,10 @@ import {
   type GraphStylePickerHandle,
   type GraphStylePickerOptions,
   type GraphStylePickerTexts,
-  type GraphSummary
+  type GraphSummary,
+  type GraphTableOptions,
+  type GraphTableSort,
+  type GraphTableTexts
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -79,6 +85,7 @@ type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
+type TableOptions = GraphTableOptions<any, any>
 
 const viewProp = {
   /**
@@ -894,6 +901,8 @@ export const GraphLoading = /* @__PURE__ */ defineComponent({
     ...viewProp,
     /** Milliseconds before it appears. Defaults to 300. */
     delayMs: { type: Number },
+    /** Milliseconds until a button offers the faster automatic layout. */
+    cancelAfterMs: { type: Number },
     /** Translate the text. */
     labels: { type: Object as PropType<GraphLoadingTexts> }
   },
@@ -903,12 +912,115 @@ export const GraphLoading = /* @__PURE__ */ defineComponent({
       Handle<GraphLoadingOptions>
     >(
       props,
-      () => ({ delayMs: props.delayMs, labels: props.labels }),
+      () => ({
+        delayMs: props.delayMs,
+        cancelAfterMs: props.cancelAfterMs,
+        labels: props.labels
+      }),
       (engine, options, element) => attachGraphLoading(element, engine, options)
     )
     return () =>
       h('div', [
         h('div', { ref: host, style: 'visibility:hidden' }, slots.default?.())
       ])
+  }
+})
+
+/**
+ * A grid of dots or lines behind the graph. It moves and scales with the camera
+ * and stays calm while people zoom. Exports leave it out unless they get
+ * `backdrop: true`. Put it in the slot of `Graph`. Works with Canvas and WebGL.
+ *
+ * @experimental
+ */
+export const GraphGrid = /* @__PURE__ */ defineComponent({
+  name: 'GraphGrid',
+  props: {
+    ...viewProp,
+    /** Defaults to `dots`. */
+    pattern: { type: String as PropType<GraphGridOptions['pattern']> },
+    /**
+     * Distance in graph units, or one for each direction, as in
+     * `snapDrag: { grid }`. Defaults to 20.
+     */
+    size: { type: [Number, Object] as PropType<GraphGridOptions['size']> },
+    /** Defaults to the color of edges in the theme. */
+    color: { type: String },
+    /** From 0 to 1. */
+    opacity: { type: Number },
+    /** Diameter of a dot or width of a line in CSS pixels. */
+    thickness: { type: Number }
+  },
+  setup(props) {
+    const { host } = useControl<GraphGridOptions, Handle<GraphGridOptions>>(
+      props,
+      () => ({
+        pattern: props.pattern,
+        size: props.size,
+        color: props.color,
+        opacity: props.opacity,
+        thickness: props.thickness
+      }),
+      (engine, options) => attachGraphGrid(engine, options)
+    )
+    return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * A table of the nodes and edges, for a place next to `Graph`. It lists what the
+ * graph shows, and both share the selection. People sort by a column, move the
+ * camera with a double click, and copy the rows or save them as CSV. It fills
+ * its parent. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphTable = /* @__PURE__ */ defineComponent({
+  name: 'GraphTable',
+  props: {
+    /** The view from the `ready` event of the graph. */
+    ...viewProp,
+    /**
+     * Columns of the node table. Defaults to the name and the texts, numbers and
+     * dates in `data`. `false` leaves the table out.
+     */
+    nodeColumns: {
+      type: [Array, Boolean] as PropType<TableOptions['nodeColumns']>,
+      default: undefined
+    },
+    /** Columns of the edge table, like `nodeColumns`. */
+    edgeColumns: {
+      type: [Array, Boolean] as PropType<TableOptions['edgeColumns']>,
+      default: undefined
+    },
+    /** The table that shows first. Defaults to `nodes`. */
+    defaultItems: { type: String as PropType<'nodes' | 'edges'> },
+    /** How the first table starts. Defaults to the order of the data. */
+    defaultSort: { type: Object as PropType<GraphTableSort> },
+    /** Zooms in to at least this value on the way to a single row. Defaults to 1. */
+    zoom: { type: Number },
+    /** A double click on a node in a closed group opens the group. */
+    openGroups: { type: Boolean, default: false },
+    /** Name of the saved file. Defaults to `nodes.csv` or `edges.csv`. */
+    fileName: { type: String },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphTableTexts> }
+  },
+  setup(props) {
+    const { host } = useControl<TableOptions, Handle<TableOptions>>(
+      props,
+      () => ({
+        nodeColumns: props.nodeColumns,
+        edgeColumns: props.edgeColumns,
+        defaultItems: props.defaultItems,
+        defaultSort: props.defaultSort,
+        zoom: props.zoom,
+        openGroups: props.openGroups,
+        fileName: props.fileName,
+        labels: props.labels
+      }),
+      (engine, options, element) => attachGraphTable(element, engine, options)
+    )
+    return () => h('div', { style: 'height:100%' }, h('div', { ref: host }))
   }
 })

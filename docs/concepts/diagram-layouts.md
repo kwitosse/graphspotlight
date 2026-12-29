@@ -1,6 +1,6 @@
 ---
 title: 'Diagram Layouts: Swimlanes, Timeline, Sankey'
-description: 23 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
+description: 25 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
 ---
 
 # Diagram layouts
@@ -40,6 +40,7 @@ shows most layouts with the same data and gives you the React code.
 | `createIndentedLayout`   | One line per node, like a folder list       | `parentId`, `indent`       | <a href="/storybook/?path=/story/indented-layout--folders-and-files" target="_self">Show a tree like a folder list</a>   |
 | `createDendrogramLayout` | A tree with all ends on one line or circle  | `shape`, `direction`       | <a href="/storybook/?path=/story/dendrogram-layout--animal-families" target="_self">Line up the ends of a tree</a>       |
 | `createOrgChartLayout`   | A company with assistants and compact teams | `assistant`, `placementOf` | <a href="/storybook/?path=/story/org-chart-layout--teams-and-assistants" target="_self">Give each team its own shape</a> |
+| `createFamilyTreeLayout` | Partners, children and siblings             | `partner`, `born`          | <a href="/storybook/?path=/story/family-tree-layout--two-marriages" target="_self">Draw a family tree</a>                |
 | `createFishboneLayout`   | Causes of a problem                         | `parentId`                 | <a href="/storybook/?path=/story/fishbone-layout--bitter-coffee" target="_self">Find the causes of a problem</a>         |
 
 The parent of a node comes from the edges, from parent to child. If your data
@@ -70,13 +71,14 @@ with similar numbers can overlap, because moving them would change their meaning
 
 ## Groups and networks
 
-| Layout                   | Use it for                                                                   | Main options                      | Example                                                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `createForceAtlasLayout` | Groups and hubs in a large network                                           | `weight`, `linLog`, `gravity`     | <a href="/storybook/?path=/story/force-atlas-layout--forum-topics" target="_self">Find topics in a large network</a> |
-| `createOrganicLayout`    | A network with rules: nodes on one line, some left of others, types together | `rows`, `leftToRight`, `together` | <a href="/storybook/?path=/story/organic-rules--line-up-in-a-network" target="_self">Set rules for a network</a>     |
-| `createClusterLayout`    | One circle per group, related groups close together                          | `group`, `groupGap`               | <a href="/storybook/?path=/story/cluster-layout--teams-and-mails" target="_self">Keep groups in separate circles</a> |
-| `createTreemapLayout`    | Rectangles as large as their values                                          | `value`, `parentId`               | <a href="/storybook/?path=/story/treemap-layout--phone-storage" target="_self">See what takes up the most space</a>  |
-| `createHiveLayout`       | One axis per group                                                           | `axis`, `order`                   | <a href="/storybook/?path=/story/hive-layout--who-eats-whom" target="_self">Compare groups on axes</a>               |
+| Layout                   | Use it for                                                                                                           | Main options                                | Example                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `createForceAtlasLayout` | Groups and hubs in a large network                                                                                   | `weight`, `linLog`, `gravity`               | <a href="/storybook/?path=/story/force-atlas-layout--forum-topics" target="_self">Find topics in a large network</a> |
+| `createOrganicLayout`    | A network with clear stars, chains and rings, and with rules: nodes on one line, some left of others, types together | `shapes`, `rows`, `leftToRight`, `together` | <a href="/storybook/?path=/story/organic-rules--line-up-in-a-network" target="_self">Set rules for a network</a>     |
+| `createOrthogonalLayout` | Schemas and plans with right angles, without a main direction                                                        | `nodeGap`, `edgeGap`                        | <a href="/storybook/?path=/story/orthogonal-layout--shop-tables" target="_self">Draw a schema with right angles</a>  |
+| `createClusterLayout`    | One circle per group, related groups close together                                                                  | `group`, `groupGap`                         | <a href="/storybook/?path=/story/cluster-layout--teams-and-mails" target="_self">Keep groups in separate circles</a> |
+| `createTreemapLayout`    | Rectangles as large as their values                                                                                  | `value`, `parentId`                         | <a href="/storybook/?path=/story/treemap-layout--phone-storage" target="_self">See what takes up the most space</a>  |
+| `createHiveLayout`       | One axis per group                                                                                                   | `axis`, `order`                             | <a href="/storybook/?path=/story/hive-layout--who-eats-whom" target="_self">Compare groups on axes</a>               |
 
 ## Lines and grids
 
@@ -200,13 +202,14 @@ larger than its area.
 
 ## Curved and bent edges
 
-Arc, columns, dendrogram, fishbone, hive, indented, lineage, org chart and swimlane
+Arc, columns, dendrogram, family tree, fishbone, hive, indented, lineage, org chart, orthogonal and swimlane
 bend some of their edges. When someone drags a node, its edges become straight lines until
 the layout runs again.
 
 ## Large graphs
 
-Most of these layouts place 10,000 nodes in less than half a second. Stress,
-force atlas and organic take longer. They work in short steps, so the page keeps responding,
-and stop when a newer layout starts. All three return the same picture for the same
+Most of these layouts place 10,000 nodes in less than half a second. A
+family tree of that size takes about two seconds. Stress, force atlas, organic and
+orthogonal take longer, too, but they work in short steps, so the page keeps responding,
+and stop when a newer layout starts. All of them return the same picture for the same
 graph.

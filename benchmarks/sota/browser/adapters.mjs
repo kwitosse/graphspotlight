@@ -221,10 +221,234 @@ async function g6(host, graph, camera, options) {
   }
 }
 
+/** Nodes and edges as props, as its guides show. Dragging replaces a node, too. */
+async function reactFlow(host, graph, camera) {
+  const [
+    { default: React },
+    { default: ReactDOM },
+    { ReactFlow, Handle, Position },
+    { default: css }
+  ] = await Promise.all([
+    import('react'),
+    import('react-dom/client'),
+    import('@xyflow/react'),
+    import('@xyflow/react/dist/base.css')
+  ])
+  const h = React.createElement
+  const style = document.createElement('style')
+  style.textContent = css
+  document.head.append(style)
+  const center = {
+    opacity: 0,
+    top: '50%',
+    left: '50%',
+    minWidth: 0,
+    minHeight: 0,
+    width: 0,
+    height: 0,
+    border: 0
+  }
+  const Dot = React.memo(() =>
+    h(
+      'div',
+      {
+        style: {
+          width: 10,
+          height: 10,
+          borderRadius: 5,
+          background: NODE_COLOR
+        }
+      },
+      h(Handle, { type: 'target', position: Position.Top, style: center }),
+      h(Handle, { type: 'source', position: Position.Bottom, style: center })
+    )
+  )
+  const nodeTypes = { dot: Dot }
+  const viewport = ({ x, y, zoom }) => ({
+    x: host.clientWidth / 2 - x * zoom,
+    y: host.clientHeight / 2 - y * zoom,
+    zoom
+  })
+  let nodes = graph.nodes.map(({ id, x, y }) => ({
+    id,
+    type: 'dot',
+    position: { x, y },
+    data: {}
+  }))
+  const edges = graph.edges.map((edge) => ({
+    ...edge,
+    type: 'straight',
+    style: { stroke: EDGE_COLOR, strokeWidth: 0.6 }
+  }))
+  const places = new Map(nodes.map(({ id }, index) => [id, index]))
+  const root = ReactDOM.createRoot(host)
+  let flow
+  const props = {
+    edges,
+    nodeTypes,
+    nodeOrigin: [0.5, 0.5],
+    defaultViewport: viewport(camera),
+    minZoom: 1e-4,
+    maxZoom: 100,
+    onInit: (instance) => (flow = instance)
+  }
+  const show = () => root.render(h(ReactFlow, { ...props, nodes }))
+  show()
+  // It draws the edges once it has measured the nodes.
+  while (edges.length > 0 && !(flow && host.querySelector('.react-flow__edge')))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  return {
+    setCamera: (next) => flow.setViewport(viewport(next)),
+    drag(id, x, y) {
+      const place = places.get(id)
+      nodes = [...nodes]
+      nodes[place] = { ...nodes[place], position: { x, y } }
+      show()
+    },
+    destroy() {
+      root.unmount()
+      style.remove()
+    }
+  }
+}
+
+async function visNetwork(host, graph, camera) {
+  const [{ Network }, { DataSet }] = await Promise.all([
+    import('vis-network'),
+    import('vis-data')
+  ])
+  const network = new Network(
+    host,
+    {
+      nodes: new DataSet(graph.nodes.map(({ id, x, y }) => ({ id, x, y }))),
+      edges: new DataSet(
+        graph.edges.map(({ id, source, target }) => ({
+          id,
+          from: source,
+          to: target
+        }))
+      )
+    },
+    {
+      physics: false,
+      layout: { improvedLayout: false },
+      nodes: {
+        shape: 'dot',
+        size: 5,
+        borderWidth: 0,
+        color: { background: NODE_COLOR, highlight: '#f97316' }
+      },
+      edges: { smooth: false, width: 0.6, color: EDGE_COLOR }
+    }
+  )
+  const setCamera = ({ x, y, zoom }) =>
+    network.moveTo({ position: { x, y }, scale: zoom, animation: false })
+  setCamera(camera)
+  return {
+    setCamera,
+    // It offers no call that marks a node as the pointer does.
+    hover: (id) => network.selectNodes([id], false),
+    drag: (id, x, y) => network.moveNode(id, x, y),
+    destroy: () => network.destroy()
+  }
+}
+
+/** The same drawing code as in `react-force-graph`, without its simulation. */
+async function forceGraph(host, graph, camera) {
+  const { default: ForceGraph } = await import('force-graph')
+  const nodes = graph.nodes.map(({ id, x, y }) => ({ id, x, y, fx: x, fy: y }))
+  const byId = new Map(nodes.map((node) => [node.id, node]))
+  let marked
+  const color = (node) => (node.id === marked ? '#f97316' : NODE_COLOR)
+  const chart = new ForceGraph(host)
+    .width(host.clientWidth)
+    .height(host.clientHeight)
+    .minZoom(1e-4)
+    .maxZoom(100)
+    .nodeRelSize(5)
+    .nodeColor(color)
+    .linkColor(() => EDGE_COLOR)
+    .linkWidth(0.6)
+    .cooldownTicks(0)
+    .graphData({ nodes, links: graph.edges.map((edge) => ({ ...edge })) })
+  const setCamera = ({ x, y, zoom }) => chart.zoom(zoom).centerAt(x, y)
+  setCamera(camera)
+  return {
+    setCamera,
+    hover(id) {
+      marked = id
+      // Setting an accessor again draws again.
+      chart.nodeColor(color)
+    },
+    drag(id, x, y) {
+      Object.assign(byId.get(id), { x, y, fx: x, fy: y })
+      chart.nodeColor(color)
+    },
+    destroy: () => chart._destructor()
+  }
+}
+
+/** Draws the given places, so its simulation on the graphics card is off. */
+async function cosmos(host, graph, camera) {
+  const { Graph } = await import('@cosmos.gl/graph')
+  const chart = new Graph(host, {
+    enableSimulation: false,
+    enableDrag: false,
+    fitViewOnInit: false,
+    rescalePositions: false,
+    transitionDuration: 0,
+    scalePointsOnZoom: true,
+    scaleLinksOnZoom: true,
+    curvedLinks: false,
+    linkVisibilityMinTransparency: 1,
+    backgroundColor: '#ffffff',
+    pointDefaultColor: NODE_COLOR,
+    pointDefaultSize: 10,
+    linkDefaultColor: EDGE_COLOR,
+    linkDefaultWidth: 0.6
+  })
+  await chart.ready
+  const places = new Map(graph.nodes.map(({ id }, index) => [id, index]))
+  chart.setPointPositions(
+    new Float32Array(graph.nodes.flatMap(({ x, y }) => [x, -y]))
+  )
+  chart.setLinks(
+    new Float32Array(
+      graph.edges.flatMap(({ source, target }) => [
+        places.get(source),
+        places.get(target)
+      ])
+    )
+  )
+  chart.render()
+  const a = chart.spaceToScreenPosition([0, 0])
+  const b = chart.spaceToScreenPosition([100, 0])
+  const unitZoom = Math.abs(b[0] - a[0]) / 100 / chart.getZoomLevel()
+  const setCamera = ({ x, y, zoom }) =>
+    chart.setZoomTransformByPointPositions(
+      new Float32Array([x, -y]),
+      0,
+      zoom / unitZoom,
+      0,
+      false
+    )
+  setCamera(camera)
+  return {
+    setCamera,
+    hover: (id) => chart.setHostHoveredPoint(places.get(id)),
+    drag: (id, x, y) => chart.setPointPosition(places.get(id), x, -y),
+    destroy: () => chart.destroy()
+  }
+}
+
 export const adapters = {
   graphspotlight: graphspotlight('canvas'),
   'graphspotlight-webgl': graphspotlight('webgl'),
   sigma,
   cytoscape,
-  g6
+  g6,
+  'react-flow': reactFlow,
+  'vis-network': visNetwork,
+  'force-graph': forceGraph,
+  cosmos
 }

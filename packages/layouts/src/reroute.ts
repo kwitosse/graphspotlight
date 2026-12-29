@@ -3,12 +3,12 @@ import type { ResolvedObstacleRouterOptions } from './obstacle-router-options.js
 import {
   BoxIndex,
   RoutingWorkLimit,
-  spendCheck,
   type RoutingBox,
   type RoutingBudget,
   type RoutingEnds
 } from './routing-grid.js'
 import type { SeparableRoute } from './routing-lanes.js'
+import { isClearPath, isClearSlant } from './routing-slants.js'
 import {
   createRouteJob,
   createRoutingBox,
@@ -19,6 +19,7 @@ import {
   routeJobs,
   type RouteJob
 } from './routing-search.js'
+import { groupEdges, normalizeSharedLines } from './shared-lines.js'
 import type { LayoutEdgeRoute, LayoutPadding, LayoutSize } from './types.js'
 
 /** A slanted line this close to a node still counts as clear. */
@@ -114,7 +115,9 @@ export async function rerouteEdges({
   options,
   check
 }: RerouteInput): Promise<RerouteResult> {
-  const near = rightAngled
+  const keepsRoute =
+    rightAngled || (options.lines ?? 'orthogonal') !== 'orthogonal'
+  const near = keepsRoute
     ? options.clearance
     : Math.min(NEAR, options.clearance)
   const bodies = nodes.map((node) => createRoutingBox(node, near))
@@ -143,7 +146,7 @@ export async function rerouteEdges({
     const hasMoved = movedKeys.has(sourceKey) || movedKeys.has(targetKey)
     const direct = [source.center, target.center]
     const isFree = (points: readonly Point[], index: BoxIndex) =>
-      isClearPath(points, source, target, index, budget)
+      staysClear(points, source, target, index, budget)
 
     const first = earlier.get(key)
     if (first !== undefined) {
@@ -175,7 +178,7 @@ export async function rerouteEdges({
     if (!hasMoved) {
       if (isFree(direct, moved)) continue
       if (!earlier.has(key)) earlier.set(key, null)
-    } else if (!rightAngled && isFree(direct, all)) continue
+    } else if (!keepsRoute && isFree(direct, all)) continue
     open.push(edge)
   }
 
@@ -189,6 +192,10 @@ export async function rerouteEdges({
   }
   for (const keys of siblings.values()) keys.sort()
 
+  const lines = groupEdges(
+    edges,
+    normalizeSharedLines(options.sharedLines, 'Router')
+  )
   let left = open
   for (const clearance of new Set([
     options.clearance,
@@ -200,7 +207,7 @@ export async function rerouteEdges({
     const places = new Map(boxes.map((box) => [box.key, box]))
     const jobs = left.map((edge) =>
       createRouteJob(
-        readRoutedEdge(edge, options),
+        readRoutedEdge(edge, options, lines.get(edge.key)),
         places.get(edge.sourceKey)!,
         places.get(edge.targetKey)!,
         siblings.get(pairOf(edge))!
@@ -209,21 +216,28 @@ export async function rerouteEdges({
     const waiting = new Set(left.map(({ key }) => key))
     const placed = edges.flatMap((edge): SeparableRoute[] => {
       const route = waiting.has(edge.key) ? undefined : next.get(edge.key)
-      return route ? [{ ends: edge, points: route.points }] : []
+      return route
+        ? [
+            {
+              ends: { ...edge, ...lines.get(edge.key) },
+              points: route.points
+            }
+          ]
+        : []
     })
     await routeJobs(
       [...jobs],
       placed,
       index,
-      rightAngled ? options : { laneSpacing: options.laneSpacing },
+      keepsRoute ? options : { laneSpacing: options.laneSpacing },
       budget
     )
     for (const job of jobs) {
       if (!job.route) continue
-      const points = rightAngled
+      const points = keepsRoute
         ? job.route.points
         : shortenPath(job, index, budget)
-      if (points.length > 2 || rightAngled)
+      if (points.length > 2 || keepsRoute)
         next.set(job.edge.key, Object.freeze({ ...job.route, points }))
       else next.delete(job.edge.key)
     }
@@ -294,7 +308,7 @@ function shortenPath(
           ...(other === 0 ? [source.key] : []),
           ...(at === last ? [target.key] : [])
         ]
-        if (other < at - 1 && !isClearLine(a, b, skip, index, budget)) continue
+        if (other < at - 1 && !isClearSlant(a, b, skip, index, budget)) continue
         best = cost + index.unit
         from = other
       }
@@ -311,7 +325,7 @@ function shortenPath(
 }
 
 /** Without work left, a line counts as clear, so that it stays as it is. */
-function isClearPath(
+function staysClear(
   points: readonly Point[],
   source: RoutingBox,
   target: RoutingBox,
@@ -319,65 +333,9 @@ function isClearPath(
   budget: RoutingBudget
 ): boolean {
   try {
-    return points.every(
-      (point, at) =>
-        at === 0 ||
-        isClearLine(
-          points[at - 1],
-          point,
-          [
-            ...(at === 1 ? [source.key] : []),
-            ...(at === points.length - 1 ? [target.key] : [])
-          ],
-          index,
-          budget
-        )
-    )
+    return isClearPath(points, source, target, index, budget)
   } catch (error) {
     if (!(error instanceof RoutingWorkLimit)) throw error
     return true
   }
-}
-
-function isClearLine(
-  a: Point,
-  b: Point,
-  skip: readonly string[],
-  index: BoxIndex,
-  budget: RoutingBudget
-): boolean {
-  if (index.boxes.length === 0) return true
-  spendCheck(budget)
-  return index
-    .near(
-      Math.min(a.x, b.x),
-      Math.min(a.y, b.y),
-      Math.max(a.x, b.x),
-      Math.max(a.y, b.y)
-    )
-    .every((box) => {
-      spendCheck(budget)
-      return skip.includes(box.key) || !crossesBox(a, b, box)
-    })
-}
-
-/** Whether a line goes through the inside of a box. Its sides are free. */
-function crossesBox(a: Point, b: Point, box: RoutingBox): boolean {
-  let start = 0,
-    end = 1
-  for (const [from, to, low, high] of [
-    [a.x, b.x, box.left, box.right],
-    [a.y, b.y, box.top, box.bottom]
-  ]) {
-    const length = to - from
-    if (length === 0) {
-      if (from <= low || from >= high) return false
-      continue
-    }
-    const first = (low - from) / length,
-      second = (high - from) / length
-    start = Math.max(start, Math.min(first, second))
-    end = Math.min(end, Math.max(first, second))
-  }
-  return end - start > 1e-9
 }

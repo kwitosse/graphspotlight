@@ -17,6 +17,28 @@ interface ArrangementOptions {
     readonly nodeGap?: number;
 }
 
+// AutoLayout
+interface AutoLayout<NodeData = unknown, EdgeData = unknown> extends GraphLayout<NodeData, EdgeData> {
+    readonly report: AutoLayoutReport | undefined;
+}
+
+// AutoLayoutOptions
+interface AutoLayoutOptions {
+    readonly viewSize?: LayoutSize;
+    readonly layers?: Omit<HierarchicalLayoutOptions, 'keepOrder'>;
+    readonly onReport?: (report: AutoLayoutReport) => void;
+}
+
+// AutoLayoutReason
+type AutoLayoutReason = 'crossings' | 'cycles' | 'direction' | 'groups' | 'names' | 'no-direction' | 'pinned' | 'previous' | 'size' | 'zoom';
+
+// AutoLayoutReport
+interface AutoLayoutReport {
+    readonly arrangement: 'layered' | 'organic';
+    readonly direction?: HierarchicalLayoutDirection;
+    readonly reason: AutoLayoutReason;
+}
+
 // BalloonLayoutOptions
 type BalloonLayoutOptions<N = unknown> = TreeArrangementOptions<N>;
 
@@ -402,6 +424,16 @@ interface DirectLayout<N = unknown, E = unknown> extends GraphLayout<N, E> {
 // EdgeField
 type EdgeField<E, Value> = ((edge: GraphEdge<E>) => Value) | (unknown extends E ? string : keyof E & string);
 
+// FamilyTreeLayoutOptions
+interface FamilyTreeLayoutOptions<N = unknown, E = unknown> extends ArrangementOptions {
+    readonly partner?: EdgeField<E, boolean | null | undefined>;
+    readonly parentIds?: NodeField<N, GraphId | readonly GraphId[] | null | undefined>;
+    readonly born?: NodeField<N, Date | number | string | null | undefined>;
+    readonly direction?: TreeLayoutDirection;
+    readonly levelGap?: number;
+    readonly partnerGap?: number;
+}
+
 // FishboneLayoutOptions
 interface FishboneLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
     readonly boneGap?: number;
@@ -628,7 +660,7 @@ class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements Grap
 type HierarchicalLayoutDirection = 'BT' | 'LR' | 'RL' | 'TB';
 
 // HierarchicalLayoutEdgeRouting
-type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal';
+type HierarchicalLayoutEdgeRouting = 'direct' | 'octilinear' | 'orthogonal';
 
 // HierarchicalLayoutOptions
 interface HierarchicalLayoutOptions {
@@ -638,6 +670,7 @@ interface HierarchicalLayoutOptions {
     readonly nodeSpacing?: number;
     readonly edgeSpacing?: number;
     readonly edgeRouting?: HierarchicalLayoutEdgeRouting;
+    readonly sharedLines?: SharedLines;
     readonly packComponents?: boolean;
     readonly keepOrder?: boolean;
     readonly firstLayer?: readonly GraphId[];
@@ -982,6 +1015,15 @@ interface LayoutPadding {
     readonly left: number;
 }
 
+// LayoutPins
+interface LayoutPins {
+    readonly pinnedNodeIds: readonly GraphId[];
+    readonly edges: readonly {
+        readonly source: GraphId;
+        readonly target: GraphId;
+    }[];
+}
+
 // LayoutPipeline
 class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "pipeline";
@@ -1084,7 +1126,7 @@ type LayoutRevision = number | string;
 
 // LayoutRuleConflict
 interface LayoutRuleConflict {
-    readonly rule: 'mainPath' | 'nodeOrder';
+    readonly rule: 'mainPath' | 'nodeOrder' | 'pinnedNodes';
     readonly nodeIds: readonly GraphId[];
     readonly message: string;
 }
@@ -1097,6 +1139,7 @@ interface LayoutRunContext {
     readonly previousPositions?: readonly LayoutNodePosition[];
     readonly closedGroups?: readonly LayoutClosedGroup[];
     readonly fixedNodes?: readonly LayoutNodePosition[];
+    readonly viewSize?: LayoutSize;
     readonly output?: LayoutOutputRequest;
     readonly signal?: AbortSignal;
 }
@@ -1394,6 +1437,8 @@ interface ObstacleRouterOptions {
     readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined;
     readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined;
     readonly ends?: 'separate' | 'shared';
+    readonly sharedLines?: SharedLines;
+    readonly lines?: 'curved' | 'octilinear' | 'orthogonal';
     readonly clearance?: number;
     readonly laneSpacing?: number;
     readonly maxGridPoints?: number;
@@ -1436,6 +1481,16 @@ interface OrganicLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly topToBottom?: readonly (readonly GraphId[])[];
     readonly together?: NodeField<N, number | string | null | undefined>;
     readonly linkDistance?: number;
+    readonly shapes?: boolean | readonly OrganicShape[];
+    readonly leafOrder?: NodeField<N, number | string | null | undefined>;
+}
+
+// OrganicShape
+type OrganicShape = ShapeName;
+
+// OrthogonalLayoutOptions
+interface OrthogonalLayoutOptions extends ArrangementOptions {
+    readonly edgeGap?: number;
 }
 
 // PackedCircle
@@ -1581,13 +1636,14 @@ interface ResolvedHierarchicalLayoutOptions {
     readonly nodeSpacing: number;
     readonly edgeSpacing: number;
     readonly edgeRouting: HierarchicalLayoutEdgeRouting;
+    readonly sharedLines?: SharedLines;
     readonly packComponents: boolean;
     readonly keepOrder: boolean;
     readonly center: Point;
 }
 
 // ResolvedObstacleRouterOptions
-type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>> & Pick<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>;
+type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, OptionalRouterOption>> & Pick<ObstacleRouterOptions, OptionalRouterOption>;
 
 // SankeyLayoutOptions
 interface SankeyLayoutOptions<N = unknown, E = unknown> extends ArrangementOptions {
@@ -1619,6 +1675,15 @@ interface ScatterLayoutOptions<N = unknown> extends Pick<ArrangementOptions, 'ce
     readonly width?: number;
     readonly height?: number;
 }
+
+// SharedLine
+interface SharedLine {
+    readonly end: 'source' | 'target';
+    readonly edges: readonly GraphId[];
+}
+
+// SharedLines
+type SharedLines = 'both' | 'source' | 'target' | readonly SharedLine[];
 
 // SiblingOrder
 type SiblingOrder = 'data' | 'id';
@@ -1940,6 +2005,9 @@ function captureHierarchyBaseline<N, E>(snapshot: LayoutInput<N, E>, diagnostics
 // createArcLayout
 function createArcLayout<N = unknown, E = unknown>(options?: ArcLayoutOptions<N>): DirectLayout<N, E>;
 
+// createAutoLayout
+function createAutoLayout<NodeData = unknown, EdgeData = unknown>({ viewSize, layers, onReport }?: AutoLayoutOptions): AutoLayout<NodeData, EdgeData>;
+
 // createBalloonLayout
 function createBalloonLayout<N = unknown, E = unknown>(options?: BalloonLayoutOptions<N>): DirectLayout<N, E>;
 
@@ -1966,6 +2034,9 @@ function createConstrainedDagLayout<N = unknown, E = unknown>(options?: Constrai
 
 // createDendrogramLayout
 function createDendrogramLayout<N = unknown, E = unknown>(options?: DendrogramLayoutOptions<N>): DirectLayout<N, E>;
+
+// createFamilyTreeLayout
+function createFamilyTreeLayout<N = unknown, E = unknown>(options?: FamilyTreeLayoutOptions<N, E>): DirectLayout<N, E>;
 
 // createFishboneLayout
 function createFishboneLayout<N = unknown, E = unknown>(options?: FishboneLayoutOptions<N>): DirectLayout<N, E>;
@@ -2039,6 +2110,9 @@ function createOrgChartLayout<N = unknown, E = unknown>(options?: OrgChartLayout
 // createOrganicLayout
 function createOrganicLayout<N = unknown, E = unknown>(options?: OrganicLayoutOptions<N>): SteppedLayout<N, E>;
 
+// createOrthogonalLayout
+function createOrthogonalLayout<N = unknown, E = unknown>(options?: OrthogonalLayoutOptions): SteppedLayout<N, E>;
+
 // createRadialLayout
 function createRadialLayout<N = unknown, E = unknown>(options?: RadialLayoutOptions): RadialLayout<N, E>;
 
@@ -2085,7 +2159,7 @@ function createWorkerLayout<NodeData = unknown, EdgeData = unknown>(options: Wor
 function diagnoseLayout(input: LayoutDiagnosticsInput, options?: LayoutDiagnosticsOptions): LayoutDiagnosticsReport;
 
 // findLayoutRuleConflicts
-function findLayoutRuleConflicts(options: Pick<HierarchicalLayoutOptions, 'direction' | 'groupDirections' | 'mainPath' | 'maxLayersPerRow' | 'nodeOrder'>, positions: readonly LayoutNodePosition[]): readonly LayoutRuleConflict[];
+function findLayoutRuleConflicts(options: Pick<HierarchicalLayoutOptions, 'direction' | 'firstLayer' | 'groupDirections' | 'lastLayer' | 'mainPath' | 'maxLayersPerRow' | 'nodeOrder' | 'rankSpacing' | 'sameLayer'>, positions: readonly LayoutNodePosition[], pins?: LayoutPins): readonly LayoutRuleConflict[];
 
 // freezeLayoutGeometryProvenance
 function freezeLayoutGeometryProvenance(provenance: LayoutGeometryProvenance): LayoutGeometryProvenance;
@@ -2135,6 +2209,15 @@ interface Box {
 // LaneValue
 type LaneValue = number | string | null | undefined;
 
+// LineGroups
+interface LineGroups {
+    readonly sourceGroup?: string | undefined;
+    readonly targetGroup?: string | undefined;
+}
+
+// OptionalRouterOption
+type OptionalRouterOption = 'ends' | 'fixedBends' | 'lines' | 'portSides' | 'sharedLines';
+
 // RerouteEdge @internal
 interface RerouteEdge extends RoutingEnds {
     readonly id: GraphId;
@@ -2172,8 +2255,18 @@ interface RerouteResult {
 }
 
 // RoutingEnds
-interface RoutingEnds {
+interface RoutingEnds extends LineGroups {
     readonly sourceKey: string;
     readonly targetKey: string;
 }
+
+// SHAPE_NAMES
+const SHAPE_NAMES: readonly [
+    "stars",
+    "chains",
+    "rings"
+];
+
+// ShapeName
+type ShapeName = (typeof SHAPE_NAMES)[number];
 ```
