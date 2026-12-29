@@ -201,7 +201,8 @@ export {
   GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
-  GraphStylePickerComponent
+  GraphStylePickerComponent,
+  GraphTableComponent
 } from './explore.js'
 export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
 export type {
@@ -227,7 +228,11 @@ export type {
   GraphPopoverSide,
   GraphStyleChoice,
   GraphStyleField,
-  GraphSummary
+  GraphSummary,
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

@@ -26,6 +26,7 @@ import {
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
+  GraphTable,
   GraphTimeline,
   type GraphContextMenuProps,
   type GraphControlsProps,
@@ -57,6 +58,7 @@ import {
   type GraphProps,
   type GraphStylePickerExports,
   type GraphStylePickerProps,
+  type GraphTableProps,
   type GraphTimelineExports,
   type GraphTimelineProps
 } from '@graphspotlight/svelte'
@@ -79,6 +81,7 @@ export const parts = {
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
+  GraphTable,
   GraphTimeline
 }
 
@@ -617,6 +620,17 @@ export const inWords = (engine: GraphEngine | null): GraphDescriptionProps => ({
   engine,
   position: 'static',
   text: inShort
+})
+export const callTable = (engine: GraphEngine | null): GraphTableProps => ({
+  engine,
+  openGroups: true,
+  defaultItems: 'edges',
+  defaultSort: { column: 'to' },
+  zoom: 1.2,
+  fileName: 'calls.csv',
+  class: 'calls',
+  style: 'font-weight: 400',
+  labels: { nodes: 'Services', edges: 'Calls' }
 })
 /** The controls also work next to the graph, with its engine. */
 export const sidePath = (engine: GraphEngine | null): GraphPathFinderProps => ({

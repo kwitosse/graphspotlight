@@ -364,7 +364,7 @@ export function sizeCloseButton(button: HTMLButtonElement): void {
 }
 
 /** `createdAt` and `created_at` become `Created at`. */
-function fieldName(name: string): string {
+export function fieldName(name: string): string {
   const words = name
     .replace(/([a-z\d])([A-Z][a-z])/g, '$1 $2')
     .replace(/_/g, ' ')
