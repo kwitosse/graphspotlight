@@ -27,6 +27,7 @@ Included helpers:
 - bounded neighborhood traversal with hop distances and exact parent-edge paths
 - weighted shortest paths with exact edge IDs
 - loopless k-shortest route alternatives (Yen) with a work budget
+- `findBackbone`: the edges that show the structure of a dense graph
 - `findPaths`: paths whose consecutive edges fit together, for example payments in
   time order, with edge IDs and limits for steps, results and work
 - maximum flow (Edmonds–Karp) with per-edge flow, route decomposition and the

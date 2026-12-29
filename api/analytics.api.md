@@ -76,6 +76,19 @@ interface AnalysisStyles {
     readonly legend: readonly AnalysisLegendEntry[];
 }
 
+// BackboneOptions
+interface BackboneOptions<EdgeData = unknown> {
+    readonly maxEdges?: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}
+
+// BackboneResult
+interface BackboneResult {
+    readonly keptEdgeIds: readonly GraphId[];
+    readonly hiddenEdgeIds: readonly GraphId[];
+    readonly graphVersion: number;
+}
+
 // BetweennessEstimateOptions
 interface BetweennessEstimateOptions {
     readonly direction?: TraversalDirection;
@@ -911,6 +924,9 @@ function estimateBetweenness(graph: GraphSnapshot, options?: BetweennessEstimate
 
 // estimateEdgeBetweenness
 function estimateEdgeBetweenness(graph: GraphSnapshot, options?: BetweennessEstimateOptions): EdgeBetweennessEstimateResult;
+
+// findBackbone
+function findBackbone<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, options?: BackboneOptions<E>): BackboneResult;
 
 // findPaths
 function findPaths<N = unknown, E = unknown>(graph: GraphSnapshot<N, E>, sourceId: GraphId, targetId: GraphId, options?: FindPathsOptions<E>): FindPathsResult | null;

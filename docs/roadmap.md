@@ -10,18 +10,20 @@ what we are still deciding. It is a plan, not a promise, and it has no dates.
 
 ## Next
 
-- Your own React components as nodes
-- Neo4j results as graphs, and a legend that filters
+- The rest of what our second comparison with other libraries found, such as videos of
+  a graph ([the plan](https://github.com/kwitosse/graphspotlight/issues/647))
+- A smaller first download
+  ([proposal](https://github.com/kwitosse/graphspotlight/issues/636))
 - Fixes for problems we find while testing
 
 The [project status](./project-status.html) lists what is already available.
 
 ## Later
 
-- Checks with real screen readers, touch devices, Safari and Firefox
+- Checks with real screen readers and touch devices
   ([you can help](https://github.com/kwitosse/graphspotlight/issues/384))
-- Performance measurements on more graphics hardware
-- A stable API for version 1.0
+- Performance measurements on more graphics hardware, and more nodes at once
+- The six main packages in beta, then a stable API for version 1.0
 
 ## Your vote counts
 
@@ -30,10 +32,9 @@ We build these when enough people need them. Upvote an idea in
 or describe your use case:
 
 - More 3D features
-- Visio export and printing across several pages
-- More import formats and map providers
-- Moving between neighboring nodes with the arrow keys
-- Label positions, and locking single nodes against dragging
+- Visio export
+- More import formats
+- Nodes that people can turn
 
 ## Not part of GraphSpotlight
 
