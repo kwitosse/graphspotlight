@@ -1,5 +1,5 @@
 import type { RenderSnapshot } from './contract.js'
-import { MIN_REUSED_EDGES } from './large-graphs.js'
+import { MIN_REUSED_ITEMS } from './large-graphs.js'
 import type { EdgeMarkerGeometry } from './edge-decorations.js'
 import {
   createEdgeShaper,
@@ -93,7 +93,7 @@ export class CameraScene<NodeData, EdgeData> {
     scene: SpatialScene
   ): void {
     this.base =
-      snapshot.edges.length >= MIN_REUSED_EDGES &&
+      snapshot.nodes.length + snapshot.edges.length >= MIN_REUSED_ITEMS &&
       arePreparedRecords(snapshot.edges)
         ? { snapshot, scene, shift: {} }
         : null

@@ -15,6 +15,8 @@ import {
   edgePathBounds,
   type EdgePathGeometry
 } from './edge-geometry.js'
+import type { SharedSnapshot } from './kept-drawings.js'
+import { largeGraphTools, MIN_REUSED_ITEMS } from './large-graphs.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
 import { nodeContains, nodeExtent } from './node-shapes.js'
 import { worldToScreen, type ScreenPoint, type WorldPoint } from './viewport.js'
@@ -202,7 +204,7 @@ export interface CanvasVisualExportStatus {
   readonly assetUrl?: string
 }
 
-interface NodeEntry<N, E> {
+export interface NodeEntry<N, E> {
   readonly definition: CanvasNodeVisual<N, E>
   readonly imageSvgLayers?: (
     context: CanvasNodeVisualContext<N, E>
@@ -213,6 +215,8 @@ interface NodeEntry<N, E> {
   /** Decorates a measured body and reaches past it, for example with a badge. */
   readonly exceedsBody: boolean
   readonly bodyPaint?: CanvasNodeBodyPaint
+  /** What the drawing covers on screen, if that is more than the body. */
+  paintBounds?: ScreenBounds | null
 }
 interface EdgeEntry<N, E> {
   readonly definition: CanvasEdgeVisual<N, E>
@@ -238,6 +242,9 @@ export class CanvasVisualRuntime<N, E> {
     readonly snapshot: RenderSnapshot<N, E>
     readonly visuals: ResolvedCanvasVisuals<N, E>
   } | null = null
+  /** The snapshot that callbacks see, as long as they read no other items. */
+  private shared: SharedSnapshot<N, E> | null = null
+  private readonly onInvalidate = () => this.invalidate()
 
   constructor(private readonly invalidateRenderer: () => void) {}
 
@@ -247,7 +254,16 @@ export class CanvasVisualRuntime<N, E> {
       if (resolver !== undefined && typeof resolver !== 'function')
         throw new TypeError('Visual resolvers must be functions.')
     this.options = Object.freeze({ node: options.node, edge: options.edge })
+    this.shared = null
     this.invalidate()
+  }
+
+  /**
+   * Whether every drawing so far used only its own node. Then the page can keep
+   * the drawings of all nodes that did not change.
+   */
+  get independent(): boolean {
+    return this.shared?.independent === true && !this.options.edge
   }
 
   invalidate(): void {
@@ -314,6 +330,7 @@ export class CanvasVisualRuntime<N, E> {
     ] as const) {
       for (const entry of entries.values()) {
         if (
+          !entry.definition.exportStatus ||
           !inViewport(
             'screenBounds' in entry ? entry.screenBounds : entry.bounds,
             width,
@@ -351,14 +368,35 @@ export class CanvasVisualRuntime<N, E> {
     geometries: ReadonlyMap<string, EdgePathGeometry>
   ): ResolvedCanvasVisuals<N, E> | null {
     if (!this.options.node && !this.options.edge) return null
+    const tools =
+      snapshot.nodes.length + snapshot.edges.length >= MIN_REUSED_ITEMS
+        ? largeGraphTools()
+        : undefined
+    if (tools && !this.shared) {
+      this.shared = tools.createSharedSnapshot<N, E>()
+      // Nobody noticed what the drawings so far used.
+      this.cached = null
+    }
+    const seen = this.shared?.independent
+      ? this.shared.show(snapshot)
+      : snapshot
     if (this.cached?.snapshot === snapshot) return this.cached.visuals
     const nodes = new Map<string, NodeEntry<N, E>>()
     const edges = new Map<string, EdgeEntry<N, E>>()
     const moving: ScreenBounds[] = []
-    const invalidate = () => this.invalidate()
+    const invalidate = this.onInvalidate
+    const kept =
+      seen !== snapshot && this.cached && isPreparedRenderSnapshot(snapshot)
+        ? tools?.keptDrawings(this.cached, snapshot)
+        : undefined
     for (const node of this.options.node ? snapshot.nodes : []) {
+      const known = kept?.get(node.key)
+      if (known?.context.node === node) {
+        nodes.set(node.key, known)
+        continue
+      }
       if (!node.style.visible || node.style.opacity <= 0) continue
-      const resolved = this.call(() => this.options.node!(node, snapshot))
+      const resolved = this.call(() => this.options.node!(node, seen))
       const chosen = reduced(snapshot, 'node', node.id)
         ? resolved?.simplified
         : resolved
@@ -374,14 +412,14 @@ export class CanvasVisualRuntime<N, E> {
         maxY: center.y + bounds.maxY * zoom
       })
       if (chosen.animated) moving.push(screenBounds)
-      const bodyPaint = this.call(() => chosen.body?.({ node, snapshot }))
+      const bodyPaint = this.call(() => chosen.body?.({ node, snapshot: seen }))
       const replacesBody =
         !bodyPaint &&
         (node.boundary !== 'rectangle' || chosen.measuredBody === 'replace')
       nodes.set(node.key, {
         definition,
         imageSvgLayers: imageVisualLayersFor(chosen),
-        context: Object.freeze({ node, snapshot, bounds, invalidate }),
+        context: Object.freeze({ node, snapshot: seen, bounds, invalidate }),
         replacesBody,
         exceedsBody: !replacesBody && exceedsBody(node, bounds),
         ...(bodyPaint && { bodyPaint }),
@@ -494,23 +532,33 @@ export class CanvasVisualRuntime<N, E> {
   ): ReadonlyMap<string, ScreenBounds> {
     const result = new Map<string, ScreenBounds>()
     for (const [key, entry] of visuals.nodes) {
-      const { node, snapshot } = entry.context
-      if (!entry.replacesBody && !entry.exceedsBody) continue
-      const center = worldToScreen(snapshot.viewport, node.position)
-      const { zoom } = snapshot.viewport
-      result.set(
-        key,
-        entry.replacesBody
-          ? node.style.badges === undefined
-            ? entry.screenBounds
-            : withBadgeBounds(node, center, zoom, entry.screenBounds)
-          : unionBounds(
-              entry.screenBounds,
-              nodeScreenBounds(node, center, zoom)
-            )
-      )
+      const bounds = this.paintBounds(entry)
+      if (bounds) result.set(key, bounds)
     }
     return result
+  }
+
+  paintBoundsOf(
+    visuals: ResolvedCanvasVisuals<N, E> | null,
+    key: string
+  ): ScreenBounds | null {
+    const entry = visuals?.nodes.get(key)
+    return entry ? this.paintBounds(entry) : null
+  }
+
+  /** Null if a drawing stays inside the body of its node. */
+  paintBounds(entry: NodeEntry<N, E>): ScreenBounds | null {
+    if (!entry.replacesBody && !entry.exceedsBody) return null
+    // An entry belongs to one camera.
+    if (entry.paintBounds) return entry.paintBounds
+    const { node, snapshot } = entry.context
+    const center = worldToScreen(snapshot.viewport, node.position)
+    const { zoom } = snapshot.viewport
+    return (entry.paintBounds = entry.replacesBody
+      ? node.style.badges === undefined
+        ? entry.screenBounds
+        : withBadgeBounds(node, center, zoom, entry.screenBounds)
+      : unionBounds(entry.screenBounds, nodeScreenBounds(node, center, zoom)))
   }
 
   hitNode(entry: NodeEntry<N, E>, localPoint: WorldPoint): boolean {

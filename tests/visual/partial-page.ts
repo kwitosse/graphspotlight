@@ -14,7 +14,7 @@ import { hasNear } from './pixels'
 
 export interface PartialPaintResult {
   readonly steps: number
-  /** Steps that painted only a part of the page, or drawings of the app. */
+  /** Steps that painted only a part of the page. */
   readonly partial: number
   /** Most pixels of one step that differ clearly from a complete picture. */
   readonly wrong: number
@@ -28,6 +28,10 @@ interface Options {
   readonly pixelRatio: number
   /** Give every third node a drawing of the app, far outside its circle. */
   readonly own?: boolean
+  /** These drawings also show whether any node is under the pointer. */
+  readonly depends?: boolean
+  /** Many nodes and no edges. */
+  readonly loose?: boolean
   /** Measure nodes at random, as HTML cards do, below an HTML layer. */
   readonly measured?: boolean
   /** Add nodes and edges in most steps. */
@@ -46,7 +50,9 @@ async function run(options: Options) {
     own,
     measured,
     grow,
-    shrink
+    shrink,
+    depends,
+    loose
   } = options
   await loadLargeGraphTools()
   let state = seed
@@ -70,9 +76,8 @@ async function run(options: Options) {
       }
     }
   })
-  const nodes = Array.from({ length: shrink ? 1600 : 900 }, (_, index) =>
-    newNode(index)
-  )
+  const count = loose ? 2400 : shrink ? 1600 : 900
+  const nodes = Array.from({ length: count }, (_, index) => newNode(index))
   const newEdge = (index: number) => ({
     id: `e${index}`,
     source: pick(nodes).id,
@@ -90,7 +95,9 @@ async function run(options: Options) {
       }
     }
   })
-  const edges = Array.from({ length: 1500 }, (_, index) => newEdge(index))
+  const edges = Array.from({ length: loose ? 0 : 1500 }, (_, index) =>
+    newEdge(index)
+  )
   let nextNode = nodes.length
   let nextEdge = edges.length
   /** The oldest nodes, as in a graph of the last minutes, or any others. */
@@ -143,8 +150,11 @@ async function run(options: Options) {
     body: () => ({}),
     hitTest: () => false,
     bounds: () => ({ minX: 0, minY: -70, maxX: 60, maxY: 0 }),
-    draw(context, { node }) {
-      context.fillStyle = node.style.fill
+    draw(context, { node, snapshot }) {
+      context.fillStyle =
+        depends && snapshot.interaction.hoveredNodeId !== null
+          ? '#dc2626'
+          : node.style.fill
       context.fillRect(20, -65, 35, 20)
       context.fillRect(20, -65, 4, 65)
     }
@@ -203,8 +213,14 @@ async function run(options: Options) {
   const context = canvas.getContext('2d')!
   const read = () => context.getImageData(0, 0, canvas.width, canvas.height)
 
-  // Only a partial paint clips to several tiles or copies them.
+  // A partial paint clips to several tiles before it clears them, or copies them.
   let clips = 0
+  let tiles = 0
+  const clearRect = context.clearRect.bind(context)
+  context.clearRect = (...box) => {
+    tiles = clips
+    clearRect(...box)
+  }
   const rect = context.rect.bind(context)
   context.rect = (...box) => {
     clips++
@@ -215,7 +231,7 @@ async function run(options: Options) {
   ) => void
   context.drawImage = (...values: unknown[]) => {
     // Position and size in both canvases.
-    if (values.length === 9) clips++
+    if (values.length === 9) tiles++
     drawImage(...values)
   }
 
@@ -240,13 +256,13 @@ async function run(options: Options) {
       })
     engine.setInteractionState({
       hoveredNodeId: next() < 0.6 ? pick(nodes).id : null,
-      hoveredEdgeId: next() < 0.3 ? pick(edges).id : null,
+      hoveredEdgeId: next() < 0.3 && !loose ? pick(edges).id : null,
       selectedNodeIds: next() < 0.2 ? [pick(nodes).id, node.id] : []
     })
-    clips = 0
+    clips = tiles = 0
     flush()
-    if (clips === 0) continue
-    result.partial++
+    if (tiles > 0) result.partial++
+    else if (!depends) continue
     const actual = read()
     // As after a loaded image, but without a request for another frame.
     ;(renderer as unknown as { repaintAll: boolean }).repaintAll = true
