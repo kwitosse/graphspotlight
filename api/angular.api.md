@@ -1564,6 +1564,89 @@ interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroun
     readonly includeLabelPlacementBudget?: boolean;
 }
 
+// GraphTableComponent @experimental
+class GraphTableComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly nodeColumns: import("@angular/core").InputSignal<false | readonly import("@graphspotlight/engine").GraphTableNodeColumn<any>[] | undefined>;
+    readonly edgeColumns: import("@angular/core").InputSignal<false | readonly import("@graphspotlight/engine").GraphTableEdgeColumn<any, any>[] | undefined>;
+    readonly defaultItems: import("@angular/core").InputSignal<"edges" | "nodes" | undefined>;
+    readonly defaultSort: import("@angular/core").InputSignal<GraphTableSort | undefined>;
+    readonly zoom: import("@angular/core").InputSignal<number | undefined>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly fileName: import("@angular/core").InputSignal<string | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphTableTexts | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphTableComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphTableComponent, "graphspotlight-table", never, {
+        "defaultItems": {
+            "alias": "defaultItems";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultSort": {
+            "alias": "defaultSort";
+            "isSignal": true;
+            "required": false;
+        };
+        "edgeColumns": {
+            "alias": "edgeColumns";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fileName": {
+            "alias": "fileName";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "nodeColumns": {
+            "alias": "nodeColumns";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "zoom": {
+            "alias": "zoom";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
+// GraphTableEdgeColumn
+interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
+    readonly value: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => string;
+}
+
+// GraphTableNodeColumn
+interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase {
+    readonly value: (node: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (node: GraphNode<NodeData>) => string;
+}
+
+// GraphTableSort
+interface GraphTableSort {
+    readonly column: string;
+    readonly direction?: 'ascending' | 'descending';
+}
+
+// GraphTableValue
+type GraphTableValue = SingleValue | readonly SingleValue[] | null | undefined;
+
 // GraphTime
 type GraphTime = Date | number;
 
@@ -1800,6 +1883,16 @@ function injectGraphEngine(): Signal<GraphEngine | null>;
 // Engine
 type Engine = GraphEngine<any, any>;
 
+// GraphTableColumnBase
+interface GraphTableColumnBase {
+    readonly label: string;
+    readonly id?: string;
+    readonly width?: number;
+}
+
 // Item
 type Item = GraphItem<any, any>;
+
+// SingleValue
+type SingleValue = Date | boolean | number | string;
 ```

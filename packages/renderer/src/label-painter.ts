@@ -82,24 +82,25 @@ export function drawLabels(
       )
     }
     if (scale !== 1) context.scale(scale, scale)
-    const nextFont = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`
-    if (nextFont !== font) {
-      context.font = defaultFont
-      context.font = font = nextFont
-    }
     if (textLayout.direction !== direction)
       context.direction = direction = textLayout.direction
     // Keeps the em-box anchors of single lines without a format.
     const anchor = emBoxAnchor(label)
     if ((anchor ?? 'alphabetic') !== baseline)
       context.textBaseline = baseline = anchor ?? 'alphabetic'
-    setFill(style.fill)
     const halo = label.haloWidth ?? resolveLabelHaloWidth(label)
     if (halo > 0) {
       context.lineJoin = 'round'
       setStroke(style.backgroundFill ?? behind(label), halo / scale)
     }
     for (const line of lines) {
+      const { part } = line
+      const nextFont = `${part?.fontWeight ?? style.fontWeight} ${fontSize * (part?.size ?? 1)}px ${style.fontFamily}`
+      if (nextFont !== font) {
+        context.font = defaultFont
+        context.font = font = nextFont
+      }
+      setFill(part?.color ?? style.fill)
       const lineX = (x + (anchor === null ? line.x : 0)) / scale
       const lineY =
         (y +

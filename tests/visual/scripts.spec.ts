@@ -37,6 +37,18 @@ const texts: Record<string, ScriptText> = {
     keepWords: true
   },
   'wrapped Arabic': { text: 'قاعدة البيانات الرئيسية للعملاء', maxWidth: 130 },
+  'bold and usual': { text: ['Payment ', 'gateway', ' in Köln'] },
+  'bold Arabic': { text: ['قاعدة ', 'البيانات', ' الرئيسية'] },
+  'bold Hebrew with English': { text: ['שלום ', 'ACME ', 'עולם'] },
+  'English with bold Hebrew': { text: ['Shop: ', 'שלום ', 'עולם', ' 24'] },
+  'wrapped bold Chinese': {
+    text: ['数据库服务，处理', '「订单」和', '付款。'],
+    maxWidth: 125
+  },
+  'wrapped bold English': {
+    text: ['the ', 'payment service', ' of Europe'],
+    maxWidth: 150
+  },
   'wrapped Thai': { text: 'ระบบชำระเงินออนไลน์', maxWidth: 110 }
 }
 
@@ -57,7 +69,7 @@ for (const [name, text] of Object.entries(texts))
       '<style>body{margin:0;background:#fff}#graph{position:relative;width:640px;height:480px}</style><div id="graph"></div>'
     )
     await page.addScriptTag({ content: script })
-    if (text.maxWidth !== undefined) {
+    if (text.maxWidth !== undefined && typeof text.text === 'string') {
       const lines = await page.evaluate(
         (value) => window.scripts.browserLines(value),
         text

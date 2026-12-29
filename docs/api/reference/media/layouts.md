@@ -616,6 +616,45 @@ With `maxLayersPerRow` or `groupDirections`, only the main path is checked.
 The picture can have more crossings than one without rules. An edge label inside a layer gets no extra room.
 <a href="/storybook/?path=/story/layer-rules--set-rules" target="_self">Try the rules in Storybook</a>.
 
+### Pinned nodes in the hierarchical layout
+
+The layout arranges the other nodes around [pinned ones](./common-tasks.md#pin-nodes-so-that-they-stay-in-place).
+A pinned node takes its layer along, its neighbors move with it, and nothing covers
+it. When the pins still fit the usual picture, the picture looks the same as without them.
+
+Pins win over everything else. When a node is pinned above one that leads to it, the
+edge runs backward. Ask for such contradictions after a run:
+
+```ts
+import { findLayoutRuleConflicts } from '@graphspotlight/layouts'
+
+const { nodes, edges } = engine.snapshot()
+const positions = nodes.flatMap(({ id, key, position }) =>
+  position ? [{ id, key, position }] : []
+)
+const pins = { pinnedNodeIds: engine.getPinnedNodeIds(), edges }
+for (const { nodeIds, message } of findLayoutRuleConflicts(
+  layout.options,
+  positions,
+  pins
+))
+  console.warn(nodeIds, message)
+```
+
+It names two pinned nodes that are in the wrong order, that leave no room for the
+nodes between them, or that contradict `sameLayer`, `firstLayer` or `lastLayer`.
+Edges of a cycle do not count.
+
+- Two pinned nodes can cover each other. The layout never moves them.
+- With open groups, the layout runs as usual. The picture is then moved to the
+  pins, and nodes that would be covered move aside.
+- `maxLayersPerRow` has no effect when the pins do not fit the usual picture.
+  With it or `groupDirections`, contradictions of pins are not reported.
+- A main path stays straight only as far as the pins allow.
+- A run takes about twice as long when the pins do not fit the usual picture.
+
+<a href="/storybook/?path=/story/react-building-blocks--pins" target="_self">Drag and pin nodes in Storybook</a>.
+
 ### Long chains and many leaves
 
 ```ts
@@ -650,6 +689,8 @@ const layout = createHierarchicalLayout({ edgeRouting: 'orthogonal' })
 All edges then run with right angles, and edges from or to the same node share a
 line until they branch off. Edges without a direction and edges in a cycle work
 too. The default `'direct'` draws a straight line where no node is in the way.
+`'octilinear'` does the same as `'orthogonal'`, with lines at 45 degrees instead of
+corners.
 
 If your graph has no main direction, see
 [right angles without a direction](#right-angles-without-a-direction).

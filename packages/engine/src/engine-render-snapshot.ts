@@ -266,9 +266,11 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
   view: GraphViewSnapshot<NodeData, EdgeData>,
   snapshot: RenderSnapshot<NodeData, EdgeData>
 ): RenderSnapshot<NodeData, EdgeData> {
-  const presentation = runtime.raiseActiveItems
-    ? raiseActiveItems(snapshot)
-    : undefined
+  // Routes can share a line, where a later edge would cover an active one.
+  const presentation =
+    runtime.raiseActiveItems || currentLayoutArtifacts(runtime).edgeRoutes
+      ? raiseActiveItems(snapshot, runtime.raiseActiveItems)
+      : undefined
   runtime.remeasured.clear()
   runtime.renderSnapshotCache = {
     view,
@@ -534,15 +536,25 @@ export interface RenderSnapshotCache<NodeData, EdgeData> {
 }
 
 function raiseActiveItems<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  withNodes: boolean
 ): RenderSnapshot<NodeData, EdgeData> | undefined {
   const { interaction } = snapshot
-  const nodes = raiseSelected(
-    snapshot.nodes,
-    interaction.selectedNodeIds,
-    interaction.draggingNodeId
+  const nodes = withNodes
+    ? raiseSelected(
+        snapshot.nodes,
+        interaction.selectedNodeIds,
+        interaction.draggingNodeId
+      )
+    : snapshot.nodes
+  const edges = raiseSelected(
+    snapshot.edges,
+    interaction.highlightedEdgeIds.concat(
+      interaction.selectedEdgeIds,
+      interaction.focusedEdgeId ?? []
+    ),
+    interaction.hoveredEdgeId
   )
-  const edges = raiseSelected(snapshot.edges, interaction.selectedEdgeIds)
   return nodes === snapshot.nodes && edges === snapshot.edges
     ? undefined
     : freezeRenderSnapshot({ ...snapshot, nodes, edges })
@@ -551,18 +563,18 @@ function raiseActiveItems<NodeData, EdgeData>(
 function raiseSelected<Item extends RenderNode | RenderEdge>(
   items: readonly Item[],
   selectedIds: readonly GraphId[],
-  draggedId: GraphId | null = null
+  topId: GraphId | null
 ): readonly Item[] {
-  if (selectedIds.length === 0 && draggedId === null) return items
+  if (selectedIds.length === 0 && topId === null) return items
   const places = recordPlaces(recordChanges(items))
-  const dragged = draggedId === null ? undefined : places.get(String(draggedId))
+  const top = topId === null ? undefined : places.get(String(topId))
   const raised = new Set<number>()
   for (const id of selectedIds) {
     const place = places.get(String(id))
-    if (place !== undefined && place !== dragged) raised.add(place)
+    if (place !== undefined && place !== top) raised.add(place)
   }
   const order = [...raised].sort((a, b) => a - b)
-  if (dragged !== undefined) order.push(dragged)
+  if (top !== undefined) order.push(top)
   return raiseRecords(items, order)
 }
 

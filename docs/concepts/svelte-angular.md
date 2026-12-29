@@ -254,8 +254,9 @@ inside the graph. `restart` and `restarts` belong to your component:
   run again for that.
 - Closed groups stay drawn nodes, and [image export](bitmap-export.md) leaves the cards
   out. The cards need the Canvas renderer, which is the default.
-- Up to 200 cards are all in the document. In a larger graph, only those near the
-  visible area are.
+- Up to 200 cards are all in the document. In a larger graph, those near the visible
+  area come first, and up to 500 around it follow while the camera rests. Cards stay in
+  the document until there are more than 1,000.
 
 To lead edges to the rows of a card, for example from column to column of a database
 schema, name the rows in the `attributes` of the edge, such as
@@ -409,6 +410,8 @@ In Angular:
 - `<GraphHistory />` and `<graphspotlight-history />` go back and forward through what a
   person did. They have `back()`, `forward()`, `goTo()`, `clear()`, `getState()` and
   `setState()`.
+- `<GraphTable {engine} />` and `<graphspotlight-table [engine]="engine" />` show nodes
+  and edges in a table next to the graph. The engine comes from `onready` and `(ready)`.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own

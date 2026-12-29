@@ -20,7 +20,12 @@ export interface RankRules {
  * objects. With groups, that takes many seconds for 1,000 nodes. Here one walk
  * over the nodes is enough for a step.
  */
-export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
+export function* rankInTurns(
+  graph: graphlib.Graph,
+  rules?: RankRules,
+  /** Ranks that keep all edges long enough, for a graph with cycles. */
+  start?: (key: string) => number
+): Work {
   /** Nodes that have to share a rank count as one. */
   const keyOf = (key: string): string =>
     rules?.isNode(key) ? rules.layerOf(key) : key
@@ -75,7 +80,7 @@ export function* rankInTurns(graph: graphlib.Graph, rules?: RankRules): Work {
     edgesOf[target].push(edge)
   }
 
-  const rank = longestPaths()
+  const rank = start ? Float64Array.from(keys, start) : longestPaths()
   const slack = (edge: number): number =>
     rank[to[edge]] - rank[from[edge]] - minLength[edge]
 

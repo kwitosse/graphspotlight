@@ -41,6 +41,7 @@ import type {
   GraphStyleChoice,
   GraphStylePickerOptions,
   GraphStyleRules,
+  GraphTableOptions,
   GraphTime,
   GraphTimelineOptions,
   GraphTreeTraversal,
@@ -647,6 +648,18 @@ export interface GraphPathFinderExports {
     readonly targetId?: GraphId | null
   }): void
   close(): void
+}
+
+/** @experimental */
+export interface GraphTableProps extends Omit<
+  GraphTableOptions<any, any>,
+  keyof GraphItemControlOptions | 'onError'
+> {
+  /** The engine passed to `onready` of the graph. */
+  readonly engine?: GraphEngine<any, any> | null
+  readonly class?: string
+  /** Fills its parent. Without a height there, it is about ten rows high. */
+  readonly style?: string
 }
 
 /** @experimental */

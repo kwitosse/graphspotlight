@@ -135,6 +135,8 @@ export type {
   RenderSnapshot,
   RenderViewIdentity,
   ResolvedEdgeStyle,
+  LabelPart,
+  LabelParts,
   ResolvedLabelStyle,
   ResolvedNodeStyle,
   ResolvedTheme
@@ -479,6 +481,7 @@ export { type WorldStrokeOptions } from './world-strokes.js'
 
 export { createAtlasTheme, type AtlasTheme } from './atlas.js'
 
+export { createLabelParts, labelPartAt } from './label-parts.js'
 export {
   createEdgeBadges,
   type EdgeBadge,

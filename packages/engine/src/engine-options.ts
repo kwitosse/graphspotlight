@@ -195,7 +195,10 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
    * Defaults to `merge`.
    */
   interactionStyleMode?: InteractionStyleMode
-  /** Raise selected items within their paint layers and the dragged node above other nodes. */
+  /**
+   * Raise selected nodes and active edges within their paint layers, and the
+   * dragged node above other nodes. Edges with routes from a layout do so anyway.
+   */
   raiseActiveItems?: boolean
   /**
    * Nodes that keep their place in every layout, simulation and update. People

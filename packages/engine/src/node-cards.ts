@@ -6,6 +6,10 @@ import type {
   RenderNode,
   RenderThemeInput
 } from '@graphspotlight/renderer'
+import {
+  largeGraphTools,
+  type CardVisual
+} from '@graphspotlight/renderer/internal'
 
 import {
   rowIdAt,
@@ -16,6 +20,7 @@ import {
 import type { GraphEngineLayoutOptions } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
 import { isGroupViewNode } from './grouped-view.js'
+import { keptMeasurements } from './node-measurements.js'
 import type { GraphLayerRegistrar } from './structure.js'
 import type { GraphStyleRules, NodeStyleRule } from './style-rules.js'
 
@@ -55,11 +60,6 @@ export interface NodeContentStore<NodeData> {
     cards: ReadonlyMap<string, HTMLElement>,
     resized?: ReadonlySet<Element>
   ): void
-  /**
-   * A new graph drops all sizes, but nothing measures cards that stay the same.
-   * Call it before a layout of that graph.
-   */
-  keepSizes(): void
   /** The rows in the cards. The first row that is rendered brings the code. */
   readonly rows: (create: typeof createGraphRows) => GraphRows
   /** Null while no card has rows. */
@@ -82,14 +82,13 @@ export interface NodeContentStore<NodeData> {
   ): () => void
 }
 
-/** Above this number, only cards near the visible area are in the document. */
+/** Above this number, only cards near the visible area come at once. */
 const MOUNT_ALL_UP_TO = 200
 const OVERSCAN = 200
-/** New cards in one frame while the camera moves. */
-const MOVING_STEP = 4
-/** Cards that come or go at once after that. */
-const RESTING_STEP = 16
 const STEP_DELAY_MS = 32
+/** Large components come one by one, so that the page still answers. */
+const AHEAD_BUDGET_MS = 8
+const AHEAD_STEP = 16
 
 export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   let cards: readonly Card<NodeData>[] = []
@@ -99,7 +98,6 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   let onNewSizes: ((first: boolean) => void) | null = null
   let isFirst = true
   let elements: ReadonlyMap<string, HTMLElement> = new Map()
-  const sizes = new Map<string, { width: number; height: number }>()
   let rows: GraphRows | null = null
   let rowProps: RowProps = {
     isCurved: false,
@@ -121,39 +119,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
 
   let shownNodes: readonly RenderNode<NodeData>[] | null = null
   let nextStep: ReturnType<typeof setTimeout> | undefined
-
-  /**
-   * While only the camera moves, cards come a few at a time, nearest to the
-   * middle first. The others go when it rests.
-   */
-  const inSteps = (
-    own: readonly RenderNode<NodeData>[],
-    wanted: readonly RenderNode<NodeData>[],
-    isMounted: (key: string) => boolean,
-    distance: (node: RenderNode<NodeData>) => number,
-    isResting: boolean
-  ): readonly RenderNode<NodeData>[] => {
-    const missing = wanted.filter(({ key }) => !isMounted(key))
-    // After a jump, most of the view would be empty.
-    if (missing.length > wanted.length / 2) return wanted
-    const isWanted = new Set(wanted)
-    const leaving = own.filter(
-      (node) => isMounted(node.key) && !isWanted.has(node)
-    )
-    const byDistance = (a: RenderNode<NodeData>, b: RenderNode<NodeData>) =>
-      distance(a) - distance(b)
-    const late = new Set(
-      missing.sort(byDistance).slice(isResting ? RESTING_STEP : MOVING_STEP)
-    )
-    const kept = new Set(
-      isResting ? leaving.sort(byDistance).slice(0, -RESTING_STEP) : leaving
-    )
-    return late.size + kept.size === 0
-      ? wanted
-      : own.filter(
-          (node) => kept.has(node) || (isWanted.has(node) && !late.has(node))
-        )
-  }
+  let aheadStep = AHEAD_STEP
 
   const update = (
     context: GraphLayerContext<NodeData, unknown>,
@@ -176,29 +142,40 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     )
     let wanted = own.length <= MOUNT_ALL_UP_TO ? own : own.filter(near)
     // The first layout waits for sizes, also when the camera looks elsewhere.
-    if (isFirst && wanted.length === 0) wanted = own.slice(0, RESTING_STEP)
+    if (isFirst && wanted.length === 0) wanted = own.slice(0, AHEAD_STEP)
     const previous = new Map(cards.map((card) => [card.key, card]))
-    const shown =
-      snapshot.nodes === shownNodes && wanted !== own
-        ? inSteps(
-            own,
-            wanted,
-            (key) => previous.has(key),
-            ({ position }) =>
+    const isWanted = new Set(wanted)
+    const step =
+      wanted === own
+        ? undefined
+        : largeGraphTools()?.nextCards(own, isWanted, {
+            isMounted: ({ key }) => previous.has(key),
+            distance: ({ position }) =>
               Math.max(
-                Math.abs(position.x - center.x) / width,
-                Math.abs(position.y - center.y) / height
+                (Math.abs(position.x - center.x) * zoom) / width,
+                (Math.abs(position.y - center.y) * zoom) / height
               ),
-            isResting
-          )
-        : wanted
+            isResting,
+            isSameGraph: snapshot.nodes === shownNodes,
+            aheadStep: isFirst ? 0 : aheadStep
+          })
     shownNodes = snapshot.nodes
     // The next frame of a movement comes before that. At rest, only the cards
     // are missing, so the canvas needs no paint.
-    if (shown !== wanted)
-      nextStep = setTimeout(() => update(context, true), STEP_DELAY_MS)
+    if (step && !step.isDone)
+      nextStep = setTimeout(() => {
+        const start = performance.now()
+        update(context, true)
+        // The framework has written the cards by then.
+        queueMicrotask(() => {
+          aheadStep =
+            performance.now() - start > AHEAD_BUDGET_MS
+              ? Math.max(1, aheadStep >> 1)
+              : Math.min(AHEAD_STEP, aheadStep * 2)
+        })
+      }, STEP_DELAY_MS)
     publish(
-      shown.map((node) => {
+      (step?.shown ?? wanted).map((node) => {
         const next: Card<NodeData> = {
           key: node.key,
           id: node.id,
@@ -215,6 +192,14 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
           placed: !node.needsLayout
         }
         const old = previous.get(node.key)
+        // Nobody sees where a card outside of the view moves to, so it only
+        // hides until it is needed.
+        if (
+          old &&
+          !isWanted.has(node) &&
+          (old.x !== next.x || old.y !== next.y)
+        )
+          Object.assign(next, { x: old.x, y: old.y, placed: false })
         return old &&
           (Object.keys(next) as (keyof typeof next)[]).every(
             (name) => old[name] === next[name]
@@ -225,24 +210,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     )
   }
 
-  const keepSizes = () => {
-    if (!engine || sizes.size === 0) return
-    const known = new Set(
-      engine.getNodeMeasurements().map(({ id }) => String(id))
-    )
-    const { nodes } = engine.snapshot()
-    const keys = new Set(nodes.map(({ key }) => key))
-    for (const key of sizes.keys()) if (!keys.has(key)) sizes.delete(key)
-    const updates = nodes.flatMap(({ id, key }) => {
-      const size = sizes.get(key)
-      return size && !known.has(key) ? [{ id, ...size }] : []
-    })
-    if (updates.length > 0) engine.updateNodeMeasurements(updates)
-  }
-
   return {
     get: () => cards,
-    keepSizes,
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
@@ -313,8 +282,6 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       }
       const hasNew = updates.some(({ id }) => !known.has(String(id)))
       if (updates.length > 0) engine.updateNodeMeasurements(updates)
-      for (const { id, width, height } of updates)
-        sizes.set(String(id), { width, height })
       const first = isFirst
       isFirst = false
       if (first || hasNew) onNewSizes?.(first)
@@ -323,6 +290,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       engine = nextEngine
       onNewSizes = callback
       isFirst = true
+      // Nothing measures cards again that stay the same in a new graph.
+      keptMeasurements.add(nextEngine)
       const handle = layers.addLayer({
         id: 'graphspotlight-node-content',
         type: 'html',
@@ -342,12 +311,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
         isFirst = false
         callback(true)
       } else nextEngine.render()
-      const stopListening = nextEngine.on('graph:loaded', () =>
-        // The engine drops the sizes after this event.
-        queueMicrotask(keepSizes)
-      )
       return () => {
-        stopListening()
+        keptMeasurements.delete(nextEngine)
         clearTimeout(nextStep)
         handle.dispose()
         if (engine !== nextEngine) return
@@ -359,7 +324,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   }
 }
 
-const NOTHING: CanvasNodeVisual = {
+const NOTHING: CardVisual<unknown, unknown> = {
+  isCard: true,
   measuredBody: 'replace',
   bounds: ({ size }) => ({
     minX: -size.width / 2,

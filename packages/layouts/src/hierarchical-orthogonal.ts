@@ -335,9 +335,11 @@ export function* routeOrthogonalEdges(
     const next = ranks[gap + 1]
     const room = next ? next.start - rank.end : rankSpacing - 2 * rankClearance
     const count = assignTracks([...trunks[gap].values()], spacing)
-    const wanted = Math.max(room, (count + 1) * MIN_TRACK_ROOM)
+    const wanted = options.fixed
+      ? room
+      : Math.max(room, (count + 1) * MIN_TRACK_ROOM)
     shifts.push(shifts[gap] + (next ? wanted - room : 0))
-    const distance = Math.min(spacing, wanted / (count + 1))
+    const distance = Math.min(spacing, Math.max(0, wanted) / (count + 1))
     const middle = shifts[gap] + rank.end + wanted / 2
     trackPlace.push((track) => middle + (track - (count - 1) / 2) * distance)
   }

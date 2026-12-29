@@ -660,7 +660,7 @@ class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements Grap
 type HierarchicalLayoutDirection = 'BT' | 'LR' | 'RL' | 'TB';
 
 // HierarchicalLayoutEdgeRouting
-type HierarchicalLayoutEdgeRouting = 'direct' | 'orthogonal';
+type HierarchicalLayoutEdgeRouting = 'direct' | 'octilinear' | 'orthogonal';
 
 // HierarchicalLayoutOptions
 interface HierarchicalLayoutOptions {
@@ -970,6 +970,15 @@ interface LayoutPadding {
     readonly left: number;
 }
 
+// LayoutPins
+interface LayoutPins {
+    readonly pinnedNodeIds: readonly GraphId[];
+    readonly edges: readonly {
+        readonly source: GraphId;
+        readonly target: GraphId;
+    }[];
+}
+
 // LayoutPipeline
 class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "pipeline";
@@ -1072,7 +1081,7 @@ type LayoutRevision = number | string;
 
 // LayoutRuleConflict
 interface LayoutRuleConflict {
-    readonly rule: 'mainPath' | 'nodeOrder';
+    readonly rule: 'mainPath' | 'nodeOrder' | 'pinnedNodes';
     readonly nodeIds: readonly GraphId[];
     readonly message: string;
 }
@@ -1384,7 +1393,7 @@ interface ObstacleRouterOptions {
     readonly fixedBends?: (edgeId: GraphId) => readonly Point[] | undefined;
     readonly ends?: 'separate' | 'shared';
     readonly sharedLines?: SharedLines;
-    readonly lines?: 'curved' | 'orthogonal';
+    readonly lines?: 'curved' | 'octilinear' | 'orthogonal';
     readonly clearance?: number;
     readonly laneSpacing?: number;
     readonly maxGridPoints?: number;
@@ -2082,7 +2091,7 @@ function createWorkerLayout<NodeData = unknown, EdgeData = unknown>(options: Wor
 function diagnoseLayout(input: LayoutDiagnosticsInput, options?: LayoutDiagnosticsOptions): LayoutDiagnosticsReport;
 
 // findLayoutRuleConflicts
-function findLayoutRuleConflicts(options: Pick<HierarchicalLayoutOptions, 'direction' | 'groupDirections' | 'mainPath' | 'maxLayersPerRow' | 'nodeOrder'>, positions: readonly LayoutNodePosition[]): readonly LayoutRuleConflict[];
+function findLayoutRuleConflicts(options: Pick<HierarchicalLayoutOptions, 'direction' | 'firstLayer' | 'groupDirections' | 'lastLayer' | 'mainPath' | 'maxLayersPerRow' | 'nodeOrder' | 'rankSpacing' | 'sameLayer'>, positions: readonly LayoutNodePosition[], pins?: LayoutPins): readonly LayoutRuleConflict[];
 
 // freezeLayoutGeometryProvenance
 function freezeLayoutGeometryProvenance(provenance: LayoutGeometryProvenance): LayoutGeometryProvenance;

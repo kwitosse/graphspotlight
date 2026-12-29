@@ -306,7 +306,8 @@ body center correctly relative to the padded rectangle.
 - `rankSpacing`: distance between ranks, default `80`
 - `nodeSpacing`: distance between nodes within a rank, default `50`
 - `edgeSpacing`: distance between edges that pass a layer, default `20`
-- `edgeRouting`: `'direct'` (default) or `'orthogonal'`
+- `edgeRouting`: `'direct'` (default), `'orthogonal'`, or `'octilinear'` for lines
+  at 45 degrees instead of corners
 - `sharedLines`: leads edges with the same `'source'`, the same `'target'`,
   `'both'`, or lists of edges along one line. Turns on right angles
 - `packComponents`: arranges unconnected parts in rows, default `true`. Has no
@@ -360,7 +361,8 @@ per-edge success/reuse/fallback and bounded work. `cancel()` aborts active work;
 AbortSignal. See [the concept and example](../../docs/concepts/obstacle-routing.md)
 for defaults, selective rerouting after drag, parallel lanes, loops and limits.
 With `sharedLines`, edges to or from the same node run along one line.
-`lines: 'curved'` leads them in soft curves around the nodes.
+`lines: 'curved'` leads them in soft curves around the nodes, and
+`lines: 'octilinear'` replaces corners by lines at 45 degrees.
 
 ## Author application-owned layouts
 

@@ -15,6 +15,10 @@ import {
   type RenderNode,
   type WorldPoint
 } from '@graphspotlight/renderer'
+import { hasRightAngles, squareLine } from './right-angles.js'
+
+/** What a rule for right-angled edges can look at. */
+type RuledEdge = Pick<GraphEdge, 'id' | 'attributes' | 'label' | 'data'>
 
 /**
  * Node side on which a port sits.
@@ -88,6 +92,13 @@ export interface PortModelOptions<NodeData = unknown> {
   readonly targetAttribute?: string
   /** Edge attribute holding user bend points `{x,y}[]`. Default `bends`. */
   readonly bendsAttribute?: string
+  /**
+   * Draws edges with right angles only, also after a node has moved. Diagram
+   * tools then offer the straight parts of a line instead of its bends. A way
+   * that a layout or router found stays until someone moves a part of it. Pass a
+   * function to choose the edges. Default false.
+   */
+  readonly rightAngles?: boolean | ((edge: RuledEdge) => boolean)
   /** Replace attribute reading, for example to derive ports from data. */
   readonly getPorts?: (
     node: PortOwner<NodeData>
@@ -108,6 +119,8 @@ export interface PortModel<NodeData = unknown> {
   readonly sourceAttribute: string
   readonly targetAttribute: string
   readonly bendsAttribute: string
+  /** Whether an edge keeps right angles. Missing when no edge does. */
+  hasRightAngles?(edge: RuledEdge): boolean
   getPortPosition?(
     node: RenderNode<NodeData>,
     port: ResolvedPort
@@ -197,6 +210,12 @@ export function createPortModel<NodeData = unknown>(
   const getPortPosition = options.getPortPosition
   if (getPortPosition !== undefined && typeof getPortPosition !== 'function')
     throw new TypeError('getPortPosition must be a function.')
+  const { rightAngles } = options
+  if (
+    rightAngles !== undefined &&
+    !/^(boolean|function)$/.test(typeof rightAngles)
+  )
+    throw new TypeError('rightAngles must be true, false or a function.')
   // Port lists are derived per immutable attribute object; cache by identity.
   const cache = new WeakMap<object, readonly ResolvedPort[]>()
   const read = (node: PortOwner<NodeData>): readonly unknown[] => {
@@ -228,6 +247,9 @@ export function createPortModel<NodeData = unknown>(
     targetAttribute,
     bendsAttribute,
     ...(getPortPosition === undefined ? {} : { getPortPosition }),
+    ...(rightAngles && {
+      hasRightAngles: rightAngles === true ? () => true : rightAngles
+    }),
     getEdgeBends(edge: Pick<GraphEdge, 'attributes'>) {
       const value = edge.attributes[bendsAttribute]
       if (!Array.isArray(value)) return []
@@ -346,10 +368,14 @@ export function createPortAnchorResolver<
 >(
   model: PortModel<NodeData> = createPortModel<NodeData>()
 ): GraphEdgeAnchorResolver<NodeData, EdgeData> {
-  return ({ edge, source, target }): GraphEdgeAnchors | undefined => {
+  return ({ edge, source, target, route }): GraphEdgeAnchors | undefined => {
     const ports = model.getEdgePorts(edge)
-    const bends = model.getEdgeBends(edge)
+    let bends = model.getEdgeBends(edge)
+    const isSquare =
+      model.hasRightAngles?.(edge) === true &&
+      (source !== target || bends.length > 0)
     if (
+      !isSquare &&
       ports.source === undefined &&
       ports.target === undefined &&
       bends.length === 0
@@ -357,14 +383,26 @@ export function createPortAnchorResolver<
       return undefined
     const sourcePort = model.getPort(source, ports.source)
     const targetPort = model.getPort(target, ports.target)
+    const start = sourcePort && portPosition(source, sourcePort, model)
+    const end = targetPort && portPosition(target, targetPort, model)
+    if (isSquare) {
+      const from = start ?? source.position
+      const to = end ?? target.position
+      const found = bends.length ? undefined : route?.slice(1, -1)
+      // The way of a router stays as it is.
+      if (!found || !hasRightAngles([from, ...found, to]))
+        bends = squareLine(from, found ?? bends, to, [
+          axisOfPort(sourcePort),
+          axisOfPort(targetPort)
+        ]).slice(1, -1)
+    }
     return {
-      ...(sourcePort
-        ? { source: portPosition(source, sourcePort, model) }
-        : {}),
-      ...(targetPort
-        ? { target: portPosition(target, targetPort, model) }
-        : {}),
+      ...(start ? { source: start } : {}),
+      ...(end ? { target: end } : {}),
       ...(bends.length ? { waypoints: bends } : {})
     }
   }
 }
+
+const axisOfPort = (port: ResolvedPort | undefined) =>
+  port && (port.side === 'left' || port.side === 'right' ? 'x' : 'y')

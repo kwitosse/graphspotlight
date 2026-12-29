@@ -47,12 +47,16 @@ interface Candidate {
  * their order in a rank, even when another order has fewer crossings.
  *
  * An order in `rules` wins over both.
+ *
+ * With `isPinned`, only those nodes keep their order, also against the rules.
+ * For all others, `previousPlace` is just where the search starts.
  */
 export function* orderRanks(
   graph: graphlib.Graph,
   inputIndex: (key: string) => number | undefined,
   previousPlace?: (key: string) => number | undefined,
-  rules?: OrderRules
+  rules?: OrderRules,
+  isPinned?: (key: string) => boolean
 ): Work {
   const keys: readonly string[] = graph.nodes()
   const indexes = new Map(keys.map((key, index) => [key, index]))
@@ -121,13 +125,18 @@ export function* orderRanks(
   if (previousPlace !== undefined) {
     const places = guessPlaces(graph, previousPlace)
     keys.forEach((key, index) => {
-      if (previousPlace(key) !== undefined) kept[index] = 1
+      if (isPinned?.(key) ?? previousPlace(key) !== undefined) kept[index] = 1
     })
     const ranks = Array.from({ length: rankCount }, (): number[] => [])
     for (const node of inputOrder) ranks[rankOf[node]].push(node)
     ranks.forEach((rank, at) => {
       rank.sort((a, b) => byPlace(places.get(keys[a])!, places.get(keys[b])!))
       if (pairs[at].length === 0) return
+      if (isPinned)
+        pairs[at] = withoutContradictions([
+          ...neighbors(rank.filter((node) => kept[node])),
+          ...pairs[at]
+        ])
       keepRules(rank)
       // From now on, the rules also have to respect the known order.
       pairs[at].push(...neighbors(rank.filter((node) => kept[node])))

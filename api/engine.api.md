@@ -1638,6 +1638,65 @@ interface GraphSummary {
     readonly hiddenNodeCount: number;
 }
 
+// GraphTableEdgeColumn
+interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
+    readonly value: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => string;
+}
+
+// GraphTableHandle
+interface GraphTableHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphTableOptions<NodeData, EdgeData>): void;
+}
+
+// GraphTableNodeColumn
+interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase {
+    readonly value: (node: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (node: GraphNode<NodeData>) => string;
+}
+
+// GraphTableOptions
+interface GraphTableOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {
+    readonly nodeColumns?: false | readonly GraphTableNodeColumn<NodeData>[];
+    readonly edgeColumns?: false | readonly GraphTableEdgeColumn<NodeData, EdgeData>[];
+    readonly defaultItems?: 'edges' | 'nodes';
+    readonly defaultSort?: GraphTableSort;
+    readonly zoom?: number;
+    readonly openGroups?: boolean;
+    readonly fileName?: string;
+    readonly labels?: GraphTableTexts;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphTableSort
+interface GraphTableSort {
+    readonly column: string;
+    readonly direction?: 'ascending' | 'descending';
+}
+
+// GraphTableTexts
+interface GraphTableTexts {
+    readonly nodes?: string;
+    readonly edges?: string;
+    readonly count?: (shown: number, total: number) => string;
+    readonly name?: string;
+    readonly from?: string;
+    readonly to?: string;
+    readonly label?: string;
+    readonly show?: string;
+    readonly copy?: string;
+    readonly save?: string;
+    readonly copied?: (rows: number) => string;
+    readonly notCopied?: string;
+    readonly selectAll?: string;
+    readonly select?: string;
+    readonly empty?: string;
+}
+
+// GraphTableValue
+type GraphTableValue = SingleValue | readonly SingleValue[] | null | undefined;
+
 // GraphTime
 type GraphTime = Date | number;
 
@@ -2428,6 +2487,9 @@ function attachGraphSearch<NodeData, EdgeData>(element: HTMLElement, engine: Gra
 // attachGraphStylePicker
 function attachGraphStylePicker<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphStylePickerOptions<NodeData, EdgeData>): GraphStylePickerHandle<NodeData, EdgeData>;
 
+// attachGraphTable
+function attachGraphTable<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphTableOptions<NodeData, EdgeData>): GraphTableHandle<NodeData, EdgeData>;
+
 // attachGraphTimeline
 function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
 
@@ -2599,6 +2661,16 @@ interface GraphEngineRenderEventBase {
     readonly snapshotVersion: number;
 }
 
+// GraphTableColumnBase
+interface GraphTableColumnBase {
+    readonly label: string;
+    readonly id?: string;
+    readonly width?: number;
+}
+
 // RegionStyle
 type RegionStyle<Value> = ((region: LayoutRegion) => Value) | Value;
+
+// SingleValue
+type SingleValue = Date | boolean | number | string;
 ```

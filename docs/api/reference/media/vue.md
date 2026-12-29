@@ -175,8 +175,9 @@ const restarts = ref<Record<string, number>>({})
   run again for that.
 - Closed groups stay drawn nodes, and [image export](bitmap-export.md) leaves the cards
   out. The cards need the Canvas renderer, which is the default.
-- Up to 200 cards are all in the document. In a larger graph, only those near the
-  visible area are.
+- Up to 200 cards are all in the document. In a larger graph, those near the visible
+  area come first, and up to 500 around it follow while the camera rests. Cards stay in
+  the document until there are more than 1,000.
 
 To lead edges to the rows of a card, for example from column to column of a database
 schema, wrap each row in `GraphRow` and name the rows in the edge:
@@ -341,6 +342,8 @@ script:
   gives `back()`, `forward()`, `goTo()`, `clear()`, `getState()` and `setState()`.
 - `<GraphDescription />` shows the graph in words. Screen readers get the text also
   without it. `:description` of `Graph` changes it.
+- `<GraphTable :view="view" />` shows nodes and edges in a table next to the graph. The
+  view comes from the `ready` event.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.

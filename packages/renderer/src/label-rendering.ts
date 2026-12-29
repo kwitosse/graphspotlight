@@ -733,7 +733,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       result = layoutScaledLabelText(
         label.text,
         label.style,
-        (text) => measure(text, authored),
+        (text, style) =>
+          measure(text, style ? { ...authored, style } : authored),
         scale
       )
       layouts?.set(label, result)

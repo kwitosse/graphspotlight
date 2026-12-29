@@ -71,6 +71,7 @@
   "hierarchical-groups": "layout",
   "hierarchical-keep-order": "layout",
   "hierarchical-layout": "layout",
+  "hierarchical-pins": "layout",
   "hierarchical-rules": "layout",
   "interactions-click-focus": "explore",
   "interactions-drag": "edit",
@@ -160,5 +161,8 @@
   "waterpipe-units": "visuals",
   "what-if": "explore",
   "work-in-slices": "layout",
-  "workspace-smoke": "data"
+  "workspace-smoke": "data",
+  "label-parts": "visuals",
+  "diagonal-lines": "layout",
+  "right-angled-edges": "edit"
 }
