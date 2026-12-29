@@ -4,13 +4,17 @@ import type {
   RenderEdge,
   RenderSnapshot,
   ScreenPoint,
+  ViewportState,
   WorldPoint
 } from '@graphspotlight/renderer'
 import {
   CARD_ATTRIBUTE,
   createEdgeShaper,
+  edgePathBounds,
+  edgePathToSvgPath,
   flattenEdgePath,
   isZoomDependentEdge,
+  OWN_LINE_STROKE,
   screenToWorld,
   worldToScreen
 } from '@graphspotlight/renderer/internal'
@@ -21,6 +25,7 @@ import { createPresentationSnapshot } from './engine-render-snapshot.js'
 import type { GraphEngine } from './graph-engine.js'
 import { create, graphSurface } from './graph-items.js'
 import { CARD_AREA_STYLE, CARD_LAYER_STYLE } from './node-card-host.js'
+import { LINES_Z_INDEX, openUnderlay } from './underlay.js'
 
 /** What your content knows about the edge that it belongs to. */
 export interface GraphEdgeContentItem<EdgeData = unknown> {
@@ -59,6 +64,49 @@ export interface GraphEdgeContentOptions<EdgeData = unknown> {
   readonly minZoom?: number
 }
 
+/** What your own drawing of a line knows about its edge. */
+export interface GraphEdgeLineItem<
+  EdgeData = unknown
+> extends GraphEdgeContentItem<EdgeData> {
+  /**
+   * The course of the line for the `d` of a `<path>`. It follows the shape,
+   * the route and the parallel lines, and ends at the borders of the nodes.
+   */
+  readonly path: string
+  /** Where the line begins and ends, for a course of your own. */
+  readonly sourcePoint: WorldPoint
+  readonly targetPoint: WorldPoint
+  /** Halfway along the line. */
+  readonly middlePoint: WorldPoint
+}
+
+export interface GraphEdgeLineOptions<EdgeData = unknown> {
+  /**
+   * Which edges you draw yourself, for example `(edge) => edge.data.isPipe`. The
+   * graph draws the others. Defaults to all edges.
+   */
+  readonly when?: (edge: GraphEdgeContentItem<EdgeData>) => boolean
+  /**
+   * Below this zoom, the graph draws ordinary lines instead, which keeps large
+   * graphs fast. Defaults to 0.3.
+   */
+  readonly minZoom?: number
+}
+
+export interface GraphEdgeLineRenderOptions<
+  EdgeData = unknown
+> extends GraphEdgeLineOptions<EdgeData> {
+  /**
+   * Fills the group of one edge with SVG elements. It runs again with the same
+   * group when something in `edge` changes. A function that it returns runs
+   * before the next call and when the line goes away.
+   */
+  readonly render: (
+    group: SVGGElement,
+    edge: GraphEdgeLineItem<EdgeData>
+  ) => void | (() => void)
+}
+
 export interface GraphEdgeContentRenderOptions<
   EdgeData = unknown
 > extends GraphEdgeContentOptions<EdgeData> {
@@ -74,7 +122,7 @@ export interface GraphEdgeContentRenderOptions<
 }
 
 export interface GraphEdgeContentHandle<
-  Options extends GraphEdgeContentOptions<never>
+  Options extends GraphEdgeContentOptions<never> | GraphEdgeLineOptions<never>
 > {
   /** Takes the content away. */
   (): void
@@ -83,21 +131,31 @@ export interface GraphEdgeContentHandle<
 }
 
 /** The content of one edge as a component of an app sees it. */
-export interface EdgeContentEntry<EdgeData = unknown> {
+export interface EdgeContentEntry<
+  EdgeData = unknown,
+  Item = GraphEdgeContentItem<EdgeData>
+> {
   readonly key: string
   /** The same object until something in it changes. */
-  readonly edge: GraphEdgeContentItem<EdgeData>
+  readonly edge: Item
 }
+export type EdgeLineEntry<EdgeData = unknown> = EdgeContentEntry<
+  EdgeData,
+  GraphEdgeLineItem<EdgeData>
+>
 
 /** The contents of one component for frameworks that write their own elements. */
-export interface EdgeContentHost<EdgeData = unknown> {
-  readonly entries: () => readonly EdgeContentEntry<EdgeData>[]
+export interface EdgeContentHost<
+  EdgeData = unknown,
+  Item = GraphEdgeContentItem<EdgeData>
+> {
+  readonly entries: () => readonly EdgeContentEntry<EdgeData, Item>[]
   /** Places the element of an edge until the returned function runs. */
-  attachItem(key: string, element: HTMLElement): () => void
+  attachItem(key: string, element: HTMLElement | SVGGElement): () => void
   /** `layer` is the element around all contents. */
   connect(
     engine: GraphEngine<never, never>,
-    layer: HTMLElement,
+    layer: HTMLElement | SVGSVGElement,
     options: GraphEdgeContentOptions<EdgeData>
   ): GraphEdgeContentHandle<GraphEdgeContentOptions<EdgeData>>
 }
@@ -112,8 +170,13 @@ const STEP_DELAY_MS = 16
 /** After the last step of a pan. */
 const LAYER_REST_MS = 200
 const MIN_ZOOM = 0.3
+const SVG = 'http://www.w3.org/2000/svg'
 /** Enough points for every curve that fits on a screen. */
 const MAX_POINTS = 4096
+
+/** The elements around the lines of an app. */
+export const LINE_AREA_STYLE = `position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:${LINES_Z_INDEX}`
+export const LINE_LAYER_STYLE = `${CARD_LAYER_STYLE};width:1px;height:1px;overflow:visible`
 
 const ITEM_STYLE =
   'position:absolute;left:0;top:0;width:max-content;pointer-events:auto;' +
@@ -138,9 +201,56 @@ interface Spot {
   readonly world: WorldPoint
   /** The zoom for which `world` is exact. Null when it is for all. */
   readonly zoom: number | null
+  /** Half of the space that a line needs around `world`. */
+  readonly reach: WorldPoint | null
+  readonly course: EdgePathGeometry | null
+  /** What the drawing of a line gets, once it is in view. */
+  readonly line: (() => LineShape) | null
 }
 
+type LineShape = Pick<
+  GraphEdgeLineItem,
+  'path' | 'sourcePoint' | 'targetPoint' | 'middlePoint'
+>
+
 const ALONE = { index: 0, count: 1 }
+const CENTER = { x: 0, y: 0 }
+/** Two digits are finer than any screen, also far zoomed in. */
+const round = (value: number) => Math.round(value * 100) / 100
+
+/** The same course in the coordinates of the graph. */
+function inWorld(
+  geometry: EdgePathGeometry,
+  viewport: ViewportState
+): EdgePathGeometry {
+  const at = (point: ScreenPoint) => {
+    const { x, y } = screenToWorld(viewport, point)
+    return { x: round(x), y: round(y) }
+  }
+  return Object.fromEntries(
+    Object.entries(geometry).map(([name, value]) => [
+      name,
+      Array.isArray(value)
+        ? value.map(at)
+        : typeof value === 'object'
+          ? at(value as ScreenPoint)
+          : name === 'radius'
+            ? (value as number) / viewport.zoom
+            : value
+    ])
+  ) as unknown as EdgePathGeometry
+}
+
+function lineShape(course: EdgePathGeometry): LineShape {
+  const points = flattenEdgePath(course, MAX_POINTS)!.points
+  const middle = pointOnPath(course, 0.5)!
+  return {
+    path: edgePathToSvgPath(course),
+    sourcePoint: points[0],
+    targetPoint: points[points.length - 1],
+    middlePoint: { x: round(middle.x), y: round(middle.y) }
+  }
+}
 
 /** The point at a share of the length of a path. */
 function pointOnPath(
@@ -150,10 +260,7 @@ function pointOnPath(
   const points = flattenEdgePath(geometry, MAX_POINTS)?.points
   if (!points || points.length < 2) return null
   const lengthTo = (at: number) =>
-    Math.hypot(
-      points[at].x - points[at - 1].x,
-      points[at].y - points[at - 1].y
-    )
+    Math.hypot(points[at].x - points[at - 1].x, points[at].y - points[at - 1].y)
   let total = 0
   for (let at = 1; at < points.length; at++) total += lengthTo(at)
   if (!Number.isFinite(total)) return null
@@ -196,13 +303,24 @@ let nextId = 0
  * itself, so that the framework only renders when a content comes, goes or
  * changes. `onChange` tells about that.
  */
-export function createEdgeContentHost<EdgeData = unknown>(
+export const createEdgeContentHost = <EdgeData = unknown>(
+  onChange: (entries: readonly EdgeContentEntry<EdgeData>[]) => void
+): EdgeContentHost<EdgeData> => createHost(false, onChange)
+
+/** The same for drawings of the lines, which lie below the nodes. */
+export const createEdgeLineHost = <EdgeData = unknown>(
+  onChange: (entries: readonly EdgeLineEntry<EdgeData>[]) => void
+): EdgeContentHost<EdgeData, GraphEdgeLineItem<EdgeData>> =>
+  createHost(true, onChange as never) as never
+
+function createHost<EdgeData>(
+  isLine: boolean,
   onChange: (entries: readonly EdgeContentEntry<EdgeData>[]) => void
 ): EdgeContentHost<EdgeData> {
   type Item = GraphEdgeContentItem<EdgeData>
   type Snapshot = RenderSnapshot<unknown, EdgeData>
   const control = `edge-content-${++nextId}`
-  const elements = new Map<string, HTMLElement>()
+  const elements = new Map<string, HTMLElement | SVGGElement>()
   /** Without the zoom, in CSS pixels. */
   const sizes = new Map<string, { width: number; height: number }>()
   let observer: ResizeObserver | undefined
@@ -214,14 +332,16 @@ export function createEdgeContentHost<EdgeData = unknown>(
   /** How much larger the coordinates in the layer are than those of the graph. */
   let unit = 1
 
-  const readSize = (key: string, element: HTMLElement) =>
+  const readSize = (key: string, element: Element) => {
     // Offsets are free of the camera zoom.
-    sizes.set(key, { width: element.offsetWidth, height: element.offsetHeight })
+    const { offsetWidth: width, offsetHeight: height } = element as HTMLElement
+    sizes.set(key, { width, height })
+  }
 
   /** What the styles of each element say already. */
-  const placed = new WeakMap<HTMLElement, readonly unknown[]>()
+  const placed = new WeakMap<Element, readonly unknown[]>()
 
-  const placeItem = (key: string, element: HTMLElement) => {
+  const placeItem = (key: string, element: HTMLElement | SVGGElement) => {
     const spot = spots.get(key)
     const item = covered.get(key)
     const old = placed.get(element)
@@ -230,9 +350,10 @@ export function createEdgeContentHost<EdgeData = unknown>(
     const { style } = element
     style.visibility = spot && item ? 'visible' : 'hidden'
     if (!spot || !item) return
+    style.opacity = item.opacity === 1 ? '' : String(item.opacity)
+    if (isLine) return
     const { x, y } = spot.world
     style.transform = `translate(${x * unit}px,${y * unit}px) translate(-50%,-50%)`
-    style.opacity = item.opacity === 1 ? '' : String(item.opacity)
     // Where two contents meet, the one that a person looks at is on top.
     style.zIndex = item.edge.selected || item.edge.hovered ? '1' : ''
   }
@@ -252,12 +373,15 @@ export function createEdgeContentHost<EdgeData = unknown>(
   return {
     entries: () => entries,
     attachItem(key, element) {
-      // Like a drawn part of the edge, except for buttons, links and fields.
-      element.setAttribute(CARD_ATTRIBUTE, '')
-      element.style.cssText = ITEM_STYLE
+      if (!isLine) {
+        // Like a drawn part of the edge, except for buttons, links and fields.
+        element.setAttribute(CARD_ATTRIBUTE, '')
+        element.style.cssText = ITEM_STYLE
+      }
       elements.set(key, element)
       placed.delete(element)
       placeItem(key, element)
+      if (isLine) return () => void elements.delete(key)
       readSize(key, element)
       if (typeof ResizeObserver !== 'undefined')
         observer ??= new ResizeObserver((changes) => {
@@ -280,7 +404,12 @@ export function createEdgeContentHost<EdgeData = unknown>(
       let options = initialOptions
       let active = true
       let seen: readonly unknown[] = []
-      let hiddenNames: ReadonlySet<string> = new Set()
+      let hidden: ReadonlySet<string> = new Set()
+      const surface = graphSurface(givenEngine)
+      const { renderer } = givenEngine['state']
+      if (isLine && !renderer?.setBackdrop)
+        throw new Error('This renderer cannot show your own lines.')
+      const underlay = isLine ? openUnderlay(renderer as never, surface!) : null
       let nextStep: ReturnType<typeof setTimeout> | undefined
       let endOfPan: ReturnType<typeof setTimeout> | undefined
       let lastView = engine.getViewport()
@@ -339,18 +468,21 @@ export function createEdgeContentHost<EdgeData = unknown>(
         )
       }
 
-      /** The names below the contents. Changing them styles the graph again. */
-      const hideNames = () => {
+      /**
+       * The drawn names or lines that the app replaces. Changing them styles the
+       * graph again.
+       */
+      const hideDrawn = (isFar: boolean) => {
         const next = new Set<string>()
-        if (!options.keepLabel)
+        if (isLine ? !isFar : !options.keepLabel)
           for (const { key, edge } of covered.values())
-            if (edge.label) next.add(key)
+            if (isLine || edge.label) next.add(key)
         if (
-          next.size === hiddenNames.size &&
-          [...next].every((key) => hiddenNames.has(key))
+          next.size === hidden.size &&
+          [...next].every((key) => hidden.has(key))
         )
           return
-        hiddenNames = next
+        hidden = next
         setControlRules(
           state,
           control,
@@ -361,13 +493,21 @@ export function createEdgeContentHost<EdgeData = unknown>(
                   {
                     id: `graphspotlight-${control}`,
                     when: ({ key }) => next.has(key),
-                    appearance: { label: { visible: false } }
+                    appearance: isLine
+                      ? { edge: { stroke: OWN_LINE_STROKE } }
+                      : { label: { visible: false } }
                   }
                 ]
               }
         )
       }
 
+      const lines = new WeakMap<
+        object,
+        { item: object; entry: EdgeLineEntry<EdgeData> }
+      >()
+      let halos: SVGGElement | undefined
+      let shownHalos = '[]'
       let share = options.at ?? 0.5
       const locate = (snapshot: Snapshot, only?: ReadonlySet<string>) => {
         const { viewport } = snapshot
@@ -397,18 +537,43 @@ export function createEdgeContentHost<EdgeData = unknown>(
             continue
           }
           const geometry = shaper.shapeAt(place)
-          const point = pointOnPath(geometry, share)
-          if (!point) continue
-          next.set(key, {
+          const at = isLine ? null : pointOnPath(geometry, share)
+          // Also refuses a course without any length.
+          if (isLine ? !pointOnPath(geometry, 0.5) : !at) continue
+          const ends = {
             record,
             source,
             target,
             lane,
             lanes,
-            world: screenToWorld(viewport, point),
             zoom: isZoomDependentEdge(record, geometry.kind)
               ? viewport.zoom
               : null
+          }
+          if (at) {
+            next.set(key, {
+              ...ends,
+              world: screenToWorld(viewport, at),
+              reach: null,
+              course: null,
+              line: null
+            })
+            continue
+          }
+          const course = inWorld(geometry, viewport)
+          const { minX, minY, maxX, maxY } = edgePathBounds(course, 0)
+          let shape: LineShape | undefined
+          next.set(key, {
+            ...ends,
+            world: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
+            reach: { x: (maxX - minX) / 2, y: (maxY - minY) / 2 },
+            course,
+            // A new style of the edge alone draws nothing again.
+            line:
+              old?.course &&
+              JSON.stringify(old.course) === JSON.stringify(course)
+                ? old.line
+                : () => (shape ??= lineShape(course))
           })
         }
         spots = next
@@ -418,9 +583,10 @@ export function createEdgeContentHost<EdgeData = unknown>(
         const spot = spots.get(key)
         if (!spot) return false
         const { zoom, center, width, height } = lastView
+        const { x, y } = spot.reach ?? CENTER
         return (
-          Math.abs(spot.world.x - center.x) * zoom < width / 2 + reach &&
-          Math.abs(spot.world.y - center.y) * zoom < height / 2 + reach
+          (Math.abs(spot.world.x - center.x) - x) * zoom < width / 2 + reach &&
+          (Math.abs(spot.world.y - center.y) - y) * zoom < height / 2 + reach
         )
       }
 
@@ -444,6 +610,59 @@ export function createEdgeContentHost<EdgeData = unknown>(
           }, LAYER_REST_MS)
       }
 
+      /** The entry of a line also knows its course. */
+      const asLine = ({ key, edge }: Slot<EdgeData>) => {
+        const line = spots.get(key)!.line!
+        const old = lines.get(line)
+        if (old?.item === edge) return old.entry
+        const entry = { key, edge: { ...edge, ...line() } }
+        lines.set(line, { item: edge, entry })
+        return entry
+      }
+
+      /** A soft glow below active lines, as the drawn ones have it. */
+      const drawHalos = ({ interaction }: Snapshot) => {
+        const { hover, focus, selection } = state.interactionStyles
+        const looks = new Map<string, typeof hover>([
+          ...(interaction.hoveredEdgeId === null
+            ? []
+            : ([[String(interaction.hoveredEdgeId), hover]] as const)),
+          ...interaction.selectedEdgeIds.map(
+            (id) => [String(id), selection] as const
+          ),
+          ...(interaction.focusedEdgeId === null
+            ? []
+            : ([[String(interaction.focusedEdgeId), focus]] as const))
+        ])
+        const wanted = entries.flatMap(({ key, edge }) => {
+          const look = looks.get(key)?.edge
+          if (!look?.stroke) return []
+          const { path } = edge as GraphEdgeLineItem
+          const width = (look.strokeWidth ?? 2) + 2 * (look.haloWidth ?? 3) + 6
+          return [{ path, width, color: look.stroke }]
+        })
+        const text = JSON.stringify(wanted)
+        if (text === shownHalos) return
+        shownHalos = text
+        const document = layer.ownerDocument
+        if (!halos) {
+          halos = document.createElementNS(SVG, 'g')
+          halos.setAttribute('fill', 'none')
+          halos.setAttribute('stroke-linecap', 'round')
+          halos.setAttribute('stroke-opacity', '0.3')
+          layer.prepend(halos)
+        }
+        halos.replaceChildren(
+          ...wanted.map(({ path, width, color }) => {
+            const element = document.createElementNS(SVG, 'path')
+            element.setAttribute('d', path)
+            element.setAttribute('stroke', color)
+            element.setAttribute('stroke-width', String(width))
+            return element
+          })
+        )
+      }
+
       const refresh = () => {
         if (!active) return
         clearTimeout(nextStep)
@@ -457,6 +676,7 @@ export function createEdgeContentHost<EdgeData = unknown>(
         const previous = lastView
         lastView = viewport
         const isZoom = viewport.zoom !== previous.zoom
+        underlay?.color(snapshot.theme.backgroundColor)
         const now = [
           snapshot.edges,
           snapshot.nodes,
@@ -505,10 +725,11 @@ export function createEdgeContentHost<EdgeData = unknown>(
           locate(snapshot, new Set(wanted.map(({ key }) => key)))
         if (movesItems)
           for (const [key, element] of elements) placeItem(key, element)
-        publish(wanted)
+        publish(isLine ? wanted.map(asLine) : wanted)
+        if (isLine) drawHalos(snapshot)
         if (!isComplete) nextStep = setTimeout(refresh, STEP_DELAY_MS)
         // Last, because it draws the graph again.
-        if (isNew) hideNames()
+        if (isNew || isLine) hideDrawn(viewport.zoom < minZoom)
       }
 
       const contentAt = (point: ScreenPoint): string | null => {
@@ -531,7 +752,8 @@ export function createEdgeContentHost<EdgeData = unknown>(
       }
       const picks = edgeContentPicks.get(engine) ?? new Set()
       edgeContentPicks.set(engine, picks)
-      picks.add(contentAt)
+      // The renderer knows the course of the lines.
+      if (!isLine) picks.add(contentAt)
 
       const area = layer.parentElement
       const onScroll = ({ target }: Event) => {
@@ -544,6 +766,8 @@ export function createEdgeContentHost<EdgeData = unknown>(
         active = false
         clearTimeout(nextStep)
         clearTimeout(endOfPan)
+        halos?.remove()
+        underlay?.close()
         stopRender()
         stopDestroy()
         area?.removeEventListener('scroll', onScroll)
@@ -579,34 +803,47 @@ export function createEdgeContentHost<EdgeData = unknown>(
   }
 }
 
-/**
- * Puts your own HTML on edges, for example a button or a field. It follows the
- * line when the camera or a node moves. A click on it is a click on the edge,
- * except on its buttons, links and fields. The drawn name of an edge with
- * content is hidden. Exported images do not contain it. Works with Canvas and
- * WebGL. Call it once the graph is on the page.
- */
-export function attachGraphEdgeContent<NodeData, EdgeData>(
-  engine: GraphEngine<NodeData, EdgeData>,
-  initialOptions: GraphEdgeContentRenderOptions<EdgeData>
-): GraphEdgeContentHandle<GraphEdgeContentRenderOptions<EdgeData>> {
+type AnyEdge<EdgeData> = GraphEdgeLineItem<EdgeData>
+
+/** Lets a function of an app fill the elements of a host. */
+function attachRendered<
+  EdgeData,
+  Options extends { readonly minZoom?: number }
+>(
+  engine: GraphEngine<never, never>,
+  isLine: boolean,
+  initialOptions: Options & {
+    readonly render: (
+      element: never,
+      edge: AnyEdge<EdgeData>
+    ) => void | (() => void)
+  }
+): GraphEdgeContentHandle<Options> {
   const surface = graphSurface(engine)
   if (!surface)
     throw new Error('Show the graph before you put content on its edges.')
   const document = surface.ownerDocument
-  const area = create(document, 'div', CARD_AREA_STYLE)
-  const layer = create(document, 'div', CARD_LAYER_STYLE)
+  const area = create(
+    document,
+    'div',
+    isLine ? LINE_AREA_STYLE : CARD_AREA_STYLE
+  )
+  const layer = isLine
+    ? document.createElementNS(SVG, 'svg')
+    : create(document, 'div')
+  layer.style.cssText = isLine ? LINE_LAYER_STYLE : CARD_LAYER_STYLE
+  if (isLine) area.setAttribute('aria-hidden', 'true')
   area.append(layer)
   surface.append(area)
   let options = initialOptions
   interface Shown {
-    readonly element: HTMLElement
+    readonly element: HTMLElement | SVGGElement
     readonly detach: () => void
-    edge: GraphEdgeContentItem<EdgeData>
+    edge: AnyEdge<EdgeData>
     clean: void | (() => void)
   }
   const shown = new Map<string, Shown>()
-  const host = createEdgeContentHost<EdgeData>((entries) => {
+  const host = createHost<EdgeData>(isLine, (entries) => {
     const keys = new Set(entries.map(({ key }) => key))
     for (const [key, item] of shown) {
       if (keys.has(key)) continue
@@ -617,43 +854,74 @@ export function attachGraphEdgeContent<NodeData, EdgeData>(
       item.element.remove()
       if (hadFocus) surface.focus({ preventScroll: true })
     }
-    for (const { key, edge } of entries) {
+    for (const entry of entries) {
+      const { key } = entry
+      const edge = entry.edge as AnyEdge<EdgeData>
       const old = shown.get(key)
       if (old?.edge === edge) continue
       if (old) {
         old.clean?.()
         old.edge = edge
-        old.clean = options.render(old.element, edge)
+        old.clean = options.render(old.element as never, edge)
         continue
       }
-      const element = create(document, 'div')
-      const clean = options.render(element, edge)
+      const element = isLine
+        ? document.createElementNS(SVG, 'g')
+        : create(document, 'div')
+      const clean = options.render(element as never, edge)
       layer.append(element)
       const detach = host.attachItem(key, element)
       shown.set(key, { element, detach, edge, clean })
     }
   })
-  const handle = host.connect(
-    engine as unknown as GraphEngine<never, never>,
-    layer,
-    options
-  )
+  let handle: GraphEdgeContentHandle<GraphEdgeContentOptions<EdgeData>>
+  try {
+    handle = host.connect(engine, layer, options)
+  } catch (error) {
+    area.remove()
+    throw error
+  }
   return Object.assign(
     () => {
       handle()
       area.remove()
     },
     {
-      update(next: GraphEdgeContentRenderOptions<EdgeData>) {
+      update(next: typeof options) {
         const isNewContent = next.render !== options.render
         options = next
         handle.update(next)
         if (!isNewContent) return
         for (const item of shown.values()) {
           item.clean?.()
-          item.clean = next.render(item.element, item.edge)
+          item.clean = next.render(item.element as never, item.edge)
         }
       }
     }
-  )
+  ) as GraphEdgeContentHandle<Options>
 }
+
+/**
+ * Puts your own HTML on edges, for example a button or a field. It follows the
+ * line when the camera or a node moves. A click on it is a click on the edge,
+ * except on its buttons, links and fields. The drawn name of an edge with
+ * content is hidden. Exported images do not contain it. Works with Canvas and
+ * WebGL. Call it once the graph is on the page.
+ */
+export const attachGraphEdgeContent = <NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  options: GraphEdgeContentRenderOptions<EdgeData>
+): GraphEdgeContentHandle<GraphEdgeContentRenderOptions<EdgeData>> =>
+  attachRendered(engine as never, false, options)
+
+/**
+ * Draws the lines of edges with your own SVG elements. They lie below the nodes
+ * and follow them. Hovering, clicking and the keyboard work as with drawn lines.
+ * Exported images show ordinary lines instead. Works with Canvas and WebGL. Call
+ * it once the graph is on the page.
+ */
+export const attachGraphEdgeLine = <NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  options: GraphEdgeLineRenderOptions<EdgeData>
+): GraphEdgeContentHandle<GraphEdgeLineRenderOptions<EdgeData>> =>
+  attachRendered(engine as never, true, options)

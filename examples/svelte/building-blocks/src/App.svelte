@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { GraphId } from '@graphspotlight/core'
   import type { GraphEngine } from '@graphspotlight/engine'
-  import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
+  import type { GraphEdgeContentItem, GraphEdgeLineItem, GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { around, callButtons, callLines, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail, withoutCalls } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEdgeContent, GraphEdgeLine, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -27,6 +27,7 @@
   let shown = $state('None')
   let tour = $state<string | null>(null)
   let called = $state.raw<GraphEngine | null>(null)
+  let removed = $state.raw<readonly GraphId[]>([])
   let onlyPayments = $state(false)
   let search = $state<ReturnType<typeof GraphSearch>>()
   let filter = $state<ReturnType<typeof GraphFilter>>()
@@ -162,6 +163,21 @@
   <GraphLoading {...outsideLoading(called)} />
   <GraphPopover {...outsidePopover(called)} />
 </div>
+
+<h2>Draw own edges with buttons on them</h2>
+{#snippet dashes(edge: GraphEdgeLineItem)}
+  <path d={edge.path} fill="none" stroke={edge.hovered ? '#b91c1c' : '#0f766e'} stroke-width="5" stroke-dasharray="10 5" />
+{/snippet}
+{#snippet remove(edge: GraphEdgeContentItem)}
+  <button type="button" aria-label="Remove {edge.sourceId} to {edge.targetId}" onclick={() => (removed = [...removed, edge.id])}>×</button>
+{/snippet}
+<div class="graph">
+  <Graph {...withoutCalls(removed)}>
+    <GraphEdgeLine {...callLines(dashes)} />
+    <GraphEdgeContent {...callButtons(remove)} />
+  </Graph>
+</div>
+<output aria-label="Removed calls">{removed.join(', ')}</output>
 
 <h2>Find the way and go back</h2>
 <div class="graph">

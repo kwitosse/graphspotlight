@@ -184,6 +184,7 @@ export {
 } from './node-cards.js'
 export type {
   GraphEdgeContentItem,
+  GraphEdgeLineItem,
   GraphNodeContent,
   GraphRowPath,
   GraphRowTarget
@@ -193,6 +194,9 @@ export { GraphTimelineComponent } from './timeline.js'
 export {
   GraphEdgeContentComponent,
   GraphEdgeDirective,
+  GraphEdgeLineComponent,
+  GraphEdgeLineDirective,
+  type GraphEdgeLineTemplateContext,
   type GraphEdgeTemplateContext
 } from './edge-content.js'
 export {

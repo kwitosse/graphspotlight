@@ -61,13 +61,40 @@ const fit = { padding: 40, extent: 'rendered' } as const
 const round = { width: 28, height: 28, padding: 0, borderRadius: 14 }
 
 const hasRule = (edge: GraphEdgeContentItem<Way>) => Boolean(edge.data?.rule)
-/** The buttons keep their size, and only one line shows them at a time. */
-const tools: Omit<GraphEdgeContentProps<unknown, Way>, 'children'> = {
-  when: (edge) => edge.selected || edge.hovered,
-  at: 0.5,
-  fixedSize: true,
-  keepLabel: true,
-  minZoom: 0.2
+type Props = GraphEdgeContentProps<unknown, Way>
+
+/**
+ * The buttons keep their size, and only one line shows them at a time. Outside
+ * `Graph`, this component would need the `view` from `onReady`.
+ */
+function InsertButtons({
+  onInsert,
+  view
+}: {
+  readonly onInsert: (id: GraphEdgeContentItem['id']) => void
+  readonly view?: Props['view']
+}) {
+  const button: Props['children'] = ({ id, sourceId, targetId }) => (
+    <button
+      type="button"
+      style={round}
+      aria-label={`Add a step between ${sourceId} and ${targetId}`}
+      onClick={() => onInsert(id)}
+    >
+      +
+    </button>
+  )
+  return (
+    <GraphEdgeContent<unknown, Way>
+      view={view}
+      when={(edge) => !hasRule(edge) && (edge.selected || edge.hovered)}
+      fixedSize
+      keepLabel
+      minZoom={0.2}
+    >
+      {button}
+    </GraphEdgeContent>
+  )
 }
 
 /** Buttons and a field on the lines, as ordinary React components. */
@@ -121,21 +148,7 @@ export function RepairProcess() {
             </select>
           )}
         </GraphEdgeContent>
-        <GraphEdgeContent<unknown, Way>
-          {...tools}
-          when={(edge) => !hasRule(edge) && tools.when!(edge)}
-        >
-          {(edge) => (
-            <button
-              type="button"
-              style={round}
-              aria-label={`Add a step between ${edge.sourceId} and ${edge.targetId}`}
-              onClick={() => insertStep(edge.id)}
-            >
-              +
-            </button>
-          )}
-        </GraphEdgeContent>
+        <InsertButtons onInsert={insertStep} />
         <GraphControls />
       </Graph>
       <output aria-label="Steps">{graph.nodes.length} steps</output>

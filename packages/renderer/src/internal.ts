@@ -46,6 +46,8 @@ export {
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'
 export { flattenEdgePath } from './edge-paths.js'
+export { edgePathBounds } from './edge-geometry.js'
+export { edgePathToSvgPath } from './edge-overlays.js'
 export {
   fontVersion,
   observeFontLoads,
@@ -104,7 +106,7 @@ export { textDirection } from './label-layout.js'
 export { drawLabels } from './label-painter.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export { focusFromPointer } from './pointer-focus.js'
-export { denseEdgeStep } from './styles.js'
+export { denseEdgeStep, OWN_LINE_STROKE } from './styles.js'
 export { rememberLabelTokens } from './styles.js'
 export { fitText } from './visual-marks.js'
 export { fitSceneExtents, type SceneExtentItem } from './viewport.js'

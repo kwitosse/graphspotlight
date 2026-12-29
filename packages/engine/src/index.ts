@@ -262,12 +262,15 @@ export type {
   GraphPathFinderOptions,
   GraphPathFinderTexts
 } from './graph-path-finder.js'
-export { attachGraphEdgeContent } from './edge-content.js'
+export { attachGraphEdgeContent, attachGraphEdgeLine } from './edge-content.js'
 export type {
   GraphEdgeContentHandle,
   GraphEdgeContentItem,
   GraphEdgeContentOptions,
-  GraphEdgeContentRenderOptions
+  GraphEdgeContentRenderOptions,
+  GraphEdgeLineItem,
+  GraphEdgeLineOptions,
+  GraphEdgeLineRenderOptions
 } from './edge-content.js'
 export { attachGraphPopover } from './graph-popover.js'
 export type {

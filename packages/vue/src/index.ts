@@ -143,9 +143,10 @@ export type {
   GraphTimeSpan
 } from '@graphspotlight/engine'
 export { GraphRow } from './node-cards.js'
-export { GraphEdgeContent } from './edge-content.js'
+export { GraphEdgeContent, GraphEdgeLine } from './edge-content.js'
 export type {
   GraphEdgeContentItem,
+  GraphEdgeLineItem,
   GraphNodeContent,
   GraphRowPath,
   GraphRowTarget

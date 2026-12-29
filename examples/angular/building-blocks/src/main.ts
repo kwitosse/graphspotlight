@@ -24,12 +24,18 @@ import {
   GraphNeighborhoodComponent,
   GraphPanelComponent,
   GraphPathFinderComponent,
+  GraphEdgeContentComponent,
+  GraphEdgeDirective,
+  GraphEdgeLineComponent,
+  GraphEdgeLineDirective,
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
   GraphTableComponent,
   GraphTimelineComponent,
   injectGraphEngine,
+  type GraphEdgeLineTemplateContext,
+  type GraphEdgeTemplateContext,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
   type GraphHiddenItems,
@@ -266,6 +272,14 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   { label: 'Load', range: true, nodeValue: ({ data }) => data?.load }
 ]
 
+/** What `let-edge` is, and the template that a component of your own can pass on. */
+type EdgeOfButton = GraphEdgeTemplateContext['$implicit']
+export type EdgeTemplate = GraphEdgeDirective['template']
+export const isEdgeContext = GraphEdgeDirective.ngTemplateContextGuard
+export type LineItem = GraphEdgeLineTemplateContext['$implicit']
+export type LineTemplate = GraphEdgeLineDirective['template']
+export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
+
 @Component({
   selector: 'example-app',
   standalone: true,
@@ -286,6 +300,10 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphNeighborhoodComponent,
     GraphPanelComponent,
     GraphPathFinderComponent,
+    GraphEdgeContentComponent,
+    GraphEdgeDirective,
+    GraphEdgeLineComponent,
+    GraphEdgeLineDirective,
     GraphPopoverComponent,
     GraphSearchComponent,
     GraphStylePickerComponent,
@@ -493,6 +511,40 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </button>
     <output aria-label="Popover at">{{ pointedName() }}</output>
 
+    <h2>Draw own edges with buttons on them</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="remaining()"
+        ariaLabel="Services with buttons on calls"
+      >
+        <graphspotlight-edge-line>
+          <ng-template graphspotlightEdgeLine let-edge>
+            <svg:path
+              [attr.d]="edge.path"
+              fill="none"
+              [attr.stroke]="edge.hovered ? '#b91c1c' : '#0f766e'"
+              stroke-width="5"
+              stroke-dasharray="10 5"
+            />
+          </ng-template>
+        </graphspotlight-edge-line>
+        <graphspotlight-edge-content>
+          <ng-template graphspotlightEdge let-edge>
+            <button
+              type="button"
+              [attr.aria-label]="
+                'Remove ' + edge.sourceId + ' to ' + edge.targetId
+              "
+              (click)="remove(edge)"
+            >
+              ×
+            </button>
+          </ng-template>
+        </graphspotlight-edge-content>
+      </graphspotlight-graph>
+    </div>
+    <output aria-label="Removed calls">{{ removed().join(', ') }}</output>
+
     <h2>Find the way and go back</h2>
     <div class="graph">
       <graphspotlight-graph
@@ -680,6 +732,14 @@ class Example {
     const item = this.pointed()
     return item?.type === 'node' ? item.node.label : 'None'
   })
+  readonly removed = signal<readonly GraphId[]>([])
+  readonly remaining = computed(() => ({
+    nodes: owned.nodes,
+    edges: owned.edges!.filter(({ id }) => !this.removed().includes(id!))
+  }))
+  remove({ id }: EdgeOfButton): void {
+    this.removed.update((ids) => [...ids, id])
+  }
   readonly menu = (target: GraphMenuTarget<Owned>) => [
     target.type === 'node' && {
       label: 'Open runbook',

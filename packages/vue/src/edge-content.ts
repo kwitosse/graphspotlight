@@ -10,12 +10,17 @@ import {
 } from 'vue'
 import type {
   GraphEdgeContentItem,
-  GraphEdgeContentOptions
+  GraphEdgeContentOptions,
+  GraphEdgeLineItem,
+  GraphEdgeLineOptions
 } from '@graphspotlight/engine'
 import {
   CARD_AREA_STYLE,
   CARD_LAYER_STYLE,
   createEdgeContentHost,
+  createEdgeLineHost,
+  LINE_AREA_STYLE,
+  LINE_LAYER_STYLE,
   type EdgeContentEntry,
   type EdgeContentHost
 } from '@graphspotlight/engine/internal'
@@ -24,31 +29,41 @@ import { useControl, viewProp, type Handle } from './explore.js'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- Vue components are not generic at runtime. */
 type Edge = GraphEdgeContentItem<any>
+type Line = GraphEdgeLineItem<any>
 type Options = GraphEdgeContentOptions<any>
+type LineOptions = GraphEdgeLineOptions<any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** One component per edge, so that a change on one edge renders only that one. */
 const Content = /* @__PURE__ */ defineComponent({
   name: 'GraphEdgeContentItem',
   props: {
-    host: { type: Object as PropType<EdgeContentHost>, required: true as const },
+    host: {
+      type: Object as PropType<EdgeContentHost>,
+      required: true as const
+    },
     entry: {
       type: Object as PropType<EdgeContentEntry>,
       required: true as const
     },
+    isLine: { type: Boolean, default: false },
     content: {
-      type: Function as PropType<(edge: Edge) => VNodeChild>,
+      type: Function as PropType<(edge: Line) => VNodeChild>,
       required: true as const
     }
   },
   setup(props) {
-    const element = shallowRef<HTMLElement | null>(null)
+    const element = shallowRef<HTMLElement | SVGGElement | null>(null)
     let detach: (() => void) | undefined
     onMounted(() => {
       detach = props.host.attachItem(props.entry.key, element.value!)
     })
     onBeforeUnmount(() => detach?.())
-    return () => h('div', { ref: element }, [props.content(props.entry.edge)])
+    return () =>
+      h(props.isLine ? 'g' : 'div', { ref: element }, [
+        // Entries of lines have the course as well.
+        props.content(props.entry.edge as Line)
+      ])
   }
 })
 
@@ -104,6 +119,57 @@ export const GraphEdgeContent = /* @__PURE__ */ defineComponent({
           { ref: host, style: CARD_LAYER_STYLE },
           entries.value.map((entry) =>
             h(Content, { key: entry.key, host: contents, entry, content })
+          )
+        )
+      ])
+    }
+  }
+})
+
+/**
+ * Your own SVG elements as the lines of edges. Its slot gets the `edge` with its
+ * `path` and both ends. The lines lie below the nodes and follow them. Hovering,
+ * clicking and the keyboard work as with drawn lines. Put it in the slot of
+ * `Graph`, with `GraphEdgeContent` next to it for HTML such as buttons.
+ *
+ * Exported images show ordinary lines instead. Works with Canvas and WebGL.
+ *
+ * @experimental
+ */
+export const GraphEdgeLine = /* @__PURE__ */ defineComponent({
+  name: 'GraphEdgeLine',
+  props: {
+    ...viewProp,
+    /** Which edges you draw. The graph draws the others. Defaults to all. */
+    when: { type: Function as PropType<(edge: Edge) => boolean> },
+    /** Ordinary lines below this zoom. Defaults to 0.3. */
+    minZoom: { type: Number }
+  },
+  slots: Object as SlotsType<{ default?: { edge: Line } }>,
+  setup(props, { slots }) {
+    const entries = shallowRef<readonly EdgeContentEntry[]>([])
+    const lines = createEdgeLineHost((next) => {
+      entries.value = next
+    }) as unknown as EdgeContentHost
+    const { host } = useControl<LineOptions, Handle<LineOptions>>(
+      props,
+      () => ({ when: props.when, minZoom: props.minZoom }),
+      (engine, options, layer) => lines.connect(engine as never, layer, options)
+    )
+    return () => {
+      const content = (edge: Line) => slots.default?.({ edge })
+      return h('div', { style: LINE_AREA_STYLE, 'aria-hidden': true }, [
+        h(
+          'svg',
+          { ref: host, style: LINE_LAYER_STYLE },
+          entries.value.map((entry) =>
+            h(Content, {
+              key: entry.key,
+              host: lines,
+              entry,
+              isLine: true,
+              content
+            })
           )
         )
       ])

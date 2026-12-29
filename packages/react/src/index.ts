@@ -79,9 +79,15 @@ export type {
   GraphStylePickerProps,
   GraphTableProps
 } from './explore.js'
-export { GraphEdgeContent } from './edge-content.js'
-export type { GraphEdgeContentProps } from './edge-content.js'
-export type { GraphEdgeContentItem } from '@graphspotlight/engine'
+export { GraphEdgeContent, GraphEdgeLine } from './edge-content.js'
+export type {
+  GraphEdgeContentProps,
+  GraphEdgeLineProps
+} from './edge-content.js'
+export type {
+  GraphEdgeContentItem,
+  GraphEdgeLineItem
+} from '@graphspotlight/engine'
 export type { SkippedEdge } from '@graphspotlight/core'
 export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
 export type {

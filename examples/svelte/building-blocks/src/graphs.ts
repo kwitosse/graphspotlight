@@ -25,6 +25,8 @@ import {
   GraphNeighborhood,
   GraphPanel,
   GraphPathFinder,
+  GraphEdgeContent,
+  GraphEdgeLine,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -55,6 +57,8 @@ import {
   type GraphPanelProps,
   type GraphPathFinderExports,
   type GraphPathFinderProps,
+  type GraphEdgeContentProps,
+  type GraphEdgeLineProps,
   type GraphPopoverProps,
   type GraphSearchExports,
   type GraphSearchProps,
@@ -82,6 +86,8 @@ export const parts = {
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
+  GraphEdgeContent,
+  GraphEdgeLine,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -754,6 +760,23 @@ export const ownedPopover = (
   onitemChange: (item) =>
     report(item?.type === 'node' ? String(item.node.label) : 'None')
 })
+export const withoutCalls = (removed: readonly unknown[]): GraphProps => ({
+  ...ownedGraph,
+  graph: {
+    ...ownedGraph.graph,
+    edges: ownedGraph.graph.edges!.filter(({ id }) => !removed.includes(id))
+  },
+  ariaLabel: 'Services with buttons on calls'
+})
+/** Outside the graph, it would need the `engine` too. */
+export const callButtons = (
+  children: GraphEdgeContentProps['children'],
+  engine?: GraphEdgeContentProps['engine']
+): GraphEdgeContentProps => ({ children, engine })
+export const callLines = (
+  children: GraphEdgeLineProps['children'],
+  engine?: GraphEdgeLineProps['engine']
+): GraphEdgeLineProps => ({ children, engine })
 /** Outside the graph, it needs the engine and an element around both. */
 export const outsidePopover = (
   engine: GraphEngine | null

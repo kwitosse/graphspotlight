@@ -24,6 +24,8 @@ import {
   GraphHistory,
   GraphLoading,
   GraphNeighborhood,
+  GraphEdgeContent,
+  GraphEdgeLine,
   GraphGrid,
   GraphMinimap,
   GraphPanel,
@@ -34,6 +36,8 @@ import {
   GraphTable,
   GraphTimeline,
   useGraphView,
+  type GraphEdgeContentItem,
+  type GraphEdgeLineItem,
   type GraphExpose,
   type GraphFilterExpose,
   type GraphFilterRanges,
@@ -630,6 +634,50 @@ const PopoverGraph = defineComponent(() => {
   ]
 })
 
+const EdgeGraph = defineComponent(() => {
+  const removed = shallowRef<GraphId[]>([])
+  return () => [
+    h('h2', 'Draw own edges with buttons on them'),
+    h(
+      Graph,
+      {
+        graph: {
+          nodes: owned.nodes,
+          edges: owned.edges.filter(({ id }) => !removed.value.includes(id))
+        },
+        ariaLabel: 'Services with buttons on calls',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphEdgeLine, null, {
+          default: ({ edge }: { edge: GraphEdgeLineItem }) =>
+            h('path', {
+              d: edge.path,
+              fill: 'none',
+              stroke: edge.hovered ? '#b91c1c' : '#0f766e',
+              'stroke-width': 5,
+              'stroke-dasharray': '10 5'
+            })
+        }),
+        h(GraphEdgeContent, null, {
+          default: ({ edge }: { edge: GraphEdgeContentItem }) =>
+            h(
+              'button',
+              {
+                type: 'button',
+                'aria-label': `Remove ${edge.sourceId} to ${edge.targetId}`,
+                onClick: () => (removed.value = [...removed.value, edge.id])
+              },
+              '×'
+            )
+        })
+      ]
+    ),
+    h('output', { 'aria-label': 'Removed calls' }, removed.value.join(', '))
+  ]
+})
+
 const inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
   `${nodeCount} services with ${edgeCount} calls`
 const tableTexts = { nodes: 'Services', edges: 'Calls' }
@@ -836,6 +884,7 @@ createApp(() => [
   h(ExploreGraph),
   h(MachineGraph),
   h(PopoverGraph),
+  h(EdgeGraph),
   h(PathGraph),
   h(PinnedGraph)
 ]).mount('#app')
