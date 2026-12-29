@@ -200,7 +200,8 @@ so known nodes stay where they are.
 The Canvas renderer does not draw a large graph again for every frame of a pan or
 zoom. From 10,000 nodes and edges or 2,000 visible labels on, it moves a picture
 of the graph that reaches a little beyond the page. Text and lines scale with the
-picture and are sharp again as soon as the camera rests for a moment. On a
+picture and are sharp again as soon as the camera rests for a moment. While you
+keep moving, the next picture is painted in small parts ahead of the camera. On a
 computer that is too slow to paint this larger picture, every frame is drawn as
 before. You do not have to turn anything on.
 
