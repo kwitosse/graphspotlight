@@ -848,6 +848,11 @@ interface GraphAnnotation {
     readonly screenOffset?: ScreenPoint;
     readonly shape?: GraphAnnotationShape;
     readonly color?: string;
+    readonly type?: string;
+    readonly author?: string;
+    readonly createdAt?: number;
+    readonly state?: GraphNoteState;
+    readonly collapsed?: boolean;
 }
 
 // GraphAnnotationAnchor
@@ -880,6 +885,12 @@ type GraphAnnotationDistanceFormat = (distance: GraphAnnotationDistance) => stri
 interface GraphAnnotationLayer extends CanvasGraphLayer {
     invalidateMeasurements(): void;
     getResolution(): GraphAnnotationResolution | null;
+    measure(annotation: GraphAnnotation): {
+        readonly height: number;
+        readonly width: number;
+    };
+    setFilter(filter: ((annotation: GraphAnnotation) => boolean) | null): void;
+    setCurrent(id: string | null): void;
 }
 
 // GraphAnnotationLimits
@@ -1209,6 +1220,16 @@ interface GraphNodeDragGroupState {
     readonly delta: Readonly<Point>;
     readonly skipped: Readonly<Record<string, number>>;
     readonly reason?: string;
+}
+
+// GraphNoteState
+type GraphNoteState = 'done' | 'open';
+
+// GraphNoteType
+interface GraphNoteType {
+    readonly id: string;
+    readonly name: string;
+    readonly color?: string;
 }
 
 // GraphRegionCaptureData
@@ -2107,9 +2128,11 @@ interface ResolvedGraphAnnotation {
     readonly annotation: GraphAnnotation;
     readonly status: GraphAnnotationStatus;
     readonly anchor: ScreenPoint | null;
+    readonly anchorExtent: ScreenPoint | null;
     readonly center: ScreenPoint | null;
     readonly textLayout: LabelTextLayout | null;
     readonly shape: ResolvedGraphAnnotationShape | null;
+    readonly isBadge: boolean;
 }
 
 // ResolvedGraphAnnotationShape
@@ -2575,11 +2598,14 @@ function createGradientEdgeVisual<N = unknown, E = unknown>(options?: GradientEd
 function createGraphAnnotationLayer(options: {
     readonly formatDistance?: GraphAnnotationDistanceFormat;
     readonly id: string;
+    readonly leaders?: boolean;
     readonly makeRoom?: boolean;
     readonly measureText?: GraphAnnotationMeasure;
+    readonly numbers?: boolean;
     readonly registry: GraphAnnotations;
     readonly sourceContext: () => GraphAnnotationContext;
     readonly style?: GraphAnnotationStyle;
+    readonly types?: readonly GraphNoteType[];
 }): GraphAnnotationLayer;
 
 // createGraphAnnotations

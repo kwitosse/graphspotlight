@@ -5,7 +5,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { Community } from './ranking.js'
-import { readTopology } from './topology.js'
+import { prepareTopology, readTopology } from './topology.js'
 import { createSeededRandom, isSeed } from './seeded-random.js'
 import { runAtOnce, STEPS_IN_ONE_GO, type Work } from './slices.js'
 
@@ -94,6 +94,13 @@ export function optimizeModularity<N = unknown, E = unknown>(
   graph: GraphSnapshot<N, E>,
   options: ModularityOptions<E>
 ): ModularityResult {
+  return runAtOnce(optimizeModularityInTurns(graph, options))
+}
+
+export function* optimizeModularityInTurns<N, E>(
+  graph: GraphSnapshot<N, E>,
+  options: ModularityOptions<E>
+): Work<ModularityResult> {
   if (options?.projection !== 'undirected') invalid('projection')
   const { weight, resolution = 1, seed = 0, maxEdgeVisits = 5e7 } = options
   if (weight !== undefined && typeof weight !== 'function') invalid('weight')
@@ -102,14 +109,16 @@ export function optimizeModularity<N = unknown, E = unknown>(
   if (!Number.isSafeInteger(maxEdgeVisits) || maxEdgeVisits < 0)
     invalid('maxEdgeVisits')
 
+  yield* prepareTopology(graph)
   const base = readGraph(graph, weight)
   const total = base.strength.reduce((sum, value) => sum + value, 0)
   const budget = { left: maxEdgeVisits }
   const random = createSeededRandom(seed)
   const best =
     total > 0
-      ? runAtOnce(
-          findBest({ base, total, resolution, random, budget }, maxEdgeVisits)
+      ? yield* findBest(
+          { base, total, resolution, random, budget },
+          maxEdgeVisits
         )
       : null
   const groups = best ? best.groups : numbered(graph.nodes.length)

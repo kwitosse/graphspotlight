@@ -7,8 +7,10 @@
 export { default as Graph } from './Graph.svelte'
 export { default as GraphControls } from './GraphControls.svelte'
 export { default as GraphLegend } from './GraphLegend.svelte'
+export { default as GraphAnalysis } from './GraphAnalysis.svelte'
 export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDescription } from './GraphDescription.svelte'
+export { default as GraphChanges } from './GraphChanges.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
 export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
@@ -18,8 +20,11 @@ export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphEdgeContent } from './GraphEdgeContent.svelte'
 export { default as GraphEdgeLine } from './GraphEdgeLine.svelte'
 export { default as GraphGrid } from './GraphGrid.svelte'
+export { default as GraphExpand } from './GraphExpand.svelte'
+export { default as GraphGroupPicker } from './GraphGroupPicker.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
+export { default as GraphNotes } from './GraphNotes.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphRow } from './GraphRow.svelte'
@@ -29,6 +34,10 @@ export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
+  GraphChangesExports,
+  GraphChangesProps,
+  GraphAnalysisExports,
+  GraphAnalysisProps,
   GraphContextMenuProps,
   GraphControlsProps,
   GraphDescriptionProps,
@@ -45,9 +54,15 @@ export type {
   GraphEdgeContentProps,
   GraphEdgeLineProps,
   GraphGridProps,
+  GraphExpandExports,
+  GraphExpandProps,
+  GraphGroupPickerExports,
+  GraphGroupPickerProps,
   GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
+  GraphNotesExports,
+  GraphNotesProps,
   GraphPathFinderExports,
   GraphPathFinderProps,
   GraphPopoverProps,
@@ -68,8 +83,18 @@ export type {
   GraphRowPath,
   GraphRowTarget
 } from '@graphspotlight/engine'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getGroupMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -84,15 +109,27 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphNotesSort,
+  GraphNotesTexts,
   GraphPathFinderChange,
   GraphPopoverSide,
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisQuestion,
   GraphStyleChoice,
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphGroupMenuTexts,
+  GraphGroupPickerTexts,
+  GraphOwnGroup,
   GraphStyleField,
   GraphSummary,
   GraphTableEdgeColumn,
@@ -100,6 +137,14 @@ export type {
   GraphTableSort,
   GraphTableValue
 } from '@graphspotlight/engine'
+export type {
+  GraphAnnotation,
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphNoteState,
+  GraphNoteType
+} from '@graphspotlight/renderer'
+export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
 export type {
   GraphItemTime,
   GraphLegendItem,

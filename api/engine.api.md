@@ -170,6 +170,85 @@ const GRAPHORA_CLUSTER_ATTRIBUTE = "graphora:cluster";
 // GRAPHORA_COLLAPSE_ATTRIBUTE
 const GRAPHORA_COLLAPSE_ATTRIBUTE = "graphora:collapse";
 
+// GraphAnalysisAnswer
+interface GraphAnalysisAnswer {
+    readonly nodeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly edgeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly nodeGroups?: readonly {
+        readonly name: string;
+        readonly nodeIds: readonly GraphId[];
+    }[];
+    readonly meaning: string;
+    readonly certainty: 'estimated' | 'exact' | 'partial';
+    readonly sampled?: number;
+    readonly formatValue?: (value: number) => string;
+}
+
+// GraphAnalysisChange
+interface GraphAnalysisChange {
+    readonly questionId: string | null;
+    readonly answer: GraphAnalysisAnswer | null;
+}
+
+// GraphAnalysisHandle
+interface GraphAnalysisHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphAnalysisOptions<NodeData, EdgeData>): void;
+    ask(questionId: string | null): void;
+    getQuestion(): string | null;
+}
+
+// GraphAnalysisOptions
+interface GraphAnalysisOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {
+    readonly questions: readonly GraphAnalysisQuestion<NodeData, EdgeData>[];
+    readonly defaultQuestion?: string | null;
+    readonly zoom?: number;
+    readonly openGroups?: boolean;
+    readonly labels?: GraphAnalysisTexts;
+    readonly onAnswerChange?: (change: GraphAnalysisChange) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphAnalysisQuestion
+interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly question: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: {
+        readonly signal: AbortSignal;
+    }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
+}
+
+// GraphAnalysisTexts
+interface GraphAnalysisTexts {
+    readonly group?: string;
+    readonly choose?: string;
+    readonly working?: string;
+    readonly stop?: string;
+    readonly stopped?: string;
+    readonly failed?: string;
+    readonly scope?: (counted: number, total: number) => string;
+    readonly exact?: string;
+    readonly estimated?: (sampled?: number) => string;
+    readonly partial?: (sampled?: number) => string;
+    readonly outdated?: string;
+    readonly again?: string;
+    readonly equal?: string;
+    readonly top?: (count: number) => string;
+    readonly groups?: string;
+    readonly others?: string;
+    readonly noValue?: string;
+    readonly color?: string;
+    readonly from?: string;
+    readonly to?: string;
+}
+
 // GraphAnimationHandle
 interface GraphAnimationHandle {
     readonly finished: Promise<GraphAnimationResult>;
@@ -200,6 +279,70 @@ interface GraphAnimationScheduler {
 interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
+
+// GraphChangeKind
+type GraphChangeKind = 'added' | 'changed' | 'removed';
+
+// GraphChangeSet
+interface GraphChangeSet {
+    readonly addedNodeIds: readonly GraphId[];
+    readonly removedNodeIds: readonly GraphId[];
+    readonly changedNodeIds: readonly GraphId[];
+    readonly addedEdgeIds: readonly GraphId[];
+    readonly removedEdgeIds: readonly GraphId[];
+    readonly changedEdgeIds: readonly GraphId[];
+}
+
+// GraphChangesHandle
+interface GraphChangesHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphChangesOptions<NodeData, EdgeData>): void;
+    next(): void;
+    previous(): void;
+    setVersion(version: GraphChangesVersion): void;
+}
+
+// GraphChangesOptions
+interface GraphChangesOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {
+    readonly before: GraphSnapshot<NodeData, EdgeData> | RawGraphInput<NodeData, EdgeData> | null | undefined;
+    readonly defaultVersion?: GraphChangesVersion;
+    readonly defaultUnchanged?: 'fade' | 'hide' | 'show';
+    readonly openGroups?: boolean;
+    readonly defaultOpen?: boolean;
+    readonly fields?: (item: GraphItem<NodeData, EdgeData>) => Readonly<Record<string, unknown>> | null | undefined;
+    readonly formatValue?: (value: unknown, name: string) => string | undefined;
+    readonly labels?: GraphChangesTexts;
+    readonly onChangesChange?: (changes: GraphChangeSet | null) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphChangesTexts
+interface GraphChangesTexts {
+    readonly title?: string;
+    readonly version?: string;
+    readonly before?: string;
+    readonly both?: string;
+    readonly after?: string;
+    readonly added?: string;
+    readonly removed?: string;
+    readonly changed?: string;
+    readonly previous?: string;
+    readonly next?: string;
+    readonly count?: (count: number) => string;
+    readonly position?: (position: number, count: number) => string;
+    readonly noChanges?: string;
+    readonly unchanged?: string;
+    readonly show?: string;
+    readonly fade?: string;
+    readonly hide?: string;
+    readonly more?: string;
+    readonly hidden?: string;
+    readonly none?: string;
+    readonly field?: (name: string) => string;
+}
+
+// GraphChangesVersion
+type GraphChangesVersion = 'after' | 'before' | 'both';
 
 // GraphCollapseChange
 interface GraphCollapseChange {
@@ -837,6 +980,41 @@ interface GraphEngineViewportAnimationOptions extends GraphAnimationOptions {
     readonly useTargetZoomLimits?: boolean;
 }
 
+// GraphExpandHandle
+interface GraphExpandHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphExpandOptions<NodeData, EdgeData>): void;
+    open(nodeId: GraphId): void;
+    close(nodeId: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
+// GraphExpandOptions
+interface GraphExpandOptions<NodeData = unknown, EdgeData = unknown> extends Pick<GraphItemControlOptions, 'onViewportChange'> {
+    readonly load: (request: GraphNeighborRequest<NodeData>) => GraphNeighbors<NodeData, EdgeData> | PromiseLike<GraphNeighbors<NodeData, EdgeData>>;
+    readonly neighborCount?: (node: GraphNode<NodeData>) => number | undefined;
+    readonly pageSize?: number;
+    readonly buttons?: 'active' | 'all' | 'none';
+    readonly doubleClick?: boolean;
+    readonly fitToView?: boolean;
+    readonly makeRoom?: boolean;
+    readonly defaultOpened?: readonly GraphId[];
+    readonly labels?: GraphExpandTexts;
+    readonly onOpenedChange?: (nodeIds: readonly GraphId[]) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphExpandTexts
+interface GraphExpandTexts {
+    readonly show?: string;
+    readonly showMore?: string;
+    readonly hide?: string;
+    readonly stop?: string;
+    readonly retry?: string;
+    readonly added?: (name: string, count: number, left: number | undefined) => string;
+    readonly none?: (name: string) => string;
+}
+
 // GraphExtension
 interface GraphExtension<NodeData = unknown, EdgeData = unknown> {
     readonly id: string;
@@ -962,6 +1140,52 @@ interface GraphGroupDragOptions {
     readonly maxDragViewNodes?: number;
 }
 
+// GraphGroupField
+interface GraphGroupField<NodeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphGroupMenuTexts
+interface GraphGroupMenuTexts {
+    readonly groupSelected?: (count: number) => string;
+    readonly rename?: (name: string) => string;
+    readonly ungroup?: (name: string) => string;
+    readonly newGroup?: (count: number) => string;
+    readonly name?: string;
+}
+
+// GraphGroupPickerHandle
+interface GraphGroupPickerHandle<NodeData = unknown> {
+    (): void;
+    update(options: GraphGroupPickerOptions<NodeData>): void;
+    getGrouping(): GraphGroupingChoice;
+    setGrouping(grouping: Partial<GraphGroupingChoice>): void;
+}
+
+// GraphGroupPickerOptions
+interface GraphGroupPickerOptions<NodeData = unknown> {
+    readonly fields: readonly GraphGroupField<NodeData>[];
+    readonly defaultGrouping?: Partial<GraphGroupingChoice>;
+    readonly labels?: GraphGroupPickerTexts;
+    readonly onGroupingChange?: (grouping: GraphGroupingChoice) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphGroupPickerTexts
+interface GraphGroupPickerTexts {
+    readonly group?: string;
+    readonly groupBy?: string;
+    readonly thenBy?: string;
+    readonly none?: string;
+    readonly openAll?: string;
+    readonly closeAll?: string;
+    readonly ownGroups?: (count: number) => string;
+    readonly ungroup?: string;
+}
+
 // GraphGroupStyle
 interface GraphGroupStyle {
     readonly color?: string;
@@ -974,6 +1198,14 @@ interface GraphGroupStyle {
         readonly fontSize?: number;
         readonly fontWeight?: number;
     };
+}
+
+// GraphGroupingChoice
+interface GraphGroupingChoice {
+    readonly groupBy: readonly string[];
+    readonly ownGroups: readonly GraphOwnGroup[];
+    readonly ungrouped: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
 }
 
 // GraphHiddenItems
@@ -1042,7 +1274,7 @@ interface GraphHistoryOptions extends GraphItemControlOptions {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1259,6 +1491,13 @@ interface GraphMoveTexts {
     readonly moved?: (offset: Point) => string;
 }
 
+// GraphNeighborRequest
+interface GraphNeighborRequest<NodeData = unknown> {
+    readonly node: GraphNode<NodeData>;
+    readonly next: unknown;
+    readonly signal: AbortSignal;
+}
+
 // GraphNeighborhoodDirection
 type GraphNeighborhoodDirection = 'both' | 'in' | 'out';
 
@@ -1284,6 +1523,14 @@ interface GraphNeighborhoodOptions extends Pick<GraphItemControlOptions, 'onView
     readonly fitToView?: boolean;
     readonly onFocusChange?: (focus: GraphNeighborhoodFocus) => void;
     readonly onError?: (error: unknown) => void;
+}
+
+// GraphNeighbors
+interface GraphNeighbors<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+    readonly next?: unknown;
+    readonly remaining?: number;
 }
 
 // GraphNewNodeFollower
@@ -1380,12 +1627,83 @@ interface GraphNodeMeasurementOptions {
     readonly expectedView?: GraphViewIdentity | null;
 }
 
+// GraphNotesHandle
+interface GraphNotesHandle {
+    (): void;
+    update(options: GraphNotesOptions): void;
+    goTo(id: string): void;
+    add(anchor?: GraphAnnotationAnchor): void;
+}
+
+// GraphNotesOptions
+interface GraphNotesOptions extends GraphItemControlOptions {
+    readonly notes: GraphAnnotations;
+    readonly types?: readonly GraphNoteType[];
+    readonly author?: string;
+    readonly readOnly?: boolean;
+    readonly defaultOpen?: boolean;
+    readonly defaultState?: GraphNoteState;
+    readonly defaultSort?: GraphNotesSort;
+    readonly openGroups?: boolean;
+    readonly formatTime?: (time: number) => string;
+    readonly layer?: GraphAnnotationLayer;
+    readonly labels?: GraphNotesTexts;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphNotesSort
+type GraphNotesSort = 'author' | 'newest' | 'number' | 'type';
+
+// GraphNotesTexts
+interface GraphNotesTexts {
+    readonly title?: string;
+    readonly openCount?: (count: number) => string;
+    readonly add?: string;
+    readonly at?: (name: string) => string;
+    readonly atCenter?: string;
+    readonly text?: string;
+    readonly save?: string;
+    readonly cancel?: string;
+    readonly edit?: string;
+    readonly remove?: string;
+    readonly removed?: string;
+    readonly undo?: string;
+    readonly markDone?: string;
+    readonly reopen?: string;
+    readonly shrink?: string;
+    readonly expand?: string;
+    readonly shrinkAll?: string;
+    readonly expandAll?: string;
+    readonly move?: string;
+    readonly type?: string;
+    readonly allTypes?: string;
+    readonly noType?: string;
+    readonly state?: string;
+    readonly allStates?: string;
+    readonly open?: string;
+    readonly done?: string;
+    readonly sort?: string;
+    readonly sorts?: Readonly<Partial<Record<GraphNotesSort, string>>>;
+    readonly empty?: string;
+    readonly noMatch?: string;
+    readonly hidden?: string;
+    readonly missing?: string;
+    readonly more?: string;
+}
+
 // GraphOutline
 interface GraphOutline {
     readonly id: string;
     readonly nodeIds: readonly GraphId[];
     readonly label?: string;
     readonly style?: GraphGroupStyle;
+}
+
+// GraphOwnGroup
+interface GraphOwnGroup {
+    readonly id: string;
+    readonly label: string;
+    readonly nodeIds: readonly GraphId[];
 }
 
 // GraphPath
@@ -1490,6 +1808,7 @@ interface GraphPositionGroups {
     readonly view?: GraphViewSnapshot | undefined;
     readonly makeRoom?: boolean | undefined;
     readonly fixedNodeIds?: readonly GraphId[] | undefined;
+    readonly otherNodes?: readonly GraphNode[] | undefined;
 }
 
 // GraphPositionMemory
@@ -2588,6 +2907,12 @@ type ViewNodeProvenance = SourceViewNodeProvenance | {
 // attachDisabledItems
 function attachDisabledItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: DisabledItemsOptions<NodeData, EdgeData>): DisabledItems<NodeData, EdgeData>;
 
+// attachGraphAnalysis
+function attachGraphAnalysis<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphAnalysisOptions<NodeData, EdgeData>): GraphAnalysisHandle<NodeData, EdgeData>;
+
+// attachGraphChanges
+function attachGraphChanges<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphChangesOptions<NodeData, EdgeData>): GraphChangesHandle<NodeData, EdgeData>;
+
 // attachGraphContextMenu
 function attachGraphContextMenu<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphContextMenuOptions<NodeData, EdgeData>): GraphContextMenuHandle<NodeData, EdgeData>;
 
@@ -2606,11 +2931,17 @@ const attachGraphEdgeContent: <NodeData, EdgeData>(engine: GraphEngine<NodeData,
 // attachGraphEdgeLine
 const attachGraphEdgeLine: <NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: GraphEdgeLineRenderOptions<EdgeData>) => GraphEdgeContentHandle<GraphEdgeLineRenderOptions<EdgeData>>;
 
+// attachGraphExpand
+function attachGraphExpand<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphExpandOptions<NodeData, EdgeData>): GraphExpandHandle<NodeData, EdgeData>;
+
 // attachGraphFilter
 function attachGraphFilter<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphFilterOptions<NodeData, EdgeData>): GraphFilterHandle<NodeData, EdgeData>;
 
 // attachGraphGrid
 function attachGraphGrid<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options?: GraphGridOptions): GraphGridHandle;
+
+// attachGraphGroupPicker
+function attachGraphGroupPicker<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphGroupPickerOptions<NodeData>): GraphGroupPickerHandle<NodeData>;
 
 // attachGraphHiddenNote
 function attachGraphHiddenNote<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphHiddenNoteOptions): GraphHiddenNoteHandle;
@@ -2629,6 +2960,9 @@ function attachGraphLoading<NodeData, EdgeData>(element: HTMLElement, engine: Gr
 
 // attachGraphNeighborhood
 function attachGraphNeighborhood<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphNeighborhoodOptions): GraphNeighborhoodHandle;
+
+// attachGraphNotes
+function attachGraphNotes<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphNotesOptions): GraphNotesHandle;
 
 // attachGraphPathFinder
 function attachGraphPathFinder<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphPathFinderOptions<EdgeData>): GraphPathFinderHandle<EdgeData>;
@@ -2757,6 +3091,12 @@ function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 }): {
     readonly pending: boolean;
 };
+
+// getExpandMenuItems
+function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
+
+// getGroupMenuItems
+function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphGroupMenuTexts): readonly GraphMenuItem[];
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];

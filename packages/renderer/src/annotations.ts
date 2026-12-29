@@ -39,6 +39,26 @@ export interface GraphAnnotation {
   readonly shape?: GraphAnnotationShape
   /** Of the shape, or of the paper of a note without one. A hex color. */
   readonly color?: string
+  /** The `id` of one of the `types` that the layer and `GraphNotes` get. */
+  readonly type?: string
+  /** Who wrote it. Your app knows the name. */
+  readonly author?: string
+  /** When it was written, in milliseconds as from `Date.now()`. */
+  readonly createdAt?: number
+  /** Defaults to `open`. A note that is `done` gets a check mark. */
+  readonly state?: GraphNoteState
+  /** Shows a small badge with the number of the note instead of its text. */
+  readonly collapsed?: boolean
+}
+/** Whether something is left to do. */
+export type GraphNoteState = 'open' | 'done'
+/** A kind of note, for example a question or a risk. */
+export interface GraphNoteType {
+  readonly id: string
+  /** Stands above the text of a note, so that nobody depends on the color. */
+  readonly name: string
+  /** Of notes without a color of their own. A hex color. */
+  readonly color?: string
 }
 export interface GraphAnnotationsDocument {
   readonly version: 1
@@ -186,6 +206,9 @@ function copyAnchor(value: unknown): GraphAnnotationAnchor {
 }
 /** The most that a point takes in JSON. */
 const POINT_LENGTH = 64
+const NAME_LENGTH = 256
+/** The largest time that a `Date` can hold. */
+const TIME_LIMIT = 8.64e15
 const anchorLength = (anchor: GraphAnnotationAnchor) =>
   anchor.type === 'world' ? 0 : String(anchor.id).length
 
@@ -264,6 +287,67 @@ export function annotationColor(value: unknown): string {
   return value
 }
 
+function noteDetails(item: Record<string, unknown>) {
+  const { type, author, createdAt, state, collapsed } = item
+  for (const [key, value] of Object.entries({ type, author }))
+    if (
+      value !== undefined &&
+      (typeof value !== 'string' || !value.trim() || value.length > NAME_LENGTH)
+    )
+      throw new TypeError(
+        `The ${key} of an annotation must be a nonempty string of at most ${NAME_LENGTH} code units.`
+      )
+  if (
+    createdAt !== undefined &&
+    !(typeof createdAt === 'number' && Math.abs(createdAt) <= TIME_LIMIT)
+  )
+    throw new TypeError(
+      'createdAt of an annotation must be a time in milliseconds, as from Date.now().'
+    )
+  if (state !== undefined && state !== 'open' && state !== 'done')
+    throw new TypeError("The state of an annotation must be 'open' or 'done'.")
+  if (collapsed !== undefined && typeof collapsed !== 'boolean')
+    throw new TypeError('collapsed of an annotation must be true or false.')
+  return {
+    ...(type !== undefined && { type: type as string }),
+    ...(author !== undefined && { author: author as string }),
+    ...(createdAt !== undefined && { createdAt }),
+    ...(state !== undefined && { state: state as GraphNoteState }),
+    ...(collapsed !== undefined && { collapsed })
+  }
+}
+
+/** A drawing without a text is no note. */
+export const isNote = ({ shape, text }: GraphAnnotation): boolean =>
+  !shape || text !== ''
+
+/** Notes are numbered from 1, in the order of the registry. */
+export function numberNotes(
+  annotations: readonly GraphAnnotation[]
+): ReadonlyMap<string, number> {
+  const numbers = new Map<string, number>()
+  for (const annotation of annotations)
+    if (isNote(annotation)) numbers.set(annotation.id, numbers.size + 1)
+  return numbers
+}
+
+/** The types of notes, by their ID. */
+export function noteTypes(
+  input: readonly GraphNoteType[] = []
+): ReadonlyMap<string, GraphNoteType> {
+  const types = new Map<string, GraphNoteType>()
+  for (const type of input) {
+    const { id, name, color } = type
+    if (![id, name].every((value) => typeof value === 'string' && value.trim()))
+      throw new TypeError('A type of notes needs an id and a name.')
+    if (types.has(id))
+      throw new TypeError(`Two types of notes have the id ${id}.`)
+    if (color !== undefined) annotationColor(color)
+    types.set(id, type)
+  }
+  return types
+}
+
 function limits(
   input: GraphAnnotationLimits = {}
 ): Required<GraphAnnotationLimits> {
@@ -315,7 +399,19 @@ function copyAnnotations(
   const copied = values.map((value): GraphAnnotation => {
     const item = annotationRecord(
       value,
-      ['id', 'text', 'anchor', 'screenOffset', 'shape', 'color'],
+      [
+        'id',
+        'text',
+        'anchor',
+        'screenOffset',
+        'shape',
+        'color',
+        'type',
+        'author',
+        'createdAt',
+        'state',
+        'collapsed'
+      ],
       'An annotation'
     )
     const id = annotationId(item.id)
@@ -339,10 +435,17 @@ function copyAnnotations(
           )
     const color =
       item.color === undefined ? undefined : annotationColor(item.color)
+    const details = noteDetails(item)
+    const { type = '', author = '' } = details
     documentLength +=
       512 +
       shapeLength(shape) +
-      6 * (id.length + item.text.length + anchorLength(anchor))
+      6 *
+        (id.length +
+          item.text.length +
+          anchorLength(anchor) +
+          type.length +
+          author.length)
     if (documentLength > config.maxDocumentLength)
       throw new RangeError('Annotation document budget exceeded.')
     return Object.freeze({
@@ -358,7 +461,8 @@ function copyAnnotations(
           }
         : {}),
       ...(shape && { shape }),
-      ...(color !== undefined && { color })
+      ...(color !== undefined && { color }),
+      ...details
     })
   })
   return Object.freeze(copied)

@@ -1,4 +1,8 @@
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion,
+  createConnectorsQuestion
+} from '@graphspotlight/analytics'
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
@@ -9,21 +13,28 @@ import {
 } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
+  getExpandMenuItems,
+  getGroupMenuItems,
   getHideMenuItems,
   Graph,
+  GraphAnalysis,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
   GraphDescription,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
+  GraphGroupPicker,
   GraphHiddenNote,
   GraphHistory,
   GraphGrid,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
+  GraphNotes,
   GraphPanel,
+  GraphChanges,
   GraphPathFinder,
   GraphEdgeContent,
   GraphEdgeLine,
@@ -41,9 +52,13 @@ import {
   type GraphLegendProps,
   type GraphLegendScale,
   type GraphLegendSection,
+  type GraphExpandExports,
+  type GraphExpandProps,
   type GraphFilterExports,
   type GraphFilterProps,
   type GraphGridProps,
+  type GraphGroupPickerExports,
+  type GraphGroupPickerProps,
   type GraphHiddenNoteProps,
   type GraphHistoryExports,
   type GraphHistoryProps,
@@ -52,15 +67,25 @@ import {
   type GraphLoadingProps,
   type GraphMenuTarget,
   type GraphMinimapProps,
+  type GraphNeighborRequest,
+  type GraphNeighbors,
   type GraphNeighborhoodProps,
   type GraphPanelPosition,
   type GraphPanelProps,
+  type GraphChangeSet,
+  type GraphChangesExports,
+  type GraphChangesProps,
   type GraphPathFinderExports,
   type GraphPathFinderProps,
   type GraphEdgeContentProps,
   type GraphEdgeLineProps,
   type GraphPopoverProps,
   type GraphSearchExports,
+  createGraphAnnotations,
+  type GraphAnalysisExports,
+  type GraphNotesExports,
+  type GraphNotesProps,
+  type GraphAnalysisProps,
   type GraphSearchProps,
   type GraphProps,
   type GraphStylePickerExports,
@@ -72,19 +97,24 @@ import {
 
 export const parts = {
   Graph,
+  GraphAnalysis,
   GraphDescription,
   GraphHistory,
+  GraphChanges,
   GraphPathFinder,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
+  GraphGroupPicker,
   GraphHiddenNote,
   GraphGrid,
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
+  GraphNotes,
   GraphPanel,
   GraphEdgeContent,
   GraphEdgeLine,
@@ -598,6 +628,51 @@ export const connectedGraph = (onready: GraphProps['onready']): GraphProps => ({
   ariaLabel: 'Connected services',
   onready
 })
+/** How the services were, before Mail went and the payments got their data. */
+const earlier: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'orders', label: 'Shop' },
+    { id: 'payments', label: 'Payments' },
+    { id: 'orders-db', label: 'Orders data' },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' },
+    { id: 'orders-data', source: 'orders', target: 'orders-db' },
+    { id: 'orders-mail', source: 'orders', target: 'mail' }
+  ]
+}
+const countChanges = (changes: GraphChangeSet | null) =>
+  changes
+    ? `${changes.addedNodeIds.length} new, ${changes.removedNodeIds.length} removed, ${changes.changedNodeIds.length} changed`
+    : 'None'
+export const changedGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with changes'
+}
+export const sinceLastYear = (report: Report): GraphChangesProps => ({
+  position: 'top-left',
+  before: earlier,
+  openGroups: true,
+  defaultVersion: 'both',
+  defaultUnchanged: 'show',
+  defaultOpen: true,
+  fields: () => null,
+  labels: { title: 'Since last year' },
+  onchangesChange: (changes) => report(countChanges(changes))
+})
+export const nextChange = (changes: GraphChangesExports) => changes.next()
+export const previousChange = (changes: GraphChangesExports) =>
+  changes.previous()
+export const lastYear = (changes: GraphChangesExports) =>
+  changes.setVersion('before')
+/** This one compares nothing, so it stays away. */
+export const sideChanges = (engine: GraphEngine | null): GraphChangesProps => ({
+  engine,
+  before: null
+})
 export const pathFinder = (report: Report): GraphPathFinderProps => ({
   position: 'top-left',
   openGroups: true,
@@ -656,6 +731,27 @@ export const callTable = (engine: GraphEngine | null): GraphTableProps => ({
   style: 'font-weight: 400',
   labels: { nodes: 'Services', edges: 'Calls' }
 })
+export const teamGraph: GraphProps = {
+  graph: team,
+  ariaLabel: 'Teams with questions'
+}
+const questions = [
+  createConnectorsQuestion({ question: 'Who connects the teams?' }),
+  createConnectionsQuestion({ question: 'Who works with the most people?' })
+]
+export const teamQuestions = (report: Report): GraphAnalysisProps => ({
+  questions,
+  defaultQuestion: 'connectors',
+  zoom: 1.2,
+  labels: { group: 'Ask about the teams' },
+  onanswerChange: ({ answer }) => report(answer?.meaning ?? 'None')
+})
+/** Next to a graph, in a panel of the app. */
+export const sideQuestions = (
+  engine: GraphEngine | null
+): GraphAnalysisProps => ({ engine, position: 'static', questions })
+export const mostPeople = (analysis: GraphAnalysisExports) =>
+  analysis.ask(analysis.getQuestion() === 'connections' ? null : 'connections')
 /** The controls also work next to the graph, with its engine. */
 export const sidePath = (engine: GraphEngine | null): GraphPathFinderProps => ({
   engine,
@@ -718,10 +814,44 @@ export const machineNote = (report: Report): GraphHiddenNoteProps => ({
   onhiddenItemsChange: ({ nodeIds }) =>
     report(`Hidden: ${nodeIds.join(', ') || 'None'}`)
 })
+export const hallGraph: GraphProps = { graph: machines, ariaLabel: 'Halls' }
+const hallFields: GraphGroupPickerProps['fields'] = [
+  { label: 'Hall', nodeValue: ({ data }: GraphNode<Machine>) => data?.hall },
+  {
+    id: 'load',
+    label: 'Load',
+    nodeValue: ({ data }: GraphNode<Machine>) =>
+      (data?.load ?? 0) < 50 ? 'low' : 'high',
+    formatValue: (value) => `Load ${value}`
+  }
+]
+export const hallPicker = (report: Report): GraphGroupPickerProps => ({
+  position: 'top-left',
+  fields: hallFields,
+  defaultGrouping: { groupBy: ['Hall'] },
+  labels: { group: 'Halls and load' },
+  ongroupingChange: ({ groupBy }) => report(groupBy.join(', ') || 'None')
+})
+export const groupMenu: GraphContextMenuProps = {
+  items: (target, engine) => getGroupMenuItems(engine, target)
+}
+export function toggleHall(picker: GraphGroupPickerExports): void {
+  const [first] = picker.getGrouping().groupBy
+  picker.setGrouping({ groupBy: first === 'load' ? ['Hall'] : ['load'] })
+}
 /** Next to the graph, each part needs its engine. */
 export const sidePicker = (
   engine: GraphEngine | null
 ): GraphStylePickerProps => ({
+  engine,
+  position: 'static',
+  fields: [
+    { label: 'Team', nodeValue: ({ data }: GraphNode<Owned>) => data?.team }
+  ]
+})
+export const sideGroups = (
+  engine: GraphEngine | null
+): GraphGroupPickerProps => ({
   engine,
   position: 'static',
   fields: [
@@ -784,3 +914,90 @@ export const outsidePopover = (
 export const outsideLoading = (
   engine: GraphEngine | null
 ): GraphLoadingProps => ({ engine })
+
+/** Every team has six people. Four of them come first, the others later. */
+export const growingTeam: GraphProps = {
+  graph: { nodes: [{ id: 'team', label: 'Team' }], edges: [] },
+  ariaLabel: 'Growing team'
+}
+const loadPeople = ({ node, next }: GraphNeighborRequest): GraphNeighbors => {
+  const ids = (next ? [5, 6] : [1, 2, 3, 4]).map(
+    (place) => `${node.id}-${place}`
+  )
+  return {
+    nodes: ids.map((id) => ({ id, label: `Person ${id.slice(5)}` })),
+    edges: ids.map((id) => ({ id: `to ${id}`, source: node.id, target: id })),
+    ...(!next && { next: 'more', remaining: 2 })
+  }
+}
+export const people = (
+  engine: GraphEngine | null,
+  report: Report
+): GraphExpandProps => ({
+  engine,
+  load: loadPeople,
+  neighborCount: ({ id }) => (id === 'team' ? 6 : 0),
+  pageSize: 4,
+  buttons: 'all',
+  labels: { show: 'Show the people' },
+  onopenedChange: (ids) => report(ids.join(', ') || 'None')
+})
+export const openMenu: GraphContextMenuProps = {
+  items: (target, engine) => getExpandMenuItems(engine, target)
+}
+export const showPeople = (expand: GraphExpandExports) => expand.open('team')
+export function hidePeople(expand: GraphExpandExports): void {
+  for (const id of expand.getOpened()) expand.close(id)
+}
+
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
+export const notedGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with notes'
+}
+export const teamNotes: GraphNotesProps = {
+  position: 'top-left',
+  notes: registry,
+  types: [{ id: 'risk', name: 'Risk', color: '#b91c1c' }],
+  author: 'Ana',
+  defaultOpen: true,
+  defaultSort: 'type',
+  openGroups: true,
+  formatTime: (time) => String(new Date(time).getUTCFullYear()),
+  labels: { title: 'Team notes' }
+}
+const createdOnce = createGraphAnnotations()
+/** Notes to read, next to another graph. */
+export const sideNotes = (engine: GraphEngine | null): GraphNotesProps => ({
+  engine,
+  position: 'static',
+  notes: createdOnce,
+  readOnly: true,
+  defaultState: 'open',
+  labels: { title: 'Nothing noted' }
+})
+export const bossNote = (notes: GraphNotesExports) => notes.goTo('slow')
+export const writeNote = (notes: GraphNotesExports) =>
+  notes.add({ type: 'node', id: 'web' })
+export const noteCount = (report: Report) =>
+  registry.subscribe(({ annotations }) => report(String(annotations.length)))

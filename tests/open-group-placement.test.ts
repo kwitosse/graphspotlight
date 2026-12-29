@@ -189,6 +189,26 @@ describe('new nodes and open groups', () => {
     engine.destroy()
   })
 
+  it('keeps a new node clear of a node that only the picture has', () => {
+    const graph = {
+      nodes: ['a', 'new'].map((id) => ({ id })),
+      edges: link(['a', 'new'])
+    }
+    const place = (options?: GraphPositionGroups) => {
+      const memory = createGraphPositionMemory()
+      memory.capture(
+        createGraphStore({ nodes: nodesAt({ a: [0, 0] }) }).snapshot()
+      )
+      return memory.prepare(graph, options).nodes.at(-1)!.position!
+    }
+    const free = place()
+    const other = createGraphStore({
+      nodes: nodesAt({ other: [free.x, free.y] })
+    }).snapshot().nodes
+    const { x, y } = place({ otherNodes: other })
+    expect(Math.hypot(x - free.x, y - free.y)).toBeGreaterThanOrEqual(48)
+  })
+
   it('does not count members that a filter hides', () => {
     const groups = { groups: [{ id: 'team', nodeIds: [...'abcde'] }] }
     const engine = createGraphEngine({

@@ -200,23 +200,34 @@ export {
   type GraphEdgeTemplateContext
 } from './edge-content.js'
 export {
+  GraphChangesComponent,
+  GraphAnalysisComponent,
   GraphContextMenuComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphExpandComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
   GraphGridComponent,
+  GraphGroupPickerComponent,
   GraphNeighborhoodComponent,
+  GraphNotesComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
   GraphTableComponent
 } from './explore.js'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getGroupMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -231,15 +242,31 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
+  GraphNotesSort,
+  GraphNotesTexts,
   GraphPathFinderChange,
   GraphPopoverSide,
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisQuestion,
   GraphStyleChoice,
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphGroupMenuTexts,
+  GraphGroupPickerTexts,
+  GraphOwnGroup,
   GraphStyleField,
   GraphSummary,
   GraphTableEdgeColumn,
@@ -247,6 +274,14 @@ export type {
   GraphTableSort,
   GraphTableValue
 } from '@graphspotlight/engine'
+export type {
+  GraphAnnotation,
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphNoteState,
+  GraphNoteType
+} from '@graphspotlight/renderer'
+export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
 export type {
   GraphItemTime,
   GraphLegendItem,

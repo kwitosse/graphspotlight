@@ -80,7 +80,8 @@ export {
   prepareEdge,
   prepareLabel,
   prepareNode,
-  prepareOwnEdges
+  prepareOwnEdges,
+  prepareRecords
 } from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
 export {
@@ -174,6 +175,12 @@ export { createEdgeOverlayLayer } from './edge-overlays.js'
 export { placeRenderLabels } from './label-placement.js'
 export { MAX_STROKE_DASH_ENTRIES } from './edge-decorations.js'
 export { resolveDisplayDetail } from './display-detail.js'
-export { parseGraphAnnotations } from './annotations.js'
+export {
+  createGraphAnnotations,
+  isNote,
+  numberNotes,
+  parseGraphAnnotations
+} from './annotations.js'
 export type { GraphPickFilter } from './contract.js'
+export { readableInk } from './opaque-color.js'
 export { skippedItems, type SkippedItems } from './skipped-items.js'

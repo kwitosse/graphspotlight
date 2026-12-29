@@ -106,6 +106,9 @@ interface GraphRows {
     reveal(element: HTMLElement): void;
 }
 
+// GroupPick
+type GroupPick = (own: readonly GraphViewGroup[] | undefined) => readonly GraphViewGroup[] | undefined;
+
 // LINE_AREA_STYLE
 const LINE_AREA_STYLE = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1";
 
@@ -114,6 +117,9 @@ const LINE_LAYER_STYLE = "position:absolute;left:0;top:0;transform-origin:0 0;wi
 
 // MOVE_ICON
 const MOVE_ICON = "M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2";
+
+// NO_GROUPING
+const NO_GROUPING: GraphGroupingChoice;
 
 // NodeCard
 interface NodeCard<NodeData = unknown> {
@@ -276,10 +282,13 @@ function placeAfterFailure<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
 
 // roomOptions
-function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'makeRoom'>;
+function roomOptions<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, makeRoom: boolean | undefined): Pick<GraphPositionGroups, 'fixedNodeIds' | 'groups' | 'makeRoom' | 'otherNodes'>;
 
 // runGraphLayout
 function runGraphLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, layout: unknown, options: GraphEngineLayoutOptions | undefined): Promise<GraphEngineLayoutRun | null>;
+
+// setGroupPicker @internal
+function setGroupPicker<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, show: (pick: GroupPick | null) => void): () => void;
 
 // setViewPart @internal
 function setViewPart<NodeData, EdgeData, Value>(engine: GraphEngine<NodeData, EdgeData>, name: string, part: ViewPart<Value>): () => void;

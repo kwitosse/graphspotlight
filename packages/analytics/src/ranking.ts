@@ -5,7 +5,8 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
-import { readTopology } from './topology.js'
+import { runAtOnce, type Work } from './slices.js'
+import { prepareTopology, readTopology } from './topology.js'
 import { createSeededRandom, isSeed } from './seeded-random.js'
 
 export type AnalysisStatus = 'converged' | 'iterations' | 'edges'
@@ -210,12 +211,20 @@ export function pageRank<N = unknown, E = unknown>(
   graph: GraphSnapshot<N, E>,
   options: PageRankOptions<E> = {}
 ): PageRankResult {
+  return runAtOnce(pageRankInTurns(graph, options))
+}
+
+export function* pageRankInTurns<N, E>(
+  graph: GraphSnapshot<N, E>,
+  options: PageRankOptions<E>
+): Work<PageRankResult> {
   const { maxIterations, maxEdgeVisits } = limits(options)
   const damping = options.damping ?? 0.85,
     tolerance = options.tolerance ?? 1e-8
   if (!Number.isFinite(damping) || damping < 0 || damping >= 1)
     invalid('damping')
   if (!Number.isFinite(tolerance) || tolerance <= 0) invalid('tolerance')
+  yield* prepareTopology(graph)
   const { offsets, targets, weights } = index(
     graph,
     options.direction ?? 'out',
@@ -254,8 +263,8 @@ export function pageRank<N = unknown, E = unknown>(
     if (sum === 0) isDangling[node] = 1
     for (let i = offsets[node]; i < offsets[node + 1]; i++) weights[i] /= sum
   }
-  while (iterations < maxIterations) {
-    if (sweepCost > maxEdgeVisits - edgeVisits) return finish('edges')
+  /** Not in the generator itself, because engines run those much slower. */
+  const sweep = (scores: Float64Array, next: Float64Array): number => {
     let dangling = 0
     for (let i = 0; i < count; i++) if (isDangling[i]) dangling += scores[i]
     next.fill((1 - damping + damping * dangling) / count)
@@ -266,11 +275,17 @@ export function pageRank<N = unknown, E = unknown>(
     }
     let mass = 0
     for (let i = 0; i < count; i++) mass += next[i]
-    residual = 0
+    let change = 0
     for (let i = 0; i < count; i++) {
       next[i] /= mass
-      residual += Math.abs(next[i] - scores[i])
+      change += Math.abs(next[i] - scores[i])
     }
+    return change
+  }
+  while (iterations < maxIterations) {
+    yield
+    if (sweepCost > maxEdgeVisits - edgeVisits) return finish('edges')
+    residual = sweep(scores, next)
     ;[scores, next] = [next, scores]
     iterations++
     edgeVisits += sweepCost

@@ -14,7 +14,8 @@ import {
   ROW_STYLE,
   rowHeight,
   type GraphItemControlOptions,
-  type GraphItemSelection
+  type GraphItemSelection,
+  UNSEEN_STYLE
 } from './graph-items.js'
 import type { PathPart } from './graph-path-finder.js'
 import type { GraphHiddenItems } from './hidden-items.js'
@@ -423,11 +424,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
   const forward = createButton('→', () => goTo(current + 1))
   const toggle = createButton('☰', () => setOpen(!isOpen))
   const list = create(document, 'ol')
-  const status = create(
-    document,
-    'div',
-    'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
-  )
+  const status = create(document, 'div', UNSEEN_STYLE)
   status.setAttribute('role', 'status')
   let styled: readonly unknown[] = []
   let spoken = -1

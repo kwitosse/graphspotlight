@@ -51,7 +51,9 @@ import type { LayoutTransition } from './layout-transition.js'
 import type { Point, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
+import type { OpenNeighbors } from './loaded-neighbors.js'
 import type { KnownPart } from './view-parts.js'
+import type { GraphGroupingControl, GroupPick } from './graph-grouping.js'
 import type {
   CustomGraphLayout,
   LayoutEdgeRoute,
@@ -73,6 +75,19 @@ import {
   type GraphLayoutArtifacts,
   EMPTY_LAYOUT_ARTIFACTS
 } from './layout-artifacts.js'
+
+export interface SceneDecoration<NodeData = unknown, EdgeData = unknown> {
+  /**
+   * Runs for every new picture. Returns the same records where nothing changed,
+   * because the renderer compares them.
+   */
+  apply(
+    scene: RenderSnapshot<NodeData, EdgeData>,
+    view: GraphViewSnapshot<NodeData, EdgeData>
+  ): RenderSnapshot<NodeData, EdgeData>
+  /** Whether the graph does not have this item. */
+  isExtra(type: 'node' | 'edge', key: string): boolean
+}
 
 export class EngineState<NodeData, EdgeData> {
   renderer?: GraphRenderer<NodeData, EdgeData>
@@ -222,8 +237,19 @@ export class EngineState<NodeData, EdgeData> {
     readonly options: GraphEngineFitOptions
     readonly ofLayout: boolean
   } | null = null
+  /**
+   * Marks items in the picture and adds others to it, such as the nodes of an
+   * earlier version. Layouts, clicks and the data do not know about it.
+   */
+  decoration: SceneDecoration<NodeData, EdgeData> | null = null
   /** See `setViewPart`. */
   readonly viewParts = new Map<string, KnownPart>()
+  /** Adds the neighbors that people opened to a new graph of the app. */
+  openNeighbors: OpenNeighbors<NodeData, EdgeData> | null = null
+  /** Lets the owner of the groups show those that a person chose, or its own. */
+  pickGroups: ((pick: GroupPick | null) => void) | null = null
+  /** The groups that a person chose. Set once something offers the choice. */
+  grouping: GraphGroupingControl<NodeData, EdgeData> | null = null
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** What stays clear while everything else fades, unless items are highlighted. */

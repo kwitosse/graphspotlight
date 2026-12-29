@@ -133,6 +133,9 @@ their target against the live source store before acting.
 
 ## Load neighbors with limits
 
+People open and close neighbors without code of yours with
+[`GraphExpand`](../guides/explore.md#open-neighbors). For full control, use the loader:
+
 ```ts
 import { createNeighborLoader } from '@graphspotlight/core'
 

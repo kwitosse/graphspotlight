@@ -18,6 +18,8 @@ Vanilla/React builder.
 
 ## Choose an analysis
 
+- **Let people ask themselves.** [GraphAnalysis](./explore.md#ask-questions-about-the-graph)
+  is a ready-made menu of questions in plain words, with a legend and a list of the first ten.
 - **Check the drawing.** Use <a href="./layouts.html#add-a-no-overlap-pass" target="_self">measured overlap</a>
   for padded node bodies. A `work-limit` result leaves the remaining overlap count unknown.
   Use the <a href="../../storybook/?path=/story/edge-presentation--crossings-and-markers" target="_self">crossing story</a>

@@ -268,6 +268,9 @@ function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData,
     writeLine(place: number, lines: Float64Array): boolean;
 };
 
+// createGraphAnnotations
+function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
+
 // createHtmlNodeLayer
 function createHtmlNodeLayer<N = unknown, E = unknown>(options: HtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
@@ -391,6 +394,9 @@ function isCheckedGraph(graph: object): boolean;
 // isFittedSize
 function isFittedSize(size: RenderSize): boolean;
 
+// isNote
+const isNote: ({ shape, text }: GraphAnnotation) => boolean;
+
 // isOutside
 function isOutside(label: Pick<RenderLabel, 'layoutCenter' | 'outward' | 'ownerType' | 'screenOffset' | 'style'>): boolean;
 
@@ -447,6 +453,9 @@ function normalizeNodeBadges(input: unknown, strict?: boolean): readonly NodeBad
 // normalizeStrokeDash @hidden
 function normalizeStrokeDash(input: readonly number[]): readonly number[];
 
+// numberNotes
+function numberNotes(annotations: readonly GraphAnnotation[]): ReadonlyMap<string, number>;
+
 // observeFontLoads
 function observeFontLoads(document: Document | null | undefined, onLoad: (names: (fontFamily: string) => boolean) => void): () => void;
 
@@ -480,11 +489,17 @@ function prepareNode<N>(node: RenderNode<N>): RenderNode<N>;
 // prepareOwnEdges
 function prepareOwnEdges(edges: readonly RenderEdge[]): void;
 
+// prepareRecords
+function prepareRecords(records: readonly unknown[]): void;
+
 // raiseFontVersion
 function raiseFontVersion(): void;
 
 // raiseRecords @hidden
 function raiseRecords<T extends object>(records: readonly T[], places: readonly number[]): readonly T[];
+
+// readableInk
+function readableInk(background: OpaqueRgb | null): string;
 
 // recordChanges @hidden
 function recordChanges<T>(records: readonly T[]): RecordChanges<T>;

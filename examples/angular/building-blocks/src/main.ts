@@ -5,24 +5,35 @@ import {
   provideZonelessChangeDetection,
   signal
 } from '@angular/core'
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion,
+  createConnectorsQuestion
+} from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
+  getExpandMenuItems,
+  getGroupMenuItems,
   getHideMenuItems,
+  GraphAnalysisComponent,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
   GraphLegendComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphExpandComponent,
   GraphFilterComponent,
+  GraphGroupPickerComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
   GraphGridComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
+  GraphNotesComponent,
   GraphPanelComponent,
+  GraphChangesComponent,
   GraphPathFinderComponent,
   GraphEdgeContentComponent,
   GraphEdgeDirective,
@@ -36,14 +47,21 @@ import {
   injectGraphEngine,
   type GraphEdgeLineTemplateContext,
   type GraphEdgeTemplateContext,
+  createGraphAnnotations,
+  type GraphAnalysisChange,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
+  type GraphGroupField,
+  type GraphGroupingChoice,
   type GraphHiddenItems,
   type GraphHistoryState,
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
+  type GraphNeighborRequest,
+  type GraphNeighbors,
+  type GraphChangeSet,
   type GraphPathFinderChange,
   type GraphStyleField,
   type GraphSummary
@@ -75,6 +93,49 @@ const services: RawGraph = {
     { id: 'payments-data', source: 'payments', target: 'payments-db' }
   ]
 }
+
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
+
+/** How the services were, before Mail went and the payments got their data. */
+const earlier: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'orders', label: 'Shop' },
+    { id: 'payments', label: 'Payments' },
+    { id: 'orders-db', label: 'Orders data' },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' },
+    { id: 'orders-data', source: 'orders', target: 'orders-db' },
+    { id: 'orders-mail', source: 'orders', target: 'mail' }
+  ]
+}
+const countChanges = (changes: GraphChangeSet | null) =>
+  changes
+    ? `${changes.addedNodeIds.length} new, ${changes.removedNodeIds.length} removed, ${changes.changedNodeIds.length} changed`
+    : 'None'
 
 interface Owned {
   team: string
@@ -285,13 +346,17 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
   standalone: true,
   imports: [
     CenterButton,
+    GraphAnalysisComponent,
+    GraphNotesComponent,
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
     GraphLegendComponent,
     GraphDescriptionComponent,
     GraphDetailsComponent,
+    GraphExpandComponent,
     GraphFilterComponent,
+    GraphGroupPickerComponent,
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
     GraphLoadingComponent,
@@ -299,6 +364,7 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
     GraphPanelComponent,
+    GraphChangesComponent,
     GraphPathFinderComponent,
     GraphEdgeContentComponent,
     GraphEdgeDirective,
@@ -489,6 +555,25 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     </button>
     <output aria-label="Last change">{{ change() }}</output>
 
+    <h2>Group by data</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="machines" ariaLabel="Halls">
+        <graphspotlight-group-picker
+          #hall
+          position="top-left"
+          [fields]="hallFields"
+          [defaultGrouping]="{ groupBy: ['Hall'] }"
+          [labels]="{ group: 'Halls and load' }"
+          (groupingChange)="reportGroups($event)"
+        />
+        <graphspotlight-context-menu [items]="groupMenu" />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="toggleHall(hall)">
+      Group by hall or load
+    </button>
+    <output aria-label="Grouped by">{{ grouped() }}</output>
+
     <h2>Show a popover at a node</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="owned" ariaLabel="Services with a popover">
@@ -544,6 +629,32 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
       </graphspotlight-graph>
     </div>
     <output aria-label="Removed calls">{{ removed().join(', ') }}</output>
+
+    <h2>See what changed</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="services"
+        ariaLabel="Services with changes"
+      >
+        <graphspotlight-changes
+          #changes
+          [before]="earlier"
+          [openGroups]="true"
+          defaultVersion="both"
+          defaultUnchanged="show"
+          [defaultOpen]="true"
+          [fields]="noFields"
+          [labels]="{ title: 'Since last year' }"
+          (changesChange)="found.set(countChanges($event))"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="changes.next()">Next of the changes</button>
+    <button type="button" (click)="changes.previous()">One change back</button>
+    <button type="button" (click)="changes.setVersion('before')">
+      How it was last year
+    </button>
+    <output aria-label="Changes found">{{ found() }}</output>
 
     <h2>Find the way and go back</h2>
     <div class="graph">
@@ -613,6 +724,48 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     <output aria-label="Path">{{ path() }}</output>
     <output aria-label="Current step">{{ step() }}</output>
 
+    <h2>Keep notes</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="services" ariaLabel="Services with notes">
+        <graphspotlight-notes
+          #notes
+          [notes]="registry"
+          [types]="noteTypes"
+          author="Ana"
+          [defaultOpen]="true"
+          defaultSort="type"
+          [openGroups]="true"
+          [formatTime]="writtenIn"
+          [labels]="{ title: 'Team notes' }"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="goToFirst(notes)">
+      Go to the first note
+    </button>
+    <button type="button" (click)="writeAboutShop(notes)">
+      Write about the shop
+    </button>
+    <output aria-label="Notes">{{ noted() }}</output>
+
+    <h2>Ask about the graph</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="team" ariaLabel="Teams with questions">
+        <graphspotlight-analysis
+          #analysis
+          [questions]="questions"
+          defaultQuestion="connectors"
+          [zoom]="1.2"
+          [labels]="{ group: 'Ask about the teams' }"
+          (answerChange)="reportAnswer($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="mostPeople(analysis)">
+      Most people, or no question
+    </button>
+    <output aria-label="Answer">{{ answer() }}</output>
+
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
       <!-- New data keeps every position. The app hears about each action. -->
@@ -651,6 +804,25 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     <button type="button" (click)="selectOrders()">Select orders</button>
     <button type="button" (click)="lookCloser()">Look closer</button>
     <output aria-label="Last action">{{ action() }}</output>
+
+    <h2>Open the neighbors of a node</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="growingTeam" ariaLabel="Growing team">
+        <graphspotlight-expand
+          #expand
+          [load]="loadPeople"
+          [neighborCount]="countPeople"
+          [pageSize]="4"
+          buttons="all"
+          [labels]="{ show: 'Show the people' }"
+          (openedChange)="opened.set($event.join(', ') || 'None')"
+        />
+        <graphspotlight-context-menu [items]="expandMenu" />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="showPeople(expand)">Show people</button>
+    <button type="button" (click)="hidePeople(expand)">Hide people</button>
+    <output aria-label="Opened nodes">{{ opened() }}</output>
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
@@ -660,6 +832,33 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
   ]
 })
 class Example {
+  /** Every team has six people. Four of them come first, the others later. */
+  readonly growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }
+  readonly opened = signal('None')
+  readonly loadPeople = ({
+    node,
+    next
+  }: GraphNeighborRequest): GraphNeighbors => {
+    const ids = (next ? [5, 6] : [1, 2, 3, 4]).map(
+      (place) => `${node.id}-${place}`
+    )
+    return {
+      nodes: ids.map((id) => ({ id, label: `Person ${id.slice(5)}` })),
+      edges: ids.map((id) => ({ id: `to ${id}`, source: node.id, target: id })),
+      ...(!next && { next: 'more', remaining: 2 })
+    }
+  }
+  readonly countPeople = ({ id }: { readonly id: GraphId }) =>
+    id === 'team' ? 6 : 0
+  readonly expandMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+    getExpandMenuItems(engine, target)
+  showPeople(expand: GraphExpandComponent): void {
+    expand.open('team')
+  }
+  hidePeople(expand: GraphExpandComponent): void {
+    for (const id of expand.getOpened()) expand.close(id)
+  }
+
   readonly connected = signal<GraphEngine | null>(null)
   readonly focused = signal<GraphId | null>(null)
   readonly path = signal('None')
@@ -668,6 +867,22 @@ class Example {
     `${nodeCount} services with ${edgeCount} calls`
 
   readonly connectNodes = connectNodes
+
+  readonly registry = registry
+  readonly noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
+  readonly writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
+  readonly noted = signal(2)
+  readonly goToFirst = (notes: GraphNotesComponent) => notes.goTo('slow')
+  readonly writeAboutShop = (notes: GraphNotesComponent) =>
+    notes.add({ type: 'node', id: 'web' })
+  readonly stopCounting = registry.subscribe(({ annotations }) =>
+    this.noted.set(annotations.length)
+  )
+
+  readonly earlier = earlier
+  readonly countChanges = countChanges
+  readonly noFields = () => null
+  readonly found = signal('None')
 
   reportPath({ path, connection }: GraphPathFinderChange): void {
     this.path.set((path ?? connection)?.nodeIds.join(' > ') ?? 'None')
@@ -682,6 +897,19 @@ class Example {
     if (!saved) return
     history.setState(saved)
     history.goTo(saved.current)
+  }
+
+  readonly questions = [
+    createConnectorsQuestion({ question: 'Who connects the teams?' }),
+    createConnectionsQuestion({ question: 'Who works with the most people?' })
+  ]
+  readonly answer = signal('None')
+  reportAnswer({ answer }: GraphAnalysisChange): void {
+    this.answer.set(answer?.meaning ?? 'None')
+  }
+  mostPeople(analysis: GraphAnalysisComponent): void {
+    const isAsked = analysis.getQuestion() === 'connections'
+    analysis.ask(isAsked ? null : 'connections')
   }
 
   readonly machines = machines
@@ -704,6 +932,27 @@ class Example {
   toggleColor(picker: GraphStylePickerComponent): void {
     const isLoad = picker.getChoice().colorBy === 'Load'
     picker.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+  }
+
+  readonly hallFields: GraphGroupField<Machine>[] = [
+    { label: 'Hall', nodeValue: ({ data }) => data?.hall },
+    {
+      id: 'load',
+      label: 'Load',
+      nodeValue: ({ data }) => ((data?.load ?? 0) < 50 ? 'low' : 'high'),
+      formatValue: (value) => `Load ${value}`
+    }
+  ]
+  readonly grouped = signal('None')
+  readonly groupMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+    getGroupMenuItems(engine, target)
+
+  reportGroups({ groupBy }: GraphGroupingChoice): void {
+    this.grouped.set(groupBy.join(', ') || 'None')
+  }
+  toggleHall(picker: GraphGroupPickerComponent): void {
+    const [first] = picker.getGrouping().groupBy
+    picker.setGrouping({ groupBy: first === 'load' ? ['Hall'] : ['load'] })
   }
 
   readonly owned = owned
