@@ -949,7 +949,7 @@ const QuestionGraph = defineComponent(() => {
   ]
 })
 
-const shapes = [createStarSearch({ label: 'Teams of three or more' })]
+const shapes = [createStarSearch({ minLeaves: 2, label: 'Teams' })]
 const patternTexts = { title: 'Find teams' }
 
 const PatternGraph = defineComponent(() => {

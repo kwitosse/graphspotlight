@@ -747,7 +747,7 @@ export const sideQuestions = (
 ): GraphAnalysisProps => ({ engine, position: 'static', questions })
 export const mostPeople = (analysis: GraphAnalysisExports) =>
   analysis.ask(analysis.getQuestion() === 'connections' ? null : 'connections')
-const shapes = [createStarSearch({ label: 'Teams of three or more' })]
+const shapes = [createStarSearch({ minLeaves: 2, label: 'Teams' })]
 export const comparedTeams: GraphProps = {
   graph: team,
   ariaLabel: 'Teams to compare'

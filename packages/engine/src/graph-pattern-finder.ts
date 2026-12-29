@@ -4,6 +4,7 @@ import type {
   GraphNode,
   GraphSnapshot
 } from '@graphspotlight/core'
+import { worldToScreen } from '@graphspotlight/renderer'
 
 import {
   createClearItems,
@@ -267,7 +268,8 @@ const TOOLS = {
   selectItem,
   setClearItems,
   showItem,
-  sizeCloseButton
+  sizeCloseButton,
+  worldToScreen
 }
 
 /** What the panel needs from the control around it. */

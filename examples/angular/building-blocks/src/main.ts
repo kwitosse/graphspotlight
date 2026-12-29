@@ -827,7 +827,7 @@ class Example {
     this.answer.set(answer?.meaning ?? 'None')
   }
   readonly find = findPatternInSlices
-  readonly shapes = [createStarSearch({ label: 'Teams of three or more' })]
+  readonly shapes = [createStarSearch({ minLeaves: 2, label: 'Teams' })]
   readonly places = signal('None')
   reportPlaces(change: GraphPatternFinderChange | null): void {
     this.places.set(change ? `${change.matches.length} places` : 'None')

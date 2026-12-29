@@ -1107,13 +1107,13 @@ a value fits everywhere. When someone selects edges, only those count.
 
 `shapes` need no selection. People download only those that you list:
 
-| Function               | What it finds                                                    |
-| ---------------------- | ---------------------------------------------------------------- |
-| `createTriangleSearch` | Three nodes that are all connected with each other               |
-| `createStarSearch`     | A node with neighbors that have no other edge. `minLeaves` is 3. |
-| `createRingSearch`     | A way back to the first node, over up to `maxNodes: 6` nodes     |
-| `createChainSearch`    | A row of nodes without a branch. `minNodes` is 4.                |
-| `createPatternSearch`  | [A pattern of your own](./analytics.md#find-a-pattern)           |
+| Function               | What it finds                                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `createTriangleSearch` | Three nodes that are all connected with each other                                                             |
+| `createStarSearch`     | A node with neighbors that have no other edge. `minLeaves` is 3.                                               |
+| `createRingSearch`     | A way back to the first node, over 4 to 6 nodes. With `directed`, it follows the edges, and starts at 3 nodes. |
+| `createChainSearch`    | A row of nodes without a branch. `minNodes` is 4.                                                              |
+| `createPatternSearch`  | [A pattern of your own](./analytics.md#find-a-pattern)                                                         |
 
 `label` and `meaning` put them in your words.
 

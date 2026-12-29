@@ -112,18 +112,13 @@ export function setClearItems<NodeData, EdgeData>(
   state.engine.invalidateRender()
 }
 
-/**
- * What every control keeps clear, or null when nothing fades. `except` leaves
- * one control out.
- */
+/** What every control keeps clear, or null when nothing fades. */
 export function findClearItems<NodeData, EdgeData>(
-  state: EngineState<NodeData, EdgeData>,
-  view: GraphViewSnapshot<NodeData, EdgeData>,
-  except?: GraphFilterControl
+  state: Pick<EngineState<NodeData, EdgeData>, 'clearItems'>,
+  view: GraphViewSnapshot<NodeData, EdgeData>
 ): ClearItems | null {
   let clear: ClearItems | null = null
-  for (const [control, find] of state.clearItems) {
-    if (control === except) continue
+  for (const find of state.clearItems.values()) {
     const next = find(view)
     if (!next) continue
     if (!clear) {
@@ -147,13 +142,18 @@ export const fadeEverything = (
   interaction: InteractionRenderState
 ): InteractionRenderState => ({ ...interaction, highlightedNodeIds: NOTHING })
 
-/** Keys of the nodes and edges in the data that are neither hidden nor faded. */
+/**
+ * Keys of the nodes and edges in the data that are neither hidden nor faded.
+ * `except` leaves one control out.
+ */
 export function readClearKeys<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   except?: GraphFilterControl
 ): { readonly nodes: Set<string>; readonly edges: Set<string> } {
   const view = engine.viewSnapshot()
-  const clear = findClearItems(engine['state'], view, except)
+  const clearItems = new Map(engine['state'].clearItems)
+  if (except) clearItems.delete(except)
+  const clear = findClearItems({ clearItems }, view)
   let { provenance } = view
   if (clear) {
     const nodes = new Set(clear.highlightedNodeIds.map(String))

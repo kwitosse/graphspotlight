@@ -1,5 +1,4 @@
 import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
-import { worldToScreen } from '@graphspotlight/renderer'
 
 import type { GraphEngine } from './graph-engine.js'
 import type { GraphItem } from './graph-items.js'
@@ -74,7 +73,8 @@ export function createPatternPanel<NodeData, EdgeData>(
     selectItem,
     setClearItems,
     showItem,
-    sizeCloseButton
+    sizeCloseButton,
+    worldToScreen
   } = host.tools
   const state = engine['state']
   const document = element.ownerDocument
@@ -672,8 +672,6 @@ export function createPatternPanel<NodeData, EdgeData>(
     // A disabled button would lose the focus.
     moreButton.setAttribute('aria-disabled', String(!isUsable))
     moreButton.style.opacity = isUsable ? '1' : '0.5'
-    if (activeElement === moreButton && !isUsable && host.part)
-      status.focus({ preventScroll: true })
     write(hint, host.part || !sample.problem ? '' : problemText(sample.problem))
 
     const choices = options.shapes ?? []
@@ -721,6 +719,8 @@ export function createPatternPanel<NodeData, EdgeData>(
     allButton.style.cssText = `${ROW_STYLE}min-height:${size}px;margin:0 -8px;padding:4px 8px;width:calc(100% + 16px);`
     if (!place() || count < 2) allButton.style.display = 'none'
     drawRows(size)
+    if (activeElement === moreButton && !isUsable && text)
+      status.focus({ preventScroll: true })
     const surface = graphSurface(engine)
     if (host.part && width < NARROW && surface?.contains(element))
       placeAtBottom(surface)

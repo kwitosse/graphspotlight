@@ -51,7 +51,7 @@ test('searches for shapes and starts from a menu', async ({ page }) => {
   for (const [shape, text] of [
     ['Triangles', '2 places'],
     ['Stars', '2 places'],
-    ['Rings', '3 places']
+    ['Rings', '1 place']
   ] as const) {
     await panel.getByRole('button', { name: shape }).click()
     await expect(status).toHaveText(text)
