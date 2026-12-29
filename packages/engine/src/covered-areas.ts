@@ -84,10 +84,11 @@ export function placePanel<NodeData, EdgeData>(
   runtime.covers.add(getElement)
   const start = Date.now()
   const stopWaiting = engine.onLifecycle('render:after', () => {
+    const isLate = Date.now() - start > START_MS
     const isShown = shownArea(runtime, getElement) !== undefined
-    if (!isShown && Date.now() - start < START_MS) return
+    if (!isShown && !isLate) return
     stopWaiting()
-    if (!isShown || waiting.has(runtime)) return
+    if (isLate || waiting.has(runtime)) return
     waiting.add(runtime)
     queueMicrotask(() => {
       waiting.delete(runtime)
@@ -96,6 +97,8 @@ export function placePanel<NodeData, EdgeData>(
       repeatLastFit(runtime)
     })
   })
+  // A graph at rest draws nothing by itself. By the next frame, the panel has its content.
+  engine.invalidateRender()
   return () => {
     stopWaiting()
     runtime.covers.delete(getElement)

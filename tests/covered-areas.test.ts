@@ -336,4 +336,17 @@ describe('panels in a corner', () => {
     engine.fitToView(fit)
     expect(covered(engine, area)).toEqual([0])
   })
+
+  it('leaves the camera alone when a panel appears later', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const engine = engineWith(grid)
+    const before = engine.fitToView(fit)
+    const { panel } = panelIn(frameOf(400), 150, 60)
+    placePanel(panel, () => 'top', engine)
+    vi.setSystemTime(Date.now() + 2000)
+    engine.render()
+    await Promise.resolve()
+    expect(engine.getViewport()).toEqual(before)
+    vi.useRealTimers()
+  })
 })
