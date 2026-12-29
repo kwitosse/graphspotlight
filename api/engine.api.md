@@ -1577,6 +1577,70 @@ interface GraphNodeMeasurementOptions {
     readonly expectedView?: GraphViewIdentity | null;
 }
 
+// GraphNotesHandle
+interface GraphNotesHandle {
+    (): void;
+    update(options: GraphNotesOptions): void;
+    goTo(id: string): void;
+    add(anchor?: GraphAnnotationAnchor): void;
+}
+
+// GraphNotesOptions
+interface GraphNotesOptions extends GraphItemControlOptions {
+    readonly notes: GraphAnnotations;
+    readonly types?: readonly GraphNoteType[];
+    readonly author?: string;
+    readonly readOnly?: boolean;
+    readonly defaultOpen?: boolean;
+    readonly defaultState?: GraphNoteState;
+    readonly defaultSort?: GraphNotesSort;
+    readonly openGroups?: boolean;
+    readonly formatTime?: (time: number) => string;
+    readonly layer?: GraphAnnotationLayer;
+    readonly labels?: GraphNotesTexts;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphNotesSort
+type GraphNotesSort = 'author' | 'newest' | 'number' | 'type';
+
+// GraphNotesTexts
+interface GraphNotesTexts {
+    readonly title?: string;
+    readonly openCount?: (count: number) => string;
+    readonly add?: string;
+    readonly at?: (name: string) => string;
+    readonly atCenter?: string;
+    readonly text?: string;
+    readonly save?: string;
+    readonly cancel?: string;
+    readonly edit?: string;
+    readonly remove?: string;
+    readonly removed?: string;
+    readonly undo?: string;
+    readonly markDone?: string;
+    readonly reopen?: string;
+    readonly shrink?: string;
+    readonly expand?: string;
+    readonly shrinkAll?: string;
+    readonly expandAll?: string;
+    readonly move?: string;
+    readonly type?: string;
+    readonly allTypes?: string;
+    readonly noType?: string;
+    readonly state?: string;
+    readonly allStates?: string;
+    readonly open?: string;
+    readonly done?: string;
+    readonly sort?: string;
+    readonly sorts?: Readonly<Partial<Record<GraphNotesSort, string>>>;
+    readonly empty?: string;
+    readonly noMatch?: string;
+    readonly hidden?: string;
+    readonly missing?: string;
+    readonly more?: string;
+}
+
 // GraphOutline
 interface GraphOutline {
     readonly id: string;
@@ -2840,6 +2904,9 @@ function attachGraphLoading<NodeData, EdgeData>(element: HTMLElement, engine: Gr
 
 // attachGraphNeighborhood
 function attachGraphNeighborhood<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphNeighborhoodOptions): GraphNeighborhoodHandle;
+
+// attachGraphNotes
+function attachGraphNotes<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphNotesOptions): GraphNotesHandle;
 
 // attachGraphPathFinder
 function attachGraphPathFinder<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphPathFinderOptions<EdgeData>): GraphPathFinderHandle<EdgeData>;

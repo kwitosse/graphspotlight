@@ -88,6 +88,10 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `Graph`, with the list outside the component and the questions from
   `@graphspotlight/analytics`. It brings the legend, the first ten and a way to stop. Do not
   build a menu of metrics. Angular has `graphspotlight-analysis`.
+- To let people write notes on the graph, put
+  `GraphNotes notes={notes} types={types} author={name}` inside `Graph`, with `notes` from
+  `createGraphAnnotations()`, created once. Store `notes.capture()` in `notes.subscribe`. Do
+  not make nodes for notes or build a list yourself. Angular has `graphspotlight-notes`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put
@@ -705,7 +709,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphNotes` lets people write notes and mark them as done. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time
