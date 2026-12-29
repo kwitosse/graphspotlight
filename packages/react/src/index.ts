@@ -46,9 +46,12 @@ export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
 export { GraphLegend } from './legend.js'
 export type { GraphLegendProps } from './legend.js'
 export {
+  GraphChanges,
+  GraphAnalysis,
   GraphContextMenu,
   GraphDescription,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
   GraphGrid,
   GraphHiddenNote,
@@ -58,13 +61,20 @@ export {
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
+  GraphGroupPicker,
   GraphStylePicker,
   GraphTable
 } from './explore.js'
 export type {
+  GraphChangesProps,
+  GraphChangesRef,
+  GraphAnalysisProps,
+  GraphAnalysisRef,
   GraphContextMenuProps,
   GraphDescriptionProps,
   GraphDetailsProps,
+  GraphExpandProps,
+  GraphExpandRef,
   GraphFilterProps,
   GraphGridProps,
   GraphHiddenNoteProps,
@@ -76,12 +86,19 @@ export type {
   GraphPathFinderRef,
   GraphPopoverProps,
   GraphSearchProps,
+  GraphGroupPickerProps,
   GraphStylePickerProps,
   GraphTableProps
 } from './explore.js'
 export type { SkippedEdge } from '@graphspotlight/core'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getGroupMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -96,15 +113,29 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
   GraphPathFinderChange,
   GraphPopoverSide,
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisQuestion,
   GraphStyleChoice,
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphGroupMenuTexts,
+  GraphGroupPickerTexts,
+  GraphOwnGroup,
   GraphStyleField,
   GraphSummary,
   GraphTableEdgeColumn,

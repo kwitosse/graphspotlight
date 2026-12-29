@@ -35,10 +35,18 @@ import { mountDishes } from './recipes/engine-shared-values'
 import engineSharedValuesSource from './recipes/engine-shared-values?raw'
 import { PaperMap, PaperMapInGerman } from './recipes/style-picker'
 import stylePickerSource from './recipes/style-picker?raw'
+import { CompanyInGerman, CompanyInGroups } from './recipes/group-picker'
+import groupPickerSource from './recipes/group-picker?raw'
+import { mountGarden } from './recipes/engine-group-picker'
+import engineGroupPickerSource from './recipes/engine-group-picker?raw'
 import { mountLakes } from './recipes/engine-narrow-down'
 import engineNarrowDownSource from './recipes/engine-narrow-down?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
+import { mountNumbers } from './recipes/engine-expand'
+import engineExpandSource from './recipes/engine-expand?raw'
+import { AuthorsInGerman, PapersAndAuthors } from './recipes/graph-expand'
+import graphExpandSource from './recipes/graph-expand?raw'
 import { CallPaths, CallPathsInGerman } from './recipes/find-path'
 import findPathSource from './recipes/find-path?raw'
 import {
@@ -53,8 +61,20 @@ import { mountTrails } from './recipes/engine-paths-and-history'
 import enginePathsSource from './recipes/engine-paths-and-history?raw'
 import { DeliveriesInGerman, SuppliersWithTable } from './recipes/graph-table'
 import tableSource from './recipes/graph-table?raw'
+import { mountProject } from './recipes/engine-changes'
+import engineChangesSource from './recipes/engine-changes?raw'
+import { SpringRelease, SpringReleaseInGerman } from './recipes/graph-changes'
+import changesSource from './recipes/graph-changes?raw'
 import { mountOrchestra } from './recipes/engine-table'
 import engineTableSource from './recipes/engine-table?raw'
+import {
+  AskAboutCompany,
+  AskInGerman,
+  AskOnPhone
+} from './recipes/graph-analysis'
+import analysisSource from './recipes/graph-analysis?raw'
+import { mountWaterNetwork } from './recipes/engine-analysis'
+import engineAnalysisSource from './recipes/engine-analysis?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
@@ -261,6 +281,75 @@ export const StylePicker = {
   )
 }
 
+export const GroupPicker = {
+  name: 'Group by data or selection',
+  render: () => (
+    <Chrome>
+      <h1>Group by data or selection</h1>
+      <p>
+        Choose a field, then a second one inside of it. Or hold Shift, draw a
+        frame around some people and open the menu with a right click. The
+        arrows at the top take every step back. The people are invented.
+      </p>
+      <CompanyInGroups />
+      <h2>Your own texts, next to the graph</h2>
+      <p>In German. The browser remembers what you choose.</p>
+      <CompanyInGerman />
+      <Source source={groupPickerSource} />
+    </Chrome>
+  )
+}
+
+export const GroupPickerWithoutReact = {
+  name: 'Group by data without React',
+  render: function GroupPickerWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const picker = useRef<HTMLDivElement>(null)
+    const garden = useRef<ReturnType<typeof mountGarden>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountGarden(surface.current!, picker.current!, setState)
+      garden.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Group by data without React</h1>
+        <p>
+          Give the engine an empty element. The control draws the boxes and
+          arranges the graph itself.
+        </p>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Garden"
+            tabIndex={0}
+            style={{ position: 'relative', flex: 1, minWidth: 0, height: 460 }}
+          />
+          <div>
+            <div ref={picker} />
+          </div>
+        </div>
+        <button type="button" onClick={() => garden.current?.pizza()}>
+          What a pizza needs
+        </button>{' '}
+        <button type="button" onClick={() => garden.current?.save()}>
+          Save the view
+        </button>{' '}
+        <button type="button" onClick={() => garden.current?.restore()}>
+          Back to the saved view
+        </button>{' '}
+        <button type="button" onClick={() => garden.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineGroupPickerSource} />
+      </Chrome>
+    )
+  }
+}
+
 export const NarrowDownWithoutReact = {
   name: 'Filter, hide and color without React',
   render: function NarrowDownWithoutReact() {
@@ -353,6 +442,61 @@ export const Neighborhood = {
   )
 }
 
+export const OpenNeighbors = {
+  name: 'Open the neighbors of a node',
+  render: () => (
+    <Chrome>
+      <h1>Open the neighbors of a node</h1>
+      <p>
+        Point at a node and press the button on it, or double-click it. Its
+        neighbors load and appear beside it. Ada has 64 papers, so they come in
+        parts. Everything else keeps its place. The people and papers are
+        invented.
+      </p>
+      <PapersAndAuthors />
+      <h2>In German, with one node open from the start</h2>
+      <AuthorsInGerman />
+      <Source source={graphExpandSource} />
+    </Chrome>
+  )
+}
+
+export const OpenNeighborsWithoutReact = {
+  name: 'Open neighbors without React',
+  render: function OpenNeighborsWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const numbers = useRef<ReturnType<typeof mountNumbers> | null>(null)
+    useEffect(() => {
+      const mounted = mountNumbers(surface.current!)
+      numbers.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Open neighbors without React</h1>
+        <p>Each number leads to two more. Open as many as you like.</p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Numbers"
+          tabIndex={0}
+          style={{ position: 'relative', width: '100%', height: 420 }}
+        />
+        <button type="button" onClick={() => numbers.current?.openFirst()}>
+          Open the first number
+        </button>{' '}
+        <button type="button" onClick={() => numbers.current?.closeAll()}>
+          Close all numbers
+        </button>{' '}
+        <button type="button" onClick={() => numbers.current?.hideButtons()}>
+          Only with a double click
+        </button>
+        <Source source={engineExpandSource} />
+      </Chrome>
+    )
+  }
+}
+
 export const FindPath = {
   name: 'Find the path between two nodes',
   render: () => (
@@ -370,6 +514,78 @@ export const FindPath = {
       <Source source={findPathSource} />
     </Chrome>
   )
+}
+
+export const Changes = {
+  name: 'Show what changed between two versions',
+  render: () => (
+    <Chrome>
+      <h1>Show what changed between two versions</h1>
+      <p>
+        New services have a plus, removed ones a minus and changed ones a ≠. Go
+        from change to change with the arrows, or choose Before to see the graph
+        as it was. The services are invented.
+      </p>
+      <SpringRelease />
+      <h2>In German, starting with the earlier version</h2>
+      <p>
+        Here the date counts too, so every service has changed. While both
+        versions show, everything unchanged is hidden.
+      </p>
+      <SpringReleaseInGerman />
+      <Source source={changesSource} />
+    </Chrome>
+  )
+}
+
+export const ChangesWithoutReact = {
+  name: 'Changes without React',
+  render: function ChangesWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement>(null)
+    const project = useRef<ReturnType<typeof mountProject>>()
+    const [state, setState] = useState('Nothing to compare')
+    useEffect(() => {
+      const mounted = mountProject(surface.current!, panel.current!, setState)
+      project.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Changes without React</h1>
+        <p>
+          Keep a snapshot of the graph, and pass it as the earlier version. The
+          list can stand next to the graph.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Project"
+            tabIndex={0}
+            style={{ position: 'relative', flex: '1 1 320px', height: 420 }}
+          />
+          <div style={{ flex: '0 1 288px' }}>
+            <div ref={panel} />
+          </div>
+        </div>
+        <button type="button" onClick={() => project.current?.change()}>
+          Change the project
+        </button>{' '}
+        <button type="button" onClick={() => project.current?.next()}>
+          Go forward
+        </button>{' '}
+        <button type="button" onClick={() => project.current?.previous()}>
+          Go back
+        </button>{' '}
+        <button type="button" onClick={() => project.current?.show('before')}>
+          Show how it was
+        </button>{' '}
+        <output aria-label="State">{state}</output>
+        <Source source={engineChangesSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const Table = {
@@ -431,6 +647,84 @@ export const TableWithoutReact = {
         </button>{' '}
         <output aria-label="Last change">{state}</output>
         <Source source={engineTableSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const Analysis = {
+  name: 'Ask questions about the graph',
+  render: () => (
+    <Chrome>
+      <h1>Ask questions about the graph</h1>
+      <p>
+        Choose a question. The graph shows the answer, and the list leads to the
+        first ten. Switch a team off in the filter, and the answer counts only
+        who is left. The people are invented.
+      </p>
+      <AskAboutCompany />
+      <h2>With a style picker and a table, in German</h2>
+      <p>
+        The answer is one more entry of the style picker and one more column of
+        the table. The warehouse is a closed group. A press on one of its people
+        opens it.
+      </p>
+      <AskInGerman />
+      <h2>On a narrow screen</h2>
+      <AskOnPhone />
+      <Source source={analysisSource} />
+    </Chrome>
+  )
+}
+
+export const AnalysisWithoutReact = {
+  name: 'Questions without React',
+  render: function AnalysisWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement>(null)
+    const network = useRef<ReturnType<typeof mountWaterNetwork>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountWaterNetwork(
+        surface.current!,
+        panel.current!,
+        setState
+      )
+      network.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Questions without React</h1>
+        <p>
+          Give the engine an empty element and your questions. One of them is
+          slow on purpose, so that you can stop it.
+        </p>
+        <div ref={panel} />
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Water network"
+          tabIndex={0}
+          style={{ position: 'relative', height: 360, margin: '12px 0' }}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            network.current?.ask('parts')
+            setState(`Asked ${network.current?.current()}`)
+          }}
+        >
+          Is it one network?
+        </button>{' '}
+        <button type="button" onClick={() => network.current?.ask(null)}>
+          Take the answer away
+        </button>{' '}
+        <button type="button" onClick={() => network.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineAnalysisSource} />
       </Chrome>
     )
   }

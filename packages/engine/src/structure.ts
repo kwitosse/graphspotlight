@@ -1,5 +1,5 @@
 import type { GraphId } from '@graphspotlight/core'
-import { setViewPart } from './view-parts.js'
+import { setGroupPicker, setViewPart } from './view-parts.js'
 import { moveGraphCamera } from './engine-camera.js'
 import type {
   GraphLayer,
@@ -22,6 +22,7 @@ import {
   type GraphViewGroup,
   type GraphViewGrouping
 } from './grouped-view.js'
+import type { GroupPick } from './graph-grouping.js'
 import type { GraphPresentation } from './presentation-update.js'
 import {
   createTreeCollapseFilter,
@@ -209,6 +210,7 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
   )
   let options: GraphStructureOptions<NodeData, EdgeData> = {}
   let groups: readonly GraphViewGroup[] | undefined
+  let pick: GroupPick | null = null
   let viewGroups: GraphViewGrouping | undefined
   let groupsFrom: readonly unknown[] = []
   let viewFilters: readonly GraphViewFilter<NodeData, EdgeData>[] | undefined
@@ -316,9 +318,10 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
   return {
     update(next) {
       options = next
-      if (next.groups === undefined) groups = undefined
-      else if (groups === undefined || !sameGroups(groups, next.groups))
-        groups = next.groups.map((group) => ({
+      const wanted = pick ? pick(next.groups) : next.groups
+      if (wanted === undefined) groups = undefined
+      else if (groups === undefined || !sameGroups(groups, wanted))
+        groups = wanted.map((group) => ({
           ...group,
           ...(group.nodeIds && { nodeIds: [...group.nodeIds] })
         }))
@@ -371,7 +374,13 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
       syncLayers()
       const removeParts = [
         setViewPart(engine, 'groups', closedGroups),
-        setViewPart(engine, 'branches', closedNodes)
+        setViewPart(engine, 'branches', closedNodes),
+        setGroupPicker(engine, (next) => {
+          pick = next
+          host.onChange()
+        }),
+        // The next engine starts with the groups of the app.
+        () => (pick = null)
       ]
       return () => {
         for (const remove of removeParts) remove()

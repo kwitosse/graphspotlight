@@ -5,8 +5,9 @@ import {
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
 import { readNeighbors } from './neighbors.js'
-import { readTopology } from './topology.js'
+import { prepareTopology, readTopology } from './topology.js'
 import { createSeededRandom, isSeed } from './seeded-random.js'
+import { runAtOnce, type Work } from './slices.js'
 
 export interface BetweennessEstimateOptions {
   /** Default `out`. Use `in` for reversed arcs or `both` to ignore direction. */
@@ -84,8 +85,15 @@ export function estimateBetweenness(
   graph: GraphSnapshot,
   options: BetweennessEstimateOptions = {}
 ): BetweennessEstimateResult {
+  return runAtOnce(estimateBetweennessInTurns(graph, options))
+}
+
+export function* estimateBetweennessInTurns(
+  graph: GraphSnapshot,
+  options: BetweennessEstimateOptions
+): Work<BetweennessEstimateResult> {
   const size = graph.nodes.length
-  const { nodeSums, details } = searchRoutes(graph, options, false)
+  const { nodeSums, details } = yield* searchRoutes(graph, options, false)
   const { samples } = details
   const scale =
     size > 2 && samples > 0 ? size / samples / ((size - 1) * (size - 2)) : 0
@@ -111,7 +119,18 @@ export function estimateEdgeBetweenness(
   graph: GraphSnapshot,
   options: BetweennessEstimateOptions = {}
 ): EdgeBetweennessEstimateResult {
-  const { arcSums, neighbors, details } = searchRoutes(graph, options, true)
+  return runAtOnce(estimateEdgeBetweennessInTurns(graph, options))
+}
+
+export function* estimateEdgeBetweennessInTurns(
+  graph: GraphSnapshot,
+  options: BetweennessEstimateOptions
+): Work<EdgeBetweennessEstimateResult> {
+  const { arcSums, neighbors, details } = yield* searchRoutes(
+    graph,
+    options,
+    true
+  )
   const { samples } = details
   const { size, arcs } = readTopology(graph)
   const all = arcs(options.direction ?? 'out')
@@ -148,17 +167,17 @@ export function estimateEdgeBetweenness(
 }
 
 /** Adds up the shares of the shortest routes from the sampled nodes. */
-function searchRoutes(
+function* searchRoutes(
   graph: GraphSnapshot,
   options: BetweennessEstimateOptions,
   withArcs: boolean
-): {
+): Work<{
   nodeSums: Float64Array
   /** One sum per entry of `neighbors`. Empty unless asked for. */
   arcSums: Float64Array
   neighbors: ReturnType<typeof readNeighbors>
   details: Omit<BetweennessEstimateResult, 'scores'>
-} {
+}> {
   const {
     direction = 'out',
     samples = 256,
@@ -173,6 +192,7 @@ function searchRoutes(
     invalid('maxEdgeVisits')
 
   const size = graph.nodes.length
+  yield* prepareTopology(graph)
   const neighbors = readNeighbors(graph, direction)
   const { offsets, targets } = neighbors
   const random = createSeededRandom(seed)
@@ -187,7 +207,8 @@ function searchRoutes(
   const arcSums = new Float64Array(withArcs ? targets.length : 0)
   let edgeVisits = 0
   let finished = 0
-  for (; finished < planned; finished += 1) {
+  /** Not in the generator itself, because engines run those much slower. */
+  const search = (): boolean => {
     const pick = finished + Math.floor(random() * (size - finished))
     const start = starts[pick]
     starts[pick] = starts[finished]
@@ -246,7 +267,11 @@ function searchRoutes(
       paths[node] = 0
       share[node] = 0
     }
-    if (!fits) break
+    return fits
+  }
+  while (finished < planned && search()) {
+    finished += 1
+    yield
   }
 
   return {

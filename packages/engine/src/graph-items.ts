@@ -266,6 +266,10 @@ export function keepAttributes(
   }
 }
 
+/** Moves a text out of sight. Screen readers still read it. */
+export const UNSEEN_STYLE =
+  'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
+
 /** The element that shows the graph, or null while it is not mounted. */
 export const graphSurface = <N, E>(
   engine: GraphEngine<N, E>

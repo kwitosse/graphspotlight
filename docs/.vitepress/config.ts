@@ -6,6 +6,21 @@ import { appearanceHead } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { vitepressInterNotices } from '../../scripts/vitepress-inter-notices.mjs'
 
+/**
+ * Classes for the colors in code, defined in `theme/custom.css`. A style on each
+ * word made the pages about 4 MB larger. Other colors keep their style.
+ */
+const CODE_COLORS: Readonly<Record<string, string>> = {
+  '#24292E #E1E4E8': 'c0',
+  '#D73A49 #F97583': 'c1',
+  '#6F42C1 #B392F0': 'c2',
+  '#032F62 #9ECBFF': 'c3',
+  '#005CC5 #79B8FF': 'c4',
+  '#E36209 #FFAB70': 'c5',
+  '#22863A #85E89D': 'c6',
+  '#6A737D #6A737D': 'c7'
+}
+
 export default defineConfig({
   vite: {
     plugins: [bundleNotices(), vitepressInterNotices()],
@@ -98,7 +113,13 @@ export default defineConfig({
       md.renderer.rules.fence = (...args) => {
         const [tokens, index] = args
         const { meta, content } = tokens[index]
-        let html = renderFence(...args)
+        let html = renderFence(...args).replace(
+          /<span style="--shiki-light:(#\w+);--shiki-dark:(#\w+);?">/g,
+          (span, light, dark) => {
+            const name = CODE_COLORS[`${light} ${dark}`]
+            return name ? `<span class="${name}">` : span
+          }
+        )
         if (meta?.file)
           html = html.replace(
             /<span class="lang">[^<]*<\/span>/,

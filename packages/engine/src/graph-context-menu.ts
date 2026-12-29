@@ -68,6 +68,22 @@ export interface GraphContextMenuHandle<
 const LONG_PRESS_MS = 500
 const LONG_PRESS_MOVE = 10
 
+/** The surface, its drawing or a node card, but not a panel above it. */
+export function isGraphDrawing(
+  surface: HTMLElement,
+  target: EventTarget | null
+): boolean {
+  if (target === surface) return true
+  const element = target as Element
+  if (isCardTarget(surface, element)) return true
+  return (
+    element.localName === 'canvas' &&
+    (element.parentElement === surface ||
+      element.closest('[data-graphora-renderer="webgl"]')?.parentElement ===
+        surface)
+  )
+}
+
 /**
  * Opens a menu on a right click, a long press, the menu key or Shift+F10. Mount
  * the engine first. The menu leaves a right click to the app when a listener
@@ -91,18 +107,8 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
   let openedAt = engine.getViewport()
   let press: { id: number; x: number; y: number; timer: number } | null = null
 
-  /** The surface, its drawing or a node card, but not a panel above it. */
-  const isGraph = (target: EventTarget | null) => {
-    if (target === surface) return true
-    const element = target as Element
-    if (isCardTarget(surface, element)) return true
-    return (
-      element.localName === 'canvas' &&
-      (element.parentElement === surface ||
-        element.closest('[data-graphora-renderer="webgl"]')?.parentElement ===
-          surface)
-    )
-  }
+  const isGraph = (target: EventTarget | null) =>
+    isGraphDrawing(surface, target)
   /** Keys arrive at the surface or at the hidden list of its items. */
   const isGraphKey = (target: EventTarget | null) =>
     target === surface ||

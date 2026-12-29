@@ -58,13 +58,31 @@
   `GraphStylePicker fields={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`
   inside `Graph`, with `fields` outside the component. It brings its legend. Angular has
   `graphspotlight-style-picker`.
+- To let people group nodes by a field, put
+  `GraphGroupPicker fields={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`
+  inside `Graph`. For groups from a selection, add `getGroupMenuItems(engine, target)` to
+  the `items` of `GraphContextMenu`. Do not compute `groups` for this yourself. Angular
+  has `graphspotlight-group-picker`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To load the neighbors of a node when someone opens it, put
+  `GraphExpand load={async ({ node, signal }) => ({ nodes, edges })}` inside `Graph`. It
+  has the buttons, the double click, paging with `next`, closing and errors. Do not merge
+  the answers into `graph` yourself. Angular has `graphspotlight-expand`.
 - To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
   from `onReady`, in a parent with a height. It sorts, shares the selection and saves
   CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.
+- To show what changed between two versions of a graph, put `GraphChanges before={earlier}`
+  inside `Graph`, with `earlier` as the old data or an `engine.snapshot()`, defined outside
+  the component. Do not merge both versions or color the differences yourself. Angular has
+  `graphspotlight-changes`.
+- To let people analyze the graph, put
+  `GraphAnalysis questions={[createConnectorsQuestion(), createGroupsQuestion()]}` inside
+  `Graph`, with the list outside the component and the questions from
+  `@graphspotlight/analytics`. It brings the legend, the first ten and a way to stop. Do not
+  build a menu of metrics. Angular has `graphspotlight-analysis`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put

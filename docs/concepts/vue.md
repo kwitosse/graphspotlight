@@ -334,8 +334,15 @@ script:
   entries of `getHideMenuItems` to the context menu.
 - `<GraphStylePicker :fields="fields" />` lets people choose what colors and sizes
   show. `@choice-change` reports it.
+- `<GraphGroupPicker :fields="fields" />` lets people group nodes by a field.
+  `@grouping-change` reports it, and a template ref gives `getGrouping()` and
+  `setGrouping()`. Add the entries of `getGroupMenuItems` to the context menu for groups
+  from a selection.
 - `<GraphNeighborhood :node-id="nodeId" :steps="2" direction="out" />` shows only
   what is within two steps of a node. `null` shows the whole graph again.
+- `<GraphExpand :load="load" />` loads the neighbors of a node when someone opens it.
+  `@opened-change` reports them, and a template ref gives `open()`, `close()` and
+  `getOpened()`. See [open neighbors](../guides/explore.md#open-neighbors).
 - `<GraphGrid />` shows dots or lines behind the graph. See
   [show a grid](../guides/editing.md#show-a-grid-behind-the-graph).
 - `<GraphPathFinder />` finds the paths between two nodes. `@path-change` reports them,
@@ -346,6 +353,12 @@ script:
   without it. `:description` of `Graph` changes it.
 - `<GraphTable :view="view" />` shows nodes and edges in a table next to the graph. The
   view comes from the `ready` event.
+- `<GraphChanges :before="earlier" />` shows what changed since an earlier version.
+  `@changes-change` reports the IDs, and a template ref gives `next()`, `previous()`
+  and `setVersion()`.
+- `<GraphAnalysis :questions="questions" />` offers questions such as which nodes connect
+  the others, and shows the answer in the graph. `@answer-change` reports it. A template
+  ref gives `ask()` and `getQuestion()`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.
