@@ -17,7 +17,7 @@ const MAX_STARTS = 8
 const PATIENCE = 4
 const MAX_SWEEPS = 24
 /** Enough for a tree and other graphs that need no crossings. */
-const FIRST_SWEEPS = 4
+const FIRST_SWEEPS = 2
 
 /** What the order of a rank depends on besides crossings. */
 export interface OrderRules {
@@ -115,6 +115,8 @@ export function* orderRanks(
 
   if (isDue()) yield
   const place = new Int32Array(count)
+  /** The middle of the neighbors on one side, or NaN without any. */
+  const middle = new Float64Array(count)
   const inputOrder = Array.from({ length: count }, (_, index) => index).sort(
     (a, b) => wanted[a] - wanted[b] || a - b
   )
@@ -290,9 +292,7 @@ export function* orderRanks(
     links: readonly (readonly Link[])[],
     reverseTies: boolean
   ): void {
-    const middle = new Map<number, number>()
     for (const node of rank) {
-      if (links[node].length === 0) continue
       let sum = 0
       let total = 0
       for (const [other, weight] of links[node]) {
@@ -300,54 +300,55 @@ export function* orderRanks(
         total += weight
       }
       work += links[node].length
-      middle.set(node, sum / total)
+      middle[node] = sum / total
     }
     // A node that only has neighbors in its rank goes where they go.
     if (beside !== undefined)
       for (const node of rank) {
-        if (middle.has(node)) continue
-        const known = beside[node].flatMap((other) =>
-          links[other].length > 0 ? (middle.get(other) ?? []) : []
-        )
-        if (known.length > 0) middle.set(node, mean(known))
+        if (links[node].length > 0) continue
+        const known = beside[node].filter((other) => links[other].length > 0)
+        if (known.length > 0)
+          middle[node] = mean(known.map((other) => middle[other]))
       }
     if (previousPlace !== undefined) {
-      sortAroundKept(rank, middle)
+      sortAroundKept(rank)
       return
     }
-    const sorted = rank
-      .filter((node) => middle.has(node))
-      .sort(
-        (a, b) =>
-          middle.get(a)! - middle.get(b)! ||
-          (reverseTies ? place[b] - place[a] : place[a] - place[b])
-      )
+    const sorted = rank.filter(hasMiddle)
+    sorted.sort(
+      (a, b) =>
+        middle[a] - middle[b] ||
+        (reverseTies ? place[b] - place[a] : place[a] - place[b])
+    )
     let next = 0
     rank.forEach((node, at) => {
-      if (middle.has(node)) rank[at] = sorted[next++]
+      if (hasMiddle(node)) rank[at] = sorted[next++]
     })
     rank.forEach((node, at) => (place[node] = at))
+  }
+
+  function hasMiddle(node: number): boolean {
+    return !Number.isNaN(middle[node])
   }
 
   /**
    * Sorts a rank by the middle of the neighbors. Kept nodes in the wrong order
    * share one middle instead, which moves the other nodes around them the least.
    */
-  function sortAroundKept(rank: number[], middle: Map<number, number>): void {
-    let last = rank
-      .map((node) => middle.get(node))
-      .find((at) => at !== undefined)
-    if (last === undefined) return
+  function sortAroundKept(rank: number[]): void {
+    const first = rank.find(hasMiddle)
+    if (first === undefined) return
+    let last = middle[first]
     for (const node of rank) {
-      last = middle.get(node) ?? last
-      middle.set(node, last)
+      if (hasMiddle(node)) last = middle[node]
+      middle[node] = last
     }
     const blocks: { nodes: number[]; sum: number }[] = []
     const average = ({ nodes, sum }: (typeof blocks)[number]) =>
       sum / nodes.length
     for (const node of rank) {
       if (!kept[node]) continue
-      let block = { nodes: [node], sum: middle.get(node)! }
+      let block = { nodes: [node], sum: middle[node] }
       while (
         blocks.length > 0 &&
         average(blocks[blocks.length - 1]) > average(block)
@@ -361,16 +362,19 @@ export function* orderRanks(
       blocks.push(block)
     }
     for (const block of blocks)
-      for (const node of block.nodes) middle.set(node, average(block))
-    rank.sort((a, b) => middle.get(a)! - middle.get(b)! || place[a] - place[b])
+      for (const node of block.nodes) middle[node] = average(block)
+    rank.sort((a, b) => middle[a] - middle[b] || place[a] - place[b])
     rank.forEach((node, at) => (place[node] = at))
   }
 
   /** Swaps neighbors in a rank as long as that removes crossings. */
   function* exchange(rank: number[], tieByInput = false): Work {
-    const sides = new Map(
-      rank.map((node) => [node, [inOrder(above[node]), inOrder(below[node])]])
-    )
+    for (const node of rank) {
+      sortLinks(above[node])
+      sortLinks(below[node])
+    }
+    // Without edges in the rank, two neighbors that stay need no second look.
+    const isKnown = new Uint8Array(rank.length)
     let improved = true
     for (let round = 0; improved && round < rank.length; round++) {
       if (isDue()) yield
@@ -378,15 +382,17 @@ export function* orderRanks(
       for (let at = 1; at < rank.length; at++) {
         const left = rank[at - 1]
         const right = rank[at]
-        if ((kept[left] && kept[right]) || fixed.has(left * count + right))
+        if (
+          isKnown[at] ||
+          (kept[left] && kept[right]) ||
+          fixed.has(left * count + right)
+        )
           continue
-        let gain = 0
-        for (const side of [0, 1]) {
-          const a = sides.get(left)![side]
-          const b = sides.get(right)![side]
-          if (a.length > 0 && b.length > 0) gain += swapGain(a, b)
-          work += a.length + b.length
-        }
+        const gain =
+          swapGain(above[left], above[right], place) +
+          swapGain(below[left], below[right], place)
+        work += above[left].length + above[right].length
+        work += below[left].length + below[right].length
         const closer = beside && gain === 0 ? besideGain(left, right) : 0
         if (
           gain > 0 ||
@@ -403,7 +409,9 @@ export function* orderRanks(
             place[left] = at
           }
           improved = true
-        }
+          isKnown[at - 1] = isKnown[at] = 0
+          if (at + 1 < rank.length) isKnown[at + 1] = 0
+        } else if (beside === undefined) isKnown[at] = 1
       }
     }
     rank.forEach((node, at) => (place[node] = at))
@@ -419,10 +427,15 @@ export function* orderRanks(
     return gain
   }
 
-  function inOrder(links: readonly Link[]): Link[] {
-    return links
-      .map(([other, weight]): Link => [place[other], weight])
-      .sort(([a], [b]) => a - b)
+  /** By place. The lists are short and mostly in order already. */
+  function sortLinks(links: Link[]): void {
+    for (let at = 1; at < links.length; at++) {
+      const link = links[at]
+      let to = at
+      for (; to > 0 && place[links[to - 1][0]] > place[link[0]]; to--)
+        links[to] = links[to - 1]
+      links[to] = link
+    }
   }
 
   /** Puts siblings back into the order of the input where nothing crosses. */
@@ -455,17 +468,17 @@ export function* orderRanks(
       const sums = new Float64Array(size + 1)
       let passed = 0
       for (const node of ranks[index - 1]) {
-        const links = inOrder(below[node])
+        const links = below[node]
         // The edges of one node do not cross each other.
-        for (const [at, weight] of links) {
+        for (const [other, weight] of links) {
           let before = 0
-          for (let slot = at + 1; slot > 0; slot -= slot & -slot)
+          for (let slot = place[other] + 1; slot > 0; slot -= slot & -slot)
             before += sums[slot]
           total += weight * (passed - before)
         }
-        for (const [at, weight] of links) {
+        for (const [other, weight] of links) {
           passed += weight
-          for (let slot = at + 1; slot <= size; slot += slot & -slot)
+          for (let slot = place[other] + 1; slot <= size; slot += slot & -slot)
             sums[slot] += weight
         }
       }
@@ -485,7 +498,12 @@ export function* orderRanks(
 }
 
 /** Crossings between the edges of two neighbors, minus those after a swap. */
-function swapGain(left: readonly Link[], right: readonly Link[]): number {
+function swapGain(
+  left: readonly Link[],
+  right: readonly Link[],
+  place: Int32Array
+): number {
+  if (left.length === 0 || right.length === 0) return 0
   let gain = 0
   let from = 0
   let smaller = 0
@@ -493,11 +511,12 @@ function swapGain(left: readonly Link[], right: readonly Link[]): number {
   for (const [, weight] of right) total += weight
   // For each edge of the left node, compare the edges of the right one before
   // and after it.
-  for (const [place, weight] of left) {
-    while (from < right.length && right[from][0] < place)
+  for (const [other, weight] of left) {
+    const own = place[other]
+    while (from < right.length && place[right[from][0]] < own)
       smaller += right[from++][1]
     let same = 0
-    for (let at = from; at < right.length && right[at][0] === place; at++)
+    for (let at = from; at < right.length && place[right[at][0]] === own; at++)
       same += right[at][1]
     gain += weight * (smaller - (total - smaller - same))
   }

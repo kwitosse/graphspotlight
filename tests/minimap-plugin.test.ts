@@ -479,6 +479,38 @@ describe('scoped minimap plugin', () => {
     engine.destroy()
     expect(externalContainer!.children).toEqual([preserved])
   })
+  it('keeps the place of a compact panel free until the first frame', () => {
+    const { engine, host, runtime } = setup()
+    const container = host.ownerDocument.createElement('aside')
+    const install = () =>
+      installGraphExtension(
+        engine,
+        createMinimapPlugin({
+          id: 'compact',
+          renderer: { addLayer: (layer) => runtime.add(layer) },
+          container: container as unknown as HTMLElement,
+          width: 180,
+          height: 120,
+          compact: true
+        })
+      )
+    const isPanel = () => container.children[0]!.dataset.graphoraMinimap
+    const early = install()
+    expect(container.children).toHaveLength(1)
+    expect(isPanel()).toBeUndefined()
+    expect(container.children[0]!.style.cssText).toContain(
+      'visibility:hidden;width:194px;height:134px'
+    )
+    early.dispose()
+    expect(container.children).toHaveLength(0)
+    const shown = install()
+    engine.render()
+    expect(container.children).toHaveLength(1)
+    expect(isPanel()).toBe('compact')
+    shown.dispose()
+    expect(container.children).toHaveLength(0)
+    engine.destroy()
+  })
   it('draws a large new graph in the frame after the graph itself', () => {
     const { engine, handle, canvas, flushFrame } = setup()
     const frames: (() => void)[] = []

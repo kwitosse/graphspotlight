@@ -1930,6 +1930,15 @@ export class SlimCanvasGraphRenderer<
     )
   }
 
+  /**
+   * Computes the shapes of a picture that is about to be drawn.
+   *
+   * @internal
+   */
+  prepare(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
+    this.spatialScene(snapshot)
+  }
+
   /** @internal */
   protected spatialScene(
     snapshot: RenderSnapshot<NodeData, EdgeData>

@@ -201,6 +201,19 @@ describe('attachGraphPathFinder', () => {
     expect(last()?.nodeIds).toEqual(['web', 'cache', 'queue'])
   })
 
+  it('stays quiet when its field goes away after the graph', async () => {
+    await attach({ sourceId: 'web', defaultOpen: true })
+    const failure = vi.fn((event: Event) => event.preventDefault())
+    window.addEventListener('error', failure)
+    const field = all('input')[1] as HTMLInputElement
+    field.focus()
+    // Vue destroys the graph first and then removes the field with the focus.
+    engine.destroy()
+    field.dispatchEvent(new Event('blur'))
+    window.removeEventListener('error', failure)
+    expect(failure).not.toHaveBeenCalled()
+  })
+
   it('follows the direction, the weight and the most steps', async () => {
     const options: GraphPathFinderOptions<Call> = {
       sourceId: 'web',

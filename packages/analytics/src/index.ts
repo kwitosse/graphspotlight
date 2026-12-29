@@ -4,6 +4,7 @@ import type {
   GraphNode,
   GraphSnapshot
 } from '@graphspotlight/core'
+import { findShortestPath } from './shortest-path.js'
 import { readTopology, type Arcs } from './topology.js'
 
 export { minimumSpanningForest } from './spanning-forest.js'
@@ -191,21 +192,17 @@ export function shortestPath<NodeData = unknown, EdgeData = unknown>(
   targetNodeId: GraphId,
   options: TraversalOptions = {}
 ): readonly GraphId[] | null {
-  const { size, positions, arcs } = readTopology(graph)
-  const source = positions.get(String(sourceNodeId))
-  const target = positions.get(String(targetNodeId))
+  const topology = readTopology(graph)
+  const source = topology.positions.get(String(sourceNodeId))
+  const target = topology.positions.get(String(targetNodeId))
   if (source === undefined || target === undefined) return null
-  const search = createBreadthFirstSearch(
-    size,
-    arcs(options.direction ?? 'out')
+  const path = findShortestPath(
+    topology,
+    source,
+    target,
+    options.direction ?? 'out'
   )
-  search.from(source, target)
-  if (!search.visited(target)) return null
-
-  const path = [target]
-  for (let node = target; node !== source; path.push(node))
-    node = search.previous(node)
-  return toIds(graph, path.reverse())
+  return path && toIds(graph, path)
 }
 
 /** One search can continue from several start nodes and visits each node once. */
@@ -213,34 +210,30 @@ function createBreadthFirstSearch(
   size: number,
   { offsets, targets }: Arcs
 ): {
-  /** Newly visited nodes in the order of the visit. Stops early at `target`. */
-  from(start: number, target?: number): Int32Array
+  /** Newly visited nodes in the order of the visit. */
+  from(start: number): Int32Array
   visited(node: number): boolean
-  previous(node: number): number
 } {
   const queue = new Int32Array(size)
-  // The position before each node plus one, so that zero means unvisited.
-  const before = new Int32Array(size)
+  const seen = new Uint8Array(size)
   let end = 0
   return {
-    from(start, target) {
+    from(start) {
       const first = end
       queue[end++] = start
-      before[start] = start + 1
+      seen[start] = 1
       for (let cursor = first; cursor < end; cursor += 1) {
-        if (target !== undefined && before[target] !== 0) break
         const node = queue[cursor]
         for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
           const neighbor = targets[i]
-          if (before[neighbor] !== 0) continue
-          before[neighbor] = node + 1
+          if (seen[neighbor] !== 0) continue
+          seen[neighbor] = 1
           queue[end++] = neighbor
         }
       }
       return queue.subarray(first, end)
     },
-    visited: (node) => before[node] !== 0,
-    previous: (node) => before[node] - 1
+    visited: (node) => seen[node] !== 0
   }
 }
 

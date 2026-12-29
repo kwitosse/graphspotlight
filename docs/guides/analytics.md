@@ -95,8 +95,8 @@ Run the analysis outside the component or in `useMemo`. The same `styleRules`
 work in Vue, Svelte, Angular and `engine.setStyleRules`.
 
 **Groups.** `optimizeModularity` looks for groups with many edges inside and few
-between them (Louvain method). Every group is connected, and the largest comes
-first. `modularity` tells how clear the grouping is: near 0 means no better than
+between them (Louvain method). It searches more than once and combines what the
+searches agree on. Every group is connected, and the largest comes first. `modularity` tells how clear the grouping is: near 0 means no better than
 chance, and values above about 0.3 usually mean visible groups. Raise
 `resolution` above 1 for more, smaller groups. Pass `weight` when some edges
 count more. Direction is ignored.
