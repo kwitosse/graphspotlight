@@ -39,9 +39,10 @@ then calm updates, then speed. More features come last.
   are framework-independent. React and Vue are binding layers.
 - Keep published imports, saved-view version and wire IDs stable. Do not rename
   persisted storage keys, schema identities or codec identifiers as cosmetic work.
-- Add regression tests through public entry points where possible. Run
-  `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm lint` and `pnpm format`.
-  After a public export changes, run `pnpm api:update` and commit `api/`.
+- Before you open a pull request, run `pnpm check`. It builds the packages, runs
+  every local check and names the command that updates an outdated file. While
+  you work, run only the checks your change affects.
+- Add regression tests through public entry points where possible. After a public export changes, run `pnpm api:update` and commit `api/`.
   Regenerate API docs with `pnpm docs:api` after public API or package README edits.
 - Use `pnpm build`, not `tsc -b` alone: the Angular and Svelte packages have
   their own compilers, and `tsc -b` breaks their tests until the next build.
