@@ -1009,7 +1009,7 @@ function createViewSnapshot<NodeData, EdgeData>(
     bounds:
       frozenNodes === source.nodes
         ? source.bounds
-        : calculateBounds(frozenNodes),
+        : boundsOfPoints(frozenNodes.map(({ position }) => position)),
     // Nothing in the SDK reads adjacency during a render, so it is built on
     // first access and cached; unchanged topology reuses the previous value.
     get viewAdjacency(): GraphViewAdjacency {
@@ -1169,19 +1169,20 @@ const sameEdgeTopology = (
       a.targetKey === b.targetKey
   )
 
-function calculateBounds(
-  nodes: readonly GraphNode<unknown>[]
+/** The box around all points that exist. */
+export function boundsOfPoints(
+  points: readonly (Point | null)[]
 ): GraphBounds | null {
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
   let maxY = -Infinity
-  for (const { position } of nodes) {
-    if (position === null) continue
-    minX = Math.min(minX, position.x)
-    minY = Math.min(minY, position.y)
-    maxX = Math.max(maxX, position.x)
-    maxY = Math.max(maxY, position.y)
+  for (const point of points) {
+    if (point === null) continue
+    minX = Math.min(minX, point.x)
+    minY = Math.min(minY, point.y)
+    maxX = Math.max(maxX, point.x)
+    maxY = Math.max(maxY, point.y)
   }
   // Without any position, the box is still inside out.
   if (minX > maxX) return null

@@ -29,7 +29,6 @@ We build these when enough people need them. Upvote an idea in
 [GitHub Discussions](https://github.com/kwitosse/graphspotlight/discussions/categories/ideas),
 or describe your use case:
 
-- Sankey and chord diagrams
 - More 3D features
 - Visio export and printing across several pages
 - More import formats and map providers

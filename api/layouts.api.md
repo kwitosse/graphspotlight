@@ -91,6 +91,14 @@ interface BrowserWorkerLike {
     addEventListener(type: 'messageerror', listener: (event: MessageEvent<unknown>) => void): void;
 }
 
+// ChordLayoutOptions
+interface ChordLayoutOptions<N = unknown, E = unknown> extends OrderedLayoutOptions<N> {
+    readonly value: EdgeField<E, number>;
+    readonly order?: NodeField<N, number | string>;
+    readonly radius?: number;
+    readonly ringWidth?: number;
+}
+
 // CirclePackItem
 interface CirclePackItem {
     readonly id: GraphId;
@@ -397,6 +405,58 @@ type EdgeField<E, Value> = ((edge: GraphEdge<E>) => Value) | (unknown extends E 
 // FishboneLayoutOptions
 interface FishboneLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
     readonly boneGap?: number;
+}
+
+// FlowArc
+interface FlowArc {
+    readonly id: GraphId;
+    readonly key: InternalGraphId;
+    readonly value: number;
+    readonly center: Point;
+    readonly innerRadius: number;
+    readonly outerRadius: number;
+    readonly startAngle: number;
+    readonly endAngle: number;
+}
+
+// FlowBand
+interface FlowBand {
+    readonly kind: 'band';
+    readonly id: GraphId;
+    readonly key: InternalGraphId;
+    readonly value: number;
+    readonly width: number;
+    readonly vertical: boolean;
+    readonly points: readonly Point[];
+    readonly turnRadius: number;
+    readonly source: Point;
+    readonly target: Point;
+}
+
+// FlowLayout
+interface FlowLayout<N = unknown, E = unknown> extends DirectLayout<N, E> {
+    getFlows(): readonly (FlowBand | FlowRibbon)[];
+    getArcs(): readonly FlowArc[];
+}
+
+// FlowRibbon
+interface FlowRibbon {
+    readonly kind: 'ribbon';
+    readonly id: GraphId;
+    readonly key: InternalGraphId;
+    readonly value: number;
+    readonly center: Point;
+    readonly radius: number;
+    readonly sourceAngles: readonly [
+        from: number,
+        to: number
+    ];
+    readonly targetAngles: readonly [
+        from: number,
+        to: number
+    ];
+    readonly source: Point;
+    readonly target: Point;
 }
 
 // ForceAccessorError
@@ -860,6 +920,7 @@ interface LayoutNodePosition {
     readonly key: InternalGraphId;
     readonly position: Point;
     readonly outward?: number;
+    readonly nodeSize?: LayoutSize | undefined;
 }
 
 // LayoutOutputRequest
@@ -1463,6 +1524,19 @@ interface ResolvedHierarchicalLayoutOptions {
 // ResolvedObstacleRouterOptions
 type ResolvedObstacleRouterOptions = Required<Omit<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>> & Pick<ObstacleRouterOptions, 'ends' | 'fixedBends' | 'portSides'>;
 
+// SankeyLayoutOptions
+interface SankeyLayoutOptions<N = unknown, E = unknown> extends ArrangementOptions {
+    readonly value: EdgeField<E, number>;
+    readonly direction?: TreeLayoutDirection;
+    readonly column?: NodeField<N, number | string | null | undefined>;
+    readonly columnOrder?: readonly (number | string)[];
+    readonly align?: 'end' | 'justify' | 'start';
+    readonly columnGap?: number;
+    readonly barWidth?: number;
+    readonly breadth?: number;
+    readonly scale?: number;
+}
+
 // ScatterLayout
 interface ScatterLayout<N = unknown, E = unknown> extends DirectLayout<N, E> {
     positionOf(x: number, y: number): {
@@ -1797,6 +1871,9 @@ function createArcLayout<N = unknown, E = unknown>(options?: ArcLayoutOptions<N>
 // createBalloonLayout
 function createBalloonLayout<N = unknown, E = unknown>(options?: BalloonLayoutOptions<N>): DirectLayout<N, E>;
 
+// createChordLayout
+function createChordLayout<N = unknown, E = unknown>(options: ChordLayoutOptions<N, E>): FlowLayout<N, E>;
+
 // createCirclePackLayout
 function createCirclePackLayout<N = unknown, E = unknown>(options?: CirclePackLayoutOptions<N, E>): CirclePackLayout<N, E>;
 
@@ -1883,6 +1960,9 @@ function createOrgChartLayout<N = unknown, E = unknown>(options?: OrgChartLayout
 
 // createRadialLayout
 function createRadialLayout<N = unknown, E = unknown>(options?: RadialLayoutOptions): RadialLayout<N, E>;
+
+// createSankeyLayout
+function createSankeyLayout<N = unknown, E = unknown>(options: SankeyLayoutOptions<N, E>): FlowLayout<N, E>;
 
 // createScatterLayout
 function createScatterLayout<N = unknown, E = unknown>(options: ScatterLayoutOptions<N>): ScatterLayout<N, E>;
