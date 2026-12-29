@@ -201,6 +201,12 @@ func main() { fmt.Println(st.Open(), st.Limit) }`,
     ])
   })
 
+  it('skips a file whose ending is the name of a built-in method', () => {
+    expect(
+      read({ 'a.constructor': 'x', 'b.toString': 'y', 'c.ts': "import './d'" })
+    ).toEqual([])
+  })
+
   it('reads Java, PHP, Ruby and C', () => {
     expect(
       read({

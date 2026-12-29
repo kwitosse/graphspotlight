@@ -26,7 +26,7 @@ export function findImports(
   for (const [source, text] of files)
     all.set(
       source,
-      (readers[extensionOf(source)]?.(source, text) ?? []).filter(
+      (readers.get(extensionOf(source))?.(source, text) ?? []).filter(
         ({ target }) => target !== source && files.has(target)
       )
     )
@@ -172,25 +172,26 @@ function readClause(statement: string): Pick<Found, 'names' | 'passesOn'> {
 const extensionOf = (path: string) =>
   path.slice(path.lastIndexOf('.') + 1).toLowerCase()
 
-function createReaders(files: Texts, settings: Texts): Record<string, Reader> {
+function createReaders(files: Texts, settings: Texts) {
   const script = scriptReader(files, settings)
   const byClass = classReader(files)
   const c = includeReader(files)
-  const readers: Record<string, Reader> = {
-    py: pythonReader(files),
-    go: goReader(files, settings),
-    rs: rustReader(files, settings),
-    java: byClass,
-    kt: byClass,
-    php: byClass,
-    rb: rubyReader(files)
-  }
+  // A map, because a file may be called `notes.constructor`.
+  const readers = new Map<string, Reader>([
+    ['py', pythonReader(files)],
+    ['go', goReader(files, settings)],
+    ['rs', rustReader(files, settings)],
+    ['java', byClass],
+    ['kt', byClass],
+    ['php', byClass],
+    ['rb', rubyReader(files)]
+  ])
   for (const extension of 'ts tsx mts cts js jsx mjs cjs vue svelte astro'.split(
     ' '
   ))
-    readers[extension] = script
+    readers.set(extension, script)
   for (const extension of 'c h cc cpp cxx hh hpp'.split(' '))
-    readers[extension] = c
+    readers.set(extension, c)
   return readers
 }
 

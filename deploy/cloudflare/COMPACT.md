@@ -11,14 +11,13 @@ Work on a disposable copy. Preserve the standard rights, attribution,
 source-removal and noindex policies. Never use the full site as a webroot.
 The operator-owned upstream filter must supply these additional inputs.
 
-1. Build the shared vanilla analysis bundle last among the builds writing to
-   `dist/examples/vanilla`. In the full site build, structural lanes can replace
-   its React notices with an empty list. Run
-   `pnpm examples:build:analysis-views` before the last `node scripts/assemble-site.mjs`.
-   Check the shared directory's notices against the other bundles before
-   packaging. Stop if any other attribution would be lost. The checked profile
-   requires the exact React, React DOM, Scheduler and d3-force records, 292 module entries
-   in all, and a reviewed 264-file notice inventory.
+1. The vanilla pages share one build (`pnpm examples:build:shared-pages`), so
+   `vanilla/THIRD_PARTY_NOTICES.txt` and `vanilla/third-party-modules.json` name
+   every package of those pages. `compact.check_shared_notices` pins both files.
+   After a dependency change, compare them with the bundles before changing the
+   pins. The profile also pins the number of module entries and notice files.
+   Both still count one notice set per page from before this shared build:
+   review the smaller inventory and renew 292 and 264 with the next release.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
    `compact.public_status(original_bytes)`. This checks the reviewed introduction.
