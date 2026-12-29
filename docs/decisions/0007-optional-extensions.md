@@ -6,7 +6,7 @@ search: false
 
 > Decision record. For current behavior, check the linked guides and public API.
 
-**Status**: Decided on 2026-12-27. The table names what exists and what is
+**Status**: Decided on 2026-12-27, other map engines changed on 2026-12-29. The table names what exists and what is
 deferred. A deferred item comes back when an app brings a real task for it.
 
 ## Alternative views
@@ -19,14 +19,14 @@ deferred. A deferred item comes back when an app brings a real task for it.
 
 ## Data formats and maps
 
-| Candidate                           | Decision | Reason                                                                                                                                                                                     |
-| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Mermaid, Graphviz, Neo4j            | Built    | Each has its own optional package, next to CSV, GraphML, GEXF and Graphology.                                                                                                              |
-| Matrix Market                       | Deferred | It stores numbers without names. A few lines turn the entries into edges, and no user has asked for it.                                                                                    |
-| SPARQL and RDF                      | Deferred | The mapping from triples to nodes, labels and data differs per ontology and belongs to the app.                                                                                            |
-| Other map engines                   | Deferred | The adapter needs projection, camera events and a shared canvas. Each engine has its own license, attribution and worker setup. [MapLibre](../guides/maplibre-providers.md) stays the one. |
-| WMS, isochrones, more vector styles | Not ours | They are sources and layers of the map. Add them to your MapLibre map, the graph is drawn above it.                                                                                        |
-| Rotating the map                    | Deferred | Labels, picking and boxes in the graph assume an upright view.                                                                                                                             |
+| Candidate                           | Decision | Reason                                                                                                                                                                                                      |
+| ----------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mermaid, Graphviz, Neo4j            | Built    | Each has its own optional package, next to CSV, GraphML, GEXF and Graphology.                                                                                                                               |
+| Matrix Market                       | Deferred | It stores numbers without names. A few lines turn the entries into edges, and no user has asked for it.                                                                                                     |
+| SPARQL and RDF                      | Deferred | The mapping from triples to nodes, labels and data differs per ontology and belongs to the app.                                                                                                             |
+| Other map engines                   | Built    | Many apps already have a map and will not change it for a graph. `MapHost` is the small part the adapter needs from a map, with examples for Mapbox and deck.gl. See [other maps](../guides/other-maps.md). |
+| WMS, isochrones, more vector styles | Not ours | They are sources and layers of the map. Add them to your MapLibre map, the graph is drawn above it.                                                                                                         |
+| Rotating the map                    | Deferred | Labels, picking and boxes in the graph assume an upright view.                                                                                                                                              |
 
 ## Editing tools
 

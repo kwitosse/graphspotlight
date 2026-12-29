@@ -21,3 +21,5 @@ docs/evidence/
 review-artifacts/
 apps/storybook/.generated/
 tests/fixtures/networkx/reference.json
+# Coordinates, one line instead of 9,000.
+examples/geo-maplibre/other-maps/land.json

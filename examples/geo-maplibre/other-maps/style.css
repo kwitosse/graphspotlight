@@ -1,0 +1,32 @@
+body {
+  margin: 0;
+  color: #17212b;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px;
+}
+h1 {
+  font-size: 24px;
+}
+#map {
+  position: relative;
+  height: 520px;
+  overflow: hidden;
+  background: #dce7ed;
+  /* Keeps the layers of the map below the menus of your page. */
+  isolation: isolate;
+}
+.graph-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+button {
+  min-height: 32px;
+  margin: 0 8px 12px 0;
+}

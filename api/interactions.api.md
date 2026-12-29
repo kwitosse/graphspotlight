@@ -194,7 +194,9 @@ interface GraphDrawing {
     onChange(listener: (state: GraphDrawingState) => void): () => void;
     setTool(tool: GraphDrawingTool | null): void;
     setColor(color: string): void;
+    select(id: string | null): void;
     add(tool: 'arrow' | 'box' | 'distance' | 'ellipse'): void;
+    removeSelected(): boolean;
     cancel(): boolean;
     dispose(): void;
 }
@@ -218,7 +220,11 @@ interface GraphDrawingHost {
 // GraphDrawingOptions
 interface GraphDrawingOptions {
     readonly engine: GraphDrawingHost;
+    readonly renderer: {
+        addLayer(layer: HtmlGraphLayer): GraphLayerHandle;
+    };
     readonly annotations: GraphAnnotations;
+    readonly layer: Pick<GraphAnnotationLayer, 'getResolution'>;
     readonly history?: {
         recordChange(label: string, change: {
             redo(): boolean;
@@ -226,7 +232,9 @@ interface GraphDrawingOptions {
         }): unknown;
     };
     readonly labels?: {
+        readonly change?: string;
         readonly draw?: string;
+        readonly remove?: string;
     };
     readonly tool?: GraphDrawingTool | null;
     readonly color?: string;
@@ -237,11 +245,12 @@ interface GraphDrawingOptions {
 // GraphDrawingState
 interface GraphDrawingState {
     readonly tool: GraphDrawingTool | null;
+    readonly selectedId: string | null;
     readonly isDrawing: boolean;
 }
 
 // GraphDrawingTool
-type GraphDrawingTool = 'arrow' | 'box' | 'distance' | 'ellipse' | 'freehand' | 'polygon';
+type GraphDrawingTool = 'arrow' | 'box' | 'distance' | 'edit' | 'ellipse' | 'freehand' | 'polygon';
 
 // GraphEdgeClickEvent
 interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {

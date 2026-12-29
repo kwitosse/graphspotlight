@@ -31,6 +31,14 @@ export interface GeoSurface {
   height: number
   pixelRatio: number
 }
+/** A map behind the general `MapHost` interface. It answers for itself what it cannot do. */
+export interface BridgedHost extends MapLibreHost {
+  unsupported(): string | null
+}
+export const isBridged = (map: MapLibreHost): map is BridgedHost =>
+  'unsupported' in map
+export const versionMismatch = (map: MapLibreHost) =>
+  !isBridged(map) && map.version !== '6.19.0'
 export function surface(map: MapLibreHost, root: HTMLElement): GeoSurface {
   const win = root.ownerDocument.defaultView
   if (win && typeof win.getComputedStyle === 'function') {
@@ -51,16 +59,21 @@ export function surface(map: MapLibreHost, root: HTMLElement): GeoSurface {
     overlay = root.getBoundingClientRect(),
     width = canvas.clientWidth,
     height = canvas.clientHeight,
-    ratio = map.getPixelRatio()
+    ratio = map.getPixelRatio(),
+    bridged = isBridged(map),
+    // Other maps measure whole pixels in an element with a fractional size or a border.
+    tolerance = bridged ? 1 : 0.01,
+    [left, top] = bridged ? [canvas.clientLeft, canvas.clientTop] : [0, 0]
   if (!root.isConnected || width < 1 || height < 1)
     throw new GeoAdapterError('unsupported', 'surface-unavailable')
   if (!Number.isFinite(ratio) || ratio <= 0 || ratio > 8)
     throw new GeoAdapterError('unsupported', 'pixel-ratio')
   if (
-    Math.abs(box.width - width) > 0.01 ||
-    Math.abs(box.height - height) > 0.01 ||
-    Math.abs(box.left - overlay.left) > 0.01 ||
-    Math.abs(box.top - overlay.top) > 0.01 ||
+    (!bridged &&
+      (Math.abs(box.width - width) > 0.01 ||
+        Math.abs(box.height - height) > 0.01)) ||
+    Math.abs(box.left + left - overlay.left) > tolerance ||
+    Math.abs(box.top + top - overlay.top) > tolerance ||
     // MapLibre sizes its canvas to the rounded size of a fractional container.
     Math.abs(overlay.width - width) >= 1 ||
     Math.abs(overlay.height - height) >= 1 ||
@@ -69,8 +82,9 @@ export function surface(map: MapLibreHost, root: HTMLElement): GeoSurface {
   )
     throw new GeoAdapterError('unsupported', 'surface-alignment')
   if (
-    Math.abs(canvas.width - Math.round(width * ratio)) > 1 ||
-    Math.abs(canvas.height - Math.round(height * ratio)) > 1
+    !bridged &&
+    (Math.abs(canvas.width - Math.round(width * ratio)) > 1 ||
+      Math.abs(canvas.height - Math.round(height * ratio)) > 1)
   )
     throw new GeoAdapterError('unsupported', 'pixel-ratio-clamped')
   return { width, height, pixelRatio: ratio }
@@ -79,16 +93,21 @@ export function hostCapability(
   map: MapLibreHost,
   worldPolicy: 'single' | 'nearest' = 'single'
 ): string | null {
-  if (map.version !== '6.19.0') return 'map-version'
-  // MapLibre reports no projection when the style declares none and draws Mercator.
-  if ((map.getProjection()?.type ?? 'mercator') !== 'mercator')
-    return 'projection'
-  if (map.getBearing() !== 0) return 'bearing'
-  if (map.getPitch() !== 0) return 'pitch'
-  if (map.getRoll() !== 0) return 'roll'
-  if (map.getTerrain() != null) return 'terrain'
-  if (map.getRenderWorldCopies() !== (worldPolicy === 'nearest'))
-    return 'world-copies'
+  if (isBridged(map)) {
+    const reason = map.unsupported()
+    if (reason) return reason
+  } else {
+    if (versionMismatch(map)) return 'map-version'
+    // MapLibre reports no projection when the style declares none and draws Mercator.
+    if ((map.getProjection()?.type ?? 'mercator') !== 'mercator')
+      return 'projection'
+    if (map.getBearing() !== 0) return 'bearing'
+    if (map.getPitch() !== 0) return 'pitch'
+    if (map.getRoll() !== 0) return 'roll'
+    if (map.getTerrain() != null) return 'terrain'
+    if (map.getRenderWorldCopies() !== (worldPolicy === 'nearest'))
+      return 'world-copies'
+  }
   const center = map.getCenter(),
     zoom = map.getZoom()
   if (
