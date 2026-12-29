@@ -48,6 +48,35 @@ test('pins what a person drags and keeps it through a new layout', async ({
   expect(errors).toEqual([])
 })
 
+test('names pins that contradict the direction of the lines', async ({
+  page
+}) => {
+  await open(page, 'pins')
+  const graph = page.getByLabel('From ingredients to products', { exact: true })
+  const conflicts = page.getByLabel('Contradictions', { exact: true })
+  await expect(conflicts).toHaveText('')
+  // "Eggs" lead to the pinned "Sponge". Move them to the other side of it.
+  const nodes = graph.getByRole('listbox', { name: 'Nodes and edges' })
+  await nodes.focus()
+  const active = () =>
+    nodes.evaluate(
+      (list) =>
+        list.ownerDocument.getElementById(
+          list.getAttribute('aria-activedescendant') ?? ''
+        )?.textContent ?? ''
+    )
+  for (let step = 0; step < 9; step++) await page.keyboard.press('ArrowDown')
+  expect(await active()).toMatch(/^Eggs/)
+  for (let step = 0; step < 40; step++)
+    await page.keyboard.press('Shift+ArrowRight')
+  const message =
+    '"Sponge" is not pinned after "Eggs", although edges lead there.'
+  await page.getByRole('button', { name: 'Arrange again' }).click()
+  await expect(conflicts).toHaveText(message)
+  await page.getByRole('button', { name: 'Unpin all' }).click()
+  await expect(conflicts).toHaveText('')
+})
+
 test('makes room in a full grid, or leaves everything in place', async ({
   page
 }) => {

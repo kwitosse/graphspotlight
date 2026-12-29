@@ -69,6 +69,8 @@ export interface RankedRouteOptions {
   readonly edgeSpacing: number
   /** The nodes are no longer where Dagre put them, so its points are useless. */
   readonly moved?: boolean
+  /** No node may move to make room for lines, because some are pinned. */
+  readonly fixed?: boolean
 }
 
 /** A point by its position along the rank direction and across it. */
