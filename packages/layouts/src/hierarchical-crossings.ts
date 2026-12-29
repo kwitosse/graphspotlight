@@ -13,32 +13,37 @@ export interface Layers {
   readonly wanted: ArrayLike<number>
 }
 
-const MAX_STARTS = 11
+const MAX_STARTS = 12
 /** Passes over all ranks for one start. */
 const MAX_SWEEPS = 24
 /** Passes without a clearly better order before a start gives up. */
-const PATIENCE = 2
+const PATIENCE = 3
 /** The same for large graphs, where a better order takes more passes to form. */
 const LARGE_PATIENCE = 4
 const LARGE_SIZE = 1_000
 const CLEARLY_BETTER = 0.995
 /** After its first passes, a start that is so far behind gives up. */
 const FIRST_PASSES = 2
-const HOPELESS = 1.5
+const HOPELESS = 1.3
 const MAX_EXCHANGES = 50
 /** How many of the starts go on to the slower search. */
-const FINALISTS = 4
+const FINALISTS = 3
 const MAX_SIFTS = 10
 /** Blocks that go to a random place at a time. */
-const SHAKEN = 4
+const SHAKEN = 3
+/** How many of them have an edge that crosses another one. */
+const AIMED = 2
 /** Shakes without fewer crossings before the search ends. */
 const MAX_SHAKES = 40
 /** The same for each finalist, before the best one of them goes on. */
-const FIRST_SHAKES = 15
+const FIRST_SHAKES = 13
+/** Below this many blocks, there is time for more shakes, up to so many times. */
+const SMALL_SIZE = 120
+const MOST_SHAKES = 8
 /** Steps for shaking the best one, for each block. */
-const SHAKE_WORK = 5_500
+const SHAKE_WORK = 5_000
 /** The part of these steps that each finalist gets first. */
-const FIRST_SHARE = 0.35
+const FIRST_SHARE = 0.3
 const MAX_SHAKE_WORK = 1_800_000
 /** Edge visits for all starts. This bounds the time on any device. */
 const MAX_SWEEP_WORK = 2_000_000
@@ -800,24 +805,34 @@ function createSifting(
   }
 
   /**
-   * No single move helps any more. So a few blocks go to any place, and the
-   * others follow. What does not lead to fewer crossings is taken back.
+   * No single move helps any more. So a few blocks near a crossing go to any
+   * place there, and the others follow. What leads to more crossings is taken
+   * back.
    */
   function* shake(shakes: number, share: number): Work {
-    const limit = work + share * Math.min(MAX_SHAKE_WORK, SHAKE_WORK * size)
+    const more = Math.min(MOST_SHAKES, Math.max(1, SMALL_SIZE / size))
+    const limit =
+      work + share * Math.min(MAX_SHAKE_WORK, SHAKE_WORK * size * more)
     const kept = open.slice()
-    for (let fails = 0; fails < shakes && work < limit;) {
+    let spots = findCrossings()
+    for (
+      let fails = 0;
+      fails < shakes * more && work < limit && spots.length > 0;
+    ) {
       if (isDue()) yield
-      const near = anyOf(gaps)
+      const { crossed, near } = anyOf(spots)
       moves.length = 0
       let change = 0
       for (let count = 0; count < SHAKEN; count++)
-        change += movePast(anyOf(near), anyOf(near))
+        change += movePast(anyOf(count < AIMED ? crossed : near), anyOf(near))
       change += yield* settle()
       work += size
-      if (change < 0) {
+      fails++
+      if (change <= 0) {
         kept.set(open)
+        if (change === 0) continue
         fails = 0
+        spots = findCrossings()
         continue
       }
       while (moves.length > 0) {
@@ -826,8 +841,44 @@ function createSifting(
         moves.length -= 2
       }
       open.set(kept)
-      fails++
     }
+  }
+
+  /** The gaps with crossings, and the blocks whose edges cross there. */
+  function findCrossings(): { crossed: number[]; near: Int32Array }[] {
+    const { start, others } = down
+    const spots: { crossed: number[]; near: Int32Array }[] = []
+    gaps.forEach((near, gap) => {
+      const crossed = new Set<number>()
+      const mark = (node: number, other: number) =>
+        crossed.add(blockOf[node]).add(blockOf[other])
+      // An edge crosses another one if one that starts before it ends after it.
+      let last = -1
+      for (let slot = rankStart[gap]; slot < rankStart[gap + 1]; slot++) {
+        const node = line[slot]
+        let next = last
+        for (let link = start[node]; link < start[node + 1]; link++) {
+          const at = place[others[link]]
+          if (at < last) mark(node, others[link])
+          next = Math.max(next, at)
+        }
+        last = next
+      }
+      let first = Infinity
+      for (let slot = rankStart[gap + 1] - 1; slot >= rankStart[gap]; slot--) {
+        const node = line[slot]
+        let next = first
+        for (let link = start[node]; link < start[node + 1]; link++) {
+          const at = place[others[link]]
+          if (at > first) mark(node, others[link])
+          next = Math.min(next, at)
+        }
+        first = next
+      }
+      if (crossed.size > 0) spots.push({ crossed: [...crossed], near })
+    })
+    work += up.others.length
+    return spots
   }
 
   /**

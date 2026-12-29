@@ -329,9 +329,13 @@ export function* routeRankedEdges(
       const more = after.crossings - before.crossings
       // No line on top of another one, and no more crossings in the whole drawing.
       const isStraight = line.route.points.length < 3
+      const hits = hitsOf(points, job)
+      const hitsBefore = isStraight ? 0 : hitsOf(line.route.points, job)
       if (
         isStraight ||
-        (enters(points, job) <= enters(line.route.points, job) &&
+        hits < hitsBefore ||
+        (hits === hitsBefore &&
+          enters(points, job) <= enters(line.route.points, job) &&
           after.shared <= before.shared &&
           added + more <= 0 &&
           routeCost(route, after) < routeCost(line.route, before))
@@ -418,9 +422,27 @@ export function* routeRankedEdges(
     const route = routeOf(points)
     if (
       met.shared <= now.shared &&
-      routeCost(route, met) < routeCost(line.route, now)
+      routeCost(route, met) < routeCost(line.route, now) &&
+      hitsOf(points, job) <= hitsOf(line.route.points, job)
     )
       line.route = route
+  }
+
+  /** Other nodes that a route runs through. */
+  function hitsOf(
+    points: readonly Spot[],
+    { source, target }: RouteJob
+  ): number {
+    let hits = 0
+    for (let at = 1; at < points.length; at++)
+      hits += countBlocking(
+        bodyRanks,
+        points[at - 1],
+        points[at],
+        source,
+        target
+      )
+    return hits
   }
 
   /**
