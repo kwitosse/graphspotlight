@@ -171,7 +171,7 @@ export const app = `
   imageCache inspect inspectEdge inspectPointer labels legendStatus
   loadNeighbors loadNetwork loadedNeighbors loadedRevision mailer map
   measureReferenceLabel mode moveCamera myApi nextFilters nextState
-  nextVisibleGraph onEdgesChange onNodesChange openMenu otherFilters
+  nextVisibleGraph onEdgesChange onNodesChange openMenu otherFilters removeEdge
   outerKey overlayHost positions previousOverview refreshData
   renderBreadcrumb renderNodes replay restart resultsHost retainedPositions
   reviewSplit rules saveText screenPointFromEvent scrollPage selected

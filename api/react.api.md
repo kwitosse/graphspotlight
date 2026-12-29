@@ -283,10 +283,93 @@ interface GraphEdgeClickEvent<EdgeData = unknown> extends GraphPointerEventBase 
     readonly data: EdgeData | undefined;
 }
 
+// GraphEdgeContent
+function GraphEdgeContent<NodeData = unknown, EdgeData = unknown>({ children, view, ...options }: GraphEdgeContentProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeContentProps
+interface GraphEdgeContentProps<NodeData = unknown, EdgeData = unknown> extends GraphEdgeContentOptions<EdgeData> {
+    readonly children: (edge: GraphEdgeContentItem<EdgeData>) => React.ReactNode;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphEdgeLine
+function GraphEdgeLine<NodeData = unknown, EdgeData = unknown>({ children, view, ...options }: GraphEdgeLineProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
+// GraphEdgeLineProps
+interface GraphEdgeLineProps<NodeData = unknown, EdgeData = unknown> extends GraphEdgeLineOptions<EdgeData> {
+    readonly children: (edge: GraphEdgeLineItem<EdgeData>) => React.ReactNode;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';
     readonly nodeIds?: readonly GraphId[];
+}
+
+// GraphEventTimeline
+const GraphEventTimeline: GraphEventTimelineComponent;
+
+// GraphEventTimelineProps
+interface GraphEventTimelineProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphEventTimelineOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly view: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphEventTimelineRef
+interface GraphEventTimelineRef {
+    getRange(): readonly [
+        number,
+        number
+    ] | null;
+    setRange(range: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
+    showAll(): void;
+}
+
+// GraphEventTimelineSort
+type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
+
+// GraphEventTimelineTexts
+interface GraphEventTimelineTexts {
+    readonly timeline?: string;
+    readonly rows?: string;
+    readonly events?: string;
+    readonly count?: (events: number) => string;
+    readonly sort?: string;
+    readonly sortFirst?: string;
+    readonly sortLast?: string;
+    readonly sortName?: string;
+    readonly sortEvents?: string;
+    readonly zoomIn?: string;
+    readonly zoomOut?: string;
+    readonly showAll?: string;
+    readonly pin?: (name: string) => string;
+    readonly start?: string;
+    readonly end?: string;
+    readonly empty?: string;
 }
 
 // GraphExpand
@@ -452,7 +535,7 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryProps
 interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
@@ -872,6 +955,63 @@ interface GraphPathFinderRef {
     close(): void;
 }
 
+// GraphPatternField
+interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphPatternFinder
+const GraphPatternFinder: GraphPatternFinderComponent;
+
+// GraphPatternFinderChange
+interface GraphPatternFinderChange {
+    readonly nodeIds: readonly GraphId[] | null;
+    readonly shapeId: string | null;
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: GraphFoundPattern['status'];
+    readonly index: number | null;
+}
+
+// GraphPatternFinderProps
+interface GraphPatternFinderProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPatternFinderOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphPatternFinderRef
+interface GraphPatternFinderRef {
+    open(target?: GraphPatternFinderTarget): void;
+    close(): void;
+}
+
+// GraphPatternFinderTarget
+type GraphPatternFinderTarget = {
+    readonly edgeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+} | {
+    readonly shapeId: string;
+};
+
+// GraphPatternMatch
+interface GraphPatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphPatternShape
+interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning?: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
+}
+
 // GraphPointerEventBase
 interface GraphPointerEventBase {
     readonly label?: LabelHit;
@@ -892,7 +1032,7 @@ interface GraphPopoverProps<NodeData = unknown, EdgeData = unknown> extends Omit
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = GraphSide;
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphProps
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {
@@ -1230,17 +1370,6 @@ interface GraphTimelineRef {
     ]): void;
 }
 
-// GraphToolbar
-function GraphToolbar<NodeData = unknown, EdgeData = unknown>({ items, children, view, className, ...options }: GraphToolbarProps<NodeData, EdgeData>): React.ReactElement;
-
-// GraphToolbarProps
-interface GraphToolbarProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphToolbarOptions<NodeData, EdgeData>, 'items' | 'onError'> {
-    readonly items?: (items: readonly GraphItem<NodeData, EdgeData>[], engine: GraphEngine<NodeData, EdgeData>) => readonly GraphMenuEntry[];
-    readonly children?: (items: readonly GraphItem<NodeData, EdgeData>[]) => React.ReactNode;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-}
-
 // GraphTooltipItem
 type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTooltipEvent<N>;
 
@@ -1394,6 +1523,9 @@ type GraphChangesComponent = <NodeData = unknown, EdgeData = unknown>(props: Gra
 // GraphContextMenuComponent
 type GraphContextMenuComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphContextMenuProps<NodeData, EdgeData> & React.RefAttributes<GraphContextMenuRef>) => React.ReactElement | null;
 
+// GraphEventTimelineComponent
+type GraphEventTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphEventTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphEventTimelineRef>) => React.ReactElement | null;
+
 // GraphExpandComponent
 type GraphExpandComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphExpandProps<NodeData, EdgeData> & React.RefAttributes<GraphExpandRef>) => React.ReactElement | null;
 
@@ -1403,8 +1535,8 @@ type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: Gra
 // GraphPathFinderComponent
 type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;
 
-// GraphSide
-type GraphSide = 'bottom' | 'left' | 'right' | 'top';
+// GraphPatternFinderComponent
+type GraphPatternFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPatternFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPatternFinderRef>) => React.ReactElement | null;
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {
@@ -1415,6 +1547,12 @@ interface GraphTableColumnBase {
 
 // GraphTimelineComponent
 type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;
+
+// SearchOptions
+interface SearchOptions {
+    readonly maxMatches: number;
+    readonly signal: AbortSignal;
+}
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;

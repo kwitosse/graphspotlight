@@ -60,6 +60,7 @@ export {
   GraphNeighborhood,
   GraphNotes,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphPopover,
   GraphSearch,
   GraphGroupPicker,
@@ -92,6 +93,8 @@ export type {
   GraphNotesRef,
   GraphPathFinderProps,
   GraphPathFinderRef,
+  GraphPatternFinderProps,
+  GraphPatternFinderRef,
   GraphPopoverProps,
   GraphSearchProps,
   GraphGroupPickerProps,
@@ -99,6 +102,15 @@ export type {
   GraphTableProps,
   GraphToolbarProps
 } from './explore.js'
+export { GraphEdgeContent, GraphEdgeLine } from './edge-content.js'
+export type {
+  GraphEdgeContentProps,
+  GraphEdgeLineProps
+} from './edge-content.js'
+export type {
+  GraphEdgeContentItem,
+  GraphEdgeLineItem
+} from '@graphspotlight/engine'
 export type { SkippedEdge } from '@graphspotlight/core'
 export {
   bridgeHiddenNodes,
@@ -135,6 +147,11 @@ export type {
   GraphNotesSort,
   GraphNotesTexts,
   GraphPathFinderChange,
+  GraphPatternField,
+  GraphPatternFinderChange,
+  GraphPatternFinderTarget,
+  GraphPatternMatch,
+  GraphPatternShape,
   GraphPopoverSide,
   GraphAnalysisAnswer,
   GraphAnalysisChange,
@@ -161,6 +178,15 @@ export type {
   GraphNoteType
 } from '@graphspotlight/renderer'
 export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
+export { GraphEventTimeline } from './event-timeline.js'
+export type {
+  GraphEventTimelineProps,
+  GraphEventTimelineRef
+} from './event-timeline.js'
+export type {
+  GraphEventTimelineSort,
+  GraphEventTimelineTexts
+} from '@graphspotlight/event-timeline'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
 export type {

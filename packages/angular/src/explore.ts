@@ -33,6 +33,7 @@ import {
   attachGraphNeighborhood,
   attachGraphNotes,
   attachGraphPathFinder,
+  attachGraphPatternFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
@@ -94,6 +95,11 @@ import {
   type GraphNotesOptions,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
+  type GraphPatternFinderChange,
+  type GraphPatternFinderHandle,
+  type GraphPatternFinderOptions,
+  type GraphPatternFinderTarget,
+  type GraphPatternFinderTexts,
   type GraphPopoverOptions,
   type GraphPopoverSide,
   type GraphPopoverTexts,
@@ -140,13 +146,14 @@ type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
+type PatternOptions = GraphPatternFinderOptions<any, any>
 type TableOptions = GraphTableOptions<any, any>
 type ToolbarOptions = GraphToolbarOptions<any, any>
 type AnalysisOptions = GraphAnalysisOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-interface Handle<Options> {
+export interface Handle<Options> {
   (): void
   update(options: Options): void
 }
@@ -155,7 +162,7 @@ interface Handle<Options> {
  * Connects a control of the engine with the lifetime of a component. Call it in
  * a field or constructor.
  */
-function useControl<Options, Attached extends Handle<Options>>(
+export function useControl<Options, Attached extends Handle<Options>>(
   engine: Signal<Engine | null | undefined>,
   options: () => Options,
   attach: (engine: Engine, options: Options) => Attached
@@ -203,7 +210,7 @@ function useControl<Options, Attached extends Handle<Options>>(
 }
 
 /** Runs a listener where Angular notices what it changes. */
-function inZone(): <Result>(run: () => Result) => Result {
+export function inZone(): <Result>(run: () => Result) => Result {
   const zone = inject(NgZone)
   return (run) => zone.run(run)
 }
@@ -1669,5 +1676,91 @@ export class GraphAnalysisComponent {
   /** The question that has an answer or is being answered. */
   getQuestion(): string | null {
     return this.handle()?.getQuestion() ?? null
+  }
+}
+
+/**
+ * A button that finds all places with the same structure. People select a few
+ * nodes, choose what has to be equal, and go through the places. They can also
+ * search for shapes such as triangles. Put it inside `graphspotlight-graph`. Works
+ * with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-pattern-finder',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphPatternFinderComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** `findPatternInSlices` of `@graphspotlight/analytics`. */
+  readonly find = input.required<PatternOptions['find']>()
+  /**
+   * Shapes that people can search for, for example `createTriangleSearch()` of
+   * `@graphspotlight/analytics`.
+   */
+  readonly shapes = input<PatternOptions['shapes']>()
+  /** What can have to be equal. Defaults to the fields in your data. */
+  readonly fields = input<PatternOptions['fields']>()
+  /**
+   * IDs of the fields that have to be equal at first. Defaults to the kind of the
+   * nodes and edges.
+   */
+  readonly defaultFields = input<readonly string[]>()
+  /** Most places to find. Defaults to 1000. */
+  readonly maxMatches = input<number>()
+  /** Moves the camera to places outside of the view. */
+  readonly fitToView = input(true)
+  /**
+   * A press on a node of a place opens the closed groups around it. Otherwise it
+   * leads to the closed group.
+   */
+  readonly openGroups = input(false)
+  /** Shows the panel from the start. */
+  readonly defaultOpen = input(false)
+  /** Translate the texts. */
+  readonly labels = input<GraphPatternFinderTexts>()
+  /** What the panel shows after each change, or null without a search. */
+  readonly matchChange = output<GraphPatternFinderChange | null>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<
+    PatternOptions,
+    GraphPatternFinderHandle
+  >(
+    this.engine,
+    () => ({
+      find: this.find(),
+      shapes: this.shapes(),
+      fields: this.fields(),
+      defaultFields: this.defaultFields(),
+      maxMatches: this.maxMatches(),
+      fitToView: this.fitToView(),
+      openGroups: this.openGroups(),
+      defaultOpen: this.defaultOpen(),
+      labels: this.labels(),
+      onMatchChange: (change) => this.run(() => this.matchChange.emit(change))
+    }),
+    (engine, options) =>
+      attachGraphPatternFinder(this.element().nativeElement, engine, options)
+  )
+
+  /** Opens the panel, and searches when there is something to search for. */
+  open(target?: GraphPatternFinderTarget): void {
+    this.handle()?.open(target)
+  }
+
+  close(): void {
+    this.handle()?.close()
   }
 }

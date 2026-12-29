@@ -88,6 +88,23 @@ Each question has an ID, a text in plain words and a `run` that keeps the page r
 There are eight, from the most connections to nodes that must not fail. See
 [the guide](../../docs/guides/explore.md#ask-questions-about-the-graph).
 
+## Patterns
+
+```ts
+import { findPattern } from '@graphspotlight/analytics'
+
+const { matches, status } = findPattern(snapshot, {
+  nodes: [{ id: 'first' }, { id: 'second' }, { id: 'address' }],
+  edges: [
+    { source: 'first', target: 'address' },
+    { source: 'second', target: 'address' }
+  ]
+})
+```
+
+It finds every place in the graph that looks like the small one. Nodes and edges can have
+conditions. See [the guide](../../docs/guides/analytics.md#find-a-pattern).
+
 ## Groups and key nodes in color
 
 ```ts

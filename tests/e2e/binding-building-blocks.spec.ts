@@ -346,6 +346,26 @@ for (const framework of ['vue', 'svelte', 'angular'])
   })
 
 for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} own edges with buttons`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Services with buttons on calls"]')
+    const buttons = graph.getByRole('button', { name: /^Remove / })
+    await expect(buttons).toHaveCount(3)
+    const lines = graph.locator('svg path[stroke="#0f766e"]')
+    await expect(lines).toHaveCount(3)
+    const box = (await lines.first().boundingBox())!
+    expect(box.width + box.height).toBeGreaterThan(20)
+    await buttons.and(page.getByLabel('Remove orders to payments')).click()
+    await expect(page.getByLabel('Removed calls')).toHaveText('orders-payments')
+    await expect(buttons).toHaveCount(2)
+    await expect(graph.locator('svg path[stroke-dasharray]')).toHaveCount(2)
+    await expect(graph.getByRole('option')).not.toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} changes between two versions`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(String(error)))
@@ -425,6 +445,19 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(
       calls.getByRole('row', { selected: true }).getByRole('rowheader')
     ).toHaveText('Web')
+
+    const events = page.getByRole('group', { name: 'When it was called' })
+    const inSight = page.getByLabel('Time in sight')
+    await events.getByRole('button', { name: /^Web/ }).click()
+    await expect(
+      events.getByRole('row', { selected: true }).getByRole('rowheader')
+    ).toContainText('Web')
+    await press('Whole time or first morning')
+    await expect(inSight).toHaveText('2026-03-02 to 2026-03-02, pinned: ')
+    await events.getByRole('button', { name: 'Pin Web', exact: true }).click()
+    await expect(inSight).toHaveText(/pinned: payments,web$/)
+    await press('Whole time or first morning')
+    await expect(inSight).toHaveText(/^2026-03-02 to 2026-03-03/)
     expect(errors).toEqual([])
   })
 
@@ -465,6 +498,35 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(answer).toHaveText('None')
     await question.selectOption({ label: 'Who connects the teams?' })
     await expect(answer).toContainText('shortest routes')
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} finds more places like some nodes`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Teams to compare"]')
+    const panel = graph.getByRole('group', { name: 'Find teams', exact: true })
+    const places = page.getByLabel('Places', { exact: true })
+    await page
+      .getByRole('button', { name: 'Who also leads two people?' })
+      .click()
+    // Ada and Emil lead two, and Ben leads three.
+    await expect(panel.getByRole('status')).toHaveText(
+      '5 more places like this'
+    )
+    await expect(places).toHaveText('6 places')
+    await panel.getByRole('button', { name: 'Next place' }).click()
+    await expect(panel.getByRole('status')).toHaveText('Place 2 of 6')
+    await panel.getByRole('listitem').first().getByRole('button').click()
+    await expect(graph.getByRole('option', { selected: true })).toBeAttached()
+    await page.getByRole('button', { name: 'Close the search' }).click()
+    await expect(panel).toBeHidden()
+    await expect(places).toHaveText('None')
+    await graph.getByRole('button', { name: 'Find teams' }).click()
+    await panel.getByRole('button', { name: 'Teams', exact: true }).click()
+    await expect(places).toHaveText('3 places')
     expect(errors).toEqual([])
   })
 

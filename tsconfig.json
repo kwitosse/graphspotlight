@@ -17,6 +17,9 @@
       "path": "./packages/interactions"
     },
     {
+      "path": "./packages/event-timeline"
+    },
+    {
       "path": "./packages/react"
     },
     {

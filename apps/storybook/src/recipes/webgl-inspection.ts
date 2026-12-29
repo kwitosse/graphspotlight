@@ -26,10 +26,10 @@ export const rendererFeatureMatrix: readonly (readonly [
   path: string
 ])[] = [
   [
-    'Own node drawings and edge patterns',
+    'Own node drawings, edge patterns and ready-made edge styles',
     'Native',
     'Native',
-    'WebGL paints each different look once into a texture. Other edge drawings and moving ones need Canvas for the entire frame.'
+    'WebGL paints each different look once into a texture. Other edge drawings and moving nodes need Canvas for the entire frame.'
   ],
   [
     'Static labels',

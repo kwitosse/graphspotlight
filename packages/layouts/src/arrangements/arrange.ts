@@ -114,6 +114,8 @@ export interface Draft<N, E> {
   readonly height: Float64Array
   readonly x: Float64Array
   readonly y: Float64Array
+  /** Sizes of the names, for a layout with the `labelRoom` capability. */
+  readonly names: ReadonlyMap<number, LayoutSize>
   /** The way out of the picture as an angle, for nodes at its border. */
   readonly outward: Map<number, number>
   /** Sizes that the layout gives to nodes instead of taking theirs. */
@@ -207,6 +209,12 @@ function prepare<N, E>(
     ),
     x: new Float64Array(nodes.length),
     y: new Float64Array(nodes.length),
+    names: new Map(
+      context?.labelSizes?.flatMap(({ ownerType, ownerKey, size }) => {
+        const node = ownerType === 'node' ? byKey.get(ownerKey) : undefined
+        return node === undefined ? [] : [[node, size]]
+      })
+    ),
     outward: new Map(),
     sizes: new Map(),
     cover: (...box) => void covered.push(box),

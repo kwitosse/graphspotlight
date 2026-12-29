@@ -89,6 +89,7 @@ export {
   GraphNeighborhood,
   GraphNotes,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -107,10 +108,17 @@ export type {
   GraphAnalysisExpose,
   GraphNotesExpose,
   GraphPathFinderExpose,
+  GraphPatternFinderExpose,
   GraphSearchExpose,
   GraphStylePickerExpose,
   GraphSubmenu
 } from './explore.js'
+export { GraphEventTimeline } from './event-timeline.js'
+export type { GraphEventTimelineExpose } from './event-timeline.js'
+export type {
+  GraphEventTimelineSort,
+  GraphEventTimelineTexts
+} from '@graphspotlight/event-timeline'
 export { GraphResultList } from './result-list.js'
 export type {
   ExplorationTarget,
@@ -152,6 +160,11 @@ export type {
   GraphNotesSort,
   GraphNotesTexts,
   GraphPathFinderChange,
+  GraphPatternField,
+  GraphPatternFinderChange,
+  GraphPatternFinderTarget,
+  GraphPatternMatch,
+  GraphPatternShape,
   GraphPopoverSide,
   GraphAnalysisAnswer,
   GraphAnalysisChange,
@@ -186,7 +199,10 @@ export type {
   GraphTimeSpan
 } from '@graphspotlight/engine'
 export { GraphRow } from './node-cards.js'
+export { GraphEdgeContent, GraphEdgeLine } from './edge-content.js'
 export type {
+  GraphEdgeContentItem,
+  GraphEdgeLineItem,
   GraphNodeContent,
   GraphRowPath,
   GraphRowTarget

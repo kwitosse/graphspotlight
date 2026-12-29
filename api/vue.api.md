@@ -892,6 +892,108 @@ interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly data: E | undefined;
 }
 
+// GraphEdgeContent @experimental
+const GraphEdgeContent: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    at: {
+        type: NumberConstructor;
+    };
+    fixedSize: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    keepLabel: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    minZoom: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+    when: {
+        type: PropType<(edge: Edge) => boolean>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    at: {
+        type: NumberConstructor;
+    };
+    fixedSize: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    keepLabel: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    minZoom: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+    when: {
+        type: PropType<(edge: Edge) => boolean>;
+    };
+}>> & Readonly<{}>, {
+    fixedSize: boolean;
+    keepLabel: boolean;
+}, SlotsType<{
+    default?: {
+        edge: Edge;
+    };
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeLine @experimental
+const GraphEdgeLine: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    minZoom: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+    when: {
+        type: PropType<(edge: Edge) => boolean>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    minZoom: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+    when: {
+        type: PropType<(edge: Edge) => boolean>;
+    };
+}>> & Readonly<{}>, {}, SlotsType<{
+    default?: {
+        edge: Line;
+    };
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';
@@ -906,6 +1008,122 @@ interface GraphEngineLayoutOptions {
     readonly compactness?: number;
     readonly nodeIds?: readonly GraphId[];
     readonly animate?: GraphAnimationOptions | boolean;
+}
+
+// GraphEventTimeline @experimental
+const GraphEventTimeline: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultPinned: {
+        type: PropType<readonly GraphId[]>;
+    };
+    defaultRange: {
+        type: PropType<EventOptions["defaultRange"]>;
+    };
+    defaultSort: {
+        type: PropType<GraphEventTimelineSort>;
+    };
+    edgeTime: {
+        type: PropType<EventOptions["edgeTime"]>;
+    };
+    fadeOutside: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    formatTime: {
+        type: PropType<EventOptions["formatTime"]>;
+    };
+    groupBy: {
+        default: undefined;
+        type: PropType<EventOptions["groupBy"]>;
+    };
+    labels: {
+        type: PropType<GraphEventTimelineTexts>;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    pinnedChange: (_nodeIds: readonly GraphId[]) => true;
+    rangeChange: (_range: readonly [
+        number,
+        number
+    ]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultPinned: {
+        type: PropType<readonly GraphId[]>;
+    };
+    defaultRange: {
+        type: PropType<EventOptions["defaultRange"]>;
+    };
+    defaultSort: {
+        type: PropType<GraphEventTimelineSort>;
+    };
+    edgeTime: {
+        type: PropType<EventOptions["edgeTime"]>;
+    };
+    fadeOutside: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    formatTime: {
+        type: PropType<EventOptions["formatTime"]>;
+    };
+    groupBy: {
+        default: undefined;
+        type: PropType<EventOptions["groupBy"]>;
+    };
+    labels: {
+        type: PropType<GraphEventTimelineTexts>;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onPinnedChange?: ((_nodeIds: readonly GraphId[]) => any) | undefined;
+    onRangeChange?: ((_range: readonly [
+        number,
+        number
+    ]) => any) | undefined;
+}>, {
+    fadeOutside: boolean;
+    groupBy: ((node: import("@graphspotlight/core").GraphNode<any>) => string | null | undefined) | false | undefined;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphEventTimelineExpose @experimental
+interface GraphEventTimelineExpose {
+    getRange(): readonly [
+        number,
+        number
+    ] | null;
+    setRange(range: readonly [
+        GraphTime,
+        GraphTime
+    ]): void;
+    showAll(): void;
+}
+
+// GraphEventTimelineSort
+type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
+
+// GraphEventTimelineTexts
+interface GraphEventTimelineTexts {
+    readonly timeline?: string;
+    readonly rows?: string;
+    readonly events?: string;
+    readonly count?: (events: number) => string;
+    readonly sort?: string;
+    readonly sortFirst?: string;
+    readonly sortLast?: string;
+    readonly sortName?: string;
+    readonly sortEvents?: string;
+    readonly zoomIn?: string;
+    readonly zoomOut?: string;
+    readonly showAll?: string;
+    readonly pin?: (name: string) => string;
+    readonly start?: string;
+    readonly end?: string;
+    readonly empty?: string;
 }
 
 // GraphExpand @experimental
@@ -1406,7 +1624,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -2139,6 +2357,144 @@ interface GraphPathFinderExpose {
         readonly targetId?: GraphId | null;
     }): void;
     close(): void;
+}
+
+// GraphPatternField
+interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphStyleValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphStyleValue;
+    readonly formatValue?: (value: number | string | null) => string;
+}
+
+// GraphPatternFinder @experimental
+const GraphPatternFinder: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultFields: {
+        type: PropType<readonly string[]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    fields: {
+        type: PropType<PatternOptions["fields"]>;
+    };
+    find: {
+        required: true;
+        type: PropType<PatternOptions["find"]>;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphPatternFinderTexts>;
+    };
+    maxMatches: {
+        type: NumberConstructor;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    shapes: {
+        type: PropType<PatternOptions["shapes"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    matchChange: (_change: GraphPatternFinderChange | null) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultFields: {
+        type: PropType<readonly string[]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    fields: {
+        type: PropType<PatternOptions["fields"]>;
+    };
+    find: {
+        required: true;
+        type: PropType<PatternOptions["find"]>;
+    };
+    fitToView: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphPatternFinderTexts>;
+    };
+    maxMatches: {
+        type: NumberConstructor;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    shapes: {
+        type: PropType<PatternOptions["shapes"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onMatchChange?: ((_change: GraphPatternFinderChange | null) => any) | undefined;
+}>, {
+    defaultOpen: boolean;
+    fitToView: boolean;
+    openGroups: boolean;
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphPatternFinderChange
+interface GraphPatternFinderChange {
+    readonly nodeIds: readonly GraphId[] | null;
+    readonly shapeId: string | null;
+    readonly matches: readonly GraphPatternMatch[];
+    readonly status: GraphFoundPattern['status'];
+    readonly index: number | null;
+}
+
+// GraphPatternFinderExpose @experimental
+interface GraphPatternFinderExpose {
+    open(target?: GraphPatternFinderTarget): void;
+    close(): void;
+}
+
+// GraphPatternFinderTarget
+type GraphPatternFinderTarget = {
+    readonly edgeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+} | {
+    readonly shapeId: string;
+};
+
+// GraphPatternMatch
+interface GraphPatternMatch {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+}
+
+// GraphPatternShape
+interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly meaning?: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: SearchOptions) => GraphFoundPattern | Promise<GraphFoundPattern>;
 }
 
 // GraphPointerEventBase @experimental
@@ -2977,8 +3333,14 @@ type AnalysisOptions = GraphAnalysisOptions<any, any>;
 // ChangesOptions
 type ChangesOptions = GraphChangesOptions<any, any>;
 
+// Edge
+type Edge = GraphEdgeContentItem<any>;
+
 // Engine
 type Engine = GraphEngine<any, any>;
+
+// EventOptions
+type EventOptions = GraphEventTimelineOptions<any, any>;
 
 // ExpandOptions
 type ExpandOptions = GraphExpandOptions<any, any>;
@@ -3011,6 +3373,9 @@ type Item = GraphItem<any, any>;
 // LegendOptions
 type LegendOptions = GraphLegendOptions<any, any>;
 
+// Line
+type Line = GraphEdgeLineItem<any>;
+
 // MarkedRaw
 type MarkedRaw = ReturnType<typeof markRaw<object>>;
 
@@ -3020,11 +3385,20 @@ type MenuTarget = GraphMenuTarget<any, any>;
 // PathOptions
 type PathOptions = GraphPathFinderOptions<any>;
 
+// PatternOptions
+type PatternOptions = GraphPatternFinderOptions<any, any>;
+
 // PickerOptions
 type PickerOptions = GraphStylePickerOptions<any, any>;
 
 // Placement
 type Placement = 'static' | GraphPanelPosition;
+
+// SearchOptions
+interface SearchOptions {
+    readonly maxMatches: number;
+    readonly signal: AbortSignal;
+}
 
 // SearchOptions
 type SearchOptions = GraphSearchControlOptions<any, any>;

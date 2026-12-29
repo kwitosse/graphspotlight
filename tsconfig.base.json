@@ -31,6 +31,9 @@
       ],
       "@graphspotlight/analytics": ["packages/analytics/src/index.ts"],
       "@graphspotlight/adapter-csv": ["packages/adapter-csv/src/index.ts"],
+      "@graphspotlight/event-timeline": [
+        "packages/event-timeline/src/index.ts"
+      ],
       "@graphspotlight/layer-minimap": ["packages/layer-minimap/src/index.ts"],
       "@graphspotlight/layout-elk": ["packages/layout-elk/src/index.ts"],
       "@graphspotlight/adapter-graphml": [

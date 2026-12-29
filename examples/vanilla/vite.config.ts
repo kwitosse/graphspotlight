@@ -57,6 +57,7 @@ export default defineConfig({
       ),
       '@graphspotlight/adapter-gexf': packageEntry('adapter-gexf'),
       '@graphspotlight/adapter-graphml': packageEntry('adapter-graphml'),
+      '@graphspotlight/event-timeline': packageEntry('event-timeline'),
       '@graphspotlight/layer-minimap': packageEntry('layer-minimap'),
       '@graphspotlight/layout-elk': packageEntry('layout-elk'),
       '@graphspotlight/editing': packageEntry('editing'),

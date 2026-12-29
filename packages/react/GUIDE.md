@@ -90,10 +90,19 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `Graph`, with the list outside the component and the questions from
   `@graphspotlight/analytics`. It brings the legend, the first ten and a way to stop. Do not
   build a menu of metrics. Angular has `graphspotlight-analysis`.
+- To let people find more places like some nodes, put
+  `GraphPatternFinder find={findPatternInSlices} shapes={[createTriangleSearch()]}` inside
+  `Graph`, with the list outside the component and the functions from
+  `@graphspotlight/analytics`. For the result alone, use `findPattern(graph, pattern)`. Do
+  not write your own search for subgraphs. Angular has `graphspotlight-pattern-finder`.
 - To let people write notes on the graph, put
   `GraphNotes notes={notes} types={types} author={name}` inside `Graph`, with `notes` from
   `createGraphAnnotations()`, created once. Store `notes.capture()` in `notes.subscribe`. Do
   not make nodes for notes or build a list yourself. Angular has `graphspotlight-notes`.
+- To show when events such as payments, calls or logins happened, put
+  `GraphEventTimeline view={view}` next to `Graph` in the same way. One edge is one
+  event, with its date in `data` or from `edgeTime`. Do not build your own chart.
+  Angular has `graphspotlight-event-timeline`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put
@@ -108,10 +117,16 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
   gets its first layout, add `GraphLoading`. Angular has `graphspotlight-popover`
   and `-loading`.
-- For buttons at the selected nodes or edges, put
-  `GraphToolbar items={(items) => [{ label, icon, onSelect }]}` inside `Graph`. It takes
-  the same entries as `GraphContextMenu`. Do not position buttons yourself. Angular has
-  `graphspotlight-toolbar`.
+- For a button, badge or field on the lines, put `GraphEdgeContent` inside `Graph`,
+  with a function `(edge) => …` as child. `when={(edge) => edge.hovered || edge.selected}`
+  shows it only on the line that people look at. Do not place elements over the graph
+  yourself. Angular has `graphspotlight-edge-content` with
+  `<ng-template graphspotlightEdge let-edge>`.
+- To draw edges with your own component, put `GraphEdgeLine` inside `Graph`, with a
+  function `(edge) => <path d={edge.path} fill="none" stroke="teal" />` as child.
+  `when` limits it to some edges. HTML goes into `GraphEdgeContent` next to it. Angular
+  has `graphspotlight-edge-line` with `<ng-template graphspotlightEdgeLine let-edge>`
+  and `<svg:path [attr.d]="edge.path" />`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
@@ -154,6 +169,7 @@ Sections, to search for when the file is too long to read at once: Before you wr
 - `@graphspotlight/adapter-neo4j`: turn Neo4j and Cypher results into a graph.
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
 - `@graphspotlight/adapter-diagram`: open Mermaid flowcharts and Graphviz DOT files.
+- `@graphspotlight/event-timeline`: events over time in rows, next to the graph.
 - `@graphspotlight/layer-minimap`: an overview map.
 - `@graphspotlight/renderer-webgl`: WebGL drawing for very large graphs.
 
@@ -335,6 +351,10 @@ const styleRules: GraphStyleRules<Service, Call> = {
 
 Arrowheads grow with the line, up to 24 pixels. Return `arrow: { size: 8 }` with
 the width to keep them all the same size.
+
+For crow's feet, UML relations and arrowheads of your own, return a
+[`startMarker` or `endMarker`](https://graphspotlight.dev/docs/concepts/styling.html#choose-arrowheads), for example
+`endMarker: { shape: 'crow-zero-or-many' }`.
 
 Nodes and edges can share one `styleRules` object.
 
@@ -716,7 +736,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphNotes` lets people write notes and mark them as done. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and mark them as done. `GraphEventTimeline` shows when each edge happened. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time

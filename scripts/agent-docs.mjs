@@ -68,6 +68,7 @@ const packages = [
   ['adapter-neo4j', 'turn Neo4j and Cypher results into a graph'],
   ['adapter-csv', 'import CSV tables. Also `adapter-graphml`, `adapter-gexf`'],
   ['adapter-diagram', 'open Mermaid flowcharts and Graphviz DOT files'],
+  ['event-timeline', 'events over time in rows, next to the graph'],
   ['layer-minimap', 'an overview map'],
   ['renderer-webgl', 'WebGL drawing for very large graphs']
 ]

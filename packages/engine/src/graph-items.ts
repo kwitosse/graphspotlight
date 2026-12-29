@@ -248,7 +248,7 @@ export async function moveCamera<N, E>(
   if (status === 'completed') onViewportChange?.(engine.getViewport())
 }
 
-const matches = (query: string) =>
+export const matches = (query: string) =>
   globalThis.matchMedia?.(query).matches === true
 
 /** Rows are taller for fingers than for a mouse. */

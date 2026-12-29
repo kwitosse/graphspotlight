@@ -1,5 +1,6 @@
 import type { GraphId } from '@graphspotlight/core'
 import type { GraphImageExportOptions, RenderSnapshot } from './contract.js'
+import { OWN_LINE_STROKE } from './styles.js'
 import { screenToWorld, createViewport } from './viewport.js'
 import type { ScreenBounds } from './spatial-scene.js'
 
@@ -123,11 +124,25 @@ export function exportedLayerIds(
     .map(({ id }) => id)
 }
 
+const isOwnLine = ({ style }: RenderSnapshot['edges'][number]) =>
+  style.stroke === OWN_LINE_STROKE
+
 /** Selection is limited to current visible records; explicit hidden IDs reject. */
 export function selectImageExportSnapshot<N, E>(
-  snapshot: RenderSnapshot<N, E>,
+  live: RenderSnapshot<N, E>,
   options: ResolvedImageExportOptions
 ): RenderSnapshot<N, E> {
+  // Lines that the app draws are elements of the page, so an ordinary line
+  // takes their place.
+  const { stroke } = live.theme.edge
+  const snapshot = live.edges.some(isOwnLine)
+    ? {
+        ...live,
+        edges: live.edges.map((edge) =>
+          isOwnLine(edge) ? { ...edge, style: { ...edge.style, stroke } } : edge
+        )
+      }
+    : live
   if (options.scope !== 'selection') return snapshot
   const byNodeId = new Map(
       snapshot.nodes

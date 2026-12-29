@@ -170,6 +170,9 @@ importers:
       '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@graphspotlight/event-timeline':
+        specifier: workspace:*
+        version: link:../../packages/event-timeline
       '@graphspotlight/export-browser':
         specifier: workspace:*
         version: link:../../packages/export-browser
@@ -338,6 +341,9 @@ importers:
       '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
+      '@graphspotlight/event-timeline':
+        specifier: workspace:*
+        version: link:../event-timeline
       '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
@@ -392,6 +398,18 @@ importers:
       '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
+      '@graphspotlight/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+
+  packages/event-timeline:
+    dependencies:
+      '@graphspotlight/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphspotlight/engine':
+        specifier: workspace:*
+        version: link:../engine
       '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
@@ -490,6 +508,9 @@ importers:
       '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
+      '@graphspotlight/event-timeline':
+        specifier: workspace:*
+        version: link:../event-timeline
       '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
@@ -546,6 +567,9 @@ importers:
       '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
+      '@graphspotlight/event-timeline':
+        specifier: workspace:*
+        version: link:../event-timeline
       '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
@@ -577,6 +601,9 @@ importers:
       '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
+      '@graphspotlight/event-timeline':
+        specifier: workspace:*
+        version: link:../event-timeline
       '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions

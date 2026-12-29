@@ -1,7 +1,9 @@
 import {
   connectNodes,
   createConnectionsQuestion,
-  createConnectorsQuestion
+  createConnectorsQuestion,
+  createStarSearch,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
@@ -24,6 +26,7 @@ import {
   GraphDescription,
   GraphDetails,
   GraphExpand,
+  GraphEventTimeline,
   GraphFilter,
   GraphGroupPicker,
   GraphHiddenNote,
@@ -36,6 +39,9 @@ import {
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
+  GraphEdgeContent,
+  GraphEdgeLine,
+  GraphPatternFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -79,6 +85,8 @@ import {
   type GraphChangesProps,
   type GraphPathFinderExports,
   type GraphPathFinderProps,
+  type GraphEdgeContentProps,
+  type GraphEdgeLineProps,
   type GraphPopoverProps,
   type GraphToolbarProps,
   type GraphSearchExports,
@@ -87,10 +95,14 @@ import {
   type GraphNotesExports,
   type GraphNotesProps,
   type GraphAnalysisProps,
+  type GraphPatternFinderExports,
+  type GraphPatternFinderProps,
   type GraphSearchProps,
   type GraphProps,
   type GraphStylePickerExports,
   type GraphStylePickerProps,
+  type GraphEventTimelineExports,
+  type GraphEventTimelineProps,
   type GraphTableProps,
   type GraphTimelineExports,
   type GraphTimelineProps
@@ -103,11 +115,13 @@ export const parts = {
   GraphHistory,
   GraphChanges,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
   GraphDetails,
   GraphExpand,
+  GraphEventTimeline,
   GraphFilter,
   GraphGroupPicker,
   GraphHiddenNote,
@@ -117,6 +131,8 @@ export const parts = {
   GraphNeighborhood,
   GraphNotes,
   GraphPanel,
+  GraphEdgeContent,
+  GraphEdgeLine,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -754,6 +770,43 @@ export const inWords = (engine: GraphEngine | null): GraphDescriptionProps => ({
   position: 'static',
   text: inShort
 })
+// Two calls right after each other, and one a day later.
+const calls: Record<string, number> = {
+  'web-orders': Date.UTC(2026, 2, 2, 9),
+  'orders-payments': Date.UTC(2026, 2, 2, 9, 1),
+  'orders-data': Date.UTC(2026, 2, 3, 9)
+}
+export const callEvents = (
+  engine: GraphEngine | null,
+  onrangeChange: GraphEventTimelineProps['onrangeChange'],
+  onpinnedChange: GraphEventTimelineProps['onpinnedChange']
+): GraphEventTimelineProps => ({
+  engine,
+  onrangeChange,
+  onpinnedChange,
+  edgeTime: ({ id }) => calls[String(id)],
+  groupBy: false,
+  defaultSort: 'name',
+  defaultPinned: ['payments'],
+  class: 'events',
+  style: 'font-weight: 400',
+  labels: {
+    timeline: 'When it was called',
+    events: 'Moments',
+    showAll: 'Every call'
+  }
+})
+export const switchView = (events: GraphEventTimelineExports) => {
+  const [, end] = events.getRange() ?? [0, 0]
+  const last = Date.UTC(2026, 2, 2, 9, 30)
+  if (end > last) events.setRange([Date.UTC(2026, 2, 2, 8, 45), last])
+  else events.showAll()
+}
+export const inSight = (
+  range: readonly [number, number] | undefined,
+  pinned: readonly GraphId[]
+) =>
+  `${(range ?? []).map((time) => new Date(time).toISOString().slice(0, 10)).join(' to ')}, pinned: ${pinned.join()}`
 export const callTable = (engine: GraphEngine | null): GraphTableProps => ({
   engine,
   openGroups: true,
@@ -786,6 +839,30 @@ export const sideQuestions = (
 ): GraphAnalysisProps => ({ engine, position: 'static', questions })
 export const mostPeople = (analysis: GraphAnalysisExports) =>
   analysis.ask(analysis.getQuestion() === 'connections' ? null : 'connections')
+const shapes = [createStarSearch({ minLeaves: 2, label: 'Teams' })]
+export const comparedTeams: GraphProps = {
+  graph: team,
+  ariaLabel: 'Teams to compare'
+}
+export const teamPatterns = (report: Report): GraphPatternFinderProps => ({
+  find: findPatternInSlices,
+  shapes,
+  labels: { title: 'Find teams' },
+  onmatchChange: (change) =>
+    report(change ? `${change.matches.length} places` : 'None')
+})
+/** Next to a graph, in a panel of the app. */
+export const sidePatterns = (
+  engine: GraphEngine | null
+): GraphPatternFinderProps => ({
+  engine,
+  position: 'static',
+  find: findPatternInSlices
+})
+export const twoPeople = (finder: GraphPatternFinderExports) =>
+  finder.open({ nodeIds: ['Cleo', 'Gus', 'Hana'], edgeIds: ['Gus', 'Hana'] })
+export const closePatterns = (finder: GraphPatternFinderExports) =>
+  finder.close()
 /** The controls also work next to the graph, with its engine. */
 export const sidePath = (engine: GraphEngine | null): GraphPathFinderProps => ({
   engine,
@@ -969,6 +1046,23 @@ export const outsideToolbar = (
   nodeIds: ['payments'],
   items: () => [{ label: 'Watch', onSelect() {} }]
 })
+export const withoutCalls = (removed: readonly unknown[]): GraphProps => ({
+  ...ownedGraph,
+  graph: {
+    ...ownedGraph.graph,
+    edges: ownedGraph.graph.edges!.filter(({ id }) => !removed.includes(id))
+  },
+  ariaLabel: 'Services with buttons on calls'
+})
+/** Outside the graph, it would need the `engine` too. */
+export const callButtons = (
+  children: GraphEdgeContentProps['children'],
+  engine?: GraphEdgeContentProps['engine']
+): GraphEdgeContentProps => ({ children, engine })
+export const callLines = (
+  children: GraphEdgeLineProps['children'],
+  engine?: GraphEdgeLineProps['engine']
+): GraphEdgeLineProps => ({ children, engine })
 /** Outside the graph, it needs the engine and an element around both. */
 export const outsidePopover = (
   engine: GraphEngine | null

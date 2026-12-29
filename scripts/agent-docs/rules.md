@@ -85,10 +85,19 @@
   `Graph`, with the list outside the component and the questions from
   `@graphspotlight/analytics`. It brings the legend, the first ten and a way to stop. Do not
   build a menu of metrics. Angular has `graphspotlight-analysis`.
+- To let people find more places like some nodes, put
+  `GraphPatternFinder find={findPatternInSlices} shapes={[createTriangleSearch()]}` inside
+  `Graph`, with the list outside the component and the functions from
+  `@graphspotlight/analytics`. For the result alone, use `findPattern(graph, pattern)`. Do
+  not write your own search for subgraphs. Angular has `graphspotlight-pattern-finder`.
 - To let people write notes on the graph, put
   `GraphNotes notes={notes} types={types} author={name}` inside `Graph`, with `notes` from
   `createGraphAnnotations()`, created once. Store `notes.capture()` in `notes.subscribe`. Do
   not make nodes for notes or build a list yourself. Angular has `graphspotlight-notes`.
+- To show when events such as payments, calls or logins happened, put
+  `GraphEventTimeline view={view}` next to `Graph` in the same way. One edge is one
+  event, with its date in `data` or from `edgeTime`. Do not build your own chart.
+  Angular has `graphspotlight-event-timeline`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put
@@ -107,6 +116,16 @@
   `GraphToolbar items={(items) => [{ label, icon, onSelect }]}` inside `Graph`. It takes
   the same entries as `GraphContextMenu`. Do not position buttons yourself. Angular has
   `graphspotlight-toolbar`.
+- For a button, badge or field on the lines, put `GraphEdgeContent` inside `Graph`,
+  with a function `(edge) => …` as child. `when={(edge) => edge.hovered || edge.selected}`
+  shows it only on the line that people look at. Do not place elements over the graph
+  yourself. Angular has `graphspotlight-edge-content` with
+  `<ng-template graphspotlightEdge let-edge>`.
+- To draw edges with your own component, put `GraphEdgeLine` inside `Graph`, with a
+  function `(edge) => <path d={edge.path} fill="none" stroke="teal" />` as child.
+  `when` limits it to some edges. HTML goes into `GraphEdgeContent` next to it. Angular
+  has `graphspotlight-edge-line` with `<ng-template graphspotlightEdgeLine let-edge>`
+  and `<svg:path [attr.d]="edge.path" />`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not

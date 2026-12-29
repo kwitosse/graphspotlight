@@ -38,6 +38,7 @@ const descriptions = {
   'adapter-gexf': 'GEXF graph data import and export',
   'adapter-maplibre':
     'Geographic graph anchors and scoped MapLibre presentation',
+  'event-timeline': 'Events of a graph over time, one row per node',
   'layer-minimap': 'Interactive graph overview minimap layer',
   'layout-elk': 'Optional ELK Layered adapter for measured directed graphs',
   spatial:

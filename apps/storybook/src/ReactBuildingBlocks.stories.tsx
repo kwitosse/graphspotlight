@@ -65,6 +65,10 @@ import { RiverInWords, RiverWithCaption } from './recipes/describe-graph'
 import describeSource from './recipes/describe-graph?raw'
 import { mountTrails } from './recipes/engine-paths-and-history'
 import enginePathsSource from './recipes/engine-paths-and-history?raw'
+import { mountWorkshop } from './recipes/engine-event-timeline'
+import engineEventsSource from './recipes/engine-event-timeline?raw'
+import { TransfersByBank, TransfersOverTime } from './recipes/event-timeline'
+import eventsSource from './recipes/event-timeline?raw'
 import { DeliveriesInGerman, SuppliersWithTable } from './recipes/graph-table'
 import tableSource from './recipes/graph-table?raw'
 import { mountProject } from './recipes/engine-changes'
@@ -85,6 +89,15 @@ import {
 import analysisSource from './recipes/graph-analysis?raw'
 import { mountWaterNetwork } from './recipes/engine-analysis'
 import engineAnalysisSource from './recipes/engine-analysis?raw'
+import {
+  FindInGerman,
+  FindOnPhone,
+  MoneyShapes,
+  SharedDetails
+} from './recipes/graph-pattern'
+import patternSource from './recipes/graph-pattern?raw'
+import { mountParts } from './recipes/engine-pattern'
+import enginePatternSource from './recipes/engine-pattern?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
@@ -99,6 +112,14 @@ import { Roastery, RoasteryTour } from './recipes/graph-popover'
 import popoverSource from './recipes/graph-popover?raw'
 import { LargeNetwork, OwnIndicator, SlowLayout } from './recipes/graph-loading'
 import loadingSource from './recipes/graph-loading?raw'
+import { Arrowheads as ArrowheadDiagrams } from './recipes/arrowheads'
+import arrowheadsSource from './recipes/arrowheads?raw'
+import { RepairProcess } from './recipes/edge-content'
+import edgeContentSource from './recipes/edge-content?raw'
+import { Journeys } from './recipes/edge-line'
+import edgeLineSource from './recipes/edge-line?raw'
+import { mountPipes } from './recipes/engine-edge-content'
+import engineEdgeContentSource from './recipes/engine-edge-content?raw'
 import { mountStations } from './recipes/engine-popover'
 import enginePopoverSource from './recipes/engine-popover?raw'
 import { GroupedServices } from './recipes/graph-groups'
@@ -806,6 +827,64 @@ export const TableWithoutReact = {
   }
 }
 
+export const FindPattern = {
+  name: 'Find more places like this',
+  render: () => (
+    <Chrome>
+      <h1>Find more places like this</h1>
+      <p>
+        Ada and Ben share an address and an account. Press{' '}
+        <b>Find more like this</b> to see where else that happens, and go
+        through the places. Or select other nodes first. All customers are
+        invented.
+      </p>
+      <SharedDetails />
+      <h2>Search for a shape</h2>
+      <p>
+        Money that goes around in a ring, or a long chain of accounts. These
+        need no selection. A right click on a transfer finds others like it.
+      </p>
+      <MoneyShapes />
+      <h2>With your own fields, in German</h2>
+      <p>
+        Bank E is a closed group. A place inside it leads to the group, and a
+        press on one of its accounts opens it.
+      </p>
+      <FindInGerman />
+      <h2>On a phone, in the dark</h2>
+      <FindOnPhone />
+      <Source source={patternSource} />
+    </Chrome>
+  )
+}
+
+export const FindPatternWithoutReact = {
+  name: 'Find patterns without React',
+  render: function FindPatternWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const button = useRef<HTMLDivElement>(null)
+    const [state, setState] = useState('')
+    useEffect(() => mountParts(surface.current!, button.current!, setState), [])
+    return (
+      <Chrome>
+        <h1>Find patterns without React</h1>
+        <p>
+          Give the engine an empty element and a function that searches. The
+          text below comes from <code>findPattern</code> alone, which needs no
+          panel. Choose the leaky gaskets to see pumps that lose water.
+        </p>
+        <div ref={button} />
+        <div
+          ref={surface}
+          style={{ height: 480, border: '1px solid #cfd6df' }}
+        />
+        <output aria-label="Found">{state}</output>
+        <Source source={enginePatternSource} />
+      </Chrome>
+    )
+  }
+}
+
 export const Analysis = {
   name: 'Ask questions about the graph',
   render: () => (
@@ -879,6 +958,75 @@ export const AnalysisWithoutReact = {
         </button>{' '}
         <output aria-label="Last change">{state}</output>
         <Source source={engineAnalysisSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const EventTimeline = {
+  name: 'Show events next to the graph',
+  render: () => (
+    <Chrome>
+      <h1>Show events next to the graph</h1>
+      <p>
+        Each line is a transfer from one account to another. Many at the same
+        time are one mark with a number: double click it to zoom in. Select a
+        row or an account, and the other side follows. The transfers are
+        invented.
+      </p>
+      <TransfersOverTime />
+      <h2>In German, with rows by bank</h2>
+      <p>
+        One account is pinned to the top. The graph fades the transfers that are
+        not in sight in the timeline.
+      </p>
+      <TransfersByBank />
+      <Source source={eventsSource} />
+    </Chrome>
+  )
+}
+
+export const EventTimelineWithoutReact = {
+  name: 'An event timeline without React',
+  render: function EventTimelineWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const timeline = useRef<HTMLDivElement>(null)
+    const workshop = useRef<ReturnType<typeof mountWorkshop>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountWorkshop(
+        surface.current!,
+        timeline.current!,
+        setState
+      )
+      workshop.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>An event timeline without React</h1>
+        <p>
+          The bars show who used a machine and for how long. Give the timeline
+          an empty element. It fills the element around it.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Workshop"
+          tabIndex={0}
+          style={{ position: 'relative', height: 280 }}
+        />
+        <div style={{ height: 300, margin: '12px 0' }}>
+          <div ref={timeline} />
+        </div>
+        <button type="button" onClick={() => workshop.current?.firstTwoHours()}>
+          First two hours, or the whole day
+        </button>{' '}
+        <button type="button" onClick={() => workshop.current?.byKind()}>
+          People and machines
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineEventsSource} />
       </Chrome>
     )
   }
@@ -1067,6 +1215,88 @@ export const PopoverWithoutReact = {
         </button>{' '}
         <output aria-label="Popover state">{state}</output>
         <Source source={enginePopoverSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const EdgeContent = {
+  name: 'Put buttons and fields on edges',
+  render: () => (
+    <Chrome>
+      <h1>Put buttons and fields on edges</h1>
+      <p>
+        Choose who goes which way right on the line. Point at another line, or
+        select it, and a button inserts a step there. The process is invented.
+      </p>
+      <RepairProcess />
+      <Source source={edgeContentSource} />
+    </Chrome>
+  )
+}
+
+export const EdgeLine = {
+  name: 'Draw your own edges',
+  render: () => (
+    <Chrome>
+      <h1>Draw your own edges</h1>
+      <p>
+        Railways and ferries are SVG components of the app, and the times on
+        them are HTML buttons. The graph draws the roads. Drag a town, and
+        everything follows. The map is invented.
+      </p>
+      <Journeys />
+      <Source source={edgeLineSource} />
+    </Chrome>
+  )
+}
+
+export const Arrowheads = {
+  name: 'Choose arrowheads',
+  render: () => (
+    <Chrome>
+      <h1>Choose arrowheads</h1>
+      <p>
+        Crow's feet say how many rows of a table belong together. Hollow and
+        open shapes stand for the relations of UML. A few corners make a shape
+        of your own.
+      </p>
+      <ArrowheadDiagrams />
+      <Source source={arrowheadsSource} />
+    </Chrome>
+  )
+}
+
+export const EdgeContentWithoutReact = {
+  name: 'Own edges without React',
+  render: function EdgeContentWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const pipes = useRef<ReturnType<typeof mountPipes>>()
+    const [state, setState] = useState('5 pipes are open')
+    useEffect(() => {
+      const mounted = mountPipes(surface.current!, setState)
+      pipes.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Own edges without React</h1>
+        <p>
+          Press the button on a pipe to close or open it. The graphics card
+          draws the nodes. The pipes and the buttons are elements of the page.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Water pipes"
+          tabIndex={0}
+          style={{ position: 'relative', height: 400 }}
+        />
+        <button type="button" onClick={() => pipes.current?.showLarge()}>
+          Only the large pipes
+        </button>{' '}
+        <output aria-label="Pipes">{state}</output>
+        <Source source={engineEdgeContentSource} />
       </Chrome>
     )
   }

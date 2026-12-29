@@ -12,7 +12,9 @@ import {
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   connectNodes,
-  createConnectionsQuestion
+  createConnectionsQuestion,
+  createTriangleSearch,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
@@ -27,6 +29,7 @@ import {
   GraphLegendComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphEventTimelineComponent,
   GraphFilterComponent,
   GraphGroupPickerComponent,
   GraphHiddenNoteComponent,
@@ -40,6 +43,11 @@ import {
   GraphExpandComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
+  GraphEdgeContentComponent,
+  GraphEdgeDirective,
+  GraphEdgeLineComponent,
+  GraphEdgeLineDirective,
+  GraphPatternFinderComponent,
   GraphPopoverComponent,
   GraphRowDirective,
   GraphSearchComponent,
@@ -585,6 +593,18 @@ class Example {
     toolbar.setInput('side', 'bottom')
     toolbar.setInput('items', () => [{ label: 'Restart', onSelect() {} }])
     toolbar.setInput('labels', { back: 'Back to the buttons' })
+    // Chooses no edge, because this page has no template for them.
+    const onEdges = outlet.createComponent(GraphEdgeContentComponent)
+    onEdges.setInput('engine', engine)
+    onEdges.setInput('when', () => false)
+    onEdges.setInput('at', 0.25)
+    onEdges.setInput('fixedSize', true)
+    onEdges.setInput('keepLabel', true)
+    onEdges.setInput('minZoom', 0.5)
+    const ownLines = outlet.createComponent(GraphEdgeLineComponent)
+    ownLines.setInput('engine', engine)
+    ownLines.setInput('when', () => false)
+    ownLines.setInput('minZoom', 0.4)
 
     const finder = outlet.createComponent(GraphPathFinderComponent)
     finder.setInput('engine', engine)
@@ -660,6 +680,21 @@ class Example {
     analysis.setInput('openGroups', true)
     analysis.setInput('labels', { group: 'Ask about services' })
 
+    const patterns = outlet.createComponent(GraphPatternFinderComponent)
+    patterns.setInput('engine', engine)
+    patterns.setInput('position', 'bottom-left')
+    patterns.setInput('find', findPatternInSlices)
+    patterns.setInput('shapes', [createTriangleSearch()])
+    patterns.setInput('fields', [
+      { label: 'Name', nodeValue: ({ label }: { label?: string }) => label }
+    ])
+    patterns.setInput('defaultFields', ['Name'])
+    patterns.setInput('maxMatches', 50)
+    patterns.setInput('fitToView', false)
+    patterns.setInput('openGroups', true)
+    patterns.setInput('defaultOpen', false)
+    patterns.setInput('labels', { title: 'Find call patterns' })
+
     // An empty registry: people can add the first note.
     const pinned = outlet.createComponent(GraphNotesComponent)
     pinned.setInput('engine', engine)
@@ -679,14 +714,32 @@ class Example {
 
     const { instance: noted } = pinned
     const { instance: asked } = analysis
+    const { instance: shape } = patterns
     const { instance: way } = finder
     const { instance: rows } = table
     const { instance: callers } = expand
+    const events = outlet.createComponent(GraphEventTimelineComponent)
+    events.setInput('engine', engine)
+    events.setInput('edgeTime', () => [2020, { from: 2022, to: 2023 }])
+    events.setInput('groupBy', () => 'Services')
+    events.setInput('defaultSort', 'events')
+    events.setInput('defaultPinned', [])
+    events.setInput('defaultRange', [2020, 2021])
+    events.setInput('fadeOutside', false)
+    events.setInput('formatTime', (year: number) => `Year ${year}`)
+    events.setInput('labels', { timeline: 'Calls by year' })
+    const heard: string[] = []
+    events.instance.rangeChange.subscribe(([from]) => heard.push(`${from}`))
+    events.instance.pinnedChange.subscribe((ids) => heard.push(`${ids.length}`))
+
+    const { instance: dates } = events
     const { instance: past } = history
     const { instance: text } = words
     const { instance: wait } = loading
     const { instance: bubble } = popover
     const { instance: tools } = toolbar
+    const { instance: lines } = onEdges
+    const { instance: course } = ownLines
     const { instance: field } = search
     const { instance: list } = filter
     const { instance: panel } = details
@@ -745,6 +798,11 @@ class Example {
       this.explored.set(`Answered ${questionId ?? 'nothing'}`)
     )
     asked.ask(null)
+    shape.matchChange.subscribe((change) =>
+      this.explored.set(`${change?.matches.length ?? 0} places`)
+    )
+    shape.open()
+    shape.close()
     // Closed again at once, because this page shows only that it is there.
     way.open({ sourceId: null, targetId: null, moreIds: [] })
     // What the template of a menu would get.
@@ -772,6 +830,8 @@ class Example {
           wait.engine() === engine &&
           bubble.engine() === engine &&
           tools.engine() === engine &&
+          lines.engine() === engine &&
+          course.engine() === engine &&
           undo.engine() === engine &&
           look.engine() === engine &&
           sort.engine() === engine &&
@@ -783,7 +843,9 @@ class Example {
           callers.engine() === engine &&
           compared.engine() === engine &&
           asked.engine() === engine &&
+          shape.engine() === engine &&
           noted.engine() === engine &&
+          dates.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -826,6 +888,11 @@ class Example {
         tools.nodeIds()?.length === 0 &&
           tools.edgeIds()?.length === 0 &&
           `${tools.labels()?.back} at the ${tools.side()}, ${tools.items()?.([], engine).length} button`,
+        lines.when() &&
+          lines.fixedSize() &&
+          lines.keepLabel() &&
+          `content at ${lines.at()} of a line from zoom ${lines.minZoom()}`,
+        course.when() && `own lines from zoom ${course.minZoom()}`,
         `${way.labels()?.title} at ${way.position()}`,
         way.sourceId() === null &&
           way.targetId() === null &&
@@ -862,12 +929,24 @@ class Example {
           asked.defaultQuestion() === null &&
           asked.getQuestion() === null &&
           `${asked.labels()?.group} at ${asked.position()}, ${asked.questions().length} question, zoom ${asked.zoom()}`,
+        shape.find() === findPatternInSlices &&
+          !shape.fitToView() &&
+          shape.openGroups() &&
+          !shape.defaultOpen() &&
+          `${shape.labels()?.title} at ${shape.position()}, ${shape.shapes()?.length} shape, ${shape.fields()?.length} field, ${shape.defaultFields()?.length} chosen, ${shape.maxMatches()} places`,
         !noted.readOnly() &&
           !noted.layer() &&
           !noted.defaultOpen() &&
           noted.openGroups() &&
           noted.formatTime()?.(5) === '5' &&
-          `${noted.labels()?.title} at ${noted.position()}, ${noted.notes().capture().annotations.length} of ${noted.types()?.length} type by ${noted.author()}, ${noted.defaultState()} and ${noted.defaultSort()} first`
+          `${noted.labels()?.title} at ${noted.position()}, ${noted.notes().capture().annotations.length} of ${noted.types()?.length} type by ${noted.author()}, ${noted.defaultState()} and ${noted.defaultSort()} first`,
+        dates.edgeTime() &&
+          dates.groupBy() &&
+          dates.defaultPinned()?.length === 0 &&
+          !dates.fadeOutside() &&
+          dates.getRange() === null &&
+          heard.length === 0 &&
+          `${dates.labels()?.timeline} by ${dates.defaultSort()} from ${dates.formatTime()?.(Number(dates.defaultRange()?.[0]))}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -914,6 +993,8 @@ class Example {
       () => new GraphLoadingComponent(),
       () => new GraphToolbarComponent(),
       () => new GraphPopoverComponent(),
+      () => new GraphEdgeContentComponent(),
+      () => new GraphEdgeLineComponent(),
       () => new GraphHiddenNoteComponent(),
       () => new GraphStylePickerComponent(),
       () => new GraphGroupPickerComponent(),
@@ -924,8 +1005,12 @@ class Example {
       () => new GraphChangesComponent(),
       () => new GraphTableComponent(),
       () => new GraphAnalysisComponent(),
+      () => new GraphPatternFinderComponent(),
       () => new GraphNotesComponent(),
+      () => new GraphEventTimelineComponent(),
       () => new GraphNodeDirective(),
+      () => new GraphEdgeDirective(),
+      () => new GraphEdgeLineDirective(),
       () => new GraphRowDirective()
     ])
       try {
@@ -963,6 +1048,12 @@ class Example {
       'ɵcmp' in GraphToolbarComponent && GraphToolbarComponent.ɵcmp,
       'ɵfac' in GraphToolbarComponent && GraphToolbarComponent.ɵfac,
       'ɵcmp' in GraphPopoverComponent && GraphPopoverComponent.ɵcmp,
+      'ɵcmp' in GraphEdgeLineComponent && GraphEdgeLineComponent.ɵcmp,
+      'ɵfac' in GraphEdgeLineComponent && GraphEdgeLineComponent.ɵfac,
+      'ɵdir' in GraphEdgeLineDirective && GraphEdgeLineDirective.ɵdir,
+      'ɵfac' in GraphEdgeLineDirective && GraphEdgeLineDirective.ɵfac,
+      'ɵcmp' in GraphEdgeContentComponent && GraphEdgeContentComponent.ɵcmp,
+      'ɵfac' in GraphEdgeContentComponent && GraphEdgeContentComponent.ɵfac,
       'ɵfac' in GraphPopoverComponent && GraphPopoverComponent.ɵfac,
       'ɵcmp' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵcmp,
       'ɵfac' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵfac,
@@ -984,9 +1075,15 @@ class Example {
       'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
       'ɵcmp' in GraphAnalysisComponent && GraphAnalysisComponent.ɵcmp,
       'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
+      'ɵcmp' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵcmp,
+      'ɵfac' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵfac,
       'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,
       'ɵfac' in GraphNotesComponent && GraphNotesComponent.ɵfac,
+      'ɵcmp' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵcmp,
+      'ɵfac' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
+      'ɵdir' in GraphEdgeDirective && GraphEdgeDirective.ɵdir,
+      'ɵfac' in GraphEdgeDirective && GraphEdgeDirective.ɵfac,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,
       'ɵfac' in GraphRowDirective && GraphRowDirective.ɵfac
