@@ -23,6 +23,9 @@ workspace builds. See [project status](docs/project-status.md) and
 - When you close the groups that you opened, the automatic layout brings the overview
   back as it was. Until now, the other nodes stayed at the side. After you move a node
   yourself, nothing returns on its own.
+- In a very wide tree, the tree layout places the childless nodes of a parent below
+  each other, so that nodes and names are large enough to read. Pass
+  `leafPlacement: 'row'` to keep them next to each other.
 - Dense graphs with long names are larger in a small view. The fit no longer leaves
   room for names beside the outer nodes when that would shrink the graph by more
   than a quarter.
