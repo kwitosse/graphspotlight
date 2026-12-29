@@ -558,9 +558,37 @@ Each step finds a new place for up to 24 nodes with many crossings. All others
 keep their order and only move to make room, by at most 0.3 edge lengths on
 average. `maxMove` changes that. Using the graph starts the waiting time again.
 Without `tidyWhenIdle`, run `engine.startLayout(createTidyLayout(layout), { animate: true })`
-for a single step, for example from a button. Pinned nodes keep their place, and
-the automatic layout is not supported.
+for a single step, for example from a button. Pinned nodes keep their place.
 <a href="/storybook/?path=/story/tidy-up--quiet-moments" target="_self">Try it in Storybook</a>.
+
+The automatic layout has another problem after many changes: nodes that belong
+together can be far apart. `createTidyPartsLayout` solves it:
+
+```ts
+import { tidyWhenIdle } from '@graphspotlight/engine'
+import { createTidyPartsLayout } from '@graphspotlight/layouts'
+
+const stop = tidyWhenIdle(engine, { layout: createTidyPartsLayout() })
+```
+
+Each step takes a part of the graph that no edge connects to the rest, arranges
+it anew and puts it back in its place, turned the way it was. Small parts share a
+step. Smaller parts in the way move aside, and everything else stays. A part only
+changes when its distances or its crossings get better, and neither gets much
+worse.
+
+After 100 changes to 5,000 nodes in clusters, distances fitted the graph 2.8
+times worse than in a new picture. Tidying brought that to 1.5 times, with a
+third fewer crossings than in a new picture, in 9 to 12 steps. At 1,000 nodes it
+went from 1.5 times to the level of a new picture. These are averages of six
+series.
+
+A large part moves as a whole, by a few edge lengths. If that is too much, set
+`maxMove`, for example to 0.3: parts that would move all nodes by more than 0.3
+edge lengths on average then stay as they are. Parts with a pinned node and
+graphs with open groups stay as they are as well. When the graph uses another
+layout, pass that as the first argument.
+<a href="/storybook/?path=/story/tidy-parts--after-many-changes" target="_self">Try it in Storybook</a>.
 
 To leave all known nodes exactly where they are, use
 [`graphUpdatePolicy="preserve"`](common-tasks.md#load-more-data-without-moving-the-graph)
