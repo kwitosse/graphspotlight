@@ -149,7 +149,20 @@ export function createChangesPanel<NodeData, EdgeData>(
     try {
       if (isOther) before = readBefore()
       if (before)
-        found = compareVersions(before, { nodes, edges }, options.fields)
+        found = compareVersions(
+          before,
+          { nodes, edges },
+          options.fields
+        ).filter(
+          // What a person opened to look around is no change of the data.
+          ({ kind, after }) =>
+            kind !== 'added' ||
+            !after ||
+            !state.openNeighbors?.has(
+              after.type,
+              after.type === 'node' ? after.node.key : after.edge.key
+            )
+        )
     } catch (error) {
       before = null
       host.report(error)

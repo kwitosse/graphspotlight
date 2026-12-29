@@ -35,6 +35,10 @@ import { mountDishes } from './recipes/engine-shared-values'
 import engineSharedValuesSource from './recipes/engine-shared-values?raw'
 import { PaperMap, PaperMapInGerman } from './recipes/style-picker'
 import stylePickerSource from './recipes/style-picker?raw'
+import { CompanyInGerman, CompanyInGroups } from './recipes/group-picker'
+import groupPickerSource from './recipes/group-picker?raw'
+import { mountGarden } from './recipes/engine-group-picker'
+import engineGroupPickerSource from './recipes/engine-group-picker?raw'
 import { mountLakes } from './recipes/engine-narrow-down'
 import engineNarrowDownSource from './recipes/engine-narrow-down?raw'
 import { ExploreServices } from './recipes/graph-explore'
@@ -267,6 +271,75 @@ export const StylePicker = {
       <Source source={stylePickerSource} />
     </Chrome>
   )
+}
+
+export const GroupPicker = {
+  name: 'Group by data or selection',
+  render: () => (
+    <Chrome>
+      <h1>Group by data or selection</h1>
+      <p>
+        Choose a field, then a second one inside of it. Or hold Shift, draw a
+        frame around some people and open the menu with a right click. The
+        arrows at the top take every step back. The people are invented.
+      </p>
+      <CompanyInGroups />
+      <h2>Your own texts, next to the graph</h2>
+      <p>In German. The browser remembers what you choose.</p>
+      <CompanyInGerman />
+      <Source source={groupPickerSource} />
+    </Chrome>
+  )
+}
+
+export const GroupPickerWithoutReact = {
+  name: 'Group by data without React',
+  render: function GroupPickerWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const picker = useRef<HTMLDivElement>(null)
+    const garden = useRef<ReturnType<typeof mountGarden>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountGarden(surface.current!, picker.current!, setState)
+      garden.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Group by data without React</h1>
+        <p>
+          Give the engine an empty element. The control draws the boxes and
+          arranges the graph itself.
+        </p>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Garden"
+            tabIndex={0}
+            style={{ position: 'relative', flex: 1, minWidth: 0, height: 460 }}
+          />
+          <div>
+            <div ref={picker} />
+          </div>
+        </div>
+        <button type="button" onClick={() => garden.current?.pizza()}>
+          What a pizza needs
+        </button>{' '}
+        <button type="button" onClick={() => garden.current?.save()}>
+          Save the view
+        </button>{' '}
+        <button type="button" onClick={() => garden.current?.restore()}>
+          Back to the saved view
+        </button>{' '}
+        <button type="button" onClick={() => garden.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineGroupPickerSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const NarrowDownWithoutReact = {

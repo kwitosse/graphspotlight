@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { hidePeople, openMenu, people, showPeople, teamGraph, changedGraph, lastYear, nextChange, previousChange, sideChanges, sinceLastYear, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { hidePeople, openMenu, people, showPeople, teamGraph, changedGraph, lastYear, nextChange, previousChange, sideChanges, sinceLastYear, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, groupMenu, hallGraph, hallPicker, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphExpand, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphChanges, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphChanges, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -43,6 +43,8 @@
   let expand = $state<ReturnType<typeof GraphExpand>>()
   let opened = $state('None')
   let teamEngine = $state.raw<GraphEngine | null>(null)
+  let grouped = $state('None')
+  let hall = $state<ReturnType<typeof GraphGroupPicker>>()
   let picker = $state<ReturnType<typeof GraphStylePicker>>()
 </script>
 
@@ -127,6 +129,7 @@
 <GraphFilter {...sideFilter(inspected)} />
 <GraphGrid {...sideGrid(inspected)} />
 <GraphStylePicker {...sidePicker(inspected)} />
+<GraphGroupPicker {...sideGroups(inspected)} />
 <GraphHiddenNote {...sideNote(inspected)} />
 <div class="graph">
   <Graph {...ownedGraph} ariaLabel="Inspected services" onready={(ready) => (inspected = ready)} />
@@ -151,6 +154,16 @@
 <button type="button" onclick={() => loadFilter && toggleBusy(loadFilter)}>Busy machines only</button>
 <button type="button" onclick={() => picker && toggleColor(picker)}>Color by hall or load</button>
 <output aria-label="Last change">{change}</output>
+
+<h2>Group by data</h2>
+<div class="graph">
+  <Graph {...hallGraph}>
+    <GraphGroupPicker bind:this={hall} {...hallPicker((text) => (grouped = text))} />
+    <GraphContextMenu {...groupMenu} />
+  </Graph>
+</div>
+<button type="button" onclick={() => hall && toggleHall(hall)}>Group by hall or load</button>
+<output aria-label="Grouped by">{grouped}</output>
 
 <h2>Show a popover at a node</h2>
 {#snippet owner(item: GraphItem)}{advice(item)}{/snippet}

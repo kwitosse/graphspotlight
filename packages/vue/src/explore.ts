@@ -16,6 +16,7 @@ import {
   attachGraphExpand,
   attachGraphFilter,
   attachGraphGrid,
+  attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -46,6 +47,10 @@ import {
   type GraphFilterRanges,
   type GraphFilterTexts,
   type GraphGridOptions,
+  type GraphGroupingChoice,
+  type GraphGroupPickerHandle,
+  type GraphGroupPickerOptions,
+  type GraphGroupPickerTexts,
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
@@ -79,6 +84,7 @@ import {
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
+import { NO_GROUPING } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
 
 import { GraphPanel, type GraphPanelPosition } from './controls.js'
@@ -91,6 +97,7 @@ type Item = GraphItem<any, any>
 type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
 type PickerOptions = GraphStylePickerOptions<any, any>
+type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
@@ -405,6 +412,65 @@ export const GraphStylePicker = /* @__PURE__ */ defineComponent({
         props.view,
         'display:flex;max-height:calc(100% - 24px)'
       )
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphGroupPickerExpose {
+  getGrouping(): GraphGroupingChoice
+  setGrouping(grouping: Partial<GraphGroupingChoice>): void
+}
+
+/**
+ * A menu with which people group the nodes by a field of your data, and by a
+ * second one inside of the first. `None` brings the graph back as it was. Add
+ * `getGroupMenuItems` to a `GraphContextMenu` for groups from a selection. Put
+ * it in the slot of `Graph`. Needs the Canvas renderer.
+ *
+ * @experimental
+ */
+export const GraphGroupPicker = /* @__PURE__ */ defineComponent({
+  name: 'GraphGroupPicker',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /** What people can group by. Keep the list outside the template. */
+    fields: {
+      type: Array as unknown as PropType<GroupOptions['fields']>,
+      required: true
+    },
+    /** What is grouped at first, or a choice that you stored. */
+    defaultGrouping: { type: Object as PropType<Partial<GraphGroupingChoice>> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphGroupPickerTexts> }
+  },
+  emits: {
+    /** The groups changed, for example to store them. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    groupingChange: (_grouping: GraphGroupingChoice) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<GroupOptions, GraphGroupPickerHandle>(
+      props,
+      () => ({
+        fields: props.fields,
+        defaultGrouping: props.defaultGrouping,
+        labels: props.labels,
+        onGroupingChange: (grouping) => emit('groupingChange', grouping)
+      }),
+      (engine, options, element) =>
+        attachGraphGroupPicker(element, engine, options)
+    )
+    expose({
+      getGrouping: () => current()?.getGrouping() ?? NO_GROUPING,
+      setGrouping: (grouping) => current()?.setGrouping(grouping)
+    } satisfies GraphGroupPickerExpose)
+    return () => placed(host, props.position, props.view)
   }
 })
 

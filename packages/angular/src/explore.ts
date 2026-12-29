@@ -20,6 +20,7 @@ import {
   attachGraphExpand,
   attachGraphFilter,
   attachGraphGrid,
+  attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -51,6 +52,10 @@ import {
   type GraphFilterTexts,
   type GraphGridHandle,
   type GraphGridOptions,
+  type GraphGroupingChoice,
+  type GraphGroupPickerHandle,
+  type GraphGroupPickerOptions,
+  type GraphGroupPickerTexts,
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
@@ -87,6 +92,7 @@ import {
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
+import { NO_GROUPING } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
 
 import { graphHosts, injectGraphEngine } from './host.js'
@@ -98,6 +104,7 @@ type Engine = GraphEngine<any, any>
 type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
 type PickerOptions = GraphStylePickerOptions<any, any>
+type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
@@ -403,6 +410,72 @@ export class GraphStylePickerComponent {
 
   setChoice(choice: Partial<GraphStyleChoice>): void {
     this.handle()?.setChoice(choice)
+  }
+}
+
+/**
+ * A menu with which people group the nodes by a field of your data, and by a
+ * second one inside of the first. `None` brings the graph back as it was. Add
+ * `getGroupMenuItems` to the entries of a context menu for groups from a
+ * selection. Put it inside `graphspotlight-graph`. Needs the Canvas renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-group-picker',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [
+    PANEL_STYLES,
+    `
+      :host {
+        display: block;
+      }
+      :host([data-position='static']) {
+        position: static;
+      }
+    `
+  ],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphGroupPickerComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** What people can group by. Keep the list in a field of your class. */
+  readonly fields = input.required<GroupOptions['fields']>()
+  /** What is grouped at first, or a choice that you stored. */
+  readonly defaultGrouping = input<Partial<GraphGroupingChoice>>()
+  /** Translate the texts. */
+  readonly labels = input<GraphGroupPickerTexts>()
+  /** The groups changed, for example to store them. */
+  readonly groupingChange = output<GraphGroupingChoice>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<GroupOptions, GraphGroupPickerHandle>(
+    this.engine,
+    () => ({
+      fields: this.fields(),
+      defaultGrouping: this.defaultGrouping(),
+      labels: this.labels(),
+      onGroupingChange: (grouping) =>
+        this.run(() => this.groupingChange.emit(grouping))
+    }),
+    (engine, options) =>
+      attachGraphGroupPicker(this.element().nativeElement, engine, options)
+  )
+
+  getGrouping(): GraphGroupingChoice {
+    return this.handle()?.getGrouping() ?? NO_GROUPING
+  }
+
+  setGrouping(grouping: Partial<GraphGroupingChoice>): void {
+    this.handle()?.setGrouping(grouping)
   }
 }
 

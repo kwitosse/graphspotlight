@@ -53,6 +53,7 @@ import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type { OpenNeighbors } from './loaded-neighbors.js'
 import type { KnownPart } from './view-parts.js'
+import type { GraphGroupingControl, GroupPick } from './graph-grouping.js'
 import type {
   CustomGraphLayout,
   LayoutEdgeRoute,
@@ -245,6 +246,10 @@ export class EngineState<NodeData, EdgeData> {
   readonly viewParts = new Map<string, KnownPart>()
   /** Adds the neighbors that people opened to a new graph of the app. */
   openNeighbors: OpenNeighbors<NodeData, EdgeData> | null = null
+  /** Lets the owner of the groups show those that a person chose, or its own. */
+  pickGroups: ((pick: GroupPick | null) => void) | null = null
+  /** The groups that a person chose. Set once something offers the choice. */
+  grouping: GraphGroupingControl<NodeData, EdgeData> | null = null
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** What stays clear while everything else fades, unless items are highlighted. */

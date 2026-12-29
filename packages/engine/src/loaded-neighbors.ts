@@ -54,7 +54,7 @@ export interface Opened<N, E> {
 /** What the engine needs to know of them. */
 export type OpenNeighbors<N, E> = Pick<
   LoadedNeighbors<N, E>,
-  'merge' | 'getNodes'
+  'merge' | 'getNodes' | 'has'
 >
 
 interface Collected<N, E> {
@@ -141,6 +141,11 @@ export class LoadedNeighbors<N, E> {
     return [...this.nodes].flatMap(
       (key) => this.engine.store.getNode(key) ?? []
     )
+  }
+
+  /** Whether an item is in the graph only because of what is open. */
+  has(type: 'node' | 'edge', key: string): boolean {
+    return (type === 'node' ? this.nodes : this.edges).has(key)
   }
 
   /** How many neighbors are not in the graph. NaN: some, but nobody knows. */
@@ -316,7 +321,11 @@ export class LoadedNeighbors<N, E> {
       return new Map()
     const memory = createGraphPositionMemory()
     memory.capture(source, engine.getNodeSizes())
-    const { grouping } = engine.getViewConfiguration()
+    const groups =
+      // A person chose what groups the nodes, so the new ones have groups too.
+      engine['state'].grouping?.forGraph({
+        nodes: [...source.nodes, ...newNodes] as readonly RawNode<N>[]
+      }) ?? engine.getViewConfiguration().grouping
     const { nodes } = memory.prepare<unknown, unknown>(
       {
         nodes: [
@@ -337,9 +346,9 @@ export class LoadedNeighbors<N, E> {
         )
       },
       {
-        groups: grouping,
-        view: engine.viewSnapshot(),
         ...roomOptions(engine, { nodes: [] }, makeRoom),
+        groups,
+        view: engine.viewSnapshot(),
         otherNodes: undefined
       }
     )

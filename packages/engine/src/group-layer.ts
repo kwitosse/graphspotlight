@@ -133,6 +133,20 @@ export function groupBoxAt<N, E>(
   return found?.group
 }
 
+/** The drawn box of an open group. */
+export function groupBoxOf<N, E>(
+  engine: GraphEngine<N, E>,
+  groupId: string
+): GroupRectangle | undefined {
+  const { padding, nestedPadding } = engine['state'].groupBoxPadding
+  return groupRectangles(
+    engine.viewSnapshot().groups ?? [],
+    { snapshot: createRenderSnapshot(engine['state']) },
+    padding,
+    nestedPadding
+  ).find(({ group }) => group.id === groupId)
+}
+
 /** The innermost open group at a point on the surface. */
 export function pickGroupBox<N, E>(
   engine: GraphEngine<N, E>,

@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
+  attachGraphChanges,
   attachGraphExpand,
+  attachGraphGroupPicker,
   attachGraphHistory,
   createGraphEngine,
   createGraphPositionMemory,
@@ -127,6 +129,75 @@ describe('opening neighbors', () => {
     expect(edgeIds(engine)).toEqual(['ada-ben'])
     expect(expand.getOpened()).toEqual([])
     expect(onOpenedChange).toHaveBeenLastCalledWith([])
+  })
+
+  it('does not take opened neighbors for new data', async () => {
+    const onChangesChange = vi.fn()
+    const { engine, expand } = show({ load: () => people('ada', 1, 3) })
+    const element = document.createElement('div')
+    host.append(element)
+    attachGraphChanges(element, engine, {
+      before: { nodes: [start.nodes[0]!] },
+      onChangesChange
+    })
+    expand.open('ada')
+    await settle()
+    engine.render()
+    expect(ids(engine)).toHaveLength(5)
+    // The code of the comparison loads first.
+    await vi.waitFor(() => expect(onChangesChange).toHaveBeenCalled())
+    engine.render()
+    expect(onChangesChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        addedNodeIds: ['ben'],
+        addedEdgeIds: ['ada-ben']
+      })
+    )
+  })
+
+  it('puts new nodes into the groups that a person chose', async () => {
+    const team = (data: string) => ({ data: { team: data } })
+    const { engine, expand } = show(
+      {
+        load: () => ({
+          nodes: people('ada', 1, 3).nodes.map((node) => ({
+            ...node,
+            ...team('A')
+          }))
+        })
+      },
+      {
+        nodes: [
+          { ...start.nodes[0]!, ...team('A') },
+          { ...start.nodes[1]!, ...team('B') }
+        ]
+      }
+    )
+    const element = document.createElement('div')
+    host.append(element)
+    attachGraphGroupPicker(element, engine, {
+      fields: [
+        {
+          label: 'team',
+          nodeValue: ({ data }) => (data as { team: string }).team
+        }
+      ],
+      defaultGrouping: { groupBy: ['team'] }
+    })
+    engine.render()
+    expand.open('ada')
+    // The groups can start a layout, and the neighbors wait for its end.
+    await vi.waitFor(
+      () => {
+        engine.render()
+        expect(ids(engine)).toHaveLength(5)
+      },
+      { timeout: 4000 }
+    )
+    const { grouping } = engine.getViewConfiguration()
+    expect(
+      grouping!.groups.map(({ nodeIds }) => nodeIds!.length).sort()
+    ).toEqual([1, 4])
   })
 
   it('starts from a single node without a position', async () => {

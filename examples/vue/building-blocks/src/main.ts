@@ -13,6 +13,7 @@ import { createTreeLayout } from '@graphspotlight/layouts'
 import { createDoubleEdgeVisual } from '@graphspotlight/renderer'
 import {
   getExpandMenuItems,
+  getGroupMenuItems,
   getHideMenuItems,
   Graph,
   GraphContextMenu,
@@ -24,6 +25,7 @@ import {
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
+  GraphGroupPicker,
   GraphLoading,
   GraphNeighborhood,
   GraphGrid,
@@ -42,6 +44,9 @@ import {
   type GraphExpose,
   type GraphFilterExpose,
   type GraphFilterRanges,
+  type GraphGroupField,
+  type GraphGroupingChoice,
+  type GraphGroupPickerExpose,
   type GraphHiddenItems,
   type GraphHistoryExpose,
   type GraphHistoryState,
@@ -594,6 +599,61 @@ const MachineGraph = defineComponent(() => {
 const hideMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
   getHideMenuItems(engine, target)
 
+const hallFields: GraphGroupField<Machine>[] = [
+  { label: 'Hall', nodeValue: ({ data }) => data?.hall },
+  {
+    id: 'load',
+    label: 'Load',
+    nodeValue: ({ data }) => ((data?.load ?? 0) < 50 ? 'low' : 'high'),
+    formatValue: (value) => `Load ${value}`
+  }
+]
+const groupMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+  getGroupMenuItems(engine, target)
+
+const HallGraph = defineComponent(() => {
+  const grouped = shallowRef('None')
+  const picker = shallowRef<GraphGroupPickerExpose | null>(null)
+  return () => [
+    h('h2', 'Group by data'),
+    h(
+      Graph,
+      {
+        graph: machines,
+        ariaLabel: 'Halls',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphGroupPicker, {
+          ref: picker,
+          position: 'top-left',
+          fields: hallFields,
+          defaultGrouping: { groupBy: ['Hall'] },
+          labels: { group: 'Halls and load' },
+          onGroupingChange: ({ groupBy }: GraphGroupingChoice) =>
+            (grouped.value = groupBy.join(', ') || 'None')
+        }),
+        h(GraphContextMenu, { items: groupMenu })
+      ]
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          const [first] = picker.value?.getGrouping().groupBy ?? []
+          picker.value?.setGrouping({
+            groupBy: first === 'load' ? ['Hall'] : ['load']
+          })
+        }
+      },
+      'Group by hall or load'
+    ),
+    h('output', { 'aria-label': 'Grouped by' }, grouped.value)
+  ]
+})
+
 const PopoverGraph = defineComponent(() => {
   const shown = shallowRef('None')
   const tour = shallowRef<string | null>(null)
@@ -974,6 +1034,7 @@ createApp(() => [
   h(PeriodGraph),
   h(ExploreGraph),
   h(MachineGraph),
+  h(HallGraph),
   h(PopoverGraph),
   h(PathGraph),
   h(ChangesGraph),

@@ -9,6 +9,7 @@ import { connectNodes } from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   getExpandMenuItems,
+  getGroupMenuItems,
   getHideMenuItems,
   GraphComponent,
   GraphContextMenuComponent,
@@ -18,6 +19,7 @@ import {
   GraphDetailsComponent,
   GraphExpandComponent,
   GraphFilterComponent,
+  GraphGroupPickerComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
@@ -35,6 +37,8 @@ import {
   injectGraphEngine,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
+  type GraphGroupField,
+  type GraphGroupingChoice,
   type GraphHiddenItems,
   type GraphHistoryState,
   type GraphLegendItem,
@@ -306,6 +310,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphDetailsComponent,
     GraphExpandComponent,
     GraphFilterComponent,
+    GraphGroupPickerComponent,
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
     GraphLoadingComponent,
@@ -499,6 +504,25 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
       Color by hall or load
     </button>
     <output aria-label="Last change">{{ change() }}</output>
+
+    <h2>Group by data</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="machines" ariaLabel="Halls">
+        <graphspotlight-group-picker
+          #hall
+          position="top-left"
+          [fields]="hallFields"
+          [defaultGrouping]="{ groupBy: ['Hall'] }"
+          [labels]="{ group: 'Halls and load' }"
+          (groupingChange)="reportGroups($event)"
+        />
+        <graphspotlight-context-menu [items]="groupMenu" />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="toggleHall(hall)">
+      Group by hall or load
+    </button>
+    <output aria-label="Grouped by">{{ grouped() }}</output>
 
     <h2>Show a popover at a node</h2>
     <div class="graph">
@@ -758,6 +782,27 @@ class Example {
   toggleColor(picker: GraphStylePickerComponent): void {
     const isLoad = picker.getChoice().colorBy === 'Load'
     picker.setChoice({ colorBy: isLoad ? 'Hall' : 'Load' })
+  }
+
+  readonly hallFields: GraphGroupField<Machine>[] = [
+    { label: 'Hall', nodeValue: ({ data }) => data?.hall },
+    {
+      id: 'load',
+      label: 'Load',
+      nodeValue: ({ data }) => ((data?.load ?? 0) < 50 ? 'low' : 'high'),
+      formatValue: (value) => `Load ${value}`
+    }
+  ]
+  readonly grouped = signal('None')
+  readonly groupMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+    getGroupMenuItems(engine, target)
+
+  reportGroups({ groupBy }: GraphGroupingChoice): void {
+    this.grouped.set(groupBy.join(', ') || 'None')
+  }
+  toggleHall(picker: GraphGroupPickerComponent): void {
+    const [first] = picker.getGrouping().groupBy
+    picker.setGrouping({ groupBy: first === 'load' ? ['Hall'] : ['load'] })
   }
 
   readonly owned = owned

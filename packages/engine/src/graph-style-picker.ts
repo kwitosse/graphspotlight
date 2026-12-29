@@ -14,8 +14,7 @@ import {
   create,
   keepAttributes,
   paintPanel,
-  PANEL_STYLE,
-  rowHeight
+  PANEL_STYLE
 } from './graph-items.js'
 import {
   attachLegend,
@@ -23,6 +22,7 @@ import {
   type GraphLegendOptions,
   type GraphLegendScale
 } from './graph-legend.js'
+import { createMenuRow, fieldId } from './menu-row.js'
 import { createTimeFormat } from './timeline-times.js'
 import { extentOf, toNumber } from './value-range.js'
 
@@ -137,8 +137,6 @@ const GRADIENTS = {
   light: ['#5595ab', '#00264d'],
   dark: ['#3f7688', '#d2fbff']
 } as const
-const fieldId = (field: { id?: string; label: string }) =>
-  field.id ?? field.label
 
 /**
  * Turns an element into two menus with which people choose what the colors and
@@ -166,18 +164,10 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
   let assigned = new Map<string, string>()
 
   const createPart = (choose: (id: string | null) => void) => {
-    const row = create(document, 'label')
-    const name = create(document, 'span', 'flex:none;min-width:40px;')
-    const menu = create(document, 'select')
-    row.append(name, menu)
     const legend = create(document, 'div')
-    menu.addEventListener('change', () => choose(menu.value || null))
     return {
-      row,
-      name,
-      menu,
+      ...createMenuRow(document, choose),
       legend,
-      offered: '',
       shown: '',
       handle: null as GraphLegendHandle<NodeData, EdgeData> | null
     }
@@ -456,27 +446,7 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
   }
 
   function fillMenu(part: Part, fields: readonly Field[], id: string | null) {
-    const none = options.labels?.none ?? 'None'
-    const offered = JSON.stringify([
-      none,
-      fields.map((field) => [fieldId(field), field.label])
-    ])
-    // New entries would close a menu that is open.
-    if (part.offered !== offered) {
-      part.offered = offered
-      part.menu.replaceChildren(
-        ...[
-          ['', none] as const,
-          ...fields.map((field) => [fieldId(field), field.label] as const)
-        ].map(([value, text]) => {
-          const entry = create(document, 'option', '', text)
-          entry.value = value
-          return entry
-        })
-      )
-    }
-    const isOffered = fields.some((field) => fieldId(field) === id)
-    part.menu.value = isOffered ? id! : ''
+    part.fill(options.labels?.none ?? 'None', fields, id)
     part.row.style.display = fields.length > 0 ? 'flex' : 'none'
   }
 
@@ -489,12 +459,7 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
     paintPanel(element, theme)
     element.setAttribute('role', 'group')
     element.setAttribute('aria-label', labels.group ?? 'Appearance')
-    const height = rowHeight()
-    for (const part of [color, size]) {
-      const { display } = part.row.style
-      part.row.style.cssText = `display:${display};align-items:center;gap:8px;padding:2px 4px;font-weight:600;`
-      part.menu.style.cssText = `flex:1;min-width:0;height:${height - 2}px;box-sizing:border-box;margin:0;padding:0 4px;border:1px solid ${theme.edge.stroke};border-radius:4px;background:${theme.backgroundColor};color:inherit;font:inherit;font-weight:400;font-size:${height > 40 ? 16 : 13}px;cursor:pointer;`
-    }
+    for (const part of [color, size]) part.paint(theme)
     color.name.textContent = labels.color ?? 'Color'
     size.name.textContent = labels.size ?? 'Size'
   }

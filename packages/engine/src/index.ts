@@ -200,6 +200,21 @@ export type {
   GraphStylePickerTexts,
   GraphStyleValue
 } from './graph-style-picker.js'
+export {
+  attachGraphGroupPicker,
+  getGroupMenuItems
+} from './graph-group-picker.js'
+export type {
+  GraphGroupMenuTexts,
+  GraphGroupPickerHandle,
+  GraphGroupPickerOptions,
+  GraphGroupPickerTexts
+} from './graph-group-picker.js'
+export type {
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphOwnGroup
+} from './graph-grouping.js'
 export { attachGraphHiddenNote, getHideMenuItems } from './graph-hidden-note.js'
 export type {
   GraphHiddenNoteHandle,

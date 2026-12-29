@@ -21,6 +21,7 @@ import {
   GraphDescriptionComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphGroupPickerComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
@@ -552,6 +553,14 @@ class Example {
     picker.setInput('colors', ['#1d4ed8', '#b45309'])
     picker.setInput('gradient', ['#93c5fd', '#1e3a8a'])
     picker.setInput('labels', { color: 'Color services' })
+    const groups = outlet.createComponent(GraphGroupPickerComponent)
+    groups.setInput('engine', engine)
+    groups.setInput('position', 'static')
+    groups.setInput('fields', [
+      { label: 'Name', nodeValue: ({ id }: { id: string }) => id }
+    ])
+    groups.setInput('defaultGrouping', { groupBy: [] })
+    groups.setInput('labels', { groupBy: 'Group services' })
     // Closed, because neither names an item.
     const popover = outlet.createComponent(GraphPopoverComponent)
     popover.setInput('engine', engine)
@@ -640,6 +649,7 @@ class Example {
     const { instance: undo } = note
     const { instance: paper } = grid
     const { instance: look } = picker
+    const { instance: sort } = groups
     field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
     list.hiddenChange.subscribe((hidden) =>
       this.explored.set(`Hidden: ${JSON.stringify(hidden)}`)
@@ -659,6 +669,9 @@ class Example {
     )
     look.choiceChange.subscribe(({ colorBy }) =>
       this.explored.set(`Colors show ${colorBy}`)
+    )
+    sort.groupingChange.subscribe(({ groupBy }) =>
+      this.explored.set(`Grouped by ${groupBy.join(', ')}`)
     )
     way.pathChange.subscribe(({ path }) =>
       this.explored.set(`Path with ${path?.nodeIds.length ?? 0} nodes`)
@@ -695,6 +708,7 @@ class Example {
           bubble.engine() === engine &&
           undo.engine() === engine &&
           look.engine() === engine &&
+          sort.engine() === engine &&
           way.engine() === engine &&
           past.engine() === engine &&
           text.engine() === engine &&
@@ -719,6 +733,8 @@ class Example {
           look.defaultSizeBy() === null &&
           look.connections() &&
           `${look.fields().length} field, ${look.colors()?.length} colors, from ${look.gradient()?.[0]}`,
+        sort.defaultGrouping()?.groupBy?.length === 0 &&
+          `${sort.labels()?.groupBy} at ${sort.position()}, ${sort.fields().length} field`,
         `${panel.labels()?.connections} at ${panel.position()}`,
         panel.fields() && panel.connections() && 'fields and neighbors',
         field.openGroups() && panel.openGroups() && 'opens groups',
@@ -814,6 +830,7 @@ class Example {
       () => new GraphPopoverComponent(),
       () => new GraphHiddenNoteComponent(),
       () => new GraphStylePickerComponent(),
+      () => new GraphGroupPickerComponent(),
       () => new GraphPathFinderComponent(),
       () => new GraphExpandComponent(),
       () => new GraphHistoryComponent(),
@@ -861,6 +878,8 @@ class Example {
       'ɵfac' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵfac,
       'ɵcmp' in GraphStylePickerComponent && GraphStylePickerComponent.ɵcmp,
       'ɵfac' in GraphStylePickerComponent && GraphStylePickerComponent.ɵfac,
+      'ɵcmp' in GraphGroupPickerComponent && GraphGroupPickerComponent.ɵcmp,
+      'ɵfac' in GraphGroupPickerComponent && GraphGroupPickerComponent.ɵfac,
       'ɵcmp' in GraphPathFinderComponent && GraphPathFinderComponent.ɵcmp,
       'ɵfac' in GraphPathFinderComponent && GraphPathFinderComponent.ɵfac,
       'ɵcmp' in GraphExpandComponent && GraphExpandComponent.ɵcmp,

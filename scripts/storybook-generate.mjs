@@ -757,6 +757,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'group-picker.tsx',
+    'group-picker',
+    'Group by data or selection',
+    'Let people group nodes by a field or by what they selected, name groups and take them apart.',
+    'GraphGroupPicker getGroupMenuItems React group by field property attribute nested groups group selection ungroup rename combo cluster open all close all undo'
+  ],
+  [
+    'engine-group-picker.ts',
+    'group-picker-without-react',
+    'Group by data without React',
+    'Attach the group menu to an engine.',
+    'attachGraphGroupPicker getGroupMenuItems vanilla JavaScript without framework group by field selection ungroup saved view'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'group-picker.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'graph-table.tsx',
     'table',
     'Show a table next to the graph',

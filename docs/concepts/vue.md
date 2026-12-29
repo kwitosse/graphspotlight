@@ -334,6 +334,10 @@ script:
   entries of `getHideMenuItems` to the context menu.
 - `<GraphStylePicker :fields="fields" />` lets people choose what colors and sizes
   show. `@choice-change` reports it.
+- `<GraphGroupPicker :fields="fields" />` lets people group nodes by a field.
+  `@grouping-change` reports it, and a template ref gives `getGrouping()` and
+  `setGrouping()`. Add the entries of `getGroupMenuItems` to the context menu for groups
+  from a selection.
 - `<GraphNeighborhood :node-id="nodeId" :steps="2" direction="out" />` shows only
   what is within two steps of a node. `null` shows the whole graph again.
 - `<GraphExpand :load="load" />` loads the neighbors of a node when someone opens it.

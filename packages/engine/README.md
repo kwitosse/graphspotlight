@@ -534,6 +534,7 @@ See [the timeline guide](../../docs/guides/timeline.md).
 into a search field, a filter and a panel for the selected item.
 `attachGraphContextMenu` opens your entries on a right click or a long press.
 `attachGraphStylePicker` adds menus for what colors and sizes show.
+`attachGraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection.
 `engine.hideItems`, `showOnlyItems`, `showAllItems` and `undoHide` hide items by ID, and
 `attachGraphHiddenNote` tells people about it. `engine.setViewProjection(bridgeHiddenNodes())`
 connects what was linked through hidden nodes. See

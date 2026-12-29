@@ -43,6 +43,8 @@ import type {
   GraphRowPath,
   GraphRowTarget,
   GraphSearchControlOptions,
+  GraphGroupingChoice,
+  GraphGroupPickerOptions,
   GraphStyleChoice,
   GraphStylePickerOptions,
   GraphStyleRules,
@@ -563,6 +565,32 @@ export interface GraphStylePickerProps
 export interface GraphStylePickerExports {
   getChoice(): GraphStyleChoice
   setChoice(choice: Partial<GraphStyleChoice>): void
+}
+
+/** @experimental */
+export interface GraphGroupPickerProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphGroupPickerOptions<any>, 'onGroupingChange' | 'onError'> {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** The groups changed, for example to store them. */
+  readonly ongroupingChange?: (grouping: GraphGroupingChoice) => void
+}
+
+/**
+ * What `bind:this` on a `GraphGroupPicker` gives.
+ *
+ * @experimental
+ */
+export interface GraphGroupPickerExports {
+  getGrouping(): GraphGroupingChoice
+  setGrouping(grouping: Partial<GraphGroupingChoice>): void
 }
 
 /** @experimental */
