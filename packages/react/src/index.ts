@@ -58,6 +58,7 @@ export {
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
+  GraphGroupPicker,
   GraphStylePicker,
   GraphTable
 } from './explore.js'
@@ -76,11 +77,16 @@ export type {
   GraphPathFinderRef,
   GraphPopoverProps,
   GraphSearchProps,
+  GraphGroupPickerProps,
   GraphStylePickerProps,
   GraphTableProps
 } from './explore.js'
 export type { SkippedEdge } from '@graphspotlight/core'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getGroupMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,
@@ -105,6 +111,11 @@ export type {
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphGroupMenuTexts,
+  GraphGroupPickerTexts,
+  GraphOwnGroup,
   GraphStyleField,
   GraphSummary,
   GraphTableEdgeColumn,

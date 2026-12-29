@@ -52,6 +52,7 @@ import type { Point, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type { KnownPart } from './view-parts.js'
+import type { GraphGroupingControl, GroupPick } from './graph-grouping.js'
 import type {
   CustomGraphLayout,
   LayoutEdgeRoute,
@@ -224,6 +225,10 @@ export class EngineState<NodeData, EdgeData> {
   } | null = null
   /** See `setViewPart`. */
   readonly viewParts = new Map<string, KnownPart>()
+  /** Lets the owner of the groups show those that a person chose, or its own. */
+  pickGroups: ((pick: GroupPick | null) => void) | null = null
+  /** The groups that a person chose. Set once something offers the choice. */
+  grouping: GraphGroupingControl<NodeData, EdgeData> | null = null
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** What stays clear while everything else fades, unless items are highlighted. */

@@ -5,6 +5,7 @@ import {
   attachGraphDetails,
   attachGraphFilter,
   attachGraphGrid,
+  attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -20,6 +21,7 @@ import {
   type GraphEngine,
   type GraphFilterOptions,
   type GraphGridOptions,
+  type GraphGroupPickerOptions,
   type GraphHiddenNoteOptions,
   type GraphHistoryHandle,
   type GraphHistoryOptions,
@@ -270,6 +272,48 @@ export function GraphStylePicker<NodeData = unknown, EdgeData = unknown>({
         }
       : style
   })
+}
+
+export interface GraphGroupPickerProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphGroupPickerOptions<NodeData>, 'onError'> {
+  /**
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * A menu with which people group the nodes by a field of your data, and by a
+ * second one inside of the first. `None` brings the graph back as it was. Add
+ * `getGroupMenuItems` to a `GraphContextMenu` for groups from a selection. Keep
+ * `fields` outside the component. Put it inside `Graph`. Needs the Canvas
+ * renderer.
+ */
+export function GraphGroupPicker<NodeData = unknown, EdgeData = unknown>({
+  position = 'top-left',
+  view,
+  className,
+  style,
+  ...options
+}: GraphGroupPickerProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphGroupPickerOptions<NodeData>>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphGroupPicker(element.current!, engine, connected)
+  )
+  return placed(element, { position, view, className, style })
 }
 
 export interface GraphHiddenNoteProps<

@@ -198,6 +198,7 @@ export {
   GraphHistoryComponent,
   GraphLoadingComponent,
   GraphGridComponent,
+  GraphGroupPickerComponent,
   GraphNeighborhoodComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
@@ -205,7 +206,11 @@ export {
   GraphStylePickerComponent,
   GraphTableComponent
 } from './explore.js'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getGroupMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
   GraphFilterFacet,
   GraphFilterHidden,
@@ -230,6 +235,11 @@ export type {
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphGroupMenuTexts,
+  GraphGroupPickerTexts,
+  GraphOwnGroup,
   GraphStyleField,
   GraphSummary,
   GraphTableEdgeColumn,

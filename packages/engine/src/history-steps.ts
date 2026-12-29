@@ -1,6 +1,7 @@
 import type { GraphId } from '@graphspotlight/core'
 
 import type { GraphEngine } from './graph-engine.js'
+import type { GraphGroupingChoice } from './graph-grouping.js'
 import type { FilterPart } from './graph-filter.js'
 import { nodeName } from './graph-items.js'
 import type { LegendPart } from './graph-legend.js'
@@ -10,11 +11,18 @@ import type { GraphHiddenItems } from './hidden-items.js'
 
 /**
  * What a person can change while exploring. `groups` are closed groups and
- * branches, `filter` also covers a legend and a timeline, and `focus` is a
+ * branches, `grouping` is by what they grouped the nodes, `filter` also covers a legend and a timeline, and `focus` is a
  * neighborhood.
  */
 export type GraphHistoryPart =
-  'groups' | 'filter' | 'focus' | 'path' | 'hidden' | 'selection' | 'camera'
+  | 'groups'
+  | 'grouping'
+  | 'filter'
+  | 'focus'
+  | 'path'
+  | 'hidden'
+  | 'selection'
+  | 'camera'
 
 /** What a person did in one step. */
 export interface GraphHistoryChange {
@@ -122,6 +130,55 @@ export function describeChange<N, E>(
       (id) => labels.get(id) ?? id
     )
   }
+  if (kind === 'grouping') {
+    const [old, now] = [before, after] as [
+      GraphGroupingChoice,
+      GraphGroupingChoice
+    ]
+    const ownIds = ({ ownGroups }: GraphGroupingChoice) =>
+      ownGroups.map(({ id }) => `own ${id}`)
+    const isRenamed =
+      String([old.groupBy, ownIds(old), old.ungrouped]) ===
+      String([now.groupBy, ownIds(now), now.ungrouped])
+    if (isRenamed) {
+      const label = [
+        ...now.ownGroups.map(({ label }) => label),
+        ...Object.values(now.names)
+      ].filter(
+        (label) =>
+          !Object.values(old.names).includes(label) &&
+          !old.ownGroups.some((group) => group.label === label)
+      )
+      return list('change', label.slice(0, 1), String)
+    }
+    // A group that is taken apart is something that was on.
+    const toIds = (own: GraphGroupingChoice, other: GraphGroupingChoice) => [
+      ...own.groupBy.map((id) => `field ${id}`),
+      ...ownIds(own),
+      ...other.ungrouped
+        .filter((id) => !own.ungrouped.includes(id))
+        .map((id) => `group ${id}`)
+    ]
+    return compare(toIds(old, now), toIds(now, old), (entry) => {
+      const [kind] = entry.split(' ', 1)
+      const id = entry.slice(kind!.length + 1)
+      if (kind === 'field') return engine['state'].grouping?.fieldName(id) ?? id
+      if (kind === 'own')
+        return (
+          [...now.ownGroups, ...old.ownGroups].find((group) => group.id === id)
+            ?.label ?? id
+        )
+      return (
+        now.names[id] ??
+        old.names[id] ??
+        engine
+          .getViewConfiguration()
+          .grouping?.groups.find((group) => group.id === id)?.label ??
+        // The value at the end of an ID such as `Team=Shop`.
+        decodeURIComponent(id.slice(id.lastIndexOf('=') + 1))
+      )
+    })
+  }
   if (kind === 'branches')
     return compare(
       (after as readonly GraphId[]).map(String),
@@ -203,6 +260,14 @@ export function stepName({
       return action === 'change'
         ? 'Changed groups'
         : `${action === 'on' ? 'Opened' : 'Closed'} ${what('groups')}`
+    case 'grouping':
+      return action === 'change'
+        ? names.length === 0
+          ? 'Changed the grouping'
+          : count === 1
+            ? `Named the group ${first}`
+            : `Grouped: ${names.join(', ')}`
+        : `${action === 'on' ? 'Grouped' : 'Ungrouped'}: ${names.join(', ')}`
     case 'filter':
       if (action !== 'change' && first)
         return `Filter: ${what('values')} ${action === 'on' ? 'off' : 'on'}`
