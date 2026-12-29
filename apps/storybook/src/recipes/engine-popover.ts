@@ -101,6 +101,8 @@ export function mountStations(
   const flake = surface.appendChild(document.createElement('span'))
   flake.textContent = '❄'
   flake.setAttribute('aria-hidden', 'true')
+  // Nothing to show until the graph is drawn.
+  flake.style.display = 'none'
   const placeFlake = () => {
     const place: GraphItemPlace | null = engine.getItemPlace({
       type: 'node',

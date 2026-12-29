@@ -77,6 +77,9 @@ function randomGraph(random: Random, count: number, bent: boolean) {
                 size: 8
               }
             }
+          : {}),
+        ...(random.next() < 0.3
+          ? { strokeDash: [random.pick([4, 6]), 5], strokeDashOffset: 1 }
           : {})
       }
     }
@@ -325,12 +328,7 @@ describe('updates of a few items', () => {
           uploads.send(changes)
           expect(uploads.stale()).toEqual({ nodes: [], edges: [] })
         } else {
-          scene = new WorldScene(
-            updated,
-            colors,
-            null,
-            pictures.begin(updated.theme)
-          )
+          scene = new WorldScene(updated, colors, null, pictures.begin(updated))
           scene.update(updated)
           uploads = createUploads(scene)
         }
@@ -373,12 +371,7 @@ describe('updates of a few items', () => {
           ? scene.update(updated, true)?.changes
           : undefined
         if (!scene || !changes) {
-          scene = new WorldScene(
-            updated,
-            colors,
-            null,
-            pictures.begin(updated.theme)
-          )
+          scene = new WorldScene(updated, colors, null, pictures.begin(updated))
           scene.update(updated)
           active.clear()
           image = looks(scene, updated)
