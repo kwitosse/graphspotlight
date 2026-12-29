@@ -224,6 +224,18 @@ test('angular building blocks work outside the graph with its engine', async ({
 
   await page.getByRole('button', { name: 'API', exact: true }).click()
   await expect(page.getByLabel('Closed branch')).toHaveText('api')
+  // The nodes move to new places, and a click on the way there can miss.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const engine = window.graphspotlightExample!
+        return (
+          engine.viewSnapshot().nodes.length === 2 &&
+          engine.getDiagnostics().runtime.activeLayouts === 0
+        )
+      })
+    )
+    .toBe(true)
   await page.getByRole('button', { name: /^API \+\d+$/ }).click()
   await expect(page.getByLabel('Closed branch')).toHaveText('None')
   await page.getByRole('button', { name: 'Backend', exact: true }).click()
