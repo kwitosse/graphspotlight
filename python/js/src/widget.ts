@@ -26,8 +26,7 @@ import {
 } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
-  createColorStyleScale,
-  exportGraphImage
+  createColorStyleScale
 } from '@graphspotlight/renderer'
 import { boxAttributes, createBoxText, measureBoxes } from './boxes'
 import { createToolbar } from './controls'
@@ -49,6 +48,7 @@ import {
   createImages,
   createNodeLook
 } from './looks'
+import { exportPicture, getPng } from './pictures'
 import type {
   ColorScale,
   ColorValue,
@@ -100,12 +100,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     fit: () => frame(),
     arrange: () => void arrange(true),
     saveImage() {
-      const { dataUrl } = exportGraphImage(renderer, {
-        scope: 'graph',
-        scale: 'fit',
-        pixelRatio: 2,
-        padding: 32
-      })
+      const dataUrl = getPng(renderer)
       if (model.save_image) return model.save_image(dataUrl)
       const link = document.createElement('a')
       link.href = dataUrl
@@ -119,7 +114,9 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   })
   const table = document.createElement('div')
   table.className = 'graphspotlight-table'
-  root.append(toolbar.element, stage, legend, table)
+  const timeline = document.createElement('div')
+  timeline.className = 'graphspotlight-timeline'
+  root.append(toolbar.element, stage, timeline, legend, table)
   el.append(root)
 
   let graph = model.get('_graph')
@@ -659,7 +656,17 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   const detachGroups = structure.mount(engine, renderer)
   stage.append(message)
   const exploring = attachExploring(
-    { engine, renderer, stage, toolbar, legend, table, select },
+    {
+      engine,
+      renderer,
+      model,
+      stage,
+      toolbar,
+      legend,
+      timeline,
+      table,
+      select
+    },
     options,
     colors
   )
@@ -708,9 +715,19 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     updateLook()
     if (!isSameLayout(before, options)) void arrange(true)
   }
-  const onMessage = (content: { type?: string; ids?: string[] }) => {
+  /** Python writes the file, because it knows the folder of the notebook. */
+  async function save({ format, id }: Message) {
+    try {
+      const data = await exportPicture(renderer, format!, options.title)
+      model.send?.({ type: 'saved', id, data })
+    } catch (error) {
+      model.send?.({ type: 'saved', id, error: String(error) })
+    }
+  }
+  const onMessage = (content: Message) => {
     if (content.type === 'focus') reveal(content.ids ?? [])
     if (content.type === 'fit') frame()
+    if (content.type === 'save') void save(content)
   }
   model.on('change:_graph', onData)
   model.on('change:_options', onOptions)
@@ -746,6 +763,13 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     engine.destroy()
     root.remove()
   }
+}
+
+interface Message {
+  readonly type?: string
+  readonly ids?: string[]
+  readonly format?: 'png' | 'svg' | 'pdf'
+  readonly id?: number
 }
 
 const reducedMotion = () =>

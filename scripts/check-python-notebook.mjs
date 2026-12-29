@@ -244,6 +244,35 @@ try {
   assert.equal(await page.locator('.lm-Menu').count(), 0)
   await view.getByRole('button', { name: 'Show all' }).click()
 
+  // Notes from Python and from people, and pictures that Python writes.
+  await kernel(
+    'view.update(notes=[{"text": "Main character", "node": "Valjean"}], analysis=True, before=characters)'
+  )
+  await view.getByRole('button', { name: /^Notes/ }).click()
+  await view.getByRole('button', { name: 'Add note' }).click()
+  await view.getByRole('textbox', { name: 'Text' }).fill('From the browser')
+  await view.getByRole('button', { name: 'Save', exact: true }).click()
+  await waitFor(
+    async () =>
+      (await evaluate('[note["text"] for note in view.notes]')).join() ===
+      'Main character,From the browser',
+    'the note in Python'
+  )
+  await view.getByText('Changes', { exact: true }).waitFor()
+  await screenshot('5-panels')
+  for (const [name, start] of [
+    ['graph.svg', '<svg'],
+    ['graph.pdf', '%PDF'],
+    ['graph.png', 'PNG']
+  ]) {
+    await kernel(`view.save_image("${name}")`)
+    await waitFor(async () => {
+      const file = await readFile(path.join(folder, name), 'latin1')
+      return file.slice(0, 200).includes(start)
+    }, name)
+  }
+  await kernel('view.update(notes=False, analysis=False, before=None)')
+
   // The rest of the notebook runs, and the view follows the dark theme.
   await notebook
     .getByRole('heading', { name: 'Work with the selection' })

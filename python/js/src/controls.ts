@@ -30,9 +30,10 @@ export function createToolbar(document: Document, actions: Actions) {
   const search = place('search')
   const filter = place('filter')
   const path = place('path')
+  const history = place('history')
   const count = document.createElement('span')
   count.className = 'graphspotlight-count'
-  bar.append(search, count, filter, path)
+  bar.append(search, count, history, filter, path)
 
   const button = (
     icon: keyof typeof ICONS,
@@ -60,6 +61,7 @@ export function createToolbar(document: Document, actions: Actions) {
     search,
     filter,
     path,
+    history,
     showTable(isOpen: boolean) {
       table.setAttribute('aria-pressed', String(isOpen))
     },

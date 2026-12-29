@@ -1,7 +1,8 @@
 import type { GraphViewGroup } from '@graphspotlight/engine'
 import type {
   BuiltInEdgeShape,
-  BuiltInNodeShape
+  BuiltInNodeShape,
+  GraphAnnotation
 } from '@graphspotlight/renderer'
 import type { LayoutName } from './layout'
 import type { Look } from './looks'
@@ -14,6 +15,7 @@ export interface Model {
   save_changes(): void
   on(event: string, handler: (...values: never[]) => void): void
   off(event: string, handler: (...values: never[]) => void): void
+  send?(content: unknown): void
   /** Replaces the download where the page may not start one itself. */
   save_image?(dataUrl: string): void
 }
@@ -23,6 +25,7 @@ export interface State {
   _options: Options
   /** Positions by node ID, written after a layout and after dragging. */
   _positions: Record<string, readonly [number, number]>
+  _notes?: GraphAnnotation[]
   _selection: { readonly nodes: string[]; readonly edges: string[] }
 }
 
@@ -59,6 +62,8 @@ export interface NodeData {
   readonly shape?: BuiltInNodeShape
   /** Attributes in the order of the columns. */
   readonly values?: readonly ColumnValue[]
+  /** Attributes to compare with an earlier version. */
+  readonly fields?: Values
 }
 export interface EdgeData {
   readonly color?: ColorValue
@@ -70,6 +75,8 @@ export interface EdgeData {
   readonly style?: Values
   /** Attributes in the order of the columns. */
   readonly values?: readonly ColumnValue[]
+  /** Attributes to compare with an earlier version. */
+  readonly fields?: Values
 }
 
 export interface GraphData {
@@ -85,6 +92,23 @@ export interface GraphData {
     readonly directed: boolean
     readonly label?: string
   })[]
+}
+
+/** What another version of the graph had. The IDs are those of today. */
+export interface Earlier {
+  readonly nodes: readonly {
+    readonly id: string
+    readonly label: string
+    readonly fields: Values
+  }[]
+  readonly edges: readonly {
+    readonly id: string
+    readonly source: string
+    readonly target: string
+    readonly directed: boolean
+    readonly label?: string
+    readonly fields: Values
+  }[]
 }
 
 export type ColorScale =
@@ -132,6 +156,16 @@ export interface Options {
   /** Adds the path finder and a menu that hides and shows items. */
   readonly explore?: boolean
   readonly minimap?: boolean
+  /** Questions about the graph, answered with colors and sizes. */
+  readonly analysis?: boolean
+  readonly notes?: boolean
+  readonly history?: boolean
+  readonly before?: Earlier | null
+  /** The columns with one moment, or with a start and an end. */
+  readonly timeline?: {
+    readonly nodes?: readonly number[]
+    readonly edges?: readonly number[]
+  } | null
   readonly columns?: {
     readonly nodes: readonly Column[]
     readonly edges: readonly Column[]
