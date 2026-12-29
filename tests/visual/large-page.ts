@@ -8,7 +8,7 @@ const NODES = 30_000
 const EDGES = 120_000
 
 /** Drawn instances of each call, and whether long lines were left out. */
-let draws: { readonly count: number; readonly thinned: boolean }[] = []
+const draws: { readonly count: number; readonly thinned: boolean }[] = []
 
 /** Records draws. With `all`, the shader never leaves out a line. */
 function watch(all: boolean): void {
