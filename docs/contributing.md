@@ -56,15 +56,17 @@ pnpm exec vite preview --outDir dist/site --host 127.0.0.1
 
 ## Check your change
 
-Run these before you open a pull request:
+Run this before you open a pull request:
 
 ```bash
-pnpm build
-pnpm typecheck
-pnpm test
-pnpm lint
-pnpm format
+pnpm --dir examples/geo-maplibre install --frozen-lockfile
+pnpm check
 ```
+
+The first line is needed only once. `pnpm check` builds the packages, then runs
+the tests, type check, lint, format and the checks for generated files. It lists
+all failures at the end and takes about a quarter of an hour on four processor
+cores.
 
 `pnpm format:write` fixes formatting. The pull request checks build the site and
 run the Storybook browser tests for you. Maintainers run the full gate,
