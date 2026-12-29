@@ -464,6 +464,7 @@ class Example {
         `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
         buttons.showZoom() && buttons.showFitToView() && 'all buttons',
         buttons.showMove() && 'move button',
+        buttons.showFullScreen() && 'full screen button',
         `padding ${buttons.fitOptions()?.padding}`,
         `${overview.label()}: ${overview.width()} by ${overview.height()}, ${overview.position()}`,
         overview.appearance() && 'own appearance',

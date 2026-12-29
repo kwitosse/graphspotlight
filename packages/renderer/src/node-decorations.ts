@@ -319,7 +319,7 @@ export function decorateNode(
   }
 }
 
-class CanvasDecorations implements DecorationTarget {
+export class CanvasDecorations implements DecorationTarget {
   constructor(
     private readonly context: CanvasRenderingContext2D,
     private readonly fontFamily: string

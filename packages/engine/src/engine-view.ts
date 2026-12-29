@@ -49,6 +49,7 @@ import type {
 } from '@graphspotlight/renderer'
 import {
   mergeInteractionRenderState,
+  skippedItems,
   type GraphPickFilter
 } from '@graphspotlight/renderer/internal'
 import { GraphStyleEvaluationError } from './style-rules.js'
@@ -321,7 +322,7 @@ export function pick<NodeData, EdgeData>(
     const picked = runtime.renderer.pick(
       point,
       createPresentationSnapshot(runtime, snapshot),
-      skip
+      skippedItems.get(runtime.engine)?.and(skip) ?? skip
     )
     return addPickProvenance(picked, snapshot)
   } catch (error) {
@@ -339,17 +340,20 @@ export function pickAll<NodeData, EdgeData>(
   point: ScreenPoint
 ): readonly GraphViewPickResult<NodeData, EdgeData>[] {
   const found = new Map<string, GraphViewPickResult<NodeData, EdgeData>>()
-  const nameOf = (type: string, key: string) => `${type}:${key}`
-  while (found.size < MAX_PICKED_ITEMS) {
+  let before = -1
+  // A renderer that knows no filter answers with the same item again.
+  while (found.size > before && found.size < MAX_PICKED_ITEMS) {
+    before = found.size
     const picked = pick(runtime, point, (type, key) =>
-      found.has(nameOf(type, key))
+      found.has(`${type}:${key}`)
     )
-    if (picked?.type !== 'node' && picked?.type !== 'edge') break
-    const item = picked.type === 'node' ? picked.node : picked.edge
-    const name = nameOf(picked.type, item.key)
-    // A renderer that knows no filter answers with the same item again.
-    if (found.has(name)) break
-    found.set(name, picked)
+    const item =
+      picked?.type === 'node'
+        ? picked.node
+        : picked?.type === 'edge'
+          ? picked.edge
+          : null
+    if (item) found.set(`${picked!.type}:${item.key}`, picked!)
   }
   return [...found.values()]
 }

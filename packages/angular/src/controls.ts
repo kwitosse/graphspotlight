@@ -48,6 +48,11 @@ export class GraphControlsComponent {
    * then click their new place.
    */
   readonly showMove = input(false)
+  /**
+   * Adds a button that shows the graph in full screen. It is missing where the
+   * browser cannot do that, as on iPhones.
+   */
+  readonly showFullScreen = input(false)
   /** Defaults to the rendered graph with some padding. */
   readonly fitOptions = input<GraphEngineFitOptions>()
   /** Translate the names that screen readers announce. */
@@ -84,6 +89,7 @@ export class GraphControlsComponent {
       showZoom: this.showZoom(),
       showFitToView: this.showFitToView(),
       showMove: this.showMove(),
+      showFullScreen: this.showFullScreen(),
       fitOptions: this.fitOptions(),
       labels: this.labels(),
       onViewportChange: (viewport) =>

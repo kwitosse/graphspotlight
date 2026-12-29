@@ -262,6 +262,31 @@ image of its node. Badges still show.
 
 <a href="/storybook/?path=/story/node-icons-and-badges--from-data" target="_self">Try icons, images and badges in Storybook</a>.
 
+### Put badges on edges
+
+`createEdgeBadges` draws the same badges in the middle of an edge, for example a count or
+a warning. It is a [layer](../concepts/custom-layers.md), so add it to the renderer:
+
+```ts
+import { CanvasGraphRenderer, createEdgeBadges } from '@graphspotlight/renderer'
+
+export function createRenderer() {
+  const renderer = new CanvasGraphRenderer<unknown, { errors: number }>()
+  renderer.addLayer(
+    createEdgeBadges<unknown, { errors: number }>({
+      badges: ({ data }) => (data?.errors ? [{ text: data.errors }] : null)
+    })
+  )
+  return renderer
+}
+```
+
+In React, pass the function as `rendererFactory`. Several badges sit next to each other. On an
+edge with a label they move to the first quarter of the line, and `at` picks another place
+from 0 (source) to 1 (target). They are part of PNG, SVG and PDF exports. A click on a
+badge counts as a click on what is below it.
+<a href="/storybook/?path=/story/ferry-routes--mark-and-turn-off" target="_self">Try it with ferries</a>.
+
 ### Mark pinned nodes
 
 A [pinned node](./common-tasks.md#pin-nodes-so-that-they-stay-in-place) gets a badge

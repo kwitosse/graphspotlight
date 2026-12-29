@@ -150,6 +150,12 @@ interface SceneExtentItem {
     };
 }
 
+// SkippedItems
+interface SkippedItems {
+    and(skip?: GraphPickFilter): GraphPickFilter;
+    leaveOut<Graph extends object>(graph: Graph): Graph;
+}
+
 // SlimCanvasGraphRenderer
 class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements GraphRenderer<NodeData, EdgeData> {
     get frame(): GraphRendererFrameCapability | undefined;
@@ -439,6 +445,9 @@ function setCanvasTools(tools: CanvasTools | null): void;
 
 // setViewport
 function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;
+
+// skippedItems
+const skippedItems: WeakMap<object, SkippedItems>;
 
 // smoothRings
 function smoothRings(rings: readonly (readonly Corner[])[]): GraphSvgPathCommand[];

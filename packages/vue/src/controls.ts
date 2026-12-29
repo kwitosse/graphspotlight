@@ -113,6 +113,11 @@ export const GraphControls = /* @__PURE__ */ defineComponent({
      * then click their new place.
      */
     showMove: { type: Boolean, default: false },
+    /**
+     * Adds a button that shows the graph in full screen. It is missing where
+     * the browser cannot do that, as on iPhones.
+     */
+    showFullScreen: { type: Boolean, default: false },
     /** Defaults to the rendered graph with some padding. */
     fitOptions: { type: Object as PropType<GraphEngineFitOptions> },
     /** Translate the names that screen readers announce. */
@@ -127,6 +132,7 @@ export const GraphControls = /* @__PURE__ */ defineComponent({
       showZoom: props.showZoom,
       showFitToView: props.showFitToView,
       showMove: props.showMove,
+      showFullScreen: props.showFullScreen,
       fitOptions: props.fitOptions,
       labels: props.labels,
       onViewportChange: (viewport) => {
