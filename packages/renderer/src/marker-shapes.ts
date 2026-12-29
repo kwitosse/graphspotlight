@@ -45,9 +45,10 @@ const toe = (length: number): MarkerLine => ({
   ],
   closed: false
 })
+const RING = 20
 const ring = (center: number, radius: number): MarkerLine => ({
-  points: Array.from({ length: 32 }, (_, index) => {
-    const angle = (index / 32) * Math.PI * 2
+  points: Array.from({ length: RING }, (_, index) => {
+    const angle = (index / RING) * Math.PI * 2
     return [center - Math.cos(angle) * radius, Math.sin(angle) * radius]
   }),
   closed: true

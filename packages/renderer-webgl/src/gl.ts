@@ -95,8 +95,9 @@ vec2 circlePoint(float index, float sides) {
 void main() {
   int kind = int(aShape.y);
   vec2 p = aFrom * uScale;
-  bool pattern = (kind & ${EDGE_KIND.pattern}) != 0;
-  bool line = kind < ${EDGE_KIND.triangle} || pattern;
+  // Negative kinds are triangles of a marker with any shape.
+  bool pattern = kind >= 0 && (kind & ${EDGE_KIND.pattern}) != 0;
+  bool line = kind >= 0 && kind < ${EDGE_KIND.triangle} || pattern;
   float distance = 0.0;
   float kept = 1.0;
   if (uLongest > 0.0 && line) {
@@ -134,18 +135,20 @@ void main() {
   } else {
     // Local marker frame: x runs backwards from the tip, y to its side.
     vec2 local;
-    if (kind == ${EDGE_KIND.triangle}) {
+    vec2 back = aTo;
+    if (kind < 0) {
+      int first = int(aTo.y);
+      int second = -1 - kind;
+      int corner = aCorner.x < 0.0 ? 0 : aCorner.y < 0.0 ? 1 : 2;
+      ivec2 at = corner == 0 ? ivec2(first >> 16, first >> 8)
+        : corner == 1 ? ivec2(first, second >> 16)
+        : ivec2(second >> 8, second);
+      local = (vec2(at & 255) - 128.0) / 127.0;
+      back = vec2(cos(aTo.x), sin(aTo.x));
+    } else if (kind == ${EDGE_KIND.triangle}) {
       local = aCorner.x < 0.0
         ? vec2(0.0)
         : vec2(0.9009688679024191, 0.4338837391175581 * aCorner.y);
-    } else if (kind == ${EDGE_KIND.corners}) {
-      // Not local: the longest side, and the corner across from it.
-      vec2 side = (aTo - aFrom) * uScale;
-      vec2 up = length(side) > 0.0 ? normalize(vec2(-side.y, side.x)) : side;
-      p += aCorner.x < 0.0 ? vec2(0.0)
-        : aCorner.y < 0.0 ? side
-        : side * fract(aShape.y) + up * aShape.x;
-      local = vec2(0.0);
     } else if (kind == ${EDGE_KIND.diamond}) {
       local = aCorner.x * aCorner.y > 0.0
         ? vec2(aCorner.x < 0.0 ? 0.0 : 1.0, 0.0)
@@ -158,7 +161,7 @@ void main() {
         : circlePoint(aCorner.y < 0.0 ? first + 1.0 : first + 2.0, sides);
       local = vec2(0.5) * rim + vec2(0.5, 0.0);
     }
-    p += (-aTo * local.x + vec2(-aTo.y, aTo.x) * local.y) * aShape.x;
+    p += (-back * local.x + vec2(-back.y, back.x) * local.y) * aShape.x;
   }
   p = (p + uOffset) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);

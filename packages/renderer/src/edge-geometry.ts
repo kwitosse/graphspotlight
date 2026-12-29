@@ -5,12 +5,7 @@ import {
   nodeExtent,
   paintedNodeShape
 } from './node-shapes.js'
-import type {
-  RenderEdge,
-  RenderNode,
-  RenderSnapshot,
-  ResolvedEdgeMarkerStyle
-} from './contract.js'
+import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import {
   edgeEndPlaces,
@@ -433,8 +428,8 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
 
 /**
  * Whether zooming changes the shape itself. Straight lines and routes keep
- * theirs, because node bodies scale too. Curves, loops, anchor stubs and most
- * markers have sizes in CSS pixels.
+ * theirs, because node bodies scale too. Curves, loops and anchor stubs have
+ * sizes in CSS pixels.
  *
  * @hidden
  */
@@ -446,18 +441,7 @@ export function isZoomDependentEdge(
     kind === 'quadratic' ||
     kind === 'loop' ||
     edge.sourceAnchor !== undefined ||
-    edge.targetAnchor !== undefined ||
-    hasSizedMarker(edge.style.startMarker) ||
-    hasSizedMarker(edge.style.endMarker)
-  )
-}
-
-/** The plain solid shapes keep their size in the shader. */
-function hasSizedMarker(marker: ResolvedEdgeMarkerStyle | undefined): boolean {
-  return (
-    marker !== undefined &&
-    (marker.hollow === true ||
-      !['none', 'triangle', 'circle', 'diamond'].includes(marker.shape))
+    edge.targetAnchor !== undefined
   )
 }
 

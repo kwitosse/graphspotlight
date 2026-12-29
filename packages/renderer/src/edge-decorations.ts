@@ -140,8 +140,7 @@ export function normalizeEdgeMarker(
         : shape === 'open-arrow'
           ? 10
           : 8)
-  const points =
-    shape === 'custom' ? (input.points ?? base?.points) : undefined
+  const points = shape === 'custom' ? (input.points ?? base?.points) : undefined
   if (shape === 'custom' && points === undefined)
     throw new TypeError(
       'An edge marker with the shape custom needs points, for example [[0, 0], [1, 0.4], [0.7, 0], [1, -0.4]].'
@@ -363,6 +362,8 @@ export type EdgeMarkerPrimitive =
         readonly closed: boolean
       }[]
       readonly strokeWidth: number
+      /** A unit vector along the edge, towards the tip. */
+      readonly direction: ScreenPoint
       /** The line of the edge ends this far behind the tip. */
       readonly depth: number
     }
@@ -487,6 +488,7 @@ export function resolveEdgeMarkerGeometries(
         ...common,
         ...drawing,
         kind: 'path',
+        direction: Object.freeze({ ...direction }),
         lines: Object.freeze(
           drawing.lines.map(({ points, closed }) =>
             Object.freeze({
@@ -757,7 +759,10 @@ function inside(points: readonly ScreenPoint[], { x, y }: ScreenPoint) {
   let within = false
   points.forEach((a, index) => {
     const b = points[(index + 1) % points.length]
-    if (a.y > y !== b.y > y && x < a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y))
+    if (
+      a.y > y !== b.y > y &&
+      x < a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)
+    )
       within = !within
   })
   return within

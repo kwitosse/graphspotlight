@@ -51,6 +51,9 @@ const SHORTS = EDGE_INSTANCE_BYTES / 2
  * Instance kinds, shared with the edge vertex shader. Strokes are bit flags:
  * `a` and `b` are the ends, `size` the authored width. Every later kind is a
  * marker piece: `a` is the tip, `b` its unit direction, `size` CSS pixels.
+ * A negative kind is a triangle of a marker with any shape. Its corners are six
+ * bytes, three in the second value of `b` and three in the kind, in lengths of
+ * `size`. The first value of `b` is the angle of the marker.
  */
 export const EDGE_KIND = Object.freeze({
   capStart: 1,
@@ -62,11 +65,6 @@ export const EDGE_KIND = Object.freeze({
   trimEnd: 16,
   triangle: 32,
   diamond: 33,
-  /**
-   * Any triangle: `a` and `b` are the ends of its longest side, `size` its
-   * height. The fraction of the kind says where on that side the height stands.
-   */
-  corners: 34,
   /** Circles are fans of quads; the piece index is added to this value. */
   circle: 64,
   /**
@@ -311,7 +309,7 @@ export class WorldScene {
     snapshot: RenderSnapshot,
     private readonly colors: ColorResolver,
     /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
-    minWorldStroke: number | null = null,
+    private readonly minWorldStroke: number | null = null,
     private readonly pictures: ScenePictures | null = null
   ) {
     this.origin = snapshot.viewport.center
@@ -370,7 +368,8 @@ export class WorldScene {
       if (edges.changed.has(place))
         writer.pushEmpty(writer.count - starts[place])
       starts[place + 1] = writer.count
-      if (isZoomDependentEdge(edge, shape.kind)) zoomPlaces.push(place)
+      if (isZoomDependent(edge, shape.kind, this.minWorldStroke))
+        zoomPlaces.push(place)
     }
     writer.trim()
     this.zoomPlaces = zoomPlaces
@@ -597,7 +596,7 @@ export class WorldScene {
       const edge = edgeAt(place)
       if (hasDash(edge) && !this.pictures?.dashes) return false
       const shape = shapeAt(place)
-      zoomDependent ||= isZoomDependentEdge(edge, shape.kind)
+      zoomDependent ||= isZoomDependent(edge, shape.kind, this.minWorldStroke)
       scratch.count = 0
       this.writeEdge(scratch, edge, shape, snapshot.viewport)
       return true
@@ -994,24 +993,25 @@ function createEdgeWriter(
       minWorldStroke === null
         ? style.strokeWidth
         : Math.max(minWorldStroke, style.strokeWidth * zoom)
-    const sized = hasPathMarker(style)
     const markers = resolveEdgeMarkerGeometries(
-      sized && painted !== style.strokeWidth
+      painted !== style.strokeWidth && hasDrawnMarker(style)
         ? { ...edge, style: { ...style, strokeWidth: painted } }
         : edge,
       geometry,
       arrows
     )
-    // These edges are written again for every zoom, as curves are.
-    if (sized)
-      geometry = strokedEdgeGeometry(
-        geometry,
-        markers.filter((marker) => marker.kind === 'path'),
-        painted
-      )
-    const solid = sized
-      ? markers.filter((marker) => marker.kind !== 'path')
-      : markers
+    const drawn = markers.filter((marker) => marker.kind === 'path')
+    const solid =
+      drawn.length > 0
+        ? markers.filter((marker) => marker.kind !== 'path')
+        : markers
+    // Below drawn markers, the shader shortens only lines that stay the same.
+    const ends =
+      drawn.length > 0 && isZoomDependent(edge, geometry.kind, minWorldStroke)
+        ? solid
+        : markers
+    if (ends !== markers)
+      geometry = strokedEdgeGeometry(geometry, drawn, painted)
     if (style.strokeWidth > 0) {
       let capStart: number = EDGE_KIND.capStart
       let capEnd: number = EDGE_KIND.capEnd
@@ -1019,9 +1019,11 @@ function createEdgeWriter(
       // The shader shortens lines, because they stay the same at any zoom.
       const curved = geometry.kind === 'quadratic' || geometry.kind === 'loop'
       let cut = 0
-      for (const marker of markers) {
-        if (marker.kind === 'path') continue
-        const trim = a < 1 ? translucentTrim(style.strokeWidth, marker) : 0
+      for (const marker of ends) {
+        const trim =
+          a < 1 || marker.kind === 'path'
+            ? translucentTrim(style.strokeWidth, marker)
+            : 0
         if (trim > 0 && curved) continue
         if (trim > 0)
           cut += packTrim(trim - style.strokeWidth / 2, marker.endpoint)
@@ -1053,7 +1055,7 @@ function createEdgeWriter(
               path[index],
               path[index + 1],
               width,
-              opacity < 1
+              opacity < 1 && drawn.length === 0
                 ? 0
                 : ((index === 2 ? capStart : 0) |
                     (index === path.length - 2 ? capEnd : 0)) +
@@ -1077,11 +1079,17 @@ function createEdgeWriter(
           )
           paths = flattener.paths
         } else if (!curved && cut === 0)
-          for (const marker of markers)
-            if (trimsEdgeStroke(strokeWidth, marker)) {
+          for (const marker of ends)
+            if (
+              marker.kind === 'path'
+                ? marker.depth > 0
+                : trimsEdgeStroke(strokeWidth, marker)
+            ) {
               // As far as Canvas, or less for a round end.
               cut += packTrim(
-                strokeWidth * (round ? 0.7 : 1.2),
+                marker.kind === 'path'
+                  ? marker.depth
+                  : strokeWidth * (round ? 0.7 : 1.2),
                 marker.endpoint
               )
               if (marker.endpoint === 'start') capStart = EDGE_KIND.trimStart
@@ -1118,11 +1126,44 @@ function createEdgeWriter(
     }
     for (const marker of markers) {
       if (marker.kind === 'path') {
+        const { tip, direction } = marker
         const corners = markerTriangles(marker)
-        for (let at = 0; at < corners.length; at += 6) {
-          const [ax, ay, bx, by, height, foot] = standing(corners, at)
-          stroke(ax, ay, bx, by, height, EDGE_KIND.corners + foot)
+        const angle = Math.atan2(direction.y, direction.x)
+        // Behind the tip and beside it, as the shader counts.
+        let size = 0
+        for (let at = 0; at < corners.length; at += 2) {
+          const x = tip.x - corners[at],
+            y = tip.y - corners[at + 1]
+          corners[at] = x * direction.x + y * direction.y
+          corners[at + 1] = x * direction.y - y * direction.x
+          size = Math.max(
+            size,
+            Math.abs(corners[at]),
+            Math.abs(corners[at + 1])
+          )
         }
+        for (let at = 0; at < corners.length; at += 6)
+          out.push(
+            tip.x / zoom + shiftX,
+            tip.y / zoom + shiftY,
+            angle,
+            packBytes(
+              corners[at] / size,
+              corners[at + 1] / size,
+              corners[at + 2] / size
+            ),
+            size,
+            -1 -
+              packBytes(
+                corners[at + 3] / size,
+                corners[at + 4] / size,
+                corners[at + 5] / size
+              ),
+            r,
+            g,
+            b,
+            a
+          )
         continue
       }
       if (marker.kind === 'segment') {
@@ -1174,42 +1215,42 @@ function createEdgeWriter(
   }
 }
 
-/** Shapes that come as triangles. */
-function hasPathMarker({ startMarker, endMarker }: RenderEdge['style']) {
-  const isPath = (marker: typeof startMarker) =>
+/**
+ * Whether an edge has a marker that comes as triangles. The other shapes have a
+ * kind of their own.
+ */
+function hasDrawnMarker({ startMarker, endMarker }: ResolvedEdgeStyle) {
+  const isDrawn = (marker: ResolvedEdgeStyle['startMarker']) =>
     marker !== undefined &&
     (marker.hollow === true ||
-      !['none', 'triangle', 'circle', 'diamond', 'bar'].includes(marker.shape))
-  return isPath(startMarker) || isPath(endMarker)
+      !['none', 'triangle', 'circle', 'diamond'].includes(marker.shape))
+  return isDrawn(startMarker) || isDrawn(endMarker)
 }
 
-/** A triangle as its longest side, its height, and where the height stands. */
-function standing(
-  corners: readonly number[],
-  at: number
-): readonly [number, number, number, number, number, number] {
-  const point = (index: number) =>
-    [corners[at + (index % 3) * 2], corners[at + (index % 3) * 2 + 1]] as const
-  let from = 0
-  let longest = -1
-  for (let index = 0; index < 3; index++) {
-    const [ax, ay] = point(index),
-      [bx, by] = point(index + 1)
-    const length = Math.hypot(bx - ax, by - ay)
-    if (length > longest) {
-      longest = length
-      from = index
-    }
-  }
-  const [ax, ay] = point(from),
-    [bx, by] = point(from + 1),
-    [cx, cy] = point(from + 2)
-  const dx = bx - ax,
-    dy = by - ay
-  const height = ((cy - ay) * dx - (cx - ax) * dy) / (longest || 1)
-  const foot = ((cx - ax) * dx + (cy - ay) * dy) / (longest * longest || 1)
-  // One would be the next kind.
-  return [ax, ay, bx, by, height, Math.min(0.9999, Math.max(0, foot))]
+/** The shader can shorten a line by this much. */
+const MAX_TRIM = (TRIM_RANGE - 1) / TRIM_STEPS
+
+/** Whether an edge has to be written again when the zoom changes. */
+function isZoomDependent(
+  edge: RenderEdge,
+  kind: EdgePathGeometry['kind'],
+  minWorldStroke: number | null
+): boolean {
+  if (isZoomDependentEdge(edge, kind)) return true
+  const { style } = edge
+  if (!hasDrawnMarker(style)) return false
+  // Their lines are as thick as the edge.
+  return (
+    minWorldStroke !== null ||
+    Math.max(style.startMarker?.size ?? 0, style.endMarker?.size ?? 0) * 4 >
+      MAX_TRIM
+  )
+}
+
+/** Three numbers from -1 to 1 as three bytes. */
+function packBytes(a: number, b: number, c: number): number {
+  const byte = (value: number) => Math.round(value * 127) + 128
+  return byte(a) * 65_536 + byte(b) * 256 + byte(c)
 }
 
 /** A point straight behind the tip, which gives the marker's direction. */
