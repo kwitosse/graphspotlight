@@ -5,6 +5,7 @@ import {
   isValidGraphId,
   normalizeGraphId
 } from './ids.js'
+import { NumberedKeys } from './numbered-keys.js'
 import {
   everyPlainObjectValue,
   inspectPlainArray,
@@ -303,7 +304,10 @@ export function readRawGraph<
     target: NodeRecord
   ) => EdgeRecord
 ): {
-  readonly nodes: Map<string, NodeRecord>
+  /** Undefined if there was a faster way to find them. */
+  readonly nodes: Map<string, NodeRecord> | undefined
+  /** Whether every node has an id that comes after the one before. */
+  readonly areNodesOrdered: boolean
   /** Undefined if every edge has an id that comes after the one before. */
   readonly edges: Map<string, EdgeRecord> | undefined
 } {
@@ -340,7 +344,9 @@ export function readRawGraph<
   const rawNodes = Array.isArray(graph.nodes) ? graph.nodes : []
   const rawEdges = Array.isArray(graph.edges) ? graph.edges : []
   // An item read as invalid is never returned, so its raw form is enough here.
-  const nodesByKey = new Map<string, Identified>()
+  const numbered = numberIds(rawNodes)
+  const numberedNodes: Identified[] = []
+  const nodesByKey = numbered ? undefined : new Map<string, Identified>()
   const pass: ValidationPass = { ancestors: new Set() }
   // Ids that only count up are never there twice, and need no lookup.
   const edgesByKey = haveOrderedIds(rawEdges)
@@ -353,6 +359,13 @@ export function readRawGraph<
       !validateNode(rawNode, index, issues, pass) ||
       !isValidGraphId(rawNode.id)
     ) {
+      continue
+    }
+
+    if (!nodesByKey) {
+      numberedNodes.push(
+        issues.length === 0 ? readNode(rawNode, index) : rawNode
+      )
       continue
     }
 
@@ -378,7 +391,9 @@ export function readRawGraph<
 
   collectEdgeIssues(
     rawEdges,
-    (key) => nodesByKey.get(key),
+    numbered
+      ? (id) => numberedNodes[numbered.find(id)]
+      : (id) => nodesByKey?.get(normalizeGraphId(id)),
     edgesByKey,
     issues,
     readEdge as EdgeReader
@@ -418,9 +433,19 @@ export function readRawGraph<
     throw new GraphError(issues)
   }
   return {
-    nodes: nodesByKey as Map<string, NodeRecord>,
+    nodes: nodesByKey as Map<string, NodeRecord> | undefined,
+    areNodesOrdered: numbered?.isRising ?? false,
     edges: edgesByKey as Map<string, EdgeRecord> | undefined
   }
+}
+
+function numberIds(nodes: readonly unknown[]): NumberedKeys | undefined {
+  const ids: GraphId[] = []
+  for (const node of nodes) {
+    if (!isRecord(node) || !isValidGraphId(node.id)) return undefined
+    ids.push(node.id)
+  }
+  return NumberedKeys.from(ids)
 }
 
 function haveOrderedIds(edges: readonly unknown[]): boolean {
@@ -444,7 +469,7 @@ type EdgeReader = (
 function collectEdgeIssues(
   rawEdges: readonly unknown[],
   /** Returns nothing if there is no such node. */
-  findNode: (key: string) => unknown,
+  findNode: (id: GraphId) => unknown,
   /** Undefined if no id can be there twice. */
   edgesByKey: Map<string, Identified> | undefined,
   issues: GraphIssue[],
@@ -479,7 +504,7 @@ function collectEdgeIssues(
 
     let source: unknown
     if (isValidGraphId(rawEdge.source)) {
-      source = findNode(normalizeGraphId(rawEdge.source))
+      source = findNode(rawEdge.source)
 
       if (!source) {
         issues.push({
@@ -494,7 +519,7 @@ function collectEdgeIssues(
 
     let target: unknown
     if (isValidGraphId(rawEdge.target)) {
-      target = findNode(normalizeGraphId(rawEdge.target))
+      target = findNode(rawEdge.target)
 
       if (!target) {
         issues.push({
@@ -521,7 +546,14 @@ export function validateReconciliationEdges(
   edgeIndex: (index: number) => number
 ): void {
   const issues: GraphIssue[] = []
-  collectEdgeIssues(edges, hasNode, new Map(), issues, sameRecord, edgeIndex)
+  collectEdgeIssues(
+    edges,
+    (id) => hasNode(normalizeGraphId(id)),
+    new Map(),
+    issues,
+    sameRecord,
+    edgeIndex
+  )
   if (issues.length > 0) throw new GraphError(issues)
 }
 
@@ -578,7 +610,7 @@ export function skipInvalidEdges<NodeData = unknown, EdgeData = unknown>(
     const isFirst = !edgesByKey.has(key)
     collectEdgeIssues(
       [edge],
-      (node) => nodeKeys.has(node),
+      (id) => nodeKeys.has(normalizeGraphId(id)),
       edgesByKey,
       issues,
       sameRecord,

@@ -273,7 +273,7 @@ export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
 
   const state = createGraphStoreState(
     // The copies drop the spare capacity that push reserved.
-    new NodeList([...nodes], byKey.nodes),
+    new NodeList([...nodes], byKey.nodes, byKey.areNodesOrdered),
     new EdgeList(
       [...edges],
       // Validation knows explicit edge ids only.
