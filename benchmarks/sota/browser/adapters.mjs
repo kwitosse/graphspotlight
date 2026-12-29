@@ -400,6 +400,7 @@ async function forceGraph(host, graph, camera) {
 /** Draws the given places, so its simulation on the graphics card is off. */
 async function cosmos(host, graph, camera) {
   const { Graph } = await import('@cosmos.gl/graph')
+  let moved
   const chart = new Graph(host, {
     enableSimulation: false,
     enableDrag: false,
@@ -414,7 +415,8 @@ async function cosmos(host, graph, camera) {
     pointDefaultColor: NODE_COLOR,
     pointDefaultSize: 10,
     linkDefaultColor: EDGE_COLOR,
-    linkDefaultWidth: 0.6
+    linkDefaultWidth: 0.6,
+    onZoom: () => moved?.()
   })
   await chart.ready
   const places = new Map(graph.nodes.map(({ id }, index) => [id, index]))
@@ -442,7 +444,13 @@ async function cosmos(host, graph, camera) {
       false
     )
   setCamera(camera)
+  // It takes the camera over only after its first frame, which is empty. The
+  // next frame shows the graph.
+  const complete = new Promise((resolve) => (moved = resolve)).then(
+    () => new Promise(requestAnimationFrame)
+  )
   return {
+    complete,
     setCamera,
     hover: (id) => chart.setHostHoveredPoint(places.get(id)),
     drag: (id, x, y) => chart.setPointPosition(places.get(id), x, -y),
