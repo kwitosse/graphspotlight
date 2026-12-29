@@ -39,6 +39,8 @@ test('groups by two fields, by selection and takes it back', async ({
   await expect(groups).toHaveCount(13)
   await field.selectOption('')
   await expect(groups).toHaveCount(0)
+  // Changes in quick succession are one step of the history.
+  await page.waitForTimeout(1_000)
 
   await list.focus()
   await page.keyboard.press('Home')
@@ -47,12 +49,12 @@ test('groups by two fields, by selection and takes it back', async ({
   await page.keyboard.press('Space')
   // The nodes and the camera still move, and that closes an open menu.
   const group = page.getByRole('menuitem', { name: 'Group 2 selected' })
+  const name = graph.getByRole('textbox', { name: 'Group name' })
   await expect(async () => {
     await page.keyboard.press('Shift+F10')
     await group.press('Enter', { timeout: 500 })
+    await expect(name).toBeFocused({ timeout: 500 })
   }).toPass()
-  const name = graph.getByRole('textbox', { name: 'Group name' })
-  await expect(name).toBeFocused()
   await name.fill('Friends')
   await name.press('Enter')
   await expect(list).toBeFocused()
