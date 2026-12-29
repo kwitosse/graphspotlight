@@ -67,6 +67,7 @@ export const FollowARoute = {
           ref={stage}
           className="catalog-preview"
           style={{
+            marginTop: '12px',
             position: 'relative',
             zIndex: 0,
             height: '440px',

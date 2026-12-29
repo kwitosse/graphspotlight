@@ -428,12 +428,13 @@ describe('edges along a route', () => {
   })
 
   it('shows layers that fit on a map, which can place things while they draw', () => {
-    let place: (() => void) | undefined
+    const seen: Point[] = []
+    let place = () => {}
     class Layers extends Recorder {
       addLayer = () => ({ enabled: true, disposed: false, dispose() {} })
       override render(snapshot: RenderSnapshot<Place, Way>) {
         super.render(snapshot)
-        place?.()
+        place()
       }
     }
     const { map, adapter } = show({ a: [0, 0], b: [20, 0] }, [], {
@@ -447,7 +448,6 @@ describe('edges along a route', () => {
         fitsMaps,
         draw() {}
       } as never)
-    const seen: Point[] = []
     place = () =>
       seen.push(adapter.projectGeo({ longitude: 10, latitude: 0 }) as Point)
     add('rings', true)
