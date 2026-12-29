@@ -1316,6 +1316,7 @@ test('layout settings changes measured positions and shows a rejected DAG rank b
   await expect(report).toContainText('"columns": 3')
   await arrangement.selectOption('circular')
   await expect(report).toContainText('"preserveExistingPositions": true')
+  await expect(report).toContainText('"circles": "one"')
   await arrangement.selectOption('hierarchical')
   await expect(report).toContainText('"axis": "LR"')
   await arrangement.selectOption('tree')
