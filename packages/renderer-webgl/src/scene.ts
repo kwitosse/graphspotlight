@@ -78,11 +78,12 @@ float opacityOf(float packed) { return floor(packed) / ${OPACITY_STEPS}.0; }
 float channelOf(float packed) { return fract(packed) * 2.0; }`
 
 /**
- * Snapshot features this backend cannot draw; any one makes the frame use Canvas.
+ * What can make a whole frame use Canvas: dashed or patterned edges, or custom
+ * visuals.
  *
  * @experimental
  */
-export type WebGLUnsupportedFeature = 'edge-dash'
+export type WebGLUnsupportedFeature = 'edge-dash' | 'custom-visual'
 
 /** @internal */
 export interface WebGLSceneBuffers {
@@ -103,7 +104,8 @@ export function nodeHalfExtent(node: RenderNode): { x: number; y: number } {
 }
 
 /**
- * Features in this snapshot that the WebGL slice does not draw.
+ * Features in this snapshot that WebGL cannot always draw. It draws dashed
+ * edges once the code for them has loaded, but not with `worldEdgeStroke`.
  *
  * @experimental
  */

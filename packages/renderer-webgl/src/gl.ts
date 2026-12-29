@@ -25,9 +25,28 @@ import {
   type WorldSceneUpdate
 } from './world-scene.js'
 
+/** Place, width, height and length of a picture. The place counts all pixels. */
+const UNPACK_PICTURE = `
+vec4 pictureOf(highp sampler2D table, int picture) {
+  return texelFetch(table, ivec2(
+    picture % ${TABLE_WIDTH}, picture / ${TABLE_WIDTH}), 0);
+}`
+const SAMPLE_PICTURE = `
+uniform highp sampler2DArray uAtlas;
+vec4 texel(vec4 picture, vec2 at) {
+  // Pictures have neighbors.
+  at = clamp(at, vec2(0.5), picture.yz - 0.5);
+  float row = floor(picture.x / ${PICTURE_PAGE}.0);
+  at += vec2(mod(picture.x, ${PICTURE_PAGE}.0), mod(row, ${PICTURE_PAGE}.0));
+  return texture(uAtlas, vec3(at / ${PICTURE_PAGE}.0,
+    floor(row / ${PICTURE_PAGE}.0)));
+}`
+
 // Positions are world units relative to the scene origin. uScale is the zoom
 // and uOffset the origin in CSS pixels; widths and markers are CSS pixels.
-const EDGE_VERTEX = `#version 300 es
+/** `PATTERNS` adds dashes and repeated drawings, for scenes that have them. */
+const edgeVertex = (patterns: boolean) => `#version 300 es
+${patterns ? '#define PATTERNS' : ''}
 in vec2 aCorner;
 in vec2 aFrom;
 in vec2 aTo;
@@ -39,6 +58,14 @@ uniform float uScale;
 uniform float uWorldStroke;
 uniform float uMinStroke;
 out vec4 vColor;
+#ifdef PATTERNS
+uniform highp sampler2D uTable;
+flat out vec4 vPicture;
+/** Along the path in CSS pixels, and across from 0 to 1. */
+out highp vec2 vAlong;
+flat out float vOpacity;
+${UNPACK_PICTURE}
+#endif
 vec2 circlePoint(float index, float sides) {
   float angle = 6.283185307179586 * min(index, sides - 1.0) / sides;
   return vec2(cos(angle), sin(angle));
@@ -46,7 +73,9 @@ vec2 circlePoint(float index, float sides) {
 void main() {
   int kind = int(aShape.y);
   vec2 p = aFrom * uScale;
-  if (kind < ${EDGE_KIND.triangle}) {
+  float distance = 0.0;
+  bool pattern = (kind & ${EDGE_KIND.pattern}) != 0;
+  if (kind < ${EDGE_KIND.triangle} || pattern) {
     vec2 delta = aTo - aFrom;
     float extent = max(abs(delta.x), abs(delta.y));
     vec2 along = extent > 0.0 ? normalize(delta / extent) : vec2(0.0);
@@ -64,7 +93,11 @@ void main() {
     if (trim > 0.0 && abs(cap) > 1.0 && halfWidth > 0.0)
       cap = sign(cap) * min(trim / ${TRIM_STEPS}.0, length(delta) * uScale)
         / halfWidth;
-    if (aCorner.x > 0.0) p = aTo * uScale;
+    if (aCorner.x > 0.0) {
+      p = aTo * uScale;
+      distance = length(delta) * uScale;
+    }
+    distance += cap * halfWidth;
     p += (along * cap + vec2(-along.y, along.x) * aCorner.y) * halfWidth;
   } else {
     // Local marker frame: x runs backwards from the tip, y to its side.
@@ -90,13 +123,58 @@ void main() {
   p = (p + uOffset) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
   vColor = vec4(aColor.rgb * aColor.a, aColor.a);
+#ifdef PATTERNS
+  vPicture = vec4(0.0);
+  vOpacity = aColor.g;
+  if (pattern) {
+    vec4 data = floor(aColor * 65535.0 + 0.5);
+    vPicture = pictureOf(uTable, int(data.x));
+    vAlong = vec2(
+      distance + (data.z + data.w / 256.0) * uScale, aCorner.y * 0.5 + 0.5);
+  }
+#endif
 }`
 
-const EDGE_FRAGMENT = `#version 300 es
-precision mediump float;
+const edgeFragment = (patterns: boolean) => `#version 300 es
+${patterns ? '#define PATTERNS\nprecision highp float;' : 'precision mediump float;'}
 in vec4 vColor;
 out vec4 outColor;
-void main() { outColor = vColor; }`
+#ifdef PATTERNS
+uniform float uRatio;
+flat in vec4 vPicture;
+in highp vec2 vAlong;
+flat in float vOpacity;
+${SAMPLE_PICTURE}
+#endif
+void main() {
+  outColor = vColor;
+#ifdef PATTERNS
+  if (vPicture.w > 0.0) {
+    // The last value of a picture is its length in CSS pixels.
+    vec2 size = vPicture.yz;
+    vec2 at = vec2(vAlong.x / vPicture.w * size.x, vAlong.y * size.y);
+    vec2 d = vec2(size.x / vPicture.w * 0.25 / uRatio);
+    vec4 color = vec4(0.0);
+    for (int i = 0; i < 4; i++) {
+      vec2 p = at + d * vec2(i % 2 * 2 - 1, i / 2 * 2 - 1);
+      color += texel(vPicture, vec2(mod(p.x, size.x), p.y));
+    }
+    outColor = color * 0.25 * vOpacity;
+  }
+#endif
+}`
+
+const linkEdges = (gl: WebGL2RenderingContext, patterns: boolean) =>
+  linkProgram(
+    gl,
+    edgeVertex(patterns),
+    edgeFragment(patterns),
+    [
+      ...['uSize', 'uOffset', 'uScale', 'uWorldStroke', 'uMinStroke'],
+      ...['uRatio', 'uAtlas', 'uTable']
+    ],
+    ['aCorner', 'aFrom', 'aTo', 'aShape', 'aColor']
+  )
 
 /** `PICTURES` adds icons, images and badges, for scenes that have them. */
 const nodeVertex = (pictures: boolean) => `#version 300 es
@@ -118,11 +196,12 @@ out float vStroke;
 out vec4 vFill;
 out vec4 vStrokeColor;
 #ifdef PICTURES
-uniform highp usampler2D uTable;
+uniform highp sampler2D uTable;
 uniform float uPictures;
 flat out vec4 vPicture;
 flat out float vOpacity;
 ${UNPACK_OPACITY}
+${UNPACK_PICTURE}
 #endif
 void main() {
   float shape = aShape.x;
@@ -166,8 +245,7 @@ void main() {
   vOpacity = aFill.a;
   if (picture > 0) {
     if (shown)
-      vPicture = vec4(texelFetch(uTable, ivec2(
-        picture % ${TABLE_WIDTH}, picture / ${TABLE_WIDTH}), 0));
+      vPicture = pictureOf(uTable, picture);
     if (part) vFill = vec4(0.0);
     else {
       vOpacity = opacityOf(aFill.r);
@@ -224,23 +302,17 @@ float box(vec2 p, vec2 b) {
 }
 ${polygonSource()}
 #ifdef PICTURES
-uniform highp sampler2DArray uAtlas;
 flat in vec4 vPicture;
 flat in float vOpacity;
-vec4 texel(vec2 at) {
-  // Pictures have neighbors.
-  at = clamp(at, vec2(0.5), vPicture.zw - 0.5);
-  at += vec2(vPicture.x, mod(vPicture.y, ${PICTURE_PAGE}.0));
-  return texture(uAtlas, vec3(at / ${PICTURE_PAGE}.0,
-    floor(vPicture.y / ${PICTURE_PAGE}.0)));
-}
+${SAMPLE_PICTURE}
 vec4 pictureColor() {
-  if (vPicture.z < 0.5) return vec4(0.0);
-  vec2 at = (vLocal / vHalf * 0.5 + 0.5) * vPicture.zw;
+  if (vPicture.y < 0.5) return vec4(0.0);
+  vec2 at = (vLocal / vHalf * 0.5 + 0.5) * vPicture.yz;
   // Four samples, because a picture has up to four pixels for one on screen.
-  vec2 d = vPicture.zw / vHalf * 0.125 / uRatio;
-  return (texel(at - d) + texel(at + d) + texel(at + vec2(d.x, -d.y))
-    + texel(at + vec2(-d.x, d.y))) * 0.25 * vOpacity;
+  vec2 d = vPicture.yz / vHalf * 0.125 / uRatio;
+  return (texel(vPicture, at - d) + texel(vPicture, at + d)
+    + texel(vPicture, at + vec2(d.x, -d.y))
+    + texel(vPicture, at + vec2(-d.x, d.y))) * 0.25 * vOpacity;
 }
 #endif
 float body(vec2 p, vec2 b) {
@@ -288,8 +360,10 @@ export interface DrawOptions extends CameraPlacement {
   readonly ratio: number
   /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
   readonly minWorldStroke: number | null
-  /** Version of the pictures on nodes, or 0 to leave them out. */
-  readonly pictures: number
+  /** Whether nodes show their icons, images and badges. */
+  readonly nodePictures: boolean
+  /** Changes with the pictures, so that an older image is of no use. */
+  readonly pictureVersion: number
   readonly background: readonly [number, number, number, number]
 }
 
@@ -307,10 +381,11 @@ const linkNodes = (gl: WebGL2RenderingContext, pictures: boolean) =>
 
 /** GPU resources for one context; recreated after context restoration. */
 export class WebGLSceneProgram {
-  private readonly edgeProgram: GlProgram
+  private edgeProgram: GlProgram
+  private patterns = false
   private nodeProgram: GlProgram
   private pictures: NodePictures | null = null
-  private readonly edgeVao: WebGLVertexArrayObject
+  private edgeVao: WebGLVertexArrayObject
   private nodeVao: WebGLVertexArrayObject
   private readonly edgeBuffer: WebGLBuffer
   private readonly nodeBuffer: WebGLBuffer
@@ -325,13 +400,7 @@ export class WebGLSceneProgram {
   private nodeCapacity = 0
 
   constructor(private readonly gl: WebGL2RenderingContext) {
-    this.edgeProgram = linkProgram(
-      gl,
-      EDGE_VERTEX,
-      EDGE_FRAGMENT,
-      ['uSize', 'uOffset', 'uScale', 'uWorldStroke', 'uMinStroke'],
-      ['aCorner', 'aFrom', 'aTo', 'aShape', 'aColor']
-    )
+    this.edgeProgram = linkEdges(gl, false)
     this.nodeProgram = linkNodes(gl, false)
     this.edgeBuffer = required(gl.createBuffer(), 'edge buffer')
     this.nodeBuffer = required(gl.createBuffer(), 'node buffer')
@@ -346,15 +415,22 @@ export class WebGLSceneProgram {
       gl.STATIC_DRAW
     )
 
-    this.edgeVao = required(gl.createVertexArray(), 'edge vertex array')
-    gl.bindVertexArray(this.edgeVao)
-    const e = this.edgeProgram.attributes
-    attribute(gl, e.aCorner, 2, 8, 0)
+    this.edgeVao = this.createEdgeVao()
+    this.nodeVao = this.createNodeVao()
+  }
+
+  private createEdgeVao(): WebGLVertexArrayObject {
+    const { gl } = this
+    const vao = required(gl.createVertexArray(), 'edge vertex array')
+    gl.bindVertexArray(vao)
+    const { attributes } = this.edgeProgram
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer)
+    attribute(gl, attributes.aCorner, 2, 8, 0)
     this.pointEdges(0)
     for (const name of ['aFrom', 'aTo', 'aShape', 'aColor'])
-      gl.vertexAttribDivisor(e[name], 1)
-
-    this.nodeVao = this.createNodeVao()
+      gl.vertexAttribDivisor(attributes[name], 1)
+    gl.bindVertexArray(null)
+    return vao
   }
 
   private createNodeVao(): WebGLVertexArrayObject {
@@ -381,6 +457,25 @@ export class WebGLSceneProgram {
     gl.deleteProgram(program)
     gl.deleteVertexArray(this.nodeVao)
     this.nodeVao = this.createNodeVao()
+  }
+
+  /** From now on, edges can have dashes and patterns. */
+  drawPatterns(): void {
+    if (this.patterns) return
+    const { gl } = this
+    const { program } = this.edgeProgram
+    this.edgeProgram = linkEdges(gl, true)
+    this.patterns = true
+    gl.deleteProgram(program)
+    gl.deleteVertexArray(this.edgeVao)
+    this.edgeVao = this.createEdgeVao()
+  }
+
+  private bindPictures({ uniforms }: GlProgram): void {
+    const { gl } = this
+    gl.uniform1i(uniforms.uAtlas, PICTURE_UNIT)
+    gl.uniform1i(uniforms.uTable, PICTURE_UNIT + 1)
+    this.pictures!.bind(PICTURE_UNIT)
   }
 
   /** WebGL2 cannot start at an instance, so the attributes move there. */
@@ -548,6 +643,10 @@ export class WebGLSceneProgram {
     const { uWorldStroke, uMinStroke } = this.edgeProgram.uniforms
     gl.uniform1f(uWorldStroke, options.minWorldStroke === null ? 0 : 1)
     gl.uniform1f(uMinStroke, options.minWorldStroke ?? 0)
+    if (this.patterns) {
+      gl.uniform1f(this.edgeProgram.uniforms.uRatio, options.ratio)
+      this.bindPictures(this.edgeProgram)
+    }
     gl.bindVertexArray(this.edgeVao)
     for (const [from, to] of ranges) {
       this.pointEdges(from, buffer)
@@ -563,13 +662,11 @@ export class WebGLSceneProgram {
     if (total(ranges) === 0) return
     const { gl } = this
     this.use(this.nodeProgram, options)
-    const { uRatio, uPictures, uAtlas, uTable } = this.nodeProgram.uniforms
+    const { uRatio, uPictures } = this.nodeProgram.uniforms
     gl.uniform1f(uRatio, options.ratio)
     if (this.pictures) {
-      gl.uniform1f(uPictures, options.pictures)
-      gl.uniform1i(uAtlas, PICTURE_UNIT)
-      gl.uniform1i(uTable, PICTURE_UNIT + 1)
-      this.pictures.bind(PICTURE_UNIT)
+      gl.uniform1f(uPictures, options.nodePictures ? 1 : 0)
+      this.bindPictures(this.nodeProgram)
     }
     gl.bindVertexArray(this.nodeVao)
     for (const [from, to] of ranges) {

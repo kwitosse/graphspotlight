@@ -298,6 +298,9 @@ function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): Gra
 // edgeEndPlaces @hidden
 function edgeEndPlaces(edges: RecordChanges<RenderEdge>, nodes: RecordChanges<RenderNode>): Int32Array;
 
+// edgePatternOf
+function edgePatternOf(visual: object): CanvasEdgePattern<unknown> | undefined;
+
 // exportGraphImage
 function exportGraphImage(renderer: Pick<GraphRenderer, 'exportImage'>, options?: GraphImageExportOptions): GraphImageExport;
 
@@ -470,6 +473,12 @@ function replaceRecords<T extends object>(records: readonly T[], replacements: R
 
 // resolveDisplayDetail
 function resolveDisplayDetail(options: DisplayDetailOptions, context: DisplayDetailContext, previous?: DisplayDetailDecision): DisplayDetailDecision;
+
+// resolveEdgeDash
+function resolveEdgeDash(style: Pick<ResolvedEdgeStyle, 'strokeDash' | 'strokeDashOffset'>): {
+    readonly dash: readonly number[];
+    readonly offset: number;
+};
 
 // resolveEdgeStyle
 function resolveEdgeStyle(input: ResolveEdgeStyleInput): ResolvedEdgeStyle;

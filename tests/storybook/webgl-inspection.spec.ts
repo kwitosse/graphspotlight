@@ -17,7 +17,7 @@ test('WebGL inspection compares geometry and picking across backends and exports
   })
   const matrix = page.getByRole('table', { name: 'Renderer feature matrix' })
   for (const [feature, canvas, webgl] of [
-    ['Managed node images', 'Native', 'Not offered'],
+    ['Own node drawings and edge patterns', 'Native', 'Native'],
     ['Static labels', 'Native', 'Defined fallback'],
     ['Time-based label fading', 'Not offered', 'Not offered'],
     ['Node and edge selection styles', 'Native', 'Native'],
@@ -42,13 +42,13 @@ test('WebGL inspection compares geometry and picking across backends and exports
   await action('Draw dashed edges')
   expect(await data()).toMatchObject({
     action: 'dash',
-    backend: 'canvas',
     unsupported: 'edge-dash',
     node: 'api',
     label: 'API gateway'
   })
   if (initial.backend === 'webgl')
-    expect((await data()).frameFallback).toBe('edge-dash')
+    // Canvas paints dashes until the code for them has loaded.
+    await expect(report).toContainText('"backend": "webgl"')
 
   await action('Resize render surface')
   expect((await data()).backend).toBe(initial.backend)
