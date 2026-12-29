@@ -73,6 +73,9 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
 - `routing` warms up with 20 runs in graphs with fewer than 1,000 edges, and with
   one run in larger ones. Before 2026-12-27 it was one run everywhere, so do not
   compare `time` with older results.
+- "first image" ends when all nodes and edges are painted. Before 2026-12-29 it
+  ended for force-graph often at a frame without edges (1,000 nodes and more), so do
+  not compare those values with older results.
 - "script" is JavaScript time per frame and holds on any computer. "frame p95"
   needs a real graphics card: without one, Chrome draws WebGL in software and the
   value says nothing.

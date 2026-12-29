@@ -3,6 +3,7 @@ import type { EngineState } from './engine-state.js'
 import { assertActive, unsubscribeOnce } from './engine-lifecycle-events.js'
 import {
   resizeRenderer,
+  prepareFirstPicture,
   scheduleRenderIfMounted,
   cancelPendingRender
 } from './engine-rendering.js'
@@ -63,6 +64,7 @@ export function mount<NodeData, EdgeData>(
   observeContainer(runtime, owner, container)
   if (runtime.mountOwner !== owner) return
   scheduleRenderIfMounted(runtime, 'mount')
+  void prepareFirstPicture(runtime)
   warnFlatHost(runtime, container)
 }
 

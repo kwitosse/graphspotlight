@@ -357,6 +357,7 @@ async function visNetwork(host, graph, camera) {
 async function forceGraph(host, graph, camera) {
   const { default: ForceGraph } = await import('force-graph')
   const nodes = graph.nodes.map(({ id, x, y }) => ({ id, x, y, fx: x, fy: y }))
+  const links = graph.edges.map((edge) => ({ ...edge }))
   const byId = new Map(nodes.map((node) => [node.id, node]))
   let marked
   const color = (node) => (node.id === marked ? '#f97316' : NODE_COLOR)
@@ -370,10 +371,18 @@ async function forceGraph(host, graph, camera) {
     .linkColor(() => EDGE_COLOR)
     .linkWidth(0.6)
     .cooldownTicks(0)
-    .graphData({ nodes, links: graph.edges.map((edge) => ({ ...edge })) })
+    .graphData({ nodes, links })
   const setCamera = ({ x, y, zoom }) => chart.zoom(zoom).centerAt(x, y)
   setCamera(camera)
+  // Its first frame often has no edges yet, from 1,000 nodes on. They come once
+  // it has replaced the ids at their ends by nodes.
+  const complete = new Promise((resolve) =>
+    chart.onRenderFramePost(() => {
+      if (typeof links.at(-1)?.source !== 'string') resolve()
+    })
+  )
   return {
+    complete,
     setCamera,
     hover(id) {
       marked = id

@@ -1,4 +1,5 @@
 import {
+  boundaryDistance,
   nodeBoundary,
   nodeContains,
   nodeExtent,
@@ -161,6 +162,10 @@ class EdgeFans {
     this.order = Uint32Array.from(sorted.flat())
   }
 
+  has(place: number): boolean {
+    return this.find(place) >= 0
+  }
+
   at(place: number): FanPlace {
     const at = this.find(place)
     return at < 0
@@ -264,6 +269,11 @@ export function createEdgeShaper<NodeData, EdgeData>(
   edgeAt(place: number): RenderEdge<EdgeData>
   endsAt(place: number): readonly (RenderNode<NodeData> | undefined)[]
   shapeAt(place: number): EdgePathGeometry
+  /**
+   * Writes the ends of a plain straight edge at `place * 4` and returns true.
+   * The numbers are those of `shapeAt`, without its objects.
+   */
+  writeLine(place: number, lines: Float64Array): boolean
 } {
   const edges = recordChanges(snapshot.edges)
   const nodes = recordChanges(snapshot.nodes)
@@ -275,9 +285,56 @@ export function createEdgeShaper<NodeData, EdgeData>(
     edges.changed.get(place) ?? edges.base[place]
   const nodeAt = (place: number): RenderNode<NodeData> | undefined =>
     nodes.changed.get(place) ?? nodes.base[place]
+  const { zoom, center, width, height } = snapshot.viewport
+  const middleX = width / 2,
+    middleY = height / 2
   return {
     fans,
     edgeAt,
+    writeLine: (place, lines) => {
+      const edge = edgeAt(place)
+      const { shape, curved } = edge.style
+      if (
+        curved ||
+        (shape !== undefined && shape !== 'line') ||
+        edge.route !== undefined ||
+        edge.sourceAnchor !== undefined ||
+        edge.targetAnchor !== undefined ||
+        edge.sourceKey === edge.targetKey ||
+        (fans?.has(place) ?? false)
+      )
+        return false
+      // As `project` does, but for thousands of edges without an object for each.
+      const { sourcePoint, targetPoint } = edge
+      const x = (sourcePoint.x - center.x) * zoom + middleX,
+        y = (sourcePoint.y - center.y) * zoom + middleY,
+        toX = (targetPoint.x - center.x) * zoom + middleX,
+        toY = (targetPoint.y - center.y) * zoom + middleY
+      const dx = toX - x,
+        dy = toY - y
+      const length = Math.hypot(dx, dy)
+      // `shapeAt` reports points that are no numbers.
+      if (!Number.isFinite(length)) return false
+      const from = nodeAt(ends[place * 2]),
+        to = nodeAt(ends[place * 2 + 1])
+      const at = place * 4
+      if (length > 0) {
+        const ux = dx / length,
+          uy = dy / length
+        const start = from ? boundaryDistance(from, ux, uy) : 0
+        const end = to ? boundaryDistance(to, -ux, -uy) : 0
+        lines[at] = x + ux * start * zoom
+        lines[at + 1] = y + uy * start * zoom
+        lines[at + 2] = toX - ux * end * zoom
+        lines[at + 3] = toY - uy * end * zoom
+      } else {
+        lines[at] = x
+        lines[at + 1] = y
+        lines[at + 2] = toX
+        lines[at + 3] = toY
+      }
+      return !Number.isNaN(lines[at])
+    },
     endsAt: (place) => [nodeAt(ends[place * 2]), nodeAt(ends[place * 2 + 1])],
     shapeAt: (place) => {
       const { index, count, centerable } = fans?.at(place) ?? ALONE

@@ -90,8 +90,28 @@ export class RenderRecordCache<N, E> {
   private size: RenderNode['size'] | undefined
 
   /** The same object as for the item before, if nothing differs. */
-  lookOf(...look: RecordLook): RecordLook {
-    return sameLook(this.look, look) ? this.look! : (this.look = look)
+  lookOf(
+    baseStyle: RecordLook[0],
+    interaction: InteractionRenderState,
+    interactionStyles: ResolvedInteractionStyleSet,
+    theme: ResolvedTheme,
+    denseStep: number
+  ): RecordLook {
+    const { look } = this
+    return look &&
+      look[0] === baseStyle &&
+      look[1] === interaction &&
+      look[2] === interactionStyles &&
+      look[3] === theme &&
+      look[4] === denseStep
+      ? look
+      : (this.look = [
+          baseStyle,
+          interaction,
+          interactionStyles,
+          theme,
+          denseStep
+        ])
   }
 
   /** The size of a round node, the same object as for the one before. */

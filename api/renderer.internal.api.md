@@ -262,6 +262,7 @@ function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData,
     endsAt(place: number): readonly (RenderNode<NodeData> | undefined)[];
     readonly fans: EdgeFans | null;
     shapeAt(place: number): EdgePathGeometry;
+    writeLine(place: number, lines: Float64Array): boolean;
 };
 
 // createHtmlNodeLayer
@@ -607,6 +608,7 @@ type Corner = readonly [
 class EdgeFans {
     readonly order: Uint32Array;
     constructor(edges: readonly RenderEdge[], fans: ReadonlyMap<number, number[]>);
+    has(place: number): boolean;
     at(place: number): FanPlace;
 }
 
