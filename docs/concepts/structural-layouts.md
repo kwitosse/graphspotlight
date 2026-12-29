@@ -290,8 +290,13 @@ same option. The dendrogram always follows the data.
 ### Stacked leaves
 
 A tree with many people per team becomes a long strip, because all siblings
-stand in one row. `leafPlacement: 'stacked'` places the childless nodes of a
-parent below each other. For a real organization chart with assistants, use
+stand in one row. So in a tree that would be more than ten times as wide as high,
+the childless nodes of a parent stand below each other. After small changes the
+tree keeps the look it has: it goes back to rows only when a row would be less
+than five times as wide as high.
+
+`leafPlacement: 'stacked'` always places them below each other, and `'row'` never
+does. For a real organization chart with assistants, use
 [the layout made for it](#organization-charts).
 
 ```ts
@@ -315,6 +320,9 @@ A chart with 63 cards of 150 × 56 units shrinks from 8,508 × 462 to 2,770 ×
 - With direction LR or RL, a stack runs from left to right or right to left.
 - The option works in strict and spanning trees, but not together with
   `subtreePacking: 'compact'`.
+- Without the option, leaves stay in rows with direction LR or RL, with
+  `subtreePacking: 'compact'` and without edge routes.
+- Names below stacked nodes have room of their own.
 
 The engine passes the size of each card to the layout. When you call `layout.run()`
 yourself without `geometry`, nodes count as points.

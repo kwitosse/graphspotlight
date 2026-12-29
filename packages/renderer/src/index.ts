@@ -448,6 +448,8 @@ export type {
   GraphAnnotationsDocument,
   GraphAnnotationsState,
   GraphAnnotationLimits,
+  GraphNoteState,
+  GraphNoteType,
   GraphAnnotations
 } from './annotations.js'
 export {

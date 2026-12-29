@@ -58,6 +58,7 @@ export {
   GraphHistory,
   GraphLoading,
   GraphNeighborhood,
+  GraphNotes,
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
@@ -82,6 +83,8 @@ export type {
   GraphHistoryRef,
   GraphLoadingProps,
   GraphNeighborhoodProps,
+  GraphNotesProps,
+  GraphNotesRef,
   GraphPathFinderProps,
   GraphPathFinderRef,
   GraphPopoverProps,
@@ -125,6 +128,8 @@ export type {
   GraphChangeSet,
   GraphChangesTexts,
   GraphChangesVersion,
+  GraphNotesSort,
+  GraphNotesTexts,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphAnalysisAnswer,
@@ -144,6 +149,14 @@ export type {
   GraphTableValue,
   GraphViewProjection
 } from '@graphspotlight/engine'
+export type {
+  GraphAnnotation,
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphNoteState,
+  GraphNoteType
+} from '@graphspotlight/renderer'
+export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
 export type {

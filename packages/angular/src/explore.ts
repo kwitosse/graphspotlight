@@ -26,6 +26,7 @@ import {
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
@@ -80,6 +81,8 @@ import {
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNotesHandle,
+  type GraphNotesOptions,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPopoverOptions,
@@ -97,6 +100,10 @@ import {
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
+import type {
+  GraphAnnotationAnchor,
+  GraphAnnotations
+} from '@graphspotlight/renderer'
 import { NO_GROUPING } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -983,6 +990,89 @@ export class GraphChangesComponent {
 
   setVersion(version: GraphChangesVersion): void {
     this.handle()?.setVersion(version)
+  }
+}
+
+/**
+ * Notes on the graph, and a list of all of them. People filter the notes by type
+ * and state, sort them, go to their place, write new ones and mark them as done.
+ * A press on a note in the graph shrinks it to a badge with its number. Put it
+ * inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-notes',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphNotesComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * The notes, from `createGraphAnnotations`. Your app keeps them: `subscribe`
+   * tells about changes, and `capture` gives them as JSON. Keep the same object.
+   */
+  readonly notes = input.required<GraphAnnotations>()
+  /** What kinds of notes there are. Without any, nobody has to choose one. */
+  readonly types = input<GraphNotesOptions['types']>()
+  /** Name of the person at the screen. New notes get it as their author. */
+  readonly author = input<GraphNotesOptions['author']>()
+  /** People can read and shrink notes, but not change them. */
+  readonly readOnly = input(false)
+  /** Shows the list from the start. */
+  readonly defaultOpen = input(false)
+  /** Which notes show first. Defaults to all of them. */
+  readonly defaultState = input<GraphNotesOptions['defaultState']>()
+  /** Defaults to `number`, the order of the registry. */
+  readonly defaultSort = input<GraphNotesOptions['defaultSort']>()
+  /** Going to a node inside of a closed group opens the group. */
+  readonly openGroups = input(false)
+  /** Text for the time of a note. Defaults to the date in the browser language. */
+  readonly formatTime = input<GraphNotesOptions['formatTime']>()
+  /** Only for an app that already shows the same notes with its own layer. */
+  readonly layer = input<GraphNotesOptions['layer']>()
+  /** Translate the texts. */
+  readonly labels = input<GraphNotesOptions['labels']>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly handle = useControl<GraphNotesOptions, GraphNotesHandle>(
+    this.engine,
+    () => ({
+      notes: this.notes(),
+      types: this.types(),
+      author: this.author(),
+      readOnly: this.readOnly(),
+      defaultOpen: this.defaultOpen(),
+      defaultState: this.defaultState(),
+      defaultSort: this.defaultSort(),
+      openGroups: this.openGroups(),
+      formatTime: this.formatTime(),
+      layer: this.layer(),
+      labels: this.labels()
+    }),
+    (engine, options) =>
+      attachGraphNotes(this.element().nativeElement, engine, options)
+  )
+
+  /** Selects a note and moves the camera to its place. */
+  goTo(id: string): void {
+    this.handle()?.goTo(id)
+  }
+
+  /**
+   * Opens the form for a new note. Without an anchor, the note goes to the
+   * selected node or edge.
+   */
+  add(anchor?: GraphAnnotationAnchor): void {
+    this.handle()?.add(anchor)
   }
 }
 

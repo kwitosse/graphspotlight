@@ -370,6 +370,8 @@ export default defineConfig({
         text: 'Interaction and filtering',
         collapsed: true,
         items: [
+          { text: 'Ready-made controls', link: '/guides/explore.html' },
+          { text: 'Timeline', link: '/guides/timeline.html' },
           { text: 'Pointer events', link: '/guides/interactions.html' },
           {
             text: 'Selection, dragging and menus',
@@ -377,7 +379,7 @@ export default defineConfig({
           },
           { text: 'Minimap', link: '/concepts/minimap.html' },
           {
-            text: 'Search and filter',
+            text: 'Build your own search and filter',
             link: '/concepts/reusable-exploration.html'
           },
           { text: 'View filters', link: '/concepts/composable-views.html' },
@@ -531,11 +533,6 @@ export default defineConfig({
             text: 'Proofing schedule',
             link: '/guides/dependency-schedule.html'
           },
-          {
-            text: 'Search, filter and inspect',
-            link: '/guides/explore.html'
-          },
-          { text: 'Timeline', link: '/guides/timeline.html' },
           { text: 'Time filter', link: '/guides/temporal-filter.html' },
           {
             text: 'Port-aware pipeline',

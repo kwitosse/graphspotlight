@@ -106,10 +106,16 @@ export function mountAnnotationLedger(
     registry,
     sourceContext: context,
     measureText,
-    style
+    style,
+    leaders: true
   })
   engine.mount(surface)
   const handle = renderer.addLayer(layer)
+
+  const paperOf = (note: GraphAnnotation) => {
+    const { width, height } = layer.measure(note)
+    return { width, height }
+  }
 
   const inspect = (diagnostic?: unknown) => {
     engine.render()
@@ -147,7 +153,15 @@ export function mountAnnotationLedger(
       view: result.view,
       center: result.viewport.center,
       notes: result.annotations.map(
-        ({ annotation, status, center, anchor, textLayout }) => ({
+        ({
+          annotation,
+          status,
+          center,
+          anchor,
+          anchorExtent,
+          isBadge,
+          textLayout
+        }) => ({
           id: annotation.id,
           text: annotation.text,
           owner: annotation.anchor,
@@ -155,6 +169,9 @@ export function mountAnnotationLedger(
           status,
           center,
           anchor,
+          ownerSize: anchorExtent,
+          isBadge,
+          paper: paperOf(annotation),
           layout: textLayout && {
             lines: textLayout.lines.map(({ text, width, x, baseline }) => ({
               text,
@@ -177,6 +194,7 @@ export function mountAnnotationLedger(
   const stopEditor = attachGraphAnnotationEditor(editor, registry, {
     label: 'Incident annotation editor',
     onNavigate(note) {
+      layer.setCurrent(note.id)
       const anchor: GraphAnnotationAnchor = note.anchor
       if (anchor.type === 'world')
         engine.setViewport({ center: anchor.position })
@@ -204,6 +222,17 @@ export function mountAnnotationLedger(
       savedSchema: parsed.version,
       notesRestored: state.annotations.length,
       restoredRevision: state.revision
+    })
+  }
+
+  const showOnly = (type: GraphAnnotationAnchor['type']) => {
+    layer.setFilter(({ anchor }) => anchor.type === type)
+    // The resolution is the one of the last picture.
+    engine.render()
+    inspect({
+      drawn: layer
+        .getResolution()
+        ?.annotations.map(({ annotation: { id } }) => id)
     })
   }
 
@@ -274,6 +303,7 @@ export function mountAnnotationLedger(
   }
 
   return {
+    showOnly,
     roundTrip,
     rejectLimit,
     failObserver,
