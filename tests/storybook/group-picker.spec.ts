@@ -51,8 +51,11 @@ test('groups by two fields, by selection and takes it back', async ({
   const group = page.getByRole('menuitem', { name: 'Group 2 selected' })
   const name = graph.getByRole('textbox', { name: 'Group name' })
   await expect(async () => {
-    await page.keyboard.press('Shift+F10')
-    await group.press('Enter', { timeout: 500 })
+    // In a slow browser, the field appears after the first attempt has ended.
+    if (!(await name.isVisible())) {
+      await page.keyboard.press('Shift+F10')
+      await group.press('Enter', { timeout: 500 })
+    }
     await expect(name).toBeFocused({ timeout: 500 })
   }).toPass()
   await name.fill('Friends')
