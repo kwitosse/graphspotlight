@@ -35,6 +35,23 @@ export interface GroupIndex {
 }
 
 const listChanges = Symbol.for('@graphspotlight/internal/changed-places')
+const loadedEdgeEnds = Symbol.for('@graphspotlight/internal/edge-ends')
+
+/**
+ * Shared with Core only, which looks up both ends of an edge as it loads. Two
+ * places per edge, or nothing for lists that changed since. Do not write to it.
+ */
+export const readLoadedEdgeEnds = (
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[]
+): Int32Array | undefined =>
+  (
+    GraphStore.prototype as unknown as {
+      [loadedEdgeEnds]?: (
+        ...items: readonly (readonly object[])[]
+      ) => Int32Array | undefined
+    }
+  )[loadedEdgeEnds]?.(nodes, edges)
 
 /** Shared with Core only, which knows what was replaced in its lists. */
 export const changedPlaces = (
@@ -132,9 +149,11 @@ export function reservedKeys(
 ): readonly string[] {
   let keys = reserved.get(items)
   if (!keys) {
-    keys = items
-      .filter(({ key }) => key.startsWith('["graphora",'))
-      .map(({ key }) => key)
+    const found: string[] = []
+    // Most keys differ in the first character, which is quick to compare.
+    for (const { key } of items)
+      if (key[0] === '[' && key.startsWith('["graphora",')) found.push(key)
+    keys = found
     reserved.set(items, keys)
   }
   return keys
@@ -146,11 +165,13 @@ export function readEnds(
   edges: readonly GraphEdge[]
 ): Int32Array {
   if (!index.edges || !isSameList(index.edges, edges)) {
-    index.ends = new Int32Array(2 * edges.length)
-    edges.forEach(({ sourceKey, targetKey }, at) => {
-      index.ends[2 * at] = index.numbers.get(sourceKey)!
-      index.ends[2 * at + 1] = index.numbers.get(targetKey)!
-    })
+    const loaded = readLoadedEdgeEnds(index.nodes, edges)
+    index.ends = loaded ?? new Int32Array(2 * edges.length)
+    if (!loaded)
+      edges.forEach(({ sourceKey, targetKey }, at) => {
+        index.ends[2 * at] = index.numbers.get(sourceKey)!
+        index.ends[2 * at + 1] = index.numbers.get(targetKey)!
+      })
   }
   index.edges = edges
   return index.ends

@@ -171,5 +171,6 @@
   "workspace-smoke": "data",
   "label-parts": "visuals",
   "diagonal-lines": "layout",
-  "right-angled-edges": "edit"
+  "right-angled-edges": "edit",
+  "prepare-graph": "data"
 }
