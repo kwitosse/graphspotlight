@@ -17,36 +17,38 @@ export function covered({ kind, stories, typeValues, evidence }) {
   )
 }
 
-/**
- * The published file names the stories of a contract by their place in its list
- * of stories. The long ids, repeated for every contract, took about 7 MB.
- */
-export function packCoverage(map) {
-  const places = new Map(map.stories.map(({ id }, place) => [id, place]))
+/** Replaces the stories that a contract names, also in its evidence. */
+function mapStories(map, rename) {
   return {
     ...map,
     contracts: map.contracts.map((row) => ({
       ...row,
-      stories: row.stories.map((id) => {
-        if (!places.has(id)) throw new Error('Unknown story ' + id)
-        return places.get(id)
+      stories: row.stories.map((story) => rename(story, row)),
+      ...(row.evidence && {
+        evidence: { ...row.evidence, story: rename(row.evidence.story, row) }
       })
     }))
   }
 }
 
+/**
+ * The published file names the stories of a contract by their place in its list
+ * of stories. The long ids, repeated for every contract, took about 8 MB.
+ */
+export function packCoverage(map) {
+  const places = new Map(map.stories.map(({ id }, place) => [id, place]))
+  return mapStories(map, (id) => {
+    if (!places.has(id)) throw new Error('Unknown story ' + id)
+    return places.get(id)
+  })
+}
+
 export function unpackCoverage(map) {
-  return {
-    ...map,
-    contracts: map.contracts.map((row) => ({
-      ...row,
-      stories: row.stories.map((place) => {
-        const story = map.stories[place]
-        if (!story) throw new Error('Unknown story ' + place + ' for ' + row.id)
-        return story.id
-      })
-    }))
-  }
+  return mapStories(map, (place, row) => {
+    const story = map.stories[place]
+    if (!story) throw new Error('Unknown story ' + place + ' for ' + row.id)
+    return story.id
+  })
 }
 
 export function typeValueErrors(contracts, expected) {

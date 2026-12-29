@@ -45,9 +45,11 @@ test('a complete published mapping passes', () => {
 
 test('the published mapping names stories by place and reads back unchanged', () => {
   const { map } = complete()
+  map.contracts[0].evidence = { story: map.stories[0].id, line: 3 }
   map.stories.unshift({ id: 'graphs--first', test: 'first', title: 'First' })
   const packed = packCoverage(map)
   assert.deepEqual(packed.contracts[0].stories, [1])
+  assert.deepEqual(packed.contracts[0].evidence, { story: 1, line: 3 })
   assert.deepEqual(unpackCoverage(packed), map)
   map.contracts[0].stories.push('graphs--gone')
   assert.throws(() => packCoverage(map), /Unknown story graphs--gone/)
