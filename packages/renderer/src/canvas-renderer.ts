@@ -679,6 +679,44 @@ export class SlimCanvasGraphRenderer<
       this.context,
       this.canvas
     ))
+    const paintPicture: PaintPicture = (
+      target,
+      viewport,
+      pixels,
+      shown = snapshot,
+      part
+    ) => {
+      const wide = (part?.snapshot ??
+        freezeRenderSnapshot({
+          ...(shown as typeof snapshot),
+          viewport
+        })) as typeof snapshot
+      if (part) part.snapshot = wide
+      return this.paintSnapshot(target, wide, {
+        ratio: pixels,
+        metrics,
+        moveEdges: true,
+        part
+      }).labels
+    }
+    /** Whether a picture of one snapshot can show another with any camera. */
+    const samePicture =
+      (
+        visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null,
+        hasCards = false
+      ) =>
+      (before: RenderSnapshot, after: RenderSnapshot) => {
+        const tools = largeGraphTools()!
+        return (
+          (!hasCards && tools.sameContent(before, after)) ||
+          tools.drawsTheSame(
+            before as typeof snapshot,
+            after as typeof snapshot,
+            visuals,
+            true
+          )
+        )
+      }
     const drawn = this.lastNativePaint
     if (canMovePicture && drawn?.rasterEligible) {
       const raster = (this.viewportRaster ??=
@@ -691,33 +729,7 @@ export class SlimCanvasGraphRenderer<
         // Nothing changed, so the picture can wait for the next move.
         this.repaintAll = repaintAll
       }
-      const paintPicture: PaintPicture = (
-        target,
-        viewport,
-        pixels,
-        shown = snapshot,
-        part
-      ) => {
-        const wide = (part?.snapshot ??
-          freezeRenderSnapshot({
-            ...(shown as typeof snapshot),
-            viewport
-          })) as typeof snapshot
-        if (part) part.snapshot = wide
-        return this.paintSnapshot(target, wide, {
-          ratio: pixels,
-          metrics,
-          moveEdges: true,
-          part
-        }).labels
-      }
-      const isSame = (before: RenderSnapshot, after: RenderSnapshot) =>
-        largeGraphTools()!.drawsTheSame(
-          before as typeof snapshot,
-          after as typeof snapshot,
-          drawn.visuals,
-          true
-        )
+      const isSame = samePicture(drawn.visuals, hasCards)
       const vectors = () =>
         hasCards &&
         !this.backdrop &&
@@ -765,7 +777,7 @@ export class SlimCanvasGraphRenderer<
               repaint,
               {
                 optional: drawn.wantsMargin,
-                ...(hasCards && { isSame }),
+                isSame,
                 vectors,
                 canHold
               }
@@ -883,6 +895,22 @@ export class SlimCanvasGraphRenderer<
     this.crossingReport = painted.crossings
     this.shownSnapshot = snapshot
     this.interactionFade.start(surface, context)
+    if (
+      this.lastNativePaint.rasterEligible &&
+      wantsMargin &&
+      !this.layers.isEnabled(CARD_LAYER)
+    ) {
+      const raster = (this.viewportRaster ??=
+        largeGraphTools()?.createViewportRaster())
+      if (raster) raster.backdrop = this.backdrop
+      raster?.prepare(
+        surface,
+        snapshot,
+        ratio,
+        paintPicture,
+        samePicture(painted.visuals)
+      )
+    }
   }
 
   /**

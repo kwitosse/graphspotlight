@@ -20,7 +20,7 @@ export {
 export { askRules } from './rule-memory.js'
 export { nextCards } from './card-steps.js'
 export { compareSource } from './source-changes.js'
-export { createViewportRaster } from './viewport-raster.js'
+export { createViewportRaster, sameContent } from './viewport-raster.js'
 export {
   changedDrawings,
   createSharedSnapshot,
