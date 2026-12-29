@@ -1,6 +1,7 @@
 import { GraphError, type GraphIssue } from './errors.js'
 import {
   createGeneratedEdgeId,
+  isKeyBefore,
   isValidGraphId,
   normalizeGraphId
 } from './ids.js'
@@ -303,7 +304,8 @@ export function readRawGraph<
   ) => EdgeRecord
 ): {
   readonly nodes: Map<string, NodeRecord>
-  readonly edges: Map<string, EdgeRecord>
+  /** Undefined if every edge has an id that comes after the one before. */
+  readonly edges: Map<string, EdgeRecord> | undefined
 } {
   const issues: GraphIssue[] = []
 
@@ -340,7 +342,10 @@ export function readRawGraph<
   // An item read as invalid is never returned, so its raw form is enough here.
   const nodesByKey = new Map<string, Identified>()
   const pass: ValidationPass = { ancestors: new Set() }
-  const edgesByKey = new Map<string, Identified>()
+  // Ids that only count up are never there twice, and need no lookup.
+  const edgesByKey = haveOrderedIds(rawEdges)
+    ? undefined
+    : new Map<string, Identified>()
 
   for (let index = 0; index < rawNodes.length; index += 1) {
     const rawNode: unknown = rawNodes[index]
@@ -380,7 +385,7 @@ export function readRawGraph<
   )
 
   // Only an explicit id can collide with a generated one.
-  const checkedEdges = edgesByKey.size === 0 ? 0 : rawEdges.length
+  const checkedEdges = edgesByKey?.size ? rawEdges.length : 0
   for (let index = 0; index < checkedEdges; index += 1) {
     const rawEdge: unknown = rawEdges[index]
     if (!isRecord(rawEdge) || rawEdge.id !== undefined) {
@@ -398,7 +403,7 @@ export function readRawGraph<
     )
     const generatedKey = normalizeGraphId(generatedId)
 
-    if (edgesByKey.has(generatedKey)) {
+    if (edgesByKey?.has(generatedKey)) {
       issues.push({
         code: 'GENERATED_EDGE_ID_COLLISION',
         message: `Generated edge id ${describeId(generatedId)} collides with an explicit edge id.`,
@@ -414,8 +419,19 @@ export function readRawGraph<
   }
   return {
     nodes: nodesByKey as Map<string, NodeRecord>,
-    edges: edgesByKey as Map<string, EdgeRecord>
+    edges: edgesByKey as Map<string, EdgeRecord> | undefined
   }
+}
+
+function haveOrderedIds(edges: readonly unknown[]): boolean {
+  let last = ''
+  for (const edge of edges) {
+    if (!isRecord(edge) || !isValidGraphId(edge.id)) return false
+    const key = normalizeGraphId(edge.id)
+    if (!isKeyBefore(last, key)) return false
+    last = key
+  }
+  return true
 }
 
 type EdgeReader = (
@@ -429,7 +445,8 @@ function collectEdgeIssues(
   rawEdges: readonly unknown[],
   /** Returns nothing if there is no such node. */
   findNode: (key: string) => unknown,
-  edgesByKey: Map<string, Identified>,
+  /** Undefined if no id can be there twice. */
+  edgesByKey: Map<string, Identified> | undefined,
   issues: GraphIssue[],
   readEdge: EdgeReader,
   edgeIndex: (index: number) => number = (index) => index
@@ -443,7 +460,7 @@ function collectEdgeIssues(
     }
 
     let newKey: string | undefined
-    if (rawEdge.id !== undefined && isValidGraphId(rawEdge.id)) {
+    if (edgesByKey && rawEdge.id !== undefined && isValidGraphId(rawEdge.id)) {
       const key = normalizeGraphId(rawEdge.id)
       const existingId = edgesByKey.get(key)?.id
 
@@ -492,7 +509,7 @@ function collectEdgeIssues(
 
     const record =
       issues.length === 0 ? readEdge(rawEdge, index, source, target) : rawEdge
-    if (newKey !== undefined) edgesByKey.set(newKey, record)
+    if (newKey !== undefined) edgesByKey?.set(newKey, record)
   }
 }
 

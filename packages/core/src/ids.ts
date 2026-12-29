@@ -13,6 +13,14 @@ export function normalizeGraphId(id: GraphId): InternalGraphId {
   return String(id)
 }
 
+/**
+ * Whether one key comes before another when shorter keys go first, so that
+ * `e10` follows `e9`. Ids that count up are in this order.
+ */
+export function isKeyBefore(a: InternalGraphId, b: InternalGraphId): boolean {
+  return a.length === b.length ? a < b : a.length < b.length
+}
+
 export function createGeneratedEdgeId(
   sourceKey: InternalGraphId,
   targetKey: InternalGraphId,

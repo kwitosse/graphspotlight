@@ -1,3 +1,4 @@
+import { isKeyBefore } from './ids.js'
 import type { InternalGraphId } from './types.js'
 
 interface ListedItem {
@@ -47,10 +48,14 @@ export abstract class ItemList<Item extends ListedItem> {
   private firstHole = Infinity
   private count: number
 
-  /** Takes over `items` and `records`. Missing records are built on demand. */
+  /**
+   * Takes over `items` and `records`. Missing records are built on demand, or
+   * not at all while the keys are `ordered`, see `isKeyBefore`.
+   */
   constructor(
     items: Item[] = [],
-    private records?: Map<InternalGraphId, Item>
+    private records?: Map<InternalGraphId, Item>,
+    private ordered = false
   ) {
     this.slots = items
     this.count = items.length
@@ -69,18 +74,18 @@ export abstract class ItemList<Item extends ListedItem> {
   }
 
   has(key: InternalGraphId): boolean {
-    return this.byKey().has(key)
+    return this.lookUp(key) !== undefined
   }
 
   /** An item as readers see it. */
   get(key: InternalGraphId): Item | undefined {
     this.closeHoles()
-    return this.byKey().get(key)
+    return this.lookUp(key)
   }
 
   /** An item whose `index` may still count removed items in front of it. */
   find(key: InternalGraphId): Item | undefined {
-    return this.byKey().get(key)
+    return this.lookUp(key)
   }
 
   /** All items as a frozen array that later changes leave alone. */
@@ -110,6 +115,10 @@ export abstract class ItemList<Item extends ListedItem> {
   }
 
   append(item: Item): void {
+    if (this.ordered) {
+      const last = this.slots[this.slots.length - 1]
+      this.ordered = last === undefined || isKeyBefore(last.key, item.key)
+    }
     this.slots.push(item)
     this.records?.set(item.key, item)
     this.count += 1
@@ -118,6 +127,8 @@ export abstract class ItemList<Item extends ListedItem> {
   }
 
   remove(item: Item): void {
+    this.byKey()
+    this.ordered = false
     this.slots[item.index] = undefined
     this.records?.delete(item.key)
     this.firstHole = Math.min(this.firstHole, item.index)
@@ -140,6 +151,20 @@ export abstract class ItemList<Item extends ListedItem> {
     }
     this.slots.length = next
     this.firstHole = Infinity
+  }
+
+  private lookUp(key: InternalGraphId): Item | undefined {
+    if (!this.ordered) return this.byKey().get(key)
+    const { slots } = this
+    let low = 0
+    let high = slots.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (isKeyBefore(slots[middle]!.key, key)) low = middle + 1
+      else high = middle
+    }
+    const found = slots[low]
+    return found?.key === key ? found : undefined
   }
 
   private byKey(): Map<InternalGraphId, Item> {

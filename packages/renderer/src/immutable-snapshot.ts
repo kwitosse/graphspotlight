@@ -41,7 +41,7 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
       : Object.freeze(snapshot.nodes.map(prepareNode)),
     edges: prepared.has(snapshot.edges)
       ? snapshot.edges
-      : Object.freeze(snapshot.edges.map(prepareEdge)),
+      : prepareEdges(snapshot.edges),
     labels: prepared.has(snapshot.labels)
       ? snapshot.labels
       : Object.freeze(snapshot.labels.map(prepareLabel)),
@@ -103,8 +103,25 @@ export function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
       })
 }
 
+function prepareEdges<E>(
+  edges: readonly RenderEdge<E>[]
+): readonly RenderEdge<E>[] {
+  // Edges that follow each other often have the same style.
+  let frozen: ResolvedEdgeStyle | undefined
+  return Object.freeze(
+    edges.map((edge) => {
+      const result = prepareEdge(edge, frozen)
+      frozen = result.style
+      return result
+    })
+  )
+}
+
 /** @hidden */
-export function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
+export function prepareEdge<E>(
+  edge: RenderEdge<E>,
+  frozen?: ResolvedEdgeStyle
+): RenderEdge<E> {
   return (edge.provenance === undefined ||
     (Object.isFrozen(edge.provenance) &&
       Object.isFrozen(edge.provenance.sourceEdges) &&
@@ -112,7 +129,7 @@ export function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
     Object.isFrozen(edge) &&
     Object.isFrozen(edge.sourcePoint) &&
     Object.isFrozen(edge.targetPoint) &&
-    edgeStyleFrozen(edge.style) &&
+    (edge.style === frozen || edgeStyleFrozen(edge.style)) &&
     (edge.route === undefined ||
       (Object.isFrozen(edge.route) && edge.route.every(Object.isFrozen))) &&
     (edge.sourceAnchor === undefined || Object.isFrozen(edge.sourceAnchor)) &&

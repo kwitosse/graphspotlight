@@ -228,8 +228,9 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       edge,
       nodes[ends[place * 2]],
       nodes[ends[place * 2 + 1]],
-      edgeProvenance.get(edge.key),
-      runtime.animationRoutes?.get(edge.key) ?? routes.get(edge.key)?.points,
+      lookUp(edgeProvenance, edge.key),
+      runtime.animationRoutes?.get(edge.key) ??
+        lookUp(routes, edge.key)?.points,
       interaction,
       styles,
       snapshot.edges.length,
@@ -266,6 +267,12 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   setEdgeEndPlaces(renderSnapshot.edges, renderSnapshot.nodes, ends)
   return cacheRenderSnapshot(runtime, snapshot, renderSnapshot)
 }
+
+/** Does not read the key for an empty map, which adds up for a million edges. */
+const lookUp = <Value>(
+  map: ReadonlyMap<string, Value>,
+  key: string
+): Value | undefined => (map.size > 0 ? map.get(key) : undefined)
 
 /** Shared with Core only, which looks up both ends of an edge as it loads. */
 const loadedEdgeEnds = Symbol.for('@graphspotlight/internal/edge-ends')
@@ -461,7 +468,7 @@ function createEdgeRecord<NodeData, EdgeData>(
   const cache = runtime.renderRecords
   const denseStep = denseEdgeStep(edgeCount)
   const cached = cache.edges.get(edge)
-  const baseStyle = styles.edges.get(edge.key)?.edge
+  const baseStyle = lookUp(styles.edges, edge.key)?.edge
   const look = cache.lookOf(
     baseStyle,
     interaction,

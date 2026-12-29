@@ -413,7 +413,7 @@ function parseOpaqueColor(value: string): OpaqueRgb | null;
 function placeRenderLabels<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, measure: LabelBoundsMeasurer, options?: LabelPlacementOptions, context?: LabelPlacementContext): LabelPlacementReport;
 
 // prepareEdge @hidden
-function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E>;
+function prepareEdge<E>(edge: RenderEdge<E>, frozen?: ResolvedEdgeStyle): RenderEdge<E>;
 
 // prepareLabel @hidden
 function prepareLabel(label: RenderLabel): RenderLabel;

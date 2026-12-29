@@ -94,10 +94,10 @@ export function createGraphEdge<EdgeData = unknown>(
   rawEdge: RawEdge<EdgeData>,
   index: number,
   options: CreateGraphEdgeOptions = {},
-  copyAttributes = readonlyAttributes
+  copyAttributes = readonlyAttributes,
+  sourceKey = normalizeGraphId(rawEdge.source),
+  targetKey = normalizeGraphId(rawEdge.target)
 ): GraphEdge<EdgeData> {
-  const sourceKey = normalizeGraphId(rawEdge.source)
-  const targetKey = normalizeGraphId(rawEdge.target)
   const generatedId = options.generatedId ?? rawEdge.id === undefined
   const id =
     options.id ??
@@ -112,8 +112,9 @@ export function createGraphEdge<EdgeData = unknown>(
   return Object.freeze({
     id,
     key,
-    source: rawEdge.source,
-    target: rawEdge.target,
+    // The text of the key, so that nothing keeps a second copy of it.
+    source: rawEdge.source === sourceKey ? sourceKey : rawEdge.source,
+    target: rawEdge.target === targetKey ? targetKey : rawEdge.target,
     sourceKey,
     targetKey,
     data: rawEdge.data,
@@ -259,7 +260,9 @@ export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
         rawEdge as RawEdge<EdgeData>,
         index,
         NO_OPTIONS,
-        copyAttributes
+        copyAttributes,
+        source.key,
+        target.key
       )
       ends[index * 2] = source.index
       ends[index * 2 + 1] = target.index
@@ -274,7 +277,8 @@ export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
     new EdgeList(
       [...edges],
       // Validation knows explicit edge ids only.
-      byKey.edges.size === edges.length ? byKey.edges : undefined
+      byKey.edges?.size === edges.length ? byKey.edges : undefined,
+      byKey.edges === undefined
     )
   )
   loadedEdgeEnds.set(state.edges.read(), { nodes: state.nodes.read(), ends })
