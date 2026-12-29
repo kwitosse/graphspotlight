@@ -16,7 +16,7 @@ import {
 
 // An older build that this one is compared with can lack a name.
 import * as analytics from '@graphspotlight/analytics'
-import { createGraphStore } from '@graphspotlight/core'
+import * as core from '@graphspotlight/core'
 
 import { createCompany, groupByTeam } from './company.mjs'
 
@@ -100,6 +100,8 @@ window.bench = {
   async open(setup) {
     longest = 0
     const before = performance.now()
+    // Older versions read the data in one go.
+    await core.prepareGraph?.(graph)
     let grouping
     if (setup === 'teams') {
       const groups = groupByTeam(graph.nodes)
@@ -107,7 +109,7 @@ window.bench = {
     } else if (setup === 'overview')
       grouping = await (
         analytics.createOverviewGroupsInSlices ?? analytics.createOverviewGroups
-      )(createGraphStore(graph).snapshot())
+      )(core.createGraphStore(graph).snapshot())
     createRoot(document.querySelector('#graph')).render(
       element(App, { graph, ...grouping })
     )

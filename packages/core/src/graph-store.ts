@@ -54,6 +54,7 @@ import type {
   RawNode,
   Unsubscribe
 } from './types.js'
+import { takePreparedState } from './prepare-graph.js'
 import { missingEdgeEndMessage } from './validate.js'
 
 // Shared only by the Core batch implementation and the SDK's edit history.
@@ -79,6 +80,11 @@ let preparedLoad:
     }
   | undefined
 
+const readGraph = <NodeData, EdgeData>(
+  graph: RawGraphInput<NodeData, EdgeData>
+): GraphStoreState<NodeData, EdgeData> =>
+  takePreparedState(graph) ?? normalizeRawGraph(graph)
+
 /**
  * Checks a graph before its owner publishes it. A store that loads the graph
  * during `load` takes over the result instead of checking the graph again.
@@ -86,7 +92,7 @@ let preparedLoad:
 function prepareGraphLoad<NodeData, EdgeData>(
   graph: RawGraphInput<NodeData, EdgeData>
 ) {
-  const state = normalizeRawGraph(graph)
+  const state = readGraph(graph)
   return {
     snapshot: createSnapshot(0, state),
     load(publish: () => void): void {
@@ -462,7 +468,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 
   loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult {
-    const nextState = takePreparedLoad(graph) ?? normalizeRawGraph(graph)
+    const nextState = takePreparedLoad(graph) ?? readGraph(graph)
     let nextGeneratedEdgeSequence = Math.max(
       this.nextGeneratedEdgeSequence,
       graph.edges?.length ?? 0

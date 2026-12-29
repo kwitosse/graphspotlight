@@ -2,7 +2,7 @@ import { BoundsTracker } from './bounds.js'
 import { EdgeIndexes } from './edge-indexes.js'
 import { createGeneratedEdgeId, normalizeGraphId } from './ids.js'
 import { ItemList } from './item-list.js'
-import { readRawGraph } from './validate.js'
+import { readRawGraph, runAtOnce } from './validate.js'
 import type {
   GraphAttributes,
   GraphEdge,
@@ -187,6 +187,7 @@ function matchesAttributes(
   attributes: Readonly<GraphAttributes>,
   raw: GraphAttributes | undefined
 ): boolean {
+  if (attributes === NO_ATTRIBUTES && raw === undefined) return true
   const keys = Object.keys(attributes)
   let count = 0
   for (const key in raw) {
@@ -240,11 +241,18 @@ const NO_OPTIONS: CreateGraphEdgeOptions = Object.freeze({})
 export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
   graph: RawGraphInput<NodeData, EdgeData>
 ): GraphStoreState<NodeData, EdgeData> {
+  return runAtOnce(normalizeInSteps(graph))
+}
+
+/** The same work with many places to pause at. */
+export function* normalizeInSteps<NodeData = unknown, EdgeData = unknown>(
+  graph: RawGraphInput<NodeData, EdgeData>
+): Generator<void, GraphStoreState<NodeData, EdgeData>> {
   const nodes: GraphNode<NodeData>[] = []
   const edges: GraphEdge<EdgeData>[] = []
   const ends = new Int32Array((graph?.edges?.length ?? 0) * 2)
   const copyAttributes = sharedAttributes()
-  const byKey = readRawGraph(
+  const byKey = yield* readRawGraph(
     graph,
     (rawNode, index) => {
       const node = createGraphNode(
