@@ -1,8 +1,8 @@
 # @graphspotlight/layouts
 
 Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circle pack, circular,
-grid and constrained DAG layouts, and 21 diagram layouts such as swimlanes, timeline,
-mind map, treemap and clusters. They run in the browser and in Node.js.
+grid and constrained DAG layouts, and 23 diagram layouts such as swimlanes, timeline,
+mind map, treemap, Sankey and chord. They run in the browser and in Node.js.
 
 **Stability:** stable candidate, one of the six core packages. The API can still
 change during the public alpha.
@@ -85,15 +85,16 @@ from a `parentId` function. `getDiagnostics().circles` has the radius to draw ea
 node with. `packCircles` returns centers and radii for plain data without a graph.
 See [circles inside circles](../../docs/concepts/structural-layouts.md#circles-inside-circles).
 
-Twenty-one more factories draw well-known diagrams: `createColumnsLayout`,
+23 more factories draw well-known diagrams: `createColumnsLayout`,
 `createSwimlaneLayout`, `createLineageLayout`, `createSnakeLayout`,
 `createTimelineLayout`, `createScatterLayout`, `createStressLayout`,
 `createForceAtlasLayout`, `createOrganicLayout`, `createClusterLayout`, `createTreemapLayout`,
 `createHiveLayout`, `createArcLayout`, `createSpiralLayout`,
 `createHoneycombLayout`, `createMindMapLayout`, `createBalloonLayout`,
-`createIndentedLayout`, `createOrgChartLayout`, `createDendrogramLayout` and
-`createFishboneLayout`. See
-[diagram layouts](../../docs/concepts/diagram-layouts.md).
+`createIndentedLayout`, `createOrgChartLayout`, `createDendrogramLayout`,
+`createFishboneLayout`, `createSankeyLayout` and `createChordLayout`. See
+[diagram layouts](../../docs/concepts/diagram-layouts.md). `createFlowVisuals` from
+`@graphspotlight/engine` draws the bands of the last two.
 
 ## Public Contract
 

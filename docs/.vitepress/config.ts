@@ -443,6 +443,10 @@ export default defineConfig({
         items: [
           { text: 'MapLibre overlay', link: '/guides/maplibre-overlay.html' },
           {
+            text: 'Leaflet, Mapbox and other maps',
+            link: '/guides/other-maps.html'
+          },
+          {
             text: 'Map resources and CSP',
             link: '/guides/maplibre-providers.html'
           },

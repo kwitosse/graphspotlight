@@ -11,7 +11,7 @@ Start here when learning how the current GraphSpotlight packages fit together.
   strict/spanning forests, measured bodies and exact component pins.
 
 - [Diagram layouts](diagram-layouts.md): swimlanes, timeline, mind map, treemap,
-  clusters and fourteen more well-known diagrams.
+  clusters, Sankey, chord and sixteen more well-known diagrams.
 
 - `layout-animation.md`: layout/camera interpolation, reduced motion, picking and interruption semantics.
 

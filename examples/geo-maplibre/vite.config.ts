@@ -17,6 +17,15 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {
+      '@graphspotlight/adapter-maplibre/map': fileURLToPath(
+        new URL('../../packages/adapter-maplibre/dist/map.js', import.meta.url)
+      ),
+      '@graphspotlight/adapter-maplibre/leaflet': fileURLToPath(
+        new URL(
+          '../../packages/adapter-maplibre/dist/leaflet.js',
+          import.meta.url
+        )
+      ),
       '@graphspotlight/adapter-maplibre/maplibre': fileURLToPath(
         new URL(
           '../../packages/adapter-maplibre/dist/maplibre.js',

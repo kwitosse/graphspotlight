@@ -79,6 +79,12 @@ export interface LayoutNodePosition {
    * placement `'outside'` follow it.
    */
   readonly outward?: number
+  /**
+   * How large to draw the node, for a layout in which the size means something,
+   * such as the bars of a Sankey diagram. It replaces the size that the node has
+   * otherwise, until the next layout runs. The data stays as it is.
+   */
+  readonly nodeSize?: LayoutSize | undefined
 }
 
 /** A node position from a custom layout. The engine derives a missing key. */
