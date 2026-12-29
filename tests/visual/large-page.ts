@@ -4,8 +4,9 @@ import { GRAPHORA_STYLE_ATTRIBUTE as STYLE } from '@graphspotlight/renderer'
 import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 const host = document.querySelector<HTMLElement>('#graph')!
-const NODES = 30_000
-const EDGES = 100_000
+const LARGE = { nodes: 30_000, edges: 100_000, opacity: 0.02 }
+/** Few items, but their lines take longer than a frame. */
+const BUSY = { nodes: 3_000, edges: 30_000, opacity: 0.04 }
 
 /** Drawn instances of each call, and whether long lines were left out. */
 const draws: { readonly count: number; readonly thinned: boolean }[] = []
@@ -35,25 +36,25 @@ function watch(all: boolean): void {
 }
 
 let engine: GraphEngine
-function draw(all: boolean): void {
+function draw(all: boolean, size = LARGE): void {
   watch(all)
   let state = 7
   const next = () => (state = (state * 48271) % 2147483647) / 2147483647
   engine = createGraphEngine({
     graph: {
-      nodes: Array.from({ length: NODES }, (_, index) => ({
+      nodes: Array.from({ length: size.nodes }, (_, index) => ({
         id: index,
         position: { x: (next() - 0.5) * 6000, y: (next() - 0.5) * 4500 },
         attributes: { [STYLE]: { radius: 5, strokeWidth: 0 } }
       })),
-      edges: Array.from({ length: EDGES }, (_, index) => ({
+      edges: Array.from({ length: size.edges }, (_, index) => ({
         id: `e${index}`,
-        source: Math.floor(next() * NODES),
-        target: Math.floor(next() * NODES),
+        source: Math.floor(next() * size.nodes),
+        target: Math.floor(next() * size.nodes),
         attributes: {
           [STYLE]: {
             strokeWidth: 1,
-            opacity: 0.02,
+            opacity: size.opacity,
             ...(index % 100 === 1 ? { strokeDash: [6, 4] } : {}),
             endMarker: { shape: 'none' as const },
             shape: index % 40 === 0 ? ('curve' as const) : ('line' as const)
@@ -88,8 +89,37 @@ async function move(): Promise<void> {
   delete (performance as { now?: unknown }).now
 }
 
+/** Moves through these cameras, and returns what each of them showed. */
+async function film(
+  cameras: readonly (readonly [number, number, number])[]
+): Promise<{ picture: string; count: number }[]> {
+  const frames: { picture: string; count: number }[] = []
+  for (const camera of cameras) {
+    draws.length = 0
+    api.camera(...camera)
+    await new Promise(requestAnimationFrame)
+    // The browser clears a WebGL canvas after the frame.
+    const picture = document.createElement('canvas')
+    picture.width = host.clientWidth
+    picture.height = host.clientHeight
+    const context = picture.getContext('2d')!
+    context.fillStyle = 'white'
+    context.fillRect(0, 0, picture.width, picture.height)
+    for (const canvas of host.querySelectorAll('canvas'))
+      if (canvas.getContext('webgl2'))
+        context.drawImage(canvas, 0, 0, picture.width, picture.height)
+    frames.push({
+      picture: picture.toDataURL(),
+      count: draws.reduce((sum, { count }) => sum + count, 0)
+    })
+  }
+  return frames
+}
+
 const api = {
   move,
+  film,
+  drawBusy: () => draw(false, BUSY),
   draw,
   camera: (x: number, y: number, zoom: number) =>
     engine.setViewport({ center: { x, y }, zoom }),
