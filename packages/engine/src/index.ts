@@ -383,6 +383,13 @@ export {
   type GraphGridHandle,
   type GraphGridOptions
 } from './graph-grid.js'
+export {
+  canRecordGraph,
+  recordGraph,
+  type GraphRecording,
+  type GraphRecordingOptions,
+  type GraphVideo
+} from './graph-recording.js'
 export { attachGraphLens, type GraphLensOptions } from './lens.js'
 export { showOtherEnd, type ShowOtherEndOptions } from './other-end.js'
 export { tidyWhenIdle, type TidyWhenIdleOptions } from './tidy-when-idle.js'

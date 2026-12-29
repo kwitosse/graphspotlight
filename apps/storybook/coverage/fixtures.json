@@ -59,6 +59,7 @@
   "graph-patterns": "explore",
   "graph-query": "explore",
   "graph-questions": "explore",
+  "graph-recording": "integration",
   "graph-structure": "explore",
   "graphology-adapter": "integration",
   "graphology-snapshot-bridge": "integration",
