@@ -291,10 +291,10 @@ def mask_reviewed(name, data, alpha=True):
 
 
 def check_shared_notices(modules, notices):
-    """Protect the React and d3-force notices of the shared vanilla analysis bundle."""
-    if (sha256(modules).hexdigest() != "c86649a6bcfea9e2d1ad9389f593e4910cb90242f3b87e2b566685a400fab0fd" or
-            sha256(notices).hexdigest() != "4a74ad380e0da4c5c83891fa03cd2dcbf019832746d164327d1dc607608bbd26"):
-        raise ValueError("Missing or modified shared React, Scheduler and d3-force notices")
+    """Protect the notices of the shared vanilla pages."""
+    if (sha256(modules).hexdigest() != "4c415ad15d113b623665e10b3f2a6948affee280539271dab631e4271da35bd1" or
+            sha256(notices).hexdigest() != "6311b840e67186aed1358b67f257015e40ff41307078cbc2515bfbb26682cda2"):
+        raise ValueError("Missing or modified shared notices")
 
 
 def public_status(source):

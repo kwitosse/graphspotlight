@@ -14,8 +14,6 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
-  // Map edges follow routes with up to a million points (#760).
-  'size · download · graphspotlight · package adapter-maplibre': 58,
   // GraphEventTimeline, whose code is in a package of its own (#758).
   'size · download · graphspotlight · package angular': 43
 }
