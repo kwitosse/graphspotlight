@@ -43,6 +43,39 @@ await document.fonts.ready
 layer.invalidateMeasurements()
 ```
 
+This page is about the notes themselves. For a ready-made list where people write, filter
+and finish notes, use [`GraphNotes`](../guides/explore.md#notes). It brings its own layer.
+
+## Type, author, time and state
+
+```ts
+import type { GraphAnnotation } from '@graphspotlight/renderer'
+
+const risk: GraphAnnotation = {
+  id: 'generator',
+  text: 'The generator is booked twice.',
+  anchor: { type: 'node', id: 'power' },
+  type: 'risk',
+  author: 'Mira',
+  createdAt: Date.now(),
+  state: 'open',
+  collapsed: false
+}
+```
+
+- All of these are optional, and stored notes without them stay as they are.
+- `type` is the `id` of one of the `types` that you pass to `createGraphAnnotationLayer`.
+  Its name stands above the text, and its color fills the paper unless the note has a
+  `color` of its own.
+- `state` is `open` or `done`. A done note gets a check mark.
+- `collapsed: true` shows a badge with the number of the note instead of its text. Badges
+  at one node stand side by side. Notes are numbered in the order of the registry, and
+  drawings without a text have no number.
+- The layer does not show `author` and `createdAt`. `GraphNotes` lists them.
+- `numbers: true` shows the number above every text, and `leaders: true` draws a line from
+  each note to its place. `layer.setFilter()` shows only some notes, and
+  `layer.setCurrent()` puts a frame around one.
+
 ## Boxes and arrows
 
 Add `shape` to draw something along with the text. With an empty `text`, only
