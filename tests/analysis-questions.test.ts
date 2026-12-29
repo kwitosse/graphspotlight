@@ -184,7 +184,8 @@ describe('ready-made questions', () => {
       edges: Array.from({ length: size * 2 }, (_, id) => ({
         id,
         source: id % size,
-        target: (id * 7919 + 13) % size
+        // The large ring keeps the parts together, which is enough work.
+        target: id < size ? (id + 1) % size : (id * 7919 + 13) % size
       }))
     }).snapshot()
     const abort = new AbortController()

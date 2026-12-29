@@ -572,6 +572,8 @@ export function createChangesPanel<NodeData, EdgeData>(
     choiceText.textContent = texts().unchanged ?? 'Unchanged'
     select.style.cssText =
       'font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:2px 4px;'
+    // Phones zoom into the page for a smaller text.
+    if (size > 40) select.style.fontSize = '16px'
     select.disabled = version !== 'both'
     choices.forEach((option) => {
       const value = option.value as typeof unchanged

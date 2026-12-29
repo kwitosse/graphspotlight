@@ -107,6 +107,10 @@ test('fits a phone', async ({ page }) => {
   const opened = (await panel.boundingBox())!
   expect(opened.y).toBeGreaterThanOrEqual(around.y)
   expect(opened.x + opened.width).toBeLessThanOrEqual(around.x + around.width)
+  // The list would hide the chosen node.
+  await panel.getByRole('listitem').first().getByRole('button').press('Enter')
+  await expect(panel.getByRole('listitem').first()).toBeHidden()
+  await expect(panel.locator('summary')).toBeFocused()
   expect(errors).toEqual([])
 })
 

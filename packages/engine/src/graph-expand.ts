@@ -18,6 +18,7 @@ import {
 import type { GraphEngine } from './graph-engine.js'
 import {
   create,
+  focusGraph,
   graphSurface,
   moveCamera,
   nodeName,
@@ -66,6 +67,8 @@ export interface GraphExpandTexts {
   ) => string
   /** Defaults to `No more neighbors of Ada`. */
   readonly none?: (name: string) => string
+  /** Announces what closed. Defaults to `25 neighbors of Ada hidden`. */
+  readonly hidden?: (name: string, count: number) => string
 }
 
 export interface GraphExpandOptions<
@@ -148,7 +151,9 @@ const TEXTS = {
   retry: 'Loading failed. Try again',
   added: (name: string, count: number, left: number | undefined) =>
     `${count} ${count === 1 ? 'neighbor' : 'neighbors'} of ${name} added${left === 0 ? '' : left === undefined ? ', more available' : `, ${left} more`}`,
-  none: (name: string) => `No more neighbors of ${name}`
+  none: (name: string) => `No more neighbors of ${name}`,
+  hidden: (name: string, count: number) =>
+    `${count} ${count === 1 ? 'neighbor' : 'neighbors'} of ${name} hidden`
 }
 
 /**
@@ -389,7 +394,10 @@ export function attachGraphExpand<NodeData, EdgeData>(
     closeEntry(entry)
     waiting.delete(entry)
     whenIdle(entry, () => {
+      const before = engine.snapshot().nodes.length
       apply(false)
+      const count = before - engine.snapshot().nodes.length
+      if (count > 0) status.textContent = text('hidden')(nameOf(entry), count)
       changed()
     })
     changed()
@@ -531,6 +539,11 @@ export function attachGraphExpand<NodeData, EdgeData>(
       if (action === 'open') open(id)
       else if (action === 'close') close(id)
       else if (entry) stop(entry)
+    },
+    ([id], others) => {
+      const other = others.find((control) => control.id[0] === id)
+      if (other) other.button.focus({ preventScroll: true })
+      else focusGraph(surface)
     }
   )
   const buttonLayer = layers?.addLayer({

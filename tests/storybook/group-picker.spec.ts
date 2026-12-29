@@ -101,3 +101,19 @@ test('works without React and in a saved view', async ({ page }) => {
   await expect(page.getByText('None', { exact: true })).toHaveCount(0)
   expect(errors).toEqual([])
 })
+
+test('fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const errors = await open(page, 'group-picker')
+  const graph = page.getByRole('group', { name: 'Company', exact: true })
+  const field = graph.getByRole('combobox', { name: 'Group by' })
+  // Nothing lies on top of a control, or the press would fail.
+  await graph.getByPlaceholder('Search').click({ trial: true })
+  await field.click({ trial: true })
+  await field.selectOption('Team')
+  await graph.getByRole('button', { name: 'Back' }).click({ trial: true })
+  await graph.getByRole('button', { name: 'Close all' }).click()
+  await expect(graph.getByText('4 groups, all closed')).toBeAttached()
+  await expect(boxes(page, 'Company')).toHaveCount(4)
+  expect(errors).toEqual([])
+})

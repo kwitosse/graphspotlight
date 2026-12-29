@@ -245,6 +245,7 @@ interface GraphExpandTexts {
     readonly retry?: string;
     readonly added?: (name: string, count: number, left: number | undefined) => string;
     readonly none?: (name: string) => string;
+    readonly hidden?: (name: string, count: number) => string;
 }
 
 // GraphFilter @experimental
@@ -339,6 +340,7 @@ interface GraphGroupPickerTexts {
     readonly closeAll?: string;
     readonly ownGroups?: (count: number) => string;
     readonly ungroup?: string;
+    readonly result?: (count: number, closed: number) => string;
 }
 
 // GraphGroupingChoice

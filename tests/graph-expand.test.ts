@@ -127,8 +127,47 @@ describe('opening neighbors', () => {
     button('Hide neighbors: Ada').click()
     expect(ids(engine)).toEqual(['ada', 'ben'])
     expect(edgeIds(engine)).toEqual(['ada-ben'])
+    expect(said()).toBe('3 neighbors of Ada hidden')
     expect(expand.getOpened()).toEqual([])
     expect(onOpenedChange).toHaveBeenLastCalledWith([])
+  })
+
+  it('keeps the keyboard at the node when its button goes away', async () => {
+    const { engine, expand } = show({
+      load: () => people('ada', 1, 3),
+      buttons: 'active'
+    })
+    const select = (...selectedNodeIds: GraphId[]) => {
+      engine.setInteractionState({
+        ...engine.getInteractionState(),
+        selectedNodeIds
+      })
+      engine.render()
+    }
+    const focused = () => document.activeElement?.getAttribute('aria-label')
+    select('ada')
+    button('Show neighbors: Ada').focus()
+    button('Show neighbors: Ada').click()
+    await settle()
+    engine.render()
+    expect(focused()).toBe('Hide neighbors: Ada')
+    button('Hide neighbors: Ada').click()
+    engine.render()
+    expect(focused()).toBe('Show neighbors: Ada +3')
+    // Without any button, the graph itself has the keyboard.
+    select()
+    expect(names()).toEqual([])
+    expect(document.activeElement).not.toBe(document.body)
+    expect(host.contains(document.activeElement)).toBe(true)
+    // Nobody loses a focus that is somewhere else.
+    const field = document.createElement('input')
+    document.body.append(field)
+    select('ada')
+    field.focus()
+    expand.open('ada')
+    await settle()
+    select()
+    expect(document.activeElement).toBe(field)
   })
 
   it('does not take opened neighbors for new data', async () => {
