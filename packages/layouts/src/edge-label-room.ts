@@ -200,6 +200,16 @@ function createItems(
   return items
 }
 
+/** How large a view shows a picture as a whole, and how many names it hides. */
+export function judgePicture(
+  points: readonly Point[],
+  nodes: readonly LabeledNode[],
+  view: LayoutSize
+): { readonly zoom: number; readonly hidden: number } {
+  const zoom = shownZoom(points, nodes, view)
+  return { zoom, hidden: countHidden(points, nodes, [], zoom) }
+}
+
 /** How many items could not be shown without covering an earlier one. */
 function countHidden(
   places: readonly Point[],

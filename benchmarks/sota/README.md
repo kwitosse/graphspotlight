@@ -124,6 +124,11 @@ data of one node per frame. `--actions rules` evaluates all style rules anew, as
 at the start. Without a graphics card the pictures take long, so the
 full run needs a few minutes.
 
+## The choice of the first picture
+
+`first-picture.mjs` draws 95 real graphs and checks whether `createAutoLayout()` chooses
+well. [Method and result](first-picture/README.md).
+
 ## Compare two versions
 
 ```bash

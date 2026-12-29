@@ -10,8 +10,10 @@ import {
   artifactErrors,
   compareInventory,
   coverageErrors,
+  packCoverage,
   typeEvidenceErrors,
-  typeValueErrors
+  typeValueErrors,
+  unpackCoverage
 } from './storybook-coverage.mjs'
 
 function complete() {
@@ -39,6 +41,18 @@ test('a complete published mapping passes', () => {
   const { map, index } = complete()
   map.contracts[0].evidence = { story: map.stories[0].id }
   assert.deepEqual(coverageErrors(map, index), [])
+})
+
+test('the published mapping names stories by place and reads back unchanged', () => {
+  const { map } = complete()
+  map.stories.unshift({ id: 'graphs--first', test: 'first', title: 'First' })
+  const packed = packCoverage(map)
+  assert.deepEqual(packed.contracts[0].stories, [1])
+  assert.deepEqual(unpackCoverage(packed), map)
+  map.contracts[0].stories.push('graphs--gone')
+  assert.throws(() => packCoverage(map), /Unknown story graphs--gone/)
+  packed.contracts[0].stories.push(9)
+  assert.throws(() => unpackCoverage(packed), /Unknown story 9/)
 })
 
 test('a story association without checked source evidence cannot cover an API', () => {
