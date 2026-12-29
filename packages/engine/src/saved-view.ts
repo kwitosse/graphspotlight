@@ -99,7 +99,7 @@ export interface SavedView {
   readonly projection?: GraphViewProjection | null
   readonly edgeAggregation?: SavedViewEdgeAggregation | null
   readonly presentation?: SavedViewPresentation | null
-  /** Notes, boxes and arrows on the graph. */
+  /** Notes, shapes and drawings on the graph. */
   readonly annotations?: GraphAnnotationsDocument | null
   /** The pinned nodes. Left out when there are none. */
   readonly pinnedNodeIds?: readonly GraphId[]
@@ -123,7 +123,7 @@ export interface SavedViewFilterCodec<N = unknown, E = unknown> {
 }
 export interface SavedViewOptions<N = unknown, E = unknown> {
   /**
-   * The notes, boxes and arrows of the graph. Capturing stores them with the
+   * The notes, shapes and drawings of the graph. Capturing stores them with the
    * view, and restoring replaces them. A view that was stored without any
    * leaves them as they are.
    */
