@@ -218,7 +218,9 @@ function resolveEdgeFans(
   if (cached !== undefined) return cached
   const count = base.length
   let nodeCount = 0
-  for (const end of ends) if (end >= nodeCount) nodeCount = end + 1
+  // Going through them with `of` makes an object for each number.
+  for (let i = 0; i < ends.length; i++)
+    if (ends[i] >= nodeCount) nodeCount = ends[i] + 1
   // Sort by the lower end. Edges with the same higher end in one run then share
   // both nodes.
   const starts = new Uint32Array(nodeCount + 1)

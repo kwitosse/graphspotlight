@@ -71,13 +71,19 @@ class RecordCache<Item extends { readonly index: number }, Record> {
       : this.others.get(item)
   }
 
-  set(item: Item, entry: CachedRecord<Record>): void {
+  set(
+    item: Item,
+    record: Record,
+    look: RecordLook,
+    pinned = false,
+    measurement?: CachedRecord<Record>['measurement']
+  ): void {
     const { index } = item
-    const listed = this.listing && !entry.pinned && !entry.measurement
+    const listed = this.listing && !pinned && !measurement
     if (listed) {
-      this.records[index] = entry.record
-      this.looks[index] = entry.look
-    } else this.others.set(item, entry)
+      this.records[index] = record
+      this.looks[index] = look
+    } else this.others.set(item, { record, look, pinned, measurement })
     if (listed || this.items[index] === item)
       this.items[index] = listed ? item : undefined
   }
