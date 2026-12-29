@@ -489,11 +489,38 @@ export interface RenderArrowStyle {
   readonly size: number
 }
 
-export type EdgeMarkerShape = 'none' | 'triangle' | 'circle' | 'diamond' | 'bar'
+/**
+ * What stands at an end of an edge. The `crow-` shapes say how many rows of a
+ * table the edge stands for. A `custom` shape has its own `points`.
+ */
+export type EdgeMarkerShape =
+  | 'none'
+  | 'triangle'
+  | 'circle'
+  | 'diamond'
+  | 'bar'
+  | 'open-arrow'
+  | 'crow-one'
+  | 'crow-many'
+  | 'crow-zero-or-one'
+  | 'crow-zero-or-many'
+  | 'crow-one-or-many'
+  | 'custom'
 export interface ResolvedEdgeMarkerStyle {
   readonly shape: EdgeMarkerShape
   /** CSS pixels, independent of viewport zoom/DPR; new markers are <=4096. */
   readonly size: number
+  /**
+   * Only the outline, as UML draws inheritance and aggregation. For triangle,
+   * circle, diamond and custom.
+   */
+  readonly hollow?: boolean
+  /**
+   * The corners of a `custom` shape, 3 to 64. Each has a distance behind the end
+   * of the edge and one to the side, in lengths of `size`: `[0, 0]` is the end,
+   * `[1, 0.5]` is one length behind it and half a length beside it.
+   */
+  readonly points?: readonly (readonly [back: number, side: number])[]
 }
 
 /** A stretch of a label text with a style of its own. */

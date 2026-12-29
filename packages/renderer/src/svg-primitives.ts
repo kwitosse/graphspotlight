@@ -403,6 +403,8 @@ export class SvgWriter {
       if (!['miter', 'round', 'bevel'].includes(p.strokeLineJoin))
         throw new TypeError('Invalid SVG stroke line join.')
       attributes += ` stroke-linejoin="${p.strokeLineJoin}"`
+      // Canvas and PDF keep sharper corners than SVG does by default.
+      if (p.strokeLineJoin === 'miter') attributes += ' stroke-miterlimit="10"'
     }
     if (p.strokeDash !== undefined || p.strokeDashOffset !== undefined) {
       const dash = resolveEdgeDash(p)

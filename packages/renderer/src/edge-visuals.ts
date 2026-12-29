@@ -176,6 +176,19 @@ function markerMark(marker: EdgeMarkerGeometry, color: string): Mark {
       trace: circle(marker.center.x, marker.center.y, marker.radius),
       fill: color
     }
+  if (marker.kind === 'path')
+    return {
+      trace: (path) => {
+        for (const { points, closed } of marker.lines)
+          polyline(
+            points.map(({ x, y }) => [x, y] as const),
+            closed
+          )(path)
+      },
+      ...(marker.filled
+        ? { fill: color }
+        : { stroke: color, width: marker.strokeWidth })
+    }
   if (marker.kind === 'segment')
     return {
       trace: polyline([

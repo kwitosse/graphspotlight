@@ -254,7 +254,7 @@ export class CanvasItemPainter {
   ): void {
     this.setFill(color)
     for (const marker of markers) {
-      if (marker.kind === 'segment') {
+      if ('strokeWidth' in marker) {
         this.setStroke(color)
         this.width = undefined
       }
@@ -337,6 +337,26 @@ export function drawEdgeMarker(
   const x = (point: ScreenPoint) => tip.x + (point.x - tip.x) / scale
   const y = (point: ScreenPoint) => tip.y + (point.y - tip.y) / scale
   context.beginPath()
+  if (marker.kind === 'path') {
+    for (const { points, closed } of marker.lines) {
+      points.forEach((point, index) =>
+        index === 0
+          ? context.moveTo(x(point), y(point))
+          : context.lineTo(x(point), y(point))
+      )
+      if (closed) context.closePath()
+    }
+    if (marker.filled) {
+      context.fill()
+      return
+    }
+    const { lineCap } = context
+    context.lineCap = 'butt'
+    context.lineWidth = marker.strokeWidth / scale
+    context.stroke()
+    context.lineCap = lineCap
+    return
+  }
   if (marker.kind === 'circle')
     context.arc(
       x(marker.center),

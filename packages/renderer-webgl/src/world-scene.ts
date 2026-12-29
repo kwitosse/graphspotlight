@@ -19,6 +19,7 @@ import {
   createEdgeShaper,
   edgeEndPlaces,
   isZoomDependentEdge,
+  markerTriangles,
   nodeBodyExtent,
   paintedNodeShape,
   recordChanges,
@@ -61,6 +62,11 @@ export const EDGE_KIND = Object.freeze({
   trimEnd: 16,
   triangle: 32,
   diamond: 33,
+  /**
+   * Any triangle: `a` and `b` are the ends of its longest side, `size` its
+   * height. The fraction of the kind says where on that side the height stands.
+   */
+  corners: 34,
   /** Circles are fans of quads; the piece index is added to this value. */
   circle: 64,
   /**
@@ -984,7 +990,28 @@ function createEdgeWriter(
         a * opacity
       )
     }
-    const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
+    const painted =
+      minWorldStroke === null
+        ? style.strokeWidth
+        : Math.max(minWorldStroke, style.strokeWidth * zoom)
+    const sized = hasPathMarker(style)
+    const markers = resolveEdgeMarkerGeometries(
+      sized && painted !== style.strokeWidth
+        ? { ...edge, style: { ...style, strokeWidth: painted } }
+        : edge,
+      geometry,
+      arrows
+    )
+    // These edges are written again for every zoom, as curves are.
+    if (sized)
+      geometry = strokedEdgeGeometry(
+        geometry,
+        markers.filter((marker) => marker.kind === 'path'),
+        painted
+      )
+    const solid = sized
+      ? markers.filter((marker) => marker.kind !== 'path')
+      : markers
     if (style.strokeWidth > 0) {
       let capStart: number = EDGE_KIND.capStart
       let capEnd: number = EDGE_KIND.capEnd
@@ -993,6 +1020,7 @@ function createEdgeWriter(
       const curved = geometry.kind === 'quadratic' || geometry.kind === 'loop'
       let cut = 0
       for (const marker of markers) {
+        if (marker.kind === 'path') continue
         const trim = a < 1 ? translucentTrim(style.strokeWidth, marker) : 0
         if (trim > 0 && curved) continue
         if (trim > 0)
@@ -1010,7 +1038,7 @@ function createEdgeWriter(
         traceEdgePath(
           flattener,
           curved && a < 1
-            ? strokedEdgeGeometry(geometry, markers, style.strokeWidth, 1, a)
+            ? strokedEdgeGeometry(geometry, solid, style.strokeWidth, 1, a)
             : geometry
         )
         paths = flattener.paths
@@ -1045,7 +1073,7 @@ function createEdgeWriter(
           flattener.reset()
           traceEdgePath(
             flattener,
-            strokedEdgeGeometry(geometry, markers, strokeWidth)
+            strokedEdgeGeometry(geometry, solid, strokeWidth)
           )
           paths = flattener.paths
         } else if (!curved && cut === 0)
@@ -1089,6 +1117,14 @@ function createEdgeWriter(
       } else strokePaths(style.strokeWidth, 1)
     }
     for (const marker of markers) {
+      if (marker.kind === 'path') {
+        const corners = markerTriangles(marker)
+        for (let at = 0; at < corners.length; at += 6) {
+          const [ax, ay, bx, by, height, foot] = standing(corners, at)
+          stroke(ax, ay, bx, by, height, EDGE_KIND.corners + foot)
+        }
+        continue
+      }
       if (marker.kind === 'segment') {
         // Bars are as thick as the painted stroke, and at least one pixel.
         const thickness =
@@ -1138,9 +1174,47 @@ function createEdgeWriter(
   }
 }
 
+/** Shapes that come as triangles. */
+function hasPathMarker({ startMarker, endMarker }: RenderEdge['style']) {
+  const isPath = (marker: typeof startMarker) =>
+    marker !== undefined &&
+    (marker.hollow === true ||
+      !['none', 'triangle', 'circle', 'diamond', 'bar'].includes(marker.shape))
+  return isPath(startMarker) || isPath(endMarker)
+}
+
+/** A triangle as its longest side, its height, and where the height stands. */
+function standing(
+  corners: readonly number[],
+  at: number
+): readonly [number, number, number, number, number, number] {
+  const point = (index: number) =>
+    [corners[at + (index % 3) * 2], corners[at + (index % 3) * 2 + 1]] as const
+  let from = 0
+  let longest = -1
+  for (let index = 0; index < 3; index++) {
+    const [ax, ay] = point(index),
+      [bx, by] = point(index + 1)
+    const length = Math.hypot(bx - ax, by - ay)
+    if (length > longest) {
+      longest = length
+      from = index
+    }
+  }
+  const [ax, ay] = point(from),
+    [bx, by] = point(from + 1),
+    [cx, cy] = point(from + 2)
+  const dx = bx - ax,
+    dy = by - ay
+  const height = ((cy - ay) * dx - (cx - ax) * dy) / (longest || 1)
+  const foot = ((cx - ax) * dx + (cy - ay) * dy) / (longest * longest || 1)
+  // One would be the next kind.
+  return [ax, ay, bx, by, height, Math.min(0.9999, Math.max(0, foot))]
+}
+
 /** A point straight behind the tip, which gives the marker's direction. */
 function markerBack(
-  marker: Exclude<EdgeMarkerGeometry, { kind: 'segment' }>
+  marker: Exclude<EdgeMarkerGeometry, { kind: 'segment' | 'path' }>
 ): ScreenPoint {
   if (marker.kind === 'circle') return marker.center
   if (marker.shape === 'diamond') return marker.points[2]

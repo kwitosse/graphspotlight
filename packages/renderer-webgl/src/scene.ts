@@ -13,7 +13,10 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
-import { DEFAULT_MIN_NODE_SIZE } from '@graphspotlight/renderer/internal'
+import {
+  DEFAULT_MIN_NODE_SIZE,
+  markerTriangles
+} from '@graphspotlight/renderer/internal'
 
 import type { ColorResolver, RgbaColor } from './color.js'
 
@@ -406,6 +409,13 @@ function appendMarker(
       b,
       a
     )
+    return
+  }
+  if (marker.kind === 'path') {
+    const corners = markerTriangles(marker)
+    out.reserve((corners.length / 2) * EDGE_VERTEX_FLOATS)
+    for (let at = 0; at < corners.length; at += 2)
+      out.push6(corners[at], corners[at + 1], r, g, b, a)
     return
   }
   const points: ScreenPoint[] =

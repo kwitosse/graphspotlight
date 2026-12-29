@@ -138,6 +138,14 @@ void main() {
       local = aCorner.x < 0.0
         ? vec2(0.0)
         : vec2(0.9009688679024191, 0.4338837391175581 * aCorner.y);
+    } else if (kind == ${EDGE_KIND.corners}) {
+      // Not local: the longest side, and the corner across from it.
+      vec2 side = (aTo - aFrom) * uScale;
+      vec2 up = length(side) > 0.0 ? normalize(vec2(-side.y, side.x)) : side;
+      p += aCorner.x < 0.0 ? vec2(0.0)
+        : aCorner.y < 0.0 ? side
+        : side * fract(aShape.y) + up * aShape.x;
+      local = vec2(0.0);
     } else if (kind == ${EDGE_KIND.diamond}) {
       local = aCorner.x * aCorner.y > 0.0
         ? vec2(aCorner.x < 0.0 ? 0.0 : 1.0, 0.0)

@@ -29,6 +29,7 @@ export {
   type DecorationTarget,
   normalizeNodeBadges
 } from './node-decorations.js'
+export { markerTriangles } from './marker-shapes.js'
 export { edgePatternOf } from './edge-pattern.js'
 export { resolveEdgeDash } from './edge-decorations.js'
 export { NODE_IMAGE_LIMITS } from './node-images.js'
