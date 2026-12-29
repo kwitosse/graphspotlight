@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphEventTimelineExports, GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { hidePeople, openMenu, people, showPeople, growingTeam, changedGraph, lastYear, nextChange, previousChange, sideChanges, sinceLastYear, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callEvents, callTable, inSight, switchView, teamGraph, teamQuestions, sideQuestions, mostPeople, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, groupMenu, hallGraph, hallPicker, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { bossNote, noteCount, notedGraph, sideNotes, teamNotes, writeNote, hidePeople, openMenu, people, showPeople, growingTeam, changedGraph, lastYear, nextChange, previousChange, sideChanges, sinceLastYear, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callEvents, callTable, inSight, switchView, teamGraph, teamQuestions, sideQuestions, mostPeople, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, groupMenu, hallGraph, hallPicker, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphChanges, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphAnalysis, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphChanges, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -44,6 +44,9 @@
   let step = $state('Start')
   let analysis = $state<ReturnType<typeof GraphAnalysis>>()
   let answer = $state('None')
+  let notes = $state<ReturnType<typeof GraphNotes>>()
+  let noted = $state('2')
+  $effect(() => noteCount((text) => (noted = text)))
   let focused = $state<GraphId | null>(null)
   let expand = $state<ReturnType<typeof GraphExpand>>()
   let opened = $state('None')
@@ -187,6 +190,7 @@
   <GraphPopover {...outsidePopover(called)} />
 </div>
 <GraphAnalysis {...sideQuestions(called)} />
+<GraphNotes {...sideNotes(called)} />
 
 <h2>See what changed</h2>
 <div class="graph">
@@ -230,6 +234,16 @@
 </div>
 <button type="button" onclick={() => analysis && mostPeople(analysis)}>Most people, or no question</button>
 <output aria-label="Answer">{answer}</output>
+
+<h2>Keep notes</h2>
+<div class="graph">
+  <Graph {...notedGraph}>
+    <GraphNotes bind:this={notes} {...teamNotes} />
+  </Graph>
+</div>
+<button type="button" onclick={() => notes && bossNote(notes)}>Go to the first note</button>
+<button type="button" onclick={() => notes && writeNote(notes)}>Write about the shop</button>
+<output aria-label="Notes">{noted}</output>
 
 <h2>Live data, clicks and menus</h2>
 <div class="graph">

@@ -33,6 +33,7 @@ import {
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
+  GraphNotes,
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
@@ -77,7 +78,10 @@ import {
   type GraphPathFinderProps,
   type GraphPopoverProps,
   type GraphSearchExports,
+  createGraphAnnotations,
   type GraphAnalysisExports,
+  type GraphNotesExports,
+  type GraphNotesProps,
   type GraphAnalysisProps,
   type GraphSearchProps,
   type GraphProps,
@@ -110,6 +114,7 @@ export const parts = {
   GraphLoading,
   GraphMinimap,
   GraphNeighborhood,
+  GraphNotes,
   GraphPanel,
   GraphPopover,
   GraphSearch,
@@ -962,3 +967,55 @@ export const showPeople = (expand: GraphExpandExports) => expand.open('team')
 export function hidePeople(expand: GraphExpandExports): void {
   for (const id of expand.getOpened()) expand.close(id)
 }
+
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
+export const notedGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with notes'
+}
+export const teamNotes: GraphNotesProps = {
+  position: 'top-left',
+  notes: registry,
+  types: [{ id: 'risk', name: 'Risk', color: '#b91c1c' }],
+  author: 'Ana',
+  defaultOpen: true,
+  defaultSort: 'type',
+  openGroups: true,
+  formatTime: (time) => String(new Date(time).getUTCFullYear()),
+  labels: { title: 'Team notes' }
+}
+const createdOnce = createGraphAnnotations()
+/** Notes to read, next to another graph. */
+export const sideNotes = (engine: GraphEngine | null): GraphNotesProps => ({
+  engine,
+  position: 'static',
+  notes: createdOnce,
+  readOnly: true,
+  defaultState: 'open',
+  labels: { title: 'Nothing noted' }
+})
+export const bossNote = (notes: GraphNotesExports) => notes.goTo('slow')
+export const writeNote = (notes: GraphNotesExports) =>
+  notes.add({ type: 'node', id: 'web' })
+export const noteCount = (report: Report) =>
+  registry.subscribe(({ annotations }) => report(String(annotations.length)))

@@ -29,6 +29,11 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **New**
 
+- `GraphNotes` lists all notes on a graph. Notes can have a type with a name and a color,
+  an author, a time and a state, open or done. People filter and sort them, write new
+  ones, go to their place and shrink them to a badge with their number. It is available
+  for React, Vue, Svelte and Angular, and as `attachGraphNotes`. Stored notes keep
+  working. See [the guide](docs/guides/explore.md#notes).
 - `GraphChanges` shows what changed between two versions of a graph. New, removed and
   changed nodes and edges get a color and a sign, and removed ones appear pale at their
   old place. A list names the old and the new values, and a switch shows either version.

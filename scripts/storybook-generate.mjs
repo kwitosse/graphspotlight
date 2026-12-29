@@ -873,6 +873,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'graph-notes.tsx',
+    'notes',
+    'Keep track of many notes',
+    'Give notes a type and a state, shrink them to numbers, and filter, sort and find them in a list.',
+    'GraphNotes React notes annotations comments type state open done resolved author filter sort badge number list review todo sticky note'
+  ],
+  [
+    'engine-notes.ts',
+    'notes-without-react',
+    'Notes without React',
+    'Attach the list of notes to an engine, together with the drawing tools.',
+    'attachGraphNotes vanilla JavaScript without framework notes annotations comments drawing list'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-notes.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'graph-changes.tsx',
     'changes',
     'Show what changed between two versions',

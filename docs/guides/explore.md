@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a table, a filter for values and ranges, hidden nodes with undo, colors and groups by data, details, paths, version changes, a history, a menu and questions such as who connects the others to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a table, a filter for values and ranges, hidden nodes with undo, colors and groups by data, details, paths, version changes, a history, a menu, notes and questions such as who connects the others to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -23,6 +23,7 @@ you need:
 | `GraphTable`        | Sort, compare and copy nodes and edges next to the graph    |
 | `GraphAnalysis`     | Ask which nodes connect the others, belong together or more |
 | `GraphChanges`      | See what is new, gone and different since an older version  |
+| `GraphNotes`        | Write notes, sort them and mark them as done                |
 | `GraphDetails`      | Read the data and the neighbors of the selected node        |
 | `GraphPopover`      | Read or use your own content right at a node or edge        |
 | `GraphContextMenu`  | Open your entries with a right click or a long press        |
@@ -1057,6 +1058,75 @@ in the choice that a style picker reports.
 <a href="../../storybook/?path=/story/react-building-blocks--analysis" target="_self">Try
 the questions in Storybook</a>.
 
+## Notes
+
+`GraphNotes` shows notes in the graph and lists all of them. People write notes at a node,
+an edge or a place, filter them by type and state, sort them, and mark them as done:
+
+```tsx
+import {
+  createGraphAnnotations,
+  Graph,
+  GraphNotes,
+  type GraphNoteType
+} from '@graphspotlight/react'
+import { useState } from 'react'
+
+const plan = {
+  nodes: [
+    { id: 'stage', label: 'Stage' },
+    { id: 'power', label: 'Power' }
+  ],
+  edges: [{ id: 'cable', source: 'power', target: 'stage' }]
+}
+const types: GraphNoteType[] = [
+  { id: 'risk', name: 'Risk', color: '#b91c1c' },
+  { id: 'question', name: 'Question', color: '#1d4ed8' }
+]
+
+export function Plan() {
+  const [notes] = useState(() => createGraphAnnotations())
+  return (
+    <Graph graph={plan} style={{ height: 480 }}>
+      <GraphNotes notes={notes} types={types} author="Mira" />
+    </Graph>
+  )
+}
+```
+
+- **Add note** writes to the selected node or edge, or to the middle of the view.
+- Every note has a number, in the list and in the graph. A press on a note in the graph
+  shrinks it to a badge with this number, and another press opens it. People drag a note
+  to move it, or press **Move** in the list.
+- A press on a row leads to the place of the note. The list says when its node is hidden
+  or no longer in the graph.
+- A note that is done gets a check mark and shrinks.
+- The choices of type and state apply to the graph as well, also to exported pictures. A
+  picture shows a small badge as a badge, so open the notes that should be readable.
+- A deleted note comes back with **Undo**, until the next one is deleted.
+
+The notes belong to your app. `notes.subscribe` tells about every change, and
+`notes.capture()` gives them as JSON. To store them together with the view, see
+[save notes with the view](../concepts/annotations.md#save-notes-with-the-view). Accounts and
+sharing are up to your app: pass the name of the person as `author`.
+
+| Option         | What it does                                                             |
+| -------------- | ------------------------------------------------------------------------ |
+| `types`        | Kinds of notes with an `id`, a `name` and a `color`                      |
+| `author`       | Name that new notes get                                                  |
+| `readOnly`     | People can read and shrink notes, but not change them                    |
+| `defaultState` | Starts with `open` or `done` notes instead of all                        |
+| `defaultSort`  | `number`, `newest`, `type` or `author`                                   |
+| `defaultOpen`  | Shows the list from the start                                            |
+| `openGroups`   | Going to a note opens the closed groups around its node                  |
+| `formatTime`   | Your own text for the time of a note                                     |
+| `layer`        | Your own layer, when the same notes are also used with the drawing tools |
+| `labels`       | Translates the texts                                                     |
+
+A ref has `goTo(id)` and `add(anchor)`, for example for an entry in a context menu.
+<a href="../../storybook/?path=/story/react-building-blocks--notes" target="_self">Try
+the notes in Storybook</a>.
+
 ## Details
 
 The panel opens when one node or edge is selected and closes with the selection.
@@ -1293,7 +1363,7 @@ React</a>.
 ## Place them yourself
 
 `GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphHiddenNote`, `GraphPathFinder`,
-`GraphHistory`, `GraphChanges`, `GraphDescription` and `GraphAnalysis` take a corner as
+`GraphHistory`, `GraphChanges`, `GraphNotes`, `GraphDescription` and `GraphAnalysis` take a corner as
 `position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
 the style `{ zIndex: 102 }`, so that an open list covers the details.
@@ -1323,12 +1393,14 @@ import {
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable
 } from '@graphspotlight/engine'
+import { createGraphAnnotations } from '@graphspotlight/renderer'
 
 // Empty elements of your page, for example <div id="search"></div>.
 const searchElement = document.querySelector<HTMLElement>('#search')!
@@ -1341,6 +1413,7 @@ const pathElement = document.querySelector<HTMLElement>('#path')!
 const tableElement = document.querySelector<HTMLElement>('#table')!
 const changesElement = document.querySelector<HTMLElement>('#changes')!
 const analysisElement = document.querySelector<HTMLElement>('#analysis')!
+const notesElement = document.querySelector<HTMLElement>('#notes')!
 const historyElement = document.querySelector<HTMLElement>('#history')!
 
 const removeSearch = attachGraphSearch(searchElement, engine)
@@ -1363,6 +1436,7 @@ attachGraphChanges(changesElement, engine, { before: engine.snapshot() })
 attachGraphAnalysis(analysisElement, engine, {
   questions: [createConnectorsQuestion(), createGroupsQuestion()]
 })
+attachGraphNotes(notesElement, engine, { notes: createGraphAnnotations() })
 // Without an element, only screen readers get the text.
 attachGraphDescription(null, engine)
 attachGraphContextMenu(engine, { items: () => [] })

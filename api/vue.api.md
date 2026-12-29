@@ -485,6 +485,40 @@ interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
     }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
 }
 
+// GraphAnnotation
+interface GraphAnnotation {
+    readonly id: string;
+    readonly text: string;
+    readonly anchor: GraphAnnotationAnchor;
+    readonly screenOffset?: ScreenPoint;
+    readonly shape?: GraphAnnotationShape;
+    readonly color?: string;
+    readonly type?: string;
+    readonly author?: string;
+    readonly createdAt?: number;
+    readonly state?: GraphNoteState;
+    readonly collapsed?: boolean;
+}
+
+// GraphAnnotationAnchor
+type GraphAnnotationAnchor = {
+    readonly id: GraphId;
+    readonly type: 'edge' | 'node';
+} | {
+    readonly position: WorldPoint;
+    readonly type: 'world';
+};
+
+// GraphAnnotations
+interface GraphAnnotations {
+    getState(): GraphAnnotationsState;
+    replace(annotations: readonly GraphAnnotation[]): GraphAnnotationsState;
+    upsert(annotation: GraphAnnotation): GraphAnnotationsState;
+    remove(id: string): boolean;
+    subscribe(listener: (state: GraphAnnotationsState) => void): () => void;
+    capture(): GraphAnnotationsDocument;
+}
+
 // GraphCanvasClickEvent @experimental
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -1892,6 +1926,162 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly cancelReason?: string;
 }
 
+// GraphNoteState
+type GraphNoteState = 'done' | 'open';
+
+// GraphNoteType
+interface GraphNoteType {
+    readonly id: string;
+    readonly name: string;
+    readonly color?: string;
+}
+
+// GraphNotes @experimental
+const GraphNotes: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    author: {
+        type: PropType<GraphNotesOptions["author"]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultSort: {
+        type: PropType<GraphNotesOptions["defaultSort"]>;
+    };
+    defaultState: {
+        type: PropType<GraphNotesOptions["defaultState"]>;
+    };
+    formatTime: {
+        type: PropType<GraphNotesOptions["formatTime"]>;
+    };
+    labels: {
+        type: PropType<GraphNotesOptions["labels"]>;
+    };
+    layer: {
+        type: PropType<GraphNotesOptions["layer"]>;
+    };
+    notes: {
+        required: true;
+        type: PropType<GraphAnnotations>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    readOnly: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    types: {
+        type: PropType<GraphNotesOptions["types"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    author: {
+        type: PropType<GraphNotesOptions["author"]>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultSort: {
+        type: PropType<GraphNotesOptions["defaultSort"]>;
+    };
+    defaultState: {
+        type: PropType<GraphNotesOptions["defaultState"]>;
+    };
+    formatTime: {
+        type: PropType<GraphNotesOptions["formatTime"]>;
+    };
+    labels: {
+        type: PropType<GraphNotesOptions["labels"]>;
+    };
+    layer: {
+        type: PropType<GraphNotesOptions["layer"]>;
+    };
+    notes: {
+        required: true;
+        type: PropType<GraphAnnotations>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    readOnly: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    types: {
+        type: PropType<GraphNotesOptions["types"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{}>, {
+    defaultOpen: boolean;
+    openGroups: boolean;
+    position: Placement;
+    readOnly: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphNotesExpose @experimental
+interface GraphNotesExpose {
+    goTo(id: string): void;
+    add(anchor?: GraphAnnotationAnchor): void;
+}
+
+// GraphNotesSort
+type GraphNotesSort = 'author' | 'newest' | 'number' | 'type';
+
+// GraphNotesTexts
+interface GraphNotesTexts {
+    readonly title?: string;
+    readonly openCount?: (count: number) => string;
+    readonly add?: string;
+    readonly at?: (name: string) => string;
+    readonly atCenter?: string;
+    readonly text?: string;
+    readonly save?: string;
+    readonly cancel?: string;
+    readonly edit?: string;
+    readonly remove?: string;
+    readonly removed?: string;
+    readonly undo?: string;
+    readonly markDone?: string;
+    readonly reopen?: string;
+    readonly shrink?: string;
+    readonly expand?: string;
+    readonly shrinkAll?: string;
+    readonly expandAll?: string;
+    readonly move?: string;
+    readonly type?: string;
+    readonly allTypes?: string;
+    readonly noType?: string;
+    readonly state?: string;
+    readonly allStates?: string;
+    readonly open?: string;
+    readonly done?: string;
+    readonly sort?: string;
+    readonly sorts?: Readonly<Partial<Record<GraphNotesSort, string>>>;
+    readonly empty?: string;
+    readonly noMatch?: string;
+    readonly hidden?: string;
+    readonly missing?: string;
+    readonly more?: string;
+}
+
 // GraphOwnGroup
 interface GraphOwnGroup {
     readonly id: string;
@@ -2803,6 +2993,9 @@ interface SkippedEdge {
 
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
+
+// createGraphAnnotations
+function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
 
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];

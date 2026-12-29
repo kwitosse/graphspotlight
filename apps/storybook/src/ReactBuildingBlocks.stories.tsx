@@ -69,6 +69,10 @@ import { mountProject } from './recipes/engine-changes'
 import engineChangesSource from './recipes/engine-changes?raw'
 import { SpringRelease, SpringReleaseInGerman } from './recipes/graph-changes'
 import changesSource from './recipes/graph-changes?raw'
+import { mountBicycle } from './recipes/engine-notes'
+import engineNotesSource from './recipes/engine-notes?raw'
+import { ConcertPlan, ConcertPlanInGerman } from './recipes/graph-notes'
+import notesSource from './recipes/graph-notes?raw'
 import { mountOrchestra } from './recipes/engine-table'
 import engineTableSource from './recipes/engine-table?raw'
 import {
@@ -587,6 +591,76 @@ export const ChangesWithoutReact = {
         </button>{' '}
         <output aria-label="State">{state}</output>
         <Source source={engineChangesSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const Notes = {
+  name: 'Keep track of many notes',
+  render: () => (
+    <Chrome>
+      <h1>Keep track of many notes</h1>
+      <p>
+        Every note has a number, a type and a state. Press one in the graph to
+        shrink it to its number, and drag it to move it. The list goes to a
+        note, filters and sorts them, and marks them as done. Select a node and
+        choose Add note to write one. The concert is invented.
+      </p>
+      <ConcertPlan />
+      <h2>In German, only to read</h2>
+      <p>The list stands next to the graph and starts with open notes.</p>
+      <ConcertPlanInGerman />
+      <Source source={notesSource} />
+    </Chrome>
+  )
+}
+
+export const NotesWithoutReact = {
+  name: 'Notes without React',
+  render: function NotesWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement>(null)
+    const bicycle = useRef<ReturnType<typeof mountBicycle>>()
+    const [state, setState] = useState('0 of 1 done')
+    useEffect(() => {
+      const mounted = mountBicycle(surface.current!, panel.current!, setState)
+      bicycle.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Notes without React</h1>
+        <p>
+          Drawings and notes share one registry and one layer. A drawing with a
+          text is in the list as well.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Bicycle"
+            tabIndex={0}
+            style={{ position: 'relative', flex: '1 1 320px', height: 420 }}
+          />
+          <div style={{ flex: '0 1 288px' }}>
+            <div ref={panel} />
+          </div>
+        </div>
+        <button type="button" onClick={() => bicycle.current?.show()}>
+          Show the brakes
+        </button>{' '}
+        <button type="button" onClick={() => bicycle.current?.addToChain()}>
+          Write about the chain
+        </button>{' '}
+        <button type="button" onClick={() => bicycle.current?.draw()}>
+          Draw an ellipse
+        </button>{' '}
+        <button type="button" onClick={() => bicycle.current?.readOnly()}>
+          Only read from now on
+        </button>{' '}
+        <output aria-label="State">{state}</output>
+        <Source source={engineNotesSource} />
       </Chrome>
     )
   }

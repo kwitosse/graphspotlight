@@ -87,6 +87,7 @@ export {
   GraphGrid,
   GraphGroupPicker,
   GraphNeighborhood,
+  GraphNotes,
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
@@ -100,6 +101,7 @@ export type {
   GraphExpandExpose,
   GraphChangesExpose,
   GraphAnalysisExpose,
+  GraphNotesExpose,
   GraphPathFinderExpose,
   GraphSearchExpose,
   GraphStylePickerExpose
@@ -150,6 +152,8 @@ export type {
   GraphChangeSet,
   GraphChangesTexts,
   GraphChangesVersion,
+  GraphNotesSort,
+  GraphNotesTexts,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphAnalysisAnswer,
@@ -168,6 +172,14 @@ export type {
   GraphTableSort,
   GraphTableValue
 } from '@graphspotlight/engine'
+export type {
+  GraphAnnotation,
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphNoteState,
+  GraphNoteType
+} from '@graphspotlight/renderer'
+export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
 export type {
   GraphItemTime,
   GraphLegendItem,

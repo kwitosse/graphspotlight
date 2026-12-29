@@ -13,6 +13,7 @@ import {
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
@@ -41,6 +42,8 @@ import {
   type GraphLoadingOptions,
   type GraphNeighborhoodOptions,
   type GraphPathFinderHandle,
+  type GraphNotesHandle,
+  type GraphNotesOptions,
   type GraphPathFinderOptions,
   type GraphPopoverOptions,
   type GraphSearchControlOptions,
@@ -48,6 +51,7 @@ import {
   type GraphTableOptions
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
+import type { GraphAnnotationAnchor } from '@graphspotlight/renderer'
 
 import { selectionProposals } from './companion.js'
 import { GraphPanel, type GraphPanelPosition } from './controls.js'
@@ -724,6 +728,68 @@ function GraphChangesInner<NodeData, EdgeData>(
 export const GraphChanges = /* @__PURE__ */ React.forwardRef(
   GraphChangesInner
 ) as GraphChangesComponent
+
+export interface GraphNotesProps extends Omit<
+  GraphNotesOptions,
+  keyof GraphItemControlOptions | 'onError'
+> {
+  /**
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly view?: GraphRef<any, any> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+export interface GraphNotesRef {
+  /** Selects a note and moves the camera to its place. */
+  goTo(id: string): void
+  /**
+   * Opens the form for a new note, for example from a context menu. Without an
+   * anchor, the note goes to the selected node or edge.
+   */
+  add(anchor?: GraphAnnotationAnchor): void
+}
+
+/**
+ * Notes on the graph, and a list of all of them. People filter the notes by type
+ * and state, sort them, go to their place, write new ones and mark them as done.
+ * A press on a note in the graph shrinks it to a badge with its number. Put it
+ * inside `Graph`. Works with every renderer.
+ */
+export const GraphNotes = /* @__PURE__ */ React.forwardRef<
+  GraphNotesRef,
+  GraphNotesProps
+>(function GraphNotes(
+  { position = 'top-left', view, className, style, ...options },
+  ref
+) {
+  const element = React.useRef<HTMLDivElement>(null)
+  const handle = useControl<
+    unknown,
+    unknown,
+    GraphNotesOptions,
+    GraphNotesHandle
+  >(view, options, (engine, connected) =>
+    attachGraphNotes(element.current!, engine, connected)
+  )
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      goTo: (id) => handle.current?.goTo(id),
+      add: (anchor) => handle.current?.add(anchor)
+    }),
+    []
+  )
+  return placed(element, { position, view, className, style })
+})
 
 export interface GraphHistoryProps<
   NodeData = unknown,

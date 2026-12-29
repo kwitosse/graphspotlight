@@ -66,6 +66,12 @@ export const EditAndInspect = {
           <button type="button" onClick={() => active.current?.failObserver()}>
             Save with a failing observer
           </button>
+          <button
+            type="button"
+            onClick={() => active.current?.showOnly('world')}
+          >
+            Show only notes at a place
+          </button>
         </div>
         <pre role="status" aria-label="Annotation audit" tabIndex={0}>
           {JSON.stringify(report, null, 2)}

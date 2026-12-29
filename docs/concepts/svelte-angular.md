@@ -427,6 +427,8 @@ In Angular:
   offer questions such as which nodes connect the others, and show the answer in the
   graph. `onanswerChange` and `(answerChange)` report it, and `ask(questionId)` asks from
   your own button.
+- `<GraphNotes {notes} />` and `<graphspotlight-notes [notes]="notes" />` show the notes
+  from `createGraphAnnotations()` in the graph and in a list. They have `goTo()` and `add()`.
 - `<GraphEventTimeline {engine} />` and
   `<graphspotlight-event-timeline [engine]="engine" />` show
   [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).

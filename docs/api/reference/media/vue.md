@@ -359,9 +359,8 @@ script:
 - `<GraphAnalysis :questions="questions" />` offers questions such as which nodes connect
   the others, and shows the answer in the graph. `@answer-change` reports it. A template
   ref gives `ask()` and `getQuestion()`.
-- `<GraphEventTimeline :view="view" />` shows
-  [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).
-  It emits `rangeChange` and `pinnedChange`.
+- `<GraphNotes :notes="notes" />` shows the notes from `createGraphAnnotations()` in the
+  graph and in a list. A template ref gives `goTo()` and `add()`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.

@@ -83,6 +83,10 @@
   `Graph`, with the list outside the component and the questions from
   `@graphspotlight/analytics`. It brings the legend, the first ten and a way to stop. Do not
   build a menu of metrics. Angular has `graphspotlight-analysis`.
+- To let people write notes on the graph, put
+  `GraphNotes notes={notes} types={types} author={name}` inside `Graph`, with `notes` from
+  `createGraphAnnotations()`, created once. Store `notes.capture()` in `notes.subscribe`. Do
+  not make nodes for notes or build a list yourself. Angular has `graphspotlight-notes`.
 - To show when events such as payments, calls or logins happened, put
   `GraphEventTimeline view={view}` next to `Graph` in the same way. One edge is one
   event, with its date in `data` or from `edgeTime`. Do not build your own chart.

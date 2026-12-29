@@ -23,6 +23,7 @@ export { default as GraphExpand } from './GraphExpand.svelte'
 export { default as GraphGroupPicker } from './GraphGroupPicker.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
+export { default as GraphNotes } from './GraphNotes.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphRow } from './GraphRow.svelte'
@@ -65,6 +66,8 @@ export type {
   GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
+  GraphNotesExports,
+  GraphNotesProps,
   GraphPathFinderExports,
   GraphPathFinderProps,
   GraphPopoverProps,
@@ -117,6 +120,8 @@ export type {
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphNotesSort,
+  GraphNotesTexts,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphAnalysisAnswer,
@@ -135,6 +140,14 @@ export type {
   GraphTableSort,
   GraphTableValue
 } from '@graphspotlight/engine'
+export type {
+  GraphAnnotation,
+  GraphAnnotationAnchor,
+  GraphAnnotations,
+  GraphNoteState,
+  GraphNoteType
+} from '@graphspotlight/renderer'
+export { createGraphAnnotations } from '@graphspotlight/renderer/internal'
 export type {
   GraphItemTime,
   GraphLegendItem,
