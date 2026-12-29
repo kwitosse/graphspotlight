@@ -427,10 +427,6 @@ In Angular:
   offer questions such as which nodes connect the others, and show the answer in the
   graph. `onanswerChange` and `(answerChange)` report it, and `ask(questionId)` asks from
   your own button.
-- `<GraphPatternFinder find={findPatternInSlices} />` and
-  `<graphspotlight-pattern-finder [find]="find" />` find more places like the selected
-  nodes, or shapes such as triangles. `onmatchChange` and `(matchChange)` report them,
-  and `open(target)` starts from your own button.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own

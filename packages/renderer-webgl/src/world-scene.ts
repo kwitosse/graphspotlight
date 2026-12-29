@@ -9,6 +9,7 @@ import {
   type RenderEdge,
   type RenderNode,
   type RenderSnapshot,
+  type ResolvedEdgeStyle,
   type ScreenPoint,
   type ViewportState,
   type WorldPoint
@@ -18,9 +19,12 @@ import {
   createEdgeShaper,
   edgeEndPlaces,
   isZoomDependentEdge,
+  nodeBodyExtent,
+  paintedNodeShape,
   recordChanges,
   sameNodeBody,
-  translucentTrim
+  translucentTrim,
+  type RecordChanges
 } from '@graphspotlight/renderer/internal'
 
 import type { ColorResolver } from './color.js'
@@ -333,12 +337,27 @@ export class WorldScene {
       this.writeNode(nodeStarts[place], nodeAt(place))
     this.nodeRuns = paintRuns(nodeStarts, [], this.nodeCount)
 
-    const { shapeAt } = createEdgeShaper(snapshot)
+    const { fans, shapeAt } = createEdgeShaper(snapshot)
     const writer = (this.writer = new InstanceWriter(edges.base.length))
+    const writeLine = createLineWriter(
+      nodes,
+      edgeEndPlaces(edges, nodes),
+      this.arrows,
+      colors,
+      this.origin,
+      pictures
+    )
     const starts = (this.edgeStarts = new Uint32Array(edges.base.length + 1))
     const zoomPlaces: number[] = []
     for (let place = 0; place < edges.base.length; place++) {
       const edge = edges.changed.get(place) ?? edges.base[place]
+      if (
+        (fans === null || fans.at(place).count === 1) &&
+        writeLine(writer, edge, place)
+      ) {
+        starts[place + 1] = writer.count
+        continue
+      }
       const shape = shapeAt(place)
       this.writeEdge(writer, edge, shape, snapshot.viewport)
       // A dragged edge can need more instances soon.
@@ -728,6 +747,8 @@ export class WorldScene {
   }
 }
 
+/** In a smaller scene, the first picture has no use for a shortcut. */
+const MIN_LINE_NODES = 1_000
 /** Each moved item interrupts a draw call, so more of them need a new scene. */
 const MAX_MOVED = 256
 
@@ -832,6 +853,89 @@ export function mergeRanges(ranges: InstanceRange[]): InstanceRange[] {
     else result.push(range)
   }
   return result
+}
+
+/**
+ * Writes a straight line between two round nodes, by far the most common edge,
+ * without its shape on screen. That takes half of the time for a new scene.
+ * Returns false for all others. The result is the same as from
+ * `createEdgeWriter`, up to rounding.
+ */
+function createLineWriter(
+  { base, changed }: RecordChanges<RenderNode>,
+  ends: Int32Array,
+  arrows: boolean,
+  colors: ColorResolver,
+  origin: WorldPoint,
+  pictures: ScenePictures | null
+): (out: InstanceWriter, edge: RenderEdge, place: number) => boolean {
+  if (pictures || changed.size > 0 || base.length < MIN_LINE_NODES)
+    return () => false
+  const radii = Float64Array.from(base, (node) => {
+    const shape = paintedNodeShape(node)
+    return shape === undefined || shape === 'circle'
+      ? nodeBodyExtent(node).x
+      : NaN
+  })
+  const kind = EDGE_KIND.capStart | EDGE_KIND.capEnd
+  let last: ResolvedEdgeStyle | undefined
+  let isPlain = false
+  let hasArrow = false
+  let color: readonly [number, number, number, number] = [0, 0, 0, 0]
+  let alpha = 0
+  return (out, edge, place) => {
+    const { style, sourcePoint: a, targetPoint: b } = edge
+    if (style !== last) {
+      last = style
+      color = colors(style.stroke)
+      alpha = color[3] * Math.min(1, style.opacity)
+      hasArrow = arrows && style.arrow.end && style.arrow.size !== 0
+      isPlain =
+        style.visible &&
+        alpha > 0 &&
+        style.strokeWidth > 0 &&
+        !style.haloWidth &&
+        !style.curved &&
+        (style.shape === undefined || style.shape === 'line') &&
+        style.startMarker === undefined &&
+        style.endMarker === undefined &&
+        !hasDash(edge)
+    }
+    const source = ends[place * 2],
+      target = ends[place * 2 + 1]
+    if (
+      !isPlain ||
+      (hasArrow && edge.directed) ||
+      source === target ||
+      edge.route !== undefined ||
+      edge.sourceAnchor !== undefined ||
+      edge.targetAnchor !== undefined
+    )
+      return false
+    const dx = b.x - a.x,
+      dy = b.y - a.y
+    const length = Math.sqrt(dx * dx + dy * dy)
+    // A missing node has no radius.
+    const from = radii[source] / length,
+      to = radii[target] / length
+    if (!(length > 0) || Number.isNaN(from + to) || from + to === 1)
+      return false
+    const x = a.x - origin.x,
+      y = a.y - origin.y
+    out.push(
+      x + dx * from,
+      y + dy * from,
+      x + dx * (1 - to),
+      y + dy * (1 - to),
+      style.strokeWidth,
+      kind,
+      color[0],
+      color[1],
+      color[2],
+      alpha
+    )
+    return true
+  }
 }
 
 function createEdgeWriter(

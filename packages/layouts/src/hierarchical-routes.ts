@@ -24,6 +24,12 @@ const CROSSING_COST = 100
 /** Lines closer than this over a longer stretch look like one line. */
 const SAME_LINE = 3
 const SAME_LINE_LENGTH = 20
+/** Where a bend may move on the way to the next one, as shares of that way. */
+const BEND_MOVES = [0.6, 0.3, 0.1]
+/** Where a bend may move across the ranks, in world units. */
+const BEND_SHIFTS = [16, -16]
+/** A bend stays where it is if an angle grows by less than this, in radians. */
+const WIDER_ANGLE = 0.01
 
 interface Size {
   readonly width: number
@@ -235,6 +241,7 @@ export function* routeRankedEdges(
   /** Edges by the ranks they touch, to compare only those that can meet. */
   const lines: Line[] = []
   const linesByRank = ranks.map((): Line[] => [])
+  const linesByNode = new Map<string, NodeEnd[]>()
   /** Edges inside a rank that have to go around a node. */
   const aside: LevelJob[] = []
   const bent: { readonly line: Line; readonly job: RouteJob }[] = []
@@ -253,6 +260,8 @@ export function* routeRankedEdges(
     const first = rankAt(ranks, source.center.along)
     const last = rankAt(ranks, target.center.along)
     lines.push(line)
+    addEnd(edge.sourceKey, { line, isEnd: false })
+    addEnd(edge.targetKey, { line, isEnd: true })
     for (
       let index = Math.max(0, Math.min(first, last));
       index <= Math.max(first, last);
@@ -322,9 +331,10 @@ export function* routeRankedEdges(
   for (const { line, job } of bent) {
     if (isDue()) yield
     passRanks(line.route.points, false)
-    const rivals = rivalsOf(line, job)
     const points = cutCorners(shortestWay(job), job)
-    if (points !== undefined) {
+    // Often the line has this way already.
+    if (points !== undefined && !isSameWay(points, line.route.points)) {
+      const rivals = rivalsOf(line, job)
       const route = routeOf(points)
       const before = countMeetings(line.route, rivals)
       const after = countMeetings(route, rivals)
@@ -352,11 +362,23 @@ export function* routeRankedEdges(
     if (isDue()) yield
     takeOwnWay(edge)
   }
-  const drawn = new Map(
-    [...bent, ...long].map(({ line, job }) => [line, job.edge])
-  )
+  const jobs = new Map([...bent, ...long].map(({ line, job }) => [line, job]))
+  // The second time, every edge sees where the others at its nodes ended up.
+  let changed: Set<string> | undefined
+  for (let pass = 0; pass < 2; pass++) {
+    const next = new Set<string>()
+    for (const [line, job] of jobs) {
+      if (isDue()) yield
+      for (const isEnd of [false, true]) {
+        const key = isEnd ? job.edge.targetKey : job.edge.sourceKey
+        if (changed?.has(key) === false) continue
+        if (widenAngle(line, job, isEnd)) next.add(key)
+      }
+    }
+    changed = next
+  }
   return new Map(
-    [...aside, ...Array.from(drawn, ([line, edge]) => ({ line, edge }))]
+    [...aside, ...Array.from(jobs, ([line, { edge }]) => ({ line, edge }))]
       .filter(({ line }) => line.route.points.length > 2)
       .map(({ line, edge }) => [
         edge.key,
@@ -366,8 +388,17 @@ export function* routeRankedEdges(
       ])
   )
 
-  /** All other edges that can meet this one. */
-  function rivalsOf(line: Line, { first, last }: RouteJob): Line[] {
+  function addEnd(key: string, end: NodeEnd): void {
+    const ends = linesByNode.get(key)
+    if (ends) ends.push(end)
+    else linesByNode.set(key, [end])
+  }
+
+  /** All other edges that can meet this one between two ranks. */
+  function rivalsOf(
+    line: Line,
+    { first, last }: Pick<RouteJob, 'first' | 'last'>
+  ): Line[] {
     const rivals: Line[] = []
     const seen = {}
     for (
@@ -428,6 +459,95 @@ export function* routeRankedEdges(
       hitsOf(points, job) <= hitsOf(line.route.points, job)
     )
       line.route = route
+  }
+
+  /**
+   * Edges that leave a node side by side are hard to tell apart. The first bend
+   * moves where that opens the angle to the other edges of the node: on towards
+   * the next bend, or a little across the ranks if the line does not turn more.
+   * The rest of the route stays, so only this part is compared.
+   */
+  function widenAngle(line: Line, job: RouteJob, isEnd: boolean): boolean {
+    const { points } = line.route
+    if (points.length < 3) return false
+    const order = isEnd ? -1 : 1
+    const at = isEnd ? points.length - 2 : 1
+    const [node, bend, next] = [
+      points[at - order],
+      points[at],
+      points[at + order]
+    ]
+    const { edge, source, target, frames } = job
+    const angles = linesByNode
+      .get(isEnd ? edge.targetKey : edge.sourceKey)!
+      .filter((end) => end.line !== line)
+      .map((end) => angleAt(end))
+    if (angles.length === 0) return false
+    const roomAt = (spot: Spot) => {
+      const own = angleOf(node, spot)
+      let least = Math.PI
+      for (const other of angles)
+        least = Math.min(least, turnBetween(own, other))
+      return least
+    }
+    const least = roomAt(bend) + WIDER_ANGLE
+    const beyond = points[at + 2 * order]
+    const turnsAt = (spot: Spot) => {
+      const first = turnBetween(angleOf(node, spot), angleOf(spot, next))
+      const second = beyond
+        ? turnBetween(angleOf(spot, next), angleOf(next, beyond))
+        : 0
+      return { sharpest: Math.max(first, second), total: first + second }
+    }
+    const turns = turnsAt(bend)
+    const isCalm = (spot: Spot) => {
+      const { sharpest, total } = turnsAt(spot)
+      return sharpest <= turns.sharpest && total <= turns.total + 1e-6
+    }
+    const choices = [
+      ...BEND_MOVES.map((share) => ({
+        along: bend.along + share * (next.along - bend.along),
+        across: bend.across + share * (next.across - bend.across)
+      })),
+      ...BEND_SHIFTS.map((shift) => ({
+        along: bend.along,
+        across: bend.across + shift
+      })).filter(isCalm)
+    ]
+      .map((spot) => ({ spot, room: roomAt(spot) }))
+      .filter(({ room }) => room > least)
+      .sort((a, b) => b.room - a.room)
+    if (choices.length === 0) return false
+    const hitsBefore = countBlocking(ranks, bend, next, source, target)
+    const framesBefore =
+      countFrames(frames, node, bend) + countFrames(frames, bend, next)
+    let rivals: Line[] | undefined
+    let before: Meetings | undefined
+    for (const { spot } of choices) {
+      if (
+        countBlocking(ranks, node, spot, source, target) > 0 ||
+        countBlocking(ranks, spot, next, source, target) > hitsBefore ||
+        countFrames(frames, node, spot) + countFrames(frames, spot, next) >
+          framesBefore
+      )
+        continue
+      if (!rivals) {
+        const reached = rankAt(ranks, next.along)
+        rivals = rivalsOf(line, {
+          first: isEnd ? job.last : job.first,
+          last: reached < 0 ? (isEnd ? job.first : job.last) : reached
+        })
+      }
+      before ??= countMeetings(routeOf([node, bend, next]), rivals)
+      const after = countMeetings(routeOf([node, spot, next]), rivals, before)
+      if (after.crossings > before.crossings || after.shared > before.shared)
+        continue
+      line.route = routeOf(
+        points.map((point, index) => (index === at ? spot : point))
+      )
+      return true
+    }
+    return false
   }
 
   /** Other nodes that a route runs through. */
@@ -696,6 +816,46 @@ interface OwnWay {
   readonly way: readonly Spot[]
 }
 
+/** One end of a line, at its first or its last point. */
+interface NodeEnd {
+  readonly line: Line
+  readonly isEnd: boolean
+  /** The direction in which this route leaves the node. */
+  known?: { readonly route: Route; readonly angle: number }
+}
+
+function angleAt(end: NodeEnd): number {
+  const { route } = end.line
+  if (end.known?.route !== route) {
+    const { points } = route
+    const [from, to] = end.isEnd
+      ? [points[points.length - 1], points[points.length - 2]]
+      : points
+    end.known = { route, angle: angleOf(from, to) }
+  }
+  return end.known.angle
+}
+
+function angleOf(from: Spot, to: Spot): number {
+  return Math.atan2(to.across - from.across, to.along - from.along)
+}
+
+function isSameWay(one: readonly Spot[], other: readonly Spot[]): boolean {
+  return (
+    one.length === other.length &&
+    one.every(
+      ({ along, across }, at) =>
+        along === other[at].along && Math.abs(across - other[at].across) < 1e-6
+    )
+  )
+}
+
+/** The smaller turn from one direction to another, up to half a circle. */
+function turnBetween(one: number, other: number): number {
+  const turn = Math.abs(one - other)
+  return Math.min(turn, 2 * Math.PI - turn)
+}
+
 /** Whether a point lies on the straight line between two others. */
 function isBetween(a: Spot, point: Spot, b: Spot): boolean {
   return Math.abs(acrossAt(a, b, point.along) - point.across) < 1e-6
@@ -728,7 +888,12 @@ interface Meetings {
   readonly shared: number
 }
 
-function countMeetings(route: Route, others: readonly Line[]): Meetings {
+/** Stops early once there are more meetings than `most` allows. */
+function countMeetings(
+  route: Route,
+  others: readonly Line[],
+  most?: Meetings
+): Meetings {
   let crossings = 0
   let shared = 0
   for (const { route: other } of others) {
@@ -742,9 +907,16 @@ function countMeetings(route: Route, others: readonly Line[]): Meetings {
       const b = route.points[at]
       const low = Math.min(a.along, b.along)
       const high = Math.max(a.along, b.along)
+      const left = Math.min(a.across, b.across) - SAME_LINE
+      const right = Math.max(a.across, b.across) + SAME_LINE
       for (let index = 1; index < other.points.length; index++) {
         const c = other.points[index - 1]
         const d = other.points[index]
+        if (
+          (c.across < left && d.across < left) ||
+          (c.across > right && d.across > right)
+        )
+          continue
         // Both lines run along the ranks: compare them where both exist.
         const start = Math.max(low, Math.min(c.along, d.along))
         const end = Math.min(high, Math.max(c.along, d.along))
@@ -760,6 +932,7 @@ function countMeetings(route: Route, others: readonly Line[]): Meetings {
           shared++
       }
     }
+    if (most && (crossings > most.crossings || shared > most.shared)) break
   }
   return { crossings, shared }
 }

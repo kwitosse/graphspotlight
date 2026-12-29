@@ -53,18 +53,13 @@ export function isSamePlain(value: unknown, copy: unknown): boolean {
     )
   const prototype = Object.getPrototypeOf(value)
   if (prototype !== Object.prototype && prototype !== null) return false
-  const keys = Object.keys(value)
-  let count = 0
-  for (const key in copy) {
-    count++
-    if (
-      !isSamePlain(
-        (value as Record<string, unknown>)[key],
-        (copy as Record<string, unknown>)[key]
-      ) ||
-      !Object.hasOwn(value, key)
-    )
-      return false
+  // Runs for every item in every frame, so it creates no list of keys.
+  for (const key in value) {
+    const part = (value as Record<string, unknown>)[key],
+      known = (copy as Record<string, unknown>)[key]
+    if (part !== known && !isSamePlain(part, known)) return false
+    if (part === undefined && !Object.hasOwn(copy, key)) return false
   }
-  return count === keys.length
+  for (const key in copy) if (!Object.hasOwn(value, key)) return false
+  return true
 }
