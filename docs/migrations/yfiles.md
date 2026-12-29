@@ -17,9 +17,10 @@ the next section first.
   edge labels into account. In GraphSpotlight, these abilities are spread over
   separate layouts and cannot be combined freely.
 - **Edges must follow strict routing rules.** Our
-  [router](../concepts/obstacle-routing.md) leads edges around nodes. It has no
-  curved or 45-degree routes and no shared bus lines. An edge that it cannot
-  route becomes a normal line, which can cross a node.
+  [router](../concepts/obstacle-routing.md) leads edges around nodes, with right
+  angles or in curves, and joins edges at a common node. It has no 45-degree routes
+  and no shared line for edges without a common node. An edge that it cannot route
+  becomes a normal line, which can cross a node.
 - **You build a diagram editor.** Creating, resizing and connecting items, undo
   and the clipboard are built into yFiles. Our
   [editing package](../guides/editing.md) covers these tasks, but it is
@@ -59,7 +60,8 @@ using yFiles when the term ends.
 | `TreeLayout`, `RadialLayout`, `CircularLayout`         | Tree, radial and circular [layouts](../guides/layouts.md). For assistants and a placement per branch, [`createOrgChartLayout()`](../concepts/structural-layouts.md#organization-charts)     |
 | `OrthogonalLayout`                                     | [`createOrthogonalLayout()`](../guides/layouts.md#right-angles-without-a-direction). It has no options for ports, edge labels or substructures.                                             |
 | `SeriesParallelLayout`                                 | No layout of its own. Use `edgeRouting: 'orthogonal'` in the hierarchical layout.                                                                                                           |
-| `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), right-angled only                                                                                                              |
+| `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), with right angles or `lines: 'curved'`                                                                                         |
+| `sourceGroupIds`, `targetGroupIds`                     | [`sharedLines`](../guides/layouts.md#one-line-for-several-edges) in the hierarchical layout and in the router, by edge id                                                                   |
 | `applyLayout()`, `applyLayoutAnimated()`               | `await engine.runLayout()`. [Animation](../concepts/layout-animation.md) is optional.                                                                                                       |
 | `LayoutExecutorAsync`                                  | [Force layout in a Web Worker](../guides/layouts.md#run-custom-and-incremental-layouts-in-a-worker)                                                                                         |
 | `GraphViewerInputMode`                                 | [`attachGraphInput`](../guides/interactions.md)                                                                                                                                             |

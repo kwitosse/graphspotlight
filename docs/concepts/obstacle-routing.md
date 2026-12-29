@@ -121,6 +121,53 @@ effect. For `rerouteOnDrag`, repeat the option there. The points of a route stil
 start and end at the middle of its nodes. If an edge uses another place, the second
 point lies inside the node, where the node covers the line.
 
+## One line for several edges
+
+Ten services that write to one queue make ten lines next to each other. With
+`sharedLines`, they join one line and enter the queue together:
+
+```ts
+const router = createObstacleRouter({ sharedLines: 'target' })
+```
+
+- `'target'` joins edges that end at the same node, `'source'` those that start
+  there, and `'both'` does both.
+- A list names the edges and gives a node several lines, for example one for each
+  kind of edge: `[{ end: 'target', edges: ['read-1', 'read-2'] }, { end: 'target',
+edges: ['write-1', 'write-2'] }]`. Add `ends: 'separate'` so that each line gets
+  its own place at the node.
+
+Every edge remains an edge. It has a part of its own, where a pointer finds exactly
+this edge. On the shared part, a click selects one of the edges there. With
+`laneSpacing: 0`, the line stays close to the nodes, so the own parts are short.
+
+Edges from opposite sides of a node can form two lines. Of parallel edges between
+the same two nodes, only the first one joins. An edge that you do not list keeps
+away from the shared lines. Repeat the option for `rerouteOnDrag`.
+
+The hierarchical layout has [the same option](../guides/layouts.md#one-line-for-several-edges).
+<a href="/storybook/?path=/story/pipe-routing--join-lines" target="_self">Try both in Storybook</a>.
+
+## Soft curves
+
+`lines: 'curved'` draws a straight line where nothing is in the way, and a soft
+curve around nodes everywhere else:
+
+```ts
+const router = createObstacleRouter({ lines: 'curved' })
+```
+
+Curves keep the same `clearance` as right-angled lines. They take the shortest way
+and do not avoid crossings. Parallel edges bend away from each other. Edges that go
+around the same corner are `laneSpacing` apart where there is room. With
+`sharedLines`, edges flow together in front of their node. `ends` has no effect,
+because edges leave a node in any direction. `portSides` and `fixedBends` work as
+before, and fixed bends stay sharp. For `rerouteOnDrag`, repeat the option there.
+
+The routes are polylines with many points, so clicks, arrows and image export work
+as usual. In a crowded picture with hundreds of long edges, curves took about four
+times as long as right angles.
+
 ## Keep bends that a person has set
 
 `fixedBends` returns the bends of an edge from its source to its target. The router

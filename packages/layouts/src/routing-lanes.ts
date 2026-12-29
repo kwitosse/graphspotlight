@@ -1,5 +1,6 @@
 import type { Point } from '@graphspotlight/core'
 import {
+  isBundled,
   isClearLine,
   mayShareLine,
   RoutingWorkLimit,
@@ -25,6 +26,8 @@ const SIDE_SHARE = 0.75
 /** A route line can move sideways by at most this many lane widths. */
 const REACH = 12
 const SQUEEZE_ROUNDS = 6
+/** How far a shared line moves away from its nodes, in lane widths. */
+const AWAY = 2
 
 /** Routes or lanes to finish between two looks at the clock. */
 const BATCH = 32
@@ -68,7 +71,7 @@ export async function separateRoutes(
   )
   if (spacing > 0 && routes.length > 0)
     try {
-      for (const across of ['x', 'y', 'x', 'y'] as const) {
+      for (const [pass, across] of (['x', 'y', 'x', 'y'] as const).entries()) {
         const lanes = await collectLanes(
           all,
           moved,
@@ -77,6 +80,7 @@ export async function separateRoutes(
           boxes,
           spacing * REACH,
           separate,
+          pass < 2,
           budget
         )
         for (const { lane, place } of await placeLanes(
@@ -174,12 +178,16 @@ async function collectLanes(
   boxes: BoxIndex,
   reach: number,
   separate: boolean,
+  /** Give shared lines a good place first. */
+  settle: boolean,
   budget: RoutingBudget
 ): Promise<Lane[]> {
   const along: Axis = across === 'x' ? 'y' : 'x'
   const lanes: Lane[] = []
   const shared: { lane: Lane; keys: string[] }[] = []
   const popularity = new Map<string, number>()
+  /** The lines of routes that belong together, by the key of their line. */
+  const bundled = new Map<string, Lane[]>()
   /** Where the lines are that can move. Others matter only close to them. */
   let near: ((place: number, from: number, to: number) => boolean) | undefined
   for (const [route, { ends, sourceRoom, targetRoom }] of routes.entries()) {
@@ -213,6 +221,12 @@ async function collectLanes(
         spacing: 0
       }
       lanes.push(lane)
+      for (const group of [ends.sourceGroup, ends.targetGroup]) {
+        if (group === undefined) continue
+        const list = bundled.get(group)
+        if (list) list.push(lane)
+        else bundled.set(group, [lane])
+      }
       if (
         route >= movable ||
         (at === 0 && !sourceRoom) ||
@@ -271,26 +285,63 @@ async function collectLanes(
   }
   // Edges that leave or enter a node along the same path move together.
   const groups = new Map<string, Lane>()
-  const merged = new Set<Lane>()
+  const merged = new Map<Lane, Lane>()
+  const merge = (group: Lane, lane: Lane) => {
+    merged.set(lane, group)
+    group.members.push(...lane.members)
+    group.ends.push(...lane.ends)
+    group.low = Math.max(group.low, lane.low)
+    group.high = Math.min(group.high, lane.high)
+    if (lane.from < group.from) {
+      group.from = lane.from
+      group.turnFrom = lane.turnFrom
+    }
+    if (lane.to > group.to) {
+      group.to = lane.to
+      group.turnTo = lane.turnTo
+    }
+  }
   for (const { lane, keys } of shared) {
     const key =
       popularity.get(keys[0])! >= popularity.get(keys[1])! ? keys[0] : keys[1]
     const group = groups.get(key)
     if (!group) groups.set(key, lane)
-    else if (group.ends.every((ends) => mayShareLine(ends, lane.ends[0]))) {
-      merged.add(lane)
-      group.members.push(...lane.members)
-      group.ends.push(...lane.ends)
-      group.low = Math.max(group.low, lane.low)
-      group.high = Math.min(group.high, lane.high)
-      if (lane.from < group.from) {
-        group.from = lane.from
-        group.turnFrom = lane.turnFrom
+    else if (group.ends.every((ends) => mayShareLine(ends, lane.ends[0])))
+      merge(group, lane)
+  }
+  // Lines on top of each other stay so, where their edges share a line.
+  const rootOf = (lane: Lane) => {
+    while (merged.has(lane)) lane = merged.get(lane)!
+    return lane
+  }
+  for (const list of bundled.values()) {
+    list.sort((a, b) => a.place - b.place || a.from - b.from)
+    let before: Lane | undefined
+    let end = -Infinity
+    for (const lane of list) {
+      const { place, from, to } = lane
+      if (before?.place === place && from <= end) {
+        const [root, other] = [rootOf(before), rootOf(lane)]
+        if (root !== other) merge(root, other)
+        end = Math.max(end, to)
+      } else {
+        before = lane
+        end = to
       }
-      if (lane.to > group.to) {
-        group.to = lane.to
-        group.turnTo = lane.turnTo
-      }
+    }
+  }
+  if (settle) {
+    // Away from the nodes, so that each edge shows a part of its own.
+    const room = (AWAY * reach) / REACH
+    for (const lane of new Set([...bundled.values()].flat().map(rootOf))) {
+      const { route } = lane.members[0]
+      if (
+        !(lane.low < lane.high) ||
+        lane.members.every((member) => member.route === route)
+      )
+        continue
+      const aside = (lane.low + lane.high) / 2 - lane.place
+      lane.place += Math.max(-room, Math.min(room, aside))
     }
   }
   return lanes.filter((lane) => !merged.has(lane))
@@ -448,10 +499,11 @@ function conflicts(a: Lane, b: Lane, separate: boolean): boolean {
     (a.low < a.high || b.low < b.high) &&
     a.from < b.to &&
     b.from < a.to &&
-    (separate ||
-      a.ends.some((first) =>
-        b.ends.some((second) => !mayShareLine(first, second))
-      ))
+    a.ends.some((first) =>
+      b.ends.some((second) =>
+        separate ? !isBundled(first, second) : !mayShareLine(first, second)
+      )
+    )
   )
 }
 
