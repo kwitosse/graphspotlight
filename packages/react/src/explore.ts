@@ -15,6 +15,7 @@ import {
   attachGraphNeighborhood,
   attachGraphNotes,
   attachGraphPathFinder,
+  attachGraphPatternFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
@@ -48,6 +49,9 @@ import {
   type GraphNotesHandle,
   type GraphNotesOptions,
   type GraphPathFinderOptions,
+  type GraphPatternFinderHandle,
+  type GraphPatternFinderOptions,
+  type GraphPatternFinderTarget,
   type GraphPopoverOptions,
   type GraphSearchControlOptions,
   type GraphStylePickerOptions,
@@ -1318,3 +1322,78 @@ function GraphAnalysisInner<NodeData, EdgeData>(
 export const GraphAnalysis = /* @__PURE__ */ React.forwardRef(
   GraphAnalysisInner
 ) as GraphAnalysisComponent
+
+export interface GraphPatternFinderProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphPatternFinderOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions | 'onError'
+> {
+  /**
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+export interface GraphPatternFinderRef {
+  /** Opens the panel, and searches when there is something to search for. */
+  open(target?: GraphPatternFinderTarget): void
+  close(): void
+}
+
+export type GraphPatternFinderComponent = <
+  NodeData = unknown,
+  EdgeData = unknown
+>(
+  props: GraphPatternFinderProps<NodeData, EdgeData> &
+    React.RefAttributes<GraphPatternFinderRef>
+) => React.ReactElement | null
+
+function GraphPatternFinderInner<NodeData, EdgeData>(
+  {
+    position = 'top-left',
+    view,
+    className,
+    style,
+    ...options
+  }: GraphPatternFinderProps<NodeData, EdgeData>,
+  ref: React.ForwardedRef<GraphPatternFinderRef>
+): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  const handle = useControl<
+    NodeData,
+    EdgeData,
+    GraphPatternFinderOptions<NodeData, EdgeData>,
+    GraphPatternFinderHandle<NodeData, EdgeData>
+  >(view, options, (engine, connected) =>
+    attachGraphPatternFinder(element.current!, engine, connected)
+  )
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      open: (target) => handle.current?.open(target),
+      close: () => handle.current?.close()
+    }),
+    []
+  )
+  return placed(element, { position, view, className, style })
+}
+
+/**
+ * A button that finds all places with the same structure. People select a few
+ * nodes, choose what has to be equal, and go through the places. They can also
+ * search for shapes such as triangles. Put it inside `Graph`. Works with every
+ * renderer.
+ */
+export const GraphPatternFinder = /* @__PURE__ */ React.forwardRef(
+  GraphPatternFinderInner
+) as GraphPatternFinderComponent

@@ -10,6 +10,7 @@ import type { NeighborsPart } from './graph-expand.js'
 import type { GraphNeighborhoodFocus } from './graph-neighborhood.js'
 import type { AnalysisPart } from './graph-analysis.js'
 import type { PathPart } from './graph-path-finder.js'
+import type { PatternPart } from './graph-pattern-finder.js'
 import type { GraphHiddenItems } from './hidden-items.js'
 
 /**
@@ -17,7 +18,8 @@ import type { GraphHiddenItems } from './hidden-items.js'
  * branches, `neighbors` are opened nodes of a `GraphExpand`, `grouping` is by
  * what they grouped the nodes, `filter` also covers a legend and a timeline,
  * `focus` is a neighborhood, `changes` is the choice of a version, and
- * `analysis` is the question that a `GraphAnalysis` answers.
+ * `analysis` is the question that a `GraphAnalysis` answers, and `pattern` is
+ * what a `GraphPatternFinder` searches for.
  */
 export type GraphHistoryPart =
   | 'groups'
@@ -26,6 +28,7 @@ export type GraphHistoryPart =
   | 'filter'
   | 'focus'
   | 'path'
+  | 'pattern'
   | 'changes'
   | 'analysis'
   | 'hidden'
@@ -44,7 +47,8 @@ export interface GraphHistoryChange {
   /**
    * Names of the first groups, nodes, edges or values, at most 10. For a path,
    * its two ends. For `changes`, the version: `before`, `both` or `after`. For
-   * an analysis, the question. For the camera, nothing.
+   * an analysis, the question. For a pattern, its nodes or the shape. For the
+   * camera, nothing.
    */
   readonly names: readonly string[]
   /** How many groups, nodes, edges or values changed. */
@@ -72,6 +76,13 @@ export function partOf(name: string): GraphHistoryPart {
 
 export const isSameValue = (a: unknown, b: unknown) =>
   a === b || JSON.stringify(a) === JSON.stringify(b)
+
+/** Whether a person only goes through what one search has found. */
+export const isSameSearch = (name: string, a: unknown, b: unknown) =>
+  name === 'path'
+    ? isSameValue((a as PathPart).ends, (b as PathPart).ends)
+    : name === 'pattern' &&
+      isSameValue((a as PatternPart)?.query, (b as PatternPart)?.query)
 
 /** Says what is new. `name` is the part that changed. */
 export function describeChange<N, E>(
@@ -248,6 +259,15 @@ export function describeChange<N, E>(
       node
     )
   }
+  if (kind === 'pattern') {
+    const [old, now] = [before, after] as [PatternPart, PatternPart]
+    const { query } = (now ?? old)!
+    return list(
+      !now ? 'off' : isSameSearch(kind, old, now) ? 'change' : 'on',
+      'shape' in query ? [query.label] : query.nodeIds,
+      'shape' in query ? String : node
+    )
+  }
   if (kind === 'changes') {
     const [old, now] = [before, after] as [ChangesPart, ChangesPart]
     return list(
@@ -316,6 +336,12 @@ export function stepName({
       return action === 'off'
         ? 'Closed the path'
         : `Path from ${first} to ${second}${count > 2 ? ` and ${count - 2} more` : ''}`
+    case 'pattern':
+      return action === 'off'
+        ? 'Closed the pattern search'
+        : count > 1
+          ? `Places like ${first} and ${count === 2 ? second : `${count - 1} more`}`
+          : `Pattern: ${first}`
     case 'changes':
       return first ? `Version: ${first}` : 'Changed how unchanged items look'
     case 'analysis':

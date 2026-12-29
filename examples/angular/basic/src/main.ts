@@ -12,7 +12,9 @@ import {
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   connectNodes,
-  createConnectionsQuestion
+  createConnectionsQuestion,
+  createTriangleSearch,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
@@ -41,6 +43,7 @@ import {
   GraphExpandComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
+  GraphPatternFinderComponent,
   GraphPopoverComponent,
   GraphRowDirective,
   GraphSearchComponent,
@@ -651,6 +654,21 @@ class Example {
     analysis.setInput('openGroups', true)
     analysis.setInput('labels', { group: 'Ask about services' })
 
+    const patterns = outlet.createComponent(GraphPatternFinderComponent)
+    patterns.setInput('engine', engine)
+    patterns.setInput('position', 'bottom-left')
+    patterns.setInput('find', findPatternInSlices)
+    patterns.setInput('shapes', [createTriangleSearch()])
+    patterns.setInput('fields', [
+      { label: 'Name', nodeValue: ({ label }: { label?: string }) => label }
+    ])
+    patterns.setInput('defaultFields', ['Name'])
+    patterns.setInput('maxMatches', 50)
+    patterns.setInput('fitToView', false)
+    patterns.setInput('openGroups', true)
+    patterns.setInput('defaultOpen', false)
+    patterns.setInput('labels', { title: 'Find call patterns' })
+
     // An empty registry: people can add the first note.
     const pinned = outlet.createComponent(GraphNotesComponent)
     pinned.setInput('engine', engine)
@@ -670,6 +688,7 @@ class Example {
 
     const { instance: noted } = pinned
     const { instance: asked } = analysis
+    const { instance: shape } = patterns
     const { instance: way } = finder
     const { instance: rows } = table
     const { instance: callers } = expand
@@ -747,6 +766,11 @@ class Example {
       this.explored.set(`Answered ${questionId ?? 'nothing'}`)
     )
     asked.ask(null)
+    shape.matchChange.subscribe((change) =>
+      this.explored.set(`${change?.matches.length ?? 0} places`)
+    )
+    shape.open()
+    shape.close()
     // Closed again at once, because this page shows only that it is there.
     way.open({ sourceId: null, targetId: null, moreIds: [] })
     // What the template of a menu would get.
@@ -784,6 +808,7 @@ class Example {
           callers.engine() === engine &&
           compared.engine() === engine &&
           asked.engine() === engine &&
+          shape.engine() === engine &&
           noted.engine() === engine &&
           dates.engine() === engine &&
           'same graph',
@@ -861,6 +886,11 @@ class Example {
           asked.defaultQuestion() === null &&
           asked.getQuestion() === null &&
           `${asked.labels()?.group} at ${asked.position()}, ${asked.questions().length} question, zoom ${asked.zoom()}`,
+        shape.find() === findPatternInSlices &&
+          !shape.fitToView() &&
+          shape.openGroups() &&
+          !shape.defaultOpen() &&
+          `${shape.labels()?.title} at ${shape.position()}, ${shape.shapes()?.length} shape, ${shape.fields()?.length} field, ${shape.defaultFields()?.length} chosen, ${shape.maxMatches()} places`,
         !noted.readOnly() &&
           !noted.layer() &&
           !noted.defaultOpen() &&
@@ -929,6 +959,7 @@ class Example {
       () => new GraphChangesComponent(),
       () => new GraphTableComponent(),
       () => new GraphAnalysisComponent(),
+      () => new GraphPatternFinderComponent(),
       () => new GraphNotesComponent(),
       () => new GraphEventTimelineComponent(),
       () => new GraphNodeDirective(),
@@ -988,6 +1019,8 @@ class Example {
       'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
       'ɵcmp' in GraphAnalysisComponent && GraphAnalysisComponent.ɵcmp,
       'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
+      'ɵcmp' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵcmp,
+      'ɵfac' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵfac,
       'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,
       'ɵfac' in GraphNotesComponent && GraphNotesComponent.ɵfac,
       'ɵcmp' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵcmp,

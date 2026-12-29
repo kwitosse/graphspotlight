@@ -1,7 +1,9 @@
 import {
   connectNodes,
   createConnectionsQuestion,
-  createConnectorsQuestion
+  createConnectorsQuestion,
+  createStarSearch,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
@@ -37,6 +39,7 @@ import {
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
@@ -86,6 +89,8 @@ import {
   type GraphNotesExports,
   type GraphNotesProps,
   type GraphAnalysisProps,
+  type GraphPatternFinderExports,
+  type GraphPatternFinderProps,
   type GraphSearchProps,
   type GraphProps,
   type GraphStylePickerExports,
@@ -104,6 +109,7 @@ export const parts = {
   GraphHistory,
   GraphChanges,
   GraphPathFinder,
+  GraphPatternFinder,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
@@ -824,6 +830,30 @@ export const sideQuestions = (
 ): GraphAnalysisProps => ({ engine, position: 'static', questions })
 export const mostPeople = (analysis: GraphAnalysisExports) =>
   analysis.ask(analysis.getQuestion() === 'connections' ? null : 'connections')
+const shapes = [createStarSearch({ minLeaves: 2, label: 'Teams' })]
+export const comparedTeams: GraphProps = {
+  graph: team,
+  ariaLabel: 'Teams to compare'
+}
+export const teamPatterns = (report: Report): GraphPatternFinderProps => ({
+  find: findPatternInSlices,
+  shapes,
+  labels: { title: 'Find teams' },
+  onmatchChange: (change) =>
+    report(change ? `${change.matches.length} places` : 'None')
+})
+/** Next to a graph, in a panel of the app. */
+export const sidePatterns = (
+  engine: GraphEngine | null
+): GraphPatternFinderProps => ({
+  engine,
+  position: 'static',
+  find: findPatternInSlices
+})
+export const twoPeople = (finder: GraphPatternFinderExports) =>
+  finder.open({ nodeIds: ['Cleo', 'Gus', 'Hana'], edgeIds: ['Gus', 'Hana'] })
+export const closePatterns = (finder: GraphPatternFinderExports) =>
+  finder.close()
 /** The controls also work next to the graph, with its engine. */
 export const sidePath = (engine: GraphEngine | null): GraphPathFinderProps => ({
   engine,

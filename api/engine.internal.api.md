@@ -265,7 +265,7 @@ function createSpanSlider(document: Document, moves: SpanMoves, hasLine?: boolea
 function fillParent(host: HTMLElement): ParentFill;
 
 // findClearItems
-function findClearItems<NodeData, EdgeData>(state: EngineState<NodeData, EdgeData>, view: GraphViewSnapshot<NodeData, EdgeData>, except?: GraphFilterControl): ClearItems | null;
+function findClearItems<NodeData, EdgeData>(state: Pick<EngineState<NodeData, EdgeData>, 'clearItems'>, view: GraphViewSnapshot<NodeData, EdgeData>, except?: GraphFilterControl): ClearItems | null;
 
 // finishLayout
 function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean, options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
@@ -634,7 +634,7 @@ interface FittedNode {
 type FittedNodes = Map<InternalGraphId, FittedNode>;
 
 // GraphFilterControl
-type GraphFilterControl = 'changes' | 'hidden' | 'list' | 'neighborhood' | 'path' | 'timeline' | object;
+type GraphFilterControl = 'changes' | 'hidden' | 'list' | 'neighborhood' | 'path' | 'pattern' | 'timeline' | object;
 
 // GraphGroupingControl
 interface GraphGroupingControl<NodeData = unknown, EdgeData = unknown> {

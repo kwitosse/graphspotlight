@@ -450,6 +450,35 @@ for (const framework of ['vue', 'svelte', 'angular'])
     expect(errors).toEqual([])
   })
 
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} finds more places like some nodes`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Teams to compare"]')
+    const panel = graph.getByRole('group', { name: 'Find teams', exact: true })
+    const places = page.getByLabel('Places', { exact: true })
+    await page
+      .getByRole('button', { name: 'Who also leads two people?' })
+      .click()
+    // Ada and Emil lead two, and Ben leads three.
+    await expect(panel.getByRole('status')).toHaveText(
+      '5 more places like this'
+    )
+    await expect(places).toHaveText('6 places')
+    await panel.getByRole('button', { name: 'Next place' }).click()
+    await expect(panel.getByRole('status')).toHaveText('Place 2 of 6')
+    await panel.getByRole('listitem').first().getByRole('button').click()
+    await expect(graph.getByRole('option', { selected: true })).toBeAttached()
+    await page.getByRole('button', { name: 'Close the search' }).click()
+    await expect(panel).toBeHidden()
+    await expect(places).toHaveText('None')
+    await graph.getByRole('button', { name: 'Find teams' }).click()
+    await panel.getByRole('button', { name: 'Teams', exact: true }).click()
+    await expect(places).toHaveText('3 places')
+    expect(errors).toEqual([])
+  })
+
 for (const framework of ['svelte', 'angular'])
   test(`${framework} live data, selection, clicks and menus`, async ({
     page

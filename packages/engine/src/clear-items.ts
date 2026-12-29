@@ -1,4 +1,9 @@
-import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
+import type {
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  GraphSnapshot
+} from '@graphspotlight/core'
 import type { InteractionRenderState } from '@graphspotlight/renderer'
 
 import type { GraphEngine } from './graph-engine.js'
@@ -112,7 +117,7 @@ export function setClearItems<NodeData, EdgeData>(
  * out one control, which wants to know what the others do.
  */
 export function findClearItems<NodeData, EdgeData>(
-  state: EngineState<NodeData, EdgeData>,
+  state: Pick<EngineState<NodeData, EdgeData>, 'clearItems'>,
   view: GraphViewSnapshot<NodeData, EdgeData>,
   except?: GraphFilterControl
 ): ClearItems | null {
@@ -140,3 +145,58 @@ export function findClearItems<NodeData, EdgeData>(
 export const fadeEverything = (
   interaction: InteractionRenderState
 ): InteractionRenderState => ({ ...interaction, highlightedNodeIds: NOTHING })
+
+/**
+ * Keys of the nodes and edges in the data that are neither hidden nor faded.
+ * `except` leaves one control out.
+ */
+export function readClearKeys<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  except?: GraphFilterControl
+): { readonly nodes: Set<string>; readonly edges: Set<string> } {
+  const view = engine.viewSnapshot()
+  const clearItems = new Map(engine['state'].clearItems)
+  if (except) clearItems.delete(except)
+  const clear = findClearItems({ clearItems }, view)
+  let { provenance } = view
+  if (clear) {
+    const nodes = new Set(clear.highlightedNodeIds.map(String))
+    const edges = new Set(clear.highlightedEdgeIds.map(String))
+    provenance = {
+      nodes: provenance.nodes.filter((item) => nodes.has(item.visibleKey)),
+      edges: provenance.edges.filter((item) => edges.has(item.visibleKey))
+    }
+  }
+  const { nodes, edges } = visibleSource(engine, { provenance })
+  return {
+    nodes: new Set(nodes.map(({ key }) => key)),
+    edges: new Set(edges.map(({ key }) => key))
+  }
+}
+
+/** The part of a graph with these items. Edges need both of their nodes. */
+export function cutGraph<NodeData, EdgeData>(
+  snapshot: GraphSnapshot<NodeData, EdgeData>,
+  keys: {
+    readonly nodes: ReadonlySet<string>
+    readonly edges: ReadonlySet<string>
+  }
+): GraphSnapshot<NodeData, EdgeData> {
+  const { version, bounds, nodes, edges } = snapshot
+  if (keys.nodes.size === nodes.length && keys.edges.size === edges.length)
+    return snapshot
+  // The analyses keep what they read about frozen lists.
+  return Object.freeze({
+    version,
+    bounds,
+    nodes: Object.freeze(nodes.filter(({ key }) => keys.nodes.has(key))),
+    edges: Object.freeze(
+      edges.filter(
+        ({ key, sourceKey, targetKey }) =>
+          keys.edges.has(key) &&
+          keys.nodes.has(sourceKey) &&
+          keys.nodes.has(targetKey)
+      )
+    )
+  })
+}

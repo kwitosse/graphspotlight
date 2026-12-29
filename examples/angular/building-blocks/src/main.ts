@@ -8,7 +8,9 @@ import {
 import {
   connectNodes,
   createConnectionsQuestion,
-  createConnectorsQuestion
+  createConnectorsQuestion,
+  createStarSearch,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
@@ -36,6 +38,7 @@ import {
   GraphPanelComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
+  GraphPatternFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
@@ -58,6 +61,7 @@ import {
   type GraphNeighbors,
   type GraphChangeSet,
   type GraphPathFinderChange,
+  type GraphPatternFinderChange,
   type GraphStyleField,
   type GraphSummary
 } from '@graphspotlight/angular'
@@ -360,6 +364,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphPanelComponent,
     GraphChangesComponent,
     GraphPathFinderComponent,
+    GraphPatternFinderComponent,
     GraphPopoverComponent,
     GraphSearchComponent,
     GraphStylePickerComponent,
@@ -761,6 +766,32 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </button>
     <output aria-label="Answer">{{ answer() }}</output>
 
+    <h2>Find more places like this</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="team" ariaLabel="Teams to compare">
+        <graphspotlight-pattern-finder
+          #patterns
+          [find]="find"
+          [shapes]="shapes"
+          [labels]="{ title: 'Find teams' }"
+          (matchChange)="reportPlaces($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button
+      type="button"
+      (click)="
+        patterns.open({
+          nodeIds: ['Cleo', 'Gus', 'Hana'],
+          edgeIds: ['Gus', 'Hana']
+        })
+      "
+    >
+      Who also leads two people?
+    </button>
+    <button type="button" (click)="patterns.close()">Close the search</button>
+    <output aria-label="Places">{{ places() }}</output>
+
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
       <!-- New data keeps every position. The app hears about each action. -->
@@ -925,6 +956,12 @@ class Example {
   readonly answer = signal('None')
   reportAnswer({ answer }: GraphAnalysisChange): void {
     this.answer.set(answer?.meaning ?? 'None')
+  }
+  readonly find = findPatternInSlices
+  readonly shapes = [createStarSearch({ minLeaves: 2, label: 'Teams' })]
+  readonly places = signal('None')
+  reportPlaces(change: GraphPatternFinderChange | null): void {
+    this.places.set(change ? `${change.matches.length} places` : 'None')
   }
   mostPeople(analysis: GraphAnalysisComponent): void {
     const isAsked = analysis.getQuestion() === 'connections'

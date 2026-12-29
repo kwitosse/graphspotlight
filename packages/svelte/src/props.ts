@@ -43,6 +43,9 @@ import type {
   GraphPathFinderChange,
   GraphNotesOptions,
   GraphPathFinderOptions,
+  GraphPatternFinderChange,
+  GraphPatternFinderOptions,
+  GraphPatternFinderTarget,
   GraphPopoverOptions,
   GraphRowPath,
   GraphRowTarget,
@@ -892,6 +895,36 @@ export interface GraphLoadingProps extends GraphLoadingOptions {
   readonly class?: string
   /** Your own content instead of the sign and the text. */
   readonly children?: Snippet
+}
+
+/** @experimental */
+export interface GraphPatternFinderProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphPatternFinderOptions<any, any>,
+      keyof GraphItemControlOptions | 'onMatchChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** What the panel shows after each change, or null without a search. */
+  readonly onmatchChange?: (change: GraphPatternFinderChange | null) => void
+}
+
+/**
+ * What `bind:this` on a `GraphPatternFinder` gives.
+ *
+ * @experimental
+ */
+export interface GraphPatternFinderExports {
+  /** Opens the panel, and searches when there is something to search for. */
+  open(target?: GraphPatternFinderTarget): void
+  close(): void
 }
 
 /** @experimental */

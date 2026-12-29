@@ -14,6 +14,9 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
+  // The search for a pattern with four ready-made shapes (#757). An app
+  // downloads only those that it uses.
+  'size · download · graphspotlight · package analytics': 78,
   // GraphEventTimeline, whose code is in a package of its own (#758).
   'size · download · graphspotlight · package angular': 43
 }
