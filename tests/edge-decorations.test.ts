@@ -488,7 +488,7 @@ describe('shared endpoint marker geometry', () => {
       ]
     })
     const scene = createSpatialScene(snapshot)
-    expect(scene.edgeBounds[0].maxX).toBeGreaterThanOrEqual(20)
+    expect(scene.edgeBounds.at(0).maxX).toBeGreaterThanOrEqual(20)
     expect(scene.edges.query({ x: 10, y: 200 })).toEqual([0])
     expect(scene.edgeMarkers.get('e')).toHaveLength(1)
     engine.destroy()

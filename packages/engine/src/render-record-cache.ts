@@ -38,8 +38,8 @@ interface CachedRecord<Record> {
     Pick<GraphNodeMeasurement, 'width' | 'height'> | undefined
 }
 
-/** From this many items on, a weak map takes longer than the records. */
-const MIN_LISTED = 10_000
+/** From this many items on, a weak map takes more time and memory than lists. */
+const MIN_LISTED = 1_000
 
 /** The last record of each item. */
 class RecordCache<Item extends { readonly index: number }, Record> {
@@ -55,10 +55,13 @@ class RecordCache<Item extends { readonly index: number }, Record> {
     // Items that only a view has can share an `index` with those of the data.
     this.listing = isSource && count >= MIN_LISTED
     // A group that opens or closes leaves most records as they are.
-    if (!isSource || this.items.length <= count * 2) return
-    this.items = []
-    this.records = []
-    this.looks = []
+    const { length } = this.items
+    if (!isSource || (length > 0 && length <= count * 2)) return
+    // Lists that grow item by item end up with room for half as many more.
+    const size = this.listing ? count : 0
+    this.items = new Array(size)
+    this.records = new Array(size)
+    this.looks = new Array(size)
   }
 
   get(item: Item): CachedRecord<Record> | undefined {

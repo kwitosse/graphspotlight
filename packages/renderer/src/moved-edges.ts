@@ -48,7 +48,6 @@ export function drawMovedEdges(
   })
   // The marked part of the page, in the coordinates of the old shapes.
   const near = area?.envelopeAt(moved)
-  const packed = near && moved.packed()
   // Most edges have the same width as the one before.
   let lastWidth = NaN
   let lastPainted = 0
@@ -64,7 +63,7 @@ export function drawMovedEdges(
     // Old bounds say nothing about edges that change shape with the zoom.
     const geometry = reshaped.get(place)
     const from = placeBefore(moved.shift, place)
-    if (!geometry && !view.shows(moved.bounds[from])) return
+    if (!geometry && !view.shows(moved.bounds, from)) return
     const { style } = edge
     if (!style.visible || style.opacity <= 0) return
     if (geometry) {
@@ -85,17 +84,13 @@ export function drawMovedEdges(
       )
       painter.move(moved)
     } else {
-      const geometry = packed
-        ? packed.geometries[from]!
-        : scene.geometries.get(edge.key)!
+      const geometry = scene.geometries.at(from)!
       if (
         geometry.kind === 'line' &&
         !view.crosses(geometry.source, geometry.target)
       )
         return
-      const markers =
-        (packed ? packed.markers[from] : scene.edgeMarkers.get(edge.key)) ??
-        NO_MARKERS
+      const markers = scene.edgeMarkers.at(from) ?? NO_MARKERS
       const strokeWidth = paintedWidth(style.strokeWidth)
       // Heads far from the marked part need no paint either.
       const shown = area
@@ -164,8 +159,9 @@ function placesNear(
   near: ScreenBounds
 ): readonly number[] {
   const { scale, x, y, reshaped } = moved
-  const { boxes, lines, halo } = moved.packed()
-  const reach = moved.margin + halo
+  const { sides: boxes } = moved.bounds
+  const { lines } = moved.scene.geometries
+  const reach = moved.margin + moved.halo()
   const places = [...reshaped.keys()]
   for (let at = 0; at < boxes.length; at += 4)
     if (
@@ -193,7 +189,7 @@ function movedBounds(
   { bounds, scale, x, y, margin }: MovedEdges,
   place: number
 ): ScreenBounds {
-  const box = bounds[place]
+  const box = bounds.at(place)
   return {
     minX: box.minX * scale + x - margin,
     minY: box.minY * scale + y - margin,

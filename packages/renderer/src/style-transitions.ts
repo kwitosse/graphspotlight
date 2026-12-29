@@ -389,8 +389,8 @@ export class StyleTransitionRuntime {
           const record = records[index],
             bounds =
               kind === 'node'
-                ? scene.nodeBounds[index]
-                : scene.edgeBounds[index]
+                ? scene.nodeBounds.at(index)
+                : scene.edgeBounds.at(index)
           const eligible =
             record.style.visible &&
             record.style.opacity > 0 &&
