@@ -32,7 +32,7 @@ const TINY = 1e-7
 const WORK_PER_ITEM = 1_500
 const MAX_WORK = 30_000_000
 /** Nodes among which the next step takes the best one, if there is any. */
-const NODES_AT_ONCE = 300
+const NODES_AT_ONCE = 600
 
 /**
  * Moves nodes across the ranks until the edges are as short as they can get
