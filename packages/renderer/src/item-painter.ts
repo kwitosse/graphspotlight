@@ -1,5 +1,6 @@
 import { warnUndrawableColor } from './color-warning.js'
 import type { RenderNode, ResolvedEdgeStyle } from './contract.js'
+import { strokeDashedEdge } from './dashed-path.js'
 import { resolveEdgeDash, type EdgeMarkerGeometry } from './edge-decorations.js'
 import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
 import { nodeOutlineWidth, nodeZoom, traceNodeShape } from './node-shapes.js'
@@ -113,12 +114,13 @@ export class CanvasItemPainter {
         // The offset has no effect on the solid strokes that follow.
         const { dash, offset } = resolveEdgeDash(style)
         context.setLineDash(dash.map((length) => length / scale))
-        context.lineDashOffset = offset / scale
+        strokeDashedEdge(context, geometry, offset / scale)
+        context.setLineDash([])
+      } else {
+        context.beginPath()
+        traceEdgePath(context, geometry)
+        context.stroke()
       }
-      context.beginPath()
-      traceEdgePath(context, geometry)
-      context.stroke()
-      if (style.strokeDash !== undefined) context.setLineDash([])
     }
     if (markers.length === 0) return
     if (groupMarkers) {

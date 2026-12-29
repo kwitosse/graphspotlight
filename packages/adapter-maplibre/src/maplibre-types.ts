@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphEdge, GraphId } from '@graphspotlight/core'
 import type {
   GraphEngine,
   GraphExtensionHandle,
@@ -118,6 +118,8 @@ export interface GeoPresentationLimits {
   readonly maxEdges?: number
   readonly maxLabels?: number
   readonly maxIdentityUnits?: number
+  /** Points of all routes together. */
+  readonly maxRoutePoints?: number
 }
 export interface GeoPresentationRevision {
   readonly sequence: number
@@ -147,6 +149,13 @@ export interface GeoOmission {
     | 'cluster-internal'
     | 'cluster-aggregate'
 }
+/** A route that cannot be used. Its edge is drawn as a straight line. */
+export interface GeoRouteIssue {
+  readonly id: GraphId
+  readonly key: string
+  /** What is wrong and how to correct it. */
+  readonly message: string
+}
 export interface GeoAdapterState {
   readonly status:
     | 'detached'
@@ -162,6 +171,8 @@ export interface GeoAdapterState {
   readonly omissions: readonly GeoOmission[]
   readonly omittedItems: number
   readonly omissionsTruncated: boolean
+  /** The first 100 routes from `edgeRoute` that cannot be used. */
+  readonly routeIssues: readonly GeoRouteIssue[]
   /** Presentation clusters of the published frame; empty when clustering is off. */
   readonly clusters: readonly GeoCluster[]
   readonly paintedFrames: number
@@ -191,6 +202,16 @@ export interface GeoRendererFactoryContext {
 export interface MapLibreAdapterOptions<N, E, T extends GraphRenderer<N, E>> {
   readonly worldPolicy?: 'single' | 'nearest'
   readonly binding: GeoAnchorBinding<N>
+  /**
+   * The way of an edge on the map, as a list of `[longitude, latitude]` pairs
+   * like the `coordinates` of a GeoJSON line. The line runs from node to node
+   * along it, whichever way the list points. Nothing draws a straight line. It
+   * runs once per changed edge. Call `refresh()` when its answer changes
+   * without a change of the graph.
+   */
+  readonly edgeRoute?: (
+    edge: GraphEdge<E>
+  ) => readonly (readonly number[])[] | null | undefined
   readonly anchorLimits?: GeoAnchorLimits
   readonly presentationLimits?: GeoPresentationLimits
   readonly createRenderer?: (context: GeoRendererFactoryContext) => T

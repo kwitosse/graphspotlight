@@ -2395,6 +2395,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/shipping-routes.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'map-routes--follow-a-route',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Draw edges along their real route',
+    description:
+      'Let edges on a map follow cables, rail tracks, pipelines or shipping lanes, and mark events with a ring.',
+    search:
+      'edgeRoute route path GeoJSON LineString coordinates cable rail pipeline shipping lane attachEventRings pulse ping ring event incident map Karte Strecke Seekabel',
+    test: 'map-routes.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/leaflet-graph.ts',
   verifyTypeEvidence: true,
   story: claim({
