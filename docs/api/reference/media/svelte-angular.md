@@ -427,6 +427,11 @@ In Angular:
   offer questions such as which nodes connect the others, and show the answer in the
   graph. `onanswerChange` and `(answerChange)` report it, and `ask(questionId)` asks from
   your own button.
+- `<GraphEventTimeline {engine} />` and
+  `<graphspotlight-event-timeline [engine]="engine" />` show
+  [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).
+  Svelte has `onrangeChange` and `onpinnedChange`, Angular `(rangeChange)` and
+  `(pinnedChange)`.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own
