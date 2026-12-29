@@ -264,6 +264,38 @@ describe.each([
     expect(sizes.at(-1)).toEqual([70, 60, 80, 120])
   })
 
+  it('ignores the size of a card whose node is gone', async () => {
+    const observers: ResizeObserverCallback[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observers.push(callback)
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    )
+    cleanups.push(() => vi.unstubAllGlobals())
+    const { engine } = await mountGraph()
+    const target = card('Orders')
+    target.append(' and more')
+    engine().loadGraph({ nodes: [graph.nodes[0]!], edges: [] })
+    // The card is still there until the framework draws again.
+    expect(target.isConnected).toBe(true)
+    for (const callback of observers)
+      callback(
+        [{ target, contentRect: new DOMRect(0, 0, 800, 400) }] as never,
+        null as never
+      )
+    expect(
+      engine()
+        .getNodeMeasurements()
+        .map(({ id }) => id)
+    ).toEqual(['gateway'])
+  })
+
   it('comes and goes', async () => {
     const { engine, update } = await mountGraph({ hasCards: false })
     expect(cards()).toHaveLength(0)

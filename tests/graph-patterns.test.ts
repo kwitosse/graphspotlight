@@ -96,6 +96,44 @@ describe('optimizeModularity', () => {
     expect(result.edgeVisits / links.length).toBeLessThan(40)
   })
 
+  it('reports the modularity of the groups it returns', () => {
+    const graph = snapshot(members, [...karate, [1, 2], [5, 5]])
+    const { communities, modularity } = optimizeModularity(graph, undirected)
+    const links = graph.edges.filter((edge) => edge.source !== edge.target)
+    const expected = communities.reduce((sum, { nodeIds: group }) => {
+      const inside = new Set(group)
+      const ends = links.flatMap(({ source, target }) => [source, target])
+      const strength = ends.filter((id) => inside.has(id)).length / ends.length
+      const both = links.filter(
+        ({ source, target }) => inside.has(source) && inside.has(target)
+      )
+      return sum + both.length / links.length - strength ** 2
+    }, 0)
+    expect(modularity).toBeCloseTo(expected, 12)
+  })
+
+  it('combines several searches into better groups than each of them', () => {
+    // In a grid, very many groupings are nearly equal and one search gets stuck.
+    const width = 20
+    const ids = Array.from({ length: width * width }, (_, index) => index)
+    const links = ids.flatMap((id): Link[] => [
+      ...(id % width > 0 ? [[id - 1, id] as const] : []),
+      ...(id >= width ? [[id - width, id] as const] : [])
+    ])
+    const graph = snapshot(ids, links)
+    const seeds = [0, 1, 2, 3, 4, 5, 6, 7]
+    const results = seeds.map((seed) =>
+      optimizeModularity(graph, { ...undirected, seed })
+    )
+    const mean =
+      results.reduce((sum, result) => sum + result.modularity!, 0) /
+      seeds.length
+    expect(mean).toBeGreaterThan(0.778)
+    expect(optimizeModularity(graph, { ...undirected, seed: 3 })).toEqual(
+      results[3]
+    )
+  })
+
   it('returns connected groups, largest first, and keeps isolated nodes', () => {
     const graph = snapshot(
       ['lone', 'a', 'b', 'x', 'y', 'z', 1],

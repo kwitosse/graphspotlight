@@ -420,6 +420,36 @@ describe.each([
     expect(position()).toEqual([40, 240])
     expect(engine.getInteractionState().draggingNodeId).toBeNull()
   })
+  it('tells the app that a drag ended when the graph closes', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    const ended = vi.fn()
+    const graph = await mountGraph(
+      { graph: placed(['a', 'b']), createLayout: null },
+      undefined,
+      { listeners: { nodeDragEnd: ended } }
+    )
+    graph.engine().setViewport({ center: { x: 0, y: 0 }, zoom: 1 })
+    graph.engine().render()
+    for (const [type, clientX] of [
+      ['pointerdown', 300],
+      ['pointermove', 320]
+    ] as const)
+      graph.surface().dispatchEvent(
+        new PointerEvent(type, {
+          clientX,
+          clientY: 200,
+          pointerId: 1,
+          pointerType: 'mouse',
+          buttons: 1,
+          isPrimary: true,
+          bubbles: true
+        })
+      )
+    expect(ended).not.toHaveBeenCalled()
+    cleanups.pop()!()
+    expect(ended).toHaveBeenCalledOnce()
+    expect(warn).not.toHaveBeenCalled()
+  })
   it('frames own positions as asked', async () => {
     const own = placed(['a', 'b'], 900)
     const graph = await mountGraph({ graph: own, fitToViewOnLayout: false })

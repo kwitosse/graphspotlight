@@ -17,20 +17,42 @@ const MAX_STARTS = 12
 /** Passes over all ranks for one start. */
 const MAX_SWEEPS = 24
 /** Passes without a clearly better order before a start gives up. */
-const PATIENCE = 4
+const PATIENCE = 3
+/** The same for large graphs, where a better order takes more passes to form. */
+const LARGE_PATIENCE = 4
+const LARGE_SIZE = 1_000
 const CLEARLY_BETTER = 0.995
+/** After its first passes, a start that is so far behind gives up. */
+const FIRST_PASSES = 2
+const HOPELESS = 1.3
 const MAX_EXCHANGES = 50
 /** How many of the starts go on to the slower search. */
-const FINALISTS = 2
+const FINALISTS = 3
 const MAX_SIFTS = 10
 /** Blocks that go to a random place at a time. */
-const SHAKEN = 2
-const MAX_SHAKES = 100
-const MAX_SHAKE_WORK = 3_000_000
+const SHAKEN = 3
+/** How many of them have an edge that crosses another one. */
+const AIMED = 2
+/** Shakes without fewer crossings before the search ends. */
+const MAX_SHAKES = 40
+/** The same for each finalist, before the best one of them goes on. */
+const FIRST_SHAKES = 13
+/** Below this many blocks, there is time for more shakes, up to so many times. */
+const SMALL_SIZE = 120
+const MOST_SHAKES = 8
+/** Steps for shaking the best one, for each block. */
+const SHAKE_WORK = 5_000
+/** The part of these steps that each finalist gets first. */
+const FIRST_SHARE = 0.3
+const MAX_SHAKE_WORK = 1_800_000
 /** Edge visits for all starts. This bounds the time on any device. */
 const MAX_SWEEP_WORK = 2_000_000
 /** Steps for moving nodes and long edges as a whole. */
-const MAX_SIFT_WORK = 30_000_000
+const MAX_SIFT_WORK = 15_000_000
+/** Numbers that the search may remember between its steps. */
+const MAX_CELLS = 2_000_000
+/** From this length on, the sorting of the browser is faster. */
+const LONG_LIST = 64
 
 /**
  * Finds an order for every rank in which few edges cross.
@@ -42,161 +64,221 @@ const MAX_SIFT_WORK = 30_000_000
  * one with the fewest crossings (Bachmaier, Brandenburg, Brunner and Hübner, "A
  * Global k-Level Crossing Reduction Algorithm", 2010).
  *
- * The same input always gives the same order.
+ * An order is one list with all nodes, rank after rank. The same input always
+ * gives the same order.
  */
-export function* findOrder(layers: Layers): Work<number[][]> {
+export function* findOrder(
+  layers: Layers,
+  maxCells = MAX_CELLS
+): Work<number[][]> {
   const levels = yield* createLevels(layers)
   if (isDue()) yield
-  const { count, rankCount, rank, isActive, up, down } = levels
+  const { count, rankCount, rank, rankStart, up, down } = levels
+  const size = rankStart[rankCount]
   /** Place of a node in its rank. */
   const place = new Int32Array(count)
   const middle = new Float64Array(count)
+  const priority = Float64Array.from(layers.wanted)
+  const seen = new Uint8Array(count)
+  const cursor = new Int32Array(rankCount)
+  const stack = new Int32Array(layers.edges.length + 1)
+  const movable = new Int32Array(size)
+  /** Nodes whose edges may cross in another way than at the last look. */
+  const isStale = new Uint8Array(count)
+  const isOpen = new Uint8Array(rankCount)
+  /** The order at the last count, and the crossings above each rank. */
+  const counted = new Int32Array(size).fill(-1)
+  const crossingsAbove = new Float64Array(rankCount)
+  const sums = new Float64Array(size + 1)
+  const patience = size > LARGE_SIZE ? LARGE_PATIENCE : PATIENCE
   let work = 0
   let random = 1
 
-  const starts: { ranks: number[][]; crossings: number }[] = []
+  const starts: { order: Int32Array; crossings: number }[] = []
+  /** Crossings of the last start that would be a finalist so far. */
+  let toBeat = Infinity
   for (let start = 0; start < MAX_STARTS; start++) {
-    starts.push(yield* sweep(start))
-    if (starts[start].crossings === 0) return withPlaces(starts[start].ranks)
+    const found = yield* sweep(start)
+    if (found.crossings === 0) return withPlaces(found.order)
+    starts.push(found)
+    starts.sort((a, b) => a.crossings - b.crossings)
+    toBeat = starts[FINALISTS - 1]?.crossings ?? Infinity
     // One more start costs about as much as the ones so far.
     if (work + work / (start + 1) > MAX_SWEEP_WORK) break
   }
-  starts.sort((a, b) => a.crossings - b.crossings)
-  const sift = createSifting(levels, starts[0].ranks)
+  const sift = createSifting(levels, starts[0].order, maxCells)
   if (isDue()) yield
+  const finalists = starts.slice(0, FINALISTS)
   let best = starts[0]
-  for (const { ranks } of starts.slice(0, FINALISTS)) {
-    if (!(yield* sift(ranks))) break
-    remember(ranks)
-    yield* exchange(ranks, false)
-    const crossings = countCrossings(ranks)
-    if (crossings < best.crossings) best = { ranks, crossings }
+  for (const finalist of finalists) {
+    if (!(yield* sift(finalist.order, FIRST_SHAKES, FIRST_SHARE))) break
+    rememberAll(finalist.order)
+    finalist.crossings = countCrossings(finalist.order)
+    if (finalist.crossings < best.crossings) best = finalist
   }
-  return withPlaces(best.ranks)
+  const order = best.order.slice()
+  yield* sift(order, MAX_SHAKES, 1)
+  rememberAll(order)
+  yield* exchange(order, false)
+  const crossings = countCrossings(order)
+  if (crossings < best.crossings) best = { order, crossings }
+  return withPlaces(best.order)
 
   /** Half of the starts follow the edges down, the others follow them up. */
   function* sweep(
     start: number
-  ): Work<{ ranks: number[][]; crossings: number }> {
+  ): Work<{ order: Int32Array; crossings: number }> {
     const fromTop = start % 2 === 0
-    const ranks = firstOrder(start, fromTop)
+    const order = firstOrder(start, fromTop)
     if (isDue()) yield
-    remember(ranks)
-    const copy = () => ranks.map((nodes) => [...nodes])
-    let best = { ranks: copy(), crossings: countCrossings(ranks) }
+    let crossings = countCrossings(order)
+    const best = { order: order.slice(), crossings }
     let idle = 0
     for (
       let pass = 0;
-      pass < MAX_SWEEPS && idle < PATIENCE && best.crossings > 0;
+      pass < MAX_SWEEPS && idle < patience && best.crossings > 0;
       pass++
     ) {
       if (isDue()) yield
+      if (pass >= FIRST_PASSES && best.crossings > HOPELESS * toBeat) break
       const isDown = pass % 2 === 0
       const isTurned = pass % 4 >= 2
       for (let step = 1; step < rankCount; step++)
         sortByNeighbors(
-          ranks[isDown ? step : rankCount - 1 - step],
+          order,
+          isDown ? step : rankCount - 1 - step,
           isDown ? up : down,
           !fromTop,
           isTurned
         )
       if (isDue()) yield
-      yield* exchange(ranks, isTurned)
+      yield* exchange(order, isTurned)
       if (isDue()) yield
-      const crossings = countCrossings(ranks)
+      crossings = countCrossings(order)
       idle = crossings < best.crossings * CLEARLY_BETTER ? 0 : idle + 1
-      if (crossings < best.crossings) best = { ranks: copy(), crossings }
+      if (crossings >= best.crossings) continue
+      best.order.set(order)
+      best.crossings = crossings
     }
     return best
   }
 
   /** Follows the edges from each node, so that families stay together. */
-  function firstOrder(start: number, fromTop: boolean): number[][] {
-    const priority =
-      start === 0
-        ? layers.wanted
-        : Float64Array.from({ length: count }, nextRandom)
-    const nodes = Array.from({ length: count }, (_, node) => node)
-      .filter((node) => isActive[node])
-      .sort(
-        (a, b) =>
-          (fromTop ? rank[a] - rank[b] : rank[b] - rank[a]) ||
-          priority[a] - priority[b] ||
-          a - b
-      )
-    const ranks = Array.from({ length: rankCount }, (): number[] => [])
-    const seen = new Uint8Array(count)
-    for (const first of nodes) {
-      const stack = [first]
-      while (stack.length > 0) {
-        const node = stack.pop()!
+  function firstOrder(start: number, fromTop: boolean): Int32Array {
+    if (start > 0)
+      for (let node = 0; node < count; node++)
+        priority[node] = random = (random * 48271) % 2147483647
+    // An edge leads to all others.
+    const { start: before } = fromTop ? up : down
+    const first: number[] = []
+    for (let node = 0; node < count; node++)
+      if (levels.isActive[node] && before[node] === before[node + 1])
+        first.push(node)
+    first.sort(
+      (a, b) =>
+        (fromTop ? rank[a] - rank[b] : rank[b] - rank[a]) ||
+        priority[a] - priority[b] ||
+        a - b
+    )
+    const order = new Int32Array(size)
+    const { start: offsets, others } = fromTop ? down : up
+    seen.fill(0)
+    cursor.set(rankStart.subarray(0, rankCount))
+    for (const root of first) {
+      stack[0] = root
+      let open = 1
+      while (open > 0) {
+        const node = stack[--open]
         if (seen[node]) continue
         seen[node] = 1
-        ranks[rank[node]].push(node)
-        const next = [...(fromTop ? down : up)[node].others]
-        stack.push(...next.sort((a, b) => priority[b] - priority[a]))
+        const at = cursor[rank[node]]++
+        order[at] = node
+        place[node] = at - rankStart[rank[node]]
+        // The one to visit first comes last.
+        const bottom = open
+        for (let link = offsets[node]; link < offsets[node + 1]; link++) {
+          const other = others[link]
+          let to = open++
+          for (; to > bottom && priority[stack[to - 1]] < priority[other]; to--)
+            stack[to] = stack[to - 1]
+          stack[to] = other
+        }
       }
     }
-    return ranks
+    return order
   }
 
-  function nextRandom(): number {
-    random = (random * 48271) % 2147483647
-    return random
+  function rememberAll(order: Int32Array): void {
+    for (let at = 0; at < rankCount; at++) remember(order, at)
   }
 
-  function remember(ranks: readonly (readonly number[])[]): void {
-    for (const nodes of ranks) rememberRank(nodes)
-  }
-
-  function rememberRank(nodes: readonly number[]): void {
-    for (let at = 0; at < nodes.length; at++) place[nodes[at]] = at
+  function remember(order: Int32Array, at: number): void {
+    const from = rankStart[at]
+    for (let slot = from; slot < rankStart[at + 1]; slot++)
+      place[order[slot]] = slot - from
   }
 
   /** Nodes without a neighbor on this side stay where they are. */
   function sortByNeighbors(
-    nodes: number[],
-    links: readonly Links[],
+    order: Int32Array,
+    at: number,
+    links: Links,
     byMedian: boolean,
     isTurned: boolean
   ): void {
-    const movable: number[] = []
-    for (const node of nodes) {
-      if (links[node].others.length === 0) continue
-      middle[node] = byMedian ? median(links[node]) : mean(links[node])
-      movable.push(node)
+    const { start } = links
+    const from = rankStart[at]
+    const end = rankStart[at + 1]
+    let found = 0
+    for (let slot = from; slot < end; slot++) {
+      const node = order[slot]
+      if (start[node] === start[node + 1]) continue
+      middle[node] = byMedian ? median(links, node) : mean(links, node)
+      movable[found++] = node
     }
-    movable.sort(
-      (a, b) =>
-        middle[a] - middle[b] ||
-        (isTurned ? place[b] - place[a] : place[a] - place[b])
-    )
+    const isBefore = (a: number, b: number) =>
+      middle[a] < middle[b] ||
+      (middle[a] === middle[b] && place[a] < place[b] !== isTurned)
+    if (found > LONG_LIST)
+      movable.subarray(0, found).sort((a, b) => (isBefore(a, b) ? -1 : 1))
+    else
+      for (let next = 1; next < found; next++) {
+        const node = movable[next]
+        let to = next
+        for (; to > 0 && isBefore(node, movable[to - 1]); to--)
+          movable[to] = movable[to - 1]
+        movable[to] = node
+      }
     let next = 0
-    for (let at = 0; at < nodes.length; at++)
-      if (links[nodes[at]].others.length > 0) nodes[at] = movable[next++]
-    rememberRank(nodes)
+    for (let slot = from; slot < end; slot++) {
+      let node = order[slot]
+      if (start[node] < start[node + 1]) order[slot] = node = movable[next++]
+      place[node] = slot - from
+    }
   }
 
-  function mean({ others, weights }: Links): number {
+  function mean({ start, others, weights }: Links, node: number): number {
     let sum = 0
     let total = 0
-    for (let at = 0; at < others.length; at++) {
-      sum += place[others[at]] * weights[at]
-      total += weights[at]
+    for (let link = start[node]; link < start[node + 1]; link++) {
+      sum += place[others[link]] * weights[link]
+      total += weights[link]
     }
     return sum / total
   }
 
   /** Between two middle neighbors, it leans to the side where more are close. */
-  function median(links: Links): number {
-    sortLinks(links)
-    const { others } = links
-    const half = others.length >> 1
+  function median(links: Links, node: number): number {
+    sortLinks(links, node)
+    const { start, others } = links
+    const first = start[node]
+    const size = start[node + 1] - first
+    const half = first + (size >> 1)
     const right = place[others[half]]
-    if (others.length % 2 === 1) return right
+    if (size % 2 === 1) return right
     const left = place[others[half - 1]]
-    const spreadLeft = left - place[others[0]]
-    const spreadRight = place[others[others.length - 1]] - right
+    const spreadLeft = left - place[others[first]]
+    const spreadRight = place[others[first + size - 1]] - right
     const spread = spreadLeft + spreadRight
     return spread === 0
       ? (left + right) / 2
@@ -204,8 +286,9 @@ export function* findOrder(layers: Layers): Work<number[][]> {
   }
 
   /** Swaps neighbors in a rank as long as that removes crossings. */
-  function* exchange(ranks: readonly number[][], swapEqual: boolean): Work {
-    const isOpen = new Uint8Array(rankCount).fill(1)
+  function* exchange(order: Int32Array, swapEqual: boolean): Work {
+    isStale.fill(1)
+    isOpen.fill(1)
     let isBetter = true
     for (let round = 0; isBetter && round < MAX_EXCHANGES; round++) {
       if (isDue()) yield
@@ -213,7 +296,7 @@ export function* findOrder(layers: Layers): Work<number[][]> {
       for (let at = 0; at < rankCount; at++) {
         if (!isOpen[at]) continue
         isOpen[at] = 0
-        if (!exchangeRank(ranks[at], swapEqual && round === 0)) continue
+        if (!exchangeRank(order, at, swapEqual && round === 0)) continue
         isBetter = true
         for (let near = at - 1; near <= at + 1; near++)
           if (near >= 0 && near < rankCount) isOpen[near] = 1
@@ -221,34 +304,63 @@ export function* findOrder(layers: Layers): Work<number[][]> {
     }
   }
 
-  function exchangeRank(nodes: number[], swapEqual: boolean): boolean {
-    for (const node of nodes) {
-      sortLinks(up[node])
-      sortLinks(down[node])
-    }
+  /** Two neighbors only have to look again after something changed for one. */
+  function exchangeRank(
+    order: Int32Array,
+    at: number,
+    swapEqual: boolean
+  ): boolean {
+    const from = rankStart[at]
+    const end = rankStart[at + 1]
     let isBetter = false
-    for (let at = 1; at < nodes.length; at++) {
-      const left = nodes[at - 1]
-      const right = nodes[at]
-      const gain =
-        swapGain(up[left], up[right]) + swapGain(down[left], down[right])
-      if (gain < 0 || (gain === 0 && !swapEqual)) continue
-      nodes[at - 1] = right
-      nodes[at] = left
-      place[right] = at - 1
-      place[left] = at
+    let looksAgain = false
+    for (let slot = from; slot < end; slot++) {
+      const right = order[slot]
+      const isRightStale = isStale[right] === 1
+      isStale[right] = 0
+      if (isRightStale) {
+        sortLinks(up, right)
+        sortLinks(down, right)
+      }
+      if (slot === from || !(looksAgain || isRightStale)) {
+        looksAgain = isRightStale
+        continue
+      }
+      const left = order[slot - 1]
+      const gain = swapGain(up, left, right) + swapGain(down, left, right)
+      if (gain < 0 || (gain === 0 && !swapEqual)) {
+        looksAgain = isRightStale
+        continue
+      }
+      order[slot - 1] = right
+      order[slot] = left
+      place[right] = slot - 1 - from
+      place[left] = slot - from
+      markNeighbors(left)
+      markNeighbors(right)
+      isStale[right] = 1
+      looksAgain = true
       if (gain > 0) isBetter = true
     }
     return isBetter
   }
 
+  function markNeighbors(node: number): void {
+    for (let link = up.start[node]; link < up.start[node + 1]; link++)
+      isStale[up.others[link]] = 1
+    for (let link = down.start[node]; link < down.start[node + 1]; link++)
+      isStale[down.others[link]] = 1
+  }
+
   /** By place. The lists are short and mostly in order already. */
-  function sortLinks({ others, weights }: Links): void {
-    for (let at = 1; at < others.length; at++) {
-      const other = others[at]
-      const weight = weights[at]
-      let to = at
-      for (; to > 0 && place[others[to - 1]] > place[other]; to--) {
+  function sortLinks({ start, others, weights }: Links, node: number): void {
+    const first = start[node]
+    for (let link = first + 1; link < start[node + 1]; link++) {
+      const other = others[link]
+      const weight = weights[link]
+      const at = place[other]
+      let to = link
+      for (; to > first && place[others[to - 1]] > at; to--) {
         others[to] = others[to - 1]
         weights[to] = weights[to - 1]
       }
@@ -258,73 +370,95 @@ export function* findOrder(layers: Layers): Work<number[][]> {
   }
 
   /** Crossings between the edges of two neighbors, minus those after a swap. */
-  function swapGain(left: Links, right: Links): number {
-    const size = right.others.length
-    if (left.others.length === 0 || size === 0) return 0
-    work += left.others.length + size
+  function swapGain(
+    { start, others, weights }: Links,
+    left: number,
+    right: number
+  ): number {
+    const leftEnd = start[left + 1]
+    const rightStart = start[right]
+    const rightEnd = start[right + 1]
+    const links = leftEnd - start[left] + rightEnd - rightStart
+    if (start[left] === leftEnd || rightStart === rightEnd) return 0
+    work += links
     // Most nodes in a rank are places of long edges.
-    if (size === 1 && left.others.length === 1)
+    if (links === 2)
       return (
-        left.weights[0] *
-        right.weights[0] *
-        Math.sign(place[left.others[0]] - place[right.others[0]])
+        weights[start[left]] *
+        weights[rightStart] *
+        Math.sign(place[others[start[left]]] - place[others[rightStart]])
       )
     let total = 0
-    for (let at = 0; at < size; at++) total += right.weights[at]
+    for (let link = rightStart; link < rightEnd; link++) total += weights[link]
     let gain = 0
-    let from = 0
+    let from = rightStart
     let smaller = 0
-    for (let at = 0; at < left.others.length; at++) {
-      const own = place[left.others[at]]
-      while (from < size && place[right.others[from]] < own)
-        smaller += right.weights[from++]
+    for (let link = start[left]; link < leftEnd; link++) {
+      const own = place[others[link]]
+      while (from < rightEnd && place[others[from]] < own)
+        smaller += weights[from++]
       let same = 0
-      for (let to = from; to < size && place[right.others[to]] === own; to++)
-        same += right.weights[to]
-      gain += left.weights[at] * (2 * smaller + same - total)
+      for (let to = from; to < rightEnd && place[others[to]] === own; to++)
+        same += weights[to]
+      gain += weights[link] * (2 * smaller + same - total)
     }
     return gain
   }
 
-  function countCrossings(ranks: readonly (readonly number[])[]): number {
+  /** Only counts again between ranks where something moved. */
+  function countCrossings(order: Int32Array): number {
     let crossings = 0
-    for (let at = 1; at < rankCount; at++) {
-      const size = ranks[at].length
-      const sums = new Float64Array(size + 1)
-      let passed = 0
-      for (const node of ranks[at - 1]) {
-        const { others, weights } = down[node]
-        // The edges of one node do not cross each other.
-        for (let edge = 0; edge < others.length; edge++) {
-          let before = 0
-          for (
-            let slot = place[others[edge]] + 1;
-            slot > 0;
-            slot -= slot & -slot
-          )
-            before += sums[slot]
-          crossings += weights[edge] * (passed - before)
-        }
-        for (let edge = 0; edge < others.length; edge++) {
-          passed += weights[edge]
-          for (
-            let slot = place[others[edge]] + 1;
-            slot <= size;
-            slot += slot & -slot
-          )
-            sums[slot] += weights[edge]
-        }
+    let hasMoved = false
+    for (let at = 0; at < rankCount; at++) {
+      const wasMoved = hasMoved
+      hasMoved = false
+      for (let slot = rankStart[at]; slot < rankStart[at + 1]; slot++) {
+        if (counted[slot] !== order[slot]) hasMoved = true
+        counted[slot] = order[slot]
+      }
+      if (at > 0 && (hasMoved || wasMoved))
+        crossingsAbove[at] = countAbove(order, at)
+      crossings += crossingsAbove[at]
+    }
+    return crossings
+  }
+
+  function countAbove(order: Int32Array, at: number): number {
+    const { start, others, weights } = down
+    const size = rankStart[at + 1] - rankStart[at]
+    sums.fill(0, 0, size + 1)
+    let crossings = 0
+    let passed = 0
+    for (let slot = rankStart[at - 1]; slot < rankStart[at]; slot++) {
+      const first = start[order[slot]]
+      const end = start[order[slot] + 1]
+      // The edges of one node do not cross each other.
+      for (let link = first; link < end; link++) {
+        let before = 0
+        for (let sum = place[others[link]] + 1; sum > 0; sum -= sum & -sum)
+          before += sums[sum]
+        crossings += weights[link] * (passed - before)
+      }
+      for (let link = first; link < end; link++) {
+        passed += weights[link]
+        for (let sum = place[others[link]] + 1; sum <= size; sum += sum & -sum)
+          sums[sum] += weights[link]
       }
     }
     return crossings
   }
 
   /** Adds the ranks that `createLevels` left out. No crossing comes back. */
-  function withPlaces(ranks: readonly number[][]): number[][] {
-    if (!levels.isHalved) return [...ranks]
-    remember(ranks)
+  function withPlaces(order: Int32Array): number[][] {
+    const { isHalved, isActive } = levels
     const all = Array.from({ length: layers.rankCount }, (): number[] => [])
-    ranks.forEach((nodes, at) => (all[2 * at] = nodes))
+    for (let at = 0; at < rankCount; at++) {
+      remember(order, at)
+      all[isHalved ? 2 * at : at] = Array.from(
+        order.subarray(rankStart[at], rankStart[at + 1])
+      )
+    }
+    if (!isHalved) return all
     const above = new Int32Array(count)
     const below = new Int32Array(count)
     for (const [from, to] of layers.edges) {
@@ -339,7 +473,9 @@ export function* findOrder(layers: Layers): Work<number[][]> {
   }
 }
 
+/** The neighbors of a node are at `start[node]` up to `start[node + 1]`. */
 interface Links {
+  readonly start: Int32Array
   readonly others: Int32Array
   readonly weights: Float64Array
 }
@@ -348,162 +484,304 @@ interface Levels {
   readonly count: number
   readonly rankCount: number
   readonly rank: Int32Array
+  /** Where the nodes of each rank begin in an order. */
+  readonly rankStart: Int32Array
   readonly isPlace: ArrayLike<number | boolean>
   /** Whether a node is in one of these ranks. */
   readonly isActive: Uint8Array
   readonly isHalved: boolean
-  readonly up: readonly Links[]
-  readonly down: readonly Links[]
+  readonly up: Links
+  readonly down: Links
 }
 
 /**
  * Between two ranks of nodes there is one for edge labels. It only holds places
  * of edges, so it can wait until the end. That halves the work.
  */
-function* createLevels({
-  count,
-  rankCount,
-  rankOf,
-  isPlace,
-  edges
-}: Layers): Work<Levels> {
+function* createLevels(layers: Layers): Work<Levels> {
+  const { count, rankOf, isPlace, edges } = layers
   let isHalved = true
   for (let node = 0; node < count; node++)
     if (rankOf[node] % 2 === 1 && !isPlace[node]) isHalved = false
+  const rankCount = isHalved ? (layers.rankCount + 1) >> 1 : layers.rankCount
   const isActive = new Uint8Array(count)
   const rank = new Int32Array(count)
+  const rankStart = new Int32Array(rankCount + 1)
   for (let node = 0; node < count; node++) {
     isActive[node] = Number(!isHalved || rankOf[node] % 2 === 0)
     rank[node] = isHalved ? rankOf[node] >> 1 : rankOf[node]
+    if (isActive[node]) rankStart[rank[node] + 1]++
   }
+  for (let at = 0; at < rankCount; at++) rankStart[at + 1] += rankStart[at]
   const sourceOf = new Int32Array(count)
   for (const [from, to] of edges) if (!isActive[to]) sourceOf[to] = from
-  const up = Array.from({ length: count }, (): [number, number][] => [])
-  const down = Array.from({ length: count }, (): [number, number][] => [])
-  for (const [from, to, weight] of edges) {
-    if (!isActive[to]) continue
-    const source = isActive[from] ? from : sourceOf[from]
-    down[source].push([to, weight])
-    up[to].push([source, weight])
+  const from: number[] = []
+  const to: number[] = []
+  const weights: number[] = []
+  for (const [source, target, weight] of edges) {
+    if (!isActive[target]) continue
+    from.push(isActive[source] ? source : sourceOf[source])
+    to.push(target)
+    weights.push(weight)
   }
   if (isDue()) yield
-  const toLinks = (list: readonly [number, number][]): Links => ({
-    others: Int32Array.from(list, ([other]) => other),
-    weights: Float64Array.from(list, ([, weight]) => weight)
-  })
-  const upLinks = up.map(toLinks)
-  if (isDue()) yield
+  const toLinks = (nodes: number[], others: number[]): Links => {
+    const start = new Int32Array(count + 1)
+    for (const node of nodes) start[node + 1]++
+    for (let node = 0; node < count; node++) start[node + 1] += start[node]
+    const next = start.slice()
+    const links = {
+      start,
+      others: new Int32Array(nodes.length),
+      weights: new Float64Array(nodes.length)
+    }
+    nodes.forEach((node, edge) => {
+      links.others[next[node]] = others[edge]
+      links.weights[next[node]++] = weights[edge]
+    })
+    return links
+  }
   return {
     count,
-    rankCount: isHalved ? (rankCount + 1) >> 1 : rankCount,
+    rankCount,
     rank,
+    rankStart,
     isPlace,
     isActive,
     isHalved,
-    up: upLinks,
-    down: down.map(toLinks)
+    up: toLinks(to, from),
+    down: toLinks(from, to)
   }
 }
 
 /**
- * Returns a function that changes the order of all ranks to one with fewer
- * crossings. It returns false once it did too much work to go on.
+ * Returns a function that changes an order to one with fewer crossings. It
+ * returns false once it did too much work to go on.
+ *
+ * What a block gains by passing another one only depends on the nodes in the
+ * same rank. The search remembers that for every pair and corrects it after
+ * each move, so a look at all places of a block is one short sum.
  */
 function createSifting(
-  { count, rankCount, rank, isPlace, up, down }: Levels,
-  anyRanks: readonly (readonly number[])[]
-): (ranks: readonly number[][]) => Work<boolean> {
+  { count, rankCount, rank, rankStart, isPlace, up, down }: Levels,
+  anyOrder: Int32Array,
+  maxCells: number
+): (order: Int32Array, shakes: number, share: number) => Work<boolean> {
   // A block is a node, or all places of a long edge. It takes one column.
   const blockOf = new Int32Array(count).fill(-1)
   const blocks: number[][] = []
-  for (const nodes of anyRanks)
-    for (const first of nodes) {
-      if (blockOf[first] >= 0) continue
-      const block = [first]
-      if (isPlace[first])
-        for (
-          let next = down[first].others[0];
-          isPlace[next];
-          next = down[next].others[0]
-        )
-          block.push(next)
-      for (const node of block) blockOf[node] = blocks.length
-      blocks.push(block)
-    }
+  for (const first of anyOrder) {
+    if (blockOf[first] >= 0) continue
+    const block = [first]
+    if (isPlace[first])
+      for (
+        let next = down.others[down.start[first]];
+        isPlace[next];
+        next = down.others[down.start[next]]
+      )
+        block.push(next)
+    for (const node of block) blockOf[node] = blocks.length
+    blocks.push(block)
+  }
   const size = blocks.length
+  const top = Int32Array.from(blocks, (nodes) => nodes[0])
+  const bottom = Int32Array.from(blocks, (nodes) => nodes[nodes.length - 1])
 
-  // The edges below each rank, as blocks.
-  const lists = Array.from({ length: rankCount }, () => ({
-    from: [] as number[],
-    to: [] as number[],
-    weights: [] as number[]
-  }))
-  for (const nodes of anyRanks)
-    for (const node of nodes)
-      down[node].others.forEach((other, at) => {
-        const list = lists[rank[node]]
-        list.from.push(blockOf[node])
-        list.to.push(blockOf[other])
-        list.weights.push(down[node].weights[at])
-      })
-  const gaps = lists.map(({ from, to, weights }) => ({
-    from: Int32Array.from(from),
-    to: Int32Array.from(to),
-    weights: Float64Array.from(weights),
-    blocks: Int32Array.from(new Set([...from, ...to]))
-  }))
+  /** The blocks with an edge between a rank and the next one. */
+  const gaps = Array.from({ length: rankCount - 1 }, (_, at) => {
+    const from: number[] = []
+    const to: number[] = []
+    for (let slot = rankStart[at]; slot < rankStart[at + 1]; slot++) {
+      const node = anyOrder[slot]
+      for (let link = down.start[node]; link < down.start[node + 1]; link++) {
+        from.push(blockOf[node])
+        to.push(blockOf[down.others[link]])
+      }
+    }
+    return Int32Array.from(new Set([...from, ...to]))
+  })
+  const firstGap = new Int32Array(size).fill(rankCount)
+  const lastGap = new Int32Array(size).fill(-1)
+  gaps.forEach((near, gap) => {
+    for (const block of near) {
+      firstGap[block] = Math.min(firstGap[block], gap)
+      lastGap[block] = gap
+    }
+  })
+  /** Whether edges of both blocks can meet. */
+  const isNear = (block: number, other: number) =>
+    other !== block &&
+    firstGap[other] <= rank[bottom[block]] &&
+    lastGap[other] >= rank[top[block]] - 1
+
+  /** Blocks that have to look for a better place, one bit for each. */
+  const open = new Int32Array((size + 31) >> 5)
+  /** The blocks for which a move in a rank can matter. */
+  const touched = Array.from({ length: rankCount }, () => open.slice())
+  for (let block = 0; block < size; block++)
+    for (
+      let at = Math.max(0, rank[top[block]] - 1);
+      at <= Math.min(rankCount - 1, rank[bottom[block]] + 1);
+      at++
+    )
+      touched[at][block >> 5] |= 1 << (block & 31)
 
   const order = new Int32Array(size)
   const column = new Int32Array(size)
-  const near: Int32Array[] = []
-  const isTaken = new Uint8Array(size)
-  /** How the crossings change from the place before a column to the next one. */
-  const change = new Float64Array(size + 2)
-  /** Weight of the neighbors before a column. */
-  const before = new Float64Array(size + 2)
-  /** The ranks where a change can give a block a better place. */
-  const firstRank = Int32Array.from(blocks, (nodes) =>
-    Math.max(0, rank[nodes[0]] - 1)
-  )
-  const lastRank = Int32Array.from(blocks, (nodes) =>
-    Math.min(rankCount - 1, rank[nodes[nodes.length - 1]] + 1)
-  )
-  /** Crossings of the edges of a block. NaN until somebody counted them. */
-  const crossed = new Float64Array(size)
-  let clock = 1
-  const movedAt = new Int32Array(rankCount)
-  const triedAt = new Int32Array(size)
+  /** The nodes of each rank in the order of their columns. */
+  const line = anyOrder.slice()
+  const place = new Int32Array(count)
+  /** A number for each node in its rank that never changes. */
+  const index = new Int32Array(count)
+  for (let at = 0; at < rankCount; at++)
+    for (let slot = rankStart[at]; slot < rankStart[at + 1]; slot++)
+      index[line[slot]] = slot - rankStart[at]
+
+  /** Weight of the edge inside the own block, or 0. */
+  const insideUp = new Float64Array(count)
+  const insideDown = new Float64Array(count)
+  for (const nodes of blocks)
+    for (let at = 1; at < nodes.length; at++) {
+      insideDown[nodes[at - 1]] = down.weights[down.start[nodes[at - 1]]]
+      insideUp[nodes[at]] = up.weights[up.start[nodes[at]]]
+    }
+  /**
+   * More crossings when a straight edge passes a node to the right, for those
+   * with the edges above the node and those below it.
+   */
+  const straightUp = new Float64Array(count)
+  const straightDown = new Float64Array(count)
+  /** The long edges that run straight from a rank to the next one. */
+  const straight = Array.from({ length: rankCount }, (): number[] => [])
+  for (const nodes of blocks)
+    for (const node of nodes)
+      if (insideDown[node] > 0) straight[rank[node]].push(node)
+  /**
+   * More crossings when a block passes another one to the right. Each block has
+   * a row: with a number for each node in its rank, or for all blocks when it is
+   * a long edge.
+   */
+  const row = new Int32Array(size)
+  const isLong = Uint8Array.from(blocks, (nodes) => Number(nodes.length > 1))
+  let cells = 0
+  let widest = 0
+  for (let block = 0; block < size; block++) {
+    const at = rank[top[block]]
+    row[block] = cells
+    cells += isLong[block] ? size : rankStart[at + 1] - rankStart[at]
+  }
+  for (let at = 0; at < rankCount; at++)
+    widest = Math.max(widest, rankStart[at + 1] - rankStart[at])
+  /** Otherwise there is only one row, written again for each look. */
+  const isKept = cells <= maxCells
+  const change = new Float64Array(isKept ? cells : size)
+  if (!isKept) row.fill(0)
+  const before = new Float64Array(widest + 1)
+  /** Moves since the last state that was worth keeping. */
+  const moves: number[] = []
+
   let work = 0
   let random = 1
-  const nextRandom = () => {
+  const anyOf = <Item>(items: ArrayLike<Item>): Item => {
     random = (random * 48271) % 2147483647
-    return random / 2147483647
+    return items[random % items.length]
   }
 
-  return function* (ranks) {
-    const middle = blocks.map(() => 0)
-    for (const nodes of ranks)
-      nodes.forEach((node, at) => {
-        const block = blockOf[node]
-        middle[block] += (at + 0.5) / nodes.length / blocks[block].length
-      })
-    blocks
-      .map((_, block) => block)
-      .sort((a, b) => middle[a] - middle[b] || a - b)
-      .forEach((block, at) => {
-        order[at] = block
-        column[block] = at
-      })
-
-    clock = 1
-    crossed.fill(NaN)
-    movedAt.fill(1)
-    triedAt.fill(0)
+  return function* (ranks, shakes, share) {
+    const middle = new Float64Array(size)
+    for (let at = 0; at < rankCount; at++) {
+      const width = rankStart[at + 1] - rankStart[at]
+      for (let slot = 0; slot < width; slot++) {
+        const block = blockOf[ranks[rankStart[at] + slot]]
+        middle[block] += (slot + 0.5) / width / blocks[block].length
+      }
+    }
+    order.forEach((_, at) => (order[at] = at))
+    order.sort((a, b) => middle[a] - middle[b] || a - b)
+    const next = rankStart.slice()
+    order.forEach((block, at) => {
+      column[block] = at
+      for (const node of blocks[block]) {
+        place[node] = next[rank[node]]++
+        line[place[node]] = node
+      }
+    })
+    if (isDue()) yield
+    for (const node of line) {
+      straightUp[node] = pullOf(up, node)
+      straightDown[node] = pullOf(down, node)
+    }
+    for (let block = 0; block < size; block++) {
+      if (isDue()) yield
+      if (isKept) fillRow(block)
+      open[block >> 5] |= 1 << (block & 31)
+    }
     yield* settle()
-    yield* shake()
-    for (const nodes of ranks)
-      nodes.sort((a, b) => column[blockOf[a]] - column[blockOf[b]])
+    yield* shake(shakes, share)
+    ranks.set(line)
     return work <= MAX_SIFT_WORK
+  }
+
+  /** How many neighbors are right of a node, minus those on its left. */
+  function pullOf({ start, others, weights }: Links, node: number): number {
+    const own = column[blockOf[node]]
+    let pull = 0
+    for (let link = start[node]; link < start[node + 1]; link++)
+      pull += weights[link] * Math.sign(column[blockOf[others[link]]] - own)
+    return pull
+  }
+
+  function fillRow(block: number): void {
+    const from = row[block]
+    const at = rank[top[block]]
+    const width = isLong[block] ? size : rankStart[at + 1] - rankStart[at]
+    change.fill(0, from, from + width)
+    addEnds(up, top[block], at - 1)
+    addEnds(down, bottom[block], rank[bottom[block]] + 1)
+    for (const node of isLong[block] ? blocks[block] : []) {
+      const end = rankStart[rank[node] + 1]
+      for (let slot = rankStart[rank[node]]; slot < end; slot++) {
+        const other = line[slot]
+        if (other !== node)
+          change[from + blockOf[other]] +=
+            insideUp[node] * straightUp[other] +
+            insideDown[node] * straightDown[other]
+      }
+    }
+  }
+
+  /** Where the row of a block tells what it costs to pass a node. */
+  function cellOf(block: number, other: number): number {
+    return row[block] + (isLong[block] ? blockOf[other] : index[other])
+  }
+
+  /** Adds the edges from an end of a block to nodes in the rank `far`. */
+  function addEnds(
+    { start, others, weights }: Links,
+    node: number,
+    far: number
+  ): void {
+    if (start[node] === start[node + 1]) return
+    const first = rankStart[far]
+    const width = rankStart[far + 1] - first
+    before.fill(0, 0, width + 1)
+    for (let link = start[node]; link < start[node + 1]; link++)
+      before[place[others[link]] - first + 1] += weights[link]
+    for (let at = 0; at < width; at++) before[at + 1] += before[at]
+    const total = before[width]
+    const end = rankStart[rank[node] + 1]
+    for (let slot = rankStart[rank[node]]; slot < end; slot++) {
+      const other = line[slot]
+      if (other === node) continue
+      let sum = 0
+      for (let link = start[other]; link < start[other + 1]; link++) {
+        const at = place[others[link]] - first
+        sum += weights[link] * (before[at] + before[at + 1] - total)
+      }
+      work += 1 + start[other + 1] - start[other]
+      change[cellOf(blockOf[node], other)] += sum
+    }
+    work += width
   }
 
   /** Moves blocks as long as that helps. Returns the change in crossings. */
@@ -511,314 +789,271 @@ function createSifting(
     let total = 0
     for (let round = 0; round < MAX_SIFTS; round++) {
       const before = total
-      for (let block = 0; block < size; block++) {
-        if (work > MAX_SIFT_WORK) return total
-        // Without crossings, no other place is better.
-        if (crossed[block] === 0 || !isOpen(block)) continue
-        if (isDue()) yield
-        total += improve(block)
-        triedAt[block] = clock
-      }
+      for (let word = 0; word < open.length; word++)
+        // A move can open blocks before this one. They wait for the next round.
+        for (let rest = open[word]; rest !== 0;) {
+          if (work > MAX_SIFT_WORK) return total
+          if (isDue()) yield
+          const bit = 31 - Math.clz32(rest & -rest)
+          total += improve(32 * word + bit)
+          open[word] &= ~(1 << bit)
+          rest = bit === 31 ? 0 : open[word] & (-1 << (bit + 1))
+        }
       if (total === before) break
     }
     return total
   }
 
-  /** A block only has to try again after something moved in its ranks. */
-  function isOpen(block: number): boolean {
-    const tried = triedAt[block]
-    for (let at = firstRank[block]; at <= lastRank[block]; at++)
-      if (movedAt[at] > tried) return true
-    return false
-  }
-
   /**
-   * No single move helps any more. So a few blocks go to any place, and the
-   * others follow. What does not lead to fewer crossings is taken back.
+   * No single move helps any more. So a few blocks near a crossing go to any
+   * place there, and the others follow. What leads to more crossings is taken
+   * back.
    */
-  function* shake(): Work {
-    const limit = work + MAX_SHAKE_WORK
-    const state = [order, column, movedAt, triedAt, crossed]
-    const kept = state.map((values) => values.slice())
-    let keptClock = clock
-    for (let fails = 0; fails < MAX_SHAKES && work < limit;) {
+  function* shake(shakes: number, share: number): Work {
+    const more = Math.min(MOST_SHAKES, Math.max(1, SMALL_SIZE / size))
+    const limit =
+      work + share * Math.min(MAX_SHAKE_WORK, SHAKE_WORK * size * more)
+    const kept = open.slice()
+    let spots = findCrossings()
+    for (
+      let fails = 0;
+      fails < shakes * more && work < limit && spots.length > 0;
+    ) {
       if (isDue()) yield
-      const near = gaps[Math.floor(nextRandom() * (rankCount - 1))].blocks
+      const { crossed, near } = anyOf(spots)
+      moves.length = 0
       let change = 0
       for (let count = 0; count < SHAKEN; count++)
-        change += place(
-          near[Math.floor(nextRandom() * near.length)],
-          nextRandom()
-        )
+        change += movePast(anyOf(count < AIMED ? crossed : near), anyOf(near))
       change += yield* settle()
       work += size
-      if (change < 0) {
-        kept.forEach((values, at) => values.set(state[at]))
-        keptClock = clock
-      } else {
-        state.forEach((values, at) => values.set(kept[at]))
-        clock = keptClock
+      fails++
+      if (change <= 0) {
+        kept.set(open)
+        if (change === 0) continue
+        fails = 0
+        spots = findCrossings()
+        continue
       }
-      fails = change < 0 ? 0 : fails + 1
+      while (moves.length > 0) {
+        const to = moves.pop()!
+        moveTo(moves.pop()!, to)
+        moves.length -= 2
+      }
+      open.set(kept)
     }
   }
 
-  /** All other blocks that the edges of this one can meet. */
-  function blocksNear(block: number): Int32Array {
-    const nodes = blocks[block]
-    const found = new Set<number>()
-    const last = Math.min(rankCount - 1, rank[nodes[nodes.length - 1]])
-    for (let gap = Math.max(0, rank[nodes[0]] - 1); gap <= last; gap++)
-      for (const other of gaps[gap].blocks) found.add(other)
-    found.delete(block)
-    return Int32Array.from(found)
+  /** The gaps with crossings, and the blocks whose edges cross there. */
+  function findCrossings(): { crossed: number[]; near: Int32Array }[] {
+    const { start, others } = down
+    const spots: { crossed: number[]; near: Int32Array }[] = []
+    gaps.forEach((near, gap) => {
+      const crossed = new Set<number>()
+      const mark = (node: number, other: number) =>
+        crossed.add(blockOf[node]).add(blockOf[other])
+      // An edge crosses another one if one that starts before it ends after it.
+      let last = -1
+      for (let slot = rankStart[gap]; slot < rankStart[gap + 1]; slot++) {
+        const node = line[slot]
+        let next = last
+        for (let link = start[node]; link < start[node + 1]; link++) {
+          const at = place[others[link]]
+          if (at < last) mark(node, others[link])
+          next = Math.max(next, at)
+        }
+        last = next
+      }
+      let first = Infinity
+      for (let slot = rankStart[gap + 1] - 1; slot >= rankStart[gap]; slot--) {
+        const node = line[slot]
+        let next = first
+        for (let link = start[node]; link < start[node + 1]; link++) {
+          const at = place[others[link]]
+          if (at > first) mark(node, others[link])
+          next = Math.min(next, at)
+        }
+        first = next
+      }
+      if (crossed.size > 0) spots.push({ crossed: [...crossed], near })
+    })
+    work += up.others.length
+    return spots
   }
 
   /**
-   * Moves a block to the place with the fewest crossings. Returns the change in
-   * crossings.
+   * Moves a block to the place with the fewest crossings. Of equal places, the
+   * closest one keeps the picture calm. Returns the change in crossings.
    */
   function improve(block: number): number {
+    if (!isKept) fillRow(block)
+    const from = row[block]
+    const node = top[block]
     const old = column[block]
-    // Of equal places, the closest one keeps the picture calm.
-    let crossings = countChanges(block)
     let left = old
-    let fewestLeft = Infinity
-    for (let at = 0; at <= old; at++) {
-      crossings += change[at]
-      if (crossings <= fewestLeft) {
+    let right = old
+    let fewestLeft = 0
+    let fewestRight = 0
+    let crossings = 0
+    if (isLong[block]) {
+      work += size
+      for (let at = old - 1; at >= 0; at--) {
+        crossings -= change[from + order[at]]
+        if (crossings >= fewestLeft) continue
         fewestLeft = crossings
         left = at
       }
-    }
-    const atOld = crossings
-    let right = old
-    let fewestRight = Infinity
-    for (let at = old + 1; at <= size; at++) {
-      crossings += change[at]
-      if (crossings < fewestRight) {
+      crossings = 0
+      for (let at = old + 1; at < size; at++) {
+        crossings += change[from + order[at]]
+        if (crossings >= fewestRight) continue
         fewestRight = crossings
-        right = at - 1
+        right = at
+      }
+    } else {
+      const start = rankStart[rank[node]]
+      const end = rankStart[rank[node] + 1]
+      work += end - start
+      for (let slot = place[node] - 1; slot >= start; slot--) {
+        crossings -= change[from + index[line[slot]]]
+        if (crossings >= fewestLeft) continue
+        fewestLeft = crossings
+        left = column[blockOf[line[slot]]]
+      }
+      crossings = 0
+      for (let slot = place[node] + 1; slot < end; slot++) {
+        crossings += change[from + index[line[slot]]]
+        if (crossings >= fewestRight) continue
+        fewestRight = crossings
+        right = column[blockOf[line[slot]]]
       }
     }
-    change.fill(0)
-    crossed[block] = atOld
     const fewest = Math.min(fewestLeft, fewestRight)
-    if (fewest >= atOld) return 0
+    if (fewest === 0) return 0
     const goesLeft =
       fewestLeft < fewestRight ||
       (fewestLeft === fewestRight && isCloser(block, left, right))
     moveTo(block, goesLeft ? left : right)
-    return fewest - atOld
+    return fewest
   }
 
   /** Whether fewer blocks that matter are on the way to the left. */
   function isCloser(block: number, left: number, right: number): boolean {
-    const old = column[block]
     let difference = 0
-    for (const other of nearTo(block)) {
-      const at = column[other]
-      if (at >= left && at < old) difference++
-      else if (at > old && at <= right) difference--
-    }
+    for (let at = left; at <= right; at++)
+      if (isNear(block, order[at])) difference += at < column[block] ? 1 : -1
     return difference <= 0
   }
 
-  /**
-   * Moves a block to the place at `share` of the width. Returns the change in
-   * crossings.
-   */
-  function place(block: number, share: number): number {
-    const near = nearTo(block)
+  /** Moves a block past another one. Returns the change in crossings. */
+  function movePast(block: number, target: number): number {
     const old = column[block]
-    let oldSlot = 0
-    for (const other of near) {
-      isTaken[column[other]] = 1
-      if (column[other] < old) oldSlot++
-    }
-    const slot = Math.floor(share * (near.length + 1))
-    let to = -1
-    // The block goes right before or right after another one.
-    for (let left = slot < oldSlot ? slot + 1 : slot; left > 0;)
-      left -= isTaken[++to]
-    isTaken.fill(0)
-    if (slot === oldSlot) return 0
-    countChanges(block)
-    const [from, until] = to < old ? [to + 1, old] : [old + 1, to + 1]
+    const to = column[target]
+    if (!isKept) fillRow(block)
+    const step = to < old ? -1 : 1
+    const from = row[block]
     let difference = 0
-    for (let at = from; at <= until; at++) difference += change[at]
-    change.fill(0)
+    if (isLong[block])
+      for (let at = old; at !== to;)
+        difference += change[from + order[(at += step)]]
+    else {
+      const start = rankStart[rank[top[block]]]
+      const end = rankStart[rank[top[block]] + 1]
+      let slot = place[top[block]] + step
+      for (; slot >= start && slot < end; slot += step) {
+        if ((column[blockOf[line[slot]]] - to) * step > 0) break
+        difference += change[from + index[line[slot]]]
+      }
+    }
     moveTo(block, to)
-    return to < old ? -difference : difference
-  }
-
-  function nearTo(block: number): Int32Array {
-    return (near[block] ??= blocksNear(block))
+    return step * difference
   }
 
   function moveTo(block: number, to: number): void {
-    recount(block, to)
     const old = column[block]
     const step = to < old ? -1 : 1
+    moves.push(block, old)
+    const from = rank[top[block]] - 1
+    turnStraight(up, straightUp, straightDown, from, top[block], to, step)
+    const last = rank[bottom[block]]
+    turnStraight(down, straightDown, straightUp, last, bottom[block], to, step)
+    for (const node of blocks[block]) {
+      const at = rank[node]
+      const start = rankStart[at]
+      const end = rankStart[at + 1]
+      let slot = place[node]
+      for (; slot + step >= start && slot + step < end; slot += step) {
+        const other = line[slot + step]
+        if ((column[blockOf[other]] - to) * step > 0) break
+        if (isKept) {
+          turnRows(up, insideUp, node, other, step)
+          turnRows(down, insideDown, node, other, step)
+        }
+        line[slot] = other
+        place[other] = slot
+      }
+      line[slot] = node
+      place[node] = slot
+      const blocks = touched[at]
+      for (let word = 0; word < open.length; word++) open[word] |= blocks[word]
+    }
     for (let at = old; at !== to; at += step) {
       order[at] = order[at + step]
       column[order[at]] = at
     }
     order[to] = block
     column[block] = to
-    clock++
-    for (const node of blocks[block]) movedAt[rank[node]] = clock
   }
 
-  /** Keeps `crossed` right for all blocks before one of them moves. */
-  function recount(block: number, to: number): void {
-    const nodes = blocks[block]
-    const top = nodes[0]
-    const bottom = nodes[nodes.length - 1]
-    recountEnd(up[top], rank[top] - 1, block, to, true)
-    recountEnd(down[bottom], rank[bottom], block, to, false)
-    for (let at = 0; at + 1 < nodes.length; at++)
-      recountInside(rank[nodes[at]], down[nodes[at]].weights[0], block, to)
-  }
-
-  function recountEnd(
-    { others, weights }: Links,
+  /** A node passes the other end of some of its edges. */
+  function turnStraight(
+    { start, others, weights }: Links,
+    own: Float64Array,
+    opposite: Float64Array,
     gap: number,
-    block: number,
+    node: number,
     to: number,
-    isUp: boolean
+    step: number
   ): void {
-    if (others.length === 0) return
-    const { from, to: below, weights: gapWeights } = gaps[gap]
-    const far = isUp ? from : below
-    const near = isUp ? below : from
-    const old = column[block]
-    for (let edge = 0; edge < near.length; edge++) {
-      const other = near[edge]
-      const at = column[other]
-      // Only those that the block passes begin or stop to cross its edges.
-      if (to < old ? at < to || at >= old : at <= old || at > to) continue
-      const otherEnd = far[edge]
-      const end = column[otherEnd]
-      for (let link = 0; link < others.length; link++) {
-        const ownEnd = blockOf[others[link]]
-        if (ownEnd === otherEnd) continue
-        const isCrossed = at < old === column[ownEnd] < end
-        const difference =
-          (isCrossed ? -1 : 1) * weights[link] * gapWeights[edge]
-        crossed[block] += difference
-        crossed[ownEnd] += difference
-        crossed[other] += difference
-        if (other !== otherEnd) crossed[otherEnd] += difference
+    const old = column[blockOf[node]]
+    for (let link = start[node]; link < start[node + 1]; link++) {
+      const at = column[blockOf[others[link]]]
+      if ((at - old) * step < 0 || (at - to) * step > 0) continue
+      const turned = 2 * step * weights[link]
+      own[node] -= turned
+      opposite[others[link]] += turned
+      if (!isKept) continue
+      for (const long of straight[gap]) {
+        const from = row[blockOf[long]]
+        change[from + blockOf[node]] -= turned * insideDown[long]
+        change[from + blockOf[others[link]]] += turned * insideDown[long]
       }
     }
   }
 
-  function recountInside(
-    gap: number,
-    weight: number,
-    block: number,
-    to: number
+  /** A node passes another one, so their edges cross in the other case now. */
+  function turnRows(
+    { start, others, weights }: Links,
+    inside: Float64Array,
+    node: number,
+    other: number,
+    step: number
   ): void {
-    const { from, to: below, weights } = gaps[gap]
-    const old = column[block]
-    for (let edge = 0; edge < from.length; edge++) {
-      const upper = from[edge]
-      const lower = below[edge]
-      if (upper === lower) continue
-      const a = column[upper]
-      const b = column[lower]
-      if (upper === block || lower === block) continue
-      const wasCrossed = a < old !== b < old
-      const isCrossed = to < old ? a < to !== b < to : a <= to !== b <= to
-      if (wasCrossed === isCrossed) continue
-      const difference = (wasCrossed ? -1 : 1) * weight * weights[edge]
-      crossed[block] += difference
-      crossed[upper] += difference
-      crossed[lower] += difference
-    }
-  }
-
-  /**
-   * Fills `change` for a block: how its crossings change from the place before
-   * a column to the next one. Returns those at the far left as `base`.
-   */
-  function countChanges(block: number): number {
-    const nodes = blocks[block]
-    const top = nodes[0]
-    const bottom = nodes[nodes.length - 1]
-    const base =
-      addEnd(up[top], rank[top] - 1, block, true) +
-      addEnd(down[bottom], rank[bottom], block, false)
-    for (let at = 0; at + 1 < nodes.length; at++)
-      addInside(rank[nodes[at]], down[nodes[at]].weights[0])
-    work += 4 * nearTo(block).length
-    return base
-  }
-
-  /**
-   * Crossings of the edges that lead from one end of a block to others. Returns
-   * those with the block at the far left.
-   */
-  function addEnd(
-    { others, weights }: Links,
-    gap: number,
-    block: number,
-    isUp: boolean
-  ): number {
-    const count = others.length
-    if (count === 0) return 0
-    const { from, to, weights: gapWeights } = gaps[gap]
-    const far = isUp ? from : to
-    const near = isUp ? to : from
-    let base = 0
-    work += nearTo(block).length + near.length
-    // A look at each neighbor is faster than sums over all columns.
-    const isFew = count <= 2 || (count - 1) * near.length < 2 * size
-    for (let other = 0; isFew && other < count; other++) {
-      const end = column[blockOf[others[other]]]
-      const weight = weights[other]
-      for (let edge = 0; edge < near.length; edge++) {
-        if (near[edge] === block) continue
-        const at = column[far[edge]]
-        if (at === end) continue
-        const crossed = weight * gapWeights[edge]
-        // The other edge crosses all that lead to its other side.
-        if (at < end) {
-          base += crossed
-          change[column[near[edge]] + 1] += -crossed
-        } else change[column[near[edge]] + 1] += crossed
+    const first = start[other]
+    const end = start[other + 1]
+    if (first === end) return
+    for (let link = start[node]; link < start[node + 1]; link++) {
+      const own = others[link]
+      const weight = 2 * step * weights[link]
+      for (let far = first; far < end; far++) {
+        const otherEnd = others[far]
+        if (own === otherEnd) continue
+        const turned = weight * weights[far]
+        if (inside[node] === 0) change[cellOf(blockOf[own], otherEnd)] -= turned
+        if (inside[other] === 0)
+          change[cellOf(blockOf[otherEnd], own)] += turned
       }
+      work += end - first
     }
-    if (isFew) return base
-    let total = 0
-    before.fill(0)
-    for (let at = 0; at < count; at++) {
-      before[column[blockOf[others[at]]] + 1] += weights[at]
-      total += weights[at]
-    }
-    for (let at = 1; at <= size; at++) before[at] += before[at - 1]
-    for (let edge = 0; edge < near.length; edge++) {
-      if (near[edge] === block) continue
-      const at = column[far[edge]]
-      const less = before[at]
-      const more = total - before[at + 1]
-      base += more * gapWeights[edge]
-      change[column[near[edge]] + 1] += (less - more) * gapWeights[edge]
-    }
-    return base
-  }
-
-  /** Crossings of the straight part of a long edge between two ranks. */
-  function addInside(gap: number, weight: number): void {
-    const { from, to, weights } = gaps[gap]
-    for (let edge = 0; edge < from.length; edge++) {
-      // Both ends in one column, as those of the block itself, add up to nothing.
-      const a = column[from[edge]]
-      const b = column[to[edge]]
-      change[Math.min(a, b) + 1] += weight * weights[edge]
-      change[Math.max(a, b) + 1] += -weight * weights[edge]
-    }
-    work += from.length
   }
 }

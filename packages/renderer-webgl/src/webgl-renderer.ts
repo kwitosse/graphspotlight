@@ -313,7 +313,6 @@ export class WebGLGraphRenderer<
   private dropPictures(): void {
     this.canvasOnly = undefined
     if (!this.pictures) return
-    this.pictures.dispose()
     this.pictures = undefined
     this.scene = null
   }
@@ -440,7 +439,6 @@ export class WebGLGraphRenderer<
       if (this.gl && !this.gl.isContextLost()) {
         this.cameraFrames?.dispose()
         this.labelSprites?.dispose()
-        this.pictures?.dispose()
       }
     } finally {
       clearTimeout(this.pictureTimer)
