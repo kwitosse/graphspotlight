@@ -20,11 +20,17 @@ export { createEdgeAutoPan } from './edge-auto-pan.js'
 export { warnOnce } from './color-warning.js'
 export { rejectUnknownKeys, unknownKey } from './unknown-key.js'
 export {
+  CanvasDecorations,
   NodeDecorations,
+  decorateNode,
   hasNodeDecorations,
+  iconBox as imageBox,
+  nodeImageUrl,
+  type DecorationTarget,
   normalizeNodeBadges
 } from './node-decorations.js'
 export { NODE_IMAGE_LIMITS } from './node-images.js'
+export { iconReach } from './node-icons.js'
 export {
   normalizeEdgeMarker,
   normalizeStrokeDash,

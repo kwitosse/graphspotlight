@@ -216,3 +216,39 @@ export function parseSvgPath(
     mirrors = ''
   }
 }
+
+/**
+ * How far an icon reaches from its center, where 1 is the edge of its grid.
+ * Paths can leave the grid. An estimate, but never too small.
+ */
+export function iconReach(icon: string): number {
+  const shape = resolveNodeIcon(icon)
+  let reach = 1
+  if (shape?.kind !== 'path') return reach
+  const half = ICON_GRID / 2
+  let x = 0,
+    y = 0
+  const include = (atX: number, atY: number, around = 0) => {
+    const far = Math.max(Math.abs(atX - half), Math.abs(atY - half)) + around
+    reach = Math.max(reach, far / half)
+  }
+  for (const command of shape.commands) {
+    if (command[0] === 'Z') continue
+    const numbers = command.slice(1) as number[]
+    const [endX, endY] = numbers.slice(-2)
+    if (command[0] === 'A') {
+      const chord = Math.hypot(endX - x, endY - y)
+      // A small arc stays near its chord, a large one within its diameter.
+      const around = command[4]
+        ? Math.max(chord, 2 * Math.max(command[1], command[2]))
+        : chord / 2
+      include(endX, endY, command[4] ? around : 0)
+      if (!command[4]) include((x + endX) / 2, (y + endY) / 2, around)
+    } else
+      for (let index = 0; index < numbers.length; index += 2)
+        include(numbers[index], numbers[index + 1])
+    x = endX
+    y = endY
+  }
+  return reach
+}

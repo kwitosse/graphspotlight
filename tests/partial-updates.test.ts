@@ -19,6 +19,7 @@ import {
   mergeRanges,
   WorldScene
 } from '../packages/renderer-webgl/src/world-scene.js'
+import { NodePictures } from '../packages/renderer-webgl/src/node-pictures.js'
 import { ActiveItems } from '../packages/renderer-webgl/src/active-items.js'
 
 function randomizer(seed: number) {
@@ -47,6 +48,11 @@ function randomGraph(random: Random, count: number, bent: boolean) {
       [GRAPHORA_STYLE_ATTRIBUTE]: {
         radius: 4 + random.below(16),
         shape: random.pick(SHAPES),
+        ...(random.next() < 0.3 ? { icon: 'server' } : {}),
+        ...(random.next() < 0.3
+          ? { image: `/${random.below(3)}.png`, opacity: 0.8 }
+          : {}),
+        ...(random.next() < 0.2 ? { badges: [{ text: 3 }, {}] } : {}),
         visible: random.next() > 0.05
       }
     }
@@ -166,6 +172,18 @@ function forget(snapshot: RenderSnapshot): RenderSnapshot {
   }
 }
 
+/** Icons and badges without a GPU, which only paints them. */
+function createPictures(colors: ReturnType<typeof createColorResolver>) {
+  return new NodePictures(
+    { createTexture: () => ({}) } as unknown as WebGL2RenderingContext,
+    {
+      createElement: () => ({ getContext: () => ({}) })
+    } as unknown as Document,
+    {} as ConstructorParameters<typeof NodePictures>[2],
+    colors
+  )
+}
+
 function instances(bytes: Float32Array, floats: number): number[][] {
   const result: number[][] = []
   for (let at = 0; at < bytes.length; at += floats) {
@@ -278,6 +296,7 @@ describe('updates of a few items', () => {
       const graph = randomGraph(random, 80, bent)
       const { engine, frame } = createRecorder(graph, raise)
       const colors = createColorResolver(undefined)
+      const pictures = createPictures(colors)
       let scene: WorldScene | undefined
       let uploads: ReturnType<typeof createUploads> | undefined
       let kept = 0,
@@ -306,13 +325,18 @@ describe('updates of a few items', () => {
           uploads.send(changes)
           expect(uploads.stale()).toEqual({ nodes: [], edges: [] })
         } else {
-          scene = new WorldScene(updated, colors)
+          scene = new WorldScene(
+            updated,
+            colors,
+            null,
+            pictures.begin(updated.theme)
+          )
           scene.update(updated)
           uploads = createUploads(scene)
         }
         // A glow needs an instance that the scene had no room for.
         if (scene.nodeRuns.length > 1) glowing++
-        const fresh = new WorldScene(forget(updated), colors)
+        const fresh = new WorldScene(forget(updated), colors, null, pictures)
         expectClose(drawnNodes(scene), drawnNodes(fresh))
         expectClose(drawnEdges(scene), drawnEdges(fresh))
       }
@@ -331,6 +355,7 @@ describe('updates of a few items', () => {
       const graph = randomGraph(random, 80, bent)
       const { engine, frame } = createRecorder(graph, raise)
       const colors = createColorResolver(undefined)
+      const pictures = createPictures(colors)
       const active = new ActiveItems()
       const looks = (scene: WorldScene, updated: RenderSnapshot) =>
         (['nodes', 'edges'] as const).map((kind) =>
@@ -348,7 +373,12 @@ describe('updates of a few items', () => {
           ? scene.update(updated, true)?.changes
           : undefined
         if (!scene || !changes) {
-          scene = new WorldScene(updated, colors)
+          scene = new WorldScene(
+            updated,
+            colors,
+            null,
+            pictures.begin(updated.theme)
+          )
           scene.update(updated)
           active.clear()
           image = looks(scene, updated)

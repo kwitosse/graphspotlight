@@ -46,6 +46,38 @@ export const NODE_SHAPE_CODES = Object.freeze({
 })
 
 /**
+ * Added to the shape of an instance that is a part of a node, such as an icon
+ * or a badge. Its stroke color then holds its place relative to the node and
+ * the longer half side of the node, all in graph units. Its stroke width is the
+ * smallest height in CSS pixels at which it is drawn.
+ *
+ * @internal
+ */
+export const PART_CODE = 16
+/**
+ * The number of a picture times this is added to the shape. On a body, the
+ * first fill channel then also holds the opacity, see `packOpacity`.
+ *
+ * @internal
+ */
+export const PICTURE_CODE = 32
+/** Width and height of one layer of the texture with the pictures. */
+export const PICTURE_PAGE = 1024
+/** Pictures that one row of their table describes. */
+export const TABLE_WIDTH = 256
+const OPACITY_STEPS = 1_000
+
+/** Opacity in the whole part, the color channel in the fraction. */
+export function packOpacity(channel: number, opacity: number): number {
+  return Math.round(opacity * OPACITY_STEPS) + channel / 2
+}
+
+/** Reads a packed channel in a shader. */
+export const UNPACK_OPACITY = `
+float opacityOf(float packed) { return floor(packed) / ${OPACITY_STEPS}.0; }
+float channelOf(float packed) { return fract(packed) * 2.0; }`
+
+/**
  * Snapshot features this backend cannot draw; any one makes the frame use Canvas.
  *
  * @experimental

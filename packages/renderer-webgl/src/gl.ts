@@ -3,7 +3,16 @@ import { FULL_OUTLINE_SIZE } from '@graphspotlight/renderer/internal'
 
 import type { CameraPlacement } from './camera-frames.js'
 import { linkProgram, required, type GlProgram } from './gl-program.js'
-import { NODE_INSTANCE_FLOATS, NODE_SHAPE_CODES } from './scene.js'
+import type { NodePictures } from './node-pictures.js'
+import {
+  NODE_INSTANCE_FLOATS,
+  NODE_SHAPE_CODES,
+  PART_CODE,
+  PICTURE_CODE,
+  PICTURE_PAGE,
+  TABLE_WIDTH,
+  UNPACK_OPACITY
+} from './scene.js'
 import {
   EDGE_INSTANCE_BYTES,
   EDGE_INSTANCE_FLOATS,
@@ -89,7 +98,9 @@ in vec4 vColor;
 out vec4 outColor;
 void main() { outColor = vColor; }`
 
-const NODE_VERTEX = `#version 300 es
+/** `PICTURES` adds icons, images and badges, for scenes that have them. */
+const nodeVertex = (pictures: boolean) => `#version 300 es
+${pictures ? '#define PICTURES' : ''}
 in vec2 aCorner;
 in vec4 aBody;
 in vec2 aShape;
@@ -106,24 +117,67 @@ flat out float vShape;
 out float vStroke;
 out vec4 vFill;
 out vec4 vStrokeColor;
+#ifdef PICTURES
+uniform highp usampler2D uTable;
+uniform float uPictures;
+flat out vec4 vPicture;
+flat out float vOpacity;
+${UNPACK_OPACITY}
+#endif
 void main() {
-  // Sharp polygon corners reach farther than the stroke is wide.
-  float reach = aShape.x > ${NODE_SHAPE_CODES.triangle}.0 - 0.5 ? 2.0 : 0.5;
-  vec2 body = aBody.zw * uScale;
-  body *= max(1.0, 0.5 * abs(aMinSize) / max(1e-6, max(body.x, body.y)));
+  float shape = aShape.x;
   float stroke = aShape.y;
+  vec2 longest = aBody.zw;
+  vec2 place = vec2(0.0);
+#ifdef PICTURES
+  int code = int(shape + 0.5);
+  int picture = code / ${PICTURE_CODE};
+  bool part = (code & ${PART_CODE}) != 0;
+  shape = float(code & ${PART_CODE - 1});
+  if (part) {
+    longest = aStroke.zz;
+    place = aStroke.xy;
+    stroke = 0.0;
+  }
+#endif
+  // Sharp polygon corners reach farther than the stroke is wide.
+  float reach = shape > ${NODE_SHAPE_CODES.triangle}.0 - 0.5 ? 2.0 : 0.5;
+  longest *= uScale;
+  float grow =
+    max(1.0, 0.5 * abs(aMinSize) / max(1e-6, max(longest.x, longest.y)));
+  vec2 body = aBody.zw * uScale * grow;
   if (aMinSize > 0.0)
     stroke *= min(1.0, 2.0 * min(body.x, body.y) / ${FULL_OUTLINE_SIZE}.0);
   float pad = stroke * reach + 1.5 / uRatio;
   vec2 extent = body + vec2(pad);
   vLocal = aCorner * extent;
-  vec2 p = (aBody.xy * uScale + vLocal + uOffset) / uSize * 2.0 - 1.0;
+  vec2 p = ((aBody.xy + place * grow) * uScale + vLocal + uOffset) / uSize
+    * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
   vHalf = body;
-  vShape = aShape.x;
+  vShape = shape;
   vStroke = stroke;
   vFill = aFill;
   vStrokeColor = aStroke;
+#ifdef PICTURES
+  bool shown =
+    uPictures > 0.0 && max(longest.x, longest.y) * grow >= 2.0;
+  vPicture = vec4(0.0);
+  vOpacity = aFill.a;
+  if (picture > 0) {
+    if (shown)
+      vPicture = vec4(texelFetch(uTable, ivec2(
+        picture % ${TABLE_WIDTH}, picture / ${TABLE_WIDTH}), 0));
+    if (part) vFill = vec4(0.0);
+    else {
+      vOpacity = opacityOf(aFill.r);
+      vFill.r = channelOf(aFill.r);
+    }
+  }
+  // Nothing is left of a part that is too small.
+  if (part && (!shown || 2.0 * body.y < aShape.y))
+    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+#endif
 }`
 
 /** Distance to a convex outline: the farthest of its sides. */
@@ -153,7 +207,8 @@ float polygon(vec2 p, vec2 b) {
 }`
 }
 
-const NODE_FRAGMENT = `#version 300 es
+const nodeFragment = (pictures: boolean) => `#version 300 es
+${pictures ? '#define PICTURES' : ''}
 precision highp float;
 in vec2 vLocal;
 in vec2 vHalf;
@@ -168,6 +223,26 @@ float box(vec2 p, vec2 b) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
 }
 ${polygonSource()}
+#ifdef PICTURES
+uniform highp sampler2DArray uAtlas;
+flat in vec4 vPicture;
+flat in float vOpacity;
+vec4 texel(vec2 at) {
+  // Pictures have neighbors.
+  at = clamp(at, vec2(0.5), vPicture.zw - 0.5);
+  at += vec2(vPicture.x, mod(vPicture.y, ${PICTURE_PAGE}.0));
+  return texture(uAtlas, vec3(at / ${PICTURE_PAGE}.0,
+    floor(vPicture.y / ${PICTURE_PAGE}.0)));
+}
+vec4 pictureColor() {
+  if (vPicture.z < 0.5) return vec4(0.0);
+  vec2 at = (vLocal / vHalf * 0.5 + 0.5) * vPicture.zw;
+  // Four samples, because a picture has up to four pixels for one on screen.
+  vec2 d = vPicture.zw / vHalf * 0.125 / uRatio;
+  return (texel(at - d) + texel(at + d) + texel(at + vec2(d.x, -d.y))
+    + texel(at + vec2(-d.x, d.y))) * 0.25 * vOpacity;
+}
+#endif
 float body(vec2 p, vec2 b) {
   if (vShape < 0.5) return length(p) - b.x;
   if (vShape < 1.5) return box(p, b);
@@ -195,7 +270,12 @@ void main() {
   float strokeCoverage = vStroke > 0.0
     ? clamp(0.5 - (abs(d) - half_stroke) * uRatio, 0.0, 1.0)
     : 0.0;
-  vec4 fill = vec4(vFill.rgb * vFill.a, vFill.a) * fillCoverage;
+  vec4 fill = vec4(vFill.rgb * vFill.a, vFill.a);
+#ifdef PICTURES
+  vec4 picture = pictureColor();
+  fill = picture + fill * (1.0 - picture.a);
+#endif
+  fill *= fillCoverage;
   vec4 stroke = vec4(vStrokeColor.rgb * vStrokeColor.a, vStrokeColor.a) * strokeCoverage;
   vec4 color = stroke + fill * (1.0 - stroke.a);
   if (color.a <= 0.0) discard;
@@ -208,15 +288,30 @@ export interface DrawOptions extends CameraPlacement {
   readonly ratio: number
   /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
   readonly minWorldStroke: number | null
+  /** Version of the pictures on nodes, or 0 to leave them out. */
+  readonly pictures: number
   readonly background: readonly [number, number, number, number]
 }
+
+/** Texture units behind those of labels and of the last image. */
+const PICTURE_UNIT = 4
+
+const linkNodes = (gl: WebGL2RenderingContext, pictures: boolean) =>
+  linkProgram(
+    gl,
+    nodeVertex(pictures),
+    nodeFragment(pictures),
+    ['uSize', 'uOffset', 'uScale', 'uRatio', 'uPictures', 'uAtlas', 'uTable'],
+    ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke', 'aMinSize']
+  )
 
 /** GPU resources for one context; recreated after context restoration. */
 export class WebGLSceneProgram {
   private readonly edgeProgram: GlProgram
-  private readonly nodeProgram: GlProgram
+  private nodeProgram: GlProgram
+  private pictures: NodePictures | null = null
   private readonly edgeVao: WebGLVertexArrayObject
-  private readonly nodeVao: WebGLVertexArrayObject
+  private nodeVao: WebGLVertexArrayObject
   private readonly edgeBuffer: WebGLBuffer
   private readonly nodeBuffer: WebGLBuffer
   private readonly cornerBuffer: WebGLBuffer
@@ -237,13 +332,7 @@ export class WebGLSceneProgram {
       ['uSize', 'uOffset', 'uScale', 'uWorldStroke', 'uMinStroke'],
       ['aCorner', 'aFrom', 'aTo', 'aShape', 'aColor']
     )
-    this.nodeProgram = linkProgram(
-      gl,
-      NODE_VERTEX,
-      NODE_FRAGMENT,
-      ['uSize', 'uOffset', 'uScale', 'uRatio'],
-      ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke', 'aMinSize']
-    )
+    this.nodeProgram = linkNodes(gl, false)
     this.edgeBuffer = required(gl.createBuffer(), 'edge buffer')
     this.nodeBuffer = required(gl.createBuffer(), 'node buffer')
     this.activeEdgeBuffer = required(gl.createBuffer(), 'active edge buffer')
@@ -265,8 +354,13 @@ export class WebGLSceneProgram {
     for (const name of ['aFrom', 'aTo', 'aShape', 'aColor'])
       gl.vertexAttribDivisor(e[name], 1)
 
-    this.nodeVao = required(gl.createVertexArray(), 'node vertex array')
-    gl.bindVertexArray(this.nodeVao)
+    this.nodeVao = this.createNodeVao()
+  }
+
+  private createNodeVao(): WebGLVertexArrayObject {
+    const { gl } = this
+    const vao = required(gl.createVertexArray(), 'node vertex array')
+    gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer)
     attribute(gl, this.nodeProgram.attributes.aCorner, 2, 8, 0)
     this.pointNodes(0)
@@ -275,6 +369,18 @@ export class WebGLSceneProgram {
       if (location >= 0) gl.vertexAttribDivisor(location, 1)
     }
     gl.bindVertexArray(null)
+    return vao
+  }
+
+  /** From now on, nodes can have icons, images and badges. */
+  setPictures(pictures: NodePictures): void {
+    const { gl } = this
+    const { program } = this.nodeProgram
+    this.nodeProgram = linkNodes(gl, true)
+    this.pictures = pictures
+    gl.deleteProgram(program)
+    gl.deleteVertexArray(this.nodeVao)
+    this.nodeVao = this.createNodeVao()
   }
 
   /** WebGL2 cannot start at an instance, so the attributes move there. */
@@ -457,7 +563,14 @@ export class WebGLSceneProgram {
     if (total(ranges) === 0) return
     const { gl } = this
     this.use(this.nodeProgram, options)
-    gl.uniform1f(this.nodeProgram.uniforms.uRatio, options.ratio)
+    const { uRatio, uPictures, uAtlas, uTable } = this.nodeProgram.uniforms
+    gl.uniform1f(uRatio, options.ratio)
+    if (this.pictures) {
+      gl.uniform1f(uPictures, options.pictures)
+      gl.uniform1i(uAtlas, PICTURE_UNIT)
+      gl.uniform1i(uTable, PICTURE_UNIT + 1)
+      this.pictures.bind(PICTURE_UNIT)
+    }
     gl.bindVertexArray(this.nodeVao)
     for (const [from, to] of ranges) {
       this.pointNodes(from, buffer)

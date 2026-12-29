@@ -34,8 +34,9 @@ What runs where:
   and why. After successful WebGL context recovery, a frame with an
   unsupported feature still uses Canvas. WebGL resumes on a supported frame.
 
-Icons, images and badges from node styles are drawn on the label overlay, above
-all nodes.
+Icons, images and badges from node styles are drawn on the GPU with their nodes.
+With reduced display detail, very close up, or with more than 4,000 different
+pictures, they are drawn on the label overlay, above all nodes.
 
 Use `CanvasGraphRenderer` for custom Canvas visuals,
 renderer layers, edge flow, style transitions and crossing jumps. The WebGL
@@ -44,7 +45,7 @@ you pass `visuals`, it warns once in the console.
 Neither renderer offers built-in temporal label fading. Static label alpha and
 detail-driven label visibility are supported on both paths.
 
-`WEBGL_RENDERER_CAPABILITIES` retains its existing values. Its grouped
+`WEBGL_RENDERER_CAPABILITIES` lists what the GPU draws. Its grouped
 `canvas-fallback` row also covers unavailable options. The
 [renderer feature matrix](../../docs/guides/gpu.md#renderer-feature-matrix)
 distinguishes in-frame Canvas delegation, whole-frame fallback and unavailable options.
