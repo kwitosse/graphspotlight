@@ -262,6 +262,7 @@ function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData,
     endsAt(place: number): readonly (RenderNode<NodeData> | undefined)[];
     readonly fans: EdgeFans | null;
     shapeAt(place: number): EdgePathGeometry;
+    writeLine(place: number, lines: Float64Array): boolean;
 };
 
 // createHtmlNodeLayer
@@ -446,6 +447,9 @@ function prepareLabel(label: RenderLabel): RenderLabel;
 // prepareNode @hidden
 function prepareNode<N>(node: RenderNode<N>): RenderNode<N>;
 
+// prepareOwnEdges
+function prepareOwnEdges(edges: readonly RenderEdge[]): void;
+
 // raiseFontVersion
 function raiseFontVersion(): void;
 
@@ -593,6 +597,7 @@ interface Answers<A> {
     readonly print: string | null;
     readonly byRule: readonly (Answer<A> | undefined)[];
     readonly merged: A | undefined;
+    usedIn?: object;
 }
 
 // Bytes
@@ -611,6 +616,7 @@ type Corner = readonly [
 class EdgeFans {
     readonly order: Uint32Array;
     constructor(edges: readonly RenderEdge[], fans: ReadonlyMap<number, number[]>);
+    has(place: number): boolean;
     at(place: number): FanPlace;
 }
 

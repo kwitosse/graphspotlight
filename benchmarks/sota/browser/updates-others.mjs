@@ -260,6 +260,8 @@ async function forceGraph(graph) {
       context.fillText(label, x, y + RADIUS + 12)
     })
     .cooldownTicks(0)
+    // Without this it paints only a few of the frames in which nodes arrive.
+    .autoPauseRedraw(false)
     .graphData({ nodes, links })
     .zoom(zoom)
     .centerAt(x, y)

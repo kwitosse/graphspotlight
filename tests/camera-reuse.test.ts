@@ -68,6 +68,8 @@ class RecordingContext {
   private dash: number[] = []
   private matrix: Matrix = { scale: 1, x: 0, y: 0 }
   private path: number[] = []
+  /** The paths before the last `moveTo`. One stroke can paint many lines. */
+  private earlier: number[][] = []
   private readonly stack: Record<string, unknown>[] = []
 
   save(): void {
@@ -100,8 +102,11 @@ class RecordingContext {
   }
   beginPath(): void {
     this.path = []
+    this.earlier = []
   }
   moveTo(x: number, y: number): void {
+    if (this.path.length > 0) this.earlier.push(this.path)
+    this.path = []
     this.point(x, y)
   }
   lineTo(x: number, y: number): void {
@@ -145,8 +150,16 @@ class RecordingContext {
     this.path.push(x * matrix.scale + matrix.x, y * matrix.scale + matrix.y)
   }
   private record(kind: 'stroke' | 'fill', values: number[]): void {
-    const xs = this.path.filter((_, index) => index % 2 === 0),
-      ys = this.path.filter((_, index) => index % 2 === 1)
+    for (const path of [...this.earlier, this.path])
+      this.recordPath(kind, values, path)
+  }
+  private recordPath(
+    kind: 'stroke' | 'fill',
+    values: number[],
+    path: number[]
+  ): void {
+    const xs = path.filter((_, index) => index % 2 === 0),
+      ys = path.filter((_, index) => index % 2 === 1)
     const reach = kind === 'stroke' ? values[0] / 2 : 0
     this.painted.push({
       style: [
@@ -155,13 +168,13 @@ class RecordingContext {
         this.globalAlpha,
         kind === 'stroke' ? this.lineCap : ''
       ].join(' '),
-      numbers: [...values, ...this.path],
+      numbers: [...values, ...path],
       visible:
         Math.max(...xs) + reach > 0 &&
         Math.min(...xs) - reach < 900 &&
         Math.max(...ys) + reach > 0 &&
         Math.min(...ys) - reach < 600 &&
-        (this.path.length !== 4 || crossesPage(this.path, reach))
+        (path.length !== 4 || crossesPage(path, reach))
     })
   }
 }

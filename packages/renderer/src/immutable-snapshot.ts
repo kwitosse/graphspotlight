@@ -86,6 +86,20 @@ export function prepareRecords(records: readonly unknown[]): void {
   prepared.add(Object.freeze(records))
 }
 
+/**
+ * Marks edge records whose fields are frozen, except maybe parts of the style.
+ * Checking all fields of a million edges takes longer than making them.
+ */
+export function prepareOwnEdges(edges: readonly RenderEdge[]): void {
+  let frozen: ResolvedEdgeStyle | undefined
+  for (const { style } of edges) {
+    if (style === frozen) continue
+    if (!edgeStyleFrozen(style)) return
+    frozen = style
+  }
+  prepareRecords(edges)
+}
+
 /** @hidden */
 export function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
   return Object.isFrozen(node) &&

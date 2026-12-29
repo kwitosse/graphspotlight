@@ -68,6 +68,7 @@ import type {
   EdgeCrossingDisplay
 } from './edge-crossings.js'
 import {
+  MAX_UNTRIMMED_STROKE,
   resolveEdgeMarkerGeometries,
   strokedEdgeGeometry,
   edgeMarkerContains,
@@ -1154,6 +1155,13 @@ export class SlimCanvasGraphRenderer<
         )
       const arrows = snapshot.displayDetail?.arrows ?? true
       const painter = new CanvasItemPainter(context)
+      /** Nothing changes how a single edge is painted. */
+      const isPlain =
+        scene !== null &&
+        scene.crossingDisplays.size === 0 &&
+        !flowDots?.size &&
+        !styles &&
+        !visuals?.edges.size
       if (moved)
         tools!.drawMovedEdges(
           painter,
@@ -1172,15 +1180,41 @@ export class SlimCanvasGraphRenderer<
             scene === null ||
             scene.edgeBounds.shows(index, width, height, flow ? 6 : 0)
           ) {
+            const place = scene?.geometries.placeOf(edge.key)
+            if (isPlain && scene!.geometries.isLine(place!)) {
+              const { style } = edge
+              if (!style.visible || style.opacity <= 0) return
+              const { lines } = scene!.geometries
+              const at = place! * 4
+              const heads = scene!.edgeMarkers.headsWith(place!)
+              if (
+                (heads
+                  ? style.strokeWidth <= MAX_UNTRIMMED_STROKE
+                  : !scene!.edgeMarkers.hasAt(place!)) &&
+                painter.line(
+                  style,
+                  style.strokeWidth,
+                  lines[at],
+                  lines[at + 1],
+                  lines[at + 2],
+                  lines[at + 3]
+                )
+              ) {
+                if (heads) painter.head(heads, place! * 6)
+                return
+              }
+            }
             this.drawEdge(
               painter,
               edge,
-              geometries.get(edge.key),
+              place === undefined
+                ? geometries.get(edge.key)
+                : scene!.geometries.at(place),
               arrows,
               visuals,
-              scene
-                ? (scene.edgeMarkers.get(edge.key) ?? NO_MARKERS)
-                : undefined,
+              place === undefined
+                ? undefined
+                : (scene!.edgeMarkers.at(place) ?? NO_MARKERS),
               scene?.crossingDisplays.get(edge.key),
               flowDots?.get(edge.key),
               styles?.edges.get(edge.key)?.stroke
@@ -1191,7 +1225,8 @@ export class SlimCanvasGraphRenderer<
 
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
       const project = createScreenProjector(snapshot.viewport)
-      native.nodes.forEach((node, index) => {
+      const nodesNear = area && !visuals ? area.nodesNear(snapshot) : null
+      const drawNode = (node: RenderNode<NodeData>, index: number) => {
         if (!isDue(edgeCount + index)) return
         if (
           (scene !== null && !scene.nodeBounds.shows(index, width, height)) ||
@@ -1199,7 +1234,7 @@ export class SlimCanvasGraphRenderer<
         )
           return
         const center = project(node.position)
-        if (moved) {
+        if (moved && !nodesNear) {
           const bounds =
             this.visuals.paintBoundsOf(visuals, node.key) ??
             nodeScreenBounds(node, center, snapshot.viewport.zoom)
@@ -1215,7 +1250,10 @@ export class SlimCanvasGraphRenderer<
           styles?.nodes.get(node.key),
           snapshot
         )
-      })
+      }
+      if (nodesNear)
+        for (const place of nodesNear) drawNode(native.nodes[place], place)
+      else native.nodes.forEach(drawNode)
       painter.end()
 
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)

@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { RepaintArea } from '../packages/renderer/src/repaint-area.js'
-import type { PositionedRenderLabel } from '@graphspotlight/renderer'
+import {
+  DEFAULT_RENDER_THEME,
+  type PositionedRenderLabel,
+  type RenderNode
+} from '@graphspotlight/renderer'
+import { recordGrowth } from '../packages/renderer/src/grown-records.js'
+import { prepareRecords } from '../packages/renderer/src/immutable-snapshot.js'
+import {
+  raiseRecords,
+  replaceRecords
+} from '../packages/renderer/src/record-changes.js'
+import { createScreenProjector } from '../packages/renderer/src/viewport.js'
+import { nodeScreenBounds } from '../packages/renderer/src/spatial-scene.js'
 
 const box = (minX: number, minY: number, maxX: number, maxY: number) => ({
   minX,
@@ -91,6 +103,86 @@ describe('RepaintArea', () => {
       expect(missed).toBe(0)
       expect(hits).toBeLessThan(60)
     }
+  })
+})
+
+describe('RepaintArea.nodesNear', () => {
+  const viewport = {
+    center: { x: 0, y: 0 },
+    zoom: 1,
+    width: 800,
+    height: 600,
+    minZoom: 0.1,
+    maxZoom: 10
+  }
+  const nodeAt = (id: number, x: number, y: number, radius = 8): RenderNode =>
+    ({
+      id,
+      key: `n${id}`,
+      position: { x, y },
+      radius,
+      size: { width: radius * 2, height: radius * 2 },
+      attributes: {},
+      needsLayout: false,
+      style: { ...DEFAULT_RENDER_THEME.node, visible: true }
+    }) as RenderNode
+
+  it('finds the nodes that looking at each one finds', () => {
+    let seed = 5
+    const random = (limit: number) =>
+      (seed = (seed * 16_807) % 2_147_483_647) % limit
+    const place = () => [random(1000) - 500, random(800) - 400] as const
+    const base = Array.from({ length: 600 }, (_, id) => nodeAt(id, ...place()))
+    prepareRecords(base)
+    let nodes: readonly RenderNode[] = base
+    const seen: (readonly number[] | null)[] = []
+    for (let round = 0; round < 30; round++) {
+      if (round % 3 === 1) {
+        const at = random(nodes.length)
+        nodes = replaceRecords(
+          nodes,
+          new Map([[at, nodeAt(at, ...place(), 4 + random(30))]])
+        )
+      } else if (round % 3 === 2) {
+        const more = [...nodes, nodeAt(nodes.length, ...place())]
+        prepareRecords(more)
+        recordGrowth(nodes, more)
+        nodes = more
+      }
+      // The camera moves now and then.
+      const zoom = round < 15 ? 1 : 1.5
+      const now = { ...viewport, zoom }
+      const area = new RepaintArea(800, 600, 1)
+      for (let i = 0; i < 1 + random(6); i++) {
+        const [x, y] = [random(800), random(600)]
+        area.add(box(x, y, x + random(90), y + random(90)))
+      }
+      const project = createScreenProjector(now)
+      const found = area.nodesNear({ nodes, viewport: now })
+      seen.push(found)
+      if (found)
+        expect(found).toEqual(
+          [...nodes.keys()].filter((at) =>
+            area.touches(
+              nodeScreenBounds(nodes[at], project(nodes[at].position), zoom)
+            )
+          )
+        )
+    }
+    expect(seen[0]).toBeNull()
+    expect(seen.slice(1)).not.toContain(null)
+    expect(seen.slice(1).flat().length).toBeGreaterThan(50)
+  })
+
+  it('leaves nodes in another order to the caller', () => {
+    const base = [nodeAt(0, 0, 0), nodeAt(1, 5, 5)]
+    prepareRecords(base)
+    const nodes = raiseRecords(base, [0])
+    const area = new RepaintArea(800, 600, 1)
+    area.add(box(390, 290, 410, 310))
+    area.nodesNear({ nodes: base, viewport })
+    expect(area.nodesNear({ nodes: base, viewport })).toEqual([0, 1])
+    expect(area.nodesNear({ nodes, viewport })).toBeNull()
   })
 })
 

@@ -62,7 +62,7 @@ import type {
   GraphEngineRenderHandle,
   GraphEngineRenderScheduler
 } from './engine-options.js'
-import { MANY_NODES } from './next-task.js'
+import { MANY_NODES, nextTask } from './next-task.js'
 import { createPresentationSnapshot } from './engine-render-snapshot.js'
 import { sameRegionViewport, constrainCamera } from './engine-camera.js'
 import type { GraphViewSnapshot } from './view.js'
@@ -544,17 +544,46 @@ function prepareLargePicture<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   { reasons }: PendingRender
 ): boolean {
+  return (
+    reasons.has('layout') &&
+    runtime.engine.viewSnapshot().nodes.length > MANY_NODES &&
+    preparePicture(runtime)
+  )
+}
+
+/**
+ * The browser waits for its next frame before it draws. The first picture uses
+ * that time to compute what it needs, so that it appears sooner.
+ */
+export async function prepareFirstPicture<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): Promise<void> {
+  const pending = runtime.pendingRender
+  if (!pending || typeof MessageChannel !== 'function') return
+  await nextTask()
+  if (
+    runtime.pendingRender === pending &&
+    !runtime.destroyed &&
+    runtime.mounted &&
+    runtime.concealment === null &&
+    runtime.viewRuntime.getState().status === 'current'
+  )
+    preparePicture(runtime)
+}
+
+/** Returns false if the renderer or something that moves rules it out. */
+function preparePicture<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): boolean {
   const renderer = runtime.renderer as
     | { prepare?: (snapshot: RenderSnapshot<NodeData, EdgeData>) => void }
     | undefined
   if (
     !renderer?.prepare ||
-    !reasons.has('layout') ||
     runtime.renderScheduler !== defaultRenderScheduler ||
     runtime.animation !== null ||
     runtime.simulation !== null ||
-    runtime.layoutTransition !== null ||
-    runtime.engine.viewSnapshot().nodes.length <= MANY_NODES
+    runtime.layoutTransition !== null
   )
     return false
   try {

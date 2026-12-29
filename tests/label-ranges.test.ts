@@ -2,8 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
-  freezeRenderSnapshot,
-  resolveRenderLabelLayouts,
+  type RenderEdge,
   type RenderLabel,
   type RenderLabelLayoutOptions,
   type RenderNode,
@@ -21,7 +20,11 @@ import {
   labelRanges,
   type LabelRangeBox
 } from '../packages/renderer/src/label-ranges.js'
-import { prepareRecords } from '../packages/renderer/src/immutable-snapshot.js'
+import {
+  freezeRenderSnapshot,
+  prepareRecords
+} from '../packages/renderer/src/immutable-snapshot.js'
+import { resolveRenderLabelLayouts } from '../packages/renderer/src/label-rendering.js'
 import { sortByWeight } from '../packages/renderer/src/label-order.js'
 import {
   recordGrowth,
@@ -474,6 +477,67 @@ describe('shortcuts for many labels', () => {
       const shown = random() < 0.3 ? raiseRecords(edges, [3, 700]) : edges
       const now = { ...all, nodes, labels, edges: shown }
       expect(zoomsOf(manyLabelRanges, now)).toEqual(zoomsOf(labelRanges, now))
+    }
+  })
+
+  it.each([
+    ['names that wait for room', 1, {}],
+    ['names that grow with the zoom', 2, { worldSize: {} }],
+    ['names as large as their nodes', 3, { sizeToNode: { basis: 'screen' } }]
+  ] as const)('shows the same in a growing graph: %s', (_, seed, options) => {
+    const random = generator(seed)
+    const all = graph(900, seed)
+    const drawn = options as RenderLabelLayoutOptions
+    let nodes = frozen(all.nodes.slice(0, 500))
+    let labels = frozen(all.labels.slice(0, 500))
+    let edges = frozen<RenderEdge>([])
+    const grow = <T extends object>(before: readonly T[], more: T[]) => {
+      const after = frozen([...before, ...more])
+      recordGrowth(before, after)
+      return after
+    }
+    for (let step = 0; step < 60; step++) {
+      const count = nodes.length + Math.floor(random() * 6)
+      nodes = grow(nodes, all.nodes.slice(nodes.length, count))
+      labels = grow(labels, all.labels.slice(labels.length, count))
+      edges = grow(
+        edges,
+        Array.from({ length: Math.floor(random() * 4) }, (_, index) => {
+          const both = ends(random, count)
+          return prepareEdge({
+            id: `e${edges.length + index}`,
+            key: `e${edges.length + index}`,
+            ...both,
+            sourcePoint: nodes[both.source].position,
+            targetPoint: nodes[both.target].position,
+            directed: false,
+            attributes: {},
+            style: { ...DEFAULT_RENDER_THEME.edge, visible: true }
+          })
+        })
+      )
+      if (random() < 0.3) {
+        // Another weight, which can put the name before others.
+        const at = Math.floor(random() * count)
+        const radius = 4 + random() * 20
+        const size = { width: radius * 2, height: radius * 2 }
+        nodes = replaceRecords(
+          nodes,
+          new Map([[at, prepareNode({ ...nodes[at], radius, size })]])
+        )
+      }
+      const zoom = [0.3, 1, 2][step % 3]
+      const now = { ...all, nodes, labels, edges }
+      const copy = {
+        ...now,
+        nodes: [...nodes],
+        labels: [...labels],
+        edges: [...edges]
+      }
+      const center = { x: random() * 200, y: random() * 200 }
+      expect([...shown(now, zoom, center, drawn)]).toEqual([
+        ...shown(copy, zoom, center, drawn)
+      ])
     }
   })
 
