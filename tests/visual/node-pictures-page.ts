@@ -53,6 +53,7 @@ function styles(): object[] {
 }
 
 let engine: GraphEngine
+let renderer: ReturnType<typeof createGraphRenderer>
 function draw(
   backend: 'canvas' | 'webgl',
   pixelRatio: number,
@@ -79,12 +80,13 @@ function draw(
       }
     }
   })
+  renderer = createGraphRenderer({
+    renderer: backend,
+    pixelRatio: () => pixelRatio
+  })
   engine = createGraphEngine({
     graph: { nodes, edges: [] },
-    renderer: createGraphRenderer({
-      renderer: backend,
-      pixelRatio: () => pixelRatio
-    }),
+    renderer,
     ...(more.important ? { displayDetail: { mode: 'minimal' as const } } : {}),
     viewport: {
       width: host.clientWidth,
@@ -106,6 +108,16 @@ const api = {
     engine.setInteractionState({ hoveredNodeId: id }),
   drag: (id: string, x: number, y: number) =>
     engine.updateNodePosition(id, { x, y }),
+  /** Leaves one node without a picture, and has own drawings drawn again. */
+  withoutPictures(): void {
+    engine.loadGraph({
+      nodes: [{ id: 'plain', position: { x: 0, y: 0 } }],
+      edges: []
+    })
+    engine.render()
+    renderer.invalidateVisuals?.()
+    engine.render()
+  },
   /** Whether Canvas painted something over the WebGL picture. */
   usesCanvas(): boolean {
     const canvas = host.querySelector<HTMLCanvasElement>(

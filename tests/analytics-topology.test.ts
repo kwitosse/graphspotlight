@@ -44,3 +44,47 @@ describe('repeated analysis of one graph', () => {
     expect(pageRank(structuredClone(snapshot))).toEqual(pageRank(snapshot))
   })
 })
+
+describe('shortestPath', () => {
+  it('is as short as a search from one end in random graphs', () => {
+    let state = 1
+    const random = (limit: number) =>
+      Math.floor(((state = (state * 48271) % 2147483647) / 2147483647) * limit)
+    for (let round = 0; round < 60; round += 1) {
+      const size = 2 + random(30)
+      const graph = createGraphStore({
+        nodes: Array.from({ length: size }, (_, id) => ({ id })),
+        edges: Array.from({ length: random(2 * size) }, (_, id) => ({
+          id,
+          source: random(size),
+          target: random(size),
+          directed: random(4) > 0
+        }))
+      }).snapshot()
+      for (const direction of ['out', 'in', 'both'] as const) {
+        const next = (node: unknown) =>
+          graph.edges.flatMap(({ source, target, directed }) => [
+            ...(source === node && (direction !== 'in' || !directed)
+              ? [target]
+              : []),
+            ...(target === node && (direction !== 'out' || !directed)
+              ? [source]
+              : [])
+          ])
+        const source = random(size)
+        const steps = new Map<unknown, number>([[source, 0]])
+        for (const [node, count] of steps)
+          for (const neighbor of next(node))
+            if (!steps.has(neighbor)) steps.set(neighbor, count + 1)
+        for (let target = 0; target < size; target += 1) {
+          const path = shortestPath(graph, source, target, { direction })
+          expect(path && path.length - 1).toBe(steps.get(target) ?? null)
+          if (path === null) continue
+          expect([path[0], path.at(-1)]).toEqual([source, target])
+          for (let i = 1; i < path.length; i += 1)
+            expect(next(path[i - 1])).toContain(path[i])
+        }
+      }
+    }
+  })
+})
