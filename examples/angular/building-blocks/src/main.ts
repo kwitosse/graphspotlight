@@ -31,6 +31,7 @@ import {
   GraphGridComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
+  GraphNotesComponent,
   GraphPanelComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
@@ -40,6 +41,7 @@ import {
   GraphTableComponent,
   GraphTimelineComponent,
   injectGraphEngine,
+  createGraphAnnotations,
   type GraphAnalysisChange,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
@@ -85,6 +87,28 @@ const services: RawGraph = {
     { id: 'payments-data', source: 'payments', target: 'payments-db' }
   ]
 }
+
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
 
 /** How the services were, before Mail went and the payments got their data. */
 const earlier: RawGraph = {
@@ -309,6 +333,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   imports: [
     CenterButton,
     GraphAnalysisComponent,
+    GraphNotesComponent,
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
@@ -647,6 +672,30 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     <output aria-label="Path">{{ path() }}</output>
     <output aria-label="Current step">{{ step() }}</output>
 
+    <h2>Keep notes</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="services" ariaLabel="Services with notes">
+        <graphspotlight-notes
+          #notes
+          [notes]="registry"
+          [types]="noteTypes"
+          author="Ana"
+          [defaultOpen]="true"
+          defaultSort="type"
+          [openGroups]="true"
+          [formatTime]="yearOf"
+          [labels]="{ title: 'Team notes' }"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="notes.goTo('slow')">
+      Go to the first note
+    </button>
+    <button type="button" (click)="notes.add({ type: 'node', id: 'web' })">
+      Write about the shop
+    </button>
+    <output aria-label="Notes">{{ noted() }}</output>
+
     <h2>Ask about the graph</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="team" ariaLabel="Teams with questions">
@@ -766,6 +815,14 @@ class Example {
     `${nodeCount} services with ${edgeCount} calls`
 
   readonly connectNodes = connectNodes
+
+  readonly registry = registry
+  readonly noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
+  readonly yearOf = (time: number) => String(new Date(time).getUTCFullYear())
+  readonly noted = signal(2)
+  readonly stopCounting = registry.subscribe(({ annotations }) =>
+    this.noted.set(annotations.length)
+  )
 
   readonly earlier = earlier
   readonly countChanges = countChanges

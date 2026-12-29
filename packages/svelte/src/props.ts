@@ -40,6 +40,7 @@ import type {
   GraphChangesOptions,
   GraphChangesVersion,
   GraphPathFinderChange,
+  GraphNotesOptions,
   GraphPathFinderOptions,
   GraphPopoverOptions,
   GraphRowPath,
@@ -83,6 +84,7 @@ import type {
 } from '@graphspotlight/layouts'
 import type {
   AutomaticLabelOptions,
+  GraphAnnotationAnchor,
   CanvasVisualsOptions,
   GraphImageExport,
   GraphImageExportOptions,
@@ -714,6 +716,35 @@ export interface GraphPathFinderExports {
     readonly moreIds?: readonly GraphId[]
   }): void
   close(): void
+}
+
+/** @experimental */
+export interface GraphNotesProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphNotesOptions, keyof GraphItemControlOptions | 'onError'> {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+}
+
+/**
+ * What `bind:this` on a `GraphNotes` gives.
+ *
+ * @experimental
+ */
+export interface GraphNotesExports {
+  /** Selects a note and moves the camera to its place. */
+  goTo(id: string): void
+  /**
+   * Opens the form for a new note. Without an anchor, the note goes to the
+   * selected node or edge.
+   */
+  add(anchor?: GraphAnnotationAnchor): void
 }
 
 /** @experimental */

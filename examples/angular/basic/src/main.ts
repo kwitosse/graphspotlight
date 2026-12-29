@@ -17,7 +17,9 @@ import {
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
 import {
+  createGraphAnnotations,
   GraphAnalysisComponent,
+  GraphNotesComponent,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
@@ -647,6 +649,22 @@ class Example {
     analysis.setInput('openGroups', true)
     analysis.setInput('labels', { group: 'Ask about services' })
 
+    // An empty registry: people can add the first note.
+    const pinned = outlet.createComponent(GraphNotesComponent)
+    pinned.setInput('engine', engine)
+    pinned.setInput('position', 'bottom-left')
+    pinned.setInput('notes', createGraphAnnotations())
+    pinned.setInput('types', [{ id: 'risk', name: 'Risk' }])
+    pinned.setInput('author', 'Ana')
+    pinned.setInput('readOnly', false)
+    pinned.setInput('defaultOpen', false)
+    pinned.setInput('defaultState', 'open')
+    pinned.setInput('defaultSort', 'newest')
+    pinned.setInput('openGroups', true)
+    pinned.setInput('formatTime', String)
+    pinned.setInput('labels', { title: 'Service notes' })
+
+    const { instance: noted } = pinned
     const { instance: asked } = analysis
     const { instance: way } = finder
     const { instance: rows } = table
@@ -735,6 +753,7 @@ class Example {
           callers.engine() === engine &&
           compared.engine() === engine &&
           asked.engine() === engine &&
+          noted.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -805,7 +824,12 @@ class Example {
         asked.openGroups() &&
           asked.defaultQuestion() === null &&
           asked.getQuestion() === null &&
-          `${asked.labels()?.group} at ${asked.position()}, ${asked.questions().length} question, zoom ${asked.zoom()}`
+          `${asked.labels()?.group} at ${asked.position()}, ${asked.questions().length} question, zoom ${asked.zoom()}`,
+        !noted.readOnly() &&
+          !noted.defaultOpen() &&
+          noted.openGroups() &&
+          noted.formatTime()?.(5) === '5' &&
+          `${noted.labels()?.title} at ${noted.position()}, ${noted.notes().capture().annotations.length} of ${noted.types()?.length} type by ${noted.author()}, ${noted.defaultState()} and ${noted.defaultSort()} first`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -861,6 +885,7 @@ class Example {
       () => new GraphChangesComponent(),
       () => new GraphTableComponent(),
       () => new GraphAnalysisComponent(),
+      () => new GraphNotesComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
     ])
@@ -918,6 +943,8 @@ class Example {
       'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
       'ɵcmp' in GraphAnalysisComponent && GraphAnalysisComponent.ɵcmp,
       'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
+      'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,
+      'ɵfac' in GraphNotesComponent && GraphNotesComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,
