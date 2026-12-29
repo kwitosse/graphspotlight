@@ -111,3 +111,40 @@ test('a smaller graph moves as a picture only where painting is slow', async ({
   expect(await page.evaluate(() => window.moving.paintsAt(40))).toBeLessThan(12)
   await page.close()
 })
+
+for (const [action, zoom, tolerance] of [
+  ['a pan', 1, 1],
+  // The gap to the node grows with the picture.
+  ['a zoom', 1.2, 8]
+] as const)
+  test(`reports the names of the picture where they are after ${action}`, async ({
+    browser
+  }) => {
+    const [page, still] = await Promise.all([
+      open(browser, 0, 1),
+      open(browser, 60, zoom)
+    ])
+    const expected = await still.evaluate(() => window.moving.names(10_000))
+    const moving = await page.evaluate(async (zoom) => {
+      for (let step = 1; step <= 6; step++) {
+        window.moving.move(step * 10, 1 + ((zoom - 1) * step) / 6)
+        await new Promise(requestAnimationFrame)
+      }
+      return window.moving.names(10_000)
+    }, zoom)
+    const pairs = moving.flatMap(({ text, bounds }) => {
+      const same = expected.find((name) => name.text === text)
+      return same ? [[bounds, same.bounds] as const] : []
+    })
+    // Which names win a place can differ at the border of the page.
+    expect(pairs.length).toBeGreaterThan(expected.length * 0.6)
+    for (const [a, b] of pairs) {
+      expect(Math.abs((a.left + a.right - b.left - b.right) / 2)).toBeLessThan(
+        tolerance
+      )
+      expect(Math.abs((a.top + a.bottom - b.top - b.bottom) / 2)).toBeLessThan(
+        tolerance
+      )
+    }
+    await Promise.all([page.close(), still.close()])
+  })

@@ -704,12 +704,12 @@ export class SlimCanvasGraphRenderer<
             viewport
           })) as typeof snapshot
         if (part) part.snapshot = wide
-        this.paintSnapshot(target, wide, {
+        return this.paintSnapshot(target, wide, {
           ratio: pixels,
           metrics,
           moveEdges: true,
           part
-        })
+        }).labels
       }
       const isSame = (before: RenderSnapshot, after: RenderSnapshot) =>
         largeGraphTools()!.drawsTheSame(
@@ -1593,8 +1593,13 @@ export class SlimCanvasGraphRenderer<
 
   getItemLabels(item: GraphItemRef): readonly GraphItemLabel[] {
     const paint = this.lastNativePaint
-    return paint && paint.snapshot === this.lastSnapshot
-      ? itemLabels(item, paint.labels, paint.snapshot.viewport)
+    const { lastSnapshot } = this
+    if (!paint || !lastSnapshot) return []
+    if (paint.snapshot === lastSnapshot)
+      return itemLabels(item, paint.labels, lastSnapshot.viewport)
+    const moved = this.viewportRaster?.labelsOf(lastSnapshot)
+    return moved
+      ? itemLabels(item, moved.labels, lastSnapshot.viewport, moved)
       : []
   }
 

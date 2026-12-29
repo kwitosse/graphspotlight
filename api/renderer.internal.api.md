@@ -377,7 +377,11 @@ function isOutside(label: Pick<RenderLabel, 'layoutCenter' | 'outward' | 'ownerT
 function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;
 
 // itemLabels @hidden
-function itemLabels(item: GraphItemRef, labels: readonly PositionedRenderLabel[], { width, height }: ViewportSize): readonly GraphItemLabel[];
+function itemLabels(item: GraphItemRef, labels: readonly PositionedRenderLabel[], { width, height }: ViewportSize, { x, y, scale }?: {
+    scale: number;
+    x: number;
+    y: number;
+}): readonly GraphItemLabel[];
 
 // largeGraphTools
 function largeGraphTools(): LargeGraphTools | undefined;

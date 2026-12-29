@@ -9,6 +9,7 @@ import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 const host = document.querySelector<HTMLElement>('#graph')!
 const COLUMNS = 100
 let engine: GraphEngine
+let renderer: CanvasGraphRenderer
 let paints = 0
 
 async function open(x: number, zoom: number, count = 10_000): Promise<void> {
@@ -38,7 +39,7 @@ async function open(x: number, zoom: number, count = 10_000): Promise<void> {
   }
   engine = createGraphEngine({
     graph: { nodes, edges },
-    renderer: new CanvasGraphRenderer(),
+    renderer: (renderer = new CanvasGraphRenderer()),
     viewport: {
       width: host.clientWidth,
       height: host.clientHeight,
@@ -68,7 +69,12 @@ const api = {
     delete (performance as { now?: unknown }).now
     return paints - before
   },
-  paints: () => paints
+  paints: () => paints,
+  /** The drawn names of the nodes n0 to n<count>, in the pixels of the page. */
+  names: (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      renderer.getItemLabels({ type: 'node', id: `n${index}` })
+    ).flat()
 }
 declare global {
   interface Window {
