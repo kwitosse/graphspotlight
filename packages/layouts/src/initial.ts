@@ -31,6 +31,7 @@ import { alignWithPrevious } from './previous-positions.js'
 import { runInSlices } from './slices.js'
 import { evenOut } from './even-out.js'
 import { fanLeaves } from './fan-leaves.js'
+import { uncross } from './uncross.js'
 import { fitShapeToView } from './view-shape.js'
 import {
   createForceLayout,
@@ -713,6 +714,7 @@ function* evenOutParts(
       y: averageOf(part.map((node) => y[node]!))
     })
     const middle = middleOf()
+    yield* uncross(part, neighbors, x, y)
     yield* evenOut(part, neighbors, radii, sizes, x, y)
     const moved = middleOf()
     for (const node of part) {

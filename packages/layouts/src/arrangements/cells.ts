@@ -21,7 +21,12 @@ export interface CellPlaces {
 
 /** What the search accepts to avoid something, in cells of extra edge length. */
 const BEND_COST = 1
-const CROSSING_COST = 3
+const CROSSING_COST = 8
+/**
+ * Lines that touch or lie on each other come apart later, and about half of
+ * them cross then. This is how much of a crossing they count.
+ */
+const TOUCHING = 0.5
 const BLOCKED_COST = 2
 /** How far around the best place of a box the search looks, in cells. */
 const REACH = 2
@@ -234,11 +239,22 @@ export function* placeInCells(
       const dy = middleY[d]! - ay
       const sideC = bx * cy - by * cx
       const sideD = bx * dy - by * dx
-      if (sideC * sideD >= 0) continue
+      if (sideC * sideD > 0) continue
+      if (sideC === 0 && sideD === 0) {
+        // Both links lie on one line. They only touch where they share a part.
+        const from = cx * bx + cy * by
+        const to = dx * bx + dy * by
+        if (Math.max(from, to) > 0 && Math.min(from, to) < bx * bx + by * by)
+          sum += TOUCHING * counts[other]!
+        continue
+      }
       const ex = dx - cx
       const ey = dy - cy
       const sideA = ey * cx - ex * cy
-      if (sideA * (sideA + ex * by - ey * bx) < 0) sum += counts[other]!
+      const sides = sideA * (sideA + ex * by - ey * bx)
+      if (sides > 0) continue
+      const touches = sides === 0 || sideC === 0 || sideD === 0
+      sum += (touches ? TOUCHING : 1) * counts[other]!
     }
     return sum
   }
