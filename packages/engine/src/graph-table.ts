@@ -823,6 +823,8 @@ export function attachGraphTable<NodeData, EdgeData>(
 
   /** Puts the rows in sight into the page, and the one with the Tab stop. */
   function draw(): void {
+    // A table can still be scrolled after its graph is gone.
+    if (!active) return
     const seen = grid.clientHeight || 20 * height
     const first = Math.floor(grid.scrollTop / height) - SPARE_ROWS
     const last = first + Math.ceil(seen / height) + 2 * SPARE_ROWS

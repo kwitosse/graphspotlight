@@ -4,6 +4,7 @@
  */
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { connectNodes } from '@graphspotlight/analytics'
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
   createAutoLayout,
@@ -82,6 +83,9 @@ const facets = [
   }
 ]
 
+// Firefox and WebKit capture only pointers of a real device.
+Element.prototype.setPointerCapture = () => {}
+
 window.explore = async (seed) => {
   const random = createRandom(seed)
   const { int, chance, pick } = random
@@ -128,7 +132,8 @@ window.explore = async (seed) => {
               : undefined
         },
         h(GraphFilter as never, { facets, others, defaultOpen: true }),
-        path && h(GraphPathFinder, { defaultOpen: true }),
+        path &&
+          h(GraphPathFinder, { defaultOpen: true, connect: connectNodes }),
         h(GraphSearch),
         grid && h(GraphGrid),
         h(GraphHiddenNote),

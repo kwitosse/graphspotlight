@@ -118,6 +118,26 @@ describe('attachGraphTable', () => {
   })
   afterEach(() => engine.destroy())
 
+  it('can be scrolled after its graph is gone', () => {
+    attach()
+    const grid = document.querySelector<HTMLElement>('[role="grid"]')!
+    let scrollTop = 100_000
+    Object.defineProperty(grid, 'scrollTop', { get: () => scrollTop })
+    grid.dispatchEvent(new Event('scroll'))
+    engine.destroy()
+    // The rows at the start have to be made again.
+    scrollTop = 0
+    const errors: unknown[] = []
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault()
+      errors.push(event.error)
+    }
+    addEventListener('error', onError)
+    grid.dispatchEvent(new Event('scroll'))
+    removeEventListener('error', onError)
+    expect(errors).toEqual([])
+  })
+
   it('takes the columns from the data', () => {
     attach()
     // `name` says the same as the label, and an object has no text.
