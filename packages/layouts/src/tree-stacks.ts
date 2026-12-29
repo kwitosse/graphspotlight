@@ -44,26 +44,34 @@ export function stackLeaves(
   return { width, columns }
 }
 
-/** Calls `place` with the cross and primary center of every stacked node. */
+/**
+ * Calls `place` with the cross and primary center of every stacked node. Nodes
+ * with a name below them stand in line, and the name has room above the next one.
+ */
 export function placeStack(
   stack: LeafStack,
   start: number,
   firstCenter: number,
   options: Pick<LeafStackOptions, 'crossSpan' | 'gap'> & {
     readonly primarySpan: (key: string) => number
+    /** The room that the name below a node needs, or undefined without one. */
+    readonly nameSpan: (key: string) => number | undefined
     readonly place: (key: string, cross: number, primary: number) => void
   }
 ): void {
   for (const { line, keys } of stack.columns) {
     let primary = firstCenter - options.primarySpan(keys[0]) / 2
+    const widest = Math.max(...keys.map(options.crossSpan))
     for (const key of keys) {
       const height = options.primarySpan(key)
+      const name = options.nameSpan(key)
+      const width = name === undefined ? options.crossSpan(key) : widest
       options.place(
         key,
-        start + line + STACK_INDENT + options.crossSpan(key) / 2,
+        start + line + STACK_INDENT + width / 2,
         primary + height / 2
       )
-      primary = span(primary + height + options.gap)
+      primary = span(primary + height + Math.max(options.gap, name ?? 0))
     }
   }
 }

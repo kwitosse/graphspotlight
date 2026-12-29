@@ -38,6 +38,8 @@ export const company = {
 }
 
 export const arrangements = {
+  // Stacks the leaves only if the tree would get very wide.
+  auto: () => createTreeLayout(),
   row: () => createTreeLayout({ leafPlacement: 'row' }),
   stacked: () => createTreeLayout({ leafPlacement: 'stacked' }),
   columns: () =>
