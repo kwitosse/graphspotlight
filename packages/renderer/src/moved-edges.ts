@@ -37,7 +37,9 @@ export function drawMovedEdges(
   /** The painted CSS-pixel width of an authored stroke. */
   strokeWidthOf: (width: number) => number,
   /** Only edges that can show here are drawn. */
-  area: RepaintArea | null
+  area: RepaintArea | null,
+  /** Which edges to draw, counted from below. Not together with `area`. */
+  isDue?: (index: number) => boolean
 ): void {
   const { width, height } = snapshot.viewport
   const { scene, scale, reshaped } = moved
@@ -149,6 +151,11 @@ export function drawMovedEdges(
     for (const place of placesNear(moved, area, near))
       if (!last.has(place)) visit(place)
     edges.raised.forEach(visit)
+  } else if (isDue) {
+    let index = 0
+    eachInOrder(edges, (edge, place) => {
+      if (isDue(index++)) draw(edge, place)
+    })
   } else eachInOrder(edges, draw)
   painter.move(null)
 }

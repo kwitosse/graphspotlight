@@ -22,21 +22,23 @@ async function open(browser: Browser, x: number, zoom: number): Promise<Page> {
 }
 
 /** Moves in small steps, one per frame, and stays there. */
-const drag = (page: Page, from: number, to: number, zoom = 1) =>
+const drag = (page: Page, from: number, to: number, zoom = 1, steps = 20) =>
   page.evaluate(
-    async ([from, to, zoom]) => {
+    async ([from, to, zoom, steps]) => {
       const before = window.moving.paints()
-      for (let step = 1; step <= 20; step++) {
-        window.moving.move(from + ((to - from) * step) / 20, zoom)
+      for (let step = 1; step <= steps; step++) {
+        window.moving.move(from + ((to - from) * step) / steps, zoom)
         await new Promise(requestAnimationFrame)
       }
       return window.moving.paints() - before
     },
-    [from, to, zoom] as const
+    [from, to, zoom, steps] as const
   )
 
-const picture = async (page: Page) =>
-  `data:image/png;base64,${(await page.screenshot()).toString('base64')}`
+const picture = async (page: Page, width = 640) => {
+  const clip = { x: 0, y: 0, width, height: 480 }
+  return `data:image/png;base64,${(await page.screenshot({ clip })).toString('base64')}`
+}
 
 const difference = async (page: Page, a: string, b: string) =>
   page.evaluate(([a, b]) => window.visual.compare(a, b), [a, b] as const)
@@ -59,6 +61,22 @@ test('a graph with 10,000 names moves as one picture without gaps', async ({
   expect(await difference(page, await picture(page), expected)).toBeLessThan(
     0.002
   )
+  await Promise.all([page.close(), still.close()])
+})
+
+test('a picture painted in parts shows the same as one painted at once', async ({
+  browser
+}) => {
+  const [page, still] = await Promise.all([
+    open(browser, 0, 1),
+    open(browser, 700, 1)
+  ])
+  await drag(page, 0, 700, 1, 70)
+  // At the border, only a page at rest shows the names that fit inside.
+  const moving = await picture(page, 560)
+  expect(
+    await difference(page, moving, await picture(still, 560))
+  ).toBeLessThan(0.01)
   await Promise.all([page.close(), still.close()])
 })
 

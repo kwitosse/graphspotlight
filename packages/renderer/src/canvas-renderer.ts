@@ -138,6 +138,19 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 
+/** A name takes about as long to draw as this many nodes or edges. */
+const LABEL_WORK = 2
+type LabelLayouts = ReturnType<typeof resolveRenderLabelLayouts>
+const NO_LABELS: LabelLayouts = { labels: [], placementReport: null }
+
+/** One of several steps that paint a picture, as shares of its work. */
+interface PaintPart {
+  from: number
+  to: number
+  /** Resolved by the first part that needs them. */
+  labels: LabelLayouts | null
+}
+
 const NO_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
 const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
 
@@ -668,12 +681,20 @@ export class SlimCanvasGraphRenderer<
               drawn.snapshot,
               snapshot,
               ratio,
-              (target, viewport) =>
-                this.paintSnapshot(
-                  target,
-                  freezeRenderSnapshot({ ...snapshot, viewport }),
-                  { ratio, metrics, moveEdges: true }
-                ),
+              (viewport) => {
+                const wide = freezeRenderSnapshot({ ...snapshot, viewport })
+                const part: PaintPart = { from: 0, to: 1, labels: null }
+                return (target, from, to) => {
+                  part.from = from
+                  part.to = to
+                  this.paintSnapshot(target, wide, {
+                    ratio,
+                    metrics,
+                    moveEdges: true,
+                    part
+                  })
+                }
+              },
               repaint,
               drawn.wantsMargin
             )
@@ -830,6 +851,8 @@ export class SlimCanvasGraphRenderer<
       live?: boolean
       /** Whether the edges of an earlier camera are good enough. */
       moveEdges?: boolean
+      /** Paints only this part, on top of the parts before. */
+      part?: PaintPart
       frame?: GraphRenderFrame
       styleSample?: StylePaintSample | null
       /** What the canvas shows, if all of it can stay that does not change. */
@@ -890,6 +913,16 @@ export class SlimCanvasGraphRenderer<
         geometries,
         scene?.labelContext
       )
+
+    const { part } = options
+    const edgeCount = snapshot.edges.length
+    const itemCount = edgeCount + snapshot.nodes.length
+    const work = itemCount + LABEL_WORK * snapshot.labels.length
+    /** Whether something with so much work below it belongs to this part. */
+    const isDue = (before: number) =>
+      !part ||
+      ((part.from === 0 || before >= part.from * work) &&
+        (part.to === 1 || before < part.to * work))
 
     const earlyVisuals = moved && this.visuals.prepare(snapshot, NO_GEOMETRIES)
     const page = context
@@ -1020,10 +1053,12 @@ export class SlimCanvasGraphRenderer<
           moved,
           arrows,
           strokeWidthOf,
-          area
+          area,
+          part && isDue
         )
       else
         native.edges.forEach((edge, index) => {
+          if (!isDue(index)) return
           if (
             scene === null ||
             inViewport(
@@ -1059,6 +1094,7 @@ export class SlimCanvasGraphRenderer<
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
       const project = createScreenProjector(snapshot.viewport)
       native.nodes.forEach((node, index) => {
+        if (!isDue(edgeCount + index)) return
         if (
           scene !== null &&
           !inViewport(scene.nodeBounds[index], width, height)
@@ -1085,14 +1121,21 @@ export class SlimCanvasGraphRenderer<
       painter.end()
 
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
-      const resolved = earlyLabels ?? layoutLabels(native, geometries, scene)
+      const resolved =
+        earlyLabels ??
+        part?.labels ??
+        (part && part.to * work <= itemCount
+          ? NO_LABELS
+          : layoutLabels(native, geometries, scene))
+      if (part && resolved !== NO_LABELS) part.labels = resolved
       report = resolved.placementReport
       paintedLabels = resolved.labels
       const behind = this.layers.labelBackground(snapshot, options.layerIds)
       drawLabels(
         context,
         resolved.labels.filter(
-          (label) =>
+          (label, index) =>
+            isDue(itemCount + LABEL_WORK * index) &&
             labelInViewport(label, width, height) &&
             (!area || area.touchesLabel(label))
         ),
