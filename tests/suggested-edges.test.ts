@@ -54,6 +54,7 @@ describe('suggestEdges', () => {
     expect(best.score).toBeCloseTo(2 / Math.log(3) + 1 / Math.log(2))
     expect(names(result)).toEqual(['ann-bob', 'cem-eva', 'dee-eva'])
     expect(result.status).toBe('complete')
+    expect(result.edgeVisits).toBeGreaterThan(friends.length)
     expect(result.graphVersion).toBe(graph.version)
     expect(graph.edges).toHaveLength(friends.length)
   })
@@ -104,6 +105,11 @@ describe('suggestEdges', () => {
     expect(
       suggestEdges(numbers, { nodeId: '2' }).suggestions[0]!.nodeIds
     ).toEqual([2, 1])
+  })
+
+  it('can ask for more shared neighbors', () => {
+    const options: SuggestEdgesOptions = { minShared: 3 }
+    expect(names(suggestEdges(snapshot(friends), options))).toEqual(['ann-bob'])
   })
 
   it('asks whether two nodes can be connected', () => {
@@ -198,8 +204,12 @@ describe('createSuggestedEdgeLayer', () => {
   }
 
   it('draws a dashed arc with a question mark, the same at every zoom', () => {
-    const { engine, layer, shapes, bounds } = setup({ suggestions: [pair] })
-    expect(layer.id).toBe('suggested-edges')
+    const options: SuggestedEdgeLayerOptions = {
+      id: 'gaps',
+      suggestions: [pair]
+    }
+    const { engine, layer, shapes, bounds } = setup(options)
+    expect(layer.id).toBe('gaps')
     const [line, , mark] = shapes()
     expect(line).toMatchObject({
       type: 'path',
