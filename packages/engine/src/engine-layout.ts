@@ -15,6 +15,7 @@ import { getSourceNodeSize } from '@graphspotlight/core'
 import {
   hasRoomFor,
   reportLayoutFit,
+  resolveLayoutFit,
   validateFitOptions,
   visibleSize
 } from './engine-camera.js'
@@ -49,7 +50,9 @@ import { createPartLayout } from './part-layout.js'
 import { holdPins, pinnedPlaces } from './pins.js'
 import { loadRerouting } from './reroute-edges.js'
 import { invalidateRegion } from './engine-position-work.js'
+import { createRenderSnapshot } from './engine-render-snapshot.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
+import { MANY_NODES, nextTask } from './next-task.js'
 import type { GraphViewIdentity, GraphViewState } from './view.js'
 import type { GraphEngineLifecycleEvent } from './lifecycle.js'
 
@@ -453,6 +456,20 @@ export async function executeLayout<NodeData, EdgeData>(
     layoutPromise = Promise.resolve(
       layout.runInSlices?.(snapshot, context) ?? layout.run(snapshot, context)
     )
+    const fit = options.fitToView
+    if (
+      snapshot.nodes.length > MANY_NODES &&
+      fit &&
+      resolveLayoutFit(fit, 0).extent === 'rendered'
+    )
+      layoutPromise = layoutPromise.then(async (result) => {
+        // The camera needs the picture before the nodes move. Both in one go
+        // would block the page for longer.
+        if (!run.terminal && runtime.engine.viewSnapshot() === snapshot)
+          createRenderSnapshot(runtime)
+        await nextTask()
+        return result
+      })
     // A first move right after the layout needs this code at once.
     if (holds || runtime.rerouteOnDrag)
       layoutPromise = Promise.all([

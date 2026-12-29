@@ -2503,7 +2503,7 @@ interface SuggestedEdgeLayerOptions {
 
 // TidyWhenIdleOptions
 interface TidyWhenIdleOptions<NodeData = unknown, EdgeData = unknown> {
-    readonly layout: TidyLayout<NodeData, EdgeData>;
+    readonly layout: TidyLayout<NodeData, EdgeData> | TidyPartsLayout<NodeData, EdgeData>;
     readonly idleMs?: number;
     readonly animate?: GraphAnimationOptions | boolean;
     readonly onError?: (error: unknown) => void;
