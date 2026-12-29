@@ -19,7 +19,7 @@ from ._convert import GraphInput, read_graph
 from ._html import page
 from ._positions import Positions, to_canvas
 
-_STATIC = Path(__file__).parent / "static"
+STATIC = Path(__file__).parent / "static"
 _THEMES = ("auto", "light", "dark")
 _PALETTES = ("default", "ember", "fjord", "graphite", "meadow", "orchid")
 _NODE_SHAPES = (
@@ -96,8 +96,9 @@ class Graph(anywidget.AnyWidget):
         scrolling. Ctrl or Command with the wheel always zooms.
     """
 
-    _esm = _STATIC / "widget.js"
-    _css = _STATIC / "style.css"
+    _kind = "widget"
+    _esm = STATIC / "widget" / "view.js"
+    _css = STATIC / "widget" / "view.css"
 
     _graph = traitlets.Dict().tag(sync=True)
     _options = traitlets.Dict().tag(sync=True)
@@ -107,6 +108,12 @@ class Graph(anywidget.AnyWidget):
     _notes = traitlets.List().tag(sync=True)
 
     notes = traitlets.List(help="The notes on the graph, in both directions.")
+    # The files that ``save_image`` can write.
+    _formats: tuple[str, ...] = ("png", "svg", "pdf")
+
+    # Options that only another kind of view has.
+    _own: Mapping[str, Any] = {}
+
     selected_nodes = traitlets.List(help="The selected nodes, in both directions.")
     selected_edges = traitlets.List(help="The selected edges, in both directions.")
 
@@ -188,6 +195,7 @@ class Graph(anywidget.AnyWidget):
             "highlight_neighbors": highlight_neighbors,
             "scroll_zoom": scroll_zoom,
             "toolbar": toolbar,
+            **self._own,
         }
         self._node_keys = _Keys("n")
         self._edge_keys = _Keys("e")
@@ -257,10 +265,11 @@ class Graph(anywidget.AnyWidget):
         With ``path``, also write it to that file. The page contains the labels and
         tooltips of the graph, and what the filters and the table show. Selections there do not reach Python.
         """
+        script, style = self._files()
         content = page(
             title=self._options["title"] or "Graph",
-            script=self._esm_text(),
-            style=(_STATIC / "style.css").read_text(encoding="utf-8"),
+            script=script,
+            style=style,
             state={
                 "_graph": self._graph,
                 "_options": self._options,
@@ -281,8 +290,13 @@ class Graph(anywidget.AnyWidget):
         """
         target = Path(path)
         kind = target.suffix.lower().lstrip(".")
-        if kind not in ("png", "svg", "pdf"):
-            raise ValueError(f"The name must end with .png, .svg or .pdf, not {target.name!r}.")
+        if not self._formats:
+            raise NotImplementedError(
+                f"{type(self).__name__} cannot save pictures. Use to_html to share the view."
+            )
+        if kind not in self._formats:
+            endings = " or ".join(f".{name}" for name in self._formats)
+            raise ValueError(f"The name must end with {endings}, not {target.name!r}.")
         if not target.parent.is_dir():
             raise FileNotFoundError(f"There is no folder {str(target.parent)!r}.")
         number = len(self._pictures)
@@ -300,9 +314,11 @@ class Graph(anywidget.AnyWidget):
             raise RuntimeError(f"{path.name} could not be saved: {content['error']}")
         path.write_bytes(base64.b64decode(content["data"].partition(",")[2]))
 
-    @staticmethod
-    def _esm_text() -> str:
-        return (_STATIC / "widget.js").read_text(encoding="utf-8")
+    def _files(self) -> tuple[str, str]:
+        folder = STATIC / self._kind
+        return tuple(  # type: ignore[return-value]
+            (folder / name).read_text(encoding="utf-8") for name in ("view.js", "view.css")
+        )
 
     def _find(self, nodes: Any) -> list[str]:
         shown = {node["id"] for node in self._graph["nodes"]}
@@ -417,6 +433,7 @@ class Graph(anywidget.AnyWidget):
                 directed=names["directed"],
             )
         rows, scales = self._rows(graph, settings, to_canvas(positions or {}), layout, looks)
+        extra = self._extend(graph, settings, rows)
         return rows, {
             "layout": layout.name,
             "direction": layout.options.get("direction", "TB"),
@@ -441,7 +458,14 @@ class Graph(anywidget.AnyWidget):
             "before": earlier and self._compare(graph, earlier, rows, settings["node_label"]),
             "hasSizes": settings["node_size"] is not None,
             **scales,
+            **extra,
         }
+
+    def _extend(
+        self, graph: GraphInput, settings: Mapping[str, Any], rows: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Another kind of view adds to ``rows`` here and returns more options."""
+        return {}
 
     def _rows(
         self,
@@ -492,7 +516,7 @@ class Graph(anywidget.AnyWidget):
         columns = Columns(node_values, edge_values)
         filters = columns.filters(settings["filters"])
         timeline = columns.timeline(settings["timeline"])
-        table = columns.table(settings["table"], {"nodes": headings, "edges": edge_names})
+        table = columns.table(settings["table"], headings)
         node_colors, node_scale = _style.colors(
             node_values, "node_color", settings["node_color"], limit
         )

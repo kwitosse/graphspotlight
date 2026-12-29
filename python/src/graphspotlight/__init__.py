@@ -3,7 +3,9 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from . import layouts, styles
+from ._map import GraphMap
 from ._positions import Positions
+from ._space import Graph3D
 from ._widget import Graph
 
 try:
@@ -11,4 +13,4 @@ try:
 except PackageNotFoundError:  # Imported from a checkout without an install.
     __version__ = "0.0.0"
 
-__all__ = ["Graph", "Positions", "__version__", "layouts", "styles"]
+__all__ = ["Graph", "Graph3D", "GraphMap", "Positions", "__version__", "layouts", "styles"]

@@ -24,10 +24,7 @@ import {
   selectionToInteractionRenderState,
   type SelectionState
 } from '@graphspotlight/interactions'
-import {
-  CanvasGraphRenderer,
-  createColorStyleScale
-} from '@graphspotlight/renderer'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { boxAttributes, createBoxText, measureBoxes } from './boxes'
 import { createToolbar } from './controls'
 import { attachExploring } from './explore'
@@ -48,16 +45,17 @@ import {
   createImages,
   createNodeLook
 } from './looks'
+import {
+  arrowSize,
+  createColorReader,
+  defined,
+  RADIUS,
+  readRadius,
+  readWidth
+} from './scales'
 import { exportPicture, getPng } from './pictures'
-import type {
-  ColorScale,
-  ColorValue,
-  EdgeData,
-  GraphData,
-  Model,
-  NodeData,
-  Options
-} from './model'
+import type { EdgeData, GraphData, Model, NodeData, Options } from './model'
+import { createShell } from './shell'
 import {
   detectMode,
   getColors,
@@ -75,23 +73,11 @@ const FIT: GraphEngineFitOptions = {
   maxZoom: 1.25,
   padding: PADDING
 }
-const RADIUS = { default: 14, min: 8, max: 30 }
-const EDGE_WIDTH = { min: 1, max: 7 }
 // What the controller for new nodes accepts in one step.
 const PLACED_TOGETHER = { nodes: 2000, edges: 6000, added: 256 }
 
 function render({ model, el }: { model: Model; el: HTMLElement }) {
   const { ownerDocument: document } = el
-  const root = document.createElement('div')
-  root.className = 'graphspotlight'
-  const stage = document.createElement('div')
-  stage.className = 'graphspotlight-stage'
-  stage.setAttribute('role', 'region')
-  const message = document.createElement('div')
-  message.className = 'graphspotlight-message'
-  message.setAttribute('role', 'status')
-  const legend = document.createElement('div')
-  legend.className = 'graphspotlight-legend'
   const toolbar = createToolbar(document, {
     zoom(factor) {
       const { center, zoom } = engine.getViewport()
@@ -112,12 +98,10 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       updateHeight()
     }
   })
-  const table = document.createElement('div')
-  table.className = 'graphspotlight-table'
-  const timeline = document.createElement('div')
-  timeline.className = 'graphspotlight-timeline'
-  root.append(toolbar.element, stage, timeline, legend, table)
-  el.append(root)
+  const { root, stage, message, legend, timeline, table } = createShell(
+    el,
+    toolbar.element
+  )
 
   let graph = model.get('_graph')
   let options = model.get('_options')
@@ -401,19 +385,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     }
   }
 
-  const createRange = () =>
-    createColorStyleScale({
-      domain: [0, 1],
-      range: [...colors.range],
-      missing: colors.other
-    })
-  let range = createRange()
-  const color = (value: ColorValue | undefined, scale: ColorScale | null) => {
-    if (typeof value === 'string') return value
-    if (!scale) return undefined
-    if (typeof value !== 'number') return colors.other
-    return scale.kind === 'categories' ? colors.groups[value] : range.map(value)
-  }
+  let color = createColorReader(colors)
 
   function paint(color: string | undefined) {
     if (!boxes) return { fill: color }
@@ -430,7 +402,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     const mode = options.theme === 'auto' ? detectMode(el) : options.theme
     const { nodeColor, edgeColor, hasSizes, nodeStyle, edgeStyle } = options
     colors = getColors(options.palette, mode)
-    range = createRange()
+    color = createColorReader(colors)
     root.dataset.mode = mode
     updateHeight()
     const { style } = root
@@ -508,13 +480,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
               node: defined({
                 ...paint(fill),
                 shape: isPack ? 'circle' : data?.shape,
-                radius:
-                  circles?.get(key) ??
-                  (hasSizes
-                    ? radii.min +
-                      // The area grows with the value, because people compare areas.
-                      (radii.max - radii.min) * Math.sqrt(data?.size ?? 0)
-                    : radii.default)
+                radius: circles?.get(key) ?? readRadius(data, hasSizes, radii)
               }),
               ...(isPack && { label: { placement: 'inside' as const } })
             }
@@ -528,10 +494,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
             // The areas already show what is inside what.
             if (nesting && !options.layoutFields?.[0].includes('parentId'))
               return { edge: { opacity: 0 } }
-            const width =
-              typeof data?.size === 'number'
-                ? EDGE_WIDTH.min + (EDGE_WIDTH.max - EDGE_WIDTH.min) * data.size
-                : undefined
+            const width = readWidth(data)
             return {
               edge: defined({
                 stroke: color(data?.color, edgeColor),
@@ -540,7 +503,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
                 arrow: data?.layout?.partner
                   ? { end: false }
                   : width && !large
-                    ? { size: 5 + width * 1.8 }
+                    ? { size: arrowSize(width) }
                     : undefined
               })
             }
@@ -654,6 +617,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     }) as const
   engine.mount(stage)
   const detachGroups = structure.mount(engine, renderer)
+  // Above the layers of the engine.
   stage.append(message)
   const exploring = attachExploring(
     {
@@ -774,12 +738,6 @@ interface Message {
 
 const reducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
-
-function defined<T extends object>(value: T): T {
-  return Object.fromEntries(
-    Object.entries(value).filter(([, entry]) => entry !== undefined)
-  ) as T
-}
 
 function currentPositions(engine: {
   snapshot(): {

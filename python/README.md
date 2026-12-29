@@ -26,9 +26,10 @@ Graph(
   cards and small charts as nodes, groups that open and close, and color palettes.
 - **Made for exploring.** Search, filters, a table, the ways between two nodes, a time
   bar, notes, and a view of what changed since the last version.
+- **Maps and three dimensions.** `GraphMap` for places, `Graph3D` for heights and tiers.
 - **Offline and private.** The package contains everything the browser needs. It
-  loads nothing from the network, except pictures that you give as a web address, and
-  sends no usage data.
+  loads nothing from the network, except pictures and map tiles that you give as a web
+  address, and sends no usage data.
 - **Easy to share.** `view.to_html("graph.html")` writes one page that works without
   Python.
 
@@ -178,7 +179,39 @@ Graph(graph, notes=[{"text": "Still used?", "node": "Audit"}])
 
 `view.save_image("graph.svg")` saves the whole graph as `.png`, `.svg` or `.pdf`. The view
 has to be visible, because the browser draws the file. It appears shortly after the cell
-has finished.
+has finished. `Graph3D` saves `.png` only, and `GraphMap` cannot save pictures yet.
+
+## Maps
+
+```python
+from graphspotlight import GraphMap
+
+GraphMap(flights, airports, node_size="passengers", edge_width="flights")
+```
+
+Nodes need a latitude and a longitude. Columns called `latitude` or `lat`, and
+`longitude`, `lon` or `lng`, are found automatically. Colors, sizes, texts, `filters`,
+`table`, `timeline` and `analysis` work as above.
+
+- The map shows the land of the world and works offline. It has no streets or towns.
+- `tiles="https://…/{z}/{x}/{y}.png"` adds map pictures from a service of your choice.
+  Everyone who opens the view then loads them from there. Name the service with
+  `attribution`, and check that its terms allow your use.
+- `route` takes the way of an edge as a list of `(longitude, latitude)`.
+
+## Three dimensions
+
+```python
+from graphspotlight import Graph3D
+
+Graph3D(network, sensors, x="x", y="y", z="floor_height", unit="m")
+Graph3D(calls, services, layer="tier", layers=["Data", "Services", "Web"])
+Graph3D(graph, positions=nx.spring_layout(graph, dim=3))
+```
+
+Use it when depth means something, such as a height or a tier. Otherwise a flat graph is
+easier to read. Drag to turn the view, or choose a side in the toolbar. It has fewer
+options than `Graph`: labels, colors, search and selection.
 
 ## Layouts
 
@@ -265,4 +298,4 @@ pnpm python:check python3
 The last command opens the example notebook in a real JupyterLab.
 
 MIT licensed. The licenses of the included JavaScript libraries are in
-`graphspotlight/static/THIRD_PARTY_NOTICES.txt`.
+`THIRD_PARTY_NOTICES.txt` in each folder of `graphspotlight/static`.

@@ -10,10 +10,11 @@ const ICONS = {
 }
 
 export interface Actions {
+  /** Buttons without an action are left out. */
   zoom(factor: number): void
   fit(): void
-  arrange(): void
-  saveImage(): void
+  arrange?(): void
+  saveImage?(): void
   toggleTable(): void
 }
 
@@ -38,15 +39,17 @@ export function createToolbar(document: Document, actions: Actions) {
   const button = (
     icon: keyof typeof ICONS,
     title: string,
-    action: () => void
+    action: (() => void) | undefined
   ) => {
     const element = document.createElement('button')
     element.type = 'button'
     element.title = title
     element.setAttribute('aria-label', title)
     element.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`
-    element.addEventListener('click', action)
-    bar.append(element)
+    if (action) {
+      element.addEventListener('click', action)
+      bar.append(element)
+    }
     return element
   }
   button('zoomIn', 'Zoom in', () => actions.zoom(1.4))

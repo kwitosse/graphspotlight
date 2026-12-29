@@ -284,6 +284,7 @@ try {
   )
   const services = notebook.locator('.graphspotlight').nth(1)
   await services.scrollIntoViewIfNeeded()
+  await services.getByText('From', { exact: true }).waitFor()
   await services.getByRole('button', { name: /^Nodes/ }).click()
   await services
     .getByRole('row', { name: /Checkout/ })
@@ -294,6 +295,39 @@ try {
     'the row selected in the table'
   )
   await screenshot('3-table')
+
+  // The map and the view in space share the selection with Python, too.
+  await notebook
+    .getByRole('heading', { name: 'More layouts and looks' })
+    .click()
+  await runCells(6)
+  const world = notebook.locator('.graphspotlight').nth(4)
+  await world.waitFor()
+  await world.scrollIntoViewIfNeeded()
+  await world.getByRole('combobox', { name: 'Find a node' }).fill('Nairobi')
+  await page.keyboard.press('Enter')
+  await waitFor(
+    async () => (await evaluate('world.selected_nodes'))[0] === 'Nairobi',
+    'the place in Python'
+  )
+  await screenshot('6-map')
+  const space = notebook.locator('.graphspotlight').nth(5)
+  await space.waitFor()
+  await space.scrollIntoViewIfNeeded()
+  await space.getByRole('searchbox', { name: 'Find a node' }).fill('Database')
+  await page.keyboard.press('Enter')
+  await waitFor(
+    async () => (await evaluate('space.selected_nodes'))[0] === 'Database',
+    'the node in space in Python'
+  )
+  await kernel('space.save_image("space.png")')
+  await waitFor(async () => {
+    const file = await readFile(path.join(folder, 'space.png'), 'latin1')
+    return file.slice(0, 8).includes('PNG')
+  }, 'space.png')
+  await screenshot('7-space')
+  await services.scrollIntoViewIfNeeded()
+
   await page.evaluate(() => {
     document.body.dataset.jpThemeLight = 'false'
   })

@@ -271,7 +271,11 @@ function tableOptions({
       { id: 'name', label: 'Name', value: (node) => node.label ?? '' },
       ...read('nodes')
     ],
-    edgeColumns: read('edges'),
+    edgeColumns: [
+      { id: 'from', label: 'From', value: (_, from) => from.label ?? '' },
+      { id: 'to', label: 'To', value: (_, _from, to) => to.label ?? '' },
+      ...read('edges')
+    ],
     ...(table!.nodes.length === 0 && table!.edges.length > 0
       ? { defaultItems: 'edges' as const }
       : // The graph holds its nodes in another order than the data.

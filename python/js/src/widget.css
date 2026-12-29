@@ -201,3 +201,7 @@
 .graphspotlight-message:empty {
   display: none;
 }
+.graphspotlight-timeline:empty,
+.graphspotlight-table:empty {
+  display: none;
+}
