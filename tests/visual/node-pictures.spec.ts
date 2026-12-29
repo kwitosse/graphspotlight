@@ -117,3 +117,17 @@ test('Canvas takes over close up and with less detail, then hands back', async (
   expect(await difference(...(reduced as [Page, Page]))).toBeLessThan(LIMIT)
   await Promise.all(reduced.map((page) => page.close()))
 })
+
+test('nothing of them is used after the last one is gone', async ({
+  browser
+}) => {
+  const page = await open(browser, 'webgl', 1, 1)
+  const warnings: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('INVALID')) warnings.push(message.text())
+  })
+  await page.evaluate(() => window.pictures.withoutPictures())
+  await settle(page)
+  expect(warnings).toEqual([])
+  await page.close()
+})
