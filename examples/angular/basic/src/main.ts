@@ -10,10 +10,14 @@ import {
   ViewContainerRef
 } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion
+} from '@graphspotlight/analytics'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
 import {
+  GraphAnalysisComponent,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
@@ -599,6 +603,16 @@ class Example {
     table.setInput('fileName', 'services.csv')
     table.setInput('labels', { nodes: 'All services' })
 
+    const analysis = outlet.createComponent(GraphAnalysisComponent)
+    analysis.setInput('engine', engine)
+    analysis.setInput('position', 'bottom-right')
+    analysis.setInput('questions', [createConnectionsQuestion()])
+    analysis.setInput('defaultQuestion', null)
+    analysis.setInput('zoom', 1.4)
+    analysis.setInput('openGroups', true)
+    analysis.setInput('labels', { group: 'Ask about services' })
+
+    const { instance: asked } = analysis
     const { instance: way } = finder
     const { instance: rows } = table
     const { instance: past } = history
@@ -642,6 +656,10 @@ class Example {
     focus.focusChange.subscribe(({ nodeId }) =>
       this.explored.set(`Focus on ${nodeId ?? 'nothing'}`)
     )
+    asked.answerChange.subscribe(({ questionId }) =>
+      this.explored.set(`Answered ${questionId ?? 'nothing'}`)
+    )
+    asked.ask(null)
     // Closed again at once, because this page shows only that it is there.
     way.open({ sourceId: null, targetId: null, moreIds: [] })
     way.close()
@@ -663,6 +681,7 @@ class Example {
           text.engine() === engine &&
           paper.engine() === engine &&
           rows.engine() === engine &&
+          asked.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -714,7 +733,11 @@ class Example {
         rows.nodeColumns() &&
           rows.edgeColumns() === false &&
           !rows.openGroups() &&
-          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`
+          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`,
+        asked.openGroups() &&
+          asked.defaultQuestion() === null &&
+          asked.getQuestion() === null &&
+          `${asked.labels()?.group} at ${asked.position()}, ${asked.questions().length} question, zoom ${asked.zoom()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -766,6 +789,7 @@ class Example {
       () => new GraphHistoryComponent(),
       () => new GraphDescriptionComponent(),
       () => new GraphTableComponent(),
+      () => new GraphAnalysisComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
     ])
@@ -815,6 +839,8 @@ class Example {
       'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac,
       'ɵcmp' in GraphTableComponent && GraphTableComponent.ɵcmp,
       'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
+      'ɵcmp' in GraphAnalysisComponent && GraphAnalysisComponent.ɵcmp,
+      'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,

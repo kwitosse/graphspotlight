@@ -7,6 +7,7 @@
 export { default as Graph } from './Graph.svelte'
 export { default as GraphControls } from './GraphControls.svelte'
 export { default as GraphLegend } from './GraphLegend.svelte'
+export { default as GraphAnalysis } from './GraphAnalysis.svelte'
 export { default as GraphContextMenu } from './GraphContextMenu.svelte'
 export { default as GraphDescription } from './GraphDescription.svelte'
 export { default as GraphDetails } from './GraphDetails.svelte'
@@ -27,6 +28,8 @@ export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
+  GraphAnalysisExports,
+  GraphAnalysisProps,
   GraphContextMenuProps,
   GraphControlsProps,
   GraphDescriptionProps,
@@ -86,6 +89,9 @@ export type {
   GraphConnectNodes,
   GraphPathFinderChange,
   GraphPopoverSide,
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisQuestion,
   GraphStyleChoice,
   GraphStyleField,
   GraphSummary,

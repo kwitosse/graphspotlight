@@ -10,6 +10,58 @@ Entry point: @experimental
 // Graph @experimental
 const Graph: Component<GraphProps, GraphHandle>;
 
+// GraphAnalysis @experimental
+const GraphAnalysis: Component<GraphAnalysisProps, GraphAnalysisExports>;
+
+// GraphAnalysisAnswer
+interface GraphAnalysisAnswer {
+    readonly nodeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly edgeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly nodeGroups?: readonly {
+        readonly name: string;
+        readonly nodeIds: readonly GraphId[];
+    }[];
+    readonly meaning: string;
+    readonly certainty: 'estimated' | 'exact' | 'partial';
+    readonly sampled?: number;
+    readonly formatValue?: (value: number) => string;
+}
+
+// GraphAnalysisChange
+interface GraphAnalysisChange {
+    readonly questionId: string | null;
+    readonly answer: GraphAnalysisAnswer | null;
+}
+
+// GraphAnalysisExports @experimental
+interface GraphAnalysisExports {
+    ask(questionId: string | null): void;
+    getQuestion(): string | null;
+}
+
+// GraphAnalysisProps @experimental
+interface GraphAnalysisProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphAnalysisOptions<any, any>, 'onAnswerChange' | 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onanswerChange?: (change: GraphAnalysisChange) => void;
+}
+
+// GraphAnalysisQuestion
+interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly question: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: {
+        readonly signal: AbortSignal;
+    }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
+}
+
 // GraphCanvasClickEvent
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -203,7 +255,7 @@ interface GraphHistoryExports {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryProps @experimental
 interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {

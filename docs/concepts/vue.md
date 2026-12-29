@@ -346,6 +346,9 @@ script:
   without it. `:description` of `Graph` changes it.
 - `<GraphTable :view="view" />` shows nodes and edges in a table next to the graph. The
   view comes from the `ready` event.
+- `<GraphAnalysis :questions="questions" />` offers questions such as which nodes connect
+  the others, and shows the answer in the graph. `@answer-change` reports it. A template
+  ref gives `ask()` and `getQuestion()`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.

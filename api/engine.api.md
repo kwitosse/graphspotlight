@@ -170,6 +170,85 @@ const GRAPHORA_CLUSTER_ATTRIBUTE = "graphora:cluster";
 // GRAPHORA_COLLAPSE_ATTRIBUTE
 const GRAPHORA_COLLAPSE_ATTRIBUTE = "graphora:collapse";
 
+// GraphAnalysisAnswer
+interface GraphAnalysisAnswer {
+    readonly nodeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly edgeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly nodeGroups?: readonly {
+        readonly name: string;
+        readonly nodeIds: readonly GraphId[];
+    }[];
+    readonly meaning: string;
+    readonly certainty: 'estimated' | 'exact' | 'partial';
+    readonly sampled?: number;
+    readonly formatValue?: (value: number) => string;
+}
+
+// GraphAnalysisChange
+interface GraphAnalysisChange {
+    readonly questionId: string | null;
+    readonly answer: GraphAnalysisAnswer | null;
+}
+
+// GraphAnalysisHandle
+interface GraphAnalysisHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphAnalysisOptions<NodeData, EdgeData>): void;
+    ask(questionId: string | null): void;
+    getQuestion(): string | null;
+}
+
+// GraphAnalysisOptions
+interface GraphAnalysisOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {
+    readonly questions: readonly GraphAnalysisQuestion<NodeData, EdgeData>[];
+    readonly defaultQuestion?: string | null;
+    readonly zoom?: number;
+    readonly openGroups?: boolean;
+    readonly labels?: GraphAnalysisTexts;
+    readonly onAnswerChange?: (change: GraphAnalysisChange) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphAnalysisQuestion
+interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly question: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: {
+        readonly signal: AbortSignal;
+    }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
+}
+
+// GraphAnalysisTexts
+interface GraphAnalysisTexts {
+    readonly group?: string;
+    readonly choose?: string;
+    readonly working?: string;
+    readonly stop?: string;
+    readonly stopped?: string;
+    readonly failed?: string;
+    readonly scope?: (counted: number, total: number) => string;
+    readonly exact?: string;
+    readonly estimated?: (sampled?: number) => string;
+    readonly partial?: (sampled?: number) => string;
+    readonly outdated?: string;
+    readonly again?: string;
+    readonly equal?: string;
+    readonly top?: (count: number) => string;
+    readonly groups?: string;
+    readonly others?: string;
+    readonly noValue?: string;
+    readonly color?: string;
+    readonly from?: string;
+    readonly to?: string;
+}
+
 // GraphAnimationHandle
 interface GraphAnimationHandle {
     readonly finished: Promise<GraphAnimationResult>;
@@ -992,7 +1071,7 @@ interface GraphHistoryOptions extends GraphItemControlOptions {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -2537,6 +2616,9 @@ type ViewNodeProvenance = SourceViewNodeProvenance | {
 
 // attachDisabledItems
 function attachDisabledItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: DisabledItemsOptions<NodeData, EdgeData>): DisabledItems<NodeData, EdgeData>;
+
+// attachGraphAnalysis
+function attachGraphAnalysis<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphAnalysisOptions<NodeData, EdgeData>): GraphAnalysisHandle<NodeData, EdgeData>;
 
 // attachGraphContextMenu
 function attachGraphContextMenu<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphContextMenuOptions<NodeData, EdgeData>): GraphContextMenuHandle<NodeData, EdgeData>;

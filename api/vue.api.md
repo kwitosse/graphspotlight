@@ -381,6 +381,110 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     tooltip: GraphTooltipContent<any, any> | boolean;
 }, GraphSlots, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
+// GraphAnalysis @experimental
+const GraphAnalysis: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultQuestion: {
+        type: PropType<string | null>;
+    };
+    labels: {
+        type: PropType<GraphAnalysisTexts>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    questions: {
+        required: true;
+        type: PropType<AnalysisOptions["questions"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+    zoom: {
+        type: NumberConstructor;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    answerChange: (_change: GraphAnalysisChange) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultQuestion: {
+        type: PropType<string | null>;
+    };
+    labels: {
+        type: PropType<GraphAnalysisTexts>;
+    };
+    openGroups: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    questions: {
+        required: true;
+        type: PropType<AnalysisOptions["questions"]>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+    zoom: {
+        type: NumberConstructor;
+    };
+}>> & Readonly<{
+    onAnswerChange?: ((_change: GraphAnalysisChange) => any) | undefined;
+}>, {
+    openGroups: boolean;
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphAnalysisAnswer
+interface GraphAnalysisAnswer {
+    readonly nodeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly edgeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly nodeGroups?: readonly {
+        readonly name: string;
+        readonly nodeIds: readonly GraphId[];
+    }[];
+    readonly meaning: string;
+    readonly certainty: 'estimated' | 'exact' | 'partial';
+    readonly sampled?: number;
+    readonly formatValue?: (value: number) => string;
+}
+
+// GraphAnalysisChange
+interface GraphAnalysisChange {
+    readonly questionId: string | null;
+    readonly answer: GraphAnalysisAnswer | null;
+}
+
+// GraphAnalysisExpose @experimental
+interface GraphAnalysisExpose {
+    ask(questionId: string | null): void;
+    getQuestion(): string | null;
+}
+
+// GraphAnalysisQuestion
+interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly question: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: {
+        readonly signal: AbortSignal;
+    }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
+}
+
 // GraphCanvasClickEvent @experimental
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -932,7 +1036,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -2255,6 +2359,9 @@ function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
 ## Used by the exports, but not exported
 
 ```ts
+// AnalysisOptions
+type AnalysisOptions = GraphAnalysisOptions<any, any>;
+
 // FilterOptions
 type FilterOptions = GraphFilterOptions<any, any>;
 

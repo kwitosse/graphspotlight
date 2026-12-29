@@ -55,6 +55,14 @@ import { DeliveriesInGerman, SuppliersWithTable } from './recipes/graph-table'
 import tableSource from './recipes/graph-table?raw'
 import { mountOrchestra } from './recipes/engine-table'
 import engineTableSource from './recipes/engine-table?raw'
+import {
+  AskAboutCompany,
+  AskInGerman,
+  AskOnPhone
+} from './recipes/graph-analysis'
+import analysisSource from './recipes/graph-analysis?raw'
+import { mountWaterNetwork } from './recipes/engine-analysis'
+import engineAnalysisSource from './recipes/engine-analysis?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
@@ -431,6 +439,84 @@ export const TableWithoutReact = {
         </button>{' '}
         <output aria-label="Last change">{state}</output>
         <Source source={engineTableSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const Analysis = {
+  name: 'Ask questions about the graph',
+  render: () => (
+    <Chrome>
+      <h1>Ask questions about the graph</h1>
+      <p>
+        Choose a question. The graph shows the answer, and the list leads to the
+        first ten. Switch a team off in the filter, and the answer counts only
+        who is left. The people are invented.
+      </p>
+      <AskAboutCompany />
+      <h2>With a style picker and a table, in German</h2>
+      <p>
+        The answer is one more entry of the style picker and one more column of
+        the table. The warehouse is a closed group. A press on one of its people
+        opens it.
+      </p>
+      <AskInGerman />
+      <h2>On a narrow screen</h2>
+      <AskOnPhone />
+      <Source source={analysisSource} />
+    </Chrome>
+  )
+}
+
+export const AnalysisWithoutReact = {
+  name: 'Questions without React',
+  render: function AnalysisWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement>(null)
+    const network = useRef<ReturnType<typeof mountWaterNetwork>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountWaterNetwork(
+        surface.current!,
+        panel.current!,
+        setState
+      )
+      network.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Questions without React</h1>
+        <p>
+          Give the engine an empty element and your questions. One of them is
+          slow on purpose, so that you can stop it.
+        </p>
+        <div ref={panel} />
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Water network"
+          tabIndex={0}
+          style={{ position: 'relative', height: 360, margin: '12px 0' }}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            network.current?.ask('parts')
+            setState(`Asked ${network.current?.current()}`)
+          }}
+        >
+          Is it one network?
+        </button>{' '}
+        <button type="button" onClick={() => network.current?.ask(null)}>
+          Take the answer away
+        </button>{' '}
+        <button type="button" onClick={() => network.current?.translate()}>
+          Translate
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineAnalysisSource} />
       </Chrome>
     )
   }

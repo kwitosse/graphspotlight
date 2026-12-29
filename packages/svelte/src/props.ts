@@ -22,6 +22,8 @@ import type {
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
   GraphGridOptions,
+  GraphAnalysisChange,
+  GraphAnalysisOptions,
   GraphHiddenItems,
   GraphHiddenNoteOptions,
   GraphHistoryOptions,
@@ -751,5 +753,36 @@ export interface GraphLoadingProps extends GraphLoadingOptions {
   readonly class?: string
   /** Your own content instead of the sign and the text. */
   readonly children?: Snippet
+}
+
+/** @experimental */
+export interface GraphAnalysisProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphAnalysisOptions<any, any>,
+      keyof GraphItemControlOptions | 'onAnswerChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** Each new answer, also when the graph has changed. */
+  readonly onanswerChange?: (change: GraphAnalysisChange) => void
+}
+
+/**
+ * What `bind:this` on a `GraphAnalysis` gives.
+ *
+ * @experimental
+ */
+export interface GraphAnalysisExports {
+  /** Asks the question with this ID. Null takes the answer away. */
+  ask(questionId: string | null): void
+  /** The question that has an answer or is being answered. */
+  getQuestion(): string | null
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

@@ -65,6 +65,11 @@
 - To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
   from `onReady`, in a parent with a height. It sorts, shares the selection and saves
   CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.
+- To let people analyze the graph, put
+  `GraphAnalysis questions={[createConnectorsQuestion(), createGroupsQuestion()]}` inside
+  `Graph`, with the list outside the component and the questions from
+  `@graphspotlight/analytics`. It brings the legend, the first ten and a way to stop. Do not
+  build a menu of metrics. Angular has `graphspotlight-analysis`.
 - `Graph` already describes itself to screen readers in English. To translate that text,
   pass `description={{ text: (summary) => string }}`. `GraphDescription` shows it.
 - To show only what is within some steps of a node, upstream or downstream, put

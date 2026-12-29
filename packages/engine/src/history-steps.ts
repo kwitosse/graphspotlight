@@ -5,16 +5,24 @@ import type { FilterPart } from './graph-filter.js'
 import { nodeName } from './graph-items.js'
 import type { LegendPart } from './graph-legend.js'
 import type { GraphNeighborhoodFocus } from './graph-neighborhood.js'
+import type { AnalysisPart } from './graph-analysis.js'
 import type { PathPart } from './graph-path-finder.js'
 import type { GraphHiddenItems } from './hidden-items.js'
 
 /**
  * What a person can change while exploring. `groups` are closed groups and
  * branches, `filter` also covers a legend and a timeline, and `focus` is a
- * neighborhood.
+ * neighborhood. `analysis` is the question that a `GraphAnalysis` answers.
  */
 export type GraphHistoryPart =
-  'groups' | 'filter' | 'focus' | 'path' | 'hidden' | 'selection' | 'camera'
+  | 'groups'
+  | 'filter'
+  | 'focus'
+  | 'path'
+  | 'analysis'
+  | 'hidden'
+  | 'selection'
+  | 'camera'
 
 /** What a person did in one step. */
 export interface GraphHistoryChange {
@@ -27,7 +35,7 @@ export interface GraphHistoryChange {
   readonly action: 'on' | 'off' | 'change'
   /**
    * Names of the first groups, nodes, edges or values, at most 10. For a path,
-   * its two ends. For the camera, nothing.
+   * its two ends. For an analysis, the question. For the camera, nothing.
    */
   readonly names: readonly string[]
   /** How many groups, nodes, edges or values changed. */
@@ -168,6 +176,11 @@ export function describeChange<N, E>(
       node
     )
   }
+  if (kind === 'analysis') {
+    const now = after as AnalysisPart
+    const { question } = now ?? (before as NonNullable<AnalysisPart>)
+    return list(now ? 'on' : 'off', [question], String)
+  }
   if (kind === 'hidden') {
     const toList = ({ nodeIds, edgeIds }: GraphHiddenItems) => [
       ...nodeIds.map((id) => `n${id}`),
@@ -213,6 +226,8 @@ export function stepName({
       return action === 'off'
         ? 'Closed the path'
         : `Path from ${first} to ${second}${count > 2 ? ` and ${count - 2} more` : ''}`
+    case 'analysis':
+      return action === 'off' ? 'Closed the analysis' : first
     case 'hidden':
       return `${action === 'off' ? 'Showed' : 'Hid'} ${what('items')}`
     case 'selection':

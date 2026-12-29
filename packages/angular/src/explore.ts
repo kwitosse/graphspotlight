@@ -13,6 +13,7 @@ import {
   type Signal
 } from '@angular/core'
 import {
+  attachGraphAnalysis,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
@@ -27,6 +28,10 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphAnalysisChange,
+  type GraphAnalysisHandle,
+  type GraphAnalysisOptions,
+  type GraphAnalysisTexts,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
@@ -93,6 +98,7 @@ type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
+type AnalysisOptions = GraphAnalysisOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -1076,5 +1082,93 @@ export class GraphTableComponent {
       (engine, options) =>
         attachGraphTable(this.element().nativeElement, engine, options)
     )
+  }
+}
+
+/**
+ * A menu of questions about the graph, such as which nodes connect the others.
+ * The answer colors or sizes the graph, with a legend, one sentence that explains
+ * it, and a list that leads to the first ten. It counts only what filters leave
+ * visible. Put it inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-analysis',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [
+    PANEL_STYLES,
+    // A long answer scrolls. The buttons in the other corners stay free.
+    `
+      :host {
+        display: block;
+      }
+      :host([data-position]) {
+        display: flex;
+        max-width: calc(100% - 108px);
+        max-height: max(50%, 100% - 160px);
+      }
+      :host([data-position='static']) {
+        display: block;
+        position: static;
+        max-width: none;
+        max-height: none;
+      }
+    `
+  ],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphAnalysisComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * What people can ask, for example `createConnectorsQuestion()` of
+   * `@graphspotlight/analytics`. Keep the list in a field of your class.
+   */
+  readonly questions = input.required<AnalysisOptions['questions']>()
+  /** ID of the question that is answered at first. */
+  readonly defaultQuestion = input<string | null>()
+  /** Zooms in to at least this value on the way to a single item. Defaults to 1. */
+  readonly zoom = input<number>()
+  /**
+   * A press on a node in a closed group opens the group. Otherwise it leads to
+   * the closed group.
+   */
+  readonly openGroups = input(false)
+  /** Translate the texts. The questions have their own. */
+  readonly labels = input<GraphAnalysisTexts>()
+  /** Each new answer, also when the graph has changed. */
+  readonly answerChange = output<GraphAnalysisChange>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<AnalysisOptions, GraphAnalysisHandle>(
+    this.engine,
+    () => ({
+      questions: this.questions(),
+      defaultQuestion: this.defaultQuestion(),
+      zoom: this.zoom(),
+      openGroups: this.openGroups(),
+      labels: this.labels(),
+      onAnswerChange: (change) => this.run(() => this.answerChange.emit(change))
+    }),
+    (engine, options) =>
+      attachGraphAnalysis(this.element().nativeElement, engine, options)
+  )
+
+  /** Asks the question with this ID. Null takes the answer away. */
+  ask(questionId: string | null): void {
+    this.handle()?.ask(questionId)
+  }
+
+  /** The question that has an answer or is being answered. */
+  getQuestion(): string | null {
+    return this.handle()?.getQuestion() ?? null
   }
 }

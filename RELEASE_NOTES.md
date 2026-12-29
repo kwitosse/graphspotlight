@@ -29,6 +29,12 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **New**
 
+- `GraphAnalysis` lets people ask which nodes connect the others, which must not fail or
+  which belong together. The answer colors and sizes the graph, with one sentence that
+  explains it and a list of the first ten. It counts only what filters leave visible.
+  You choose from eight questions in `@graphspotlight/analytics` or add your own. It is
+  available for React, Vue, Svelte and Angular, and as `attachGraphAnalysis`. See
+  [the guide](docs/guides/explore.md#ask-questions-about-the-graph).
 - `GraphTable` shows nodes and edges in a table next to the graph. Both share filters
   and the selection. People sort by a column, move the camera with a double click and
   save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as

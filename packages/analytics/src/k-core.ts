@@ -3,6 +3,7 @@ import {
   type GraphId,
   type GraphSnapshot
 } from '@graphspotlight/core'
+import { runAtOnce, STEPS_IN_ONE_GO, type Work } from './slices.js'
 
 /** Limits and projection for {@link analyzeKCore}. */
 export interface KCoreOptions {
@@ -47,6 +48,13 @@ export function analyzeKCore<N = unknown, E = unknown>(
   graph: GraphSnapshot<N, E>,
   options: KCoreOptions
 ): KCoreResult {
+  return runAtOnce(analyzeKCoreInTurns(graph, options))
+}
+
+export function* analyzeKCoreInTurns<N, E>(
+  graph: GraphSnapshot<N, E>,
+  options: KCoreOptions
+): Work<KCoreResult> {
   if (options?.projection !== 'undirected')
     invalid('projection', 'An explicit undirected projection is required.')
   const maxNodes = options.maxNodes ?? 10_000
@@ -71,7 +79,9 @@ export function analyzeKCore<N = unknown, E = unknown>(
     index.set(node.key, i)
     return new Set<number>()
   })
+  let steps = 0
   for (const edge of graph.edges) {
+    if (++steps % STEPS_IN_ONE_GO === 0) yield
     const source = index.get(edge.sourceKey)
     const target = index.get(edge.targetKey)
     if (
@@ -103,7 +113,8 @@ export function analyzeKCore<N = unknown, E = unknown>(
   // Peel in degree order. A higher-degree neighbor moves to the front of its
   // current bucket, which becomes the last slot of the next lower bucket.
   let maxCore = 0
-  for (const node of order) {
+  /** Not in the generator itself, because engines run those much slower. */
+  const peel = (node: number): void => {
     const core = degrees[node]
     maxCore = core
     for (const neighbor of neighbors[node]) {
@@ -118,6 +129,11 @@ export function analyzeKCore<N = unknown, E = unknown>(
       position[neighbor] = first
       degrees[neighbor]--
     }
+  }
+  for (let from = 0; from < order.length; from += STEPS_IN_ONE_GO) {
+    const end = Math.min(order.length, from + STEPS_IN_ONE_GO)
+    for (let place = from; place < end; place += 1) peel(order[place])
+    yield
   }
 
   return Object.freeze({

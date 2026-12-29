@@ -9,6 +9,7 @@ import {
 } from '@graphspotlight/renderer'
 
 import { setControlRules } from './control-rules.js'
+import { foundAnswer, tellListeners } from './found-answer.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   create,
@@ -19,9 +20,9 @@ import {
 } from './graph-items.js'
 import {
   attachLegend,
-  type GraphLegendHandle,
   type GraphLegendOptions,
-  type GraphLegendScale
+  type GraphLegendScale,
+  type LegendHandle
 } from './graph-legend.js'
 import { createTimeFormat } from './timeline-times.js'
 import { extentOf, toNumber } from './value-range.js'
@@ -150,9 +151,28 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   initialOptions: GraphStylePickerOptions<NodeData, EdgeData>
 ): GraphStylePickerHandle<NodeData, EdgeData> {
+  return attachPicker(element, engine, initialOptions)
+}
+
+/** Whether a style picker of the app shows what an analysis found. */
+export const hasStylePicker = (state: object): boolean =>
+  pickers.get(state)?.isEmbedded === false
+
+/**
+ * An embedded picker has no menus. It shows the answer of an analysis in the
+ * panel around it, and makes room for a picker of the app.
+ */
+export function attachPicker<NodeData, EdgeData>(
+  element: HTMLElement,
+  engine: GraphEngine<NodeData, EdgeData>,
+  initialOptions: GraphStylePickerOptions<NodeData, EdgeData>,
+  isEmbedded = false
+): GraphStylePickerHandle<NodeData, EdgeData> {
   const state = engine['state']
-  if (pickers.has(state))
+  const other = pickers.get(state)
+  if (other && !other.isEmbedded)
     throw new Error('This graph already has a style picker.')
+  other?.remove()
   type Field = GraphStyleField<NodeData, EdgeData>
   const document = element.ownerDocument
   const restore = keepAttributes(element, ['style', 'role', 'aria-label'])
@@ -162,6 +182,10 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
     colorBy: options.defaultColorBy ?? null,
     sizeBy: options.defaultSizeBy ?? null
   }
+  const answer = foundAnswer<NodeData, EdgeData>(state)
+  /** The answer in the menus, and what people had chosen before it. */
+  let answerId: string | null = null
+  let before = choice
   /** Values keep their color while the data changes. */
   let assigned = new Map<string, string>()
 
@@ -179,7 +203,7 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
       legend,
       offered: '',
       shown: '',
-      handle: null as GraphLegendHandle<NodeData, EdgeData> | null
+      handle: null as LegendHandle<NodeData, EdgeData> | null
     }
   }
   type Part = ReturnType<typeof createPart>
@@ -193,6 +217,10 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
   }
 
   function listFields(): readonly Field[] {
+    const own = listOwnFields()
+    return answer.field ? [...own, answer.field] : own
+  }
+  function listOwnFields(): readonly Field[] {
     if (!options.connections) return options.fields
     const counts = new Map<string, number>()
     let isCounted = false
@@ -477,7 +505,7 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
     }
     const isOffered = fields.some((field) => fieldId(field) === id)
     part.menu.value = isOffered ? id! : ''
-    part.row.style.display = fields.length > 0 ? 'flex' : 'none'
+    part.row.style.display = fields.length > 0 && !isEmbedded ? 'flex' : 'none'
   }
 
   let styled: unknown
@@ -485,10 +513,12 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
     const theme = engine.getTheme()
     styled = theme
     const { labels = {} } = options
-    element.style.cssText = `${PANEL_STYLE}display:block;width:200px;max-width:100%;min-height:0;padding:6px;overflow:auto;`
-    paintPanel(element, theme)
-    element.setAttribute('role', 'group')
-    element.setAttribute('aria-label', labels.group ?? 'Appearance')
+    if (!isEmbedded) {
+      element.style.cssText = `${PANEL_STYLE}display:block;width:200px;max-width:100%;min-height:0;padding:6px;overflow:auto;`
+      paintPanel(element, theme)
+      element.setAttribute('role', 'group')
+      element.setAttribute('aria-label', labels.group ?? 'Appearance')
+    }
     const height = rowHeight()
     for (const part of [color, size]) {
       const { display } = part.row.style
@@ -532,15 +562,47 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
           : [])
       ])
       drawLegend(color, colorReading, colorScale)
-      drawLegend(size, sizeReading, sizeScale)
+      // The colors already say what an answer means, in less space.
+      drawLegend(size, isEmbedded ? null : sizeReading, sizeScale)
     } catch (error) {
       report(error)
     }
   }
 
+  /** Shows a new answer, and what people had chosen when it goes away. */
+  function takeAnswer(): void {
+    const { field } = answer
+    const id = field && fieldId(field)
+    if (id === answerId) return refresh()
+    const isMine = (chosen: string | null) =>
+      answerId !== null && chosen === answerId
+    before = {
+      colorBy: isMine(choice.colorBy) ? before.colorBy : choice.colorBy,
+      sizeBy: isMine(choice.sizeBy) ? before.sizeBy : choice.sizeBy
+    }
+    answerId = id
+    const isNumeric = field !== null && kindOf(field) === 'number'
+    choose({
+      // Sizes are enough for numbers when colors already show something.
+      colorBy:
+        id !== null && (!isNumeric || before.colorBy === null)
+          ? id
+          : before.colorBy,
+      sizeBy: isNumeric ? id : before.sizeBy
+    })
+  }
+  answer.listeners.add(takeAnswer)
+  answer.hides = (node, edge) =>
+    answerId !== null &&
+    [color, size].some(
+      (part) => part.shown === answerId && part.handle?.hides(node, edge)
+    )
+
   function choose(next: GraphStyleChoice): void {
     if (!active) return
-    if (next.colorBy === choice.colorBy && next.sizeBy === choice.sizeBy) return
+    if (next.colorBy === choice.colorBy && next.sizeBy === choice.sizeBy)
+      // The menus can still offer something else.
+      return refresh()
     if (next.colorBy !== choice.colorBy) assigned = new Map()
     choice = next
     refresh()
@@ -560,7 +622,10 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
   })
 
   const dispose = () => {
+    if (pickers.get(state)?.remove !== dispose) return
     pickers.delete(state)
+    answer.listeners.delete(takeAnswer)
+    answer.hides = null
     stopEvents()
     stopGraph()
     for (const part of [color, size]) {
@@ -572,10 +637,14 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
     if (!active) return
     active = false
     setControlRules(state, 'look', null)
+    // An analysis then shows its answer itself.
+    if (!isEmbedded) tellListeners(answer)
   }
-  pickers.add(state)
+  pickers.set(state, { isEmbedded, remove: dispose })
   try {
-    refresh()
+    if (answer.field) takeAnswer()
+    else refresh()
+    if (!isEmbedded) tellListeners(answer)
   } catch (error) {
     dispose()
     throw error
@@ -604,4 +673,7 @@ export function attachGraphStylePicker<NodeData, EdgeData>(
 }
 
 /** Two of them would set the same colors. */
-const pickers = new WeakSet<object>()
+const pickers = new WeakMap<
+  object,
+  { readonly isEmbedded: boolean; remove(): void }
+>()

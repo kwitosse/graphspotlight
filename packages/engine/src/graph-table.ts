@@ -1,6 +1,7 @@
 import type { GraphId } from '@graphspotlight/core'
 
 import { findClearItems } from './clear-items.js'
+import { foundAnswer } from './found-answer.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   create,
@@ -164,6 +165,10 @@ export function attachGraphTable<NodeData, EdgeData>(
     {}
 
   let columns: readonly Column[] = []
+  /** The columns without the answer of an analysis. */
+  let ownColumns: readonly Column[] = []
+  const answer = foundAnswer<NodeData, EdgeData>(state)
+  let shownAnswer: typeof answer.field = null
   /** The data behind columns that the table chose itself. */
   let columnData: readonly unknown[] | null = null
   let widths = ''
@@ -298,20 +303,25 @@ export function attachGraphTable<NodeData, EdgeData>(
       const { labels } = options
       // The names of the ends count too, but only their presence would matter.
       const data = items.flatMap(([record]) => [record.data, record.label])
-      if (columnData && sameList(columnData, data)) return false
+      const isKnown = columnData && sameList(columnData, data)
       columnData = data
-      next = columnsOf(
-        items,
-        kind === 'nodes'
-          ? nodeNames(labels?.name ?? 'Name')
-          : edgeNames(
-              labels?.from ?? 'From',
-              labels?.to ?? 'To',
-              labels?.label ?? 'Label'
-            )
-      )
+      next = isKnown
+        ? ownColumns
+        : columnsOf(
+            items,
+            kind === 'nodes'
+              ? nodeNames(labels?.name ?? 'Name')
+              : edgeNames(
+                  labels?.from ?? 'From',
+                  labels?.to ?? 'To',
+                  labels?.label ?? 'Label'
+                )
+          )
     }
-    if (next === columns) return false
+    if (next === ownColumns && answer.field === shownAnswer) return false
+    ownColumns = next
+    shownAnswer = answer.field
+    next = [...next, ...answerColumns()]
     const looks = (list: readonly Column[]) =>
       JSON.stringify(
         list.map((column) => [columnId(column), column.label, column.width])
@@ -320,6 +330,27 @@ export function attachGraphTable<NodeData, EdgeData>(
     columns = next
     known = new WeakMap()
     return isNew
+  }
+
+  /** What an analysis found about the nodes or edges. */
+  function answerColumns(): readonly Column[] {
+    const field = answer.field
+    const value = (kind === 'nodes' ? field?.nodeValue : field?.edgeValue) as
+      ((record: Item[0]) => string | number | undefined) | undefined
+    if (!field || !value) return []
+    return [
+      {
+        id: field.id,
+        label: field.label,
+        value,
+        text: (record) => {
+          const found = value(record)
+          return found === undefined
+            ? ''
+            : (field.formatValue?.(found) ?? String(found))
+        }
+      }
+    ]
   }
 
   function readRow(key: string, item: Item): Row {
@@ -935,7 +966,7 @@ export function attachGraphTable<NodeData, EdgeData>(
     if (next === kind) return
     kind = next
     current = anchor = null
-    columns = []
+    columns = ownColumns = []
     columnData = null
     grid.scrollTop = grid.scrollLeft = 0
     seenSelection = []
@@ -1062,12 +1093,14 @@ export function attachGraphTable<NodeData, EdgeData>(
     }
   })
   const stopGraph = engine.on('graph:changed', schedule)
+  answer.listeners.add(schedule)
 
   const dispose = () => {
     active = false
     clearTimeout(timer)
     stopOpening?.()
     observer?.disconnect()
+    answer.listeners.delete(schedule)
     stopEvents()
     stopGraph()
     for (const part of [bar, grid, empty]) part.remove()

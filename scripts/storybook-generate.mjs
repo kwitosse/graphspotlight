@@ -786,6 +786,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'graph-analysis.tsx',
+    'analysis',
+    'Ask questions about the graph',
+    'Let people choose a question in plain words, such as who connects the others, and show the answer in the graph.',
+    'GraphAnalysis React graph analysis panel centrality betweenness PageRank communities clusters components bridges k-core influencers bottleneck single point of failure top 10 explain estimate'
+  ],
+  [
+    'engine-analysis.ts',
+    'analysis-without-react',
+    'Questions without React',
+    'Attach the menu of questions to an engine, with your own questions and a way to stop a slow one.',
+    'attachGraphAnalysis vanilla JavaScript without framework analysis panel centrality cancel long running worker'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-analysis.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'find-path.tsx',
     'find-path',
     'Find the path between two nodes',

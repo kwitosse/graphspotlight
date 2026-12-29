@@ -12,6 +12,7 @@ const stories = {
   'companion list': 'graph-companion--add-list-in-react',
   'search and filter': 'react-building-blocks--explore',
   table: 'react-building-blocks--table',
+  analysis: 'react-building-blocks--analysis',
   'move button': 'react-building-blocks--move-without-dragging'
 }
 const open = async (page: Page, story: string) => {

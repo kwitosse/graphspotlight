@@ -7,6 +7,96 @@ Entry point: @experimental
 ## Exports
 
 ```ts
+// GraphAnalysisAnswer
+interface GraphAnalysisAnswer {
+    readonly nodeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly edgeValues?: Iterable<readonly [
+        GraphId,
+        number
+    ]>;
+    readonly nodeGroups?: readonly {
+        readonly name: string;
+        readonly nodeIds: readonly GraphId[];
+    }[];
+    readonly meaning: string;
+    readonly certainty: 'estimated' | 'exact' | 'partial';
+    readonly sampled?: number;
+    readonly formatValue?: (value: number) => string;
+}
+
+// GraphAnalysisChange
+interface GraphAnalysisChange {
+    readonly questionId: string | null;
+    readonly answer: GraphAnalysisAnswer | null;
+}
+
+// GraphAnalysisComponent @experimental
+class GraphAnalysisComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly questions: import("@angular/core").InputSignal<readonly import("@graphspotlight/engine").GraphAnalysisQuestion<any, any>[]>;
+    readonly defaultQuestion: import("@angular/core").InputSignal<string | null | undefined>;
+    readonly zoom: import("@angular/core").InputSignal<number | undefined>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly labels: import("@angular/core").InputSignal<GraphAnalysisTexts | undefined>;
+    readonly answerChange: import("@angular/core").OutputEmitterRef<GraphAnalysisChange>;
+    ask(questionId: string | null): void;
+    getQuestion(): string | null;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphAnalysisComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphAnalysisComponent, "graphspotlight-analysis", never, {
+        "defaultQuestion": {
+            "alias": "defaultQuestion";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "questions": {
+            "alias": "questions";
+            "isSignal": true;
+            "required": true;
+        };
+        "zoom": {
+            "alias": "zoom";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "answerChange": "answerChange";
+    }, never, never, true, never>;
+}
+
+// GraphAnalysisQuestion
+interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly question: string;
+    readonly run: (graph: GraphSnapshot<NodeData, EdgeData>, options: {
+        readonly signal: AbortSignal;
+    }) => GraphAnalysisAnswer | Promise<GraphAnalysisAnswer>;
+}
+
 // GraphCanvasClickEvent
 type GraphCanvasClickEvent = GraphPointerEventBase;
 
@@ -801,7 +891,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'filter' | 'focus' | 'groups' | 'hidden' | 'path' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {

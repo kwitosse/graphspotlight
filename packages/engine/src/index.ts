@@ -182,6 +182,15 @@ export type {
   GraphLegendSection,
   GraphLegendTexts
 } from './graph-legend.js'
+export { attachGraphAnalysis } from './graph-analysis.js'
+export type {
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisHandle,
+  GraphAnalysisOptions,
+  GraphAnalysisQuestion,
+  GraphAnalysisTexts
+} from './graph-analysis.js'
 export { attachGraphStylePicker } from './graph-style-picker.js'
 export type {
   GraphStyleChoice,

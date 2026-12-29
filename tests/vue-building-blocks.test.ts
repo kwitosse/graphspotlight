@@ -10,6 +10,10 @@ import {
   type Ref,
   type VNode
 } from 'vue'
+import {
+  createConnectionsQuestion,
+  createGroupsQuestion
+} from '@graphspotlight/analytics'
 import type { GraphItem } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
@@ -25,6 +29,7 @@ import {
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
+  GraphAnalysis,
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
@@ -34,6 +39,7 @@ import {
   GraphStylePicker,
   type GraphFilterExpose,
   type GraphHistoryExpose,
+  type GraphAnalysisExpose,
   type GraphPathFinderExpose,
   type GraphStylePickerExpose,
   type GraphPanelPosition,
@@ -739,6 +745,31 @@ describe('search, filter, details and menu', () => {
     expect(onHistoryChange.mock.lastCall![0].current).toBe(0)
     await render({ description: false })
     expect(container.querySelector('[id^="graphspotlight-desc"]')).toBeNull()
+  })
+
+  it('answers questions and reports each answer', async () => {
+    const analysis = shallowRef<GraphAnalysisExpose | null>(null)
+    const onAnswerChange = vi.fn()
+    await render({}, () => [
+      h(GraphAnalysis, {
+        ref: analysis,
+        questions: [
+          createConnectionsQuestion(),
+          createGroupsQuestion({ label: 'Teams' })
+        ],
+        defaultQuestion: 'connections',
+        onAnswerChange
+      })
+    ])
+    await vi.waitFor(() => expect(onAnswerChange).toHaveBeenCalled(), 5000)
+    expect(analysis.value!.getQuestion()).toBe('connections')
+    expect(container.querySelector('li')!.textContent).toBe('Orders2')
+    analysis.value!.ask(null)
+    expect(onAnswerChange.mock.lastCall![0]).toEqual({
+      questionId: null,
+      answer: null
+    })
+    expect(container.querySelector('li')).toBeNull()
   })
 
   it('shows slot content in a popover and reports that it closed', async () => {
