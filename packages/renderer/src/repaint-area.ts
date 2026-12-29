@@ -16,6 +16,8 @@ import { createScreenProjector, type ScreenPoint } from './viewport.js'
 
 /** Side of a tile in bitmap pixels. */
 const TILE = 16
+/** Side of the larger tiles that `mayTouchLine` looks at, in tiles. */
+const COARSE = 4
 /** With a larger share of the page, a complete paint is simpler and as fast. */
 const MAX_SHARE = 0.5
 
@@ -46,7 +48,9 @@ export class RepaintArea {
   private envelope: ScreenBounds = EMPTY
   /** The marked tiles as few rectangles, in tiles. */
   private rectangles: ScreenBounds[] | null = null
-  private packed: Float64Array | null = null
+  private coarseSums: Uint32Array | null = null
+  private readonly coarseColumns: number
+  private readonly coarseRows: number
 
   constructor(
     width: number,
@@ -57,10 +61,12 @@ export class RepaintArea {
     this.columns = Math.ceil(width / this.side)
     this.rows = Math.ceil(height / this.side)
     this.marks = new Uint8Array(this.columns * this.rows)
+    this.coarseColumns = Math.ceil(this.columns / COARSE)
+    this.coarseRows = Math.ceil(this.rows / COARSE)
   }
 
   add(bounds: ScreenBounds): void {
-    this.sums = this.rectangles = this.packed = null
+    this.sums = this.rectangles = this.coarseSums = null
     this.visitBox(bounds, (row, from, to) => {
       this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
       return false
@@ -69,7 +75,7 @@ export class RepaintArea {
 
   /** A straight line that reaches this far to each side. */
   addLine(a: ScreenPoint, b: ScreenPoint, reach: number): void {
-    this.sums = this.rectangles = this.packed = null
+    this.sums = this.rectangles = this.coarseSums = null
     this.visitLine(a, b, reach, (row, from, to) => {
       this.marks.fill(1, row * this.columns + from, row * this.columns + to + 1)
       return false
@@ -82,57 +88,85 @@ export class RepaintArea {
   }
 
   touchesLine(a: ScreenPoint, b: ScreenPoint, reach: number): boolean {
-    return this.touchesSegment(a.x, a.y, b.x, b.y, reach)
-  }
-
-  /** The same without objects, for thousands of lines in a row. */
-  touchesSegment(
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-    reach: number
-  ): boolean {
     this.sums ??= this.sumRows()
     const rectangles = (this.rectangles ??= this.mergeTiles())
     if (rectangles.length > MAX_TESTED_RECTANGLES)
-      return this.visitLine(
-        { x: x1, y: y1 },
-        { x: x2, y: y2 },
-        reach,
-        this.isMarked
-      )
-    const boxes = (this.packed ??= this.packRectangles(rectangles))
-    const dx = Math.abs(x2 - x1) / 2,
-      dy = Math.abs(y2 - y1) / 2
-    const centerX = (x1 + x2) / 2,
-      centerY = (y1 + y2) / 2
-    for (let at = 0; at < boxes.length; at += 4) {
-      const x = boxes[at] - centerX,
-        halfX = boxes[at + 2] + reach
-      if (Math.abs(x) > halfX + dx) continue
-      const y = boxes[at + 1] - centerY,
-        halfY = boxes[at + 3] + reach
+      return this.visitLine(a, b, reach, this.isMarked)
+    const { side } = this
+    const dx = Math.abs(b.x - a.x),
+      dy = Math.abs(b.y - a.y)
+    const centerX = (a.x + b.x) / 2,
+      centerY = (a.y + b.y) / 2
+    for (const box of rectangles) {
+      const halfX = ((box.maxX - box.minX) * side) / 2 + reach,
+        halfY = ((box.maxY - box.minY) * side) / 2 + reach
+      const x = box.minX * side + halfX - reach - centerX,
+        y = box.minY * side + halfY - reach - centerY
       if (
-        Math.abs(y) <= halfY + dy &&
-        Math.abs((x2 - x1) * y - (y2 - y1) * x) <= 2 * (dx * halfY + dy * halfX)
+        Math.abs(x) <= halfX + dx / 2 &&
+        Math.abs(y) <= halfY + dy / 2 &&
+        Math.abs((b.x - a.x) * y - (b.y - a.y) * x) <= dx * halfY + dy * halfX
       )
         return true
     }
     return false
   }
 
-  /** The middle of each rectangle and half its sides, in CSS pixels. */
-  private packRectangles(rectangles: readonly ScreenBounds[]): Float64Array {
-    const { side } = this
-    return Float64Array.from(
-      rectangles.flatMap(({ minX, minY, maxX, maxY }) => [
-        ((minX + maxX) * side) / 2,
-        ((minY + maxY) * side) / 2,
-        ((maxX - minX) * side) / 2,
-        ((maxY - minY) * side) / 2
-      ])
+  /**
+   * A quick test that most lines of a large graph fail. Some pass it although
+   * they touch nothing.
+   */
+  mayTouchLine(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    reach: number
+  ): boolean {
+    const sums = (this.coarseSums ??= this.sumCoarseRows())
+    const side = this.side * COARSE
+    const { coarseColumns: columns, coarseRows: rows } = this
+    const left = Math.min(x1, x2) - reach,
+      right = Math.max(x1, x2) + reach
+    const slope = y1 === y2 ? 0 : (x2 - x1) / (y2 - y1)
+    const last = Math.min(
+      rows - 1,
+      Math.floor((Math.max(y1, y2) + reach) / side)
     )
+    let row = Math.max(0, Math.floor((Math.min(y1, y2) - reach) / side))
+    for (; row <= last; row++) {
+      let from = left,
+        to = right
+      if (slope !== 0) {
+        // Where the line enters and leaves the row and its surroundings.
+        const a = x1 + (row * side - reach - y1) * slope,
+          b = x1 + ((row + 1) * side + reach - y1) * slope
+        from = Math.max(from, Math.min(a, b) - reach)
+        to = Math.min(to, Math.max(a, b) + reach)
+      }
+      const first = Math.max(0, Math.floor(from / side)),
+        end = Math.min(columns - 1, Math.floor(to / side))
+      const start = row * (columns + 1)
+      if (first <= end && sums[start + end + 1] > sums[start + first])
+        return true
+    }
+    return false
+  }
+
+  private sumCoarseRows(): Uint32Array {
+    const { coarseColumns: columns, coarseRows: rows } = this
+    const sums = new Uint32Array((columns + 1) * rows)
+    this.marks.forEach((mark, at) => {
+      if (mark === 0) return
+      const row = Math.floor(at / this.columns / COARSE),
+        column = Math.floor((at % this.columns) / COARSE)
+      sums[row * (columns + 1) + column + 1] = 1
+    })
+    for (let row = 0; row < rows; row++)
+      for (let column = 1; column <= columns; column++)
+        sums[row * (columns + 1) + column] +=
+          sums[row * (columns + 1) + column - 1]
+    return sums
   }
 
   /** A quick test that most items of a large graph fail. */

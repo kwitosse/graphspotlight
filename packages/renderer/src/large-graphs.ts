@@ -38,3 +38,14 @@ export function loadLargeGraphTools(): Promise<void> {
     }
   ))
 }
+
+const checked = new WeakSet<object>()
+
+/** Tells that a graph is valid, so that nobody has to check it again. */
+export function markCheckedGraph(graph: object): void {
+  checked.add(graph)
+}
+
+export function isCheckedGraph(graph: object): boolean {
+  return checked.has(graph)
+}

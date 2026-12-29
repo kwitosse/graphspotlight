@@ -57,9 +57,11 @@ export {
 export type { CardVisual } from './card-contents.js'
 export type { RuleResults, RuleTools } from './rule-memory.js'
 export {
+  isCheckedGraph,
   LARGE_GRAPH_ITEMS,
   largeGraphTools,
-  loadLargeGraphTools
+  loadLargeGraphTools,
+  markCheckedGraph
 } from './large-graphs.js'
 export { itemLabels } from './label-picking.js'
 export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'

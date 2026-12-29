@@ -41,14 +41,16 @@ export interface MovedEdges {
 }
 
 /**
- * The shapes as plain numbers. Reading them is many times faster than looking up
- * thousands of objects that are spread over the memory.
+ * The shapes by place, as plain numbers where possible. Reading them is many
+ * times faster than looking up thousands of keys.
  */
 export interface PackedEdges {
   /** Four numbers per place: left, top, right and bottom. */
   readonly boxes: Float64Array
   /** Both ends of each straight line. NaN for all other shapes. */
   readonly lines: Float64Array
+  readonly geometries: readonly (EdgePathGeometry | undefined)[]
+  readonly markers: readonly (readonly EdgeMarkerGeometry[] | undefined)[]
   /** The widest halo of any edge. */
   readonly halo: number
 }
@@ -230,24 +232,26 @@ function boundsByPlace(
   return result
 }
 
-function packEdges(
-  snapshot: RenderSnapshot,
-  scene: SpatialScene
-): PackedEdges {
+function packEdges(snapshot: RenderSnapshot, scene: SpatialScene): PackedEdges {
   const bounds = boundsByPlace(snapshot, scene)
   const boxes = new Float64Array(bounds.length * 4)
   const lines = new Float64Array(bounds.length * 4).fill(NaN)
+  const geometries = new Array<EdgePathGeometry | undefined>(bounds.length)
+  const markers = new Array<readonly EdgeMarkerGeometry[] | undefined>(
+    bounds.length
+  )
   let halo = 0
   eachInOrder(recordChanges(snapshot.edges), ({ key, style }, place) => {
     const { minX, minY, maxX, maxY } = bounds[place]
     boxes.set([minX, minY, maxX, maxY], place * 4)
     halo = Math.max(halo, style.haloWidth ?? 0)
-    const geometry = scene.geometries.get(key)
+    const geometry = (geometries[place] = scene.geometries.get(key))
+    markers[place] = scene.edgeMarkers.get(key)
     if (geometry?.kind !== 'line') return
     const { source, target } = geometry
     lines.set([source.x, source.y, target.x, target.y], place * 4)
   })
-  return { boxes, lines, halo }
+  return { boxes, lines, geometries, markers, halo }
 }
 
 function sameCamera(a: ViewportState, b: ViewportState): boolean {

@@ -23,6 +23,9 @@ const MAX_CLEAR_LANES = 6
  */
 const CROSSING_STEPS = 4
 
+/** Rising steps of all arrows along each axis. */
+export type SortedSteps = Readonly<Record<Axis, Float64Array>>
+
 /**
  * Finds the direction that most arrows share. In a layered picture they all go
  * at least one layer further, however wide they fan out. In a force layout the
@@ -31,28 +34,71 @@ const CROSSING_STEPS = 4
 export function findReadingDirection(
   arrows: readonly { readonly from: Point; readonly to: Point }[]
 ): ReadingDirection | null {
-  if (arrows.length < MIN_ARROWS) return null
+  const steps = (axis: Axis) =>
+    Float64Array.from(arrows, ({ from, to }) => to[axis] - from[axis]).sort()
+  return directionOfSteps({ x: steps('x'), y: steps('y') })
+}
+
+export function directionOfSteps(all: SortedSteps): ReadingDirection | null {
+  const { length } = all.x
+  if (length < MIN_ARROWS) return null
   let best: ReadingDirection | null = null
   let bestTotal = 0
   for (const axis of ['x', 'y'] as const) {
-    const steps = arrows.map(({ from, to }) => to[axis] - from[axis])
-    const typical = median(steps.map(Math.abs))
+    const steps = all[axis]
+    // The steps back end where those forward start.
+    const middle = countBelow(steps, 0)
+    // Walks from there to both sides, up to the median of the lengths.
+    let left = middle - 1
+    let right = middle
+    let typical = 0
+    for (let rank = 0; rank <= length / 2; rank += 1)
+      typical =
+        right >= length || (left >= 0 && -steps[left]! < steps[right]!)
+          ? -steps[left--]!
+          : steps[right++]!
     for (const sign of [1, -1] as const) {
-      const forward = steps
-        .map((step) => step * sign)
-        .filter((step) => step > 0 && step >= typical / 2)
-      if (forward.length < arrows.length * MAJORITY) continue
-      const total = forward.reduce((sum, step) => sum + step, 0)
+      const isForward = (step: number) => step > 0 && step >= typical / 2
+      const at = (rank: number) =>
+        sign === 1 ? steps[length - 1 - rank]! : -steps[rank]!
+      // From the longest step to the shortest one that counts.
+      let count = 0
+      let total = 0
+      while (count < length && isForward(at(count))) total += at(count++)
+      if (count < length * MAJORITY) continue
       if (total <= bestTotal || !Number.isFinite(total)) continue
       bestTotal = total
-      best = { axis, sign, step: median(forward) }
+      best = { axis, sign, step: at(count - 1 - Math.floor(count / 2)) }
     }
   }
   return best
 }
 
+function countBelow(sorted: Float64Array, limit: number): number {
+  let low = 0
+  let high = sorted.length
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (sorted[middle]! < limit) low = middle + 1
+    else high = middle
+  }
+  return low
+}
+
+export interface Arrow {
+  readonly from: Point
+  readonly to: Point
+  readonly source: string
+  readonly target: string
+}
+
 export interface DirectedGrowthInput {
+  /** All edges, or with `arrows` at least those of new nodes. */
   readonly edges: readonly RawEdge<unknown>[]
+  /** The direction, if someone knows it. */
+  readonly direction?: ReadingDirection | null | undefined
+  /** At least the arrows between placed nodes at the neighbors of new ones. */
+  readonly arrows?: readonly Arrow[] | undefined
   readonly neighbors: ReadonlyMap<string, ReadonlySet<string>>
   /** Known places. `place` adds to them. */
   readonly placed: ReadonlyMap<string, Point>
@@ -80,8 +126,7 @@ export function createDirectedGrowth(
   input: DirectedGrowthInput
 ): ((from?: string) => void) | null {
   const { neighbors, placed, pending, occupied } = input
-  const arrows: { from: Point; to: Point; source: string; target: string }[] =
-    []
+  const arrows: Arrow[] = [...(input.arrows ?? [])]
   const sources = new Map<string, Set<string>>()
   const targets = new Map<string, Set<string>>()
   for (const edge of input.edges) {
@@ -94,7 +139,10 @@ export function createDirectedGrowth(
     if (!to) append(sources, target, source)
     if (!from) append(targets, source, target)
   }
-  const direction = findReadingDirection(arrows)
+  const direction =
+    input.direction === undefined
+      ? findReadingDirection(arrows)
+      : input.direction
   if (!direction) return null
 
   const { axis, sign, step } = direction
@@ -330,9 +378,4 @@ function append(
 
 function maximum(values: readonly number[]): number {
   return values.reduce((a, b) => Math.max(a, b), -Infinity)
-}
-
-function median(values: number[]): number {
-  // Sorts numbers several times faster than an array with a callback.
-  return Float64Array.from(values).sort()[Math.floor(values.length / 2)]!
 }

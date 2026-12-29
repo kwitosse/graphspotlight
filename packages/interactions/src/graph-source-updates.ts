@@ -6,12 +6,14 @@ import {
   type GraphId,
   type GraphEventTarget,
   type GraphSnapshot,
+  type Point,
   type RawGraphInput
 } from '@graphspotlight/core'
 import type { InteractionRenderState } from '@graphspotlight/renderer'
 import {
   LARGE_GRAPH_ITEMS,
-  largeGraphTools
+  largeGraphTools,
+  markCheckedGraph
 } from '@graphspotlight/renderer/internal'
 import type { GraphInputController } from './pointer-controller.js'
 
@@ -200,20 +202,28 @@ export function createGraphSourceUpdates<N, E>(
         // Nothing needs a place, so no one has to look at the other nodes.
         const operations = few?.listChanges(live, graph, retained)
         if (operations) return finish(graph, operations)
-        const positions = new Map(
-          live.nodes.map((node) => [node.key, node.position])
-        )
+        let positions: Map<string, Point | null> | undefined
+        /** Nearly all nodes have the same place in both graphs. */
+        const positionOf = (key: string, place: number) => {
+          const node = live.nodes[place]
+          return node?.key === key
+            ? node.position
+            : (positions ??= new Map(
+                live.nodes.map((node) => [node.key, node.position])
+              )).get(key)
+        }
         const preserved = {
           ...graph,
-          nodes: graph.nodes.map((node) => {
+          nodes: graph.nodes.map((node, place) => {
             const key = String(node.id)
-            const position = positions.get(key)
+            const position = positionOf(key, place)
             return position &&
               (node.position === undefined || retained.has(key))
               ? { ...node, position }
               : node
           })
         }
+        if (few) markCheckedGraph(preserved)
         const next =
           options.preparePreservedGraph?.(preserved, live) ?? preserved
         if (!current()) return

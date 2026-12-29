@@ -145,12 +145,15 @@ function addNodes(amount, hasPlace = true) {
 
 window.bench = {
   /** Resolves when the graph stands still and all on-demand code is there. */
-  async mount(library, nodes) {
+  async mount(library, nodes, spacing = 1) {
     count = nodes
     const load = createLoadGraph(nodes)
-    places = load.nodes
+    places = load.nodes.map(({ x, y }) => ({
+      x: x * spacing,
+      y: y * spacing
+    }))
     app = await adapters[library]({
-      nodes: load.nodes.map(({ x, y }, index) => nodeAt(index, x, y)),
+      nodes: places.map(({ x, y }, index) => nodeAt(index, x, y)),
       edges: load.edges
     })
     await pause(1500)

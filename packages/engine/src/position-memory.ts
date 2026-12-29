@@ -9,13 +9,19 @@ import {
   type RawGraphInput,
   type RawNode
 } from '@graphspotlight/core'
-import { DEFAULT_RENDER_THEME } from '@graphspotlight/renderer/internal'
+import {
+  DEFAULT_RENDER_THEME,
+  isCheckedGraph,
+  LARGE_GRAPH_ITEMS
+} from '@graphspotlight/renderer/internal'
 
 import { GRAPHORA_COLLAPSE_ATTRIBUTE } from './collapse.js'
 import { estimateNodeLabelBlock } from './node-label-block.js'
+import type { KnownPlaces } from './known-places.js'
 import type { GraphNodeMeasurement } from './node-measurements.js'
 import {
   createOccupiedPlaces,
+  roundSide,
   type Extent,
   type NodeRoom,
   type NodeSize,
@@ -30,7 +36,11 @@ import {
   type AsideNode
 } from './push-aside.js'
 import type { GraphViewSnapshot } from './view.js'
-import { createDirectedGrowth } from './reading-direction.js'
+import {
+  createDirectedGrowth,
+  directionOfSteps,
+  type DirectedGrowthInput
+} from './reading-direction.js'
 
 export interface GraphPositionMemoryOptions {
   /**
@@ -111,6 +121,35 @@ const MAX_COUNTED_EDGES = 8
 const MAX_ROOMS = 32
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 
+/** What the search for free places starts with. */
+export interface PlacingState extends Pick<
+  DirectedGrowthInput,
+  'edges' | 'direction' | 'arrows'
+> {
+  /** Known places. The search adds to them. */
+  readonly resolved: Map<string, Point>
+  readonly rooms: Map<string, NodeRoom>
+  readonly occupied: OccupiedPlaces
+  readonly pendingKeys: Set<string>
+  /** The nodes without a place, in the order of the graph. */
+  readonly pendingNodes: readonly RawNode[]
+  /** Placed neighbors of these nodes, in the order of the graph. */
+  starts(): readonly string[]
+}
+
+let placesModule: typeof import('./known-places.js') | undefined
+let isLoading = false
+
+/** Only large graphs need it, and they do well without until it is there. */
+function loadKnownPlaces(): void {
+  if (isLoading) return
+  isLoading = true
+  import('./known-places.js').then(
+    (loaded) => (placesModule = loaded),
+    () => (isLoading = false)
+  )
+}
+
 const graphsWithRoom = new WeakSet<object>()
 
 /** Whether known nodes moved in this prepared graph to make room. */
@@ -140,15 +179,20 @@ export function createGraphPositionMemory(
   let captured: GraphSnapshot['nodes'] = []
   /** The same while nothing else has written their positions. */
   let known: GraphSnapshot['nodes'] = []
+  /** Nodes that got another position since then. */
+  const rewritten = new Set<string>()
+  const createOccupied = (side: number) =>
+    createOccupiedPlaces(distance * NEW_NODE_CLEARANCE, side)
+  let knownPlaces: KnownPlaces | undefined
 
   return {
     capture(snapshot, measurements = []) {
-      for (const { id, width, height } of measurements)
-        measured.set(normalizedKey(id), { width, height })
+      for (const size of measurements)
+        measured.set(normalizedKey(size.id), size)
       const before = known
       captured = known = snapshot.nodes
       for (const [place, node] of known.entries()) {
-        if (node === before[place]) continue
+        if (node === before[place] && !rewritten.has(node.key)) continue
         if (isFinitePoint(node.position)) {
           positions.set(normalizedKey(node.id), copyPoint(node.position))
           for (const memberId of collapsedMemberIds(node.attributes)) {
@@ -159,79 +203,98 @@ export function createGraphPositionMemory(
           }
         }
       }
+      rewritten.clear()
     },
     prepare(graph, options = {}) {
       const { groups, view, makeRoom = false, fixedNodeIds } = options
       // Validate all nodes and edges before publishing anything to memory.
-      validateRawGraph(graph)
-      known = []
-
-      const resolved = new Map<string, Point>()
-      // Incoming finite coordinates are controlled values and always win.
-      for (const node of graph.nodes) {
-        if (node.position !== undefined) {
-          if (isFinitePoint(node.position)) {
-            const point = copyPoint(node.position)
-            resolved.set(normalizedKey(node.id), point)
-            positions.set(normalizedKey(node.id), point)
-          }
-          continue
-        }
-
-        const remembered = positions.get(normalizedKey(node.id))
-        if (remembered !== undefined) {
-          resolved.set(normalizedKey(node.id), copyPoint(remembered))
-        }
-      }
-
-      const pendingKeys = new Set(
-        graph.nodes
-          .filter(
-            (node) =>
-              node.position === undefined &&
-              !resolved.has(normalizedKey(node.id))
-          )
-          .map((node) => normalizedKey(node.id))
-      )
-      const neighbors = neighborKeys(graph, pendingKeys)
-      const rooms = new Map<string, NodeRoom>()
-      const roomOf = (key: string) => rooms.get(key) ?? {}
+      if (!isCheckedGraph(graph)) validateRawGraph(graph)
       const hidden = hiddenNodeKeys(captured, view)
-      const membershipOf =
-        groups && pendingKeys.size > 0
-          ? createGroupMembership(groups, (key) => !hidden.has(key))
-          : undefined
-      let sides = 0
-      let sized = 0
-      if (pendingKeys.size > 0) {
-        const known = [...resolved.keys()].flatMap(
-          (key) => measured.get(key) ?? []
+      let membershipOf:
+        ((key: string) => GroupMembership | undefined) | undefined
+
+      const readAll = (): PlacingState => {
+        known = []
+        const resolved = new Map<string, Point>()
+        const pendingNodes: RawNode[] = []
+        for (const node of graph.nodes) {
+          const key = normalizedKey(node.id)
+          // Incoming finite coordinates are controlled values and always win.
+          const point = node.position ?? positions.get(key)
+          if (point) resolved.set(key, copyPoint(point))
+          else pendingNodes.push(node)
+          if (node.position) positions.set(key, copyPoint(node.position))
+        }
+        const pendingKeys = new Set(
+          pendingNodes.map(({ id }) => normalizedKey(id))
         )
-        // Most nodes are measured, so a new one will probably look like them.
-        const typical =
-          known.length * 2 > resolved.size ? averageSize(known) : undefined
-        for (const { id, label, attributes } of graph.nodes) {
-          const key = normalizedKey(id)
-          const size =
-            (attributes && getSourceNodeSize(attributes)) ??
-            measured.get(key) ??
-            (pendingKeys.has(key) ? typical : undefined)
-          const membership = membershipOf?.(key)
-          rooms.set(key, {
-            size,
-            label: label ? labelRoom(label) : undefined,
-            groups: membership?.groups,
-            unseen: hidden.has(key) || membership?.closedGroupId !== undefined
-          })
-          if (!size) continue
-          sized += 1
-          sides += (size.width + size.height) / 2
+        const rooms = new Map<string, NodeRoom>()
+        if (groups && pendingKeys.size > 0)
+          membershipOf = createGroupMembership(
+            groups,
+            (key) => !hidden.has(key)
+          )
+        let sides = 0
+        let sized = 0
+        if (pendingKeys.size > 0) {
+          const known = [...resolved.keys()].flatMap(
+            (key) => measured.get(key) ?? []
+          )
+          // Most nodes are measured, so a new one will probably look like them.
+          const typical =
+            known.length * 2 > resolved.size ? averageSize(known) : undefined
+          for (const { id, label, attributes } of graph.nodes) {
+            const key = normalizedKey(id)
+            const size =
+              (attributes && getSourceNodeSize(attributes)) ??
+              measured.get(key) ??
+              (pendingKeys.has(key) ? typical : undefined)
+            const membership = membershipOf?.(key)
+            rooms.set(key, {
+              size,
+              label: label ? labelRoom(label) : undefined,
+              groups: membership?.groups,
+              unseen: hidden.has(key) || membership?.closedGroupId !== undefined
+            })
+            if (!size) continue
+            sized += 1
+            sides += (size.width + size.height) / 2
+          }
+        }
+        return {
+          resolved,
+          pendingKeys,
+          pendingNodes,
+          rooms,
+          occupied: createOccupied(roundSide(sides / Math.max(1, sized))),
+          edges: graph.edges ?? [],
+          starts: () => [...resolved.keys()]
         }
       }
-      const occupied = createOccupiedPlaces(
-        distance * NEW_NODE_CLEARANCE,
-        sides / Math.max(1, sized)
-      )
+      const canRemember =
+        graph.nodes.length >= LARGE_GRAPH_ITEMS &&
+        !groups &&
+        !makeRoom &&
+        hidden.size === 0
+      if (canRemember) loadKnownPlaces()
+      else knownPlaces = undefined
+      if (canRemember && placesModule)
+        knownPlaces ??= placesModule.createKnownPlaces({
+          positionOf: (key) => positions.get(key),
+          remember(key, point) {
+            positions.set(key, point)
+            rewritten.add(key)
+          },
+          measuredSize: (key) => measured.get(key),
+          labelRoom,
+          roundSide,
+          createOccupied,
+          directionOfSteps
+        })
+      const state = knownPlaces?.read(graph) ?? readAll()
+      const { resolved, pendingKeys, pendingNodes, rooms, occupied } = state
+      const neighbors = neighborKeys(state.edges, pendingKeys)
+      const roomOf = (key: string) => rooms.get(key) ?? {}
       const closedGroups =
         groups && membershipOf
           ? closedGroupPlaces(groups, membershipOf, resolved, view)
@@ -242,7 +305,7 @@ export function createGraphPositionMemory(
           occupied.add(resolved.get(key)!, roomOf(key), key)
         for (const { point, room } of closedGroups) occupied.add(point, room)
       }
-      if (pendingKeys.size > 0) occupy()
+      if (pendingKeys.size > 0 && !knownPlaces) occupy()
       const edgesAt = (key: string, point: Point): readonly AsideLine[] =>
         [...(neighbors.get(key) ?? [])]
           .filter((other) => resolved.has(other) && !roomOf(other).unseen)
@@ -261,16 +324,20 @@ export function createGraphPositionMemory(
               0
             )
       const freePoint = createPlaceFinder(occupied, distance, countCrossed)
+      const added: string[] = []
       const put = (key: string, point: Point) => {
+        added.push(key)
         resolved.set(key, point)
         occupied.add(point, roomOf(key), key)
         pendingKeys.delete(key)
       }
       const fixed = new Set(
-        fixedNodeIds?.map(normalizedKey) ??
-          graph.nodes.flatMap(({ id, position }) =>
-            position ? normalizedKey(id) : []
-          )
+        makeRoom
+          ? (fixedNodeIds?.map(normalizedKey) ??
+              graph.nodes.flatMap(({ id, position }) =>
+                position ? normalizedKey(id) : []
+              ))
+          : []
       )
       let roomsLeft = makeRoom && distance > 0 ? MAX_ROOMS : 0
       let hasMoved = false
@@ -349,16 +416,15 @@ export function createGraphPositionMemory(
 
       // A picture that reads in one direction continues in that direction.
       const anchored = new Set<string>()
-      if (pendingKeys.size > 0)
-        for (const node of graph.nodes) {
-          const key = normalizedKey(node.id)
-          if (pendingKeys.has(key) && anchorOf(node)) anchored.add(key)
-        }
+      for (const node of pendingNodes)
+        if (anchorOf(node)) anchored.add(normalizedKey(node.id))
       const growAlong =
         distance === 0 || pendingKeys.size === 0
           ? null
           : createDirectedGrowth({
-              edges: graph.edges ?? [],
+              edges: state.edges,
+              direction: state.direction,
+              arrows: state.arrows,
               neighbors,
               placed: resolved,
               pending: pendingKeys,
@@ -372,7 +438,7 @@ export function createGraphPositionMemory(
                   : placeBesideNeighbors(key)
             })
       const spreadFromPlaced = (isWanted: (key: string) => boolean) => {
-        const queue = [...resolved.keys()]
+        const queue = [...state.starts(), ...added]
         for (let index = 0; index < queue.length; index += 1)
           for (const key of neighbors.get(queue[index]!) ?? []) {
             if (!pendingKeys.has(key) || !isWanted(key)) continue
@@ -395,12 +461,9 @@ export function createGraphPositionMemory(
       growAlong?.()
       spreadFromPlaced(() => true)
 
-      const fallbackCenter = centroid([
-        ...resolved.values(),
-        ...positions.values()
-      ])
+      let fallbackCenter: Point | undefined
       let fallbackIndex = 0
-      for (const node of graph.nodes) {
+      for (const node of pendingNodes) {
         const key = normalizedKey(node.id)
         if (!pendingKeys.has(key)) continue
         const groupAnchor =
@@ -411,6 +474,10 @@ export function createGraphPositionMemory(
           continue
         }
         const room = roomOf(key)
+        fallbackCenter ??= centroid([
+          ...resolved.values(),
+          ...positions.values()
+        ])
         let point = fallbackPoint(fallbackCenter, fallbackIndex++, distance)
         for (let tries = 1; occupied.blocker(point, room); tries += 1) {
           // Larger steps bring the search out of a very large node.
@@ -422,9 +489,14 @@ export function createGraphPositionMemory(
       }
 
       const preparedNodes = graph.nodes.map((node) => {
-        const position = resolved.get(normalizedKey(node.id))
-        if (position === undefined) return node
-        positions.set(normalizedKey(node.id), copyPoint(position))
+        // Only a node that made room is not where the graph says.
+        if (node.position && !hasMoved) return node
+        const key = normalizedKey(node.id)
+        const position = resolved.get(key)!
+        if (positions.get(key) !== position) {
+          positions.set(key, copyPoint(position))
+          rewritten.add(key)
+        }
         return { ...node, position: copyPoint(position) }
       })
 
@@ -441,6 +513,7 @@ export function createGraphPositionMemory(
       collapsedPositionByMember.clear()
       measured.clear()
       captured = known = []
+      knownPlaces = undefined
     },
     get size() {
       return positions.size
@@ -449,12 +522,12 @@ export function createGraphPositionMemory(
 }
 
 /** Neighbors along the edges that have at least one end among these nodes. */
-function neighborKeys<NodeData, EdgeData>(
-  graph: RawGraphInput<NodeData, EdgeData>,
+function neighborKeys(
+  edges: PlacingState['edges'],
   nodes: ReadonlySet<string>
 ): ReadonlyMap<string, ReadonlySet<string>> {
   const result = new Map<string, Set<string>>()
-  for (const edge of graph.edges ?? []) {
+  for (const edge of edges) {
     const source = normalizedKey(edge.source)
     const target = normalizedKey(edge.target)
     if (source === target || !(nodes.has(source) || nodes.has(target))) continue
@@ -500,7 +573,12 @@ function hiddenNodeKeys(
   known: GraphSnapshot['nodes'],
   view: GraphViewSnapshot | undefined
 ): ReadonlySet<string> {
-  if (!view) return new Set()
+  if (
+    !view ||
+    (view.nodes.length === known.length &&
+      view.nodes.every((node, place) => node === known[place]))
+  )
+    return new Set()
   const hidden = new Set(known.map(({ key }) => key))
   for (const { visibleKey, sourceNodeKeys } of view.provenance.nodes)
     for (const key of [visibleKey, ...sourceNodeKeys]) hidden.delete(key)

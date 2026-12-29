@@ -139,7 +139,11 @@ export function listChanges<N, E>(
       hasSameContent(node, raw) &&
       (stays(node, raw) || isSamePoint(node.position, raw.position))
   )
-  const edges = nodes && align(live.edges, rawEdges, isSameEdge)
+  // Finding a place for a new node is up to someone else.
+  const needsPlace = nodes?.different.some(
+    (place) => !nodes.kept[place] && !graph.nodes[place].position
+  )
+  const edges = nodes && !needsPlace && align(live.edges, rawEdges, isSameEdge)
   if (
     !nodes ||
     !edges ||
@@ -155,7 +159,7 @@ export function listChanges<N, E>(
     const node = nodes.kept[place] as GraphNode<N> | undefined
     if (!node) {
       // Removing a node that moved to the end would also remove its edges.
-      if (!raw.position || goneNodes.has(String(raw.id))) return null
+      if (goneNodes.has(String(raw.id))) return null
       operations.push({ type: 'add-node', node: raw })
       continue
     }
