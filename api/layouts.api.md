@@ -666,6 +666,51 @@ interface InitialLayoutOptions {
 // LAYOUT_WORKER_PROTOCOL
 const LAYOUT_WORKER_PROTOCOL = "graphora-layout-worker/1";
 
+// LaneAxis
+type LaneAxis = 'column' | 'row';
+
+// LaneTable
+interface LaneTable {
+    getState(): Required<LaneTableState>;
+    setState(state: LaneTableState): void;
+    subscribe(listener: (state: Required<LaneTableState>) => void): () => void;
+}
+
+// LaneTableGeometry
+interface LaneTableGeometry extends Box {
+    readonly rows: readonly PlacedLane[];
+    readonly columns: readonly PlacedLane[];
+}
+
+// LaneTableLayout
+interface LaneTableLayout<N = unknown, E = unknown> extends RegionLayout<N, E> {
+    readonly table: LaneTable;
+    readonly row: NodeField<N, LaneValue> | undefined;
+    readonly column: NodeField<N, LaneValue> | undefined;
+    getGeometry(): LaneTableGeometry | null;
+}
+
+// LaneTableLayoutOptions
+interface LaneTableLayoutOptions<N = unknown> {
+    readonly table: LaneTable;
+    readonly row?: NodeField<N, LaneValue>;
+    readonly column?: NodeField<N, LaneValue>;
+    readonly step?: NodeField<N, number>;
+    readonly direction?: 'LR' | 'TB';
+    readonly nodeGap?: number;
+    readonly stepGap?: number;
+    readonly lanePadding?: number;
+    readonly rowHeaderSize?: number;
+    readonly columnHeaderSize?: number;
+    readonly origin?: Point;
+}
+
+// LaneTableState
+interface LaneTableState {
+    readonly rows?: readonly TableLane[];
+    readonly columns?: readonly TableLane[];
+}
+
 // LayoutAbortError
 interface LayoutAbortError extends Error {
     readonly name: 'AbortError';
@@ -1348,6 +1393,16 @@ interface ParentOptions<N = unknown> {
 // PipelineConstraintKind
 type PipelineConstraintKind = 'fixed' | 'movable' | 'ranks' | 'regions';
 
+// PlacedLane
+interface PlacedLane extends Box {
+    readonly axis: LaneAxis;
+    readonly id: number | string;
+    readonly title: string;
+    readonly header: Box;
+    readonly minSize: number;
+    readonly isDeclared: boolean;
+}
+
 // RadialComponentDiagnostic
 interface RadialComponentDiagnostic {
     readonly nodeKeys: readonly string[];
@@ -1647,6 +1702,13 @@ interface SwimlaneLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly lanePadding?: number;
 }
 
+// TableLane
+interface TableLane {
+    readonly id: number | string;
+    readonly title?: string;
+    readonly size?: number;
+}
+
 // TeamPlacement
 type TeamPlacement = 'columns' | 'row' | 'stacked';
 
@@ -1854,6 +1916,12 @@ function createIndentedLayout<N = unknown, E = unknown>(options?: IndentedLayout
 // createInitialLayout
 function createInitialLayout<NodeData = unknown, EdgeData = unknown>({ previousPositions, changedNodeKeys, viewSize, compactness }?: InitialLayoutOptions): GraphLayout<NodeData, EdgeData>;
 
+// createLaneTable
+function createLaneTable(state?: LaneTableState): LaneTable;
+
+// createLaneTableLayout
+function createLaneTableLayout<N = unknown, E = unknown>(options: LaneTableLayoutOptions<N>): LaneTableLayout<N, E>;
+
 // createLayoutAbortError
 function createLayoutAbortError(message: string, reason: LayoutAbortReason, options?: ErrorOptions): LayoutAbortError;
 
@@ -1963,6 +2031,17 @@ function validateSimulationFrame(frame: SimulationFrame, expected: ReadonlyMap<I
 ## Used by the exports, but not exported
 
 ```ts
+// Box
+interface Box {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+// LaneValue
+type LaneValue = number | string | null | undefined;
+
 // RerouteEdge @internal
 interface RerouteEdge extends RoutingEnds {
     readonly id: GraphId;

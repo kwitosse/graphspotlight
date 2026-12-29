@@ -142,6 +142,8 @@ export { createOutlineLayer } from './outline-layer.js'
 export type { GraphOutline, OutlineLayerOptions } from './outline-layer.js'
 export { createRegionLayer } from './region-layer.js'
 export type { RegionLayerOptions } from './region-layer.js'
+export { createLaneTableLayer } from './lane-table-layer.js'
+export type { LaneTableLayerOptions } from './lane-table-layer.js'
 export {
   createGroupControlLayer,
   createTreeControlLayer

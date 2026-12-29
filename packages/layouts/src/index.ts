@@ -350,6 +350,20 @@ export { createLineageLayout } from './arrangements/lineage.js'
 export type { LineageLayoutOptions } from './arrangements/lineage.js'
 export { createSwimlaneLayout } from './arrangements/swimlanes.js'
 export type { SwimlaneLayoutOptions } from './arrangements/swimlanes.js'
+export { createLaneTable } from './arrangements/lane-table.js'
+export type {
+  LaneAxis,
+  LaneTable,
+  LaneTableState,
+  TableLane
+} from './arrangements/lane-table.js'
+export { createLaneTableLayout } from './arrangements/lane-table-layout.js'
+export type {
+  LaneTableGeometry,
+  LaneTableLayout,
+  LaneTableLayoutOptions,
+  PlacedLane
+} from './arrangements/lane-table-layout.js'
 export { createTimelineLayout } from './arrangements/timeline.js'
 export type {
   TimelineLayoutOptions,

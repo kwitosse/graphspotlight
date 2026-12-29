@@ -95,6 +95,10 @@ Twenty more factories draw well-known diagrams: `createColumnsLayout`,
 `createFishboneLayout`. See
 [diagram layouts](../../docs/concepts/diagram-layouts.md).
 
+`createLaneTableLayout` places nodes in the rows and columns of a `createLaneTable`,
+which people can change with `attachLaneEditing` from `@graphspotlight/editing`. See
+[lane tables](../../docs/guides/lane-tables.md).
+
 ## Public Contract
 
 Layouts consume immutable graph snapshots from `@graphspotlight/core` and return plain

@@ -500,6 +500,88 @@ interface KeyHandleEvent {
     readonly message?: string;
 }
 
+// LaneCell
+interface LaneCell {
+    readonly row?: LaneId;
+    readonly column?: LaneId;
+}
+
+// LaneChange @experimental
+interface LaneChange {
+    readonly type: LaneChangeType;
+    readonly lane?: LaneRef;
+    readonly before: Required<LaneTableState>;
+    readonly after: Required<LaneTableState>;
+    readonly nodes: readonly {
+        readonly from: LaneCell;
+        readonly id: GraphId;
+        readonly to: LaneCell;
+    }[];
+}
+
+// LaneChangeType @experimental
+type LaneChangeType = 'add' | 'assign' | 'move' | 'remove' | 'rename' | 'resize';
+
+// LaneEditing @experimental
+interface LaneEditing {
+    getState(): LaneEditingState;
+    onChange(listener: (state: LaneEditingState) => void): () => void;
+    select(lane: LaneRef | null): void;
+    add(axis: LaneAxis, after?: LaneId): LaneRef | null;
+    remove(lane: LaneRef): boolean;
+    move(lane: LaneRef, index: number): boolean;
+    resize(lane: LaneRef, size: number | null): boolean;
+    rename(lane: LaneRef, title: string): boolean;
+    editTitle(lane: LaneRef): void;
+    assign(nodeIds: readonly GraphId[], cell: LaneCell): boolean;
+    cellAt(point: {
+        readonly x: number;
+        readonly y: number;
+    }): LaneCell | null;
+    dispose(): void;
+}
+
+// LaneEditingLabels @experimental
+interface LaneEditingLabels {
+    readonly group?: string;
+    readonly instructions?: string;
+    readonly lane?: (lane: PlacedLane, position: number, count: number) => string;
+    readonly change?: (change: LaneChange) => string;
+    readonly steps?: Partial<Record<LaneChangeType, string>>;
+    readonly rename?: string;
+    readonly add?: string;
+    readonly remove?: string;
+    readonly newLane?: (axis: LaneAxis) => string;
+}
+
+// LaneEditingOptions @experimental
+interface LaneEditingOptions<N = unknown, E = unknown> {
+    readonly engine: GraphEngine<N, E>;
+    readonly renderer: {
+        addLayer(layer: HtmlGraphLayer<N, E>): GraphLayerHandle;
+    };
+    readonly layout: LaneTableLayout<N, E>;
+    readonly history?: Pick<EditHistory<N, E>, 'recordChange'>;
+    readonly assign?: (node: GraphNode<N>, cell: LaneCell) => N;
+    readonly createLane?: (axis: LaneAxis) => TableLane;
+    readonly canChange?: (change: LaneChange) => boolean;
+    readonly onCommit?: (change: LaneChange) => void;
+    readonly runLayout?: () => unknown;
+    readonly labels?: LaneEditingLabels;
+}
+
+// LaneEditingState @experimental
+interface LaneEditingState {
+    readonly selected: LaneRef | null;
+    readonly isDragging: boolean;
+}
+
+// LaneRef @experimental
+interface LaneRef {
+    readonly axis: LaneAxis;
+    readonly id: LaneId;
+}
+
 // LegacyDiagramToolsController @experimental
 interface LegacyDiagramToolsController<N = unknown, E = unknown> extends Omit<DiagramToolsController<N, E>, 'resizeRectangle'> {
     resizeRectangle(id: GraphId, handle: RectangleResizeHandle, delta: WorldPoint): boolean;
@@ -682,6 +764,9 @@ interface SubgraphClipboard<NodeData = unknown, EdgeData = unknown> {
     readonly droppedEdgeCount: number;
 }
 
+// attachLaneEditing @experimental
+function attachLaneEditing<N = unknown, E = unknown>(options: LaneEditingOptions<N, E>): LaneEditing;
+
 // attachNodePalette @experimental
 function attachNodePalette<N = unknown, E = unknown>(palette: HTMLElement, options: NodePaletteOptions<N, E>): () => void;
 
@@ -790,4 +875,7 @@ interface ItemChange<T> {
     readonly before: T | undefined;
     readonly after: T | undefined;
 }
+
+// LaneId
+type LaneId = TableLane['id'];
 ```

@@ -125,6 +125,8 @@ interface ArrangementSettings {
   readonly routes?: boolean
   /** Keeps the coordinates that `place` wrote instead of centering them. */
   readonly keepsOrigin?: boolean
+  /** Calls `place` for a graph without nodes too, for areas that stay visible. */
+  readonly placesNothing?: boolean
 }
 
 function prepare<N, E>(
@@ -320,7 +322,8 @@ export function arrangement<N, E>(
     getRegions: () => regions,
     run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext) {
       const work = prepare(settings, snapshot, context)
-      if (work.draft.nodes.length > 0) place(work.draft)
+      if (work.draft.nodes.length > 0 || settings.placesNothing)
+        place(work.draft)
       const done = finish(settings, work)
       regions = done.regions
       return done.result

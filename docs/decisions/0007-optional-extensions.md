@@ -30,13 +30,14 @@ deferred. A deferred item comes back when an app brings a real task for it.
 
 ## Editing tools
 
-| Candidate                        | Decision | Reason                                                                                                                                                                                      |
-| -------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Edge bends and label position    | Built    | `createDiagramTools` moves them in one undo step and Escape cancels. The private `examples/vanilla/orthogonal-bend` fixture shows a draft that reaches the graph only after a confirmation. |
-| Endpoints, ports and size        | Built    | `createDiagramTools`, edge editing and rectangle resize cover them.                                                                                                                         |
-| Right-angled edge editing        | Deferred | Moving one segment must move its neighbors, and an obstacle router would replace the result. An app has to say which of both wins.                                                          |
-| Snapping to a circle, rotating   | Deferred | Nodes have no rotation in drawing, picking, routing or export. A rotated shape would need it in all four.                                                                                   |
-| Handles that change a node shape | Deferred | Shapes are style options without free points. A slider in the app changes them today.                                                                                                       |
+| Candidate                        | Decision | Reason                                                                                                                                                                                                                                          |
+| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edge bends and label position    | Built    | `createDiagramTools` moves them in one undo step and Escape cancels. The private `examples/vanilla/orthogonal-bend` fixture shows a draft that reaches the graph only after a confirmation.                                                     |
+| Lanes and tables                 | Built    | `attachLaneEditing` moves, resizes, renames, adds and removes the rows and columns of `createLaneTableLayout`. Built to match commercial libraries. Nested lanes and merged cells wait for an app. See [lane tables](../guides/lane-tables.md). |
+| Endpoints, ports and size        | Built    | `createDiagramTools`, edge editing and rectangle resize cover them.                                                                                                                                                                             |
+| Right-angled edge editing        | Deferred | Moving one segment must move its neighbors, and an obstacle router would replace the result. An app has to say which of both wins.                                                                                                              |
+| Snapping to a circle, rotating   | Deferred | Nodes have no rotation in drawing, picking, routing or export. A rotated shape would need it in all four.                                                                                                                                       |
+| Handles that change a node shape | Deferred | Shapes are style options without free points. A slider in the app changes them today.                                                                                                                                                           |
 
 All tools stay off until an app attaches them.
 

@@ -1,6 +1,6 @@
 ---
 title: 'Diagram Layouts: Swimlanes, Timeline, Mind Map'
-description: Twenty ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, fishbone, treemap, clusters, arc diagram and stress.
+description: Ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, fishbone, treemap, clusters, arc diagram and stress.
 ---
 
 # Diagram layouts
@@ -23,12 +23,13 @@ shows most layouts with the same data and gives you the React code.
 
 ## Steps and roles
 
-| Layout                 | Use it for                                                        | Main options                         | Example                                                                                                                 |
-| ---------------------- | ----------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `createColumnsLayout`  | One column per value, sorted so that few lines cross              | `column`, `columnOrder`, `direction` | <a href="/storybook/?path=/story/columns-layout--ingredients-to-days" target="_self">Sort nodes into columns</a>        |
-| `createSwimlaneLayout` | A process with one lane per team                                  | `lane`, `step`, `direction`          | <a href="/storybook/?path=/story/swimlane-layout--follow-an-order" target="_self">Give each team a lane</a>             |
-| `createLineageLayout`  | One node in the middle, its sources before it, its users after it | `focusId`, `direction`               | <a href="/storybook/?path=/story/lineage-layout--trace-a-table" target="_self">Trace where data comes from and goes</a> |
-| `createSnakeLayout`    | A long chain, folded into rows                                    | `order`, `columns`                   | <a href="/storybook/?path=/story/snake-layout--make-chocolate" target="_self">Fold a long process into rows</a>         |
+| Layout                  | Use it for                                                                        | Main options                         | Example                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `createColumnsLayout`   | One column per value, sorted so that few lines cross                              | `column`, `columnOrder`, `direction` | <a href="/storybook/?path=/story/columns-layout--ingredients-to-days" target="_self">Sort nodes into columns</a>        |
+| `createSwimlaneLayout`  | A process with one lane per team                                                  | `lane`, `step`, `direction`          | <a href="/storybook/?path=/story/swimlane-layout--follow-an-order" target="_self">Give each team a lane</a>             |
+| `createLaneTableLayout` | Rows, columns or both that people can [move and resize](../guides/lane-tables.md) | `table`, `row`, `column`             | <a href="/storybook/?path=/story/lane-editing--plan-a-cafe" target="_self">Change the rows and columns of a table</a>   |
+| `createLineageLayout`   | One node in the middle, its sources before it, its users after it                 | `focusId`, `direction`               | <a href="/storybook/?path=/story/lineage-layout--trace-a-table" target="_self">Trace where data comes from and goes</a> |
+| `createSnakeLayout`     | A long chain, folded into rows                                                    | `order`, `columns`                   | <a href="/storybook/?path=/story/snake-layout--make-chocolate" target="_self">Fold a long process into rows</a>         |
 
 ## Trees
 

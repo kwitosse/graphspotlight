@@ -92,7 +92,8 @@ data field is written into your source model.
 
 ## Limits
 
-This is a recipe, not a swimlane editor. It returns positions only (no edge
+This is a recipe, not a swimlane editor. For lanes that people move and resize, use
+[lane tables](lane-tables.md). It returns positions only (no edge
 routing or label placement), does not minimize edge crossings, and does not
 nest lanes. Cross-lane edges are reported so you can style or route them in a
 later explicit stage.

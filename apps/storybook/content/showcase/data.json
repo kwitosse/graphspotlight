@@ -32,6 +32,14 @@
     "search": "draw drawing freehand pen touch polygon ellipse arrow distance measure ruler undo whiteboard annotation move resize delete drawing attachGraphDrawing createEditHistory"
   },
   {
+    "id": "lane-editing--plan-a-cafe",
+    "file": "CafePlan",
+    "task": "edit",
+    "title": "Change the rows and columns of a table",
+    "description": "Move, resize, rename, add and remove lanes, and drag nodes from one lane to another.",
+    "search": "swimlane table lanes rows columns pool kanban grid resize reorder drag undo attachLaneEditing createLaneTable createLaneTableLayout createLaneTableLayer Bahnen Tabelle"
+  },
+  {
     "id": "edit-with-keys--handles-by-keyboard",
     "file": "EditWithKeys",
     "task": "edit",

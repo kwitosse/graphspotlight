@@ -22,9 +22,10 @@ the next section first.
   [HTML card](../concepts/measured-html-nodes.md) or
   [your own component](../guides/common-tasks.md#draw-nodes-as-your-own-components)
   in React, Vue, Svelte or Angular.
-- **You use special diagrams**, such as swimlanes that people edit, or links with
-  labels that are nodes themselves. Fishbone, tree map and swimlane
-  [layouts](../concepts/diagram-layouts.md) exist here too.
+- **You use special diagrams**, such as sequence diagrams, or links with labels
+  that are nodes themselves. Fishbone and tree map
+  [layouts](../concepts/diagram-layouts.md) and
+  [swimlanes that people edit](../guides/lane-tables.md) exist here too.
 - **Links connect to other links.** In GraphSpotlight, an edge connects nodes and
   [groups](../concepts/nested-groups.md#connect-an-edge-to-a-group).
 - **You need a contract or a long release history.** GraphSpotlight is a public
