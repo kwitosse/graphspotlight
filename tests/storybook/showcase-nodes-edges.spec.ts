@@ -204,3 +204,41 @@ test('a saved view brings its notes back', async ({ page }) => {
   await expect(status).toHaveText('Everything is back.')
   await expect.poll(picture).toBe(marked)
 })
+
+test('a disabled island takes no click and no arrow key', async ({ page }) => {
+  await page.goto(
+    '/storybook/iframe.html?id=ferry-routes--mark-and-turn-off&viewMode=story'
+  )
+  const surface = page.locator('.surface').first()
+  const list = surface.getByRole('listbox')
+  const names = () => list.getByRole('option').allTextContents()
+  // Two islands and their three ferries are off.
+  await expect.poll(async () => (await names()).length).toBe(7)
+  expect(await names()).not.toContain('Borkum')
+  // The islands lie as in the data, and the whole graph is in view.
+  const toggle = page.getByRole('checkbox')
+  const choice = page.getByRole('status')
+  await toggle.uncheck()
+  await expect.poll(async () => (await names()).length).toBe(12)
+  const { x, y, width, height } = (await surface.boundingBox())!
+  // Looks for Borkum from the top, left of the middle.
+  let place = { x: 0, y: 0 }
+  search: for (let row = 0.1; row < 0.4; row += 0.04)
+    for (let column = 0.3; column < 0.5; column += 0.02) {
+      place = { x: x + column * width, y: y + row * height }
+      await page.mouse.click(place.x, place.y)
+      if ((await choice.textContent())?.includes('Borkum')) break search
+    }
+  await expect(choice).toHaveText('You sleep on Borkum.')
+  await page.mouse.click(x + 5, y + 5)
+  await toggle.check()
+  await expect.poll(async () => (await names()).length).toBe(7)
+  // Another choice, so that a click on Borkum would show.
+  await list.focus()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowDown')
+  const active = await list.getAttribute('aria-activedescendant')
+  await expect(page.locator(`[id="${active}"]`)).toHaveText('Juist')
+  await page.mouse.move(place.x, place.y)
+  await expect(surface).not.toHaveCSS('cursor', 'pointer')
+})

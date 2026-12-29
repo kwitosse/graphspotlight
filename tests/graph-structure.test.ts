@@ -410,5 +410,39 @@ describe('graph controls', () => {
       expect(panel.childElementCount).toBe(0)
       engine.destroy()
     })
+
+    it('shows the graph and the buttons in full screen', () => {
+      const { engine, panel, controls } = moving([])
+      // A real browser only allows it after a click by a person.
+      let shown: Element | null = null
+      const show = async (element: Element | null) => {
+        shown = element
+        document.dispatchEvent(new Event('fullscreenchange'))
+      }
+      Object.defineProperties(document, {
+        fullscreenEnabled: { configurable: true, value: true },
+        fullscreenElement: { configurable: true, get: () => shown },
+        exitFullscreen: { configurable: true, value: () => show(null) }
+      })
+      HTMLElement.prototype.requestFullscreen = function () {
+        return show(this)
+      }
+      const button = panel.querySelectorAll('button')[4]!
+      expect(button.style.display).toBe('none')
+      controls.update({ showFullScreen: true, labels: { fullScreen: 'Groß' } })
+      expect(button.style.display).toBe('grid')
+      expect(button.title).toBe('Groß')
+      button.click()
+      expect(document.fullscreenElement).toBe(panel.parentElement)
+      expect(button.getAttribute('aria-pressed')).toBe('true')
+      button.click()
+      expect(button.getAttribute('aria-pressed')).toBe('false')
+      button.click()
+      controls.update({ showFullScreen: false })
+      expect(document.fullscreenElement).toBeNull()
+      expect(button.style.display).toBe('none')
+      controls()
+      engine.destroy()
+    })
   })
 })

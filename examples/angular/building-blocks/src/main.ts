@@ -299,7 +299,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         ariaLabel="Grouped services"
       >
         <graphspotlight-panel><center-button /></graphspotlight-panel>
-        <graphspotlight-controls [showMove]="true" />
+        <graphspotlight-controls [showMove]="true" [showFullScreen]="true" />
         <graphspotlight-minimap label="Service overview" />
       </graphspotlight-graph>
     </div>

@@ -385,6 +385,7 @@ class GraphControlsComponent {
     readonly showZoom: import("@angular/core").InputSignal<boolean>;
     readonly showFitToView: import("@angular/core").InputSignal<boolean>;
     readonly showMove: import("@angular/core").InputSignal<boolean>;
+    readonly showFullScreen: import("@angular/core").InputSignal<boolean>;
     readonly fitOptions: import("@angular/core").InputSignal<GraphEngineFitOptions | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphControlTexts | undefined>;
     constructor();
@@ -417,6 +418,11 @@ class GraphControlsComponent {
         };
         "showFitToView": {
             "alias": "showFitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "showFullScreen": {
+            "alias": "showFullScreen";
             "isSignal": true;
             "required": false;
         };

@@ -20,6 +20,7 @@
     showZoom: props.showZoom,
     showFitToView: props.showFitToView,
     showMove: props.showMove,
+    showFullScreen: props.showFullScreen,
     fitOptions: props.fitOptions,
     labels: props.labels,
     onViewportChange: (viewport) => {

@@ -6,6 +6,7 @@ import type {
   GraphRegionProposal,
   GraphRegionSelection
 } from '@graphspotlight/renderer'
+import { skippedItems } from '@graphspotlight/renderer/internal'
 import {
   reprojectLasso,
   startLasso,
@@ -396,6 +397,13 @@ export function createRegionGesture<N, E>(
       changed: boolean
     try {
       hits = queryRegionSelection(item.state, item.data, item.policy)
+      const skips = skippedItems.get(host)?.and()
+      if (skips)
+        hits = {
+          ...hits,
+          nodeIds: hits.nodeIds.filter((id) => !skips('node', String(id))),
+          edgeIds: hits.edgeIds.filter((id) => !skips('edge', String(id)))
+        }
       const composed = applyRegionSelection(
         item.data.selection,
         hits,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addWatermark,
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
@@ -252,6 +253,19 @@ describe('PDF export', () => {
     // A quarter turn, and no turn for the other name.
     expect(text).toMatch(/\b0 1 -1 0 [\d.]+ [\d.-]+ cm/)
     expect(text).toContain(`<${hex('Größe')}> Tj`)
+  })
+
+  it('takes a watermark that is added to the SVG', async () => {
+    const canvas = renderer()
+    canvas.render(snapshot())
+    const marked: GraphPdfSource = {
+      exportSvg: (options) =>
+        addWatermark(canvas.exportSvg(options), { text: 'DRAFT' })
+    }
+    const text = await open(await exportGraphPdf(marked))
+    canvas.destroy()
+    expect(text).toContain(`<${hex('DRAFT')}> Tj`)
+    expect(text).toContain('/ca 0.2')
   })
 
   it('fades edges without groups and a node with its outline as one', async () => {
