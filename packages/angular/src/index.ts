@@ -193,6 +193,7 @@ export {
   GraphContextMenuComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphExpandComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
@@ -205,8 +206,13 @@ export {
   GraphStylePickerComponent,
   GraphTableComponent
 } from './explore.js'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -221,8 +227,10 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,

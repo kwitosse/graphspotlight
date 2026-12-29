@@ -62,6 +62,10 @@
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To load the neighbors of a node when someone opens it, put
+  `GraphExpand load={async ({ node, signal }) => ({ nodes, edges })}` inside `Graph`. It
+  has the buttons, the double click, paging with `next`, closing and errors. Do not merge
+  the answers into `graph` yourself. Angular has `graphspotlight-expand`.
 - To show the data as a table, put `GraphTable view={view}` next to `Graph`, with `view`
   from `onReady`, in a parent with a height. It sorts, shares the selection and saves
   CSV. Do not connect a grid library yourself. Angular has `graphspotlight-table`.

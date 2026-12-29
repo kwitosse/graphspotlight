@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { hidePeople, openMenu, people, showPeople, teamGraph, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphExpand, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -38,6 +38,9 @@
   let path = $state('None')
   let step = $state('Start')
   let focused = $state<GraphId | null>(null)
+  let expand = $state<ReturnType<typeof GraphExpand>>()
+  let opened = $state('None')
+  let teamEngine = $state.raw<GraphEngine | null>(null)
   let picker = $state<ReturnType<typeof GraphStylePicker>>()
 </script>
 
@@ -196,6 +199,18 @@
 <button type="button" onclick={() => (selection = { selectedNodeIds: ['orders'] })}>Select orders</button>
 <button type="button" onclick={() => (viewport = { zoom: 1.5, center: { x: 0, y: 0 } })}>Look closer</button>
 <output aria-label="Last action">{action}</output>
+
+<h2>Open the neighbors of a node</h2>
+<div class="graph">
+  <Graph {...teamGraph} onready={(ready) => (teamEngine = ready)}>
+    <GraphContextMenu {...openMenu} />
+  </Graph>
+  <!-- Outside the graph, it needs the engine. -->
+  <GraphExpand bind:this={expand} {...people(teamEngine, (text) => (opened = text))} />
+</div>
+<button type="button" onclick={() => expand && showPeople(expand)}>Show people</button>
+<button type="button" onclick={() => expand && hidePeople(expand)}>Hide people</button>
+<output aria-label="Opened nodes">{opened}</output>
 
 <style>
   .graph { height: 26rem; border: 1px solid; }

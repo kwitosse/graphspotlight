@@ -388,3 +388,28 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await service.blur()
     await expect.poll(image).toBe(before)
   })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} opens and closes the neighbors of a node`, async ({
+    page
+  }) => {
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Growing team', { exact: true })
+    const opened = page.getByLabel('Opened nodes')
+    await graph.scrollIntoViewIfNeeded()
+    await page.getByRole('button', { name: 'Show the people: Team +6' }).click()
+    await expect(opened).toHaveText('team')
+    // The other two come with the next request.
+    await page
+      .getByRole('button', { name: 'Show more neighbors: Team +2' })
+      .press('Enter')
+    await expect(
+      page.getByRole('button', { name: 'Show more neighbors: Team' })
+    ).toHaveCount(0)
+    await page.getByRole('button', { name: 'Hide neighbors: Team' }).click()
+    await expect(opened).toHaveText('None')
+    await page.getByRole('button', { name: 'Show people' }).click()
+    await expect(opened).toHaveText('team')
+    await page.getByRole('button', { name: 'Hide people' }).click()
+    await expect(opened).toHaveText('None')
+  })

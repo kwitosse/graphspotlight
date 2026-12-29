@@ -16,7 +16,8 @@ import {
   selectItem,
   showItem,
   type GraphItem,
-  type GraphItemControlOptions
+  type GraphItemControlOptions,
+  UNSEEN_STYLE
 } from './graph-items.js'
 
 export interface GraphSearchTexts {
@@ -150,11 +151,7 @@ export function attachSearch<NodeData, EdgeData>(
   const list = create(document, 'div')
   list.id = id
   list.setAttribute('role', 'listbox')
-  const status = create(
-    document,
-    'div',
-    'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
-  )
+  const status = create(document, 'div', UNSEEN_STYLE)
   status.setAttribute('role', 'status')
 
   function readEntries(): readonly Entry<NodeData, EdgeData>[] {

@@ -786,6 +786,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'graph-expand.tsx',
+    'open-neighbors',
+    'Open the neighbors of a node',
+    'Load the neighbors of a node with a button or a double click, in parts, and close them again.',
+    'GraphExpand React expand collapse neighbors load on demand lazy fetch drill down grow graph database Neo4j double click plus button paging load more retry getExpandMenuItems'
+  ],
+  [
+    'engine-expand.ts',
+    'open-neighbors-without-react',
+    'Open neighbors without React',
+    'Attach buttons and a double click that load neighbors to an engine.',
+    'attachGraphExpand getExpandMenuItems vanilla JavaScript without framework expand collapse neighbors load on demand'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-expand.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'find-path.tsx',
     'find-path',
     'Find the path between two nodes',

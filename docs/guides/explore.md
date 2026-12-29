@@ -12,6 +12,7 @@ you need:
 | ------------------- | ---------------------------------------------------------- |
 | `GraphSearch`       | Type a name and jump to the node                           |
 | `GraphNeighborhood` | See only what is within a few steps of a node              |
+| `GraphExpand`       | Load the neighbors of a node and close them again          |
 | `GraphFilter`       | Switch values in your data off, or keep a range of numbers |
 | `GraphStylePicker`  | Choose what colors and sizes show, with a legend           |
 | `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all   |
@@ -86,7 +87,7 @@ In [Vue](../concepts/vue.md#search-filter-details-and-a-menu) and
 components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
 `graphspotlight-popover`, `graphspotlight-context-menu`,
-`graphspotlight-neighborhood`, `graphspotlight-style-picker`,
+`graphspotlight-neighborhood`, `graphspotlight-expand`, `graphspotlight-style-picker`,
 `graphspotlight-hidden-note`, `graphspotlight-path-finder`,
 `graphspotlight-history`, `graphspotlight-description` and `graphspotlight-loading`.
 
@@ -590,14 +591,14 @@ Small moves of the camera belong to the step before them. After going back, some
 new replaces the later steps. With the focus on the graph, the keys `<` and `>` do the
 same as the arrows.
 
-| Option            | What it does                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `parts`           | What makes a step: `groups`, `filter`, `focus`, `path`, `hidden`, `selection` and `camera`. All by default. Read once. |
-| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                    |
-| `keys`            | `false` turns the two keys off                                                                                         |
-| `defaultState`    | Steps that you stored                                                                                                  |
-| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                         |
-| `labels`          | Translates the texts. `step` names a step in your words.                                                               |
+| Option            | What it does                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `parts`           | What makes a step: `groups`, `neighbors`, `filter`, `focus`, `path`, `hidden`, `selection` and `camera`. All by default. Read once. |
+| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                                 |
+| `keys`            | `false` turns the two keys off                                                                                                      |
+| `defaultState`    | Steps that you stored                                                                                                               |
+| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                                      |
+| `labels`          | Translates the texts. `step` names a step in your words.                                                                            |
 
 If your app keeps the closed groups, the selection or the neighborhood in its own state,
 it hears about each step through the event that it already uses, such as
@@ -905,6 +906,103 @@ A custom layout that keeps the page busy also keeps the sign from appearing.
 <a href="../../storybook/?path=/story/react-building-blocks--loading" target="_self">See
 it with 3,000 nodes</a>.
 
+## Open neighbors
+
+Start with a few nodes and let people grow the graph. `GraphExpand` puts a button on
+the node under the pointer and on the selected one. A press or a double click calls your
+`load` function, and the neighbors appear beside their node:
+
+```tsx
+import { Graph, GraphExpand } from '@graphspotlight/react'
+
+const graph = { nodes: [{ id: 'ada', label: 'Ada' }], edges: [] }
+
+export function People() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphExpand
+        load={async ({ node, signal }) => {
+          const answer = await fetch(`/api/people/${node.id}/friends`, {
+            signal
+          })
+          return answer.json() // { nodes, edges }
+        }}
+      />
+    </Graph>
+  )
+}
+```
+
+- Everything that was there keeps its place. The camera moves only when new nodes are
+  out of view.
+- A second press closes the node. What another opened node needs stays.
+- Give each edge an `id`. Nodes that are in the graph already are recognized by theirs, and
+  your own data always comes first.
+- You do not have to add the neighbors to your `graph`. They also stay when you pass a
+  new one, as long as it has their node.
+- `!` on a node says that loading failed. A press tries again. `onError` of the graph
+  gets the error.
+
+People often have more neighbors than fit on a screen. 25 appear at once, and the next
+press shows more. If your server also sends them in parts, return `next`:
+
+```ts
+import type {
+  GraphNeighborRequest,
+  GraphNeighbors
+} from '@graphspotlight/react'
+
+export async function load({
+  node,
+  next = 0,
+  signal
+}: GraphNeighborRequest): Promise<GraphNeighbors> {
+  const url = `/api/people/${node.id}/friends?from=${next}`
+  const { nodes, edges, total } = await (await fetch(url, { signal })).json()
+  const end = Number(next) + nodes.length
+  return end < total
+    ? { nodes, edges, next: end, remaining: total - end }
+    : { nodes, edges }
+}
+```
+
+| Option           | What it does                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `load`           | Returns the neighbors of `node`. `signal` ends requests that nobody needs any more.                    |
+| `neighborCount`  | How many neighbors a node has in all. The button then shows `+320`, and it is gone when all are there. |
+| `pageSize`       | Most nodes that appear in one step. Defaults to 25.                                                    |
+| `buttons`        | `all` puts one on every node, `none` leaves the double click and the menu. Defaults to `active`.       |
+| `doubleClick`    | `false` turns the double click off                                                                     |
+| `fitToView`      | `false` leaves the camera alone                                                                        |
+| `makeRoom`       | Moves other nodes aside where new ones find no place near their node. Off by default.                  |
+| `defaultOpened`  | Nodes that are open at first                                                                           |
+| `onOpenedChange` | Reports the opened nodes. Save them and pass them as `defaultOpened`.                                  |
+| `labels`         | Translates the texts                                                                                   |
+
+A ref has `open(id)`, `close(id)` and `getOpened()`. For a context menu, use
+`getExpandMenuItems`:
+
+```tsx
+import { getExpandMenuItems, GraphContextMenu } from '@graphspotlight/react'
+
+export const menu = (
+  <GraphContextMenu
+    items={(target, engine) => getExpandMenuItems(engine, target)}
+  />
+)
+```
+
+With a keyboard, select a node and press Tab to reach its button, or open the menu with
+Shift+F10. `GraphHistory` goes back through what people opened. The buttons need the
+Canvas or WebGL renderer. The rest works with every renderer.
+
+To arrange the graph again after each step, or to keep all data in your own state, see
+[explore step by step](./explore-step-by-step.md).
+<a href="../../storybook/?path=/story/react-building-blocks--open-neighbors" target="_self">Try
+it with 64 papers</a>, or
+<a href="../../storybook/?path=/story/react-building-blocks--open-neighbors-without-react" target="_self">without
+React</a>.
+
 ## Place them yourself
 
 `GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphHiddenNote`, `GraphPathFinder`,
@@ -925,6 +1023,7 @@ import {
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
+  attachGraphExpand,
   attachGraphFilter,
   attachGraphHiddenNote,
   attachGraphHistory,
@@ -963,6 +1062,10 @@ attachGraphTable(tableElement, engine)
 attachGraphDescription(null, engine)
 attachGraphContextMenu(engine, { items: () => [] })
 attachGraphNeighborhood(engine, { nodeId: 'orders', steps: 2 })
+attachGraphExpand(engine, {
+  load: async ({ node, signal }) =>
+    (await fetch(`/api/neighbors/${node.id}`, { signal })).json()
+})
 
 // These two belong inside the element of the graph.
 const surface = document.querySelector<HTMLElement>('#graph')!

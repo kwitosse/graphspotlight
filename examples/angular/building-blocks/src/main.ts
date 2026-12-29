@@ -8,6 +8,7 @@ import {
 import { connectNodes } from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
+  getExpandMenuItems,
   getHideMenuItems,
   GraphComponent,
   GraphContextMenuComponent,
@@ -15,6 +16,7 @@ import {
   GraphLegendComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphExpandComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
@@ -38,6 +40,8 @@ import {
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
+  type GraphNeighborRequest,
+  type GraphNeighbors,
   type GraphPathFinderChange,
   type GraphStyleField,
   type GraphSummary
@@ -277,6 +281,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphLegendComponent,
     GraphDescriptionComponent,
     GraphDetailsComponent,
+    GraphExpandComponent,
     GraphFilterComponent,
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
@@ -599,6 +604,25 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     <button type="button" (click)="selectOrders()">Select orders</button>
     <button type="button" (click)="lookCloser()">Look closer</button>
     <output aria-label="Last action">{{ action() }}</output>
+
+    <h2>Open the neighbors of a node</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="growingTeam" ariaLabel="Growing team">
+        <graphspotlight-expand
+          #expand
+          [load]="loadPeople"
+          [neighborCount]="countPeople"
+          [pageSize]="4"
+          buttons="all"
+          [labels]="{ show: 'Show the people' }"
+          (openedChange)="opened.set($event.join(', ') || 'None')"
+        />
+        <graphspotlight-context-menu [items]="expandMenu" />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="showPeople(expand)">Show people</button>
+    <button type="button" (click)="hidePeople(expand)">Hide people</button>
+    <output aria-label="Opened nodes">{{ opened() }}</output>
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
@@ -608,6 +632,33 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   ]
 })
 class Example {
+  /** Every team has six people. Four of them come first, the others later. */
+  readonly growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }
+  readonly opened = signal('None')
+  readonly loadPeople = ({
+    node,
+    next
+  }: GraphNeighborRequest): GraphNeighbors => {
+    const ids = (next ? [5, 6] : [1, 2, 3, 4]).map(
+      (place) => `${node.id}-${place}`
+    )
+    return {
+      nodes: ids.map((id) => ({ id, label: `Person ${id.slice(5)}` })),
+      edges: ids.map((id) => ({ id: `to ${id}`, source: node.id, target: id })),
+      ...(!next && { next: 'more', remaining: 2 })
+    }
+  }
+  readonly countPeople = ({ id }: { readonly id: GraphId }) =>
+    id === 'team' ? 6 : 0
+  readonly expandMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+    getExpandMenuItems(engine, target)
+  showPeople(expand: GraphExpandComponent): void {
+    expand.open('team')
+  }
+  hidePeople(expand: GraphExpandComponent): void {
+    for (const id of expand.getOpened()) expand.close(id)
+  }
+
   readonly connected = signal<GraphEngine | null>(null)
   readonly focused = signal<GraphId | null>(null)
   readonly path = signal('None')

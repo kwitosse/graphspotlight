@@ -16,6 +16,7 @@ export { default as GraphHistory } from './GraphHistory.svelte'
 export { default as GraphLoading } from './GraphLoading.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphGrid } from './GraphGrid.svelte'
+export { default as GraphExpand } from './GraphExpand.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
@@ -41,6 +42,8 @@ export type {
   GraphLoadingProps,
   GraphMinimapProps,
   GraphGridProps,
+  GraphExpandExports,
+  GraphExpandProps,
   GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
@@ -62,8 +65,13 @@ export type {
   GraphRowPath,
   GraphRowTarget
 } from '@graphspotlight/engine'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -78,8 +86,10 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,

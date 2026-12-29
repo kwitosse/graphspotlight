@@ -16,6 +16,7 @@ import type {
   GraphEngine,
   GraphEngineFitOptions,
   GraphEngineLayoutOptions,
+  GraphExpandOptions,
   GraphFilterHidden,
   GraphFilterOptions,
   GraphFilterRanges,
@@ -602,6 +603,30 @@ export interface GraphContextMenuProps extends GraphContextMenuOptions<
 > {
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
+export interface GraphExpandProps extends Omit<
+  GraphExpandOptions<any, any>,
+  'onViewportChange' | 'onOpenedChange' | 'onError'
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** The opened nodes after each change. */
+  readonly onopenedChange?: (nodeIds: readonly GraphId[]) => void
+}
+
+/**
+ * What `bind:this` on a `GraphExpand` gives.
+ *
+ * @experimental
+ */
+export interface GraphExpandExports {
+  /** Shows neighbors of a node, or the next part of them. */
+  open(nodeId: GraphId): void
+  /** Hides the neighbors that no other opened node needs. */
+  close(nodeId: GraphId): void
+  getOpened(): readonly GraphId[]
 }
 
 /** @experimental */

@@ -9,6 +9,7 @@ import {
 } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
+  getExpandMenuItems,
   getHideMenuItems,
   Graph,
   GraphContextMenu,
@@ -16,6 +17,7 @@ import {
   GraphLegend,
   GraphDescription,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
@@ -39,6 +41,8 @@ import {
   type GraphLegendProps,
   type GraphLegendScale,
   type GraphLegendSection,
+  type GraphExpandExports,
+  type GraphExpandProps,
   type GraphFilterExports,
   type GraphFilterProps,
   type GraphGridProps,
@@ -50,6 +54,8 @@ import {
   type GraphLoadingProps,
   type GraphMenuTarget,
   type GraphMinimapProps,
+  type GraphNeighborRequest,
+  type GraphNeighbors,
   type GraphNeighborhoodProps,
   type GraphPanelPosition,
   type GraphPanelProps,
@@ -75,6 +81,7 @@ export const parts = {
   GraphControls,
   GraphLegend,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
   GraphHiddenNote,
   GraphGrid,
@@ -761,3 +768,38 @@ export const outsidePopover = (
 export const outsideLoading = (
   engine: GraphEngine | null
 ): GraphLoadingProps => ({ engine })
+
+/** Every team has six people. Four of them come first, the others later. */
+export const teamGraph: GraphProps = {
+  graph: { nodes: [{ id: 'team', label: 'Team' }], edges: [] },
+  ariaLabel: 'Growing team'
+}
+const loadPeople = ({ node, next }: GraphNeighborRequest): GraphNeighbors => {
+  const ids = (next ? [5, 6] : [1, 2, 3, 4]).map(
+    (place) => `${node.id}-${place}`
+  )
+  return {
+    nodes: ids.map((id) => ({ id, label: `Person ${id.slice(5)}` })),
+    edges: ids.map((id) => ({ id: `to ${id}`, source: node.id, target: id })),
+    ...(!next && { next: 'more', remaining: 2 })
+  }
+}
+export const people = (
+  engine: GraphEngine | null,
+  report: Report
+): GraphExpandProps => ({
+  engine,
+  load: loadPeople,
+  neighborCount: ({ id }) => (id === 'team' ? 6 : 0),
+  pageSize: 4,
+  buttons: 'all',
+  labels: { show: 'Show the people' },
+  onopenedChange: (ids) => report(ids.join(', ') || 'None')
+})
+export const openMenu: GraphContextMenuProps = {
+  items: (target, engine) => getExpandMenuItems(engine, target)
+}
+export const showPeople = (expand: GraphExpandExports) => expand.open('team')
+export function hidePeople(expand: GraphExpandExports): void {
+  for (const id of expand.getOpened()) expand.close(id)
+}

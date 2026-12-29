@@ -12,6 +12,7 @@ import {
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
+  attachGraphExpand,
   attachGraphFilter,
   attachGraphGrid,
   attachGraphHiddenNote,
@@ -29,6 +30,9 @@ import {
   type GraphDetailsOptions,
   type GraphDetailsPosition,
   type GraphDetailsTexts,
+  type GraphExpandHandle,
+  type GraphExpandOptions,
+  type GraphExpandTexts,
   type GraphEngine,
   type GraphFilterHandle,
   type GraphFilterHidden,
@@ -83,6 +87,7 @@ type FilterOptions = GraphFilterOptions<any, any>
 type PickerOptions = GraphStylePickerOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
@@ -542,6 +547,94 @@ export const GraphContextMenu = /* @__PURE__ */ defineComponent({
       () => ({ items: props.items, labels: props.labels }),
       (engine, options) => attachGraphContextMenu(engine, options)
     )
+    return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphExpandExpose {
+  /** Shows neighbors of a node, or the next part of them. */
+  open(nodeId: GraphId): void
+  /** Hides the neighbors that no other opened node needs. */
+  close(nodeId: GraphId): void
+  getOpened(): readonly GraphId[]
+}
+
+/**
+ * Lets people grow the graph: a button on a node, or a double click, loads its
+ * neighbors, shows them beside it and closes them again. Everything else keeps
+ * its place. Put it in the slot of `Graph`. The buttons need the Canvas or WebGL renderer.
+ *
+ * @experimental
+ */
+export const GraphExpand = /* @__PURE__ */ defineComponent({
+  name: 'GraphExpand',
+  props: {
+    ...viewProp,
+    /**
+     * Returns the neighbors of a node and the edges to them, for example from your
+     * server. All at once or in parts, with `next`.
+     */
+    load: {
+      type: Function as PropType<ExpandOptions['load']>,
+      required: true
+    },
+    /**
+     * How many neighbors a node has in all. The button then shows how many are
+     * missing.
+     */
+    neighborCount: {
+      type: Function as PropType<ExpandOptions['neighborCount']>
+    },
+    /** Most nodes that appear in one step. Defaults to 25. */
+    pageSize: { type: Number },
+    /** `active` stands for the node under the pointer and the selected ones. */
+    buttons: {
+      type: String as PropType<'active' | 'all' | 'none'>,
+      default: 'active'
+    },
+    /** Opens and closes a node on a double click. */
+    doubleClick: { type: Boolean, default: true },
+    /** Moves the camera to new nodes outside of the view, only as far as needed. */
+    fitToView: { type: Boolean, default: true },
+    /** Moves other nodes aside where new ones find no place near their node. */
+    makeRoom: { type: Boolean, default: false },
+    /** Nodes that are open at first. Read once. */
+    defaultOpened: { type: Array as PropType<readonly GraphId[]> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphExpandTexts> }
+  },
+  emits: {
+    /** The opened nodes after each change. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    openedChange: (_nodeIds: readonly GraphId[]) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<ExpandOptions, GraphExpandHandle>(
+      props,
+      () => ({
+        load: props.load,
+        neighborCount: props.neighborCount,
+        pageSize: props.pageSize,
+        buttons: props.buttons,
+        doubleClick: props.doubleClick,
+        fitToView: props.fitToView,
+        makeRoom: props.makeRoom,
+        defaultOpened: props.defaultOpened,
+        labels: props.labels,
+        onOpenedChange: (nodeIds) => emit('openedChange', nodeIds)
+      }),
+      (engine, options) => attachGraphExpand(engine, options)
+    )
+    expose({
+      open: (nodeId) => current()?.open(nodeId),
+      close: (nodeId) => current()?.close(nodeId),
+      getOpened: () => current()?.getOpened() ?? []
+    } satisfies GraphExpandExpose)
     return () => h('div', { ref: host, hidden: true })
   }
 })

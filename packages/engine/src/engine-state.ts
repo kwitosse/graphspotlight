@@ -51,6 +51,7 @@ import type { LayoutTransition } from './layout-transition.js'
 import type { Point, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
+import type { OpenNeighbors } from './loaded-neighbors.js'
 import type { KnownPart } from './view-parts.js'
 import type {
   CustomGraphLayout,
@@ -224,6 +225,8 @@ export class EngineState<NodeData, EdgeData> {
   } | null = null
   /** See `setViewPart`. */
   readonly viewParts = new Map<string, KnownPart>()
+  /** Adds the neighbors that people opened to a new graph of the app. */
+  openNeighbors: OpenNeighbors<NodeData, EdgeData> | null = null
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** What stays clear while everything else fades, unless items are highlighted. */

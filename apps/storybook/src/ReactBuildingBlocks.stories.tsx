@@ -39,6 +39,10 @@ import { mountLakes } from './recipes/engine-narrow-down'
 import engineNarrowDownSource from './recipes/engine-narrow-down?raw'
 import { ExploreServices } from './recipes/graph-explore'
 import exploreSource from './recipes/graph-explore?raw'
+import { mountNumbers } from './recipes/engine-expand'
+import engineExpandSource from './recipes/engine-expand?raw'
+import { AuthorsInGerman, PapersAndAuthors } from './recipes/graph-expand'
+import graphExpandSource from './recipes/graph-expand?raw'
 import { CallPaths, CallPathsInGerman } from './recipes/find-path'
 import findPathSource from './recipes/find-path?raw'
 import {
@@ -351,6 +355,61 @@ export const Neighborhood = {
       <Source source={neighborhoodSource} />
     </Chrome>
   )
+}
+
+export const OpenNeighbors = {
+  name: 'Open the neighbors of a node',
+  render: () => (
+    <Chrome>
+      <h1>Open the neighbors of a node</h1>
+      <p>
+        Point at a node and press the button on it, or double-click it. Its
+        neighbors load and appear beside it. Ada has 64 papers, so they come in
+        parts. Everything else keeps its place. The people and papers are
+        invented.
+      </p>
+      <PapersAndAuthors />
+      <h2>In German, with one node open from the start</h2>
+      <AuthorsInGerman />
+      <Source source={graphExpandSource} />
+    </Chrome>
+  )
+}
+
+export const OpenNeighborsWithoutReact = {
+  name: 'Open neighbors without React',
+  render: function OpenNeighborsWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const numbers = useRef<ReturnType<typeof mountNumbers> | null>(null)
+    useEffect(() => {
+      const mounted = mountNumbers(surface.current!)
+      numbers.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Open neighbors without React</h1>
+        <p>Each number leads to two more. Open as many as you like.</p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Numbers"
+          tabIndex={0}
+          style={{ position: 'relative', width: '100%', height: 420 }}
+        />
+        <button type="button" onClick={() => numbers.current?.openFirst()}>
+          Open the first number
+        </button>{' '}
+        <button type="button" onClick={() => numbers.current?.closeAll()}>
+          Close all numbers
+        </button>{' '}
+        <button type="button" onClick={() => numbers.current?.hideButtons()}>
+          Only with a double click
+        </button>
+        <Source source={engineExpandSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const FindPath = {

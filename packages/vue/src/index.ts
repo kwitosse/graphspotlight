@@ -77,6 +77,7 @@ export {
   GraphContextMenu,
   GraphDescription,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
@@ -92,6 +93,7 @@ export {
 export type {
   GraphFilterExpose,
   GraphHistoryExpose,
+  GraphExpandExpose,
   GraphPathFinderExpose,
   GraphSearchExpose,
   GraphStylePickerExpose
@@ -102,8 +104,13 @@ export type {
   GraphResultListRow,
   GraphResultListState
 } from '@graphspotlight/interactions'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -118,8 +125,10 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,

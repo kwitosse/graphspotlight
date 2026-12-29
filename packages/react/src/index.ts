@@ -49,6 +49,7 @@ export {
   GraphContextMenu,
   GraphDescription,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
   GraphGrid,
   GraphHiddenNote,
@@ -65,6 +66,8 @@ export type {
   GraphContextMenuProps,
   GraphDescriptionProps,
   GraphDetailsProps,
+  GraphExpandProps,
+  GraphExpandRef,
   GraphFilterProps,
   GraphGridProps,
   GraphHiddenNoteProps,
@@ -80,8 +83,13 @@ export type {
   GraphTableProps
 } from './explore.js'
 export type { SkippedEdge } from '@graphspotlight/core'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -96,8 +104,10 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,

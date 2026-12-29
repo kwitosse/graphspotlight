@@ -16,6 +16,7 @@ import {
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
+  attachGraphExpand,
   attachGraphFilter,
   attachGraphGrid,
   attachGraphHiddenNote,
@@ -33,6 +34,9 @@ import {
   type GraphDetailsOptions,
   type GraphDetailsPosition,
   type GraphDetailsTexts,
+  type GraphExpandHandle,
+  type GraphExpandOptions,
+  type GraphExpandTexts,
   type GraphEngine,
   type GraphFilterHandle,
   type GraphFilterHidden,
@@ -90,6 +94,7 @@ type FilterOptions = GraphFilterOptions<any, any>
 type PickerOptions = GraphStylePickerOptions<any, any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
@@ -153,7 +158,7 @@ function useControl<Options, Attached extends Handle<Options>>(
 }
 
 /** Runs a listener where Angular notices what it changes. */
-function inZone(): (run: () => void) => void {
+function inZone(): <Result>(run: () => Result) => Result {
   const zone = inject(NgZone)
   return (run) => zone.run(run)
 }
@@ -563,6 +568,87 @@ export class GraphContextMenuComponent {
       },
       attachGraphContextMenu
     )
+  }
+}
+
+/**
+ * Lets people grow the graph: a button on a node, or a double click, loads its
+ * neighbors, shows them beside it and closes them again. Everything else keeps
+ * its place. Put it inside
+ * `graphspotlight-graph`. The buttons need the Canvas or WebGL renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-expand',
+  standalone: true,
+  template: '',
+  styles: [':host { display: none; }']
+})
+export class GraphExpandComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * Returns the neighbors of a node and the edges to them, for example from your
+   * server. All at once or in parts, with `next`.
+   */
+  readonly load = input.required<ExpandOptions['load']>()
+  /**
+   * How many neighbors a node has in all. The button then shows how many are
+   * missing.
+   */
+  readonly neighborCount = input<ExpandOptions['neighborCount']>()
+  /** Most nodes that appear in one step. Defaults to 25. */
+  readonly pageSize = input<number>()
+  /** `active` stands for the node under the pointer and the selected ones. */
+  readonly buttons = input<'active' | 'all' | 'none'>('active')
+  /** Opens and closes a node on a double click. */
+  readonly doubleClick = input(true)
+  /** Moves the camera to new nodes outside of the view, only as far as needed. */
+  readonly fitToView = input(true)
+  /** Moves other nodes aside where new ones find no place near their node. */
+  readonly makeRoom = input(false)
+  /** Nodes that are open at first. Read once. */
+  readonly defaultOpened = input<readonly GraphId[]>()
+  /** Translate the texts. */
+  readonly labels = input<GraphExpandTexts>()
+  /** The opened nodes after each change. */
+  readonly openedChange = output<readonly GraphId[]>()
+
+  private readonly run = inZone()
+  private readonly handle = useControl<ExpandOptions, GraphExpandHandle>(
+    this.engine,
+    () => {
+      const load = this.load()
+      return {
+        load: (request) => this.run(() => load(request)),
+        neighborCount: this.neighborCount(),
+        pageSize: this.pageSize(),
+        buttons: this.buttons(),
+        doubleClick: this.doubleClick(),
+        fitToView: this.fitToView(),
+        makeRoom: this.makeRoom(),
+        defaultOpened: this.defaultOpened(),
+        labels: this.labels(),
+        onOpenedChange: (nodeIds) =>
+          this.run(() => this.openedChange.emit(nodeIds))
+      }
+    },
+    attachGraphExpand
+  )
+
+  /** Shows neighbors of a node, or the next part of them. */
+  open(nodeId: GraphId): void {
+    this.handle()?.open(nodeId)
+  }
+
+  /** Hides the neighbors that no other opened node needs. */
+  close(nodeId: GraphId): void {
+    this.handle()?.close(nodeId)
+  }
+
+  getOpened(): readonly GraphId[] {
+    return this.handle()?.getOpened() ?? []
   }
 }
 

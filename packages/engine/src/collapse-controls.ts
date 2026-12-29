@@ -14,12 +14,14 @@ import {
 } from './tree-collapse.js'
 import type { GraphViewSnapshot } from './view.js'
 
-interface CollapseControl<Id> {
+export interface CollapseControl<Id> {
   readonly id: Id
   readonly key: string
   readonly name: string
   readonly collapsed: boolean
   readonly text: string
+  /** More about it, for example why something failed. */
+  readonly title?: string
   /** Screen position of the left edge or the center. */
   readonly x: number
   readonly y: number
@@ -30,9 +32,9 @@ interface CollapseControl<Id> {
 const MIN_NODE_PIXELS = 5
 const MAX_CONTROLS = 300
 // Keeps the click target large enough for touch around a small sign.
-const TARGET_PIXELS = 24
+export const TARGET_PIXELS = 24
 
-function nodeCorner<N, E>(
+export function nodeCorner<N, E>(
   layer: GraphLayerContext<N, E>,
   node: RenderNode<N>
 ): { x: number; y: number } | null {
@@ -62,7 +64,7 @@ function nodeCorner<N, E>(
   }
 }
 
-function createCollapseControlLayer<Id, N, E>(
+export function createCollapseControlLayer<Id, N, E>(
   id: string,
   read: (layer: GraphLayerContext<N, E>) => Iterable<CollapseControl<Id>>,
   onToggle: (id: Id) => void
@@ -124,6 +126,7 @@ function createCollapseControlLayer<Id, N, E>(
               ? `${control.name} ${control.text}`
               : control.name
           )
+          button.title = control.title ?? ''
           button.setAttribute('aria-expanded', String(!control.collapsed))
           // The number on a closed group is wider, so it cannot hide the button
           // of the open group around it.

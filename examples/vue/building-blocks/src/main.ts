@@ -12,6 +12,7 @@ import type {
 import { createTreeLayout } from '@graphspotlight/layouts'
 import { createDoubleEdgeVisual } from '@graphspotlight/renderer'
 import {
+  getExpandMenuItems,
   getHideMenuItems,
   Graph,
   GraphContextMenu,
@@ -19,6 +20,7 @@ import {
   GraphLegend,
   GraphDescription,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
@@ -34,6 +36,8 @@ import {
   GraphTable,
   GraphTimeline,
   useGraphView,
+  type GraphExpandExpose,
+  type GraphExpandTexts,
   type GraphExpose,
   type GraphFilterExpose,
   type GraphFilterRanges,
@@ -43,6 +47,8 @@ import {
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
+  type GraphNeighborRequest,
+  type GraphNeighbors,
   type GraphNeighborhoodFocus,
   type GraphPanelPosition,
   type GraphPathFinderChange,
@@ -825,6 +831,62 @@ const PinnedGraph = defineComponent(() => {
   ]
 })
 
+/** Every team has six people. Four of them come first, the others later. */
+const growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }
+const loadPeople = ({ node, next }: GraphNeighborRequest): GraphNeighbors => {
+  const ids = (next ? [5, 6] : [1, 2, 3, 4]).map(
+    (place) => `${node.id}-${place}`
+  )
+  return {
+    nodes: ids.map((id) => ({ id, label: `Person ${id.slice(5)}` })),
+    edges: ids.map((id) => ({ id: `to ${id}`, source: node.id, target: id })),
+    ...(!next && { next: 'more', remaining: 2 })
+  }
+}
+const expandTexts: GraphExpandTexts = { show: 'Show the people' }
+const openMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+  getExpandMenuItems(engine, target)
+
+const NeighborGraph = defineComponent(() => {
+  const expand = shallowRef<GraphExpandExpose | null>(null)
+  const opened = shallowRef('None')
+  return () => [
+    h('h2', 'Open the neighbors of a node'),
+    h(
+      Graph,
+      { graph: growingTeam, ariaLabel: 'Growing team', class: 'graph' },
+      () => [
+        h(GraphExpand, {
+          ref: expand,
+          load: loadPeople,
+          neighborCount: ({ id }: GraphNode) => (id === 'team' ? 6 : 0),
+          pageSize: 4,
+          buttons: 'all',
+          labels: expandTexts,
+          onOpenedChange: (ids: readonly GraphId[]) =>
+            (opened.value = ids.join(', ') || 'None')
+        }),
+        h(GraphContextMenu, { items: openMenu })
+      ]
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => expand.value?.open('team') },
+      'Show people'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          expand.value?.getOpened().forEach((id) => expand.value?.close(id))
+      },
+      'Hide people'
+    ),
+    h('output', { 'aria-label': 'Opened nodes' }, opened.value)
+  ]
+})
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
@@ -837,5 +899,6 @@ createApp(() => [
   h(MachineGraph),
   h(PopoverGraph),
   h(PathGraph),
-  h(PinnedGraph)
+  h(PinnedGraph),
+  h(NeighborGraph)
 ]).mount('#app')

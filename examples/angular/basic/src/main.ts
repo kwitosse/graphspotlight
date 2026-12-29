@@ -29,6 +29,7 @@ import {
   GraphNeighborhoodComponent,
   GraphNodeDirective,
   GraphPanelComponent,
+  GraphExpandComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphRowDirective,
@@ -572,6 +573,17 @@ class Example {
     finder.setInput('fitToView', false)
     finder.setInput('defaultOpen', false)
     finder.setInput('labels', { title: 'Find a call path' })
+    const expand = outlet.createComponent(GraphExpandComponent)
+    expand.setInput('engine', engine)
+    expand.setInput('load', () => ({ nodes: [] }))
+    expand.setInput('neighborCount', () => 0)
+    expand.setInput('pageSize', 5)
+    expand.setInput('buttons', 'none')
+    expand.setInput('doubleClick', false)
+    expand.setInput('fitToView', false)
+    expand.setInput('makeRoom', true)
+    expand.setInput('defaultOpened', [])
+    expand.setInput('labels', { show: 'Show callers' })
     const history = outlet.createComponent(GraphHistoryComponent)
     history.setInput('engine', engine)
     history.setInput('parts', ['filter', 'selection'])
@@ -601,6 +613,7 @@ class Example {
 
     const { instance: way } = finder
     const { instance: rows } = table
+    const { instance: callers } = expand
     const { instance: past } = history
     const { instance: text } = words
     const { instance: wait } = loading
@@ -639,6 +652,9 @@ class Example {
     past.historyChange.subscribe(({ steps, current }) => {
       if (current < steps.length - 1) this.explored.set('Went back')
     })
+    callers.openedChange.subscribe((ids) =>
+      this.explored.set(`${ids.length} services show callers`)
+    )
     focus.focusChange.subscribe(({ nodeId }) =>
       this.explored.set(`Focus on ${nodeId ?? 'nothing'}`)
     )
@@ -663,6 +679,7 @@ class Example {
           text.engine() === engine &&
           paper.engine() === engine &&
           rows.engine() === engine &&
+          callers.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -714,7 +731,14 @@ class Example {
         rows.nodeColumns() &&
           rows.edgeColumns() === false &&
           !rows.openGroups() &&
-          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`
+          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`,
+        callers.load() &&
+          callers.neighborCount() &&
+          callers.defaultOpened()?.length === 0 &&
+          !callers.doubleClick() &&
+          !callers.fitToView() &&
+          callers.makeRoom() &&
+          `${callers.labels()?.show} ${callers.pageSize()} at a time, buttons ${callers.buttons()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -763,6 +787,7 @@ class Example {
       () => new GraphHiddenNoteComponent(),
       () => new GraphStylePickerComponent(),
       () => new GraphPathFinderComponent(),
+      () => new GraphExpandComponent(),
       () => new GraphHistoryComponent(),
       () => new GraphDescriptionComponent(),
       () => new GraphTableComponent(),
@@ -809,6 +834,8 @@ class Example {
       'ɵfac' in GraphStylePickerComponent && GraphStylePickerComponent.ɵfac,
       'ɵcmp' in GraphPathFinderComponent && GraphPathFinderComponent.ɵcmp,
       'ɵfac' in GraphPathFinderComponent && GraphPathFinderComponent.ɵfac,
+      'ɵcmp' in GraphExpandComponent && GraphExpandComponent.ɵcmp,
+      'ɵfac' in GraphExpandComponent && GraphExpandComponent.ɵfac,
       'ɵcmp' in GraphHistoryComponent && GraphHistoryComponent.ɵcmp,
       'ɵfac' in GraphHistoryComponent && GraphHistoryComponent.ɵfac,
       'ɵcmp' in GraphDescriptionComponent && GraphDescriptionComponent.ɵcmp,

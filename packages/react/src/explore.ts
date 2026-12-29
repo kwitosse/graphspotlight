@@ -3,6 +3,7 @@ import {
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
+  attachGraphExpand,
   attachGraphFilter,
   attachGraphGrid,
   attachGraphHiddenNote,
@@ -18,6 +19,8 @@ import {
   type GraphDescriptionOptions,
   type GraphDetailsOptions,
   type GraphEngine,
+  type GraphExpandHandle,
+  type GraphExpandOptions,
   type GraphFilterOptions,
   type GraphGridOptions,
   type GraphHiddenNoteOptions,
@@ -440,6 +443,61 @@ export function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({
   )
   return null
 }
+
+export interface GraphExpandProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphExpandOptions<NodeData, EdgeData>,
+  'onViewportChange' | 'onError'
+> {
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+}
+
+export interface GraphExpandRef {
+  /** Shows neighbors of a node, or the next part of them. */
+  open(nodeId: GraphId): void
+  /** Hides the neighbors that no other opened node needs. */
+  close(nodeId: GraphId): void
+  getOpened(): readonly GraphId[]
+}
+
+export type GraphExpandComponent = <NodeData = unknown, EdgeData = unknown>(
+  props: GraphExpandProps<NodeData, EdgeData> &
+    React.RefAttributes<GraphExpandRef>
+) => React.ReactElement | null
+
+function GraphExpandInner<NodeData, EdgeData>(
+  { view, ...options }: GraphExpandProps<NodeData, EdgeData>,
+  ref: React.ForwardedRef<GraphExpandRef>
+): null {
+  const handle = useControl<
+    NodeData,
+    EdgeData,
+    GraphExpandOptions<NodeData, EdgeData>,
+    GraphExpandHandle<NodeData, EdgeData>
+  >(view, options, attachGraphExpand)
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      open: (nodeId) => handle.current?.open(nodeId),
+      close: (nodeId) => handle.current?.close(nodeId),
+      getOpened: () => handle.current?.getOpened() ?? []
+    }),
+    []
+  )
+  return null
+}
+
+/**
+ * Lets people grow the graph: a button on a node, or a double click, loads its
+ * neighbors, shows them beside it and closes them again. Everything else keeps
+ * its place. Put it inside `Graph`. The buttons need the Canvas or WebGL renderer.
+ */
+export const GraphExpand = /* @__PURE__ */ React.forwardRef(
+  GraphExpandInner
+) as GraphExpandComponent
 
 export interface GraphGridProps<
   NodeData = unknown,

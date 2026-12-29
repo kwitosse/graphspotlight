@@ -222,6 +222,14 @@ export type {
   GraphDetailsPosition,
   GraphDetailsTexts
 } from './graph-details.js'
+export { attachGraphExpand, getExpandMenuItems } from './graph-expand.js'
+export type {
+  GraphExpandHandle,
+  GraphExpandOptions,
+  GraphExpandTexts,
+  GraphNeighborRequest,
+  GraphNeighbors
+} from './graph-expand.js'
 export { attachGraphFilter } from './graph-filter.js'
 export type {
   GraphFilterFacet,
