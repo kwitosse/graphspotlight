@@ -913,6 +913,8 @@ function validatePoint(point: ScreenPoint | WorldPoint, label: string): void {
     throw new Error(`${label} must be an object with finite x and y numbers.`)
   }
 
+  // Building the names of both values for each point takes longer than the rest.
+  if (Number.isFinite(point.x) && Number.isFinite(point.y)) return
   validateFiniteNumber(point.x, `${label} x`)
   validateFiniteNumber(point.y, `${label} y`)
 }

@@ -10,7 +10,10 @@ import {
   EdgeShapes,
   ScreenBoxes
 } from '../packages/renderer/src/packed-edges.js'
-import { createSpatialScene } from '../packages/renderer/src/spatial-scene.js'
+import {
+  createSpatialScene,
+  edgeScreenBounds
+} from '../packages/renderer/src/spatial-scene.js'
 import { createGraphEngine, type GraphInput } from '@graphspotlight/engine'
 import { GRAPHORA_STYLE_ATTRIBUTE as STYLE } from '@graphspotlight/renderer'
 
@@ -51,11 +54,13 @@ const styles = [
   { endMarker: { shape: 'bar', size: 9 } },
   { startMarker: { shape: 'triangle', size: 5 } }
 ]
+const shapes = ['circle', 'square', 'diamond', 'ellipse', 'hexagon', 'pill']
 const mixed = () =>
   snapshotOf({
     nodes: Array.from({ length: 12 }, (_, id) => ({
       id,
-      position: { x: ((id * 37) % 90) - 40.5, y: ((id * 53) % 70) - 30.25 }
+      position: { x: ((id * 37) % 90) - 40.5, y: ((id * 53) % 70) - 30.25 },
+      attributes: { [STYLE]: { shape: shapes[id % shapes.length] } }
     })),
     edges: [
       ...Array.from({ length: 40 }, (_, index) => ({
@@ -95,6 +100,16 @@ describe('packed edges', () => {
         const markers = resolveEdgeMarkerGeometries(edge, shape)
         expect(scene.edgeMarkers.get(edge.key) ?? []).toEqual(markers)
       }
+      edges.forEach((edge, index) => {
+        const shape = expected.get(edge.key)!
+        expect(scene.edgeBounds.at(index)).toEqual(
+          edgeScreenBounds(
+            edge.style,
+            shape,
+            resolveEdgeMarkerGeometries(edge, shape)
+          )
+        )
+      })
       expect(shapes.get('missing')).toBeUndefined()
       expect(scene.edgeMarkers.has('missing')).toBe(false)
     }
