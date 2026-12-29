@@ -140,6 +140,11 @@ export { createGroupBackgroundLayer } from './group-layer.js'
 export type { GraphGroupStyle } from './group-style.js'
 export { createOutlineLayer } from './outline-layer.js'
 export type { GraphOutline, OutlineLayerOptions } from './outline-layer.js'
+export { createSuggestedEdgeLayer } from './suggested-edge-layer.js'
+export type {
+  SuggestedEdgeEnds,
+  SuggestedEdgeLayerOptions
+} from './suggested-edge-layer.js'
 export { createRegionLayer } from './region-layer.js'
 export type { RegionLayerOptions } from './region-layer.js'
 export { createLaneTableLayer } from './lane-table-layer.js'

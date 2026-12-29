@@ -723,6 +723,34 @@ interface SpanningForestComponent {
     readonly totalWeight: number;
 }
 
+// SuggestEdgesOptions
+interface SuggestEdgesOptions<NodeData = unknown> {
+    readonly nodeId?: GraphId;
+    readonly minShared?: number;
+    readonly canConnect?: (first: GraphNode<NodeData>, second: GraphNode<NodeData>) => boolean;
+    readonly maxSuggestions?: number;
+    readonly maxEdgeVisits?: number;
+}
+
+// SuggestEdgesResult
+interface SuggestEdgesResult {
+    readonly suggestions: readonly SuggestedEdge[];
+    readonly status: 'complete' | 'edges';
+    readonly edgeVisits: number;
+    readonly graphVersion: number;
+}
+
+// SuggestedEdge
+interface SuggestedEdge {
+    readonly nodeIds: readonly [
+        GraphId,
+        GraphId
+    ];
+    readonly score: number;
+    readonly sharedNodeIds: readonly GraphId[];
+    readonly expectedShared: number;
+}
+
 // TransitiveReductionEvidence
 interface TransitiveReductionEvidence {
     readonly edgeId: GraphId;
@@ -1010,6 +1038,9 @@ function shortestPath<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapsh
 
 // stringifyGraphQuery
 function stringifyGraphQuery(recipe: GraphQueryRecipe): string;
+
+// suggestEdges
+function suggestEdges<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>, options?: SuggestEdgesOptions<NodeData>): SuggestEdgesResult;
 
 // traverseNeighborhood
 function traverseNeighborhood<NodeData = unknown, EdgeData = unknown>(graph: GraphSnapshot<NodeData, EdgeData>, startNodeId: GraphId, options?: NeighborhoodTraversalOptions): NeighborhoodTraversalResult;

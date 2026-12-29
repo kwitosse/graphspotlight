@@ -47,6 +47,16 @@ def similar_pairs(graph):
     return [[a, b, round(value, 12)] for a, b, value in pairs if value > 0]
 
 
+def missing_edges(graph):
+    """Adamic-Adar index of pairs with at least two and more shared neighbors than by chance."""
+    found = []
+    for a, b, value in nx.adamic_adar_index(graph):
+        shared = len(list(nx.common_neighbors(graph, a, b)))
+        if shared > max(1, graph.degree(a) * graph.degree(b) / (len(graph) - 2)):
+            found.append([min(a, b), max(a, b), round(value, 10)])
+    return sorted(found)
+
+
 def edge_shares(graph, edges):
     values = nx.edge_betweenness_centrality(graph)
     return [round(values.get((a, b), values.get((b, a))), 12) for a, b in edges]
@@ -94,6 +104,7 @@ def describe(name, graph, seed):
         "eigenvector": centrality(graph),
         "eigenvectorBothWays": centrality(counted),
         "similarPairs": similar_pairs(undirected),
+        "missingEdges": missing_edges(undirected),
         "clustering": rounded(nx.clustering(undirected)),
         "triangles": rounded(nx.triangles(undirected)),
         "averageClustering": nx.average_clustering(undirected),

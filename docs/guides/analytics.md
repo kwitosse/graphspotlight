@@ -40,6 +40,8 @@ Vanilla/React builder.
   They need no tuning for most graphs, and `createAnalysisStyles` turns the result into colors, sizes and a legend.
 - **Find similar nodes.** [findSimilarNodes](#find-nodes-with-similar-neighbors)
   compares neighbors, for example products with the same buyers.
+- **Find gaps in the data.** [suggestEdges](#suggest-missing-edges) names pairs that
+  probably lack an edge, and a layer shows them as dashed lines.
 - **See who is well connected.** [eigenvectorCentrality and analyzeClustering](#find-nodes-with-important-neighbors)
   tell whose neighbors are important, and whose neighbors know each other.
 - **Find what holds groups together.** [estimateEdgeBetweenness](#find-the-edges-that-link-groups)
@@ -162,6 +164,53 @@ comes first. Without `nodeId`, all pairs of the graph compete.
 The work grows with the square of the number of neighbors, so comparing all pairs
 in a graph with very large hubs takes long. When `status` is `edges`, the budget
 ended the search and better pairs may be missing. With `nodeId`, it stays fast.
+
+## Suggest missing edges
+
+<a href="../../storybook/?path=/story/missing-borders--find-missing-edges" target="_self">Find the borders that are missing on a map</a>.
+
+```ts
+import { suggestEdges } from '@graphspotlight/analytics'
+import { createSuggestedEdgeLayer } from '@graphspotlight/engine'
+
+const { suggestions } = suggestEdges(snapshot)
+for (const { nodeIds, sharedNodeIds } of suggestions)
+  console.log(nodeIds.join(' and '), 'share', sharedNodeIds.join(', '))
+
+renderer.addLayer(createSuggestedEdgeLayer({ suggestions }))
+```
+
+`suggestEdges` returns pairs of nodes that have no edge but share more neighbors
+than nodes with as many neighbors would share by chance. The best comes first, and
+`sharedNodeIds` is the reason you can show to people. A shared neighbor with few
+neighbors of its own counts more than a hub that everybody knows (Adamic-Adar
+index). The score only orders the suggestions of one result. It is not a
+probability.
+
+- `nodeId` asks for the gaps of one node.
+- `canConnect` says which pairs make sense, for example only two people. Use it
+  also to leave out pairs that someone has rejected.
+- `minShared` is 2 and `maxSuggestions` is 20 by default.
+- Direction and repeated edges are ignored, so a suggestion has no direction.
+
+**A suggestion is a guess.** We removed a tenth of the friendships in the karate
+club network at random, 200 times, and asked for as many suggestions. 17 of 100
+removed friendships came back. Random pairs would have found fewer than 2. The method
+works where neighbors tend to know each other. In a graph with
+[two sides](#check-whether-a-graph-has-two-sides), such as customers and products,
+two nodes that share a neighbor are always on the same side. It can then point out
+two accounts with the same phone and address, but not a missing purchase.
+
+**The dashed lines are not data.** `createSuggestedEdgeLayer` draws them as arcs with
+a question mark. They are not in the graph, so layouts, clicks, filters, saved views
+and data exports do not know them. Pictures of the graph show them. Pass a function
+as `suggestions` when they change, and add a real edge to the graph once someone has
+confirmed it. The layer is not read by screen readers, so list the suggestions as
+text too. In React, add the layer in
+[`rendererFactory`](../concepts/custom-layers.md).
+
+The work grows as for [similar nodes](#find-nodes-with-similar-neighbors). When
+`status` is `edges`, the budget ended the search.
 
 ## Find nodes with important neighbors
 
