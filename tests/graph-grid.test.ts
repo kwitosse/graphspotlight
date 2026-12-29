@@ -34,6 +34,8 @@ function addCanvas() {
 function show(options?: GraphGridOptions, zoom = 1) {
   addCanvas()
   const surface = document.body.appendChild(document.createElement('div'))
+  // The examples in Storybook run this in a browser, where sizes are real.
+  surface.style.cssText = 'width:100px;height:80px'
   let backdrop: GraphBackdrop | null = null
   let last: RenderSnapshot | undefined
   const renderer: GraphRenderer = {
