@@ -45,12 +45,10 @@ import type {
   InteractionRenderStateInput,
   InteractionRenderState,
   ResolvedInteractionStyleSet,
-  PickResult,
-  RenderSnapshot
+  PickResult
 } from '@graphspotlight/renderer'
 import {
   mergeInteractionRenderState,
-  screenToWorld,
   skippedItems,
   type GraphPickFilter
 } from '@graphspotlight/renderer/internal'
@@ -307,32 +305,6 @@ export const refreshView = <NodeData, EdgeData>(
     'refresh'
   )
 
-/** Content of the app on an edge lies above the drawing and stands for its edge. */
-function pickEdgeContent<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  point: ScreenPoint,
-  { edges, viewport }: RenderSnapshot<NodeData, EdgeData>,
-  skip?: GraphPickFilter
-): PickResult<NodeData, EdgeData> | null {
-  for (const contentAt of edgeContentPicks.get(runtime.engine) ?? []) {
-    const key = contentAt(point)
-    const edge =
-      key === null || skip?.('edge', key)
-        ? undefined
-        : edges.find((candidate) => candidate.key === key)
-    if (edge)
-      return {
-        type: 'edge',
-        edgeId: edge.id,
-        edge,
-        screenPoint: point,
-        worldPoint: screenToWorld(viewport, point),
-        distance: 0
-      }
-  }
-  return null
-}
-
 export function pick<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   point: ScreenPoint,
@@ -351,7 +323,7 @@ export function pick<NodeData, EdgeData>(
     const presented = createPresentationSnapshot(runtime, snapshot)
     const skips = skippedItems.get(runtime.engine)?.and(skip) ?? skip
     const picked =
-      pickEdgeContent(runtime, point, presented, skips) ??
+      edgeContentPicks.get(runtime.engine)?.(point, presented, skips) ??
       runtime.renderer.pick(point, presented, skips)
     return addPickProvenance(picked, snapshot)
   } catch (error) {

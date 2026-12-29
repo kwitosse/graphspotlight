@@ -386,6 +386,56 @@ interface GraphEdgeAnchors {
     readonly waypoints?: readonly WorldPoint[];
 }
 
+// GraphEdgeContentHandle
+interface GraphEdgeContentHandle<Options extends GraphEdgeContentOptions<never> | GraphEdgeLineOptions<never>> {
+    (): void;
+    update(options: Options): void;
+}
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeContentOptions
+interface GraphEdgeContentOptions<EdgeData = unknown> {
+    readonly when?: (edge: GraphEdgeContentItem<EdgeData>) => boolean;
+    readonly at?: number;
+    readonly fixedSize?: boolean;
+    readonly keepLabel?: boolean;
+    readonly minZoom?: number;
+}
+
+// GraphEdgeContentRenderOptions
+interface GraphEdgeContentRenderOptions<EdgeData = unknown> extends GraphEdgeContentOptions<EdgeData> {
+    readonly render: (element: HTMLElement, edge: GraphEdgeContentItem<EdgeData>) => (() => void) | void;
+}
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
+// GraphEdgeLineOptions
+interface GraphEdgeLineOptions<EdgeData = unknown> {
+    readonly when?: (edge: GraphEdgeContentItem<EdgeData>) => boolean;
+    readonly minZoom?: number;
+}
+
+// GraphEdgeLineRenderOptions
+interface GraphEdgeLineRenderOptions<EdgeData = unknown> extends GraphEdgeLineOptions<EdgeData> {
+    readonly render: (group: SVGGElement, edge: GraphEdgeLineItem<EdgeData>) => (() => void) | void;
+}
+
 // GraphEngine
 class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventTarget<NodeData, EdgeData> {
     readonly store: GraphStore<NodeData, EdgeData>;
@@ -2549,6 +2599,12 @@ function attachGraphDescription<NodeData, EdgeData>(element: HTMLElement | null,
 
 // attachGraphDetails
 function attachGraphDetails<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphDetailsOptions<NodeData, EdgeData>): GraphDetailsHandle<NodeData, EdgeData>;
+
+// attachGraphEdgeContent
+const attachGraphEdgeContent: <NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: GraphEdgeContentRenderOptions<EdgeData>) => GraphEdgeContentHandle<GraphEdgeContentRenderOptions<EdgeData>>;
+
+// attachGraphEdgeLine
+const attachGraphEdgeLine: <NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options: GraphEdgeLineRenderOptions<EdgeData>) => GraphEdgeContentHandle<GraphEdgeLineRenderOptions<EdgeData>>;
 
 // attachGraphFilter
 function attachGraphFilter<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphFilterOptions<NodeData, EdgeData>): GraphFilterHandle<NodeData, EdgeData>;

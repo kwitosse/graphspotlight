@@ -84,6 +84,16 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
   gets its first layout, add `GraphLoading`. Angular has `graphspotlight-popover`
   and `-loading`.
+- For a button, badge or field on the lines, put `GraphEdgeContent` inside `Graph`,
+  with a function `(edge) => …` as child. `when={(edge) => edge.hovered || edge.selected}`
+  shows it only on the line that people look at. Do not place elements over the graph
+  yourself. Angular has `graphspotlight-edge-content` with
+  `<ng-template graphspotlightEdge let-edge>`.
+- To draw edges with your own component, put `GraphEdgeLine` inside `Graph`, with a
+  function `(edge) => <path d={edge.path} fill="none" stroke="teal" />` as child.
+  `when` limits it to some edges. HTML goes into `GraphEdgeContent` next to it. Angular
+  has `graphspotlight-edge-line` with `<ng-template graphspotlightEdgeLine let-edge>`
+  and `<svg:path [attr.d]="edge.path" />`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
@@ -687,7 +697,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphPopover` shows your own content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time

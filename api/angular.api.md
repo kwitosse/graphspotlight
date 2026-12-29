@@ -544,6 +544,125 @@ interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly data: E | undefined;
 }
 
+// GraphEdgeContentComponent @experimental
+class GraphEdgeContentComponent {
+    readonly engine: import("@angular/core").InputSignal<GraphEngine<any, any> | null | undefined>;
+    readonly when: import("@angular/core").InputSignal<((edge: GraphEdgeContentItem<any>) => boolean) | undefined>;
+    readonly at: import("@angular/core").InputSignal<number | undefined>;
+    readonly fixedSize: import("@angular/core").InputSignal<boolean>;
+    readonly keepLabel: import("@angular/core").InputSignal<boolean>;
+    readonly minZoom: import("@angular/core").InputSignal<number | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEdgeContentComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphEdgeContentComponent, "graphspotlight-edge-content", never, {
+        "at": {
+            "alias": "at";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fixedSize": {
+            "alias": "fixedSize";
+            "isSignal": true;
+            "required": false;
+        };
+        "keepLabel": {
+            "alias": "keepLabel";
+            "isSignal": true;
+            "required": false;
+        };
+        "minZoom": {
+            "alias": "minZoom";
+            "isSignal": true;
+            "required": false;
+        };
+        "when": {
+            "alias": "when";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, [
+        "content"
+    ], never, true, never>;
+}
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeDirective @experimental
+class GraphEdgeDirective {
+    readonly template: TemplateRef<GraphEdgeTemplateContext>;
+    static ngTemplateContextGuard(_directive: GraphEdgeDirective, context: unknown): context is GraphEdgeTemplateContext;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEdgeDirective, never>;
+    static ɵdir: i0.ɵɵDirectiveDeclaration<GraphEdgeDirective, "ng-template[graphspotlightEdge]", never, {}, {}, never, never, true, never>;
+}
+
+// GraphEdgeLineComponent @experimental
+class GraphEdgeLineComponent {
+    readonly engine: import("@angular/core").InputSignal<GraphEngine<any, any> | null | undefined>;
+    readonly when: import("@angular/core").InputSignal<((edge: GraphEdgeContentItem<any>) => boolean) | undefined>;
+    readonly minZoom: import("@angular/core").InputSignal<number | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEdgeLineComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphEdgeLineComponent, "graphspotlight-edge-line", never, {
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "minZoom": {
+            "alias": "minZoom";
+            "isSignal": true;
+            "required": false;
+        };
+        "when": {
+            "alias": "when";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, [
+        "content"
+    ], never, true, never>;
+}
+
+// GraphEdgeLineDirective @experimental
+class GraphEdgeLineDirective {
+    readonly template: TemplateRef<GraphEdgeLineTemplateContext>;
+    static ngTemplateContextGuard(_directive: GraphEdgeLineDirective, context: unknown): context is GraphEdgeLineTemplateContext;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphEdgeLineDirective, never>;
+    static ɵdir: i0.ɵɵDirectiveDeclaration<GraphEdgeLineDirective, "ng-template[graphspotlightEdgeLine]", never, {}, {}, never, never, true, never>;
+}
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
+// GraphEdgeLineTemplateContext @experimental
+interface GraphEdgeLineTemplateContext {
+    readonly $implicit: GraphEdgeLineItem<any>;
+}
+
+// GraphEdgeTemplateContext @experimental
+interface GraphEdgeTemplateContext {
+    readonly $implicit: GraphEdgeContentItem<any>;
+}
+
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';

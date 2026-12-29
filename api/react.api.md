@@ -129,6 +129,43 @@ interface GraphEdgeClickEvent<EdgeData = unknown> extends GraphPointerEventBase 
     readonly data: EdgeData | undefined;
 }
 
+// GraphEdgeContent
+function GraphEdgeContent<NodeData = unknown, EdgeData = unknown>({ children, view, ...options }: GraphEdgeContentProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeContentProps
+interface GraphEdgeContentProps<NodeData = unknown, EdgeData = unknown> extends GraphEdgeContentOptions<EdgeData> {
+    readonly children: (edge: GraphEdgeContentItem<EdgeData>) => React.ReactNode;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphEdgeLine
+function GraphEdgeLine<NodeData = unknown, EdgeData = unknown>({ children, view, ...options }: GraphEdgeLineProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
+// GraphEdgeLineProps
+interface GraphEdgeLineProps<NodeData = unknown, EdgeData = unknown> extends GraphEdgeLineOptions<EdgeData> {
+    readonly children: (edge: GraphEdgeLineItem<EdgeData>) => React.ReactNode;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';

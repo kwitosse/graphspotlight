@@ -349,6 +349,9 @@ script:
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.
+- `<GraphEdgeLine v-slot="{ edge }">` lets your own component draw an edge as SVG, and
+  `<GraphEdgeContent v-slot="{ edge }">` puts HTML on it, for example a button. See
+  [your own edges](custom-canvas-visuals.md#your-own-edges).
 - `<GraphLoading />` shows a sign while the first layout of a large graph runs.
 
 All options are in [search, filter and inspect](../guides/explore.md).

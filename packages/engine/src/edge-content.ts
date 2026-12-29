@@ -298,6 +298,39 @@ const isSameItem = <EdgeData>(
 
 let nextId = 0
 
+const picksByEngine = new WeakMap<
+  object,
+  Set<(point: ScreenPoint) => string | null>
+>()
+
+/** The contents of several components on one graph are asked one by one. */
+function picksOf(engine: object) {
+  const known = picksByEngine.get(engine)
+  if (known) return known
+  const picks = new Set<(point: ScreenPoint) => string | null>()
+  picksByEngine.set(engine, picks)
+  edgeContentPicks.set(engine, (point, { edges, viewport }, skip) => {
+    for (const contentAt of picks) {
+      const key = contentAt(point)
+      const edge =
+        key === null || skip?.('edge', key)
+          ? undefined
+          : edges.find((candidate) => candidate.key === key)
+      if (edge)
+        return {
+          type: 'edge',
+          edgeId: edge.id,
+          edge,
+          screenPoint: point,
+          worldPoint: screenToWorld(viewport, point),
+          distance: 0
+        }
+    }
+    return null
+  })
+  return picks
+}
+
 /**
  * Finds the edges with content in view and writes the places of their elements
  * itself, so that the framework only renders when a content comes, goes or
@@ -750,8 +783,7 @@ function createHost<EdgeData>(
         }
         return found
       }
-      const picks = edgeContentPicks.get(engine) ?? new Set()
-      edgeContentPicks.set(engine, picks)
+      const picks = picksOf(engine)
       // The renderer knows the course of the lines.
       if (!isLine) picks.add(contentAt)
 

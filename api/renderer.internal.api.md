@@ -120,6 +120,9 @@ class NodeDecorations {
     missingImages(nodes: readonly RenderNode[]): GraphImageAssetFallback[];
 }
 
+// OWN_LINE_STROKE @hidden
+const OWN_LINE_STROKE = "rgb(0 0 1 / 0)";
+
 // OnDemandCanvasGraphRenderer
 class OnDemandCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
     constructor(options?: CanvasGraphRendererOptions<NodeData, EdgeData>);
@@ -298,6 +301,17 @@ function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): Gra
 // edgeEndPlaces @hidden
 function edgeEndPlaces(edges: RecordChanges<Pick<RenderEdge, 'sourceKey' | 'targetKey'>>, nodes: RecordChanges<Pick<RenderNode, 'key'>>): Int32Array;
 
+// edgePathBounds
+function edgePathBounds(geometry: EdgePathGeometry, padding: number): {
+    maxX: number;
+    maxY: number;
+    minX: number;
+    minY: number;
+};
+
+// edgePathToSvgPath
+function edgePathToSvgPath(geometry: EdgePathGeometry): string;
+
 // edgePatternOf
 function edgePatternOf(visual: object): CanvasEdgePattern<unknown> | undefined;
 
@@ -324,6 +338,12 @@ function fitWorldRectangle(viewport: ViewportState, rectangle: WorldRectangle, o
 
 // fittedLabelStyle
 function fittedLabelStyle(style: ResolvedLabelStyle, fit: NodeLabelFit): ResolvedLabelStyle;
+
+// flattenEdgePath
+function flattenEdgePath(geometry: EdgePathGeometry, maximum: number): {
+    parameters: number[];
+    points: ScreenPoint[];
+} | null;
 
 // focusFromPointer @hidden
 function focusFromPointer(element: HTMLElement): void;

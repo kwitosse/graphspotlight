@@ -614,6 +614,108 @@ interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly data: E | undefined;
 }
 
+// GraphEdgeContent @experimental
+const GraphEdgeContent: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    at: {
+        type: NumberConstructor;
+    };
+    fixedSize: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    keepLabel: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    minZoom: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+    when: {
+        type: PropType<(edge: Edge) => boolean>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    at: {
+        type: NumberConstructor;
+    };
+    fixedSize: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    keepLabel: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    minZoom: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+    when: {
+        type: PropType<(edge: Edge) => boolean>;
+    };
+}>> & Readonly<{}>, {
+    fixedSize: boolean;
+    keepLabel: boolean;
+}, SlotsType<{
+    default?: {
+        edge: Edge;
+    };
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphEdgeContentItem
+interface GraphEdgeContentItem<EdgeData = unknown> {
+    readonly id: GraphId;
+    readonly sourceId: GraphId;
+    readonly targetId: GraphId;
+    readonly label: string | null;
+    readonly data: EdgeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
+// GraphEdgeLine @experimental
+const GraphEdgeLine: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    minZoom: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+    when: {
+        type: PropType<(edge: Edge) => boolean>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    minZoom: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<import("./graph.js").GraphExpose<any, any> | null>;
+    };
+    when: {
+        type: PropType<(edge: Edge) => boolean>;
+    };
+}>> & Readonly<{}>, {}, SlotsType<{
+    default?: {
+        edge: Line;
+    };
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphEdgeLineItem
+interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<EdgeData> {
+    readonly path: string;
+    readonly sourcePoint: WorldPoint;
+    readonly targetPoint: WorldPoint;
+    readonly middlePoint: WorldPoint;
+}
+
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';
@@ -2255,6 +2357,9 @@ function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
 ## Used by the exports, but not exported
 
 ```ts
+// Edge
+type Edge = GraphEdgeContentItem<any>;
+
 // FilterOptions
 type FilterOptions = GraphFilterOptions<any, any>;
 
@@ -2276,6 +2381,9 @@ type Item = GraphItem<any, any>;
 
 // LegendOptions
 type LegendOptions = GraphLegendOptions<any, any>;
+
+// Line
+type Line = GraphEdgeLineItem<any>;
 
 // MarkedRaw
 type MarkedRaw = ReturnType<typeof markRaw<object>>;

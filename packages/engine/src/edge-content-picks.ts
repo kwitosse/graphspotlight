@@ -1,10 +1,20 @@
-import type { ScreenPoint } from '@graphspotlight/renderer'
+import type {
+  PickResult,
+  RenderSnapshot,
+  ScreenPoint
+} from '@graphspotlight/renderer'
+import type { GraphPickFilter } from '@graphspotlight/renderer/internal'
 
 /**
- * Finds the edge whose own content lies at a point, by engine. Only
- * `GraphEdgeContent` fills it, so its code is not in the first download.
+ * Finds the edge whose own content lies at a point, by engine. Content lies above
+ * the drawing. Only `GraphEdgeContent` fills it, so its code is not in the first
+ * download.
  */
 export const edgeContentPicks = new WeakMap<
   object,
-  Set<(point: ScreenPoint) => string | null>
+  <NodeData, EdgeData>(
+    point: ScreenPoint,
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    skip?: GraphPickFilter
+  ) => PickResult<NodeData, EdgeData> | null
 >()
