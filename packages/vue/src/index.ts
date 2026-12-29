@@ -74,6 +74,7 @@ export {
 } from './controls.js'
 export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
 export {
+  GraphChanges,
   GraphContextMenu,
   GraphDescription,
   GraphDetails,
@@ -94,6 +95,7 @@ export type {
   GraphFilterExpose,
   GraphHistoryExpose,
   GraphExpandExpose,
+  GraphChangesExpose,
   GraphPathFinderExpose,
   GraphSearchExpose,
   GraphStylePickerExpose
@@ -133,6 +135,10 @@ export type {
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,

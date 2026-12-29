@@ -1,5 +1,6 @@
 import * as React from 'react'
 import {
+  attachGraphChanges,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
@@ -15,6 +16,9 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphChangesHandle,
+  type GraphChangesOptions,
+  type GraphChangesVersion,
   type GraphContextMenuOptions,
   type GraphDescriptionOptions,
   type GraphDetailsOptions,
@@ -598,6 +602,81 @@ function GraphPathFinderInner<NodeData, EdgeData>(
 export const GraphPathFinder = /* @__PURE__ */ React.forwardRef(
   GraphPathFinderInner
 ) as GraphPathFinderComponent
+
+export interface GraphChangesProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphChangesOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions | 'onError'
+> {
+  /**
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+export interface GraphChangesRef {
+  /** Goes to the next change, and from the last one to the first. */
+  next(): void
+  previous(): void
+  setVersion(version: GraphChangesVersion): void
+}
+
+export type GraphChangesComponent = <NodeData = unknown, EdgeData = unknown>(
+  props: GraphChangesProps<NodeData, EdgeData> &
+    React.RefAttributes<GraphChangesRef>
+) => React.ReactElement | null
+
+function GraphChangesInner<NodeData, EdgeData>(
+  {
+    position = 'top-left',
+    view,
+    className,
+    style,
+    ...options
+  }: GraphChangesProps<NodeData, EdgeData>,
+  ref: React.ForwardedRef<GraphChangesRef>
+): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  const handle = useControl<
+    NodeData,
+    EdgeData,
+    GraphChangesOptions<NodeData, EdgeData>,
+    GraphChangesHandle<NodeData, EdgeData>
+  >(view, options, (engine, connected) =>
+    attachGraphChanges(element.current!, engine, connected)
+  )
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      next: () => handle.current?.next(),
+      previous: () => handle.current?.previous(),
+      setVersion: (version) => handle.current?.setVersion(version)
+    }),
+    []
+  )
+  return placed(element, { position, view, className, style })
+}
+
+/**
+ * Shows what differs between an earlier version and the graph. New, removed and
+ * changed items get a color and a sign, and removed ones appear pale at their old
+ * place, without entering the data. A list names the old and the new values, and
+ * a switch goes back to either version. Put it inside `Graph`. Works with every
+ * renderer.
+ */
+export const GraphChanges = /* @__PURE__ */ React.forwardRef(
+  GraphChangesInner
+) as GraphChangesComponent
 
 export interface GraphHistoryProps<
   NodeData = unknown,

@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { hidePeople, openMenu, people, showPeople, teamGraph, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
+  import { hidePeople, openMenu, people, showPeople, teamGraph, changedGraph, lastYear, nextChange, previousChange, sideChanges, sinceLastYear, around, backOrForward, closePath, connectedGraph, findDatabases, findPayments, inWords, pathFinder, reloadSteps, sidePath, sideSteps, steps, callTable, advice, aroundPayments, caption, find, firstPeriod, fixedChart, goBack, hideMenu, historyGraph, kindLegend, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, moveOn, networkGraph, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, panel, parts, period, periodGraph, runbookMenu, serviceMap, sideDetails, sideFilter, sideGrid, sideMenu, sideNeighborhood, sideNote, sidePicker, sideSearch, timeline, toggleBusy, toggleColor, togglePlaying, toggleShop, waiting, withMail } from './graphs'
 
-  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphExpand, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphExpand, GraphFilter, GraphGrid, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMinimap, GraphNeighborhood, GraphPanel, GraphChanges, GraphPathFinder, GraphPopover, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -33,6 +33,8 @@
   let change = $state('None')
   let loadFilter = $state<ReturnType<typeof GraphFilter>>()
   let connected = $state.raw<GraphEngine | null>(null)
+  let changes = $state<ReturnType<typeof GraphChanges>>()
+  let found = $state('None')
   let finder = $state<ReturnType<typeof GraphPathFinder>>()
   let past = $state<ReturnType<typeof GraphHistory>>()
   let path = $state('None')
@@ -133,6 +135,7 @@
 <GraphContextMenu {...sideMenu(inspected)} />
 <GraphNeighborhood {...sideNeighborhood(inspected, open)} />
 <GraphPathFinder {...sidePath(inspected)} />
+<GraphChanges {...sideChanges(inspected)} />
 <GraphHistory {...sideSteps(inspected)} />
 <output aria-label="Details open">{open}</output>
 
@@ -165,6 +168,17 @@
   <GraphLoading {...outsideLoading(called)} />
   <GraphPopover {...outsidePopover(called)} />
 </div>
+
+<h2>See what changed</h2>
+<div class="graph">
+  <Graph {...changedGraph}>
+    <GraphChanges bind:this={changes} {...sinceLastYear((text) => (found = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => changes && nextChange(changes)}>Next of the changes</button>
+<button type="button" onclick={() => changes && previousChange(changes)}>One change back</button>
+<button type="button" onclick={() => changes && lastYear(changes)}>How it was last year</button>
+<output aria-label="Changes found">{found}</output>
 
 <h2>Find the way and go back</h2>
 <div class="graph">

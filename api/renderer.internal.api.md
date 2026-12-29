@@ -442,6 +442,9 @@ function prepareLabel(label: RenderLabel): RenderLabel;
 // prepareNode @hidden
 function prepareNode<N>(node: RenderNode<N>): RenderNode<N>;
 
+// prepareRecords
+function prepareRecords(records: readonly unknown[]): void;
+
 // raiseFontVersion
 function raiseFontVersion(): void;
 

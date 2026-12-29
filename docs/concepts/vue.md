@@ -349,6 +349,9 @@ script:
   without it. `:description` of `Graph` changes it.
 - `<GraphTable :view="view" />` shows nodes and edges in a table next to the graph. The
   view comes from the `ready` event.
+- `<GraphChanges :before="earlier" />` shows what changed since an earlier version.
+  `@changes-change` reports the IDs, and a template ref gives `next()`, `previous()`
+  and `setVersion()`.
 - `<GraphPopover v-slot="{ item }">` keeps your own content at the selected node or
   edge, or at the one in `node-id` or `edge-id`. `@close` reports that a person
   closed it.

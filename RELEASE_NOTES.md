@@ -29,6 +29,11 @@ workspace builds. See [project status](docs/project-status.md) and
 
 **New**
 
+- `GraphChanges` shows what changed between two versions of a graph. New, removed and
+  changed nodes and edges get a color and a sign, and removed ones appear pale at their
+  old place. A list names the old and the new values, and a switch shows either version.
+  It is available for React, Vue, Svelte and Angular, and as `attachGraphChanges`. See
+  [the guide](docs/guides/explore.md#changes-between-two-versions).
 - `GraphTable` shows nodes and edges in a table next to the graph. Both share filters
   and the selection. People sort by a column, move the camera with a double click and
   save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as

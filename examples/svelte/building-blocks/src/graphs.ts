@@ -26,6 +26,7 @@ import {
   GraphMinimap,
   GraphNeighborhood,
   GraphPanel,
+  GraphChanges,
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
@@ -59,6 +60,9 @@ import {
   type GraphNeighborhoodProps,
   type GraphPanelPosition,
   type GraphPanelProps,
+  type GraphChangeSet,
+  type GraphChangesExports,
+  type GraphChangesProps,
   type GraphPathFinderExports,
   type GraphPathFinderProps,
   type GraphPopoverProps,
@@ -76,6 +80,7 @@ export const parts = {
   Graph,
   GraphDescription,
   GraphHistory,
+  GraphChanges,
   GraphPathFinder,
   GraphContextMenu,
   GraphControls,
@@ -598,6 +603,51 @@ export const connectedGraph = (onready: GraphProps['onready']): GraphProps => ({
   description: { text: inShort },
   ariaLabel: 'Connected services',
   onready
+})
+/** How the services were, before Mail went and the payments got their data. */
+const earlier: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'orders', label: 'Shop' },
+    { id: 'payments', label: 'Payments' },
+    { id: 'orders-db', label: 'Orders data' },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' },
+    { id: 'orders-data', source: 'orders', target: 'orders-db' },
+    { id: 'orders-mail', source: 'orders', target: 'mail' }
+  ]
+}
+const countChanges = (changes: GraphChangeSet | null) =>
+  changes
+    ? `${changes.addedNodeIds.length} new, ${changes.removedNodeIds.length} removed, ${changes.changedNodeIds.length} changed`
+    : 'None'
+export const changedGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with changes'
+}
+export const sinceLastYear = (report: Report): GraphChangesProps => ({
+  position: 'top-left',
+  before: earlier,
+  openGroups: true,
+  defaultVersion: 'both',
+  defaultUnchanged: 'show',
+  defaultOpen: true,
+  fields: () => null,
+  labels: { title: 'Since last year' },
+  onchangesChange: (changes) => report(countChanges(changes))
+})
+export const nextChange = (changes: GraphChangesExports) => changes.next()
+export const previousChange = (changes: GraphChangesExports) =>
+  changes.previous()
+export const lastYear = (changes: GraphChangesExports) =>
+  changes.setVersion('before')
+/** This one compares nothing, so it stays away. */
+export const sideChanges = (engine: GraphEngine | null): GraphChangesProps => ({
+  engine,
+  before: null
 })
 export const pathFinder = (report: Report): GraphPathFinderProps => ({
   position: 'top-left',

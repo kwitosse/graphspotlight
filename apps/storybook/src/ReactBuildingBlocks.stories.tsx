@@ -57,6 +57,10 @@ import { mountTrails } from './recipes/engine-paths-and-history'
 import enginePathsSource from './recipes/engine-paths-and-history?raw'
 import { DeliveriesInGerman, SuppliersWithTable } from './recipes/graph-table'
 import tableSource from './recipes/graph-table?raw'
+import { mountProject } from './recipes/engine-changes'
+import engineChangesSource from './recipes/engine-changes?raw'
+import { SpringRelease, SpringReleaseInGerman } from './recipes/graph-changes'
+import changesSource from './recipes/graph-changes?raw'
 import { mountOrchestra } from './recipes/engine-table'
 import engineTableSource from './recipes/engine-table?raw'
 import { DataLineage } from './recipes/graph-neighborhood'
@@ -429,6 +433,78 @@ export const FindPath = {
       <Source source={findPathSource} />
     </Chrome>
   )
+}
+
+export const Changes = {
+  name: 'Show what changed between two versions',
+  render: () => (
+    <Chrome>
+      <h1>Show what changed between two versions</h1>
+      <p>
+        New services have a plus, removed ones a minus and changed ones a ≠. Go
+        from change to change with the arrows, or choose Before to see the graph
+        as it was. The services are invented.
+      </p>
+      <SpringRelease />
+      <h2>In German, starting with the earlier version</h2>
+      <p>
+        Here the date counts too, so every service has changed. While both
+        versions show, everything unchanged is hidden.
+      </p>
+      <SpringReleaseInGerman />
+      <Source source={changesSource} />
+    </Chrome>
+  )
+}
+
+export const ChangesWithoutReact = {
+  name: 'Changes without React',
+  render: function ChangesWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement>(null)
+    const project = useRef<ReturnType<typeof mountProject>>()
+    const [state, setState] = useState('Nothing to compare')
+    useEffect(() => {
+      const mounted = mountProject(surface.current!, panel.current!, setState)
+      project.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Changes without React</h1>
+        <p>
+          Keep a snapshot of the graph, and pass it as the earlier version. The
+          list can stand next to the graph.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Project"
+            tabIndex={0}
+            style={{ position: 'relative', flex: '1 1 320px', height: 420 }}
+          />
+          <div style={{ flex: '0 1 288px' }}>
+            <div ref={panel} />
+          </div>
+        </div>
+        <button type="button" onClick={() => project.current?.change()}>
+          Change the project
+        </button>{' '}
+        <button type="button" onClick={() => project.current?.next()}>
+          Go forward
+        </button>{' '}
+        <button type="button" onClick={() => project.current?.previous()}>
+          Go back
+        </button>{' '}
+        <button type="button" onClick={() => project.current?.show('before')}>
+          Show how it was
+        </button>{' '}
+        <output aria-label="State">{state}</output>
+        <Source source={engineChangesSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const Table = {

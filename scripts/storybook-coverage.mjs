@@ -18,32 +18,51 @@ export function covered({ kind, stories, typeValues, evidence }) {
 }
 
 /**
- * The published file names the stories of a contract by their place in its list
- * of stories. The long ids, repeated for every contract, took about 7 MB.
+ * The published file names the stories and source files of a contract by their
+ * place in a list. The long names, repeated for every contract, took about 8 MB.
  */
 export function packCoverage(map) {
   const places = new Map(map.stories.map(({ id }, place) => [id, place]))
-  return {
-    ...map,
-    contracts: map.contracts.map((row) => ({
-      ...row,
-      stories: row.stories.map((id) => {
-        if (!places.has(id)) throw new Error('Unknown story ' + id)
-        return places.get(id)
-      })
-    }))
+  const sources = new Map()
+  const storyPlace = (id) => {
+    if (!places.has(id)) throw new Error('Unknown story ' + id)
+    return places.get(id)
   }
+  const sourcePlace = (source) => {
+    if (!sources.has(source)) sources.set(source, sources.size)
+    return sources.get(source)
+  }
+  const contracts = map.contracts.map((row) => ({
+    ...row,
+    stories: row.stories.map(storyPlace),
+    ...(row.evidence && {
+      evidence: {
+        ...row.evidence,
+        story: storyPlace(row.evidence.story),
+        source: sourcePlace(row.evidence.source)
+      }
+    })
+  }))
+  return { ...map, contracts, sources: [...sources.keys()] }
 }
 
-export function unpackCoverage(map) {
+export function unpackCoverage({ sources, ...map }) {
+  const storyAt = (place, row) => {
+    const story = map.stories[place]
+    if (!story) throw new Error('Unknown story ' + place + ' for ' + row.id)
+    return story.id
+  }
   return {
     ...map,
     contracts: map.contracts.map((row) => ({
       ...row,
-      stories: row.stories.map((place) => {
-        const story = map.stories[place]
-        if (!story) throw new Error('Unknown story ' + place + ' for ' + row.id)
-        return story.id
+      stories: row.stories.map((place) => storyAt(place, row)),
+      ...(row.evidence && {
+        evidence: {
+          ...row.evidence,
+          story: storyAt(row.evidence.story, row),
+          source: sources[row.evidence.source]
+        }
       })
     }))
   }

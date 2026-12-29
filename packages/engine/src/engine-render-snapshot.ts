@@ -333,10 +333,12 @@ function cacheRenderSnapshot<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>
 ): RenderSnapshot<NodeData, EdgeData> {
   // Routes can share a line, where a later edge would cover an active one.
-  const presentation =
+  const scene = runtime.decoration?.apply(snapshot, view) ?? snapshot
+  const raised =
     runtime.raiseActiveItems || currentLayoutArtifacts(runtime).edgeRoutes
-      ? raiseActiveItems(snapshot, runtime.raiseActiveItems)
+      ? raiseActiveItems(scene, runtime.raiseActiveItems)
       : undefined
+  const presentation = raised ?? (scene === snapshot ? undefined : scene)
   runtime.remeasured.clear()
   runtime.renderSnapshotCache = {
     view,
@@ -1141,7 +1143,7 @@ function createRenderLabels<NodeData, EdgeData>(
   return labels
 }
 
-function createNodeLabel<NodeData>(
+export function createNodeLabel<NodeData>(
   node: RenderNode<NodeData>,
   theme: ResolvedTheme,
   interaction: InteractionRenderState,
@@ -1173,7 +1175,7 @@ function createNodeLabel<NodeData>(
   }
 }
 
-function createEdgeLabel<EdgeData>(
+export function createEdgeLabel<EdgeData>(
   edge: RenderEdge<EdgeData>,
   theme: ResolvedTheme,
   interaction: InteractionRenderState,

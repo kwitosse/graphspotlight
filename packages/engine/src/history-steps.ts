@@ -1,6 +1,7 @@
 import type { GraphId } from '@graphspotlight/core'
 
 import type { GraphEngine } from './graph-engine.js'
+import type { ChangesPart } from './graph-changes.js'
 import type { FilterPart } from './graph-filter.js'
 import { nodeName } from './graph-items.js'
 import type { LegendPart } from './graph-legend.js'
@@ -12,8 +13,8 @@ import type { GraphHiddenItems } from './hidden-items.js'
 /**
  * What a person can change while exploring. `neighbors` are opened nodes of a
  * `GraphExpand`. `groups` are closed groups and
- * branches, `filter` also covers a legend and a timeline, and `focus` is a
- * neighborhood.
+ * branches, `filter` also covers a legend and a timeline, `focus` is a
+ * neighborhood, and `changes` is the choice of a version.
  */
 export type GraphHistoryPart =
   | 'groups'
@@ -21,6 +22,7 @@ export type GraphHistoryPart =
   | 'filter'
   | 'focus'
   | 'path'
+  | 'changes'
   | 'hidden'
   | 'selection'
   | 'camera'
@@ -36,7 +38,8 @@ export interface GraphHistoryChange {
   readonly action: 'on' | 'off' | 'change'
   /**
    * Names of the first groups, nodes, edges or values, at most 10. For a path,
-   * its two ends. For the camera, nothing.
+   * its two ends. For `changes`, the version: `before`, `both` or `after`. For
+   * the camera, nothing.
    */
   readonly names: readonly string[]
   /** How many groups, nodes, edges or values changed. */
@@ -191,6 +194,14 @@ export function describeChange<N, E>(
       node
     )
   }
+  if (kind === 'changes') {
+    const [old, now] = [before, after] as [ChangesPart, ChangesPart]
+    return list(
+      'change',
+      old.version === now.version ? [] : [now.version],
+      String
+    )
+  }
   if (kind === 'hidden') {
     const toList = ({ nodeIds, edgeIds }: GraphHiddenItems) => [
       ...nodeIds.map((id) => `n${id}`),
@@ -238,6 +249,8 @@ export function stepName({
       return action === 'off'
         ? 'Closed the path'
         : `Path from ${first} to ${second}${count > 2 ? ` and ${count - 2} more` : ''}`
+    case 'changes':
+      return first ? `Version: ${first}` : 'Changed how unchanged items look'
     case 'hidden':
       return `${action === 'off' ? 'Showed' : 'Hid'} ${what('items')}`
     case 'selection':
