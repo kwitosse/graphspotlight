@@ -48,6 +48,14 @@
     "search": "eigenvector centrality clustering coefficient triangles influence prestige clique transitivity eigenvectorCentrality analyzeClustering"
   },
   {
+    "id": "thin-out--show-backbone",
+    "file": "ThinOut",
+    "task": "explore",
+    "title": "Thin out a dense graph",
+    "description": "Keep only the most important of 900 lines, and see the groups behind them.",
+    "search": "backbone hairball sparsify too many edges fewer lines declutter dense simplify network groups findBackbone"
+  },
+  {
     "id": "web-pages--start-with-an-overview",
     "file": "WebPages",
     "task": "explore",

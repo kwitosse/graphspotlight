@@ -5,6 +5,7 @@
   "annotation-drawings": "visuals",
   "annotation-shapes": "visuals",
   "arranged-layouts": "layout",
+  "backbone": "explore",
   "batch-mutations": "data",
   "binding-support": "edit",
   "circle-pack-layout": "layout",
