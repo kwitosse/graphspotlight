@@ -660,8 +660,8 @@ export class WebGLSceneProgram {
   }
 
   /**
-   * Paints these instances in one area of the page again. Returns the area in device
-   * pixels, or null if it is outside.
+   * Paints these instances in one area of the page again. Returns the area in
+   * device pixels, or null if it is outside.
    */
   drawArea(
     options: DrawOptions,
