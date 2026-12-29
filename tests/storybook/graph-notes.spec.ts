@@ -107,11 +107,10 @@ test('opens, drags and shrinks a note in the graph', async ({ page }) => {
 test('adds a note from the context menu', async ({ page }) => {
   const errors = await open(page, 'notes')
   const { graph, panel } = concert(page)
-  const box = (await graph.boundingBox())!
   await expect(panel.getByRole('listitem')).toHaveCount(5)
-  await page.mouse.click(box.x + box.width - 200, box.y + box.height - 30, {
-    button: 'right'
-  })
+  // An empty place in the middle, above the nodes.
+  const box = (await graph.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + 30, { button: 'right' })
   await page.getByRole('menuitem', { name: 'Add a note' }).click()
   await expect(panel).toContainText('In the middle of the view')
   await page.keyboard.press('Escape')

@@ -762,7 +762,7 @@ const registry = createGraphAnnotations({
 })
 const noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
 const noteTexts = { title: 'Team notes' }
-const yearOf = (time: number) => String(new Date(time).getUTCFullYear())
+const writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
 const NotesGraph = defineComponent(() => {
   const control = shallowRef<GraphNotesExpose | null>(null)
   const noted = shallowRef(2)
@@ -788,7 +788,7 @@ const NotesGraph = defineComponent(() => {
           defaultOpen: true,
           defaultSort: 'type',
           openGroups: true,
-          formatTime: yearOf,
+          formatTime: writtenIn,
           labels: noteTexts
         })
     ),

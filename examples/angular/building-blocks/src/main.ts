@@ -683,7 +683,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
           [defaultOpen]="true"
           defaultSort="type"
           [openGroups]="true"
-          [formatTime]="yearOf"
+          [formatTime]="writtenIn"
           [labels]="{ title: 'Team notes' }"
         />
       </graphspotlight-graph>
@@ -818,7 +818,7 @@ class Example {
 
   readonly registry = registry
   readonly noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
-  readonly yearOf = (time: number) => String(new Date(time).getUTCFullYear())
+  readonly writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
   readonly noted = signal(2)
   readonly stopCounting = registry.subscribe(({ annotations }) =>
     this.noted.set(annotations.length)

@@ -15,6 +15,7 @@ import {
   type GraphNoteType,
   type GraphRef
 } from '@graphspotlight/react'
+import { createFjordTheme } from '@graphspotlight/renderer'
 import { useEffect, useRef, useState } from 'react'
 
 const chain = (...ids: string[]) =>
@@ -209,6 +210,7 @@ const germanTypes = [
 const germanDate = new Intl.DateTimeFormat('de', { dateStyle: 'medium' })
 const onlyOpen: GraphNoteState = 'open'
 
+const { theme } = createFjordTheme('dark')
 /** Only to read, next to the graph, with open notes first and translated. */
 export function ConcertPlanInGerman() {
   const [view, setView] = useState<GraphRef | null>(null)
@@ -220,7 +222,8 @@ export function ConcertPlanInGerman() {
       <Graph
         graph={concert}
         layout={layout}
-        fitToViewOnLayout
+        theme={theme}
+        fitToViewOnLayout={{ padding: 72 }}
         onReady={setView}
         ariaLabel="Plan eines Konzerts"
         style={{ flex: '1 1 320px', height: 480 }}
