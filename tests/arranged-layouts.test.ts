@@ -25,6 +25,7 @@ import {
   createMindMapLayout,
   createOrgChartLayout,
   createOrganicLayout,
+  createOrthogonalLayout,
   createScatterLayout,
   createSnakeLayout,
   createSpiralLayout,
@@ -192,6 +193,7 @@ const all: Record<string, () => GraphLayout<Item, Way>> = {
       leftToRight: [[4, 1, 5]],
       together: 'team'
     }),
+  orthogonal: () => createOrthogonalLayout<Item, Way>(),
   scatter: () => createScatterLayout<Item, Way>({ x: 'at', y: 'size' }),
   snake: () => createSnakeLayout<Item, Way>(),
   spiral: () => createSpiralLayout<Item, Way>(),

@@ -1396,6 +1396,11 @@ interface OrganicLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly linkDistance?: number;
 }
 
+// OrthogonalLayoutOptions
+interface OrthogonalLayoutOptions extends ArrangementOptions {
+    readonly edgeGap?: number;
+}
+
 // PackedCircle
 interface PackedCircle {
     readonly id: GraphId;
@@ -1983,6 +1988,9 @@ function createOrgChartLayout<N = unknown, E = unknown>(options?: OrgChartLayout
 
 // createOrganicLayout
 function createOrganicLayout<N = unknown, E = unknown>(options?: OrganicLayoutOptions<N>): SteppedLayout<N, E>;
+
+// createOrthogonalLayout
+function createOrthogonalLayout<N = unknown, E = unknown>(options?: OrthogonalLayoutOptions): SteppedLayout<N, E>;
 
 // createRadialLayout
 function createRadialLayout<N = unknown, E = unknown>(options?: RadialLayoutOptions): RadialLayout<N, E>;

@@ -1,7 +1,7 @@
 # @graphspotlight/layouts
 
 Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circle pack, circular,
-grid and constrained DAG layouts, and 23 diagram layouts such as swimlanes, timeline,
+grid and constrained DAG layouts, and 24 diagram layouts such as swimlanes, timeline,
 mind map, treemap, Sankey and chord. They run in the browser and in Node.js.
 
 **Stability:** stable candidate, one of the six core packages. The API can still
@@ -85,9 +85,9 @@ from a `parentId` function. `getDiagnostics().circles` has the radius to draw ea
 node with. `packCircles` returns centers and radii for plain data without a graph.
 See [circles inside circles](../../docs/concepts/structural-layouts.md#circles-inside-circles).
 
-23 more factories draw well-known diagrams: `createColumnsLayout`,
+24 more factories draw well-known diagrams: `createColumnsLayout`,
 `createSwimlaneLayout`, `createLineageLayout`, `createSnakeLayout`,
-`createTimelineLayout`, `createScatterLayout`, `createStressLayout`,
+`createTimelineLayout`, `createScatterLayout`, `createStressLayout`, `createOrthogonalLayout`,
 `createForceAtlasLayout`, `createOrganicLayout`, `createClusterLayout`, `createTreemapLayout`,
 `createHiveLayout`, `createArcLayout`, `createSpiralLayout`,
 `createHoneycombLayout`, `createMindMapLayout`, `createBalloonLayout`,
