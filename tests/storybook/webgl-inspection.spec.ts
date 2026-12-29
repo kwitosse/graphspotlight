@@ -17,7 +17,11 @@ test('WebGL inspection compares geometry and picking across backends and exports
   })
   const matrix = page.getByRole('table', { name: 'Renderer feature matrix' })
   for (const [feature, canvas, webgl] of [
-    ['Own node drawings and edge patterns', 'Native', 'Native'],
+    [
+      'Own node drawings, edge patterns and ready-made edge styles',
+      'Native',
+      'Native'
+    ],
     ['Static labels', 'Native', 'Defined fallback'],
     ['Time-based label fading', 'Not offered', 'Not offered'],
     ['Node and edge selection styles', 'Native', 'Native'],
