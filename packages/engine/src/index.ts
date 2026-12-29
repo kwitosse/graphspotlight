@@ -182,6 +182,13 @@ export type {
   GraphChangesTexts,
   GraphChangesVersion
 } from './graph-changes.js'
+export { attachGraphNotes } from './graph-notes.js'
+export type {
+  GraphNotesHandle,
+  GraphNotesOptions,
+  GraphNotesSort,
+  GraphNotesTexts
+} from './graph-notes.js'
 export { attachGraphLegend } from './graph-legend.js'
 export type {
   GraphLegendHandle,

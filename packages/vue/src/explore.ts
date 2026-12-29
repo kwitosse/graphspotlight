@@ -6,6 +6,7 @@ import {
   watch,
   type PropType,
   type ShallowRef,
+  toRaw,
   type StyleValue
 } from 'vue'
 import {
@@ -22,6 +23,7 @@ import {
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
@@ -72,6 +74,8 @@ import {
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNotesHandle,
+  type GraphNotesOptions,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPopoverOptions,
@@ -89,6 +93,10 @@ import {
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
+import type {
+  GraphAnnotationAnchor,
+  GraphAnnotations
+} from '@graphspotlight/renderer'
 import { NO_GROUPING } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -968,6 +976,90 @@ export const GraphChanges = /* @__PURE__ */ defineComponent({
       previous: () => current()?.previous(),
       setVersion: (version) => current()?.setVersion(version)
     } satisfies GraphChangesExpose)
+    return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphNotesExpose {
+  /** Selects a note and moves the camera to its place. */
+  goTo(id: string): void
+  /**
+   * Opens the form for a new note. Without an anchor, the note goes to the
+   * selected node or edge.
+   */
+  add(anchor?: GraphAnnotationAnchor): void
+}
+
+/**
+ * Notes on the graph, and a list of all of them. People filter the notes by type
+ * and state, sort them, go to their place, write new ones and mark them as done.
+ * A press on a note in the graph shrinks it to a badge with its number. Put it
+ * in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphNotes = /* @__PURE__ */ defineComponent({
+  name: 'GraphNotes',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /**
+     * The notes, from `createGraphAnnotations`. Your app keeps them: `subscribe`
+     * tells about changes, and `capture` gives them as JSON. Keep the same object.
+     */
+    notes: { type: Object as PropType<GraphAnnotations>, required: true },
+    /** What kinds of notes there are. Without any, nobody has to choose one. */
+    types: { type: Array as PropType<GraphNotesOptions['types']> },
+    /** Name of the person at the screen. New notes get it as their author. */
+    author: { type: String as PropType<GraphNotesOptions['author']> },
+    /** People can read and shrink notes, but not change them. */
+    readOnly: { type: Boolean, default: false },
+    /** Shows the list from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /** Which notes show first. Defaults to all of them. */
+    defaultState: {
+      type: String as PropType<GraphNotesOptions['defaultState']>
+    },
+    /** Defaults to `number`, the order of the registry. */
+    defaultSort: { type: String as PropType<GraphNotesOptions['defaultSort']> },
+    /** Going to a node inside of a closed group opens the group. */
+    openGroups: { type: Boolean, default: false },
+    /** Text for the time of a note. Defaults to the date in the browser language. */
+    formatTime: { type: Function as PropType<GraphNotesOptions['formatTime']> },
+    /** Only for an app that already shows the same notes with its own layer. */
+    layer: { type: Object as PropType<GraphNotesOptions['layer']> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphNotesOptions['labels']> }
+  },
+  setup(props, { expose }) {
+    const { host, current } = useControl<GraphNotesOptions, GraphNotesHandle>(
+      props,
+      () => ({
+        // A reactive copy would not be the same object.
+        notes: toRaw(props.notes),
+        types: props.types,
+        author: props.author,
+        readOnly: props.readOnly,
+        defaultOpen: props.defaultOpen,
+        defaultState: props.defaultState,
+        defaultSort: props.defaultSort,
+        openGroups: props.openGroups,
+        formatTime: props.formatTime,
+        layer: props.layer && toRaw(props.layer),
+        labels: props.labels
+      }),
+      (engine, options, element) => attachGraphNotes(element, engine, options)
+    )
+    expose({
+      goTo: (id) => current()?.goTo(id),
+      add: (anchor) => current()?.add(anchor)
+    } satisfies GraphNotesExpose)
     return () => placed(host, props.position, props.view)
   }
 })

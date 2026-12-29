@@ -3,7 +3,14 @@ import {
   createConnectionsQuestion,
   createConnectorsQuestion
 } from '@graphspotlight/analytics'
-import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
+import {
+  computed,
+  createApp,
+  defineComponent,
+  h,
+  onUnmounted,
+  shallowRef
+} from 'vue'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
   GraphEngine,
@@ -33,6 +40,7 @@ import {
   GraphGroupPicker,
   GraphLoading,
   GraphNeighborhood,
+  GraphNotes,
   GraphGrid,
   GraphMinimap,
   GraphPanel,
@@ -47,7 +55,9 @@ import {
   type GraphExpandExpose,
   type GraphExpandTexts,
   type GraphAnalysisChange,
+  createGraphAnnotations,
   type GraphAnalysisExpose,
+  type GraphNotesExpose,
   type GraphExpose,
   type GraphFilterExpose,
   type GraphFilterRanges,
@@ -729,6 +739,76 @@ const countChanges = (changes: GraphChangeSet | null) =>
 const noFields = () => null
 const changeTexts = { title: 'Since last year' }
 
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
+const noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
+const noteTexts = { title: 'Team notes' }
+const writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
+const NotesGraph = defineComponent(() => {
+  const control = shallowRef<GraphNotesExpose | null>(null)
+  const noted = shallowRef(2)
+  onUnmounted(
+    registry.subscribe(({ annotations }) => (noted.value = annotations.length))
+  )
+  return () => [
+    h('h2', 'Keep notes'),
+    h(
+      Graph,
+      {
+        graph: services,
+        ariaLabel: 'Services with notes',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphNotes, {
+          ref: control,
+          notes: registry,
+          types: noteTypes,
+          author: 'Ana',
+          defaultOpen: true,
+          defaultSort: 'type',
+          openGroups: true,
+          formatTime: writtenIn,
+          labels: noteTexts
+        })
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.goTo('slow') },
+      'Go to the first note'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => control.value?.add({ type: 'node', id: 'web' })
+      },
+      'Write about the shop'
+    ),
+    h('output', { 'aria-label': 'Notes' }, String(noted.value))
+  ]
+})
+
 const ChangesGraph = defineComponent(() => {
   const control = shallowRef<GraphChangesExpose | null>(null)
   const found = shallowRef('None')
@@ -1093,6 +1173,7 @@ createApp(() => [
   h(PopoverGraph),
   h(PathGraph),
   h(ChangesGraph),
+  h(NotesGraph),
   h(QuestionGraph),
   h(PinnedGraph),
   h(NeighborGraph)
