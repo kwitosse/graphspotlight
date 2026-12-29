@@ -1,9 +1,6 @@
 import {
-  HALO_OPACITY,
   resolveEdgeMarkerGeometries,
-  strokedEdgeGeometry,
   traceEdgePath,
-  trimsEdgeStroke,
   type EdgeMarkerGeometry,
   type EdgePathGeometry,
   type RenderEdge,
@@ -14,6 +11,11 @@ import {
   type ViewportState,
   type WorldPoint
 } from '@graphspotlight/renderer'
+import {
+  HALO_OPACITY,
+  strokedEdgeGeometry,
+  trimsEdgeStroke
+} from '@graphspotlight/renderer/internal'
 import {
   addEdgesOf,
   createEdgeShaper,

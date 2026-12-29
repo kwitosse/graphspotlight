@@ -12,11 +12,8 @@ import {
   createTreeControlLayer
 } from './collapse-controls.js'
 import type { GraphEngine } from './graph-engine.js'
-import {
-  createGroupBackgroundLayer,
-  GROUP_PADDING,
-  NESTED_GROUP_PADDING
-} from './group-layer.js'
+import { createGroupBackgroundLayer } from './group-layer.js'
+import { GROUP_PADDING, NESTED_GROUP_PADDING } from './group-boxes.js'
 import {
   isSameGroup,
   type GraphViewGroup,

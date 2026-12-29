@@ -24,9 +24,12 @@ Graph(
   the next cell, or set it from Python.
 - **More than dots and lines.** Over 30 layouts from timelines to Sankey diagrams,
   cards and small charts as nodes, groups that open and close, and color palettes.
+- **Made for exploring.** Search, filters, a table, the ways between two nodes, a time
+  bar, notes, and a view of what changed since the last version.
+- **Maps and three dimensions.** `GraphMap` for places, `Graph3D` for heights and tiers.
 - **Offline and private.** The package contains everything the browser needs. It
-  loads nothing from the network, except pictures that you give as a web address, and
-  sends no usage data.
+  loads nothing from the network, except pictures and map tiles that you give as a web
+  address, and sends no usage data.
 - **Easy to share.** `view.to_html("graph.html")` writes one page that works without
   Python.
 
@@ -133,6 +136,83 @@ boxes. `group=["region", "team"]` puts boxes inside boxes, and `collapsed=True` 
 list such as `collapsed=["Sales"]` starts with closed ones. Groups fit best with the
 layouts `force` and `layers`.
 
+## Filter, table and overview
+
+```python
+Graph(calls, services, node_color="team", filters=["team", "cost", "since"], table=True, minimap=True)
+```
+
+- `filters` adds a button with a list of values for texts and two handles for amounts and
+  dates. It works with attributes of nodes and edges.
+- `table` adds the nodes and edges as a table below the graph. Rows and graph share the
+  selection, filters apply to both, and people can save the rows as CSV. `True` takes all
+  columns, a list such as `["team", "cost"]` chooses them. The table comes on top of
+  `height`.
+- `minimap` adds a small overview when the view has room for it.
+
+These work without an option:
+
+- **Legend:** click an entry to hide its nodes or edges, or drag the ends of a color range.
+- **Find path:** choose two nodes to see the ways between them.
+- **Right click:** hide nodes and edges, or show only the selected ones.
+
+## Questions, changes, time and notes
+
+```python
+Graph(graph, analysis=True)                       # which nodes connect the others?
+Graph(today, before=yesterday)                    # what is new, removed or changed?
+Graph(graph, timeline="founded")                  # play how the graph grew
+Graph(graph, timeline=("start", "end"))
+Graph(graph, notes=[{"text": "Still used?", "node": "Audit"}])
+```
+
+- `analysis` adds a menu with eight questions, for example about influence, groups and
+  weak points. The answer colors the graph and lists the first ten.
+- `before` takes the same kinds of data as the graph, or another `Graph`. Edges count as
+  the same when they connect the same nodes. The comparison covers all attributes, so
+  they become part of the view.
+- `timeline` takes dates or numbers of nodes, edges or both.
+- `notes=True` lets people write notes on nodes, on edges and in free places.
+  `view.notes` returns them as a list of dictionaries, and `view.notes = saved` puts them
+  back.
+- `history=True` adds buttons to go back and forward through selections, filters and moves.
+
+`view.save_image("graph.svg")` saves the whole graph as `.png`, `.svg` or `.pdf`. The view
+has to be visible, because the browser draws the file. It appears shortly after the cell
+has finished. `Graph3D` saves `.png` only, and `GraphMap` cannot save pictures yet.
+
+## Maps
+
+```python
+from graphspotlight import GraphMap
+
+GraphMap(flights, airports, node_size="passengers", edge_width="flights")
+```
+
+Nodes need a latitude and a longitude. Columns called `latitude` or `lat`, and
+`longitude`, `lon` or `lng`, are found automatically. Colors, sizes, texts, `filters`,
+`table`, `timeline` and `analysis` work as above.
+
+- The map shows the land of the world and works offline. It has no streets or towns.
+- `tiles="https://…/{z}/{x}/{y}.png"` adds map pictures from a service of your choice.
+  Everyone who opens the view then loads them from there. Name the service with
+  `attribution`, and check that its terms allow your use.
+- `route` takes the way of an edge as a list of `(longitude, latitude)`.
+
+## Three dimensions
+
+```python
+from graphspotlight import Graph3D
+
+Graph3D(network, sensors, x="x", y="y", z="floor_height", unit="m")
+Graph3D(calls, services, layer="tier", layers=["Data", "Services", "Web"])
+Graph3D(graph, positions=nx.spring_layout(graph, dim=3))
+```
+
+Use it when depth means something, such as a height or a tier. Otherwise a flat graph is
+easier to read. Drag to turn the view, or choose a side in the toolbar. It has fewer
+options than `Graph`: labels, colors, search and selection.
+
 ## Layouts
 
 `layout` is a name, or a layout with options:
@@ -195,8 +275,9 @@ Tab to reach the graph and the arrow keys to move between nodes and edges.
 - The notebook file does not store the picture unless you save the widget state.
   JupyterLab has **Settings > Save Widget State Automatically** for that. GitHub does
   not show interactive widgets.
-- An exported page contains all labels and tooltips. Limit them with `node_tooltip` and
-  `edge_tooltip` before you share it.
+- An exported page contains all labels and tooltips, and the values of `filters`,
+  `table`, `timeline` and `before`. Limit them with `node_tooltip`, `edge_tooltip` and a list of columns before you
+  share it.
 - Above 250 nodes, the view leaves out arrowheads. In our cloud test, 3,000 nodes with
   6,000 edges appeared after 2 seconds and 10,000 nodes with 10,000 edges after 3
   seconds.
@@ -217,4 +298,4 @@ pnpm python:check python3
 The last command opens the example notebook in a real JupyterLab.
 
 MIT licensed. The licenses of the included JavaScript libraries are in
-`graphspotlight/static/THIRD_PARTY_NOTICES.txt`.
+`THIRD_PARTY_NOTICES.txt` in each folder of `graphspotlight/static`.

@@ -1,4 +1,4 @@
-import type { GraphId, Point } from '@graphspotlight/core'
+import type { Point } from '@graphspotlight/core'
 import type {
   ObstaclePortSide,
   ObstacleRouterOptions,
@@ -16,6 +16,7 @@ import {
   type SharedRoute
 } from './routing-grid.js'
 import { routeCurves } from './routing-curves.js'
+import { attemptRoute, type RoutedEdge, type RouteJob } from './routing-job.js'
 import {
   separateRoutes,
   straightenEnds,
@@ -50,25 +51,6 @@ function sideIndex(side: ObstaclePortSide | undefined): number | undefined {
   const index = sideNames.indexOf(side)
   if (index < 0) throw new RangeError('Unknown obstacle port side.')
   return index
-}
-
-export interface RoutedEdge extends RoutingEnds {
-  readonly id: GraphId
-  readonly key: string
-  readonly sourceSide: number | undefined
-  readonly targetSide: number | undefined
-}
-
-/** One edge that needs a route, and what became of it. */
-export interface RouteJob {
-  readonly edge: RoutedEdge
-  readonly source: RoutingBox
-  readonly target: RoutingBox
-  /** All edges between the same two nodes, in a fixed order. */
-  readonly siblings: readonly string[]
-  readonly length: number
-  status: 'routed' | 'reused' | 'no-path' | 'work-limit'
-  route: LayoutEdgeRoute | undefined
 }
 
 /** The edge with its fixed sides, which the application may choose. */
@@ -214,25 +196,6 @@ export function createRoutingBudget(
       yielded = performance.now()
       check()
     }
-  }
-}
-
-/** Runs one step for an edge, which misses out when the work limit is reached. */
-export async function attemptRoute(
-  job: RouteJob,
-  budget: RoutingBudget,
-  work: () => void | Promise<void>
-): Promise<void> {
-  try {
-    if (
-      budget.checks >= budget.maxChecks ||
-      budget.visited >= budget.maxVisited
-    )
-      throw new RoutingWorkLimit()
-    await work()
-  } catch (error) {
-    if (!(error instanceof RoutingWorkLimit)) throw error
-    job.status = 'work-limit'
   }
 }
 

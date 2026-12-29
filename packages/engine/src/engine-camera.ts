@@ -34,8 +34,8 @@ import {
   isOutside
 } from '@graphspotlight/renderer/internal'
 import type { GraphId } from '@graphspotlight/core'
-import { measureContainer } from './engine-lifecycle.js'
-import { invalidateRegion } from './engine-position-work.js'
+import { measureContainer } from './container-size.js'
+import { invalidateRegion } from './region-changes.js'
 import {
   estimateNodeLabelBlock,
   outsideLabelExtent

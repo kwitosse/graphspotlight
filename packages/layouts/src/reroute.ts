@@ -9,6 +9,7 @@ import {
 } from './routing-grid.js'
 import type { SeparableRoute } from './routing-lanes.js'
 import { isClearPath, isClearSlant } from './routing-slants.js'
+import type { RouteJob } from './routing-job.js'
 import {
   createRouteJob,
   createRoutingBox,
@@ -16,8 +17,7 @@ import {
   pairOf,
   readFixedRoute,
   readRoutedEdge,
-  routeJobs,
-  type RouteJob
+  routeJobs
 } from './routing-search.js'
 import { groupEdges, normalizeSharedLines } from './shared-lines.js'
 import type { LayoutEdgeRoute, LayoutPadding, LayoutSize } from './types.js'

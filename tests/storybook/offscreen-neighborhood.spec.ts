@@ -18,10 +18,10 @@ interface Scene {
 }
 
 async function readScene(page: Page): Promise<Scene> {
-  return JSON.parse(
-    (await page.locator('pre[aria-label="Scene state"]').textContent()) ??
-      'null'
-  )
+  const scene = page.locator('pre[aria-label="Scene state"]')
+  // It appears one update after the graph.
+  await expect(scene).not.toBeEmpty()
+  return JSON.parse((await scene.textContent()) ?? 'null')
 }
 
 for (const width of [390, 1280]) {

@@ -17,6 +17,7 @@ import type {
   ResolvedTheme
 } from '@graphspotlight/renderer'
 import { resolveNodeStyle } from '@graphspotlight/renderer/internal'
+import { sameViewIdentity } from './view-identity.js'
 
 const ZERO_PADDING: LayoutPadding = Object.freeze({
   top: 0,
@@ -96,7 +97,7 @@ export function validateGeometryForSnapshot<NodeData, EdgeData>(
       `Layout geometry graph version ${frozen.provenance.graphVersion} does not match current graph version ${snapshot.version}.`
     )
   }
-  if (!layoutViewIdentityEquals(frozen.provenance.view, view)) {
+  if (!sameViewIdentity(frozen.provenance.view, view)) {
     throw new Error(
       'Layout geometry view provenance does not match the current graph view.'
     )
@@ -171,19 +172,6 @@ export function layoutProvenanceEquals(
     left.metricsRevision === right.metricsRevision &&
     left.view?.id === right.view?.id &&
     left.view?.version === right.view?.version
-  )
-}
-
-function layoutViewIdentityEquals(
-  left: LayoutViewIdentity | undefined,
-  right: LayoutViewIdentity | undefined
-): boolean {
-  return (
-    left === right ||
-    (left !== undefined &&
-      right !== undefined &&
-      left.id === right.id &&
-      left.version === right.version)
   )
 }
 

@@ -60,6 +60,10 @@ async function bundle(code: string) {
             replacement: path.join(root, 'packages/renderer/dist/pdf.js')
           },
           {
+            find: '@graphspotlight/layouts/internal',
+            replacement: path.join(root, 'packages/layouts/dist/internal.js')
+          },
+          {
             find: '@graphspotlight/layouts/runtime',
             replacement: path.join(root, 'packages/layouts/dist/runtime.js')
           },

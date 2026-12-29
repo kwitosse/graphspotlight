@@ -4,11 +4,11 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createObstacleRouter,
   diagnoseLayout,
-  resolveObstacleRouterOptions,
   type ObstaclePortSides,
   type LayoutResult,
   type ResolvedObstacleRouterOptions
 } from '@graphspotlight/layouts'
+import { resolveObstacleRouterOptions } from '@graphspotlight/layouts/runtime'
 
 function fixture(extraEdges = false) {
   const router = createObstacleRouter()

@@ -12,10 +12,10 @@ import {
 } from '@graphspotlight/interactions'
 import {
   createViewport,
-  pickRenderLabel,
   resolveRenderLabelLayouts,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import { pickRenderLabel } from '@graphspotlight/renderer/internal'
 
 const labels: readonly AdditionalLabel[] = [
   {

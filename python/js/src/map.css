@@ -1,0 +1,35 @@
+.graphspotlight-map {
+  position: absolute;
+  inset: 0;
+  /* Leaflet uses high numbers for its layers. */
+  isolation: isolate;
+  font: inherit;
+}
+.graphspotlight-map-graph {
+  position: absolute;
+  inset: 0;
+  z-index: 700;
+  pointer-events: none;
+}
+.graphspotlight-map .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--gs-surface) 75%, transparent);
+  color: var(--gs-quiet);
+}
+.graphspotlight-map .leaflet-control-attribution a {
+  color: inherit;
+}
+.graphspotlight-tooltip {
+  position: absolute;
+  z-index: 3;
+  max-width: 220px;
+  padding: 6px 9px;
+  border: 1px solid var(--gs-line);
+  border-radius: 6px;
+  background: var(--gs-surface);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.graphspotlight-tooltip[hidden] {
+  display: none;
+}

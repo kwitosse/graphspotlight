@@ -8,7 +8,7 @@ import {
   type GraphologyLike,
   type GraphologyAdapterOptions,
   type GraphologyAttributes
-} from './index.js'
+} from './from-graphology.js'
 import {
   JsonWork,
   GraphologySnapshotError,

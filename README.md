@@ -100,12 +100,17 @@ Continue with the [React guide](docs/getting-started/react.md) or the
 - **Not tied to React.** The engine, Canvas renderer and layouts work without a
   framework. Bindings for Vue, Svelte and Angular are experimental.
 
-In this repository and not on npm yet: Sankey and chord diagrams, org charts and
-family trees, a [table next to the graph](docs/guides/explore.md#table-next-to-the-graph),
-[controls](docs/guides/explore.md) to open neighbors, group by a field, ask questions
-about the graph and compare two versions, video export
-and [pictures on a server](docs/guides/server-images.md) without a browser. They come
-with the next version.
+These come with the next version. They are in this repository, but not on npm yet:
+
+- **Diagrams:** Sankey and chord diagrams, org charts and family trees.
+- **Controls:** [open neighbors, group by a field, write notes, find patterns, compare
+  two versions](docs/guides/explore.md) and show a table or an
+  [event timeline](docs/guides/timeline.md#see-every-event-next-to-the-graph) next to
+  the graph.
+- **Edges:** [your own components](docs/concepts/custom-canvas-visuals.md#your-own-edges)
+  and more arrowheads.
+- **Export:** video, and [pictures on a server](docs/guides/server-images.md) without a
+  browser.
 
 ## When to use something else
 

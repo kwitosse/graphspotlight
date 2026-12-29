@@ -54,7 +54,8 @@ small.
 
 The search on the page also finds every example in
 `apps/storybook/content/showcase/`. Nothing has to be added for that. For a story
-that is not listed there, set its `chapter` in `pictures.json`.
+that is not listed there, set its `chapter` in `pictures.json`, or add it to
+`more` when it needs no picture.
 
 ## Add an example
 

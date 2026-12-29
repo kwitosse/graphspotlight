@@ -233,3 +233,17 @@ function validateKey(value: InternalGraphId, label: string): void {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
+
+/** Whether both describe the same graph, sizes and view. */
+export function sameProvenance(
+  a: LayoutGeometryProvenance,
+  b: LayoutGeometryProvenance
+): boolean {
+  return (
+    a.graphVersion === b.graphVersion &&
+    a.styleRevision === b.styleRevision &&
+    a.metricsRevision === b.metricsRevision &&
+    a.view?.id === b.view?.id &&
+    a.view?.version === b.view?.version
+  )
+}

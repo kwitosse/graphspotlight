@@ -317,9 +317,6 @@ const DEFAULT_RENDER_THEME: ResolvedTheme;
 // DEFAULT_VIEWPORT_PADDING
 const DEFAULT_VIEWPORT_PADDING: ViewportPadding;
 
-// DEFAULT_VIEWPORT_STATE
-const DEFAULT_VIEWPORT_STATE: ViewportState;
-
 // DenseEdgeStyle
 interface DenseEdgeStyle {
     readonly opacity: number;
@@ -1528,9 +1525,6 @@ interface GraphSvgVisualReference {
     readonly ownerType: 'edge' | 'node';
     readonly ownerId: GraphId;
 }
-
-// HALO_OPACITY
-const HALO_OPACITY = 0.24;
 
 // HeatTilesVisualOptions
 interface HeatTilesVisualOptions<N = unknown> extends NodeVisualOptions {
@@ -2802,14 +2796,8 @@ function panBy(viewport: ViewportState, delta: ScreenPoint): ViewportState;
 // parseGraphAnnotations
 function parseGraphAnnotations(input: unknown, options?: GraphAnnotationLimits): GraphAnnotationsDocument;
 
-// pathAnchorCandidates
-function pathAnchorCandidates(points: readonly ScreenPoint[], size: RenderSize, gap: number, anchor: EdgeLabelPathAnchor, allowCheck?: () => boolean, inside?: ScreenPoint): readonly ScreenPoint[];
-
 // pathAnchorOnPathCandidates
 function pathAnchorOnPathCandidates(points: readonly ScreenPoint[], size: RenderSize, anchor: EdgeLabelPathAnchor, allowCheck?: () => boolean): readonly ScreenPoint[];
-
-// pickRenderLabel
-function pickRenderLabel<NodeData, EdgeData>(point: ScreenPoint, snapshot: RenderSnapshot<NodeData, EdgeData>, labels: readonly PositionedRenderLabel[]): LabelPickResult<NodeData, EdgeData> | null;
 
 // placeRenderLabels
 function placeRenderLabels<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, measure: LabelBoundsMeasurer, options?: LabelPlacementOptions, context?: LabelPlacementContext): LabelPlacementReport;
@@ -2865,26 +2853,17 @@ function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme;
 // resolveVisibleLabelIds
 function resolveVisibleLabelIds<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: AutomaticLabelOptions): readonly (number | string)[];
 
-// samplePath
-function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[];
-
 // screenToWorld
 function screenToWorld(viewport: ViewportState, point: ScreenPoint): WorldPoint;
 
 // setViewport
 function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;
 
-// strokedEdgeGeometry
-function strokedEdgeGeometry(geometry: EdgePathGeometry, markers: readonly EdgeMarkerGeometry[], strokeWidth: number, scale?: number, opacity?: number): EdgePathGeometry;
-
 // traceEdgeCrossingDisplay
 function traceEdgeCrossingDisplay(sink: EdgeCrossingPathSink, display: EdgeCrossingDisplay): void;
 
 // traceEdgePath
 function traceEdgePath(context: Pick<CanvasRenderingContext2D, 'arc' | 'lineTo' | 'moveTo' | 'quadraticCurveTo'>, geometry: EdgePathGeometry): void;
-
-// trimsEdgeStroke
-function trimsEdgeStroke(strokeWidth: number, marker: EdgeMarkerGeometry): boolean;
 
 // warnUndrawableColor
 function warnUndrawableColor(color: string): void;

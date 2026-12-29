@@ -9,16 +9,18 @@ import {
   CanvasGraphRenderer,
   createViewport,
   distanceToEdgePath,
-  pathAnchorCandidates,
-  pickRenderLabel,
   resolveEdgeGeometries,
   resolveRenderLabelLayouts,
-  samplePath,
   type EdgeLabelPathAnchor,
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
-import { isZoomDependentEdge } from '@graphspotlight/renderer/internal'
+import {
+  isZoomDependentEdge,
+  pathAnchorCandidates,
+  pickRenderLabel,
+  samplePath
+} from '@graphspotlight/renderer/internal'
 
 /**
  * Directed service topology (GAP-R18): each link carries the provider-side and

@@ -1,7 +1,7 @@
 import type { GraphId } from '@graphspotlight/core'
 import type { LayoutPadding } from '@graphspotlight/layouts'
 
-import { groupLevels } from './group-layer.js'
+import { groupLevels } from './group-boxes.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import { groupPadding } from './layout-groups.js'
 
