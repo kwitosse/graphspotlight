@@ -138,6 +138,28 @@ describe('attachGraphTable', () => {
     expect(errors).toEqual([])
   })
 
+  it('draws in the frame after its size has changed', async () => {
+    const Original = window.ResizeObserver
+    const callbacks: (() => void)[] = []
+    window.ResizeObserver = class {
+      constructor(callback: () => void) {
+        callbacks.push(callback)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    attach()
+    window.ResizeObserver = Original
+    const grid = document.querySelector<HTMLElement>('[role="grid"]')!
+    Object.defineProperty(grid, 'scrollTop', { value: 100_000 })
+    // Drawing at once can change the size again, which browsers report.
+    for (const callback of callbacks) callback()
+    expect(names()).toHaveLength(4)
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(names().length).toBeLessThan(4)
+  })
+
   it('takes the columns from the data', () => {
     attach()
     // `name` says the same as the label, and an object has no text.
