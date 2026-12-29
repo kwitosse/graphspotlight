@@ -144,16 +144,19 @@ async function open(
     [
       ...container.querySelectorAll('[role="application"] > [role="button"]')
     ].map((element) => element.getAttribute('aria-label'))
-  const press = (element: HTMLElement, type: string, x: number, y: number) =>
+  /** `x` and `y` count from the corner of the graph, wherever the page has it. */
+  const press = (element: HTMLElement, type: string, x: number, y: number) => {
+    const { left, top } = container.getBoundingClientRect()
     element.dispatchEvent(
       new PointerEvent(type, {
         bubbles: true,
         button: 0,
         pointerId: 1,
-        clientX: x,
-        clientY: y
+        clientX: left + x,
+        clientY: top + y
       })
     )
+  }
   const drag = async (
     element: HTMLElement,
     from: readonly [number, number],
