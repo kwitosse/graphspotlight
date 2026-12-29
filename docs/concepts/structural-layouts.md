@@ -448,8 +448,8 @@ functions, see [point to your data](diagram-layouts.md#point-to-your-data).
   not count. It stays visible as a straight edge and can run behind others.
 
 No line runs behind another person, as long as the layout knows the size of each
-card. In React, pass `layoutOptions={{ measureNodes: { padding: 0 } }}`. The edges of a
-person become straight when someone drags the card.
+card, see [make room for cards](../guides/layouts.md#make-room-for-cards). The edges of
+a person become straight when someone drags the card.
 
 The layout runs in one go. About 2,000 people took half a second on our test machine.
 
